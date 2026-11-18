@@ -2,12 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy konfiguracji hooków. Odpowiada za grupę HOOK (domyślny budżet, twardy limit
-// czasu, włączone site'y) czytaną z konfiguracji silnika zgodnie z układem nazw DANACO_HOOK_*.
+// Moduł kluczy konfiguracji hooków. Odpowiada za grupę HOOK (domyślny limit czasu, twardy limit
+// i włączone punkty rozszerzeń) czytaną z konfiguracji zgodnie z nazwami DANACO_HOOK_*.
 
 // --- Grupa zmiennych HOOK ---
 import { defineGroup } from "../config/index.ts";
 
+/** Grupa zmiennych HOOK: domyślny limit czasu, twardy limit i włączone punkty rozszerzeń. */
 const HOOK = defineGroup("HOOK", {
   BUDGET_MS_DEFAULT: { kind: "number", fallback: 2000 },
   HARD_KILL_ON_BUDGET: { kind: "boolean", fallback: false },

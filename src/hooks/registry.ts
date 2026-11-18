@@ -8,9 +8,11 @@
 // --- Rejestr handlerów przypisanych do celu ---
 import type { HookHandler, HookTarget } from "./types.ts";
 
+/** Rejestr handlerów hooków per cel; zwraca je z rdzeniem na końcu łańcucha. */
 class HookRegistry {
   #byTarget = new Map<HookTarget, HookHandler[]>();
 
+  /** Dodaje handler do celu i zwraca funkcję, która go wyrejestrowuje. */
   register(target: HookTarget, handler: HookHandler): () => void {
     const list = this.#byTarget.get(target) ?? [];
     list.push(handler);
@@ -20,6 +22,7 @@ class HookRegistry {
     };
   }
 
+  /** Usuwa wskazany handler z celu; zwraca, czy coś zostało usunięte. */
   forget(target: HookTarget, handler: HookHandler): boolean {
     const list = this.#byTarget.get(target);
     if (list === undefined) return false;
@@ -29,6 +32,7 @@ class HookRegistry {
     return true;
   }
 
+  /** Zwraca handlery celu w kolejności wykonania: najpierw wtyczki, na końcu rdzeń. */
   handlersFor(target: HookTarget): HookHandler[] {
     const list = this.#byTarget.get(target) ?? [];
     return [...list].sort((a, b) => Number(a.isCore === true) - Number(b.isCore === true));

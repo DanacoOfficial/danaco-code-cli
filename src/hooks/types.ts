@@ -11,10 +11,13 @@ import type { HookEvent } from "./events.ts";
 import type { HookSite } from "./sites.ts";
 
 // --- Cel, kontekst i decyzja pojedynczego hooka ---
+/** Cel hooka: zdarzenie cyklu pracy albo nazwa punktu rozszerzenia. */
 type HookTarget = HookEvent | HookSite;
 
+/** Rozstrzygnięcie handlera wobec działania: zezwól, odmów, zapytaj albo przepuść. */
 type HookAction = "allow" | "deny" | "ask" | "passthrough";
 
+/** Kontekst handlera: cel, sesja, sygnał anulowania, zegar i tryb twardego limitu czasu. */
 interface HookContext {
   target: HookTarget;
   sessionId: string;
@@ -23,6 +26,7 @@ interface HookContext {
   hardKillOnBudget: boolean;
 }
 
+/** Zwrot handlera: rozstrzygnięcie, zmienione wejście, powód i opcjonalny widok. */
 interface HookDecision {
   action?: HookAction;
   mutatedInput?: unknown;
@@ -31,6 +35,7 @@ interface HookDecision {
 }
 
 // --- Handler, rejestracja i wynik łańcucha ---
+/** Handler hooka: nazwa, znacznik rdzenia, limit czasu i funkcja uruchamiana na ładunku. */
 interface HookHandler {
   name: string;
   isCore?: boolean;
@@ -38,11 +43,13 @@ interface HookHandler {
   run(payload: unknown, context: HookContext): Promise<HookDecision | void> | HookDecision | void;
 }
 
+/** Przypisanie handlera do wskazanego celu. */
 interface HookRegistration {
   target: HookTarget;
   handler: HookHandler;
 }
 
+/** Wynik przebiegu łańcucha: rozstrzygnięcie, końcowe wejście, zebrane widoki i powód. */
 interface DispatchResult {
   action: HookAction;
   input: unknown;
@@ -50,4 +57,12 @@ interface DispatchResult {
   reason?: string;
 }
 
-export type { HookTarget, HookAction, HookContext, HookDecision, HookHandler, HookRegistration, DispatchResult };
+export type {
+  HookTarget,
+  HookAction,
+  HookContext,
+  HookDecision,
+  HookHandler,
+  HookRegistration,
+  DispatchResult,
+};
