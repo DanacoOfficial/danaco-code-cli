@@ -9,10 +9,11 @@
 // (`load_state`) i katalog przełączników należą do modułu trybów pracy i są tu parametrem.
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readHead } from "../../config/index.ts";
 import type { EnvSource, Group, Members } from "../../config/index.ts";
+import { writeFileAtomicSync } from "../../shared/atomic-write.ts";
 import { flockFileLock } from "../../shared/file-lock.ts";
 import type { FileLock } from "../../shared/file-lock.ts";
 import { compose } from "./messages.ts";
@@ -441,9 +442,7 @@ class ControlBase {
 
 /** Zapisuje obiekt do pliku przez plik tymczasowy z numerem procesu i podmianę. */
 function writeJson(path: string, data: JsonObject): void {
-  const temporary = path + "." + process.pid + ".tmp";
-  writeFileSync(temporary, pythonJson(data), "utf8");
-  renameSync(temporary, path);
+  writeFileAtomicSync(path, pythonJson(data), { temporary: path + "." + process.pid + ".tmp" });
 }
 
 /** Czyta obiekt z pliku; brak pliku, błąd odczytu i treść niebędąca obiektem dają obiekt pusty. */

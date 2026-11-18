@@ -7,8 +7,9 @@
 // dla Danaco Official; wejście do katalogu domowego konta poza katalogiem sesji daje ostrzeżenie.
 // Port `session/directory_change.py` serwera; katalog sesji podaje wywołujący.
 
-import { mkdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { writeFileAtomicSync } from "../../../shared/atomic-write.ts";
 import type { Clock } from "../../../shared/index.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
@@ -74,8 +75,7 @@ function saveDirectoryFlag(event: Record<string, unknown>, sessionDirectory: str
     home: inHome(String(event["new_cwd"])),
     time: utcStamp(clock.now()),
   };
-  writeFileSync(temporary, pythonJson(flag), "utf8");
-  renameSync(temporary, join(directory, DIRECTORY_FLAG_FILE));
+  writeFileAtomicSync(join(directory, DIRECTORY_FLAG_FILE), pythonJson(flag), { temporary });
 }
 
 // --- Uruchomienie hooka ---
