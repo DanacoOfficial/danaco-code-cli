@@ -12,7 +12,9 @@ import type { EnvSource } from "../config/index.ts";
 // --- Typy wartości wyliczeniowych i grupa zmiennych sektora ---
 /** Czas życia znacznika cache: pięć minut albo godzina, zgodnie z kontraktem upstreamu. */
 type Ttl = "5m" | "1h";
-/** Tryb polityki allocatora: oszczędny (mniej znaczników), zbalansowany, agresywny (pełny limit). */
+/**
+ * Tryb polityki allocatora: oszczędny (mniej znaczników), zbalansowany, agresywny (pełny limit).
+ */
 type PolicyMode = "economical" | "balanced" | "aggressive";
 /** Algorytm hasha prefiksu dostępny w Bun bez dodatkowych zależności. */
 type HashName = "sha256" | "blake2b256";

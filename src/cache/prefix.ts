@@ -14,7 +14,9 @@ interface Hasher {
   hash(text: string): string;
 }
 
-/** Węzeł łańcucha prefiksów: indeks bloku, jego hash, hash prefiksu do tego bloku i suma tokenów. */
+/**
+ * Węzeł łańcucha prefiksów: indeks bloku, jego hash, hash prefiksu do tego bloku i suma tokenów.
+ */
 interface PrefixNode {
   index: number;
   blockHash: string;

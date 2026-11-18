@@ -30,7 +30,9 @@ function classify(input: BlockInput, rules: SegmentRules): Segment {
 }
 
 // --- Porządek i granice segmentów w liście bloków ---
-/** Czy lista bloków zachowuje porządek T0 → T1 → T2; porządek jest warunkiem stabilnego prefiksu. */
+/**
+ * Czy lista bloków zachowuje porządek T0 → T1 → T2; porządek jest warunkiem stabilnego prefiksu.
+ */
 function orderedBySegment(blocks: readonly Block[]): boolean {
   let rank = 0;
   for (const block of blocks) {
