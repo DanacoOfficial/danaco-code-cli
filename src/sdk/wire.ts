@@ -4,6 +4,7 @@
 //
 // Moduł kanonicznej serializacji treści żądania. Odpowiada za stałą kolejność kluczy, pominięcie pól
 // nieprzesyłanych w treści i identyczne bajty dla identycznych parametrów — warunek stabilnego prefiksu cache.
+
 import type { MessageCreateParams } from "./types.ts";
 
 // --- Kolejność kluczy treści żądania i kluczy bloków zagnieżdżonych ---

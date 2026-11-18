@@ -5,6 +5,7 @@
 // Moduł odczytu nagłówków retry-after. Odpowiada za pierwszeństwo retry-after-ms, odczyt sekund
 // albo daty HTTP oraz odrzucenie wartości poza dopuszczalnym zakresem.
 // --- Zakres dopuszczalny i odczyt opóźnienia z nagłówków ---
+
 const MAX_DELAY_MS = 2147483647;
 
 function retryAfterMs(headers: Headers | undefined, now: number): number | undefined {

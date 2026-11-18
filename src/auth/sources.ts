@@ -4,6 +4,7 @@
 //
 // Moduł źródeł uwierzytelnienia. Odpowiada za wybór ścieżki logowania w stałej kolejności: klucz API,
 // token ze środowiska, token z deskryptora pliku, magazyn OAuth, poświadczenie sesji bramy.
+
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { DanacoError } from "../shared/index.ts";

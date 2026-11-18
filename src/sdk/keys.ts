@@ -5,6 +5,7 @@
 // Moduł kluczy sektora SDK i auth. Odpowiada za definicje grup zmiennych tego sektora (SDK, REQUEST,
 // API_GATEWAY, AUTH, ACCOUNT, OAUTH) na wspólnym mechanizmie grup oraz za jeden typowany odczyt wszystkich
 // ustawień potoku i uwierzytelniania wraz z tłumaczeniem aliasu modelu na nazwę dostawcy.
+
 import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 

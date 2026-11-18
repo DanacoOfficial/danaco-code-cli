@@ -4,6 +4,7 @@
 //
 // Moduł klienta OAuth. Odpowiada za wymianę kodu autoryzacji (PKCE) i odświeżenie tokenu na punkcie
 // końcowym tokenów, limit czasu żądania, walidację odpowiedzi i wyliczenie chwili wygaśnięcia.
+
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { OAuthCredentials } from "./credentials.ts";

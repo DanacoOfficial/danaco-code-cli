@@ -4,6 +4,7 @@
 //
 // Moduł magazynu poświadczeń. Odpowiada za ścieżkę pliku, odczyt z pamięcią podręczną po czasie
 // modyfikacji, walidację zawartości, zapis atomowy z trybem 0600 oraz wariant pamięciowy do testów.
+
 import { chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { DanacoError } from "../shared/index.ts";

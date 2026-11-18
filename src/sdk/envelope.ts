@@ -4,6 +4,7 @@
 //
 // Moduł koperty zdarzenia. Odpowiada za opakowanie zdarzenia strumienia identyfikatorem żądania
 // stałym przez ponowienia, nazwami modelu klienta i dostawcy oraz numerem próby — do magistrali i rozliczeń.
+
 import type { StreamEvent } from "./stream-events.ts";
 
 // --- Koperta i kontekst żądania ---
