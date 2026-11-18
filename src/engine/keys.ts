@@ -21,6 +21,8 @@ const ENGINE = defineGroup("ENGINE", {
       "files and run commands. Answer concisely and report what you did.",
   },
   SESSION_DIR: { kind: "optional" },
+  SESSIONS_ROOT: { kind: "optional" },
+  TRANSCRIPT_FILE: { kind: "string", fallback: "history.json" },
   TOOL_RESULT_MAX_CHARS: { kind: "number", fallback: 100000 },
   AUTO_COMPACT_TOKENS: { kind: "number", fallback: 750000 },
   COMPACT_MAX_TOKENS: { kind: "number", fallback: 16000 },
@@ -40,6 +42,8 @@ interface EngineKeys {
   maxTurns: number;
   systemPrompt: string;
   sessionDir: string | undefined;
+  sessionsRoot: string | undefined;
+  transcriptFile: string;
   toolResultMaxChars: number;
   autoCompactTokens: number;
   compactMaxTokens: number;
@@ -55,6 +59,8 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     maxTurns: values.MAX_TURNS,
     systemPrompt: values.SYSTEM_PROMPT,
     sessionDir: values.SESSION_DIR,
+    sessionsRoot: values.SESSIONS_ROOT,
+    transcriptFile: values.TRANSCRIPT_FILE,
     toolResultMaxChars: values.TOOL_RESULT_MAX_CHARS,
     autoCompactTokens: values.AUTO_COMPACT_TOKENS,
     compactMaxTokens: values.COMPACT_MAX_TOKENS,
