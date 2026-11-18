@@ -8,6 +8,7 @@
 
 import { randomUUID } from "node:crypto";
 import { createEngine } from "../engine/index.ts";
+import { handleAccountControl } from "../gateway/account-control.ts";
 import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
 import type { EnvSource } from "../config/index.ts";
 import { systemClock } from "../shared/index.ts";
@@ -20,6 +21,7 @@ import { loadCostMeter } from "./pricing.ts";
 import type { PermissionMode } from "./protocol.ts";
 import { runService } from "./runner.ts";
 import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts";
+import type { AccountsPort } from "./accounts.ts";
 
 // --- Ustawienia uruchomienia ---
 /** Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz bramka ustawień. */
@@ -138,7 +140,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     cost: meter.cost,
     newUuid: randomUUID,
     runTool: toolRunner(options),
-    createEngine: (hooks) => {
+    createEngine: async (hooks) => {
       const danaco = options.hooks;
       const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
         const decision = await options.baseGate(request);
@@ -149,7 +151,12 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       };
       const shared = { env: options.env, cwd: options.cwd, permission, emit: hooks.emit };
       const base = danaco ? { ...shared, hooks: danaco } : shared;
-      return createEngine(options.model === undefined ? base : { ...base, model: options.model });
+      const engine = await createEngine(
+        options.model === undefined ? base : { ...base, model: options.model },
+      );
+      const context = { registry: engine.accounts, group: engine.group };
+      const accountControl: AccountsPort = (request) => handleAccountControl(request, context);
+      return Object.assign(engine, { accountControl });
     },
     ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
   };

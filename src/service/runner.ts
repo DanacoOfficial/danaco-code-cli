@@ -45,6 +45,7 @@ interface ServiceEngine {
   readonly toolNames: string[];
   send(text: string, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel?(model: string): void;
+  accountControl?: AccountsPort;
 }
 
 /** Zaczepy, które tryb usługi podaje przy tworzeniu silnika: bramka uprawnień i kanał widoków. */
@@ -375,7 +376,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     const subtype = String(row.request.subtype);
     if (ACCOUNT_SUBTYPES.includes(subtype)) {
       const request = row.request;
-      const running = handleAccountRequest(request, options.accounts)
+      const running = handleAccountRequest(request, options.accounts ?? engine.accountControl)
         .then((result) => respond(row.request_id, result))
         .finally(() => pendingTools.delete(running));
       pendingTools.add(running);
