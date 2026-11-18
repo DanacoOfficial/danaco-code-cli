@@ -45,7 +45,8 @@ test("a text block started in silence stays hidden until it stops", () => {
   const stop = { type: "content_block_stop", index: 0 };
   expect(filter({ type: "stream_event", event: stop })).toBeUndefined();
   const tool = { type: "content_block_start", index: 1, content_block: { type: "tool_use" } };
-  expect(filter({ type: "stream_event", event: tool })).toEqual({ type: "stream_event", event: tool });
+  const toolRow = { type: "stream_event", event: tool };
+  expect(filter(toolRow)).toEqual(toolRow);
 });
 
 test("the reply window or a missing file lifts the silence", () => {
