@@ -10,13 +10,23 @@ import { dlopen, FFIType } from "bun:ffi";
 import { closeSync, openSync } from "node:fs";
 
 // --- Kontrakt blokady i dostęp do `flock` ---
-/** Blokada pliku: wykonuje czynność z wyłącznym dostępem do wskazanego pliku blokady. */
+/** Wynik próby blokady bez czekania: wartość czynności albo odmowa przy zajętej blokadzie. */
+type TryLockResult<T> = { ok: true; value: T } | { ok: false };
+
+/**
+ * Blokada pliku: `exclusive` czeka na wyłączny dostęp i wykonuje czynność, a `tryExclusive`
+ * nie czeka i przy zajętej blokadzie od razu zwraca odmowę, nie wykonując czynności.
+ */
 interface FileLock {
   exclusive<T>(lockPath: string, action: () => T): T;
+  tryExclusive<T>(lockPath: string, action: () => T): TryLockResult<T>;
 }
 
 /** Wartość operacji `flock`: blokada wyłączna. */
 const LOCK_EXCLUSIVE = 2;
+
+/** Wartość dodawana do operacji `flock`, żeby nie czekać na zajętą blokadę. */
+const LOCK_NON_BLOCKING = 4;
 
 /** Wartość operacji `flock`: zwolnienie blokady. */
 const LOCK_RELEASE = 8;
@@ -71,7 +81,21 @@ const flockFileLock: FileLock = {
       closeSync(descriptor);
     }
   },
+  tryExclusive<T>(lockPath: string, action: () => T): TryLockResult<T> {
+    const flock = systemFlock();
+    const descriptor = openSync(lockPath, "a");
+    try {
+      if (flock !== null && flock(descriptor, LOCK_EXCLUSIVE + LOCK_NON_BLOCKING) !== 0) return { ok: false };
+      try {
+        return { ok: true, value: action() };
+      } finally {
+        if (flock !== null) flock(descriptor, LOCK_RELEASE);
+      }
+    } finally {
+      closeSync(descriptor);
+    }
+  },
 };
 
 export { fileLockAvailable, flockFileLock };
-export type { FileLock };
+export type { FileLock, TryLockResult };

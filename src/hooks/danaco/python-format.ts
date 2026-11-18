@@ -41,6 +41,16 @@ function pythonStrip(text: string): string {
   return right.slice(start);
 }
 
+/** Granice wierszy według `str.splitlines()` Pythona. */
+const LINE_BREAK = /\r\n|[\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]/;
+
+/** Dzieli tekst na wiersze jak `str.splitlines()` Pythona, bez pustego wiersza na końcu. */
+function pythonSplitLines(text: string): string[] {
+  const lines = text.split(LINE_BREAK);
+  if (lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
+
 // --- Rozbiór pola: nazwa, konwersja i specyfikacja ---
 /** Pole wzorca po rozbiorze oraz pozycja pierwszego znaku za polem. */
 interface ParsedField {
@@ -254,5 +264,5 @@ function render(template: string, values: MessageValues = {}): string {
   }
 }
 
-export { FormatError, pythonStrip, pythonRightStrip, render };
+export { FormatError, pythonStrip, pythonRightStrip, pythonSplitLines, render };
 export type { MessageValue, MessageValues };

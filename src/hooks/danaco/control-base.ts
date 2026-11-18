@@ -11,7 +11,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { EnvSource } from "../../config/index.ts";
+import { readHead } from "../../config/index.ts";
+import type { EnvSource, Group, Members } from "../../config/index.ts";
 import { flockFileLock } from "./file-lock.ts";
 import type { FileLock } from "./file-lock.ts";
 import { compose } from "./messages.ts";
@@ -36,9 +37,6 @@ const STOP_SUBDIRECTORY = "stop-loop";
 
 /** Początki treści usługowych, które nie są wypowiedzią rozmówcy. */
 const SERVICE_PREFIXES = ["[DANACO_", "[DANACO_CODE_CLI_", "<system-reminder", "<task-notification"] as const;
-
-/** Przedrostek nazw wyłączników agentów. */
-const SWITCH_PREFIX = "DANACO_CODE_CLI_";
 
 /** Przedrostek dawnych nazw wyłączników, obecnych w sesjach sprzed zmiany nazw. */
 const LEGACY_SWITCH_PREFIX = "DCC_";
@@ -99,12 +97,12 @@ function isRecord(value: unknown): value is JsonObject {
 
 // --- Wyłącznik agenta ---
 /**
- * Czy agent jest włączony: wyłącza go wartość `off` zmiennej (bez względu na wielkość liter i białe
- * znaki). Gdy zmienna jest pusta, liczy się dawna nazwa z przedrostkiem `DCC_`.
+ * Czy agent jest włączony. Wyłącznikiem jest zmienna główna grupy agenta: wyłącza wyłącznie wartość
+ * `off` (bez względu na wielkość liter i białe znaki), a `0`, `false` i `no` nie wyłączają, tak jak
+ * na serwerze. Gdy zmienna jest pusta, liczy się dawna nazwa z przedrostkiem `DCC_`.
  */
-function enabled(variable: string, env: EnvSource): boolean {
-  const legacy = variable.startsWith(SWITCH_PREFIX) ? LEGACY_SWITCH_PREFIX + variable.slice(SWITCH_PREFIX.length) : "";
-  const value = env[variable] || (legacy ? env[legacy] : undefined) || "";
+function enabled<M extends Members>(group: Group<M>, env: EnvSource): boolean {
+  const value = readHead(group, env) || env[LEGACY_SWITCH_PREFIX + group.group] || "";
   return pythonStrip(value).toLowerCase() !== OFF_VALUE;
 }
 
@@ -302,12 +300,12 @@ function failOpenAlarm(tag: string, area: string): HookOutput {
 function run(
   evaluate: (event: JsonObject) => HookOutput | undefined,
   event: unknown,
-  variable: string,
+  group: Group<Members>,
   tag: string,
   area: string,
   env: EnvSource,
 ): HookOutput | undefined {
-  if (!enabled(variable, env)) return undefined;
+  if (!enabled(group, env)) return undefined;
   try {
     if (!isRecord(event)) return undefined;
     return evaluate(event);
@@ -427,11 +425,11 @@ class ControlBase {
   runStop(
     evaluate: (event: JsonObject) => HookOutput | undefined,
     event: unknown,
-    variable: string,
+    group: Group<Members>,
     agentPrefix: string,
     env: EnvSource,
   ): HookOutput | undefined {
-    if (!enabled(variable, env)) return undefined;
+    if (!enabled(group, env)) return undefined;
     try {
       if (!isRecord(event)) return undefined;
       return evaluate(event);

@@ -9,6 +9,11 @@ import * as base from "../../src/hooks/danaco/control-base.ts";
 import type { JsonObject } from "../../src/hooks/danaco/control-base.ts";
 import { danacoMessages } from "../../src/hooks/danaco/messages-source.ts";
 import { safeName } from "../../src/hooks/danaco/state.ts";
+import { defineGroup } from "../../src/config/index.ts";
+
+const BREVITY_AGENT = defineGroup("BREVITY_AGENT", {});
+const OTHER_AGENT = defineGroup("OTHER_AGENT", {});
+const ACCESS_CONTROL_AGENT = defineGroup("ACCESS_CONTROL_AGENT", {});
 
 const TEXT_CASES: [string, string, string, string][] = [
   ["tekst z `kodem` i ```blokiem\nwielu wierszy``` oraz „cytatem” i \"cudzysłowem\" i «innym» i “jeszcze”","tekst z   i   oraz „cytatem” i \"cudzysłowem\" i «innym» i “jeszcze”","tekst z   i   oraz   i   i   i  ","88179b5e978ae397"],
@@ -121,8 +126,8 @@ test("eventText prefers the message carried by the event over the transcript", (
 
 test("an agent is switched off only by the value off in its variable or in the legacy variable", () => {
   for (const [env, wanted, other] of ENABLED_CASES) {
-    expect(base.enabled("DANACO_CODE_CLI_BREVITY_AGENT", env)).toBe(wanted);
-    expect(base.enabled("INNA_ZMIENNA", env)).toBe(other);
+    expect(base.enabled(BREVITY_AGENT, env)).toBe(wanted);
+    expect(base.enabled(OTHER_AGENT, env)).toBe(other);
   }
 });
 
@@ -181,21 +186,26 @@ test("sessionFlag reports whether the flag file of a session exists", () => {
 test("runStop skips a switched-off agent, passes the result through and raises a banner when the agent fails", () => {
   withDirectory((directory) => {
     const state = control(directory);
-    const variable = "DANACO_CODE_CLI_BREVITY_AGENT";
+    const variable = BREVITY_AGENT.head;
     const blocked = base.payload("reason", "banner");
-    expect(state.runStop(() => blocked, {}, variable, "brevity_agent", { [variable]: "off" })).toBeUndefined();
-    expect(state.runStop(() => blocked, {}, variable, "brevity_agent", {})).toEqual(blocked);
-    expect(state.runStop(() => undefined, {}, variable, "brevity_agent", {})).toBeUndefined();
-    expect(state.runStop(() => blocked, "not an object", variable, "brevity_agent", {})).toBeUndefined();
-    const failed = state.runStop(() => { throw new Error("boom"); }, {}, variable, "brevity_agent", {});
+    expect(state.runStop(() => blocked, {}, BREVITY_AGENT, "brevity_agent", { [variable]: "off" })).toBeUndefined();
+    expect(state.runStop(() => blocked, {}, BREVITY_AGENT, "brevity_agent", {})).toEqual(blocked);
+    expect(state.runStop(() => undefined, {}, BREVITY_AGENT, "brevity_agent", {})).toBeUndefined();
+    expect(state.runStop(() => blocked, "not an object", BREVITY_AGENT, "brevity_agent", {})).toBeUndefined();
+    const failed = state.runStop(() => { throw new Error("boom"); }, {}, BREVITY_AGENT, "brevity_agent", {});
     expect(failed).toEqual(danacoMessages().bannerResult("brevity_agent.fail_open"));
   });
 });
 
 test("run raises the fail-open alarm when a retired control agent fails", () => {
-  const variable = "DANACO_CODE_CLI_ACCESS_CONTROL_AGENT";
-  expect(base.run(() => { throw new Error("boom"); }, {}, variable, "DANACO_X", "obszar", {})).toEqual(FAIL_OPEN_ALARM);
-  expect(base.run(() => base.payload("r", "b"), {}, variable, "DANACO_X", "obszar", { [variable]: "off" })).toBeUndefined();
-  expect(base.run(() => base.payload("r", "b"), {}, variable, "DANACO_X", "obszar", {})).toEqual(base.payload("r", "b"));
-  expect(base.run(() => base.payload("r", "b"), 5, variable, "DANACO_X", "obszar", {})).toBeUndefined();
+  const variable = ACCESS_CONTROL_AGENT.head;
+  expect(base.run(() => { throw new Error("boom"); }, {}, ACCESS_CONTROL_AGENT, "DANACO_X", "obszar", {})).toEqual(FAIL_OPEN_ALARM);
+  expect(base.run(() => base.payload("r", "b"), {}, ACCESS_CONTROL_AGENT, "DANACO_X", "obszar", { [variable]: "off" })).toBeUndefined();
+  expect(base.run(() => base.payload("r", "b"), {}, ACCESS_CONTROL_AGENT, "DANACO_X", "obszar", {})).toEqual(base.payload("r", "b"));
+  expect(base.run(() => base.payload("r", "b"), 5, ACCESS_CONTROL_AGENT, "DANACO_X", "obszar", {})).toBeUndefined();
+});
+
+test("the values 0, false and no do not switch an agent off, because only off does on the server", () => {
+  for (const value of ["0", "false", "no", "FALSE", "disabled"]) expect(base.enabled(BREVITY_AGENT, { [BREVITY_AGENT.head]: value })).toBe(true);
+  expect(BREVITY_AGENT.head).toBe("DANACO_CODE_CLI_BREVITY_AGENT");
 });
