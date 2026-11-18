@@ -7,12 +7,12 @@
 
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { newSessionFlags } from "./arguments.ts";
 import { composeSession, loadProfile } from "./compose.ts";
 import { backgroundEnvironment, invocationKind } from "./invocation.ts";
 import { parseInvocation, selectProfile } from "./invocation.ts";
-import { MODE_OVERLAY } from "./launch-file.ts";
+import { MCP_FILE, MODE_OVERLAY, SYSTEM_PROMPT_FILE } from "./launch-file.ts";
 import { forbiddenVariables, layoutFor, storeDirectory } from "./profiles.ts";
 import { sessionContext } from "./session.ts";
 import {
@@ -64,6 +64,18 @@ interface ProfileLaunch {
   createdDirectories: string[];
   applicationServers: string[] | null;
   notes: string[];
+}
+
+// Silnik przenośny czyta konfigurację systemową, katalog sesji i serwery MCP ze swoich grup
+// zmiennych, a nie z flag programu launchera, dlatego profil wskazuje je tymi zmiennymi.
+function engineEnvironment(files: Record<string, Buffer>, runtime: string): Record<string, string> {
+  const environment: Record<string, string> = {
+    DANACO_ENGINE_SESSION_DIR: dirname(runtime),
+  };
+  const prompt = files[SYSTEM_PROMPT_FILE];
+  if (prompt) environment.DANACO_ENGINE_SYSTEM_PROMPT = prompt.toString("utf8");
+  if (files[MCP_FILE]) environment.DANACO_PROGRAMS_CONFIG = join(runtime, MCP_FILE);
+  return environment;
 }
 
 /**
@@ -124,7 +136,7 @@ function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): Profi
   }
   return {
     profile,
-    environment: composed.environment,
+    environment: { ...engineEnvironment(composed.files, runtime), ...composed.environment },
     arguments: composed.arguments,
     cwd: composed.startDirectory,
     runtime,
