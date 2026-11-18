@@ -2,11 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { createAllocator, limitForPolicy } from "./allocator.ts";
-import { createEstimator } from "./estimator.ts";
-import { createForecast } from "./forecast.ts";
-import { resolveCacheKeys } from "./keys.ts";
-import type { BlockInput } from "./block.ts";
+import { createAllocator, limitForPolicy } from "../../src/cache/allocator.ts";
+import { createEstimator } from "../../src/cache/estimator.ts";
+import { createForecast } from "../../src/cache/forecast.ts";
+import { resolveCacheKeys } from "../../src/cache/keys.ts";
+import type { BlockInput } from "../../src/cache/block.ts";
 
 const keys = resolveCacheKeys({});
 
@@ -25,13 +25,13 @@ const input: BlockInput[] = [
   { id: "new", kind: "turn", text: "n".repeat(800), age: 0 },
 ];
 
-test("limit znacznikow zalezy od polityki", () => {
+test("allocator: marker limit depends on policy", () => {
   expect(limitForPolicy("economical", 4)).toBe(2);
   expect(limitForPolicy("balanced", 4)).toBe(3);
   expect(limitForPolicy("aggressive", 4)).toBe(4);
 });
 
-test("plan jest deterministyczny, uporzadkowany i w limicie", () => {
+test("allocator: plan is deterministic, ordered and within the limit", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
   const a = allocator.plan({ blocks: input });
   const b = allocator.plan({ blocks: input });
@@ -44,21 +44,21 @@ test("plan jest deterministyczny, uporzadkowany i w limicie", () => {
   expect(a.value.reasons.length).toBe(a.value.breakpoints.length);
 });
 
-test("przypiety blok dostaje znacznik", () => {
+test("allocator: a pinned block receives a marker", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
   const plan = allocator.plan({ blocks: input, pins: ["new"] });
   expect(plan.ok).toBe(true);
   if (plan.ok) expect(plan.value.breakpoints.some((b) => b.blockId === "new")).toBe(true);
 });
 
-test("odstepy rzadsze niz 5 minut przesuwaja TTL ku 1h", () => {
+test("allocator: gaps longer than five minutes shift TTL toward 1h", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(900));
   const plan = allocator.plan({ blocks: input });
   expect(plan.ok).toBe(true);
   if (plan.ok) expect(plan.value.breakpoints.some((b) => b.ttl === "1h")).toBe(true);
 });
 
-test("zla kolejnosc segmentow zwraca blad", () => {
+test("allocator: wrong segment order returns an error", () => {
   const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
   const plan = allocator.plan({ blocks: [{ id: "new", kind: "turn", text: "x", age: 0 }, { id: "tools", kind: "tool", text: "y" }] });
   expect(plan.ok).toBe(false);

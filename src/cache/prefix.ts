@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 import type { Block } from "./block.ts";
-
-type HashName = "sha256" | "blake2b256";
+import type { HashName } from "./keys.ts";
 
 interface Hasher {
   hash(text: string): string;
@@ -54,4 +53,4 @@ function prefixHashAt(chain: readonly PrefixNode[], index: number): string | und
 }
 
 export { blockHash, canonical, createHasher, prefixChain, prefixHashAt };
-export type { HashName, Hasher, PrefixNode };
+export type { Hasher, PrefixNode };

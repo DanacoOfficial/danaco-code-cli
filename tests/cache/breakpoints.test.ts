@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { createCostModel } from "./cost-model.ts";
-import { segmentStability, selectBreakpoints } from "./breakpoints.ts";
-import type { Block, Segment } from "./block.ts";
+import { createCostModel } from "../../src/cache/cost-model.ts";
+import { segmentStability, selectBreakpoints } from "../../src/cache/breakpoints.ts";
+import type { Block, Segment } from "../../src/cache/block.ts";
 
 const cost = createCostModel({ read: 0.1, write5m: 1.25, write1h: 2 });
 const model = segmentStability({ T0: 0.95, T1: 0.8, T2: 0.4 });
@@ -15,12 +15,12 @@ function block(id: string, segment: Segment, tokens: number): Block {
 
 const blocks = [block("a", "T0", 4000), block("b", "T0", 2000), block("c", "T1", 3000), block("d", "T2", 500), block("e", "T2", 300)];
 
-test("brak blokow lub zero znacznikow daje pusty plan", () => {
+test("breakpoints: no blocks or zero markers yields an empty plan", () => {
   expect(selectBreakpoints([], model, cost, { maxBreakpoints: 4, expectedReads: 3, pins: [], writeTtl: "5m" }).positions).toEqual([]);
   expect(selectBreakpoints(blocks, model, cost, { maxBreakpoints: 0, expectedReads: 3, pins: [], writeTtl: "5m" }).positions).toEqual([]);
 });
 
-test("DP stawia znaczniki na stabilnych granicach i nie przekracza limitu", () => {
+test("breakpoints: DP places markers at stable boundaries within the limit", () => {
   const plan = selectBreakpoints(blocks, model, cost, { maxBreakpoints: 4, expectedReads: 5, pins: [], writeTtl: "5m" });
   expect(plan.positions.length).toBeLessThanOrEqual(4);
   expect(plan.positions).toContain(1);
@@ -28,12 +28,12 @@ test("DP stawia znaczniki na stabilnych granicach i nie przekracza limitu", () =
   for (let i = 1; i < plan.positions.length; i++) expect(plan.positions[i]!).toBeGreaterThan(plan.positions[i - 1]!);
 });
 
-test("mala liczba odczytow nie oplaca zapisu niestabilnych blokow", () => {
+test("breakpoints: few reads do not justify writing unstable blocks", () => {
   const plan = selectBreakpoints(blocks, model, cost, { maxBreakpoints: 4, expectedReads: 1, pins: [], writeTtl: "5m" });
   expect(plan.positions).not.toContain(4);
 });
 
-test("przypiecia operatora sa zawsze w planie", () => {
+test("breakpoints: operator pins are always included in the plan", () => {
   const plan = selectBreakpoints(blocks, model, cost, { maxBreakpoints: 2, expectedReads: 5, pins: [4], writeTtl: "5m" });
   expect(plan.positions).toContain(4);
   expect(plan.positions.length).toBeLessThanOrEqual(2);

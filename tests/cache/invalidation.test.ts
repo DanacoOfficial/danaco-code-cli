@@ -1,0 +1,33 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { explainInvalidation } from "../../src/cache/invalidation.ts";
+import type { Block } from "../../src/cache/block.ts";
+
+function block(id: string, hash: string, tokens: number): Block {
+  return { id, kind: "turn", text: "", tokens, hash, segment: "T2", pinned: false, age: 0 };
+}
+
+const base = [block("a", "h1", 10), block("b", "h2", 20), block("c", "h3", 30)];
+
+test("invalidation: identical lists are unchanged", () => {
+  const result = explainInvalidation(base, [...base]);
+  expect(result.reason).toBe("unchanged");
+  expect(result.lostTokens).toBe(0);
+  expect(result.stablePrefixTokens).toBe(60);
+});
+
+test("invalidation: edited block is found and loss counted from that point", () => {
+  const result = explainInvalidation(base, [block("a", "h1", 10), block("b", "h2x", 20), block("c", "h3", 30)]);
+  expect(result.reason).toBe("edited");
+  expect(result.firstChanged).toBe(1);
+  expect(result.changedBlockId).toBe("b");
+  expect(result.lostTokens).toBe(50);
+});
+
+test("invalidation: inserted, removed and reordered blocks are classified", () => {
+  expect(explainInvalidation(base, [block("a", "h1", 10), block("x", "hx", 5), ...base.slice(1)]).reason).toBe("inserted");
+  expect(explainInvalidation(base, [block("a", "h1", 10), block("c", "h3", 30)]).reason).toBe("removed");
+  expect(explainInvalidation(base, [block("a", "h1", 10), block("c", "h3", 30), block("b", "h2", 20)]).reason).toBe("reordered");
+});

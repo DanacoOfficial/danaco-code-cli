@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { groupNames } from "../config/index.ts";
-import { CACHE_POLICY, resolveCacheKeys } from "./keys.ts";
+import { groupNames } from "../../src/config/index.ts";
+import { CACHE_POLICY, resolveCacheKeys } from "../../src/cache/keys.ts";
 
-test("domyslne wartosci bez srodowiska", () => {
+test("keys: defaults when environment is empty", () => {
   const keys = resolveCacheKeys({});
   expect(keys.maxBreakpoints).toBe(4);
   expect(keys.ttlShort).toBe("5m");
@@ -19,21 +19,21 @@ test("domyslne wartosci bez srodowiska", () => {
   expect(keys.hash).toBe("sha256");
 });
 
-test("zmienne grupy CACHE nadpisuja domyslne", () => {
+test("keys: CACHE group variables override defaults", () => {
   const keys = resolveCacheKeys({ DANACO_CACHE_MAX_BREAKPOINTS: "2", DANACO_CACHE_POLICY: "economical", DANACO_CACHE_HASH: "blake2b256" });
   expect(keys.maxBreakpoints).toBe(2);
   expect(keys.policy).toBe("economical");
   expect(keys.hash).toBe("blake2b256");
 });
 
-test("niepoprawne wartosci wyliczeniowe wracaja do domyslnych", () => {
+test("keys: invalid enum values fall back to defaults", () => {
   const keys = resolveCacheKeys({ DANACO_CACHE_TTL_LONG: "2h", DANACO_CACHE_POLICY: "turbo", DANACO_CACHE_HASH: "md5" });
   expect(keys.ttlLong).toBe("1h");
   expect(keys.policy).toBe("balanced");
   expect(keys.hash).toBe("sha256");
 });
 
-test("grupa ma zmienna glowna i nazwy skrocone", () => {
+test("keys: group exposes head variable and short member names", () => {
   const names = groupNames(CACHE_POLICY);
   expect(names[0]).toBe("DANACO_CODE_CLI_CACHE");
   expect(names).toContain("DANACO_CACHE_READ_MULTIPLIER");

@@ -67,7 +67,7 @@ function createAllocator(keys: CacheKeys, estimator: Estimator, forecast: Foreca
     prepare,
     plan(input) {
       const blocks = prepare(input.blocks);
-      if (!orderedBySegment(blocks)) return err(new DanacoError("cache.segment-order", "bloki nie sa uporzadkowane T0 -> T1 -> T2"));
+      if (!orderedBySegment(blocks)) return err(new DanacoError("cache.segment-order", "blocks must be ordered T0 -> T1 -> T2"));
       const mode = input.policy ?? keys.policy;
       const pinIds = new Set(input.pins ?? []);
       const pins = blocks.flatMap((block, index) => (block.pinned || pinIds.has(block.id) ? [index] : []));
