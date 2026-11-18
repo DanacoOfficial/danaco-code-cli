@@ -2,33 +2,51 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł patchy strumieniowych widoku. Odpowiada za tworzenie przyrostowych zmian ViewModel
-// (dołóż, zastąp, zmień props, usuń) oraz za ich koalescencję przed wysłaniem do interfejsu.
+// Moduł patchy strumieniowych widoku. Odpowiada za przyrostowe zmiany ViewModel
+// (dołożenie, zastąpienie, zmianę props, usunięcie) oraz za ich koalescencję przed wysyłką.
 
 // --- Konstruktory patchy ---
 import type { ViewNode, ViewPatch } from "./view-model.ts";
 
+/**
+ * Tworzy patch dołączający węzeł do kanału. Bez `targetId` dokłada na końcu korzenia kanału,
+ * z `targetId` dokłada jako dziecko wskazanego węzła.
+ */
 function appendPatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
   return targetId === undefined
     ? { channel, op: "append", node }
     : { channel, op: "append", node, targetId };
 }
 
+/**
+ * Tworzy patch zastępujący węzeł nowym. Bez `targetId` zastępuje korzeń kanału, z `targetId`
+ * zastępuje wskazany węzeł.
+ */
 function replacePatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
   return targetId === undefined
     ? { channel, op: "replace", node }
     : { channel, op: "replace", node, targetId };
 }
 
+/**
+ * Tworzy patch zmieniający same właściwości wskazanego węzła, bez wymiany jego poddrzewa.
+ */
 function propsPatch(channel: string, targetId: string, props: Record<string, unknown>): ViewPatch {
   return { channel, op: "props", targetId, props };
 }
 
+/**
+ * Tworzy patch usuwający wskazany węzeł z kanału.
+ */
 function removePatch(channel: string, targetId: string): ViewPatch {
   return { channel, op: "remove", targetId };
 }
 
 // --- Koalescencja kolejnych patchy props na tym samym celu ---
+/**
+ * Scala następujące po sobie patche typu props o tym samym kanale i celu w jeden, łącząc ich
+ * właściwości. Patche innych typów i na innych celach zostają nienaruszone i w kolejności.
+ */
 function coalescePatches(patches: ViewPatch[]): ViewPatch[] {
   const out: ViewPatch[] = [];
   for (const patch of patches) {
