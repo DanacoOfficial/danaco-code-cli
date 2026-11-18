@@ -1,0 +1,42 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Złożenie wbudowanych poleceń „/” i utworzenie ich rejestru. Polecenie help wypisuje listę
+// wszystkich poleceń, dlatego powstaje tu, gdzie zebrana jest pełna lista.
+
+import type { Command } from "./types.ts";
+import { createCommandRegistry, isCommandInput } from "./registry.ts";
+import { infoCommands } from "./builtin/info.ts";
+import { controlCommands } from "./builtin/control.ts";
+import { resourceCommands } from "./builtin/resources.ts";
+
+function formatHelp(commands: Command[]): string {
+  return commands
+    .slice()
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .map((command) => "/" + command.name + (command.argumentHint ? " " + command.argumentHint : "") + " — " + command.description)
+    .join("\n");
+}
+
+function createBuiltinCommands(): Command[] {
+  const commands: Command[] = [];
+  const help: Command = {
+    name: "help",
+    aliases: ["?"],
+    description: "Pokazuje listę poleceń z opisami.",
+    argumentHint: "",
+    kind: "local",
+    run: () => ({ text: formatHelp(commands) }),
+  };
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands());
+  return commands;
+}
+
+function createBuiltinRegistry() {
+  return createCommandRegistry(createBuiltinCommands());
+}
+
+export { createBuiltinCommands, createBuiltinRegistry, createCommandRegistry, formatHelp, isCommandInput };
+export type { Command } from "./types.ts";
+export type { CommandContext, CommandEffect, CommandResult, CommandKind } from "./types.ts";
