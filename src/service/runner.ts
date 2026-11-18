@@ -16,6 +16,8 @@ import type { ViewModel } from "../view/index.ts";
 import type { HookRegistry } from "../hooks/registry.ts";
 import { registerClientHooks } from "./client-hooks.ts";
 import { ACCOUNT_SUBTYPES, handleAccountRequest } from "./accounts.ts";
+import { AGENT_SUBTYPES, handleAgentsRequest } from "./agents.ts";
+import type { AgentsPort } from "./agents.ts";
 import type { AccountsPort } from "./accounts.ts";
 import { handleControlRequest } from "./control.ts";
 import type { ControlContext, ControlResult } from "./control.ts";
@@ -97,6 +99,8 @@ interface ServiceOptions {
   createEngine(hooks: EngineHooks): Promise<ServiceEngine>;
   environment?: ServiceEnvironment;
   runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
+  announceAtStart?: boolean;
+  agents?: AgentsPort;
   accounts?: AccountsPort;
 }
 
@@ -182,9 +186,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   const pendingTools = new Set<Promise<void>>();
   let drain: Promise<void> = Promise.resolve();
 
-  /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
-  const runTurn = async (turn: QueuedTurn): Promise<void> => {
-    const limits = options.limits(state.model);
+  const writeInit = (): void => {
     writer.write(
       buildInit({
         protocolVersion: options.config.PROTOCOL_VERSION,
@@ -200,6 +202,12 @@ async function runService(options: ServiceOptions): Promise<number> {
         sessionId,
       }),
     );
+  };
+
+  /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
+  const runTurn = async (turn: QueuedTurn): Promise<void> => {
+    const limits = options.limits(state.model);
+    writeInit();
     if (options.replayUserMessages) writer.write({ ...turn.row, isReplay: true });
     const controller = new AbortController();
     current = { controller, toolUseId: "" };
@@ -377,6 +385,10 @@ async function runService(options: ServiceOptions): Promise<number> {
   /** Obsługuje żądanie sterujące klienta. */
   const onControlRequest = (row: ControlRequestRow<Record<string, unknown>>): void => {
     const subtype = String(row.request.subtype);
+    if (AGENT_SUBTYPES.includes(subtype)) {
+      respond(row.request_id, handleAgentsRequest(row.request, options.agents));
+      return;
+    }
     if (ACCOUNT_SUBTYPES.includes(subtype)) {
       const request = row.request;
       const running = handleAccountRequest(request, options.accounts ?? engine.accountControl)
@@ -429,6 +441,10 @@ async function runService(options: ServiceOptions): Promise<number> {
     }
     if (requestId) respond(requestId, { ok: true, response: { applied } });
   };
+
+  // Rozszerzenie względem pierwowzoru: klient okienkowy rozpoznaje gotowość usługi po wierszu
+  // inicjalizacji, zanim użytkownik wyśle pierwszą wiadomość.
+  if (options.announceAtStart) writeInit();
 
   let keepAlive: (() => void) | undefined;
   const pulse = options.config.KEEP_ALIVE_MS;
