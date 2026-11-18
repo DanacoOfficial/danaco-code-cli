@@ -1,0 +1,125 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { runLoop } from "../../src/engine/index.ts";
+import type { LoopOptions, ToolCall } from "../../src/engine/index.ts";
+import type { MessageStreamResult } from "../../src/sdk/messages.ts";
+import type { ContentBlock, Message, MessageCreateParams, StopReason } from "../../src/sdk/types.ts";
+
+function message(content: ContentBlock[], stop: StopReason): Message {
+  return {
+    id: "msg",
+    type: "message",
+    role: "assistant",
+    model: "test-model",
+    model_upstream: "test-model",
+    content,
+    stop_reason: stop,
+    stop_sequence: null,
+    usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: null, cache_read_input_tokens: null },
+  };
+}
+
+function scripted(replies: Message[], seen: MessageCreateParams[]): LoopOptions["send"] {
+  let index = 0;
+  return (params) => {
+    seen.push(structuredClone(params));
+    const reply = replies[index++] ?? message([{ type: "text", text: "extra" }], "end_turn");
+    const text = reply.content.find((block) => block.type === "text");
+    const events = text && text.type === "text"
+      ? [{ request_id: "r", model: "m", model_upstream: "m", attempt: 1, event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: text.text } } }]
+      : [];
+    return {
+      requestId: `request-${index}`,
+      async *[Symbol.asyncIterator]() {
+        for (const event of events) yield event;
+      },
+      finalMessage: async () => reply,
+    } as unknown as MessageStreamResult;
+  };
+}
+
+function options(replies: Message[], seen: MessageCreateParams[], overrides: Partial<LoopOptions> = {}): LoopOptions {
+  return {
+    model: "test-model",
+    maxTokens: 100,
+    maxTurns: 5,
+    system: "system prompt",
+    tools: [{ name: "Read", description: "read", input_schema: { type: "object" } }],
+    history: [{ role: "user", content: "hello" }],
+    send: scripted(replies, seen),
+    execute: async (call: ToolCall) => ({ content: `ran ${call.name} with ${JSON.stringify(call.input)}`, isError: false }),
+    signal: new AbortController().signal,
+    ...overrides,
+  };
+}
+
+test("a reply without tool calls completes the turn after one request and streams the text", async () => {
+  const seen: MessageCreateParams[] = [];
+  const texts: string[] = [];
+  const opts = options([message([{ type: "text", text: "hi there" }], "end_turn")], seen, { events: { text: (delta) => texts.push(delta) } });
+  const result = await runLoop(opts);
+  expect(result.end).toBe("completed");
+  expect(result.turns).toBe(1);
+  expect(texts).toEqual(["hi there"]);
+  expect(seen[0]?.system).toBe("system prompt");
+  expect(seen[0]?.tools?.[0]?.name).toBe("Read");
+  expect(opts.history.at(-1)).toEqual({ role: "assistant", content: [{ type: "text", text: "hi there" }] });
+});
+
+test("a tool call is executed and its result is sent back before the final answer", async () => {
+  const seen: MessageCreateParams[] = [];
+  const replies = [
+    message([{ type: "tool_use", id: "tool-1", name: "Read", input: { path: "a.txt" } }], "tool_use"),
+    message([{ type: "text", text: "done" }], "end_turn"),
+  ];
+  const ended: string[] = [];
+  const result = await runLoop(options(replies, seen, { events: { toolEnd: (call, outcome) => ended.push(call.name + ":" + outcome.content) } }));
+  expect(result.end).toBe("completed");
+  expect(result.turns).toBe(2);
+  expect(ended).toEqual(['Read:ran Read with {"path":"a.txt"}']);
+  const second = seen[1]?.messages ?? [];
+  expect(second.at(-1)).toEqual({
+    role: "user",
+    content: [{ type: "tool_result", tool_use_id: "tool-1", content: 'ran Read with {"path":"a.txt"}' }],
+  });
+});
+
+test("a failing tool is reported to the model as an error result", async () => {
+  const seen: MessageCreateParams[] = [];
+  const replies = [
+    message([{ type: "tool_use", id: "tool-1", name: "Bash", input: { command: "ls" } }], "tool_use"),
+    message([{ type: "text", text: "ok" }], "end_turn"),
+  ];
+  await runLoop(options(replies, seen, { execute: async () => ({ content: "permission denied", isError: true }) }));
+  expect(seen[1]?.messages.at(-1)).toEqual({
+    role: "user",
+    content: [{ type: "tool_result", tool_use_id: "tool-1", content: "permission denied", is_error: true }],
+  });
+});
+
+test("the loop stops at the turn limit when the model keeps calling tools", async () => {
+  const seen: MessageCreateParams[] = [];
+  const looping = message([{ type: "tool_use", id: "tool-1", name: "Read", input: {} }], "tool_use");
+  const result = await runLoop(options([looping, looping, looping], seen, { maxTurns: 2 }));
+  expect(result.end).toBe("max_turns");
+  expect(seen.length).toBe(2);
+});
+
+test("an aborted signal stops the loop before the next request", async () => {
+  const seen: MessageCreateParams[] = [];
+  const controller = new AbortController();
+  controller.abort();
+  const result = await runLoop(options([], seen, { signal: controller.signal }));
+  expect(result.end).toBe("aborted");
+  expect(seen.length).toBe(0);
+});
+
+test("the prepare step can change the request just before it is sent", async () => {
+  const seen: MessageCreateParams[] = [];
+  await runLoop(
+    options([message([{ type: "text", text: "x" }], "end_turn")], seen, { prepare: (params) => ({ ...params, betas: ["prepared"] }) }),
+  );
+  expect(seen[0]?.betas).toEqual(["prepared"]);
+});

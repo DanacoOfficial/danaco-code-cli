@@ -1,0 +1,158 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł pętli rozmowy. Odpowiada za przepływ pionowy jednej wiadomości operatora: żądanie do
+// modelu, strumień tekstu, wykonanie wywołanych narzędzi, odesłanie wyników i kolejne tury aż do
+// odpowiedzi końcowej albo limitu tur.
+
+import type { MessageStreamResult } from "../sdk/messages.ts";
+import type {
+  ContentBlock,
+  ContentBlockParam,
+  Message,
+  MessageCreateParams,
+  MessageParam,
+  ToolDefinition,
+  ToolResultBlockParam,
+} from "../sdk/types.ts";
+
+// --- Zależności pętli ---
+/** Wynik wykonania jednego narzędzia w postaci odsyłanej modelowi. */
+interface ToolOutcome {
+  content: string;
+  isError: boolean;
+}
+
+/** Wywołanie narzędzia zażądane przez model. */
+interface ToolCall {
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
+}
+
+/**
+ * Zdarzenia pętli dla warstwy prezentacji: przyrost tekstu, początek i koniec narzędzia oraz
+ * zakończona odpowiedź modelu z identyfikatorem żądania.
+ */
+interface LoopEvents {
+  text?(delta: string): void;
+  toolStart?(call: ToolCall): void;
+  toolEnd?(call: ToolCall, outcome: ToolOutcome): void;
+  message?(message: Message, requestId: string): void;
+}
+
+/**
+ * Ustawienia jednego przebiegu pętli. `send` wysyła żądanie strumieniowe, `prepare` może zmienić
+ * treść żądania tuż przed wysłaniem (plan cache), `execute` wykonuje narzędzie.
+ */
+interface LoopOptions {
+  model: string;
+  maxTokens: number;
+  maxTurns: number;
+  system: string;
+  tools: ToolDefinition[];
+  history: MessageParam[];
+  send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
+  execute(call: ToolCall, signal: AbortSignal): Promise<ToolOutcome>;
+  prepare?(params: MessageCreateParams): MessageCreateParams;
+  events?: LoopEvents;
+  signal: AbortSignal;
+}
+
+/** Powód zakończenia przebiegu: odpowiedź końcowa, limit tur albo przerwanie przez operatora. */
+type LoopEnd = "completed" | "max_turns" | "aborted";
+
+/** Wynik przebiegu: powód zakończenia, liczba tur i ostatnia odpowiedź modelu. */
+interface LoopResult {
+  end: LoopEnd;
+  turns: number;
+  last: Message | undefined;
+}
+
+// --- Przekształcenia treści ---
+/** Zamienia blok odpowiedzi modelu na blok wiadomości odsyłanej w historii. */
+function toParam(block: ContentBlock): ContentBlockParam {
+  switch (block.type) {
+    case "text":
+      return { type: "text", text: block.text };
+    case "tool_use":
+      return { type: "tool_use", id: block.id, name: block.name, input: block.input };
+    case "thinking":
+      return { type: "thinking", thinking: block.thinking, signature: block.signature };
+    case "redacted_thinking":
+      return { type: "redacted_thinking", data: block.data };
+  }
+}
+
+/** Wybiera z odpowiedzi wywołania narzędzi w kolejności, w jakiej podał je model. */
+function toolCalls(message: Message): ToolCall[] {
+  const calls: ToolCall[] = [];
+  for (const block of message.content)
+    if (block.type === "tool_use") calls.push({ id: block.id, name: block.name, input: block.input });
+  return calls;
+}
+
+/** Buduje blok wyniku narzędzia dla modelu. */
+function toolResult(call: ToolCall, outcome: ToolOutcome): ToolResultBlockParam {
+  const block: ToolResultBlockParam = { type: "tool_result", tool_use_id: call.id, content: outcome.content };
+  if (outcome.isError) block.is_error = true;
+  return block;
+}
+
+// --- Pojedyncza tura ---
+/** Wysyła jedno żądanie, przekazuje przyrosty tekstu i zwraca kompletną odpowiedź. */
+async function requestTurn(options: LoopOptions): Promise<{ message: Message; requestId: string }> {
+  const base: MessageCreateParams = {
+    model: options.model,
+    max_tokens: options.maxTokens,
+    system: options.system,
+    messages: options.history,
+  };
+  if (options.tools.length > 0) base.tools = options.tools;
+  const params = options.prepare ? options.prepare(base) : base;
+  const stream = options.send(params, options.signal);
+  for await (const envelope of stream) {
+    const event = envelope.event;
+    if (event.type === "content_block_delta" && event.delta.type === "text_delta") options.events?.text?.(event.delta.text);
+  }
+  return { message: await stream.finalMessage(), requestId: stream.requestId };
+}
+
+/** Wykonuje kolejno wywołania narzędzi z odpowiedzi i zwraca bloki wyników. */
+async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolResultBlockParam[]> {
+  const results: ToolResultBlockParam[] = [];
+  for (const call of calls) {
+    options.events?.toolStart?.(call);
+    const outcome = options.signal.aborted
+      ? { content: "The operator interrupted the turn before this tool ran.", isError: true }
+      : await options.execute(call, options.signal);
+    options.events?.toolEnd?.(call, outcome);
+    results.push(toolResult(call, outcome));
+  }
+  return results;
+}
+
+// --- Przebieg pętli ---
+/**
+ * Prowadzi rozmowę od ostatniej wiadomości w historii do odpowiedzi końcowej. Historia jest
+ * uzupełniana w miejscu o odpowiedzi modelu i wyniki narzędzi, żeby kolejna wiadomość operatora
+ * kontynuowała tę samą rozmowę.
+ */
+async function runLoop(options: LoopOptions): Promise<LoopResult> {
+  let last: Message | undefined;
+  for (let turn = 1; turn <= options.maxTurns; turn++) {
+    if (options.signal.aborted) return { end: "aborted", turns: turn - 1, last };
+    const { message, requestId } = await requestTurn(options);
+    last = message;
+    options.events?.message?.(message, requestId);
+    options.history.push({ role: "assistant", content: message.content.map(toParam) });
+    const calls = toolCalls(message);
+    if (message.stop_reason !== "tool_use" || calls.length === 0) return { end: "completed", turns: turn, last };
+    options.history.push({ role: "user", content: await runTools(calls, options) });
+  }
+  return { end: "max_turns", turns: options.maxTurns, last };
+}
+
+export { runLoop, toParam, toolCalls, toolResult };
+export type { LoopEnd, LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome };
