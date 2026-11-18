@@ -165,7 +165,7 @@ class OAuthClient {
         return false;
       }
       if (!REQUEST_ID_STAMP.test(response.headers.get("request-id") ?? "")) {
-        this.#logger?.debug("OAuth token revoke answered 2xx without an Anthropic request id; not counted as acknowledged.");
+        this.#logger?.debug("OAuth token revoke answered 2xx without a stamped request id; not counted as acknowledged.");
         return false;
       }
       return true;

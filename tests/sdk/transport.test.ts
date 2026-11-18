@@ -156,13 +156,13 @@ test("Transport layers headers in the prototype order, counts retries in the hea
   const headers = calls[0]?.init.headers as Record<string, string>;
   expect(Object.keys(headers)).toEqual([
     "user-agent",
-    "x-stainless-retry-count",
-    "x-stainless-lang",
-    "x-stainless-package-version",
-    "x-stainless-os",
-    "x-stainless-arch",
-    "x-stainless-runtime",
-    "x-stainless-runtime-version",
+    "x-danaco-sdk-retry-count",
+    "x-danaco-sdk-lang",
+    "x-danaco-sdk-package-version",
+    "x-danaco-sdk-os",
+    "x-danaco-sdk-arch",
+    "x-danaco-sdk-runtime",
+    "x-danaco-sdk-runtime-version",
     "anthropic-version",
     "authorization",
     "x-default",
@@ -174,16 +174,16 @@ test("Transport layers headers in the prototype order, counts retries in the hea
   expect(headers.authorization).toBe("Bearer T");
   expect(headers["anthropic-beta"]).toBe("context-1m");
   expect(headers["x-default"]).toBe("2");
-  expect(headers["x-stainless-retry-count"]).toBe("0");
-  expect(headers["x-stainless-arch"]).toBe("arm64");
-  expect(headers["x-stainless-package-version"]).toBe("1.1.0");
-  expect((calls[1]?.init.headers as Record<string, string>)["x-stainless-retry-count"]).toBe("1");
+  expect(headers["x-danaco-sdk-retry-count"]).toBe("0");
+  expect(headers["x-danaco-sdk-arch"]).toBe("arm64");
+  expect(headers["x-danaco-sdk-package-version"]).toBe("1.1.0");
+  expect((calls[1]?.init.headers as Record<string, string>)["x-danaco-sdk-retry-count"]).toBe("1");
   expect(calls[0]?.init.method).toBe("POST");
   expect(calls[0]?.url).toBe("http://127.0.0.1:18480/v1/messages");
   const timed = sequence([() => new Response("ok")]);
   const timedTransport = new Transport({ keys, auth: tokenAuth(), fetch: timed.fetchFunction, clock: immediateClock() });
   await timedTransport.request({ ...post, timeoutMs: 600000 });
-  expect((timed.calls[0]?.init.headers as Record<string, string>)["x-stainless-timeout"]).toBe("600");
+  expect((timed.calls[0]?.init.headers as Record<string, string>)["x-danaco-sdk-timeout"]).toBe("600");
 });
 
 test("joinUrl and applyQuery follow the prototype rules for slashes, absolute paths and bracketed arrays", () => {

@@ -57,12 +57,12 @@ function normalizeArch(arch: string): string {
  */
 function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEntries {
   return [
-    ["x-stainless-lang", "js"],
-    ["x-stainless-package-version", packageVersion],
-    ["x-stainless-os", normalizeOs(runtime.platform || "unknown")],
-    ["x-stainless-arch", normalizeArch(runtime.arch || "unknown")],
-    ["x-stainless-runtime", "node"],
-    ["x-stainless-runtime-version", runtime.version || "unknown"],
+    ["x-danaco-sdk-lang", "js"],
+    ["x-danaco-sdk-package-version", packageVersion],
+    ["x-danaco-sdk-os", normalizeOs(runtime.platform || "unknown")],
+    ["x-danaco-sdk-arch", normalizeArch(runtime.arch || "unknown")],
+    ["x-danaco-sdk-runtime", "node"],
+    ["x-danaco-sdk-runtime-version", runtime.version || "unknown"],
   ];
 }
 
@@ -94,9 +94,9 @@ function buildHeaders(input: HeaderInput): HeaderEntries {
   const entries: Array<readonly [string, string]> = [
     ["accept", "application/json"],
     ["user-agent", input.userAgent],
-    ["x-stainless-retry-count", String(input.retryCount)],
+    ["x-danaco-sdk-retry-count", String(input.retryCount)],
   ];
-  if (input.timeoutMs) entries.push(["x-stainless-timeout", String(Math.trunc(input.timeoutMs / 1000))]);
+  if (input.timeoutMs) entries.push(["x-danaco-sdk-timeout", String(Math.trunc(input.timeoutMs / 1000))]);
   entries.push(...input.platform);
   entries.push(["anthropic-version", input.apiVersion]);
   entries.push(authEntry(input.auth));
