@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Nadzorca pracy agenta głównego. Hook nigdy nie czeka na model: czyta skrzynkę i wstawia uwagi do kontekstu,
-// a ocenę wykonuje osobny proces w tle (`loop`), który dostaje wynik od modelu tylko do odczytu.
+// Nadzorca pracy agenta głównego. Hook nigdy nie czeka na model: czyta skrzynkę i wstawia uwagi
+// do kontekstu, a ocenę wykonuje osobny proces w tle (`loop`), który dostaje wynik od modelu
+// tylko do odczytu.
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { joinPath } from "../python-path.ts";
@@ -45,7 +46,10 @@ function setting(settings: PyDict, key: string): number {
   return pyNumber(settings[key] ?? null);
 }
 
-/** Przyrost wszystkich transkryptów: nowe zdarzenia, skrót tekstowy i liczba nowych bajtów; aktualizuje offsety i pamięć zdarzeń w skrzynce. */
+/**
+ * Przyrost wszystkich transkryptów: nowe zdarzenia, skrót tekstowy i liczba nowych bajtów;
+ * aktualizuje offsety i pamięć zdarzeń w skrzynce.
+ */
 function collectIncrement(deps: SupervisorDeps, data: PyDict, settings: PyDict): [PyDict[], string[], number] {
   const all: PyDict[] = [];
   const lines: string[] = [];
@@ -93,7 +97,9 @@ function countBy<T>(items: readonly T[], key: (item: T) => string | null): Map<s
   return counts;
 }
 
-/** Sprawy wykryte bez modelu z zapamiętanych zdarzeń, liczone od ostatniej zmiany plików projektu. */
+/**
+ * Sprawy wykryte bez modelu z zapamiętanych zdarzeń, liczone od ostatniej zmiany plików projektu.
+ */
 function indicators(deps: SupervisorDeps, data: PyDict, settings: PyDict, now?: number): PyDict[] {
   const moment = now ? now : deps.clock.now() / 1000;
   const thresholds = settings["progi"] as PyDict;
@@ -146,7 +152,10 @@ function indicators(deps: SupervisorDeps, data: PyDict, settings: PyDict, now?: 
   return issues;
 }
 
-/** Czy po dostarczeniu uwagi agent powtórzył działanie, którego dotyczyła; tylko sprawy deterministyczne. */
+/**
+ * Czy po dostarczeniu uwagi agent powtórzył działanie, którego dotyczyła; tylko sprawy
+ * deterministyczne.
+ */
 function repeatAfter(data: PyDict, remark: PyDict): boolean {
   const since = pyTruthy(remark["dostarczona"]) ? seconds(remark["dostarczona"]) : 0;
   const later = list(data, "zdarzenia").filter((event) => seconds(event["t"]) > since);
@@ -182,7 +191,10 @@ function textForAgent(content: string, order: string): [string, string] {
   return [shorten(cleanSignature(content), 500), shorten(cleanSignature(order), 400)];
 }
 
-/** Pary (treść, polecenie) uwag zawartych w wyniku procesu nadzorcy; pusty zbiór, gdy wynik jest nieczytelny. */
+/**
+ * Pary (treść, polecenie) uwag zawartych w wyniku procesu nadzorcy; pusty zbiór, gdy wynik jest
+ * nieczytelny.
+ */
 function textsWithResult(deps: SupervisorDeps, output: string): Set<string> {
   let answer: PyDict;
   try {
@@ -200,7 +212,10 @@ function textsWithResult(deps: SupervisorDeps, output: string): Set<string> {
   return result;
 }
 
-/** Czy uwaga albo blokada pochodzi z wyniku procesu nadzorcy uruchomionego przez hook; kotwicą jest znacznik roota, a nie skrzynka. */
+/**
+ * Czy uwaga albo blokada pochodzi z wyniku procesu nadzorcy uruchomionego przez hook; kotwicą
+ * jest znacznik roota, a nie skrzynka.
+ */
 function isSigned(deps: SupervisorDeps, entry: PyDict, data: PyDict, settings?: PyDict): boolean {
   const proof = isPyDict(entry["dowod"]) ? entry["dowod"] : {};
   const scope = pyStr(pyTruthy(proof["zakres"]) ? proof["zakres"] : "");
@@ -217,7 +232,10 @@ function isSigned(deps: SupervisorDeps, entry: PyDict, data: PyDict, settings?: 
   return textsWithResult(deps, output).has(textForAgent(pyStr(pyTruthy(entry["tresc"]) ? entry["tresc"] : ""), pyStr(pyTruthy(entry["nakaz"]) ? entry["nakaz"] : "")).join("\u0000"));
 }
 
-/** Zapamiętuje wynik przeglądu z potwierdzonym pochodzeniem i zwraca `dowod` dla uwag tego przeglądu. */
+/**
+ * Zapamiętuje wynik przeglądu z potwierdzonym pochodzeniem i zwraca `dowod` dla uwag tego
+ * przeglądu.
+ */
 function rememberReview(deps: SupervisorDeps, data: PyDict, origin: PyDict | null, output: string | null): PyDict | null {
   if (!origin || !pyTruthy(origin) || output === null) return null;
   const reviews = (isPyDict(data["przeglady"]) ? data["przeglady"] : (setKey(data, "przeglady", {}), data["przeglady"])) as PyDict;
@@ -245,7 +263,10 @@ function newRemark(deps: SupervisorDeps, data: PyDict, issue: string, noticed: s
   return remark;
 }
 
-/** Blokada tego działania do następnej zmiany plików projektu; dla spraw bez sygnatury powstaje tylko wpis dla Danaco Official. */
+/**
+ * Blokada tego działania do następnej zmiany plików projektu; dla spraw bez sygnatury powstaje
+ * tylko wpis dla Danaco Official.
+ */
 function block(deps: SupervisorDeps, data: PyDict, sessionId: string, store: MailboxStore, remark: PyDict): void {
   const possible = remark["rodzaj"] === "test" || remark["rodzaj"] === "agent" || (remark["rodzaj"] === "blad" && pyTruthy(remark["polecenie"]));
   if (possible) {
@@ -262,7 +283,10 @@ function block(deps: SupervisorDeps, data: PyDict, sessionId: string, store: Mai
   }
 }
 
-/** Rozlicza dostarczone uwagi: poprawiona, zignorowana (z blokadą i eskalacją) albo czeka na wynik. */
+/**
+ * Rozlicza dostarczone uwagi: poprawiona, zignorowana (z blokadą i eskalacją) albo czeka na
+ * wynik.
+ */
 function settleDelivered(deps: SupervisorDeps, data: PyDict, sessionId: string, store: MailboxStore, settings: PyDict, issues: PyDict[], evaluations: Map<string, string>, now: number): void {
   const active = new Set(issues.map((issue) => issue["sprawa"] as string));
   const muted = data["wyciszone"] as string[];
@@ -302,7 +326,10 @@ function settleDelivered(deps: SupervisorDeps, data: PyDict, sessionId: string, 
   setKey(data, "wyciszone", muted.filter((key) => active.has(key)));
 }
 
-/** Stosuje ocenę modelu: rozlicza uwagi, tworzy nowe (wskaźniki z tekstem modelu albo wzorcem, potem sprawy wskazane przez model). */
+/**
+ * Stosuje ocenę modelu: rozlicza uwagi, tworzy nowe (wskaźniki z tekstem modelu albo wzorcem,
+ * potem sprawy wskazane przez model).
+ */
 function applyEvaluation(deps: SupervisorDeps, data: PyDict, sessionId: string, store: MailboxStore, settings: PyDict, issues: PyDict[], result: PyDict | null, now: number, proof: PyDict | null = null): void {
   const evaluations = new Map<string, string>();
   const ratings = result && pyTruthy(result["ocena_uwag"]) ? (result["ocena_uwag"] as PyValue[]) : [];
@@ -344,7 +371,9 @@ function applyEvaluation(deps: SupervisorDeps, data: PyDict, sessionId: string, 
   if (result && pyTruthy(result["wskazowka"])) setKey(data, "wskazowki", lastItems([...(data["wskazowki"] as PyValue[]), shorten(cleanSignature(pyStr(result["wskazowka"])), 400)], 10));
 }
 
-/** Blokada eskalacji pasująca do wywołania narzędzia; ważna do następnej zmiany plików projektu. */
+/**
+ * Blokada eskalacji pasująca do wywołania narzędzia; ważna do następnej zmiany plików projektu.
+ */
 function isLocked(data: PyDict, features: PyDict): PyDict | null {
   for (const entry of list(data, "blokady")) {
     if (entry["epoka"] !== data["epoka"]) continue;
@@ -402,7 +431,9 @@ function rowsForDanacoOfficial(data: PyDict): string {
   return rows.join("\n");
 }
 
-/** Wynik obsługi hooka: kontekst dla agenta, komunikat dla Danaco Official i ewentualna odmowa. */
+/**
+ * Wynik obsługi hooka: kontekst dla agenta, komunikat dla Danaco Official i ewentualna odmowa.
+ */
 type HookResult = { kontekst: string; komunikat: string; odmowa: string };
 
 function adoptTranscript(data: PyDict, event: PyDict): void {
@@ -412,7 +443,10 @@ function adoptTranscript(data: PyDict, event: PyDict): void {
   }
 }
 
-/** Hook PreToolUse agenta głównego i podagentów: nie czeka na model, zapamiętuje zmiany plików projektu i dostarcza uwagi. */
+/**
+ * Hook PreToolUse agenta głównego i podagentów: nie czeka na model, zapamiętuje zmiany plików
+ * projektu i dostarcza uwagi.
+ */
 function atTool(deps: SupervisorDeps, event: PyDict, session: string, store: MailboxStore, agent: boolean): HookResult {
   const result: HookResult = { kontekst: "", komunikat: "", odmowa: "" };
   const name = pyStr(pyTruthy(event["tool_name"]) ? event["tool_name"] : "");
@@ -444,7 +478,10 @@ function atTool(deps: SupervisorDeps, event: PyDict, session: string, store: Mai
   return result;
 }
 
-/** Hook UserPromptSubmit zwykłej wiadomości: uwagi czekające i wiersze dla Danaco Official, bez czekania na model. */
+/**
+ * Hook UserPromptSubmit zwykłej wiadomości: uwagi czekające i wiersze dla Danaco Official, bez
+ * czekania na model.
+ */
 function atPrompt(deps: SupervisorDeps, event: PyDict, session: string, store: MailboxStore): { kontekst: string; komunikat: string } {
   const result = { kontekst: "", komunikat: "" };
   change(deps, store, session, (data) => {
@@ -459,7 +496,10 @@ function atPrompt(deps: SupervisorDeps, event: PyDict, session: string, store: M
   return result;
 }
 
-/** Czyste początki nadzoru po włączeniu: pierwszy przegląd obejmie całość transkryptów, a poprzednie blokady i uwagi znikają. */
+/**
+ * Czyste początki nadzoru po włączeniu: pierwszy przegląd obejmie całość transkryptów, a
+ * poprzednie blokady i uwagi znikają.
+ */
 function enable(deps: SupervisorDeps, store: MailboxStore, session: string, event: PyDict): void {
   withLock(deps, store, session, () => {
     const data = emptyMailbox();
@@ -470,7 +510,6 @@ function enable(deps: SupervisorDeps, store: MailboxStore, session: string, even
   });
 }
 
-/** Zapisuje pytanie dla procesu nadzorcy; to samo pytanie w ciągu 10 minut nie powstaje drugi raz. */
 function askQuestion(deps: SupervisorDeps, store: MailboxStore, session: string, text: string): [string, boolean] {
   const question = pythonStrip(text);
   const key = digest(question);
@@ -524,7 +563,10 @@ function summary(deps: SupervisorDeps, store: MailboxStore, session: string, set
   });
 }
 
-/** Odpowiedź nadzorcy jako słownik z polami `_pochodzenie` i `_wyjscie`; błąd procesu jest wyjątkiem. `raw` przyjmuje odpowiedź bez obiektu JSON jako zwykły tekst. */
+/**
+ * Odpowiedź nadzorcy jako słownik z polami `_pochodzenie` i `_wyjscie`; błąd procesu jest
+ * wyjątkiem. `raw` przyjmuje odpowiedź bez obiektu JSON jako zwykły tekst.
+ */
 function callModel(deps: SupervisorDeps, prompt: string, model: string, settings: PyDict, raw = false): PyDict {
   const override = deps.env["DANACO_SUPERVISOR_PROGRAM"];
   let code: number;
@@ -566,7 +608,9 @@ function callModel(deps: SupervisorDeps, prompt: string, model: string, settings
   return answer;
 }
 
-/** Ścieżka transkryptu czytelna dla konta nadzorcy: kopia w katalogu sesji, a bez niej oryginał. */
+/**
+ * Ścieżka transkryptu czytelna dla konta nadzorcy: kopia w katalogu sesji, a bez niej oryginał.
+ */
 function transcriptPathForModel(deps: SupervisorDeps, transcript: string, sessionId: string): string {
   for (const directory of directoriesSessionAboutId(deps.evidence, headCodePoints(sessionId, 8))) {
     const copy = joinPath(directory, "transkrypt.jsonl");
@@ -646,7 +690,10 @@ interface StateStore extends MailboxStore {
   load(session: string): PyDict;
 }
 
-/** Jeden obrót pętli: odpowiedź na pytanie albo przegląd. Wynik: pytanie, przeglad, czeka, blad albo koniec. */
+/**
+ * Jeden obrót pętli: odpowiedź na pytanie albo przegląd. Wynik: pytanie, przeglad, czeka, blad
+ * albo koniec.
+ */
 function oneRotation(deps: SupervisorDeps, event: PyDict, session: string, store: StateStore, settings: PyDict, nowValue?: number): string {
   const state = store.load(session);
   const supervision = isPyDict(state["nadzor"]) && pyTruthy(state["nadzor"]) ? state["nadzor"] : {};
@@ -728,7 +775,10 @@ function failureText(failure: unknown): string {
   return pythonErrorText(failure);
 }
 
-/** Proces nadzorcy w tle: działa, dopóki tryb jest włączony, a proces klienta żyje. Zwraca kod wyjścia. */
+/**
+ * Proces nadzorcy w tle: działa, dopóki tryb jest włączony, a proces klienta żyje. Zwraca kod
+ * wyjścia.
+ */
 function loop(deps: SupervisorDeps, event: PyDict, client: number | null, store: StateStore, session: string, diagnostics: (text: string) => void = () => undefined): number {
   const settings = configuration(deps);
   diagnostics(`nadzorca start klient=${client === null ? "None" : String(client)}`);

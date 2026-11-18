@@ -28,7 +28,6 @@ class ProcessTimeout extends Error {
   readonly command: readonly string[];
   readonly timeoutText: string;
 
-  /** Tworzy błąd z poleceniem i limitem czasu w postaci, w jakiej podał go wywołujący. */
   constructor(command: readonly string[], seconds: number | PythonFloat) {
     const timeoutText = pyStr(seconds);
     super(`Command '${pyRepr([...command])}' timed out after ${timeoutText} seconds`);
@@ -57,7 +56,10 @@ function signalNumber(name: string | null): number {
   return (osConstants.signals as Record<string, number>)[name] ?? 0;
 }
 
-/** Brak katalogu roboczego zgłasza błąd systemowy ze ścieżką katalogu, jak `subprocess.run(cwd=…)`. */
+/**
+ * Brak katalogu roboczego zgłasza błąd systemowy ze ścieżką katalogu, jak
+ * `subprocess.run(cwd=…)`.
+ */
 function checkDirectory(path: string): void {
   let info;
   try {
@@ -69,7 +71,6 @@ function checkDirectory(path: string): void {
   if (!info.isDirectory()) throw Object.assign(new Error("ENOTDIR: not a directory"), { code: "ENOTDIR", errno: -20, path });
 }
 
-/** Odczytuje plik; błąd systemowy dostaje ścieżkę, jak `open()` Pythona. */
 function readPythonFile(path: string): Buffer {
   try {
     return readFileSync(path);
@@ -136,7 +137,6 @@ function firstUtf8Problem(bytes: Uint8Array): { start: number; end: number; reas
   return null;
 }
 
-/** Dekoduje ścisłe UTF-8; błąd ma treść `UnicodeDecodeError` Pythona. */
 function decodeStrict(bytes: Uint8Array): string {
   const problem = firstUtf8Problem(bytes);
   if (problem === null) return decodeUtf8(bytes);
@@ -146,17 +146,18 @@ function decodeStrict(bytes: Uint8Array): string {
   throw new PythonDecodeError(`'utf-8' codec can't decode ${where}: ${problem.reason}`);
 }
 
-/** Dekoduje strumień jak `text=True`: UTF-8 ścisły i końce wierszy `\n`. */
 function decodeText(bytes: Uint8Array): string {
   return translateNewlines(decodeStrict(bytes));
 }
 
-/** Wiersze pliku tekstowego UTF-8 jak iteracja po `open()`; błąd dekodowania ma treść `UnicodeDecodeError`. */
+/**
+ * Wiersze pliku tekstowego UTF-8 jak iteracja po `open()`; błąd dekodowania ma treść
+ * `UnicodeDecodeError`.
+ */
 function readLinesStrict(path: string): string[] {
   return universalLines(decodeText(readPythonFile(path)));
 }
 
-/** Dekoduje bajty jak `.decode("utf-8", "replace")`. */
 function decodeLossy(bytes: Uint8Array): string {
   return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
@@ -209,7 +210,10 @@ function decimalValue(character: string): number {
 /** Brzegi z białych znaków Pythona. */
 const EDGE_SPACE = new RegExp(`^[${PYTHON_SPACE_CLASS}]+|[${PYTHON_SPACE_CLASS}]+$`, "gu");
 
-/** Jak `int(text)`: znak, cyfry Unicode Nd i pojedyncze podkreślenia; inny napis rzuca `ValueError`. */
+/**
+ * Jak `int(text)`: znak, cyfry Unicode Nd i pojedyncze podkreślenia; inny napis rzuca
+ * `ValueError`.
+ */
 function pythonInt(text: string): number {
   const trimmed = text.replace(EDGE_SPACE, "");
   const match = /^([+-]?)(\p{Nd}+(?:_\p{Nd}+)*)$/u.exec(trimmed);

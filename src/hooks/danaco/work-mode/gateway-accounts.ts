@@ -14,7 +14,9 @@ import { PythonFloat, isPyDict, pyNumber, pyStr, pyTruthy } from "./python-value
 import type { PyDict, PyValue } from "./python-value.ts";
 import { parsePythonJson } from "./python-value.ts";
 
-/** Grupa GATEWAY: adres i poświadczenie sesji, czas oczekiwania oraz wzorzec ścieżki launchera. */
+/**
+ * Grupa GATEWAY: adres i poświadczenie sesji, czas oczekiwania oraz wzorzec ścieżki launchera.
+ */
 const GATEWAY = defineGroup("GATEWAY", {
   BASE_URL: { kind: "optional" },
   CREDENTIAL: { kind: "optional" },
@@ -52,7 +54,10 @@ function describeError(messages: HookMessages, reason: string): string {
   return messages.text(`work_mode.gateway.view_error.${reason}`);
 }
 
-/** Nazwa hosta adresu jak `urlsplit(...).hostname`: bez danych logowania, portu i nawiasów, małymi literami. */
+/**
+ * Nazwa hosta adresu jak `urlsplit(...).hostname`: bez danych logowania, portu i nawiasów, małymi
+ * literami.
+ */
 function hostnameOf(base: string): { scheme: string; hostname: string | null } {
   const match = /^([A-Za-z][A-Za-z0-9+.-]*):(.*)$/s.exec(base);
   if (!match) return { scheme: "", hostname: null };
@@ -65,7 +70,10 @@ function hostnameOf(base: string): { scheme: string; hostname: string | null } {
   return { scheme: (match[1] as string).toLowerCase(), hostname: name ? name.toLowerCase() : null };
 }
 
-/** Pobiera odpowiedź bramy bez proxy i bez przekierowań; błąd sieci to `unreachable`, kod niepomyślny `http:<kod>`. */
+/**
+ * Pobiera odpowiedź bramy bez proxy i bez przekierowań; błąd sieci to `unreachable`, kod
+ * niepomyślny `http:<kod>`.
+ */
 function fetchAccounts(url: string, credential: string, timeoutSeconds: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const outgoing = request(url, { method: "GET", headers: { Authorization: "Bearer " + credential, Accept: "application/json" } }, (response) => {
@@ -105,7 +113,9 @@ async function gatewayView(env: EnvSource, timeoutSeconds?: number): Promise<PyD
   return data;
 }
 
-/** Widok kont i opis błędu: przy powodzeniu opis jest pusty, przy błędzie widok ma wartość null. */
+/**
+ * Widok kont i opis błędu: przy powodzeniu opis jest pusty, przy błędzie widok ma wartość null.
+ */
 async function accountsSnapshot(env: EnvSource, messages: HookMessages): Promise<[PyDict | null, string]> {
   try {
     return [await gatewayView(env), ""];

@@ -2,19 +2,16 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł wartości Pythona dla stanu trybów pracy. Odpowiada za odczyt i zapis JSON tak jak
-// json.load i json.dump Pythona, z zachowaniem liczb zmiennoprzecinkowych o wartości całkowitej
-// (0.0 zostaje 0.0), oraz za kopię głęboką, prawdziwość wartości, formatowanie `:g` i str().
+// Wartości Pythona dla stanu trybów pracy: odczyt i zapis JSON jak `json.load` i `json.dump`, z
+// zachowaniem liczb zmiennoprzecinkowych o wartości całkowitej (0.0 zostaje 0.0), kopia głęboka,
+// prawdziwość wartości, formatowanie `:g` i `str()`.
 
 import { compareCodePoints } from "../../../shared/python-json.ts";
 
-// --- Liczba zmiennoprzecinkowa Pythona o wartości całkowitej ---
 /** Liczba zmiennoprzecinkowa Pythona o wartości całkowitej (0.0), opakowana dla zapisu. */
 class PythonFloat {
   readonly value: number;
 
-  /** Tworzy opakowanie liczby zmiennoprzecinkowej. */
   constructor(value: number) {
     this.value = value;
   }
@@ -49,7 +46,6 @@ function isPyDict(value: unknown): value is PyDict {
   return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof PythonFloat);
 }
 
-// --- Prawdziwość, kopia i str() ---
 /** Prawdziwość jak bool() Pythona (NaN jest prawdziwe). */
 function pyTruthy(value: unknown): boolean {
   if (value === null || value === undefined || value === false) return false;
@@ -121,7 +117,6 @@ function formatG(value: unknown): string {
   return fixed.includes(".") ? fixed.replace(/0+$/, "").replace(/\.$/, "") : fixed;
 }
 
-// --- Zapis JSON jak json.dumps ---
 /** Zapis napisu JSON z ucieczką znaków spoza ASCII albo bez niej (ensure_ascii). */
 function dumpString(text: string, ensureAscii: boolean): string {
   const quoted = JSON.stringify(text);
@@ -166,10 +161,8 @@ function pythonDumpsIndented(value: PyValue | undefined, indent: number, ensureA
   return parts.length === 0 ? open + close : open + "\n" + parts.join(",\n") + "\n" + outer + close;
 }
 
-// --- Odczyt JSON jak json.loads ---
 /** Błąd odczytu JSON odpowiadający JSONDecodeError (podklasie ValueError) Pythona. */
 class PythonJsonError extends Error {
-  /** Tworzy błąd z opisem i pozycją. */
   constructor(message: string, position: number) {
     super(`${message}: char ${position}`);
     this.name = "JSONDecodeError";

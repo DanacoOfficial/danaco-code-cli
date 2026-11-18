@@ -4,8 +4,9 @@
 // Version: 1.1.0
 //
 // Sprawy czekające na Danaco Official: lista składana za każdym razem ze stanu sesji (tryb z
-// dowodem) i skrzynki nadzorcy, widok `/supervision-decisions` oraz eksport formatu v1 dla panelu.
-// Stan pamięta tylko to, czego nie da się odtworzyć: od kiedy sprawa czeka i jak ją rozstrzygnięto.
+// dowodem) i skrzynki nadzorcy, widok `/supervision-decisions` oraz eksport formatu v1 dla
+// panelu. Stan pamięta tylko to, czego nie da się odtworzyć: od kiedy sprawa czeka i jak ją
+// rozstrzygnięto.
 
 import { createHash } from "node:crypto";
 import { closeSync, constants, fchmodSync, openSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -309,7 +310,6 @@ function isDirectory(path: string): boolean {
   }
 }
 
-/** Zapisuje dokument v1, gdy lista spraw zmieniła się od ostatniego eksportu; zwraca ścieżki zapisu. */
 function exportIssues(deps: DecisionDeps, state: PyDict, session: string, issues: readonly PyDict[], account: string, profile = "",
   title = "", sessionDirectory = ""): string[] {
   const document = exportDocument(state, session, issues, account, profile, title, nowIso(deps.clock));

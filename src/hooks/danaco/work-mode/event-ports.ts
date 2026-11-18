@@ -60,6 +60,13 @@ interface SupervisorPort {
   parseArgument(argument: string): PyDict;
   settingsDescription(settings: PyDict): string;
   answersWithData(data: PyDict): string;
+  enable(store: unknown, session: string, event: PyDict): void;
+  askQuestion(store: unknown, session: string, question: string): [string, boolean];
+  summary(store: unknown, session: string, supervision: PyDict): string;
+  shorten(text: string, limit: number): string;
+  waitOnAnswer(store: unknown, session: string, id: string, seconds: number): string | null;
+  waitingTime(config: PyDict): number;
+  configuration(): PyDict;
   load(store: unknown, session: string): PyDict;
   change<T>(store: unknown, session: string, mutate: (data: PyDict) => T): T;
 }
@@ -68,6 +75,10 @@ interface SupervisorPort {
 interface DebuggerPort {
   readonly NAME: string;
   parseArgument(argument: string): PyDict;
+  key(session: string): string;
+  enable(store: unknown, session: string): void;
+  summary(store: unknown, session: string, settings: PyDict): string;
+  configuration(): PyDict;
   rootRepo(cwd: string): string;
   settingsDescription(settings: PyDict): string;
 }
@@ -132,6 +143,8 @@ interface PromptPort {
   initQueue(event: PyDict, session: string, store: unknown): void;
   armObserver(event: PyDict, session: string, store: unknown): void;
   agentsDirectory(session: string): string;
+  armSupervisor(event: PyDict, session: string, store: unknown): void;
+  armDebugger(event: PyDict, session: string, store: unknown): void;
   addNotice(store: unknown, session: string, text: string): void;
 }
 

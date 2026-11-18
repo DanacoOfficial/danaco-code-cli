@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Debuger „Danaco Agent”: osobny proces przechodzi po plikach kodu projektu, a każdą poprawkę zatwierdza w drzewie roboczym gałęzi debugowania.
+// Debuger „Danaco Agent”: osobny proces przechodzi po plikach kodu projektu, a każdą poprawkę
+// zatwierdza w drzewie roboczym gałęzi debugowania.
 import { createHash } from "node:crypto";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -11,11 +12,11 @@ import { pythonRightStrip, pythonSplit, pythonSplitLines, pythonStrip, pythonStr
 import type { EnvSource } from "../../../config/index.ts";
 import { joinPath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
-import { baseName, compareText, fnmatch, pyStr, pyTypeName, splitExtension } from "../gate/python.ts";
+import { baseName, compareText, fnmatch, pyRepr, pyStr, pyTypeName, splitExtension } from "../gate/python.ts";
 import { PythonValueError, pythonErrorText } from "../guards/python-os.ts";
 import { configuration as evidenceConfiguration, extractJson } from "./evidence.ts";
 import { dictUpdate } from "./python-dict.ts";
-import { PythonAttributeError, PythonIndexError, PythonRuntimeError, isOsErrorKind, isValueErrorKind } from "./python-errors.ts";
+import { PythonAttributeError, PythonIndexError, PythonKeyError, PythonRuntimeError, isOsErrorKind, isValueErrorKind } from "./python-errors.ts";
 import { headCodePoints } from "./python-io.ts";
 import { decodeText, makeDirectories, pythonInt, readPythonFile, runProcess } from "./python-process.ts";
 import { deepCopy, isPyDict, parsePythonJson, pyFloat, pyNumber, pyTruthy, pythonDumps, pythonDumpsIndented, setKey } from "./python-value.ts";
@@ -82,7 +83,10 @@ Hook trybów pracy (\`scripts/debugger.py\`) i Danaco Official (czytanie \`histo
 (\`git worktree remove\`), tracąc możliwość wznowienia; gałąź \`debugowanie\` zostaje w repozytorium, dopóki jej nie usunięto.
 `;
 
-/** Wątek odpowiadający na pytania; w procesie jednowątkowym jego uruchomieniem zajmuje się wywołujący. */
+/**
+ * Wątek odpowiadający na pytania; w procesie jednowątkowym jego uruchomieniem zajmuje się
+ * wywołujący.
+ */
 interface QuestionThread {
   stop(): void;
   join(timeoutMs: number): void;
@@ -134,6 +138,12 @@ function isFile(path: string): boolean {
   }
 }
 
+/** Wartość klucza słownika; brak klucza to `KeyError` z kluczem w postaci `repr()`. */
+function requireKey(container: PyDict, key: string): PyValue {
+  if (!Object.hasOwn(container, key)) throw new PythonKeyError(pyRepr(key));
+  return container[key] as PyValue;
+}
+
 function dictValue(value: PyValue | undefined, method = "get"): PyDict {
   if (isPyDict(value)) return value;
   throw new PythonAttributeError(`'${pyTypeName(value)}' object has no attribute '${method}'`);
@@ -150,7 +160,10 @@ function configuration(deps: DebuggerDeps): PyDict {
   return result;
 }
 
-/** Ustawienia z `[model]+[uwagi lub zakres]`; słowa wyglądające na ścieżkę albo wzorzec zawężają zakres, reszta to uwagi. */
+/**
+ * Ustawienia z `[model]+[uwagi lub zakres]`; słowa wyglądające na ścieżkę albo wzorzec zawężają
+ * zakres, reszta to uwagi.
+ */
 function parseArgument(deps: DebuggerDeps, argument: string, settings?: PyDict): PyDict {
   const config = settings && pyTruthy(settings) ? settings : configuration(deps);
   const text = pythonStrip(argument || "");
@@ -187,7 +200,10 @@ function settingsDescription(settings: PyDict): string {
   return parts.join("; ");
 }
 
-/** Wywołanie gita w katalogu; autor commitów pochodzi z konfiguracji, a pozostałe wywołania nie tworzą commitów. */
+/**
+ * Wywołanie gita w katalogu; autor commitów pochodzi z konfiguracji, a pozostałe wywołania nie
+ * tworzą commitów.
+ */
 function git(env: EnvSource, directory: string, args: readonly string[], config: PyDict = {}, input?: string): GitResult {
   const author = pyStr(Object.hasOwn(config, "autor") ? config["autor"] : NAME);
   const email = pyStr(Object.hasOwn(config, "email") ? config["email"] : DEFAULT_GIT_EMAIL);
@@ -204,7 +220,10 @@ function rootRepo(env: EnvSource, cwd: string): string | null {
   return result.returncode === 0 && pythonStrip(result.stdout) ? pythonStrip(result.stdout) : null;
 }
 
-/** Katalog historii debugowania: `<projekt>/debugowanie/<repozytorium>/`, a poza projektem `.git/danaco-debugowanie/`. */
+/**
+ * Katalog historii debugowania: `<projekt>/debugowanie/<repozytorium>/`, a poza projektem
+ * `.git/danaco-debugowanie/`.
+ */
 function directoryDebugging(root: string): string {
   const path = realPath(root);
   const parts = path.split("/");
@@ -264,7 +283,10 @@ function inScope(relativePath: string, scope: readonly string[]): boolean {
   return false;
 }
 
-/** Pliki kodu projektu w kolejności powstania: według commita wprowadzającego plik, potem nieśledzone według daty. */
+/**
+ * Pliki kodu projektu w kolejności powstania: według commita wprowadzającego plik, potem
+ * nieśledzone według daty.
+ */
 function filesList(env: EnvSource, root: string, config: PyDict, scope: readonly string[]): string[] {
   const tracked = new Set(git(env, root, ["ls-files", "-z"]).stdout.split("\0").filter((path) => path));
   const order: string[] = [];
@@ -300,7 +322,9 @@ function fileHash(path: string): string | null {
   }
 }
 
-/** Katalog debugowania jednego repozytorium: stan, historia i drzewo robocze gałęzi debugowania. */
+/**
+ * Katalog debugowania jednego repozytorium: stan, historia i drzewo robocze gałęzi debugowania.
+ */
 class Project {
   readonly root: string;
   readonly config: PyDict;
@@ -359,7 +383,6 @@ class Project {
     appendFileSync(this.history, pythonRightStrip(line) + "\n", "utf-8");
   }
 
-  /** Tworzy albo odświeża drzewo robocze gałęzi debugowania; zwraca opis błędu albo null. */
   prepareTree(): string | null {
     const head = git(this.#deps.env, this.root, ["rev-parse", "HEAD"]);
     if (head.returncode !== 0) return msg(this.#deps, "work_mode.debugger.no_commit");
@@ -406,7 +429,10 @@ function promptFile(deps: DebuggerDeps, path: string, lines: number, notes: stri
   return parts.join("\n");
 }
 
-/** Argumenty protokołu przebiegu: `stream-json` do sprawdzenia pokrycia pliku albo, dla pytania, `json` z narzędziami tylko do odczytu. */
+/**
+ * Argumenty protokołu przebiegu: `stream-json` do sprawdzenia pokrycia pliku albo, dla pytania,
+ * `json` z narzędziami tylko do odczytu.
+ */
 function debuggerArguments(readOnly = false): string[] {
   if (readOnly) return ["--output-format", "json", "--tools", "Read,Grep,Glob"];
   return ["--output-format", "stream-json", "--verbose"];
@@ -467,7 +493,10 @@ function missingRanges(covered: Set<number>, lines: number): [number, number][] 
   return ranges;
 }
 
-/** Obiekt JSON z końcowej odpowiedzi modelu: `usterki` i `podsumowanie`; pusty słownik, gdy go brak. */
+/**
+ * Obiekt JSON z końcowej odpowiedzi modelu: `usterki` i `podsumowanie`; pusty słownik, gdy go
+ * brak.
+ */
 function agentAnswer(deps: DebuggerDeps, events: PyDict[]): PyDict {
   for (const event of [...events].reverse()) {
     if (event["type"] !== "result") continue;
@@ -497,7 +526,10 @@ function runRun(deps: DebuggerDeps, settings: PyDict, config: PyDict, project: P
   return deps.gatewayRun(profile as string, pyStr(settings["model"]), prompt, pyNumber(config["czas_pliku_s"]), config, { arguments: debuggerArguments(), cwd: project.tree });
 }
 
-/** Każdy zmieniony plik drzewa roboczego dostaje osobny commit; plik skopiowany do drzewa i niezmieniony przez model commita nie dostaje. */
+/**
+ * Każdy zmieniony plik drzewa roboczego dostaje osobny commit; plik skopiowany do drzewa i
+ * niezmieniony przez model commita nie dostaje.
+ */
 function approveChanges(deps: DebuggerDeps, project: Project, path: string, defects: PyDict[], hashBefore: string | null = null): PyDict[] {
   const status = git(deps.env, project.tree, ["status", "--porcelain", "-z", "--untracked-files=all"]).stdout.split("\0");
   const changed = status.filter((entry) => entry.length > 3 && pythonStrip(entry.slice(0, 2)) !== "").map((entry) => entry.slice(3));
@@ -551,7 +583,10 @@ function textReports(deps: DebuggerDeps, project: Project, commit: PyDict): stri
   });
 }
 
-/** Hook PreToolUse i UserPromptSubmit agenta głównego: zgłoszenia commitów dla agenta i wiersze dla Danaco Official, bez czekania. */
+/**
+ * Hook PreToolUse i UserPromptSubmit agenta głównego: zgłoszenia commitów dla agenta i wiersze
+ * dla Danaco Official, bez czekania.
+ */
 function atTool(deps: DebuggerDeps, session: string, store: MailboxStore): { kontekst: string; komunikat: string } {
   const result = { kontekst: "", komunikat: "" };
   const exists = existsSync(joinPath(joinPath(store.katalog, "nadzor"), mailboxKey(session) + ".json"));
@@ -571,7 +606,10 @@ function atTool(deps: DebuggerDeps, session: string, store: MailboxStore): { kon
   return result;
 }
 
-/** Czysta skrzynka debugera po włączeniu; stan projektu zostaje, więc wznowienie zaczyna od miejsca zakończenia. */
+/**
+ * Czysta skrzynka debugera po włączeniu; stan projektu zostaje, więc wznowienie zaczyna od
+ * miejsca zakończenia.
+ */
 function enable(deps: DebuggerDeps, store: MailboxStore, session: string): void {
   withLock(deps, store, mailboxKey(session), () => {
     const data = emptyMailbox();
@@ -727,17 +765,20 @@ function processFile(deps: DebuggerDeps, settings: PyDict, config: PyDict, proje
 function finish(deps: DebuggerDeps, store: DebugStateStore, session: string, reason: string): void {
   store.lock(() => {
     const state = store.load(session);
-    const debug = dictValue(state["debug"], "__getitem__");
+    const debug = dictValue(requireKey(state, "debug"), "__setitem__");
     setKey(debug, "wlaczony", false);
     setKey(debug, "wylaczony", teraz(deps.clock));
     store.save(state, { zdarzenie: "debug-koniec", powod: reason });
   });
 }
 
-/** Proces debugera w tle: kolejka plików, przebieg modelu, kontrola pokrycia, commit, zgłoszenie i stan. Kończy po ostatnim pliku albo po pliku, przy którym wyłączono debuger. */
+/**
+ * Proces debugera w tle: kolejka plików, przebieg modelu, kontrola pokrycia, commit, zgłoszenie i
+ * stan. Kończy po ostatnim pliku albo po pliku, przy którym wyłączono debuger.
+ */
 function loop(deps: DebuggerDeps, event: PyDict, client: number | null, store: DebugStateStore, session: string, diagnostics: (text: string) => void = () => undefined): number {
   const config = configuration(deps);
-  const settings = dictValue(store.load(session)["debug"], "__getitem__");
+  const settings = dictValue(requireKey(store.load(session), "debug"), "__getitem__");
   const rootValue = pyTruthy(settings["repo"]) ? (settings["repo"] as string) : rootRepo(deps.env, pyStr(pyTruthy(event["cwd"]) ? event["cwd"] : ""));
   if (!rootValue) {
     mailboxAppend(deps, store, session, msg(deps, "work_mode.debugger.not_git"));
@@ -772,7 +813,7 @@ function loop(deps: DebuggerDeps, event: PyDict, client: number | null, store: D
         diagnostics("debuger konczy: klient zniknal");
         return 0;
       }
-      if (!pyTruthy(dictValue(store.load(session)["debug"], "__getitem__")["wlaczony"])) {
+      if (!pyTruthy(dictValue(requireKey(store.load(session), "debug"), "__getitem__")["wlaczony"])) {
         mailboxAppend(deps, store, session, msg(deps, "work_mode.debugger.stopped", { read, left: queue.length - index }));
         interrupted = true;
         break;

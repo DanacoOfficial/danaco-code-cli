@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Cel sesji w pliku `cel.md` katalogu sesji (do 4 KB): polecenie `/work-goal <cel> | pokaż | usuń`,
-// zapis atomowy wykonywany wyłącznie przez hook oraz tekst dla modelu po kompakcji i wznowieniu.
+// Cel sesji w pliku `cel.md` katalogu sesji (do 4 KB): polecenie `/work-goal <cel> | pokaż |
+// usuń`, zapis atomowy wykonywany wyłącznie przez hook oraz tekst dla modelu po kompakcji i
+// wznowieniu.
 
 import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -98,7 +99,6 @@ function contentFile(deps: GoalDeps, goal: string, source = "praca-cel"): string
   return encoded.length > BYTE_LIMIT ? decodeIgnoreTail(encoded.subarray(0, BYTE_LIMIT - 4)) + "…\n" : text;
 }
 
-/** Zapisuje cel; (powodzenie, komunikat dla Danaco Official). */
 function assignGoal(deps: GoalDeps, sessionId: string, goal: string, source = "praca-cel"): [boolean, string] {
   const messages = deps.notice.messages;
   const file = goalPath(deps, sessionId);

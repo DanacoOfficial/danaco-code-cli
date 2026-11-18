@@ -14,7 +14,10 @@ class PythonOverflowError extends Error {
   override name = "OverflowError";
 }
 
-/** Rozkłada skończoną liczbę na całkowitą mantysę i wykładnik dwójkowy (wartość = mantysa * 2^wykładnik). */
+/**
+ * Rozkłada skończoną liczbę na całkowitą mantysę i wykładnik dwójkowy (wartość = mantysa *
+ * 2^wykładnik).
+ */
 function decompose(value: number): { mantissa: bigint; exponent: number } {
   const view = new DataView(new ArrayBuffer(8));
   view.setFloat64(0, Math.abs(value));
@@ -33,7 +36,10 @@ function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
   return quotient;
 }
 
-/** Odpowiednik `f"{value:.{digits}f}"`: dokładne zaokrąglenie wartości binarnej, remis do parzystej, znak minus także dla -0.0. */
+/**
+ * Odpowiednik `f"{value:.{digits}f}"`: dokładne zaokrąglenie wartości binarnej, remis do
+ * parzystej, znak minus także dla -0.0.
+ */
 function formatFixed(value: number, digits: number): string {
   if (Number.isNaN(value)) return "nan";
   if (!Number.isFinite(value)) return value > 0 ? "inf" : "-inf";
@@ -45,7 +51,9 @@ function formatFixed(value: number, digits: number): string {
   return digits === 0 ? sign + text : `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}`;
 }
 
-/** Odpowiednik `round(x)` dla jednego argumentu: do najbliższej całkowitej, remis do parzystej. */
+/**
+ * Odpowiednik `round(x)` dla jednego argumentu: do najbliższej całkowitej, remis do parzystej.
+ */
 function pythonRound(value: number | boolean | PythonFloat): number {
   const number = pyNumber(value);
   if (Number.isNaN(number)) throw new PythonValueError("cannot convert float NaN to integer");
