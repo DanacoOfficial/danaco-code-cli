@@ -1,0 +1,187 @@
+{
+ "now": 1800000000.0,
+ "cases": [
+  {
+   "status": 200,
+   "headers": {
+    "anthropic-ratelimit-unified-5h-utilization": "0.25",
+    "anthropic-ratelimit-unified-5h-reset": "1800000100.0",
+    "anthropic-ratelimit-unified-7d-utilization": "0.5",
+    "anthropic-ratelimit-unified-7d-reset": "1799999995.0",
+    "anthropic-ratelimit-unified-reset": "1800000100.0"
+   },
+   "error": [
+    "",
+    ""
+   ],
+   "entry": {
+    "http": 200,
+    "checked_at": 1800000000,
+    "util_5h": 0.25,
+    "util_7d": 0.5,
+    "reset_5h": 1800000100,
+    "reset_7d": 1799999995,
+    "claim": null,
+    "windows": {
+     "5h": {
+      "utilization": 0.25,
+      "reset": 1800000100
+     },
+     "7d": {
+      "utilization": 0.5,
+      "reset": 1799999995
+     }
+    },
+    "state": "ok",
+    "reset": 1800000100
+   },
+   "utilization": 0.25
+  },
+  {
+   "status": 429,
+   "headers": {
+    "anthropic-ratelimit-unified-5h-status": "rejected",
+    "anthropic-ratelimit-unified-5h-reset": "1800000300.0",
+    "anthropic-ratelimit-unified-5h-utilization": "1.0"
+   },
+   "error": [
+    "rate_limit_error",
+    "limit"
+   ],
+   "entry": {
+    "http": 429,
+    "checked_at": 1800000000,
+    "error": "rate_limit_error: limit",
+    "util_5h": 1.0,
+    "util_7d": null,
+    "reset_5h": 1800000300,
+    "reset_7d": null,
+    "claim": null,
+    "windows": {
+     "5h": {
+      "status": "rejected",
+      "reset": 1800000300,
+      "utilization": 1.0
+     }
+    },
+    "state": "limited",
+    "reset": 1800000300
+   },
+   "utilization": 1.0
+  },
+  {
+   "status": 429,
+   "headers": {
+    "retry-after": "30"
+   },
+   "error": [
+    "",
+    ""
+   ],
+   "entry": {
+    "http": 429,
+    "checked_at": 1800000000,
+    "util_5h": null,
+    "util_7d": null,
+    "reset_5h": null,
+    "reset_7d": null,
+    "claim": null,
+    "windows": {},
+    "state": "limited",
+    "reset": 1800000030
+   },
+   "utilization": null
+  },
+  {
+   "status": 401,
+   "headers": {},
+   "error": [
+    "authentication_error",
+    "bad"
+   ],
+   "entry": {
+    "http": 401,
+    "checked_at": 1800000000,
+    "error": "authentication_error: bad",
+    "state": "replace"
+   },
+   "utilization": null
+  },
+  {
+   "status": 403,
+   "headers": {},
+   "error": [
+    "permission_error",
+    "Organization disabled"
+   ],
+   "entry": {
+    "http": 403,
+    "checked_at": 1800000000,
+    "error": "permission_error: Organization disabled",
+    "state": "denied"
+   },
+   "utilization": null
+  },
+  {
+   "status": 403,
+   "headers": {},
+   "error": [
+    "permission_error",
+    "model"
+   ],
+   "entry": {
+    "http": 403,
+    "checked_at": 1800000000,
+    "error": "permission_error: model",
+    "state": "error"
+   },
+   "utilization": null
+  },
+  {
+   "status": 500,
+   "headers": {},
+   "error": [
+    "",
+    ""
+   ],
+   "entry": {
+    "http": 500,
+    "checked_at": 1800000000,
+    "util_5h": null,
+    "util_7d": null,
+    "reset_5h": null,
+    "reset_7d": null,
+    "claim": null,
+    "windows": {},
+    "state": "error",
+    "detail": "http_500"
+   },
+   "utilization": null
+  },
+  {
+   "status": 400,
+   "headers": {
+    "anthropic-ratelimit-unified-status": "rejected",
+    "anthropic-ratelimit-unified-reset": "1800000050.0",
+    "anthropic-ratelimit-unified-representative-claim": "seven_day"
+   },
+   "error": [
+    "",
+    ""
+   ],
+   "entry": {
+    "http": 400,
+    "checked_at": 1800000000,
+    "util_5h": null,
+    "util_7d": null,
+    "reset_5h": null,
+    "reset_7d": null,
+    "claim": "seven_day",
+    "windows": {},
+    "state": "limited",
+    "reset": 1800000050
+   },
+   "utilization": null
+  }
+ ]
+}
