@@ -28,6 +28,7 @@ import type { InputSource } from "./ndjson.ts";
 import { loadCostMeter } from "./pricing.ts";
 import type { PermissionMode } from "./protocol.ts";
 import { runService } from "./runner.ts";
+import { serveOverSocket } from "./serve.ts";
 import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts";
 import type { AccountsPort } from "./accounts.ts";
 
@@ -47,6 +48,7 @@ interface StartOptions {
   stdin: InputSource;
   forkCommand?: readonly string[];
   forkArguments?: readonly string[];
+  serveSocket?: string;
   stdout(text: string): void;
   stderr(text: string): void;
   baseGate(request: PermissionRequest): Promise<PermissionDecision>;
@@ -163,7 +165,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const capture = captureResult();
   const meter = await loadCostMeter(options.env);
   const prompt = options.prompt ?? "";
-  const input = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
+  const stdinInput = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
   const mode: PermissionMode = settings.permissionMode ?? "default";
   // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces
   // usługi.
@@ -171,9 +173,12 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const forkRunner = createForkRunner(options.forkCommand ?? [], options.env, options.cwd);
   const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   let agents: AgentsPort | undefined;
-  const service: ServiceOptions = {
-    input,
-    write: stream ? options.stdout : capture.sink,
+  const build = (
+    loopInput: ServiceOptions["input"],
+    loopWrite: (text: string) => void,
+  ): ServiceOptions => ({
+    input: loopInput,
+    write: stream ? loopWrite : capture.sink,
     logError: options.stderr,
     config: readServiceConfig(options.env),
     clock: systemClock,
@@ -228,14 +233,16 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       return Object.assign(engine, { accountControl });
     },
     ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
-  };
-  const code = await runService({
-    ...service,
     agents: {
       list: () => agents?.list() ?? [],
       runs: (id) => agents?.runs(id),
     },
   });
+  const runOnce = (loopInput: ServiceOptions["input"], loopWrite: (text: string) => void) =>
+    runService(build(loopInput, loopWrite));
+  const code = options.serveSocket
+    ? await serveOverSocket(options.serveSocket, (conn) => runOnce(conn.input, conn.write))
+    : await runOnce(stdinInput, options.stdout);
   if (stream) return code;
   const result = capture.last();
   if (!result) return code === 0 ? 1 : code;
