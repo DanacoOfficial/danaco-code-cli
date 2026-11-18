@@ -2,98 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł żądań kont trybu usługi: rozszerzenie względem pierwowzoru. Odpowiada za kształt kont
-// widziany przez klienta okienkowego, za sprawdzenie żądań `accounts_list`, `account_switch`,
-// `account_login` i `account_logout` oraz za przełożenie widoku rejestru kont bramy (sektor 2)
-// na wiersze listy kont.
+// Żądania kont trybu usługi (rozszerzenie względem pierwowzoru): sprawdzenie pól i przekazanie do
+// obsługi kont bramy, której odpowiedź trafia do klienta bez zmian.
 
-import type { AccountRegistry, AccountView } from "../gateway/accounts.ts";
+import type { AccountControlRequest, AccountControlResponse } from "../gateway/account-control.ts";
 import type { ControlResult } from "./control.ts";
 
-// --- Kształt konta w protokole ---
-/** Rodzaj konta widziany przez klienta: klucz API albo token. */
-type AccountKindWire = "apiKey" | "token";
+/** Obsługa kont bramy dla grupy sesji silnika. */
+type AccountsPort = (request: AccountControlRequest) => Promise<AccountControlResponse>;
 
-/** Konto w odpowiedzi `accounts_list`. */
-interface AccountRow {
-  id: string;
-  label: string;
-  kind: AccountKindWire;
-  active: boolean;
-  token_valid_until: string;
-  excluded_until: string;
-  usage_window: string;
-}
-
-/** Operacje na kontach udostępniane pętli usługi. */
-interface AccountsPort {
-  list(): AccountRow[] | Promise<AccountRow[]>;
-  switchTo(id: string): Promise<void>;
-  login(method: AccountKindWire, id: string | undefined): Promise<void>;
-  logout(id: string): Promise<void>;
-}
-
-// --- Przełożenie widoku rejestru ---
-/** Zamienia czas w milisekundach na napis ISO 8601; brak czasu daje napis pusty. */
-function isoOrEmpty(time: number | null | undefined): string {
-  return typeof time === "number" && Number.isFinite(time) ? new Date(time).toISOString() : "";
-}
-
-/**
- * Przekłada widok konta z rejestru bramy na wiersz listy. Konto OAuth jest dla klienta tokenem;
- * aktywność oznacza przypisanie do grupy sesji; wykluczenie bierze najpóźniejszy koniec, a okno
- * zużycia — okno tego wykluczenia.
- */
-function accountRow(view: AccountView, group: string): AccountRow {
-  const latest = view.exclusions
-    .filter((exclusion) => exclusion.until !== null)
-    .sort((left, right) => (right.until ?? 0) - (left.until ?? 0))[0];
-  return {
-    id: view.name,
-    label: view.label ?? view.name,
-    kind: view.kind === "apiKey" ? "apiKey" : "token",
-    active: view.activeIn.includes(group),
-    token_valid_until: isoOrEmpty(view.tokenExpiresAt),
-    excluded_until: isoOrEmpty(latest?.until),
-    usage_window: latest?.window ?? "",
-  };
-}
-
-// --- Adapter rejestru kont bramy ---
-/** Logowanie nowego konta wybraną metodą; zwraca nazwę dodanego konta. */
-type AccountLogin = (method: AccountKindWire, id: string | undefined) => Promise<string>;
-
-/**
- * Tworzy port kont nad rejestrem kont bramy dla grupy sesji. Wylogowanie konta ze środowiska i
- * konta nieznanego kończy się błędem z komunikatem rejestru; logowanie bez funkcji logowania jest
- * niedostępne w tym trybie.
- */
-function accountsFromRegistry(
-  registry: AccountRegistry,
-  group: string,
-  login?: AccountLogin,
-): AccountsPort {
-  return {
-    list: () => registry.view().map((view) => accountRow(view, group)),
-    switchTo: (id) => registry.switchTo(group, id),
-    async login(method, id) {
-      if (!login) throw new Error("Login is not available in this mode.");
-      await login(method, id);
-    },
-    async logout(id) {
-      if (registry.isTransient(id)) {
-        throw new Error(`Account ${id} comes from the environment and cannot be logged out.`);
-      }
-      if (!registry.list().some((entry) => entry.name === id)) {
-        throw new Error(`unknown account: ${id}`);
-      }
-      await registry.remove(id);
-    },
-  };
-}
-
-// --- Obsługa żądań ---
-/** Podtypy żądań kont obsługiwane przez pętlę usługi. */
 const ACCOUNT_SUBTYPES: readonly string[] = [
   "accounts_list",
   "account_switch",
@@ -101,48 +18,52 @@ const ACCOUNT_SUBTYPES: readonly string[] = [
   "account_logout",
 ];
 
-/** Zwraca opis błędu jako tekst. */
-function describe(failure: unknown): string {
-  return failure instanceof Error ? failure.message : `${failure}`;
+/** Pole opcjonalne musi być napisem albo go nie ma. */
+function optionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === "string";
 }
 
-/** Wykonuje operację na koncie i zamienia jej wynik albo błąd na odpowiedź sterującą. */
-async function attempt(subtype: string, action: () => Promise<void>): Promise<ControlResult> {
-  try {
-    await action();
-    return { ok: true };
-  } catch (failure) {
-    return { ok: false, error: `${subtype}: ${describe(failure)}` };
+/** Zwraca żądanie bramy albo opis pierwszego błędnego pola. */
+function toRequest(body: Record<string, unknown>): AccountControlRequest | string {
+  const subtype = String(body.subtype);
+  const id = body.account_id;
+  if (subtype === "accounts_list") return { type: "accounts_list" };
+  if (subtype === "account_login") {
+    if (body.method !== "apiKey" && body.method !== "token") {
+      return 'account_login: method must be "apiKey" or "token"';
+    }
+    const fields = ["account_id", "label", "api_key", "token"] as const;
+    const wrong = fields.find((name) => !optionalString(body[name]));
+    if (wrong) return `account_login: ${wrong} must be a string`;
+    const request: Record<string, unknown> = { type: "account_login", method: body.method };
+    for (const name of fields) if (body[name] !== undefined) request[name] = body[name];
+    return request as AccountControlRequest;
   }
+  if (typeof id !== "string" || id === "") {
+    return `${subtype}: account_id must be a non-empty string`;
+  }
+  return subtype === "account_switch"
+    ? { type: "account_switch", account_id: id }
+    : { type: "account_logout", account_id: id };
 }
 
 /**
- * Obsługuje żądanie kont. Bez portu kont żądanie jest nieobsługiwane; brak identyfikatora konta
- * albo nieznana metoda logowania kończą się odmową z opisem pola.
+ * Wynik bramy (także `ok: false` z błędem konta) idzie w odpowiedzi pozytywnej, żeby klient zawsze
+ * dostał aktualną listę kont; odpowiedź odmowna oznacza tylko błędne pola albo brak obsługi kont.
  */
 async function handleAccountRequest(
   body: Record<string, unknown>,
   port: AccountsPort | undefined,
 ): Promise<ControlResult> {
-  const subtype = String(body.subtype);
   if (!port) {
-    const error = `Unsupported control request subtype: ${subtype}`;
+    const error = `Unsupported control request subtype: ${String(body.subtype)}`;
     return { ok: false, error, code: "unsupported_request" };
   }
-  const given = body.account_id;
-  const id = typeof given === "string" && given !== "" ? given : undefined;
-  if (subtype === "accounts_list") return { ok: true, response: { accounts: await port.list() } };
-  if (subtype === "account_login") {
-    if (body.method !== "apiKey" && body.method !== "token") {
-      return { ok: false, error: 'account_login: method must be "apiKey" or "token"' };
-    }
-    const method = body.method;
-    return attempt(subtype, () => port.login(method, id));
-  }
-  if (!id) return { ok: false, error: `${subtype}: account_id must be a non-empty string` };
-  if (subtype === "account_switch") return attempt(subtype, () => port.switchTo(id));
-  return attempt(subtype, () => port.logout(id));
+  const request = toRequest(body);
+  if (typeof request === "string") return { ok: false, error: request };
+  const response = await port(request);
+  return { ok: true, response: response as unknown as Record<string, unknown> };
 }
 
-export { ACCOUNT_SUBTYPES, accountRow, accountsFromRegistry, handleAccountRequest };
-export type { AccountKindWire, AccountRow, AccountsPort, AccountLogin };
+export { ACCOUNT_SUBTYPES, handleAccountRequest };
+export type { AccountsPort };

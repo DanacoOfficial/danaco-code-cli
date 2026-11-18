@@ -387,27 +387,17 @@ test("run_tool refuses a missing name and is unsupported without a tool runner",
 });
 
 test("account requests are answered through the accounts port", async () => {
+  const requests: unknown[] = [];
   const { input, rows, done } = harness(replyOk, {
-    accounts: {
-      list: () => [
-        {
-          id: "a",
-          label: "A",
-          kind: "apiKey",
-          active: true,
-          token_valid_until: "",
-          excluded_until: "",
-          usage_window: "",
-        },
-      ],
-      switchTo: async () => {},
-      login: async () => {},
-      logout: async () => {},
+    accounts: async (request) => {
+      requests.push(request);
+      return { ok: true, accounts: [], active: null };
     },
   });
-  input.push(control("a1", { subtype: "accounts_list" }));
+  input.push(control("a1", { subtype: "account_switch", account_id: "a" }));
   input.close();
   await done;
+  expect(requests).toEqual([{ type: "account_switch", account_id: "a" }]);
   const answer = ((rows[0] as Row).response as Row).response as Row;
-  expect((answer.accounts as Row[])[0]?.id).toBe("a");
+  expect(answer).toEqual({ ok: true, accounts: [], active: null });
 });
