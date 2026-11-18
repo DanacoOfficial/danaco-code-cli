@@ -8,6 +8,7 @@
 
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { dirname } from "node:path";
 import { DanacoError } from "../shared/index.ts";
 import type { SectorKeys } from "../sdk/keys.ts";
 import { credentialsPath, FileCredentialStore } from "./store.ts";
@@ -66,6 +67,7 @@ function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | nu
         revokeTimeoutMs: keys.oauthRevokeTimeoutSeconds * 1000,
       }),
       marginMs: keys.refreshMarginSeconds * 1000,
+      lockDirectory: dirname(path),
     });
     return { kind: "token", provider, url };
   }
