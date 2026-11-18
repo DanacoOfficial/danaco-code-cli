@@ -1,8 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł błędów API. Odpowiada za hierarchię błędów per kod HTTP, składanie komunikatu z kodu i treści,
+// identyfikator żądania z nagłówków, serializację bez obiektu nagłówków oraz błędy połączenia, limitu czasu i przerwania.
 import { DanacoError } from "../shared/index.ts";
 
+// --- Kształt treści błędu dostawcy i postać serializowana ---
 interface ApiErrorBody {
   type?: string;
   error?: { type?: string; message?: string };
@@ -17,6 +21,7 @@ interface ApiErrorJson {
   retryable: boolean;
 }
 
+// --- Odczyt pól z nagłówków i treści błędu ---
 function headerValue(headers: Headers | undefined, name: string): string | null {
   return headers?.get(name) ?? null;
 }
@@ -35,6 +40,7 @@ function bodyType(body: unknown): string | null {
   return record.error?.type ?? record.type ?? null;
 }
 
+// --- Błąd bazowy API i podklasy per kod HTTP ---
 class ApiError extends DanacoError {
   readonly status: number | null;
   readonly requestId: string | null;
@@ -72,6 +78,7 @@ class UnprocessableEntityError extends ApiError {}
 class RateLimitError extends ApiError {}
 class InternalServerError extends ApiError {}
 
+// --- Błędy połączenia, limitu czasu i przerwania żądania ---
 class ConnectionError extends ApiError {
   constructor(message: string, cause?: unknown) {
     super(null, { message }, undefined, true, cause);
@@ -93,6 +100,7 @@ class AbortError extends ApiError {
   }
 }
 
+// --- Wybór klasy błędu po kodzie HTTP i rozpoznanie przerwania ---
 function generateError(status: number, body: unknown, headers: Headers | undefined): ApiError {
   if (status === 400) return new BadRequestError(status, body, headers, false);
   if (status === 401) return new AuthenticationError(status, body, headers, false);

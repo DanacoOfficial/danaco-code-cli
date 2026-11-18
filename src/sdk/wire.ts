@@ -1,8 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł kanonicznej serializacji treści żądania. Odpowiada za stałą kolejność kluczy, pominięcie pól
+// nieprzesyłanych w treści i identyczne bajty dla identycznych parametrów — warunek stabilnego prefiksu cache.
 import type { MessageCreateParams } from "./types.ts";
 
+// --- Kolejność kluczy treści żądania i kluczy bloków zagnieżdżonych ---
 const BODY_ORDER = [
   "model",
   "max_tokens",
@@ -44,6 +48,7 @@ const BLOCK_ORDER = [
   "url",
 ] as const;
 
+// --- Porządkowanie rekurencyjne wartości według zadanej kolejności ---
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 function rank(order: readonly string[], keyName: string): number {
@@ -66,6 +71,7 @@ function canonical(value: unknown, order: readonly string[]): JsonValue {
   return result;
 }
 
+// --- Treść drutu: obiekt, napis JSON i bajty ---
 function wireBody(params: MessageCreateParams): Record<string, JsonValue> {
   const { betas: _betas, ...body } = params;
   return canonical(body, BODY_ORDER) as Record<string, JsonValue>;

@@ -1,10 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł klienta OAuth. Odpowiada za wymianę kodu autoryzacji (PKCE) i odświeżenie tokenu na punkcie
+// końcowym tokenów, limit czasu żądania, walidację odpowiedzi i wyliczenie chwili wygaśnięcia.
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { OAuthCredentials } from "./credentials.ts";
 
+// --- Opcje klienta, wejście wymiany kodu i odpowiedź punktu końcowego tokenów ---
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 interface OAuthOptions {
@@ -36,6 +40,7 @@ function isTokenResponse(value: unknown): value is TokenResponse {
   return typeof record.access_token === "string" && typeof record.expires_in === "number";
 }
 
+// --- Klient: wymiana kodu, odświeżenie i wspólne żądanie POST ---
 class OAuthClient {
   readonly #options: OAuthOptions;
   readonly #fetch: FetchLike;

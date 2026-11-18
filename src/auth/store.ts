@@ -1,12 +1,16 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł magazynu poświadczeń. Odpowiada za ścieżkę pliku, odczyt z pamięcią podręczną po czasie
+// modyfikacji, walidację zawartości, zapis atomowy z trybem 0600 oraz wariant pamięciowy do testów.
 import { chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { DanacoError } from "../shared/index.ts";
 import { isStoredCredentials } from "./credentials.ts";
 import type { StoredCredentials } from "./credentials.ts";
 
+// --- Tryby plików, kontrakt magazynu i wyznaczenie ścieżki ---
 const FILE_MODE = 0o600;
 const DIR_MODE = 0o700;
 
@@ -21,6 +25,7 @@ function credentialsPath(explicit: string | undefined, accountConfigDir: string 
   return join(accountConfigDir ?? join(home, ".danaco"), "credentials.json");
 }
 
+// --- Magazyn plikowy ---
 class FileCredentialStore implements CredentialStore {
   readonly path: string;
   #mtime = -1;
@@ -60,6 +65,7 @@ class FileCredentialStore implements CredentialStore {
   }
 }
 
+// --- Magazyn pamięciowy ---
 class MemoryCredentialStore implements CredentialStore {
   readonly path = "memory:";
   #value: StoredCredentials | null;

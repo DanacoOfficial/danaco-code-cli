@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł dekodera zdarzeń serwera. Odpowiada za podział strumienia bajtów na wiersze, zebranie pól
+// event i data w zdarzenia oraz iterację po zdarzeniach z obsługą przerwania.
+// --- Zdarzenie serwera i podział wiersza na pole i wartość ---
 interface ServerSentEvent {
   event: string | null;
   data: string;
@@ -15,6 +19,7 @@ function partition(line: string, delimiter: string): [string, string, string] {
   return [line.slice(0, index), delimiter, line.slice(index + delimiter.length)];
 }
 
+// --- Dekoder zdarzeń z kolejnych wierszy ---
 class SseDecoder {
   #event: string | null = null;
   #data: string[] = [];
@@ -39,6 +44,7 @@ class SseDecoder {
   }
 }
 
+// --- Dekoder wierszy ze strumienia bajtów UTF-8 ---
 class LineDecoder {
   #buffer = "";
   #decoder = new TextDecoder("utf-8");
@@ -55,6 +61,7 @@ class LineDecoder {
   }
 }
 
+// --- Iteracja po zdarzeniach strumienia odpowiedzi ---
 async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   const lines = new LineDecoder();
   const sse = new SseDecoder();

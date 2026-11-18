@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł typów poświadczeń. Odpowiada za kształt poświadczeń OAuth w magazynie, sprawdzenie zbliżającego
+// się wygaśnięcia z marginesem oraz walidację struktury wczytanej z pliku.
+// --- Poświadczenia OAuth i zawartość magazynu ---
 interface OAuthCredentials {
   accessToken: string;
   refreshToken: string | null;
@@ -12,6 +16,7 @@ interface StoredCredentials {
   danacoOauth?: OAuthCredentials;
 }
 
+// --- Wygaśnięcie z marginesem i walidacja struktury ---
 function isExpiring(credentials: OAuthCredentials, now: number, marginMs: number): boolean {
   return credentials.expiresAt - marginMs <= now;
 }

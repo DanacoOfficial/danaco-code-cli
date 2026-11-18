@@ -1,11 +1,16 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł akumulatora wiadomości. Odpowiada za składanie finalnej wiadomości ze zdarzeń strumienia:
+// bloki treści, delty tekstu, wejścia narzędzi, myślenia i cytowań, zużycie tokenów, sygnały dla odbiorców
+// oraz błędy kolejności zdarzeń.
 import { DanacoError, createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
 import type { ContentBlock, Message, ToolUseBlock } from "./types.ts";
 import type { StreamEvent } from "./stream-events.ts";
 
+// --- Sygnały emitowane podczas składania i parsowanie częściowego JSON ---
 interface AccumulatorSignals {
   text: Signal<[string, string]>;
   inputJson: Signal<[string, unknown]>;
@@ -22,6 +27,7 @@ function parsePartialJson(text: string): unknown {
   }
 }
 
+// --- Akumulator: przyjmowanie zdarzeń i wynik końcowy ---
 class MessageAccumulator {
   readonly signals: AccumulatorSignals = {
     text: createSignal(),
