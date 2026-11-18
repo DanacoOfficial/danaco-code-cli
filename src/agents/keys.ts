@@ -67,6 +67,13 @@ const JOB = defineGroup("JOB", {
   STALL_SETTLE_WAIT_MS: { kind: "number", fallback: 6000 },
   SETTLED_DISPATCH_TTL_MS: { kind: "number", fallback: 30000 },
   SUBSCRIBE_TAIL_LINES: { kind: "number", fallback: 200 },
+  RECENT_INPUT_MS: { kind: "number", fallback: 3600000 },
+  ADOPT_BUSY_MS: { kind: "number", fallback: 120000 },
+  HEARTBEAT_STALL_MS: { kind: "number", fallback: 120000 },
+  SHUTDOWN_GRACE_MS: { kind: "number", fallback: 5000 },
+  REPLY_ENTER_DELAY_MS: { kind: "number", fallback: 10 },
+  TERMINAL_COLS: { kind: "number", fallback: 200 },
+  TERMINAL_ROWS: { kind: "number", fallback: 50 },
 });
 
 // --- Odczyt wartości grup ---
