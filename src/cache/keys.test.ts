@@ -2,7 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { resolveCacheKeys } from "./keys.ts";
+import { groupNames } from "../config/index.ts";
+import { CACHE_POLICY, resolveCacheKeys } from "./keys.ts";
 
 test("domyslne wartosci bez srodowiska", () => {
   const keys = resolveCacheKeys({});
@@ -14,18 +15,14 @@ test("domyslne wartosci bez srodowiska", () => {
   expect(keys.write1hMultiplier).toBe(2);
   expect(keys.policy).toBe("balanced");
   expect(keys.segments).toEqual(["T0", "T1", "T2"]);
+  expect(keys.stability).toEqual({ T0: 0.95, T1: 0.8, T2: 0.4 });
   expect(keys.hash).toBe("sha256");
 });
 
-test("forma pelna DANACO_CODE_CLI_CACHE_* jest czytana", () => {
-  const keys = resolveCacheKeys({ DANACO_CODE_CLI_CACHE_MAX_BREAKPOINTS: "3", DANACO_CODE_CLI_CACHE_POLICY: "economical" });
-  expect(keys.maxBreakpoints).toBe(3);
-  expect(keys.policy).toBe("economical");
-});
-
-test("forma skrocona DANACO_CACHE_* nadpisuje pelna", () => {
-  const keys = resolveCacheKeys({ DANACO_CODE_CLI_CACHE_MAX_BREAKPOINTS: "3", DANACO_CACHE_MAX_BREAKPOINTS: "2", DANACO_CACHE_HASH: "blake2b256" });
+test("zmienne grupy CACHE nadpisuja domyslne", () => {
+  const keys = resolveCacheKeys({ DANACO_CACHE_MAX_BREAKPOINTS: "2", DANACO_CACHE_POLICY: "economical", DANACO_CACHE_HASH: "blake2b256" });
   expect(keys.maxBreakpoints).toBe(2);
+  expect(keys.policy).toBe("economical");
   expect(keys.hash).toBe("blake2b256");
 });
 
@@ -34,4 +31,10 @@ test("niepoprawne wartosci wyliczeniowe wracaja do domyslnych", () => {
   expect(keys.ttlLong).toBe("1h");
   expect(keys.policy).toBe("balanced");
   expect(keys.hash).toBe("sha256");
+});
+
+test("grupa ma zmienna glowna i nazwy skrocone", () => {
+  const names = groupNames(CACHE_POLICY);
+  expect(names[0]).toBe("DANACO_CODE_CLI_CACHE");
+  expect(names).toContain("DANACO_CACHE_READ_MULTIPLIER");
 });
