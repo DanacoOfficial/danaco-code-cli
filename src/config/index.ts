@@ -9,5 +9,6 @@ export * from "./group.ts";
 export * from "./config.ts";
 export * from "./settings.ts";
 export * from "./models.ts";
+export * from "./compat.ts";
 export * from "./registry.ts";
 export { REGISTRY_ENTRIES } from "./registry-data.ts";
