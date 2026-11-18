@@ -18,6 +18,8 @@ import type { FetchFunction, Middleware } from "./middleware.ts";
 import { DEFAULT_LOG_LEVEL, leveledLogger, noopLogger, resolveLogLevel } from "./log.ts";
 import type { Logger } from "./log.ts";
 import { baseUrlFor, parseCustomHeaders, splitAuthorization } from "./gateway.ts";
+import { appHeaders } from "./app-headers.ts";
+import type { AppHeaderContext } from "./app-headers.ts";
 
 // --- Ścieżka logowania jako źródło dla transportu ---
 /** Źródło tokenu, którego źródłem jest magazyn z odświeżaniem (włącza regułę 401). */
@@ -82,6 +84,7 @@ interface ClientOptions {
   middleware?: readonly Middleware[];
   defaultHeaders?: Record<string, string | null>;
   parentSession?: string;
+  app?: AppHeaderContext;
 }
 
 /** Klient potoku: transport, zasób wiadomości, dziennik i migawka tożsamości. */
@@ -94,12 +97,16 @@ interface Client {
 }
 
 /**
- * Buduje nagłówki domyślne klienta: nagłówki własne operatora z ustawień (bez nagłówka
- * autoryzacji, który obsługuje ścieżka logowania), potem nagłówki jawne (wygrywają).
+ * Buduje nagłówki domyślne klienta: nagłówki aplikacji x-danaco-*, potem nagłówki własne
+ * operatora z ustawień (bez autoryzacji, którą obsługuje ścieżka logowania), na końcu jawne.
  */
-function defaultHeadersFor(keys: SectorKeys, explicit: Record<string, string | null> | undefined): Record<string, string | null> {
+function defaultHeadersFor(
+  keys: SectorKeys,
+  explicit: Record<string, string | null> | undefined,
+  app: AppHeaderContext = {},
+): Record<string, string | null> {
   const { rest } = splitAuthorization(parseCustomHeaders(keys.customHeaders));
-  return { ...rest, ...explicit };
+  return { ...appHeaders(app), ...rest, ...explicit };
 }
 
 /**
@@ -120,7 +127,7 @@ async function createClient(options: ClientOptions): Promise<Client> {
     clock: options.clock ?? systemClock,
     logger,
     ...(options.middleware && { middleware: options.middleware }),
-    defaultHeaders: defaultHeadersFor(options.keys, options.defaultHeaders),
+    defaultHeaders: defaultHeadersFor(options.keys, options.defaultHeaders, options.app),
   });
   return { transport, messages: new Messages(transport, options.keys, logger), logger, identity: await authIdentity(options.auth), baseUrl };
 }
