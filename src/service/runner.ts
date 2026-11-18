@@ -18,6 +18,8 @@ import { registerClientHooks } from "./client-hooks.ts";
 import { filterApplicationRequest } from "./app-filter.ts";
 import { runCommand } from "./commands.ts";
 import { stopText } from "./stop-command.ts";
+import { handleSideQuestion } from "./side-question.ts";
+import type { ForkRunner } from "./side-question.ts";
 import type { CommandRegistry } from "./commands.ts";
 import { createSdkMcpClient } from "./sdk-mcp.ts";
 import { registerSdkMcpTools } from "./sdk-mcp-tools.ts";
@@ -115,6 +117,8 @@ interface ServiceOptions {
   applicationServers?: readonly string[] | null;
   commands?: CommandRegistry;
   outputFilter?: (row: Record<string, unknown>) => Record<string, unknown> | undefined;
+  forkArguments?: readonly string[];
+  forkRunner?: ForkRunner;
   accounts?: AccountsPort;
 }
 
@@ -504,6 +508,14 @@ async function runService(options: ServiceOptions): Promise<number> {
     const subtype = String(row.request.subtype);
     if (AGENT_SUBTYPES.includes(subtype)) {
       respond(row.request_id, handleAgentsRequest(row.request, options.agents));
+      return;
+    }
+    if (subtype === "side_question") {
+      const forkArgs = options.forkArguments ?? [];
+      const running = handleSideQuestion(row.request, sessionId, forkArgs, options.forkRunner)
+        .then((result) => respond(row.request_id, result))
+        .finally(() => pendingTools.delete(running));
+      pendingTools.add(running);
       return;
     }
     if (ACCOUNT_SUBTYPES.includes(subtype)) {

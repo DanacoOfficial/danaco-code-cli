@@ -45,6 +45,8 @@ interface StartOptions {
   resume?: string;
   defaultMaxTurns: number;
   stdin: InputSource;
+  forkCommand?: readonly string[];
+  forkArguments?: readonly string[];
   stdout(text: string): void;
   stderr(text: string): void;
   baseGate(request: PermissionRequest): Promise<PermissionDecision>;
@@ -103,6 +105,25 @@ function chatFilter(env: EnvSource) {
   return createChatFilter(gate);
 }
 
+// Pytanie poboczne forkuje sesję osobnym procesem silnika, żeby nie dotknąć głównej rozmowy.
+function createForkRunner(command: readonly string[], env: EnvSource, cwd: string) {
+  if (command.length === 0) return undefined;
+  const [program, ...prefix] = command;
+  return async (input: string, args: readonly string[]) => {
+    const child = Bun.spawn([program ?? "", ...prefix, ...args], {
+      cwd,
+      env: env as Record<string, string>,
+      stdin: new TextEncoder().encode(input),
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const stdout = await new Response(child.stdout).text();
+    const code = await child.exited;
+    const stderr = (await new Response(child.stderr).text()).trim().slice(-300);
+    return code === 0 ? { stdout } : { stdout, failure: `exit ${code}: ${stderr}` };
+  };
+}
+
 /** Zwraca źródło wejścia z jedną wiadomością użytkownika w postaci wiersza strumienia. */
 async function* promptInput(prompt: string): AsyncGenerator<string> {
   const message = { role: "user", content: prompt };
@@ -147,6 +168,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces
   // usługi.
   const filter = chatFilter(options.env);
+  const forkRunner = createForkRunner(options.forkCommand ?? [], options.env, options.cwd);
   const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   let agents: AgentsPort | undefined;
   const service: ServiceOptions = {
@@ -169,6 +191,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     announceAtStart: settings.inputFormat === "stream-json",
     commands: createBuiltinCommands(),
     applicationServers: options.applicationServers ?? null,
+    ...(options.forkArguments ? { forkArguments: options.forkArguments } : {}),
+    ...(forkRunner ? { forkRunner } : {}),
     ...(filter ? { outputFilter: filter } : {}),
     createEngine: async (hooks) => {
       const danaco = options.hooks;

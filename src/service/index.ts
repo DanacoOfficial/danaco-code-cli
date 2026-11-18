@@ -22,5 +22,6 @@ export * from "./sdk-mcp-tools.ts";
 export * from "./app-filter.ts";
 export * from "./commands.ts";
 export * from "./stop-command.ts";
+export * from "./side-question.ts";
 export * from "./cli-args.ts";
 export * from "./start.ts";
