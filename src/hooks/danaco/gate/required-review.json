@@ -1,0 +1,22 @@
+{
+  "registry_categories": {
+    "graphics": ["znak", "druk", "obraz"],
+    "web": ["web"],
+    "3d": ["obraz", "druk", "znak"],
+    "video": ["druk", "obraz", "znak"],
+    "images": ["obraz", "druk"]
+  },
+  "rozszerzenia_tresci": ["", ".txt", ".json", ".jsonl", ".tmp", ".dat", ".bak", ".out", ".in", ".log", ".raw", ".src"],
+  "katalogi_wyjatki": ["tests", "test", "__tests__", "spec", "e2e", "fixtures", "__snapshots__", "node_modules", "vendor", "coverage", ".github"],
+  "wzory_wyjatki": ["*.test.*", "*.spec.*", "*.snap"],
+  "grupy_profili_studia": {
+    "grafika": ["znak", "druk", "obraz"],
+    "strony": ["web"],
+    "3d": ["obraz", "druk", "znak"],
+    "animacja": ["znak", "druk", "obraz"],
+    "wideo": ["druk", "obraz", "znak"]
+  },
+  "maks_wierszy_poprawki": 3,
+  "wymagane_arkusze": 3,
+  "wymagane_wzorce": 48
+}

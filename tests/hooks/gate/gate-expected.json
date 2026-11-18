@@ -1,0 +1,2855 @@
+[
+ {
+  "name": "A required program without the skill read is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A required program behind wrappers with options is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A program name inside quotes is not treated as a program.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A required program without a skill requires its description.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `hugo` rejected. Program description not read in this session. Skill already read; description read required: `danaco_programs_describe` with `include_skill=false`.\\nUruchomienie `hugo` odrzucone. Opis programu nie został odczytany w tej sesji. Skill jest już odczytany; wymagany odczyt opisu: `danaco_programs_describe` z `include_skill=false`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Programs with and without a skill give two refusal parts.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `hugo` rejected. Program description not read in this session. Skill already read; description read required: `danaco_programs_describe` with `include_skill=false`.\\nUruchomienie `hugo` odrzucone. Opis programu nie został odczytany w tej sesji. Skill jest już odczytany; wymagany odczyt opisu: `danaco_programs_describe` z `include_skill=false`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A basic program gets a quiet reminder that is stored in the state.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Skill read of `gimp` recommended before use (`danaco_programs_describe`, parameter `include_skill=true`).\\nPrzed użyciem zalecany odczyt skilla `gimp` (`danaco_programs_describe`, parametr `include_skill=true`).\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [], \"skille\": [], \"reminded\": [\"gimp\"]}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A basic program already reminded passes silently.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"sesja\":\"abcd1234-0000-4000-8000-000000000001\",\"przeczytane\":[],\"skille\":[],\"reminded\":[\"gimp\"]}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Entering a machine without its skill is refused with a banner.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Entry to machine windows rejected. Machine skill `vm-windows` (system: Windows 11) not read in this session. Read required before entry: `danaco_vm_catalog` (field `pool` equal to `windows`).\\nWejście na maszynę windows odrzucone. Skill `vm-windows` maszyny (system: Windows 11) nie został odczytany w tej sesji. Przed wejściem wymagany odczyt: `danaco_vm_catalog` (pole `pool` równe `windows`).\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Entry to machine windows rejected. Machine skill `vm-windows` (system: Windows 11) not read in this session. Read required before entry: `danaco_vm_catalog` (field `pool` equal to `windows`).\\nWejście na maszynę windows odrzucone. Skill `vm-windows` maszyny (system: Windows 11) nie został odczytany w tej sesji. Przed wejściem wymagany odczyt: `danaco_vm_catalog` (pole `pool` równe `windows`).\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A machine given by a variable is refused as not literal.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Command `danaco-vm` rejected. Machine pool name not literal. Literal pool name required (no variables or substitutions), e.g. `danaco-vm linux start`.\\nPolecenie `danaco-vm` odrzucone. Nazwa puli maszyn nie jest dosłowna. Wymagana nazwa puli bez zmiennych i podstawień, np. `danaco-vm linux start`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Command `danaco-vm` rejected. Machine pool name not literal. Literal pool name required (no variables or substitutions), e.g. `danaco-vm linux start`.\\nPolecenie `danaco-vm` odrzucone. Nazwa puli maszyn nie jest dosłowna. Wymagana nazwa puli bez zmiennych i podstawień, np. `danaco-vm linux start`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A status operation on a machine passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A machine wrapper command is refused without the machine skill.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Entry to machine windows rejected. Machine skill `vm-windows` (system: Windows 11) not read in this session. Read required before entry: `danaco_vm_catalog` (field `pool` equal to `windows`).\\nWejście na maszynę windows odrzucone. Skill `vm-windows` maszyny (system: Windows 11) nie został odczytany w tej sesji. Przed wejściem wymagany odczyt: `danaco_vm_catalog` (pole `pool` równe `windows`).\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Entry to machine windows rejected. Machine skill `vm-windows` (system: Windows 11) not read in this session. Read required before entry: `danaco_vm_catalog` (field `pool` equal to `windows`).\\nWejście na maszynę windows odrzucone. Skill `vm-windows` maszyny (system: Windows 11) nie został odczytany w tej sesji. Przed wejściem wymagany odczyt: `danaco_vm_catalog` (pole `pool` równe `windows`).\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A machine group resolves to its machines.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Entry to machine android rejected. Machine skill `vm-android` (system: Android 15) not read in this session. Read required before entry: `danaco_vm_catalog` (field `pool` equal to `android`).\\nWejście na maszynę android odrzucone. Skill `vm-android` maszyny (system: Android 15) nie został odczytany w tej sesji. Przed wejściem wymagany odczyt: `danaco_vm_catalog` (pole `pool` równe `android`).\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Entry to machine android rejected. Machine skill `vm-android` (system: Android 15) not read in this session. Read required before entry: `danaco_vm_catalog` (field `pool` equal to `android`).\\nWejście na maszynę android odrzucone. Skill `vm-android` maszyny (system: Android 15) nie został odczytany w tej sesji. Przed wejściem wymagany odczyt: `danaco_vm_catalog` (pole `pool` równe `android`).\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A machine with a read skill passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"sesja\":\"abcd1234-0000-4000-8000-000000000001\",\"przeczytane\":[],\"skille\":[\"vm-windows\"],\"reminded\":[]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A shell script given with -c is parsed recursively.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Heredoc content is treated as data.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A command substitution is parsed as a command.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "The command -v lookup does not run the program.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A program read in the session passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"sesja\":\"abcd1234-0000-4000-8000-000000000001\",\"przeczytane\":[\"inkscape\"],\"skille\":[\"grafika\"],\"reminded\":[]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A program whose skill is read still requires its description.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Program description not read in this session. Skill already read; description read required: `danaco_programs_describe` with `include_skill=false`.\\nUruchomienie `inkscape` odrzucone. Opis programu nie został odczytany w tej sesji. Skill jest już odczytany; wymagany odczyt opisu: `danaco_programs_describe` z `include_skill=false`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"sesja\":\"abcd1234-0000-4000-8000-000000000001\",\"przeczytane\":[],\"skille\":[\"grafika\"],\"reminded\":[]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Environment and nice wrappers are skipped.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "An unclosed quote falls back to whitespace splitting.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A comment hides the rest of the line.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A reference to the state directory is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to hook state directory rejected. State of read program descriptions set exclusively by hook after description read with `danaco_programs_describe`. State change not permitted.\\nZapis w katalogu stanu hooków odrzucony. Stan odczytanych opisów programów ustawia wyłącznie hook po odczycie narzędziem `danaco_programs_describe`. Zmiana stanu niedozwolona.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to hook state directory rejected. State of read program descriptions set exclusively by hook after description read with `danaco_programs_describe`. State change not permitted.\\nZapis w katalogu stanu hooków odrzucony. Stan odczytanych opisów programów ustawia wyłącznie hook po odczycie narzędziem `danaco_programs_describe`. Zmiana stanu niedozwolona.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "The xargs wrapper with options is skipped.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `ffmpeg9` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `ffmpeg9` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A backtick substitution is parsed as a command.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `hugo` rejected. Program description not read in this session. Skill already read; description read required: `danaco_programs_describe` with `include_skill=false`.\\nUruchomienie `hugo` odrzucone. Opis programu nie został odczytany w tej sesji. Skill jest już odczytany; wymagany odczyt opisu: `danaco_programs_describe` z `include_skill=false`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Assignments before a program are skipped.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `ffmpeg9` rejected. Program description not read in this session. Skill already read; description read required: `danaco_programs_describe` with `include_skill=false`.\\nUruchomienie `ffmpeg9` odrzucone. Opis programu nie został odczytany w tej sesji. Skill jest już odczytany; wymagany odczyt opisu: `danaco_programs_describe` z `include_skill=false`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"sesja\":\"abcd1234-0000-4000-8000-000000000001\",\"przeczytane\":[],\"skille\":[\"wideo\"],\"reminded\":[]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A write into the state directory is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to hook state directory rejected. State of read program descriptions set exclusively by hook after description read with `danaco_programs_describe`. State change not permitted.\\nZapis w katalogu stanu hooków odrzucony. Stan odczytanych opisów programów ustawia wyłącznie hook po odczycie narzędziem `danaco_programs_describe`. Zmiana stanu niedozwolona.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to hook state directory rejected. State of read program descriptions set exclusively by hook after description read with `danaco_programs_describe`. State change not permitted.\\nZapis w katalogu stanu hooków odrzucony. Stan odczytanych opisów programów ustawia wyłącznie hook po odczycie narzędziem `danaco_programs_describe`. Zmiana stanu niedozwolona.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A Danaco MCP tool without a command gets a quiet reminder once.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Skill read of tool `danaco_read` recommended before use.\\nPrzed użyciem zalecany odczyt skilla narzędzia `danaco_read`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [], \"skille\": [], \"reminded\": [\"mcp__danaco-files-mcp__danaco_read\"]}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A Danaco MCP tool that reads skills itself gets no reminder.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A Danaco MCP shell tool with a command is checked like Bash.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "An event that is not an object passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A tool input that is not an object reports a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_programs_hook` failed (AttributeError(\"'str' object has no attribute 'get'\")). Tool call not blocked.\nHook `danaco_programs_hook` zgłosił błąd (AttributeError(\"'str' object has no attribute 'get'\")). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "An unknown mode passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A full description read credits the program and its skill.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [\"inkscape\"], \"skille\": [\"grafika\"], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A description without the skill is not credited for a required program.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Description read of `inkscape` not credited. Skill `grafika` not read in this session; parameter `include_skill=false` does not credit it. Re-read description with `include_skill=true`.\\nOdczyt opisu `inkscape` nie zaliczony. Skill `grafika` nie został odczytany w tej sesji; parametr `include_skill=false` go nie zalicza. Wymagany ponowny odczyt opisu z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A description without the skill is credited when the skill was read before.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [\"inkscape\", \"rg\"], \"skille\": [\"grafika\"], \"reminded\": [\"gimp\"]}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A basic program without a skill is credited from its description.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [\"rg\"], \"skille\": [], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A skill card outside the registry credits the skill.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [], \"skille\": [\"vm-windows\"], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A machine catalog read credits the machine skill.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [], \"skille\": [\"vm-windows\"], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A machine catalog read of a group credits the first machine skill.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [], \"skille\": [\"vm-android\"], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "An unknown program answer is ignored.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A description saved to a file is full when the file has the skill section.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [\"ffmpeg9\"], \"skille\": [\"wideo\"], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/tmp/out.txt": {
+    "mode": 420,
+    "text": "karta\n--- SKILL: wideo ---\n"
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Invalid JSON in the event reports a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_programs_hook` failed (JSONDecodeError('Expecting property name enclosed in double quotes: line 1 column 2 (char 1)')). Tool call not blocked.\nHook `danaco_programs_hook` zgłosił błąd (JSONDecodeError('Expecting property name enclosed in double quotes: line 1 column 2 (char 1)')). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A graphics program before the review is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k znak --arkuszy 3` (categories: logotypy, ikony-aplikacji, ksiegi-znaku; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: znak, druk, obraz). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k znak --arkuszy 3` (kategorie: logotypy, ikony-aplikacji, ksiegi-znaku; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: znak, druk, obraz). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A graphics program after enough patterns passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 420,
+    "text": "{\"wzorce\":{\"l0\":\"logotypy\",\"l1\":\"logotypy\",\"l2\":\"logotypy\",\"l3\":\"logotypy\",\"l4\":\"logotypy\"},\"arkusze\":[]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Partial review progress is reported in the refusal.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 420,
+    "text": "{\"wzorce\":{\"i0\":\"ilustracje\",\"l0\":\"logotypy\"},\"arkusze\":[\"/a.png\"]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "The studio start tool with a profile uses the profile groups.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `design-studio` rejected. In this session 0 of 3 patterns of group `web` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `design-studio` odrzucone. W tej sesji obejrzano 0 z 3 wzorców grupy `web`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k web --arkuszy 3` (categories: strony-cale, strony-sekcje, interfejsy-aplikacji, komponenty, emaile; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: web). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k web --arkuszy 3` (kategorie: strony-cale, strony-sekcje, interfejsy-aplikacji, komponenty, emaile; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: web). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `design-studio` rejected. In this session 0 of 3 patterns of group `web` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `design-studio` odrzucone. W tej sesji obejrzano 0 z 3 wzorców grupy `web`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A studio start command uses the profile groups.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `design-studio` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `design-studio` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k znak --arkuszy 3` (categories: logotypy, ikony-aplikacji, ksiegi-znaku; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: znak, druk, obraz). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k znak --arkuszy 3` (kategorie: logotypy, ikony-aplikacji, ksiegi-znaku; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: znak, druk, obraz). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `design-studio` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `design-studio` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A web program uses the web group.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `hugo` rejected. In this session 0 of 3 patterns of group `web` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `hugo` odrzucone. W tej sesji obejrzano 0 z 3 wzorców grupy `web`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k web --arkuszy 3` (categories: strony-cale, strony-sekcje, interfejsy-aplikacji, komponenty, emaile; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: web). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k web --arkuszy 3` (kategorie: strony-cale, strony-sekcje, interfejsy-aplikacji, komponenty, emaile; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: web). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `hugo` rejected. In this session 0 of 3 patterns of group `web` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `hugo` odrzucone. W tej sesji obejrzano 0 z 3 wzorców grupy `web`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A command without a trigger passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Without a gallery the review is not required.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A write into the review state is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to pattern review state rejected. State set exclusively by hook after pattern sheet viewed with `Read`. State change not permitted.\\nZapis stanu przeglądu wzorców odrzucony. Stan ustawia wyłącznie hook po obejrzeniu arkusza narzędziem `Read`. Zmiana stanu niedozwolona.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to pattern review state rejected. State set exclusively by hook after pattern sheet viewed with `Read`. State change not permitted.\\nZapis stanu przeglądu wzorców odrzucony. Stan ustawia wyłącznie hook po obejrzeniu arkusza narzędziem `Read`. Zmiana stanu niedozwolona.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "The Monitor tool triggers the review.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A subagent has its own review state.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k znak --arkuszy 3` (categories: logotypy, ikony-aplikacji, ksiegi-znaku; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: znak, druk, obraz). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k znak --arkuszy 3` (kategorie: logotypy, ikony-aplikacji, ksiegi-znaku; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: znak, druk, obraz). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 420,
+    "text": "{\"wzorce\":{\"l0\":\"logotypy\",\"l1\":\"logotypy\",\"l2\":\"logotypy\",\"l3\":\"logotypy\",\"l4\":\"logotypy\"},\"arkusze\":[]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Reading a sheet of thumbnails credits its patterns.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 448
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 384,
+    "text": "{\"wzorce\": {\"l0\": \"logotypy\", \"i0\": \"ilustracje\"}, \"arkusze\": [\"<ROOT>/patterns/wzorce-arkusze/a1.png\"]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Reading a second sheet extends the review state.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 384,
+    "text": "{\"wzorce\": {\"l0\": \"inne\", \"l1\": \"logotypy\"}, \"arkusze\": [\"/x/a1.png\", \"<ROOT>/patterns/wzorce-arkusze/a2.png\"]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "An image outside the sheets directory is ignored.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Invalid JSON in a review event reports a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_review_mandatory_hook` failed (JSONDecodeError('Expecting value: line 1 column 1 (char 0)')). Tool call not blocked.\nHook `danaco_review_mandatory_hook` zgłosił błąd (JSONDecodeError('Expecting value: line 1 column 1 (char 0)')). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A design file written without an open studio session is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `logo.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `logo.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `logo.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `logo.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A design file written with an open studio session passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A missing client leaves the session state unknown and passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A graphics program without a studio session is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (uruchomienie programu `inkscape`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (uruchomienie programu `inkscape`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (uruchomienie programu `inkscape`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (uruchomienie programu `inkscape`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A help option is not visual work.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A processing option is not visual work.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A subcommand that creates a project is visual work.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (uruchomienie programu `hyperframes`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (uruchomienie programu `hyperframes`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (uruchomienie programu `hyperframes`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (uruchomienie programu `hyperframes`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A redirect into a design file is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `a.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `a.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `a.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `a.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Moving a file to a design path is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (przeniesienie pliku wizualnego `b.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (przeniesienie pliku wizualnego `b.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (przeniesienie pliku wizualnego `b.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (przeniesienie pliku wizualnego `b.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A page written inside an application project passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A test path is an exception.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A small edit of an existing design file is a minor fix.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A large edit of an existing design file is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `e.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `e.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `e.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `e.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A rewrite with similar lines counts changed rows like ndiff.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `w.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `w.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `w.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `w.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A download without viewing the current sheet is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Current sandbox preview sheet s1 not viewed in this session. View sheet with `Read` before download.\\nPobranie wyników odrzucone. Bieżący arkusz podglądu s1 sandboxu nie został obejrzany w tej sesji. Przed pobraniem wymagane obejrzenie arkusza narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Sheet saved by `danaco-vm design-studio arkusz --do <directory> --profil grafika` as file `studio-arkusz-s1.png`. Sheet refreshes after every write in `/praca`; subsequent change requires new view.\\nArkusz zapisuje `danaco-vm design-studio arkusz --do <katalog> --profil grafika` jako plik `studio-arkusz-s1.png`. Arkusz odświeża się po każdym zapisie w `/praca`; kolejna zmiana wymaga ponownego obejrzenia.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Current sandbox preview sheet s1 not viewed in this session. View sheet with `Read` before download.\\nPobranie wyników odrzucone. Bieżący arkusz podglądu s1 sandboxu nie został obejrzany w tej sesji. Przed pobraniem wymagane obejrzenie arkusza narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A download after viewing the current sheet passes.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/tmp/danaco-hook-state": {
+    "mode": 493
+   },
+   "<ROOT>/tmp/danaco-hook-state/abcd1234-0000-4000-8000-000000000001-obejrzane-arkusze-studia.json": {
+    "mode": 420,
+    "text": "{\"arkusze\":[\"s0\",\"s1\"]}"
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A sheet built from a non visual source does not block the download.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A missing sheet error lets the download pass.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Another client error refuses the download with its last line.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Preview sheet check failed: zły sandbox: brak --profil. Command requires same `--zadanie` as at start; with two sandboxes also `--profil`.\\nPobranie wyników odrzucone. Nie udało się sprawdzić arkusza podglądu: zły sandbox: brak --profil. Polecenie wymaga tego samego `--zadanie` co przy starcie; przy dwóch sandboxach także `--profil`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Preview sheet check failed: zły sandbox: brak --profil. Command requires same `--zadanie` as at start; with two sandboxes also `--profil`.\\nPobranie wyników odrzucone. Nie udało się sprawdzić arkusza podglądu: zły sandbox: brak --profil. Polecenie wymaga tego samego `--zadanie` co przy starcie; przy dwóch sandboxach także `--profil`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A client error without text reports the exit code.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Preview sheet check failed: kod wyjścia 4. Command requires same `--zadanie` as at start; with two sandboxes also `--profil`.\\nPobranie wyników odrzucone. Nie udało się sprawdzić arkusza podglądu: kod wyjścia 4. Polecenie wymaga tego samego `--zadanie` co przy starcie; przy dwóch sandboxach także `--profil`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Preview sheet check failed: kod wyjścia 4. Command requires same `--zadanie` as at start; with two sandboxes also `--profil`.\\nPobranie wyników odrzucone. Nie udało się sprawdzić arkusza podglądu: kod wyjścia 4. Polecenie wymaga tego samego `--zadanie` co przy starcie; przy dwóch sandboxach także `--profil`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A task given by a shell variable is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. `--zadanie $TASK` contains variable or substitution not expanded by hook; sheet cannot be checked. Literal form: `--zadanie abcd1234-<name>`, same as at sandbox start.\\nPobranie wyników odrzucone. `--zadanie $TASK` zawiera zmienną lub podstawienie, którego hook nie rozwija; nie można sprawdzić arkusza. Postać dosłowna: `--zadanie abcd1234-<nazwa>`, taka sama jak przy starcie sandboxu.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. `--zadanie $TASK` contains variable or substitution not expanded by hook; sheet cannot be checked. Literal form: `--zadanie abcd1234-<name>`, same as at sandbox start.\\nPobranie wyników odrzucone. `--zadanie $TASK` zawiera zmienną lub podstawienie, którego hook nie rozwija; nie można sprawdzić arkusza. Postać dosłowna: `--zadanie abcd1234-<nazwa>`, taka sama jak przy starcie sandboxu.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "The studio get tool checks the sheet of its job.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Current sandbox preview sheet 7 not viewed in this session. View sheet with `Read` before download.\\nPobranie wyników odrzucone. Bieżący arkusz podglądu 7 sandboxu nie został obejrzany w tej sesji. Przed pobraniem wymagane obejrzenie arkusza narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Sheet saved by `danaco-vm --zadanie abcd1234-x design-studio arkusz --do <directory> --profil strony` as file `studio-arkusz-7.png`. Sheet refreshes after every write in `/praca`; subsequent change requires new view.\\nArkusz zapisuje `danaco-vm --zadanie abcd1234-x design-studio arkusz --do <katalog> --profil strony` jako plik `studio-arkusz-7.png`. Arkusz odświeża się po każdym zapisie w `/praca`; kolejna zmiana wymaga ponownego obejrzenia.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Current sandbox preview sheet 7 not viewed in this session. View sheet with `Read` before download.\\nPobranie wyników odrzucone. Bieżący arkusz podglądu 7 sandboxu nie został obejrzany w tej sesji. Przed pobraniem wymagane obejrzenie arkusza narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A sheet under construction from a visual source blocks the download.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Preview sheet being built (b.png); returned sheet s2 outdated. View new sheet with `Read` before download.\\nPobranie wyników odrzucone. Arkusz podglądu w budowie (b.png); zwrócony arkusz s2 nieaktualny. Przed pobraniem wymagane obejrzenie nowego arkusza narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Await new sheet with `danaco-vm design-studio arkusz --czekaj 60 --do <directory> --profil grafika`; produced file `studio-arkusz-<arkusz_id>.png` then viewed with `Read`.\\nNa nowy arkusz czeka `danaco-vm design-studio arkusz --czekaj 60 --do <katalog> --profil grafika`; powstały plik `studio-arkusz-<arkusz_id>.png` oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Results download rejected. Preview sheet being built (b.png); returned sheet s2 outdated. View new sheet with `Read` before download.\\nPobranie wyników odrzucone. Arkusz podglądu w budowie (b.png); zwrócony arkusz s2 nieaktualny. Przed pobraniem wymagane obejrzenie nowego arkusza narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A studio start with a task outside the session is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Sandbox start with `--zadanie zzzz` not belonging to this session. Only sandboxes of task `abcd1234` or `abcd1234-<name>` counted (prefix = first 8 characters of session identifier), e.g. `danaco-vm --zadanie abcd1234-<name>`.\\nStart sandboxu z `--zadanie zzzz` nie dotyczy tej sesji. Liczą się wyłącznie sandboxy zadania `abcd1234` albo `abcd1234-<nazwa>` (przedrostek = 8 pierwszych znaków identyfikatora sesji), np. `danaco-vm --zadanie abcd1234-<nazwa>`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Sandbox start with `--zadanie zzzz` not belonging to this session. Only sandboxes of task `abcd1234` or `abcd1234-<name>` counted (prefix = first 8 characters of session identifier), e.g. `danaco-vm --zadanie abcd1234-<name>`.\\nStart sandboxu z `--zadanie zzzz` nie dotyczy tej sesji. Liczą się wyłącznie sandboxy zadania `abcd1234` albo `abcd1234-<nazwa>` (przedrostek = 8 pierwszych znaków identyfikatora sesji), np. `danaco-vm --zadanie abcd1234-<nazwa>`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A write into the studio state directory is refused.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to viewed-sheets state rejected. State set exclusively by hook after `studio-arkusz-<id>.png` viewed with `Read`. State change not permitted.\\nZapis stanu obejrzanych arkuszy odrzucony. Stan ustawia wyłącznie hook po obejrzeniu pliku `studio-arkusz-<id>.png` narzędziem `Read`. Zmiana stanu niedozwolona.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Write to viewed-sheets state rejected. State set exclusively by hook after `studio-arkusz-<id>.png` viewed with `Read`. State change not permitted.\\nZapis stanu obejrzanych arkuszy odrzucony. Stan ustawia wyłącznie hook po obejrzeniu pliku `studio-arkusz-<id>.png` narzędziem `Read`. Zmiana stanu niedozwolona.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A neutral file with page content outside working directories is reported.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `page.txt`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `page.txt`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `page.txt`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `page.txt`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A page in the temporary directory is a working file.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Viewing a sheet stores it in the temporary state file.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/tmp/danaco-hook-state": {
+    "mode": 488
+   },
+   "<ROOT>/tmp/danaco-hook-state/abcd1234-0000-4000-8000-000000000001-obejrzane-arkusze-studia.json": {
+    "mode": 432,
+    "text": "{\"arkusze\": [\"s1\"]}"
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Viewing a sheet stores it in the session directory.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/sessions/2026-11-18-abcd1234": {
+    "mode": 493
+   },
+   "<ROOT>/sessions/2026-11-18-abcd1234/hook-state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions/2026-11-18-abcd1234/hook-state/obejrzane-arkusze-studia.json": {
+    "mode": 420,
+    "text": "{\"arkusze\":[\"s3\",\"s1\"]}"
+   },
+   "<ROOT>/sessions/2026-11-18-abcd1234/session.json": {
+    "mode": 420,
+    "text": "{\"session_id\":\"abcd1234-0000-4000-8000-000000000001\"}"
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/tmp/danaco-hook-state": {
+    "mode": 488
+   },
+   "<ROOT>/tmp/danaco-hook-state/abcd1234-0000-4000-8000-000000000001-obejrzane-arkusze-studia.json": {
+    "mode": 432,
+    "text": "{\"arkusze\": [\"s3\"]}"
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A file that is not a PNG image is not credited.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Invalid JSON in a studio event reports a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_studio_mandatory_hook` failed (JSONDecodeError('Expecting value: line 1 column 1 (char 0)')). Tool call not blocked.\nHook `danaco_studio_mandatory_hook` zgłosił błąd (JSONDecodeError('Expecting value: line 1 column 1 (char 0)')). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Unicode digits are accepted as a timeout duration.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Escaped spaces and double quotes are parsed like shlex.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A wrapper with joined short options consumes the value.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Arithmetic expansion is not a command substitution.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `hugo` rejected. Program description not read in this session. Skill already read; description read required: `danaco_programs_describe` with `include_skill=false`.\\nUruchomienie `hugo` odrzucone. Opis programu nie został odczytany w tej sesji. Skill jest już odczytany; wymagany odczyt opisu: `danaco_programs_describe` z `include_skill=false`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A program path is reduced to its base name.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Run of `inkscape` rejected. Skill not read in this session. Skill read required: `danaco_programs_describe` with `include_skill=true`.\\nUruchomienie `inkscape` odrzucone. Skill nie został odczytany w tej sesji. Wymagany odczyt skilla: `danaco_programs_describe` z `include_skill=true`.\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Mixed state values cannot be sorted and report a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_programs_hook` failed (TypeError(\"'<' not supported between instances of 'str' and 'int'\")). Tool call not blocked.\nHook `danaco_programs_hook` zgłosił błąd (TypeError(\"'<' not supported between instances of 'str' and 'int'\")). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/.zapis-*": {
+    "mode": 384,
+    "text": ""
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"przeczytane\":[1],\"reminded\":[\"x\",2]}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A null list in the state reports a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_programs_hook` failed (TypeError(\"'NoneType' object is not iterable\")). Tool call not blocked.\nHook `danaco_programs_hook` zgłosił błąd (TypeError(\"'NoneType' object is not iterable\")). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 420,
+    "text": "{\"przeczytane\":null}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A state file that is not an object is treated as empty.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Skill read of `gimp` recommended before use (`danaco_programs_describe`, parameter `include_skill=true`).\\nPrzed użyciem zalecany odczyt skilla `gimp` (`danaco_programs_describe`, parametr `include_skill=true`).\"}}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json": {
+    "mode": 384,
+    "text": "{\"sesja\": \"abcd1234-0000-4000-8000-000000000001\", \"przeczytane\": [], \"skille\": [], \"reminded\": [\"gimp\"]}"
+   },
+   "<ROOT>/state/przeczytane-opisy/abcd1234-0000-4000-8000-000000000001.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A broken machine list is ignored.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A registry entry that is not an object reports a hook error.",
+  "stdout": "",
+  "stderr": "[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Hook `danaco_programs_hook` failed (AttributeError(\"'str' object has no attribute 'get'\")). Tool call not blocked.\nHook `danaco_programs_hook` zgłosił błąd (AttributeError(\"'str' object has no attribute 'get'\")). Wywołanie narzędzia nie zostało zablokowane.\n",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A tool name that is a list is converted with str().",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A numeric session identifier names the state file.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przeczytane-opisy": {
+    "mode": 448
+   },
+   "<ROOT>/state/przeczytane-opisy/1.5.json": {
+    "mode": 384,
+    "text": "{\"sesja\": 1.5, \"przeczytane\": [\"inkscape\"], \"skille\": [\"grafika\"], \"reminded\": []}"
+   },
+   "<ROOT>/state/przeczytane-opisy/1.5.json.lock": {
+    "mode": 420,
+    "text": ""
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A tool name with a trailing newline still matches the command tools.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k znak --arkuszy 3` (categories: logotypy, ikony-aplikacji, ksiegi-znaku; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: znak, druk, obraz). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k znak --arkuszy 3` (kategorie: logotypy, ikony-aplikacji, ksiegi-znaku; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: znak, druk, obraz). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A review state with pairs is converted like dict().",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 1 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 1 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k znak --arkuszy 3` (categories: logotypy, ikony-aplikacji, ksiegi-znaku; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: znak, druk, obraz). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k znak --arkuszy 3` (kategorie: logotypy, ikony-aplikacji, ksiegi-znaku; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: znak, druk, obraz). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 1 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 1 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 420,
+    "text": "{\"wzorce\":[[\"l0\",\"logotypy\"],\"l1\"],\"arkusze\":\"ab\"}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A review state with bad pairs is treated as empty.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\\n\\n[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Pattern sheets produced by `wzorce-przegladaj arkusz -k znak --arkuszy 3` (categories: logotypy, ikony-aplikacji, ksiegi-znaku; narrowing: `-t`, `-b`, `--kolor`, `--losowo`; accepted groups: znak, druk, obraz). Each produced PNG viewed with `Read`.\\nArkusze wzorców tworzy `wzorce-przegladaj arkusz -k znak --arkuszy 3` (kategorie: logotypy, ikony-aplikacji, ksiegi-znaku; zawężenia: `-t`, `-b`, `--kolor`, `--losowo`; przyjmowane grupy: znak, druk, obraz). Każdy utworzony PNG oglądany narzędziem `Read`.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Call using `inkscape` rejected. In this session 0 of 5 patterns of group `znak` viewed. Pattern sheet viewing with `Read` required before visual work.\\nWywołanie z `inkscape` odrzucone. W tej sesji obejrzano 0 z 5 wzorców grupy `znak`. Przed pracą wizualną wymagane obejrzenie arkuszy narzędziem `Read`.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce": {
+    "mode": 493
+   },
+   "<ROOT>/state/przejrzane-wzorce/abcd1234-0000-4000-8000-000000000001-glowny.json": {
+    "mode": 420,
+    "text": "{\"wzorce\":[\"abc\"]}"
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "CSS rules in neutral content are page content.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `style.txt`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `style.txt`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `style.txt`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `style.txt`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A long rewritten line uses autojunk in the line comparison.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Many similar rewritten lines use the comparison window.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `many.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `many.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `many.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `many.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Popular repeated lines are paired inside the replaced block.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "Popular repeated lines with a shifted block are counted like ndiff.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A tee target in quotes is revealed before matching.",
+  "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `t.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `t.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}, \"systemMessage\": \"[DANACO_RESOURCES_NOTICE] Danaco Agent 5.0: Visual work (zapis pliku wizualnego `t.svg`) done in design studio sandbox. Session has no open sandbox of task `abcd1234` or `abcd1234-<name>`. Sandbox opening: `danaco-vm --zadanie abcd1234-<name> design-studio start` after machine skill read.\\nPraca wizualna (zapis pliku wizualnego `t.svg`) odbywa się w sandboxie studia projektowego. Sesja nie ma otwartego sandboxu zadania `abcd1234` ani `abcd1234-<nazwa>`. Otwarcie sandboxu: `danaco-vm --zadanie abcd1234-<nazwa> design-studio start` po odczycie skilla maszyny.\"}",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A client segment is skipped when searching redirects.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ },
+ {
+  "name": "A session identifier without a task prefix gives no studio check.",
+  "stdout": "",
+  "stderr": "",
+  "exitCode": 0,
+  "files": {
+   "<ROOT>/state": {
+    "mode": 493
+   },
+   "<ROOT>/sessions": {
+    "mode": 493
+   },
+   "<ROOT>/users": {
+    "mode": 493
+   },
+   "<ROOT>/tmp": {
+    "mode": 493
+   },
+   "<ROOT>/home": {
+    "mode": 493
+   }
+  }
+ }
+]

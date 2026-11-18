@@ -1,0 +1,55 @@
+{
+ "files": {
+  "/syntetyczne/accounts.conf": "# komentarz\nzawsze_odblokowane: a, b  # uwaga\ndostep_do_komputera: c d\ngrupy_tozsamosci: g1, g2\nkonto_ssh_hasla: ssh1\nsudo_po_hasle: z\nnieznany: x\nzawsze_odblokowane: e\n"
+ },
+ "unreadable": [
+  "/syntetyczne/zablokowany.conf"
+ ],
+ "cases": [
+  {
+   "path": "/syntetyczne/accounts.conf",
+   "lists": {
+    "zawsze_odblokowane": [
+     "a",
+     "b",
+     "e"
+    ],
+    "dostep_do_komputera": [
+     "c",
+     "d"
+    ],
+    "grupy_tozsamosci": [
+     "g1",
+     "g2"
+    ],
+    "konto_ssh_hasla": [
+     "ssh1"
+    ]
+   },
+   "sshAccount": "ssh1",
+   "stderr": ""
+  },
+  {
+   "path": "/syntetyczne/brak.conf",
+   "lists": {
+    "zawsze_odblokowane": [],
+    "dostep_do_komputera": [],
+    "grupy_tozsamosci": [],
+    "konto_ssh_hasla": []
+   },
+   "sshAccount": "RuntimeError: guards/accounts.conf: brak wpisu konto_ssh_hasla",
+   "stderr": "[danaco-guard] brak konfiguracji kont guardów (/syntetyczne/brak.conf: No such file or directory); listy puste\n[danaco-guard] brak konfiguracji kont guardów (/syntetyczne/brak.conf: No such file or directory); listy puste\n"
+  },
+  {
+   "path": "/syntetyczne/zablokowany.conf",
+   "lists": {
+    "zawsze_odblokowane": [],
+    "dostep_do_komputera": [],
+    "grupy_tozsamosci": [],
+    "konto_ssh_hasla": []
+   },
+   "sshAccount": "RuntimeError: guards/accounts.conf: brak wpisu konto_ssh_hasla",
+   "stderr": "[danaco-guard] brak konfiguracji kont guardów (/syntetyczne/zablokowany.conf: Permission denied); listy puste\n[danaco-guard] brak konfiguracji kont guardów (/syntetyczne/zablokowany.conf: Permission denied); listy puste\n"
+  }
+ ]
+}
