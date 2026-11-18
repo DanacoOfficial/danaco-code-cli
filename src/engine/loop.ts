@@ -43,6 +43,7 @@ interface LoopEvents {
   toolEnd?(call: ToolCall, outcome: ToolOutcome): void;
   message?(message: Message, requestId: string): void;
   compacted?(beforeTokens: number): void;
+  stopped?(reason: string): void;
   streamEvent?(event: StreamEvent): void;
 }
 
@@ -71,8 +72,17 @@ interface LoopOptions {
   execute(call: ToolCall, signal: AbortSignal): Promise<ToolOutcome>;
   prepare?(params: MessageCreateParams): MessageCreateParams;
   compaction?: CompactionOptions;
+  classifier?(): OutputCheck;
   events?: LoopEvents;
   signal: AbortSignal;
+}
+
+/**
+ * Ocena wyjścia modelu w trakcie odbioru. Klasyfikator wad kodowania zwraca powód, gdy treść
+ * wywołania narzędzia jest wadliwa; pętla przerywa wtedy strumień i odsyła powód modelowi.
+ */
+interface OutputCheck {
+  observe(event: StreamEvent): { reason: string } | undefined;
 }
 
 /** Powód zakończenia przebiegu: odpowiedź końcowa, limit tur albo przerwanie przez operatora. */
@@ -156,7 +166,9 @@ async function compactHistory(options: LoopOptions, compaction: CompactionOption
 
 // --- Pojedyncza tura ---
 /** Wysyła jedno żądanie, przekazuje przyrosty tekstu i zwraca kompletną odpowiedź. */
-async function requestTurn(options: LoopOptions): Promise<{ message: Message; requestId: string }> {
+async function requestTurn(
+  options: LoopOptions,
+): Promise<{ message: Message; requestId: string } | { stopped: string; text: string }> {
   const base: MessageCreateParams = {
     model: options.model,
     max_tokens: options.maxTokens,
@@ -165,13 +177,30 @@ async function requestTurn(options: LoopOptions): Promise<{ message: Message; re
   };
   if (options.tools.length > 0) base.tools = options.tools;
   const params = options.prepare ? options.prepare(base) : base;
-  const stream = options.send(params, options.signal);
-  for await (const envelope of stream) {
-    const event = envelope.event;
-    options.events?.streamEvent?.(event);
-    if (event.type === "content_block_delta" && event.delta.type === "text_delta") options.events?.text?.(event.delta.text);
+  const check = options.classifier?.();
+  const controller = new AbortController();
+  const relay = (): void => controller.abort();
+  options.signal.addEventListener("abort", relay, { once: true });
+  try {
+    const stream = options.send(params, controller.signal);
+    let text = "";
+    for await (const envelope of stream) {
+      const event = envelope.event;
+      options.events?.streamEvent?.(event);
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+        text += event.delta.text;
+        options.events?.text?.(event.delta.text);
+      }
+      const rejection = check?.observe(event);
+      if (rejection !== undefined) {
+        controller.abort();
+        return { stopped: rejection.reason, text };
+      }
+    }
+    return { message: await stream.finalMessage(), requestId: stream.requestId };
+  } finally {
+    options.signal.removeEventListener("abort", relay);
   }
-  return { message: await stream.finalMessage(), requestId: stream.requestId };
 }
 
 /** Wykonuje kolejno wywołania narzędzi z odpowiedzi i zwraca bloki wyników. */
@@ -208,7 +237,15 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
   let last: Message | undefined;
   for (let turn = 1; turn <= options.maxTurns; turn++) {
     if (options.signal.aborted) return { end: "aborted", turns: turn - 1, last };
-    const { message, requestId } = await requestTurn(options);
+    const turnResult = await requestTurn(options);
+    if ("stopped" in turnResult) {
+      const partial = turnResult.text.trim() === "" ? "" : turnResult.text + "\n\n";
+      options.history.push({ role: "assistant", content: partial + "[Output stopped by the coding-defect classifier.]" });
+      options.history.push({ role: "user", content: turnResult.stopped });
+      options.events?.stopped?.(turnResult.stopped);
+      continue;
+    }
+    const { message, requestId } = turnResult;
     last = message;
     options.events?.message?.(message, requestId);
     options.history.push({ role: "assistant", content: message.content.map(toParam) });
@@ -224,4 +261,4 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
 }
 
 export { compactHistory, contextTokens, runLoop, toParam, toolCalls, toolResult };
-export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome };
+export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };
