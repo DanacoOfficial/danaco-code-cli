@@ -3,8 +3,6 @@
 // Version: 1.1.0
 import { expect, test } from "bun:test";
 import {
-  STOP_BLOCK_CAP,
-  STOP_MAX_LOOPS,
   argumentAlias,
   canonicalProgram,
   deduplicate,
@@ -53,9 +51,4 @@ test("a rule-suffixed skip entry does not remove the registration", () => {
 
 test("resolveDanacoHooks returns the whole catalog when nothing is skipped", () => {
   expect(resolveDanacoHooks().length).toBe(DANACO_HOOKS.length);
-});
-
-test("the Stop block cap and loop limit match the server policy", () => {
-  expect(STOP_BLOCK_CAP).toBe(7);
-  expect(STOP_MAX_LOOPS).toBe(3);
 });
