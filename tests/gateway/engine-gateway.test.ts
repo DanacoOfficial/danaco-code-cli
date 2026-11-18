@@ -68,3 +68,27 @@ describe("engine gateway assembly", () => {
     }
   });
 });
+
+describe("request limits held for the whole response", () => {
+  test("the concurrency slot is released only after the response body is read", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "danaco-engine-gateway-"));
+    try {
+      const env = { DANACO_AUTH_ACCOUNTS_DIR: directory };
+      const auth = { kind: "apiKey" as const, apiKey: "sk-test", url: "https://api.example.test" };
+      const gateway = await createEngineGateway({
+        env,
+        keys: readSectorKeys(env),
+        auth,
+        group: "default",
+        fetch: async () => new Response("data: {}\n\n", { headers: { "content-type": "text/event-stream" } }),
+      });
+      const response = await gateway.fetch("https://api.example.test/v1/messages", { method: "POST", body: BODY });
+      expect(gateway.clientLimits.state().inflight).toBe(1);
+      await response.text();
+      expect(gateway.clientLimits.state().inflight).toBe(0);
+      gateway.close();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+});

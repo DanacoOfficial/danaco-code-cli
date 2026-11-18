@@ -62,6 +62,43 @@ interface EngineGatewayOptions {
 }
 
 /**
+ * Miejsce w limicie żądań równoległych jest zwalniane dopiero po odczycie albo porzuceniu treści
+ * odpowiedzi, bo strumień odpowiedzi zajmuje połączenie z dostawcą tak samo jak oczekiwanie na nią.
+ */
+function holdUntilDone(response: Response, release: () => void): Response {
+  let released = false;
+  const once = (): void => {
+    if (released) return;
+    released = true;
+    release();
+  };
+  if (!response.body) {
+    once();
+    return response;
+  }
+  const reader = response.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          once();
+          controller.close();
+        } else controller.enqueue(value);
+      } catch (error) {
+        once();
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      once();
+      await reader.cancel(reason);
+    },
+  });
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
+/**
  * Licznik zużycia jest zapisywany co pięć sekund i przy zamknięciu, tak jak w bramie, żeby
  * przerwanie procesu traciło najwyżej kilka sekund rozliczeń. Bez rotacji żądanie idzie zawsze
  * na aktywne konto grupy, a blokady kont są tylko notowane.
@@ -125,11 +162,14 @@ async function createEngineGateway(options: EngineGatewayOptions): Promise<Engin
         status: 429,
         headers: { "content-type": "application/json", "retry-after": String(admission.retryAfterSeconds) },
       });
+    let response: Response;
     try {
-      return await rotating(url, init);
-    } finally {
+      response = await rotating(url, init);
+    } catch (error) {
       clientLimits.leave(options.group);
+      throw error;
     }
+    return holdUntilDone(response, () => clientLimits.leave(options.group));
   };
   const timer = setInterval(() => ledger.save(), 5000);
   timer.unref?.();
