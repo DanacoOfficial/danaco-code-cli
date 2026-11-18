@@ -59,6 +59,8 @@ const clock = { now: () => 1763467200500, monotonicNow: () => 0, setTimeout: () 
 
 function runResume(scenario: ResumeCase): string {
   const root = mkdtempSync(join(tmpdir(), "wm-resume-"));
+  const previous = process.cwd();
+  process.chdir(root);
   try {
     const directory = join(root, "sess");
     mkdirSync(directory);
@@ -94,6 +96,7 @@ function runResume(scenario: ResumeCase): string {
     result["left"] = readdirSync(directory).sort();
     return pythonDumps(result, true).replaceAll(root, "{ROOT}");
   } finally {
+    process.chdir(previous);
     rmSync(root, { recursive: true, force: true });
   }
 }

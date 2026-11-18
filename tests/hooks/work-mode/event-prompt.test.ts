@@ -87,6 +87,8 @@ async function execute(scenario: Scenario): Promise<string> {
       journal: () => ["J1", "J2"],
       stateRows: (_state, session) => "ROWS:" + session,
       writeCostReport: () => (scenario.costpath ? "/rep.md" : ""),
+      armSupervisor: () => {},
+      armDebugger: () => {},
       initQueue: (_event, session) => void calls.push(["queue", session]),
       armObserver: (_event, session) => void calls.push(["observer", session]),
       agentsDirectory: (session) => "/agents/" + session,
