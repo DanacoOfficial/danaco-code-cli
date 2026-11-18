@@ -1,0 +1,31 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { groupNames } from "../../src/config/index.ts";
+import { SESSION, resolveSessionAppContext, sessionWorkingDirectory } from "../../src/core/session-env.ts";
+
+test("the session group exposes the head variable and short member names", () => {
+  expect(groupNames(SESSION)).toEqual(["DANACO_CODE_CLI_SESSION", "DANACO_SESSION_KIND", "DANACO_SESSION_BACKGROUND_KIND", "DANACO_SESSION_CONTAINER_ID", "DANACO_SESSION_REMOTE_SESSION_ID"]);
+});
+
+test("an empty environment yields a foreground session without remote identifiers", () => {
+  expect(resolveSessionAppContext({})).toEqual({ background: false });
+});
+
+test("the session is in the background only when the trimmed kind equals the background kind", () => {
+  expect(resolveSessionAppContext({ DANACO_SESSION_KIND: " bg " }).background).toBe(true);
+  expect(resolveSessionAppContext({ DANACO_SESSION_KIND: "BG" }).background).toBe(false);
+  expect(resolveSessionAppContext({ DANACO_SESSION_KIND: "worker", DANACO_SESSION_BACKGROUND_KIND: "worker" }).background).toBe(true);
+});
+
+test("remote container and session identifiers are passed through only when set", () => {
+  expect(resolveSessionAppContext({ DANACO_SESSION_CONTAINER_ID: "c-1", DANACO_SESSION_REMOTE_SESSION_ID: "s-9" })).toEqual({ background: false, remoteContainerId: "c-1", remoteSessionId: "s-9" });
+  expect(resolveSessionAppContext({ DANACO_SESSION_CONTAINER_ID: "" })).toEqual({ background: false });
+});
+
+test("the working directory is hidden in a background session and null input stays null", () => {
+  expect(sessionWorkingDirectory({}, "/work")).toBe("/work");
+  expect(sessionWorkingDirectory({ DANACO_SESSION_KIND: "bg" }, "/work")).toBeNull();
+  expect(sessionWorkingDirectory({}, null)).toBeNull();
+});

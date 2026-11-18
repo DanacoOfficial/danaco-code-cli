@@ -28,3 +28,4 @@ export * from "./flight-recorder.ts";
 export * from "./content-store.ts";
 export * from "./snapshot.ts";
 export * from "./derivation.ts";
+export * from "./session-env.ts";
