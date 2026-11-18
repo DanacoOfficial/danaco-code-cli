@@ -270,7 +270,7 @@ async function runService(options: ServiceOptions): Promise<number> {
       const result = handleControlRequest(
         { subtype: "set_permission_mode", mode: effect.mode as PermissionMode },
         context,
-      );
+      ) as ControlResult;
       if (!result.ok) options.logError(`[service] ${result.error}\n`);
     } else if (effect.kind === "quit") {
       context.endSession();
@@ -559,12 +559,20 @@ async function runService(options: ServiceOptions): Promise<number> {
       return;
     }
     const body = row.request as unknown as ControlRequestBody;
-    const result = handleControlRequest(body, context);
-    if (result.ok && body.subtype === "initialize") attachClientHooks();
-    respond(row.request_id, result);
-    if (result.ok && (body.subtype === "initialize" || body.subtype === "mcp_set_servers")) {
-      const loading = loadSdkTools().finally(() => pendingTools.delete(loading));
-      pendingTools.add(loading);
+    const outcome = handleControlRequest(body, context);
+    const settle = (result: ControlResult): void => {
+      if (result.ok && body.subtype === "initialize") attachClientHooks();
+      respond(row.request_id, result);
+      if (result.ok && (body.subtype === "initialize" || body.subtype === "mcp_set_servers")) {
+        const loading = loadSdkTools().finally(() => pendingTools.delete(loading));
+        pendingTools.add(loading);
+      }
+    };
+    if (outcome instanceof Promise) {
+      const running = outcome.then(settle).finally(() => pendingTools.delete(running));
+      pendingTools.add(running);
+    } else {
+      settle(outcome);
     }
   };
 

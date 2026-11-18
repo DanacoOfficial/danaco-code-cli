@@ -31,6 +31,17 @@ interface ControlContext {
   settings(): Record<string, unknown>;
   mcpStatus(): Record<string, unknown>[];
   rewind?(request: { target: string; allowSummarized: boolean; allowAssistant: boolean }): boolean;
+  mcpReadResource?(server: string, uri: string): Promise<Record<string, unknown>>;
+  mcpCall?(
+    tool: string,
+    args: Record<string, unknown>,
+    options: McpCallOptions,
+  ): Promise<Record<string, unknown>>;
+}
+
+interface McpCallOptions {
+  timeoutMs?: number;
+  resultNotForModel?: boolean;
 }
 
 function refuse(error: string, code?: string): ControlResult {
@@ -182,7 +193,8 @@ function rewindConversation(
     return refuse("rewind_conversation: target_message_uuid must be a string");
   }
   if (!context.rewind) {
-    return refuse("Unsupported control request subtype: rewind_conversation", "unsupported_request");
+    const error = "Unsupported control request subtype: rewind_conversation";
+    return refuse(error, "unsupported_request");
   }
   const done = context.rewind({
     target: body.target_message_uuid,
@@ -192,7 +204,51 @@ function rewindConversation(
   return done ? accept() : refuse("rewind_conversation: the target message was not found");
 }
 
-function handleControlRequest(body: ControlRequestBody, context: ControlContext): ControlResult {
+// Odczyt zasobu MCP i wywołanie narzędzia MCP delegujemy do klienta MCP; bez niego nieobsługiwane.
+function unsupported(subtype: string): ControlResult {
+  return refuse(`Unsupported control request subtype: ${subtype}`, "unsupported_request");
+}
+
+async function mcpReadResource(
+  body: Extract<ControlRequestBody, { subtype: "mcp_read_resource" }>,
+  context: ControlContext,
+): Promise<ControlResult> {
+  if (typeof body.serverName !== "string" || typeof body.uri !== "string") {
+    return refuse("mcp_read_resource: serverName and uri must be strings");
+  }
+  if (!context.mcpReadResource) return unsupported("mcp_read_resource");
+  try {
+    return accept(await context.mcpReadResource(body.serverName, body.uri));
+  } catch (failure) {
+    const reason = failure instanceof Error ? failure.message : String(failure);
+    return refuse(`mcp_read_resource: ${reason}`);
+  }
+}
+
+async function mcpCall(
+  body: Extract<ControlRequestBody, { subtype: "mcp_call" }>,
+  context: ControlContext,
+): Promise<ControlResult> {
+  if (typeof body.tool !== "string" || body.tool === "") {
+    return refuse("mcp_call: tool must be a non-empty string");
+  }
+  if (!context.mcpCall) return unsupported("mcp_call");
+  const options: McpCallOptions = {
+    ...(typeof body.timeout_ms === "number" ? { timeoutMs: body.timeout_ms } : {}),
+    ...(body.result_not_for_model === true ? { resultNotForModel: true } : {}),
+  };
+  try {
+    return accept(await context.mcpCall(body.tool, body.arguments ?? {}, options));
+  } catch (failure) {
+    const reason = failure instanceof Error ? failure.message : String(failure);
+    return refuse(`mcp_call: ${reason}`);
+  }
+}
+
+function handleControlRequest(
+  body: ControlRequestBody,
+  context: ControlContext,
+): ControlResult | Promise<ControlResult> {
   switch (body.subtype) {
     case "initialize":
       return initialize(body, context);
@@ -215,6 +271,10 @@ function handleControlRequest(body: ControlRequestBody, context: ControlContext)
       return setMcpOverride(body, context);
     case "rewind_conversation":
       return rewindConversation(body, context);
+    case "mcp_read_resource":
+      return mcpReadResource(body, context);
+    case "mcp_call":
+      return mcpCall(body, context);
     case "mcp_status":
       return accept({ mcpServers: context.mcpStatus() });
     case "get_context_usage":
@@ -228,6 +288,7 @@ function handleControlRequest(body: ControlRequestBody, context: ControlContext)
   }
 }
 
+export type { McpCallOptions };
 export {
   MCP_LISTS_INVALID,
   HOOKS_INVALID,

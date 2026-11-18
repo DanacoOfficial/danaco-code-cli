@@ -353,6 +353,20 @@ interface McpSetServersRequest {
   servers: Record<string, Record<string, unknown>>;
 }
 
+interface McpReadResourceRequest {
+  subtype: "mcp_read_resource";
+  serverName: string;
+  uri: string;
+}
+
+interface McpCallRequest {
+  subtype: "mcp_call";
+  tool: string;
+  arguments?: Record<string, unknown>;
+  timeout_ms?: number;
+  result_not_for_model?: boolean;
+}
+
 interface SetMcpPermissionModeOverrideRequest {
   subtype: "set_mcp_permission_mode_override";
   serverName: string;
@@ -413,6 +427,8 @@ type ControlRequestBody =
   | HookCallbackRequest
   | McpMessageRequest
   | McpSetServersRequest
+  | McpReadResourceRequest
+  | McpCallRequest
   | SetMcpPermissionModeOverrideRequest
   | RewindConversationRequest
   | RunToolRequest
@@ -527,6 +543,8 @@ export type {
   HookCallbackRequest,
   McpMessageRequest,
   McpSetServersRequest,
+  McpReadResourceRequest,
+  McpCallRequest,
   SetMcpPermissionModeOverrideRequest,
   RewindConversationRequest,
   RunToolRequest,
