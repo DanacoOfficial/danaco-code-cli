@@ -37,13 +37,13 @@ const NOT_WORD = "[^" + PYTHON_WORD_CLASS + "]";
 /** Granica słowa (`\b`): przejście między znakiem słowa a znakiem spoza słowa albo końcem. */
 const BOUNDARY = "(?:(?<=" + WORD + ")(?!" + WORD + ")|(?<!" + WORD + ")(?=" + WORD + "))";
 
-/** Brak granicy słowa (`\B`). */
+/** Miejsce, które nie jest granicą słowa (odpowiednik `\B` z Pythona). */
 const NOT_BOUNDARY = "(?:(?<=" + WORD + ")(?=" + WORD + ")|(?<!" + WORD + ")(?!" + WORD + "))";
 
-/** Początek tekstu. */
+/** Początek całego tekstu, a nie wiersza (odpowiednik `\A` z Pythona). */
 const TEXT_START = "(?<![\\s\\S])";
 
-/** Koniec tekstu. */
+/** Koniec całego tekstu, a nie wiersza (odpowiednik `\Z` z Pythona). */
 const TEXT_END = "(?![\\s\\S])";
 
 /** Początek wiersza przy fladze `re.M`: początek tekstu albo pozycja za znakiem nowego wiersza. */
