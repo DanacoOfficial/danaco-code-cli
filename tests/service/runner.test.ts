@@ -12,6 +12,7 @@ import { readServiceConfig } from "../../src/service/keys.ts";
 import type { LoopResult } from "../../src/engine/loop.ts";
 import type { Message } from "../../src/sdk/types.ts";
 import { systemClock } from "../../src/shared/index.ts";
+import { ToolRegistry } from "../../src/tools/tool.ts";
 
 type Row = Record<string, unknown>;
 
@@ -412,4 +413,35 @@ test("mcp_set_servers replaces the client servers and reports the changes", asyn
   const second = ((rows[1] as Row).response as Row).response as Row;
   const errors = { c: "unsupported server type: stdio" };
   expect(second).toEqual({ added: ["b"], removed: ["a"], errors });
+});
+
+test("client MCP server tools are listed and registered for the model", async () => {
+  const registry = new ToolRegistry();
+  const { input, rows, done } = harness(replyOk, {
+    createEngine: async () => ({
+      model: "s1",
+      session: { id: "session-1", dir: "/tmp" },
+      toolNames: [],
+      tools: registry,
+      send: replyOk as never,
+    }),
+  });
+  input.push(control("i1", { subtype: "initialize", sdkMcpServers: ["files"] }));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const ask = rows.find((row) => row.type === "control_request") as Row;
+  expect((ask.request as Row).subtype).toBe("mcp_message");
+  expect(((ask.request as Row).message as Row).method).toBe("tools/list");
+  const schema = { type: "object", properties: {} };
+  const tools = [{ name: "find", description: "Find files", inputSchema: schema }];
+  input.push({
+    type: "control_response",
+    response: {
+      subtype: "success",
+      request_id: ask.request_id,
+      response: { mcp_response: { jsonrpc: "2.0", id: 1, result: { tools } } },
+    },
+  });
+  input.close();
+  await done;
+  expect(registry.names()).toEqual(["mcp__files__find"]);
 });

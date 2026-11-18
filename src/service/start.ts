@@ -9,6 +9,9 @@
 import { randomUUID } from "node:crypto";
 import { createEngine } from "../engine/index.ts";
 import { handleAccountControl } from "../gateway/account-control.ts";
+import type { AgentRegistry } from "../agents/registry.ts";
+import { watchAgents } from "./agents.ts";
+import type { AgentsPort } from "./agents.ts";
 import { createOAuthLoginFlow } from "../gateway/oauth-login.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
@@ -127,6 +130,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const mode: PermissionMode = settings.permissionMode ?? "default";
   // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces usługi.
   const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
+  let agents: AgentsPort | undefined;
   const service: ServiceOptions = {
     input,
     write: stream ? options.stdout : capture.sink,
@@ -170,11 +174,21 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const registry = { registry: engine.accounts, group: engine.group };
       const context = oauth ? { ...registry, oauth } : registry;
       const accountControl: AccountsPort = (request) => handleAccountControl(request, context);
+      // Pole `agents` silnika pojawia się z łatką rejestru agentów; bez niej lista pozostaje pusta.
+      const agentRegistry = (engine as { agents?: AgentRegistry }).agents;
+      const limit = readServiceConfig(options.env).AGENT_RUN_LIMIT;
+      if (agentRegistry) agents = watchAgents(agentRegistry, Date.now, limit);
       return Object.assign(engine, { accountControl });
     },
     ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
   };
-  const code = await runService(service);
+  const code = await runService({
+    ...service,
+    agents: {
+      list: () => agents?.list() ?? [],
+      runs: (id) => agents?.runs(id),
+    },
+  });
   if (stream) return code;
   const result = capture.last();
   if (!result) return code === 0 ? 1 : code;

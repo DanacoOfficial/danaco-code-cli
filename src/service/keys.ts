@@ -27,6 +27,7 @@ const SERVICE = defineGroup("SERVICE", {
   ERROR_FIELD_CHARS: { kind: "number", fallback: 200 },
   ERROR_TYPE_CHARS: { kind: "number", fallback: 40 },
   HOOK_CALLBACK_TIMEOUT_MS: { kind: "number", fallback: 60000 },
+  AGENT_RUN_LIMIT: { kind: "number", fallback: 200 },
 });
 
 // --- Odczyt wartości grupy ---
