@@ -32,16 +32,18 @@ interface CliArguments {
   version: boolean;
   print: string | undefined;
   model: string | undefined;
+  resume: string | undefined;
 }
 
 /** Czyta argumenty `--version`, `-p`/`--print <tekst>` i `--model <nazwa>`; reszta to treść. */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, print: undefined, model: undefined };
+  const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
     if (value === "--version" || value === "-v") result.version = true;
     else if (value === "--model") result.model = argv[++index];
+    else if (value === "--resume" || value === "-r") result.resume = argv[++index];
     else if (value === "-p" || value === "--print") result.print = argv[++index] ?? "";
     else rest.push(value);
   }
@@ -78,6 +80,7 @@ function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents
     toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
       write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
     compacted: (before: number) => write(`\n${color.dim}[context compacted at ${before} tokens]${color.reset}\n`),
+    stopped: (reason: string) => process.stderr.write(`\n${color.dim}[output stopped: ${reason}]${color.reset}\n`),
   };
 }
 
@@ -142,6 +145,7 @@ async function printMode(engine: Engine, text: string, tty: boolean): Promise<nu
 async function interactiveMode(engine: Engine, reader: Interface): Promise<number> {
   const color = palette(true);
   process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
+  process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
   process.stdout.write(`${color.dim}Type a message, /exit to quit.${color.reset}\n`);
   for (;;) {
     let line: string;
@@ -208,6 +212,7 @@ async function serviceMode(argv: string[], env: EnvSource): Promise<number | und
     prompt: options.prompt,
     model: options.model,
     sessionId: options.sessionId,
+    ...(options.resume !== undefined ? { resume: options.resume } : {}),
     defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
     stdin: process.stdin,
     stdout: (text) => process.stdout.write(text),
@@ -237,7 +242,11 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
     const beforeAsk = (request: PermissionRequest) => hooks.permissionRequest({ tool: request.tool, input: request.input });
     const permission = terminalPermission(effectiveEnv, ask, beforeAsk);
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true) };
-    const engine = await createEngine(args.model === undefined ? options : { ...options, model: args.model });
+    const engine = await createEngine({
+      ...options,
+      ...(args.model === undefined ? {} : { model: args.model }),
+      ...(args.resume === undefined ? {} : { resume: args.resume }),
+    });
     if (reader) return await interactiveMode(engine, reader);
     const text = args.print ?? (await readPipedInput());
     if (text.trim() === "") {
