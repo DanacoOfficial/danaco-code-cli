@@ -32,3 +32,4 @@ export * from "./midconv.ts";
 export * from "./classifier-lines.ts";
 export * from "./coverage.ts";
 export * from "./miss-diagnosis.ts";
+export * from "./request-hook.ts";
