@@ -125,3 +125,34 @@ test("rename and add-dir require an argument", async () => {
   expect((await registry.find("rename")!.run("plan prac", context)).effect).toEqual({ kind: "rename", title: "plan prac" });
   expect((await registry.find("add-dir")!.run("/x", context)).effect).toEqual({ kind: "addDir", path: "/x" });
 });
+
+test("plan switches to plan permission mode", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("plan")!.run("", context)).effect).toEqual({ kind: "setPermissionMode", mode: "plan" });
+});
+
+test("toggles return a toggle effect with the feature name", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("fast")!.run("", context)).effect).toEqual({ kind: "toggle", feature: "fast" });
+  expect((await registry.find("brief")!.run("", context)).effect).toEqual({ kind: "toggle", feature: "brief" });
+  expect((await registry.find("pause-memory")!.run("", context)).effect).toEqual({ kind: "toggle", feature: "memory" });
+});
+
+test("tui accepts only known renderers", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("tui")!.run("fullscreen", context)).effect).toEqual({ kind: "setRenderer", renderer: "fullscreen" });
+  expect((await registry.find("tui")!.run("nieznany", context)).effect).toBeUndefined();
+});
+
+test("subtask and goal require arguments", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("subtask")!.run("", context)).effect).toBeUndefined();
+  expect((await registry.find("subtask")!.run("zrób X", context)).effect).toEqual({ kind: "subtask", prompt: "zrób X" });
+  expect((await registry.find("goal")!.run("skończ raport", context)).effect).toEqual({ kind: "setGoal", goal: "skończ raport" });
+});
+
+test("reload commands target skills and plugins", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("reload-skills")!.run("", context)).effect).toEqual({ kind: "reload", target: "skills" });
+  expect((await registry.find("reload-plugins")!.run("", context)).effect).toEqual({ kind: "reload", target: "plugins" });
+});

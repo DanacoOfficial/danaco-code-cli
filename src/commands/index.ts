@@ -11,6 +11,7 @@ import { infoCommands } from "./builtin/info.ts";
 import { controlCommands } from "./builtin/control.ts";
 import { resourceCommands } from "./builtin/resources.ts";
 import { extraCommands } from "./builtin/extra.ts";
+import { moreCommands } from "./builtin/more.ts";
 
 function formatHelp(commands: Command[]): string {
   return commands
@@ -30,7 +31,7 @@ function createBuiltinCommands(): Command[] {
     kind: "local",
     run: () => ({ text: formatHelp(commands) }),
   };
-  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands());
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands());
   return commands;
 }
 

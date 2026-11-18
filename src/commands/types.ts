@@ -33,7 +33,18 @@ type CommandEffect =
   | { kind: "copy" }
   | { kind: "setTheme"; theme: string }
   | { kind: "setOutputStyle"; style: string }
-  | { kind: "openView"; view: string };
+  | { kind: "openView"; view: string }
+  | { kind: "toggle"; feature: string }
+  | { kind: "reload"; target: string }
+  | { kind: "setGoal"; goal: string }
+  | { kind: "restart" }
+  | { kind: "rewind" }
+  | { kind: "branch" }
+  | { kind: "fork" }
+  | { kind: "subtask"; prompt: string }
+  | { kind: "review" }
+  | { kind: "setColor"; color: string }
+  | { kind: "setRenderer"; renderer: string };
 
 interface CommandResult {
   text: string;

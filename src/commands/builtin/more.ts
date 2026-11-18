@@ -1,0 +1,225 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Pozostałe polecenia lokalne grupy podstawowej: tryby odpowiedzi, cele, przegląd historii oraz
+// otwarcie dalszych widoków. Odczyty budują tekst z kontekstu, a zmiany zlecają efekt hostowi.
+
+import type { Command } from "../types.ts";
+
+const RENDERERS = ["default", "fullscreen"];
+
+const usage: Command = {
+  name: "usage",
+  aliases: [],
+  description: "Pokazuje koszt sesji oraz zajętość kontekstu.",
+  argumentHint: "",
+  kind: "local",
+  run: (_args, ctx) => ({
+    text: "Koszt " + ctx.costUsd.toFixed(4) + " USD, tury " + String(ctx.turns) + ", kontekst " + String(ctx.contextTokens) + " z " + String(ctx.contextLimit) + " tokenów.",
+  }),
+};
+
+const plan: Command = {
+  name: "plan",
+  aliases: [],
+  description: "Włącza tryb planu z akceptacją działań.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Włączono tryb planu.", effect: { kind: "setPermissionMode", mode: "plan" } }),
+};
+
+const fast: Command = {
+  name: "fast",
+  aliases: [],
+  description: "Przełącza tryb szybkich odpowiedzi.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Przełączono tryb szybkich odpowiedzi.", effect: { kind: "toggle", feature: "fast" } }),
+};
+
+const brief: Command = {
+  name: "brief",
+  aliases: [],
+  description: "Przełącza tryb zwięzłych odpowiedzi.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Przełączono tryb zwięzłych odpowiedzi.", effect: { kind: "toggle", feature: "brief" } }),
+};
+
+const pauseMemory: Command = {
+  name: "pause-memory",
+  aliases: [],
+  description: "Wstrzymuje korzystanie z pamięci projektu.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Wstrzymano korzystanie z pamięci.", effect: { kind: "toggle", feature: "memory" } }),
+};
+
+const goal: Command = {
+  name: "goal",
+  aliases: [],
+  description: "Ustawia cel sprawdzany przed zakończeniem tury.",
+  argumentHint: "<treść celu>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj treść celu." };
+    return { text: "Ustawiono cel: " + args + ".", effect: { kind: "setGoal", goal: args } };
+  },
+};
+
+const outputStyle: Command = {
+  name: "output-style",
+  aliases: [],
+  description: "Wybiera styl odpowiedzi modelu.",
+  argumentHint: "<nazwa stylu>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj nazwę stylu odpowiedzi." };
+    return { text: "Ustawiono styl odpowiedzi: " + args + ".", effect: { kind: "setOutputStyle", style: args } };
+  },
+};
+
+const restart: Command = {
+  name: "restart",
+  aliases: [],
+  description: "Uruchamia sesję od nowa.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Uruchamiam sesję od nowa.", effect: { kind: "restart" } }),
+};
+
+const rewind: Command = {
+  name: "rewind",
+  aliases: [],
+  description: "Przywraca rozmowę do wcześniejszego punktu.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Przywracam wcześniejszy punkt rozmowy.", effect: { kind: "rewind" } }),
+};
+
+const branch: Command = {
+  name: "branch",
+  aliases: [],
+  description: "Tworzy odgałęzienie rozmowy w bieżącym punkcie.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Tworzę odgałęzienie rozmowy.", effect: { kind: "branch" } }),
+};
+
+const fork: Command = {
+  name: "fork",
+  aliases: [],
+  description: "Rozdziela sesję na niezależną kopię.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Rozdzielam sesję.", effect: { kind: "fork" } }),
+};
+
+const subtask: Command = {
+  name: "subtask",
+  aliases: [],
+  description: "Uruchamia podagenta z pełnym kontekstem i podanym poleceniem.",
+  argumentHint: "<polecenie>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj polecenie dla podagenta." };
+    return { text: "Uruchamiam podagenta.", effect: { kind: "subtask", prompt: args } };
+  },
+};
+
+const ultrareview: Command = {
+  name: "ultrareview",
+  aliases: [],
+  description: "Uruchamia przegląd zmian przez wielu agentów.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Uruchamiam przegląd wieloagentowy.", effect: { kind: "review" } }),
+};
+
+const color: Command = {
+  name: "color",
+  aliases: [],
+  description: "Ustawia kolor paska wpisywania w sesji.",
+  argumentHint: "<kolor>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj kolor." };
+    return { text: "Ustawiono kolor paska na " + args + ".", effect: { kind: "setColor", color: args } };
+  },
+};
+
+const tui: Command = {
+  name: "tui",
+  aliases: [],
+  description: "Wybiera sposób rysowania interfejsu terminala.",
+  argumentHint: "<default|fullscreen>",
+  kind: "local",
+  run: (args) => {
+    if (!RENDERERS.includes(args)) return { text: "Podaj tryb: default albo fullscreen." };
+    return { text: "Ustawiono tryb interfejsu: " + args + ".", effect: { kind: "setRenderer", renderer: args } };
+  },
+};
+
+const reloadSkills: Command = {
+  name: "reload-skills",
+  aliases: [],
+  description: "Przeładowuje umiejętności.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Przeładowuję umiejętności.", effect: { kind: "reload", target: "skills" } }),
+};
+
+const reloadPlugins: Command = {
+  name: "reload-plugins",
+  aliases: [],
+  description: "Przeładowuje wtyczki.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Przeładowuję wtyczki.", effect: { kind: "reload", target: "plugins" } }),
+};
+
+const skillDoctor: Command = {
+  name: "skill-doctor",
+  aliases: [],
+  description: "Otwiera widok nieużywanych umiejętności.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram przegląd umiejętności.", effect: { kind: "openView", view: "skills" } }),
+};
+
+const keybindings: Command = {
+  name: "keybindings",
+  aliases: [],
+  description: "Otwiera widok skrótów klawiszowych.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram skróty klawiszowe.", effect: { kind: "openView", view: "keybindings" } }),
+};
+
+const statusline: Command = {
+  name: "statusline",
+  aliases: [],
+  description: "Otwiera ustawienia paska stanu.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram ustawienia paska stanu.", effect: { kind: "openView", view: "statusline" } }),
+};
+
+const loops: Command = {
+  name: "loops",
+  aliases: [],
+  description: "Otwiera widok pętli pracy.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram widok pętli pracy.", effect: { kind: "openView", view: "loops" } }),
+};
+
+function moreCommands(): Command[] {
+  return [
+    usage, plan, fast, brief, pauseMemory, goal, outputStyle, restart, rewind, branch, fork, subtask,
+    ultrareview, color, tui, reloadSkills, reloadPlugins, skillDoctor, keybindings, statusline, loops,
+  ];
+}
+
+export { moreCommands };
