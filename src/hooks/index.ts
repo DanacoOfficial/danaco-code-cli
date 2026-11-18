@@ -34,5 +34,7 @@ export * from "./danaco/quality/code-defects/keys.ts";
 export * from "./danaco/quality/code-defects/comments.ts";
 export * from "./danaco/quality/code-defects/detect.ts";
 export * from "./danaco/quality/code-defects/extract.ts";
-export * from "./danaco/quality/code-defects/hook.ts";
+export * from "./danaco/quality/code-defects/classifier.ts";
+export * from "./danaco/quality/code-defects/settings.ts";
+export * from "./danaco/quality/code-defects/polish.ts";
 export * from "./danaco/quality/code-defects/messages-source.ts";

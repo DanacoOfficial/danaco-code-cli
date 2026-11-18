@@ -37,8 +37,8 @@ const CODE_DEFECTS_MESSAGES = {
 
     "code_defects.reminder": {
       group: "RESOURCES",
-      model_en: "Coding standard: never invent designations or numbering (codes such as G01 or D-12, steps, phases, decisions, findings); name things by their function and describe content in sentences. Write complete comments that say what a thing is and what it is responsible for, without essays and without restating the obvious. Leave no commented-out code, diagnostic logs, placeholders or generic names. Writes and commits with these defects are rejected.",
-      model_pl: "Standard kodowania: nie wymyślaj oznaczeń ani numeracji (kody typu G01 czy D-12, kroki, etapy, decyzje, ustalenia); nazywaj rzeczy według funkcji, a treść opisuj zdaniami. Pisz komentarze pełne i treściwe: czym jest rzecz i za co odpowiada, bez esejów i bez opisywania oczywistości. Nie zostawiaj zakomentowanego kodu, logów diagnostycznych, zaślepek ani nazw ogólnych. Zapisy i commity z tymi wadami są odrzucane.",
+      model_en: "Coding standard: never invent designations or numbering (codes such as G01 or D-12, steps, phases, decisions, findings); name things by their function. A comment is a full sentence with a subject and a verb that explains the purpose or the reason, not a list of keywords or operations; where the code is clear from its names there is no comment. No figurative words, no language hybrids, no module description template. Leave no commented-out code, diagnostic logs, placeholders or generic names. Output with these defects is stopped while it is received.",
+      model_pl: "Standard kodowania: nie wymyślaj oznaczeń ani numeracji (kody typu G01 czy D-12, kroki, etapy, decyzje, ustalenia); nazywaj rzeczy według funkcji. Komentarz to pełne zdanie z podmiotem i orzeczeniem, które wyjaśnia cel albo powód, a nie spis haseł ani lista operacji; gdzie kod jest czytelny z nazw, komentarza nie ma. Bez słów-obrazów, hybryd językowych i szablonu opisu modułu. Nie zostawiaj zakomentowanego kodu, logów diagnostycznych, zaślepek ani nazw ogólnych. Wyjście z tymi wadami jest przerywane już przy odbiorze.",
     },
     "code_defects.item": {
       model_en: "line {line}: {rule}: {hint} (`{excerpt}`)",
@@ -78,8 +78,8 @@ const CODE_DEFECTS_MESSAGES = {
       model_pl: "Komentarz urwany w pół zdania: dokończ myśl.",
     },
     "code_defects.rule.telegraphic-comment": {
-      model_en: "Comment too short to explain anything: say what it is and what it is responsible for.",
-      model_pl: "Komentarz zbyt krótki, by cokolwiek wyjaśniał: napisz, czym jest i za co odpowiada.",
+      model_en: "Comment too short to explain anything: remove it when it repeats the name, or explain in a full sentence why the code works this way.",
+      model_pl: "Komentarz zbyt krótki, by cokolwiek wyjaśniał: usuń go, gdy powtarza nazwę, albo wyjaśnij pełnym zdaniem, dlaczego kod działa w ten sposób.",
     },
     "code_defects.rule.comment-in-logic": {
       model_en: "Comment inside the logic: move the explanation to the comment above the function or remove it.",
@@ -104,6 +104,26 @@ const CODE_DEFECTS_MESSAGES = {
     "code_defects.rule.placeholder-marker": {
       model_en: "Placeholder or work marker: finish the work or remove the marker.",
       model_pl: "Zaślepka albo znacznik prac: dokończ pracę albo usuń znacznik.",
+    },
+    "code_defects.rule.verbless-comment": {
+      model_en: "Comment without a predicate, a list of keywords instead of a sentence: write a full sentence with a subject and a verb that explains the purpose or the reason.",
+      model_pl: "Komentarz bez orzeczenia, spis haseł zamiast zdania: napisz pełne zdanie z podmiotem i orzeczeniem, które wyjaśnia cel albo powód.",
+    },
+    "code_defects.rule.enumeration-comment": {
+      model_en: "Comment as an enumeration after a colon without a predicate: replace the list of operations with a sentence that explains why the code exists.",
+      model_pl: "Komentarz-wyliczanka po dwukropku bez orzeczenia: zamiast listy operacji napisz zdanie, które wyjaśnia, po co ten kod istnieje.",
+    },
+    "code_defects.rule.module-template": {
+      model_en: "Mechanical module description template (Module X. Responsible for): describe in one or two sentences why the file exists and what is not obvious from its code.",
+      model_pl: "Mechaniczny szablon opisu modułu („Moduł X. Odpowiada za”): opisz jednym lub dwoma zdaniami, po co plik istnieje i co nie wynika z jego kodu.",
+    },
+    "code_defects.rule.image-word": {
+      model_en: "Figurative word or language hybrid: use the term from documentation and standards or describe the thing directly.",
+      model_pl: "Słowo-obraz albo hybryda językowa: użyj terminu z dokumentacji i norm albo opisz rzecz wprost.",
+    },
+    "code_defects.rule.comment-share": {
+      model_en: "Comments take more than the allowed share of the file: remove comments that repeat the code and keep only those that explain the reason.",
+      model_pl: "Komentarze zajmują więcej niż dozwolony udział pliku: usuń komentarze powtarzające kod, zostaw tylko te, które wyjaśniają powód.",
     },
     "code_defects.rule.generic-name": {
       model_en: "Generic name: name it by its role.",

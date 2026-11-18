@@ -18,11 +18,10 @@ import type { DanacoHookEntry } from "./catalog.ts";
 import { languageHook } from "./session/language-hook.ts";
 import { directoryChange } from "./session/directory-change.ts";
 import { singleTest } from "./quality/single-test.ts";
-import { codeDefectsHook } from "./quality/code-defects/hook.ts";
 import { codeDefectsMessages } from "./quality/code-defects/messages-source.ts";
 import type { HookRun } from "./hook-run.ts";
 import type { HookMessages } from "./messages.ts";
-import { removeSkipped, resolveDanacoHooks } from "./resolution.ts";
+import { resolveDanacoHooks } from "./resolution.ts";
 import { skippedEntries } from "./skipped.ts";
 import type { HookState } from "./state.ts";
 
@@ -49,23 +48,8 @@ interface DanacoHookRuntime {
 /** Port programu hooka: przyjmuje zdarzenie i wpis rejestracji, zwraca wynik uruchomienia. */
 type DanacoPort = (event: unknown, entry: DanacoHookEntry, runtime: DanacoHookRuntime) => HookRun;
 
-/** Nazwa programu wykrywacza wad kodowania, wbudowanego w silnik poza katalogiem serwera. */
-const CODE_DEFECTS_PROGRAM = "danaco_code_defects_hook";
-
 /** Katalog komunikatów wykrywacza używany, gdy zależności nie podają własnego. */
 let defaultDefectMessages: HookMessages | undefined;
-
-/** Rejestracje hooków wbudowanych w silnik, których serwer nie ma w swoim katalogu. */
-const ENGINE_ENTRIES: readonly DanacoHookEntry[] = [
-  {
-    event: "PreToolUse",
-    program: CODE_DEFECTS_PROGRAM,
-    matcher: "*",
-    timeoutMs: 10000,
-    protected: false,
-    purpose: "Rejects writes and commits whose added content has coding defects of the model.",
-  },
-];
 
 /** Programy hooków przeniesionych z serwera i wbudowanych w silnik, według nazwy z katalogu. */
 const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
@@ -82,19 +66,6 @@ const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
     },
   ],
   ["dcc_secrets_policy_hook", (event, _entry, runtime) => secretsHook(event, runtime.messages, runtime.env)],
-  [
-    CODE_DEFECTS_PROGRAM,
-    (event, _entry, runtime) => {
-      defaultDefectMessages ??= codeDefectsMessages();
-      return codeDefectsHook(event, {
-        messages: runtime.defectMessages ?? defaultDefectMessages,
-        env: runtime.env,
-        clock: runtime.clock,
-        stateDirectory: runtime.stateDirectory,
-        workingDirectory: runtime.workingDirectory,
-      });
-    },
-  ],
   [
     "dcc_permission_autogrant_hook",
     (event, _entry, runtime) =>
@@ -230,7 +201,7 @@ function danacoHookRegistrations(
 ): HookRegistration[] {
   const registrations: HookRegistration[] = [];
   const skipped = skippedEntries(runtime.env);
-  const entries = [...resolveDanacoHooks(skipped), ...removeSkipped([...ENGINE_ENTRIES], skipped)];
+  const entries = resolveDanacoHooks(skipped);
   for (const entry of entries) {
     const port = extraPorts.get(entry.program) ?? PORTS.get(entry.program);
     if (port !== undefined) registrations.push({ target: entry.event, handler: handlerFor(entry, port, runtime) });
