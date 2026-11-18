@@ -26,6 +26,7 @@ const SERVICE = defineGroup("SERVICE", {
   ERROR_TYPE_CHARS: { kind: "number", fallback: 40 },
   HOOK_CALLBACK_TIMEOUT_MS: { kind: "number", fallback: 60000 },
   AGENT_RUN_LIMIT: { kind: "number", fallback: 200 },
+  CHAT_GATE_CHECK_MS: { kind: "number", fallback: 250 },
 });
 
 function readServiceConfig(env?: EnvSource) {

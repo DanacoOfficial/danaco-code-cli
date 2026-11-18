@@ -114,6 +114,7 @@ interface ServiceOptions {
   agents?: AgentsPort;
   applicationServers?: readonly string[] | null;
   commands?: CommandRegistry;
+  outputFilter?: (row: Record<string, unknown>) => Record<string, unknown> | undefined;
   accounts?: AccountsPort;
 }
 
@@ -155,7 +156,16 @@ function endOf(result: LoopResult, maxTurns: number): TurnEnd {
  * kodem 1; błąd krytyczny wejścia wypisuje komunikat na `logError` i także daje kod 1.
  */
 async function runService(options: ServiceOptions): Promise<number> {
-  const writer: RowWriter = createRowWriter(options.write);
+  const rows: RowWriter = createRowWriter(options.write);
+  const filter = options.outputFilter;
+  const writer: RowWriter = filter
+    ? {
+        write: (row) => {
+          const kept = filter(row as Record<string, unknown>);
+          if (kept) rows.write(kept);
+        },
+      }
+    : rows;
   const state: SessionState = createSessionState("", options.permissionMode);
   let current: CurrentTurn | undefined;
   const requests = createControlRequests({

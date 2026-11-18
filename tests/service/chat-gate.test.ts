@@ -1,0 +1,61 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy sprawdzają, że w ciszy czatu tekst modelu znika ze wszystkich wierszy, wywołania narzędzi
+// przechodzą, a okno odpowiedzi na wiadomość Danaco Official ciszę znosi.
+
+import { expect, test } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ChatGate, createChatFilter } from "../../src/service/chat-gate.ts";
+
+function gateFile(state: Record<string, unknown>): string {
+  const path = join(mkdtempSync(join(tmpdir(), "gate-")), "chat-gate.json");
+  writeFileSync(path, JSON.stringify(state));
+  return path;
+}
+
+const NOW = 1_800_000_000_000;
+
+test("silence blocks model text but keeps tool calls", () => {
+  const gate = new ChatGate(gateFile({ silent: true }), () => NOW, () => 0, 0);
+  const filter = createChatFilter(gate);
+  const assistant = {
+    type: "assistant",
+    message: { content: [{ type: "text", text: "hi" }, { type: "tool_use", id: "t1" }] },
+  };
+  expect(filter(assistant)).toEqual({
+    type: "assistant",
+    message: { content: [{ type: "tool_use", id: "t1" }] },
+  });
+  const onlyText = { type: "assistant", message: { content: [{ type: "text", text: "hi" }] } };
+  expect(filter(onlyText)).toBeUndefined();
+  expect(filter({ type: "result", result: "secret" })).toEqual({ type: "result", result: "" });
+});
+
+test("a text block started in silence stays hidden until it stops", () => {
+  const gate = new ChatGate(gateFile({ silent: true }), () => NOW, () => 0, 0);
+  const filter = createChatFilter(gate);
+  const start = { type: "content_block_start", index: 0, content_block: { type: "text" } };
+  expect(filter({ type: "stream_event", event: start })).toBeUndefined();
+  const delta = { type: "content_block_delta", index: 0 };
+  expect(filter({ type: "stream_event", event: delta })).toBeUndefined();
+  const stop = { type: "content_block_stop", index: 0 };
+  expect(filter({ type: "stream_event", event: stop })).toBeUndefined();
+  const tool = { type: "content_block_start", index: 1, content_block: { type: "tool_use" } };
+  expect(filter({ type: "stream_event", event: tool })).toEqual({ type: "stream_event", event: tool });
+});
+
+test("the reply window or a missing file lifts the silence", () => {
+  const window = gateFile({ silent: true, reply_until: NOW / 1000 + 60 });
+  const open = new ChatGate(window, () => NOW, () => 0, 0);
+  expect(open.closed()).toBe(false);
+  const missing = new ChatGate("/nonexistent/chat-gate.json", () => NOW, () => 0, 0);
+  expect(missing.closed()).toBe(false);
+  expect(new ChatGate("", () => NOW, () => 0, 0).closed()).toBe(false);
+  const quiet = new ChatGate(gateFile({ silent: false }), () => NOW, () => 0, 0);
+  const result = { type: "result", result: "ok" };
+  expect(createChatFilter(quiet)(result)).toEqual(result);
+});

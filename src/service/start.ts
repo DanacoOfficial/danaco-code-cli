@@ -7,11 +7,13 @@
 // wyjścia: strumień wierszy JSON, pojedynczy wynik JSON i sam tekst odpowiedzi.
 
 import { randomUUID } from "node:crypto";
+import { dirname, join } from "node:path";
 import { createEngine } from "../engine/index.ts";
 import { handleAccountControl } from "../gateway/account-control.ts";
 import { createBuiltinRegistry as createBuiltinCommands } from "../commands/index.ts";
 import type { AgentRegistry } from "../agents/registry.ts";
 import { watchAgents } from "./agents.ts";
+import { ChatGate, createChatFilter } from "./chat-gate.ts";
 import type { AgentsPort } from "./agents.ts";
 import { createOAuthLoginFlow } from "../gateway/oauth-login.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
@@ -90,6 +92,17 @@ function toolRunner(options: StartOptions): (request: ToolRunRequest) => Promise
   };
 }
 
+// Hook trybów pracy trzyma stan ciszy czatu obok konfiguracji zarządzanej sesji.
+function chatFilter(env: EnvSource) {
+  const source = (env["DANACO_MANAGED_SOURCE"] ?? "").trim();
+  if (!source) return undefined;
+  const check = readServiceConfig(env).CHAT_GATE_CHECK_MS;
+  const path = join(dirname(source), "chat-gate.json");
+  const monotonic = (): number => performance.now();
+  const gate = new ChatGate(path, Date.now, monotonic, check);
+  return createChatFilter(gate);
+}
+
 /** Zwraca źródło wejścia z jedną wiadomością użytkownika w postaci wiersza strumienia. */
 async function* promptInput(prompt: string): AsyncGenerator<string> {
   const message = { role: "user", content: prompt };
@@ -133,6 +146,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const mode: PermissionMode = settings.permissionMode ?? "default";
   // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces
   // usługi.
+  const filter = chatFilter(options.env);
   const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   let agents: AgentsPort | undefined;
   const service: ServiceOptions = {
@@ -155,6 +169,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     announceAtStart: settings.inputFormat === "stream-json",
     commands: createBuiltinCommands(),
     applicationServers: options.applicationServers ?? null,
+    ...(filter ? { outputFilter: filter } : {}),
     createEngine: async (hooks) => {
       const danaco = options.hooks;
       const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
