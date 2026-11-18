@@ -44,7 +44,8 @@ type CommandEffect =
   | { kind: "subtask"; prompt: string }
   | { kind: "review" }
   | { kind: "setColor"; color: string }
-  | { kind: "setRenderer"; renderer: string };
+  | { kind: "setRenderer"; renderer: string }
+  | { kind: "importFile"; path: string };
 
 interface CommandResult {
   text: string;
