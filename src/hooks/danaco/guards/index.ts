@@ -1,10 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł zbiorczy guardów serwera i hasła Danaco Official. Udostępnia hook guardów, składanie
-// guardów pomocniczych, moduły hasła, znacznika sesji, gniazda i transkryptu oraz wiązania
-// pozostałych guardów (konfiguracji, sekretów, dysku, dostępu do komputera, celu rm, kasowania, kont).
 
 export { bindAccounts, GUARD_ACCOUNTS } from "./accounts-guard.ts";
 export type { AccountsDeps, GuardAccountsPort } from "./accounts-guard.ts";

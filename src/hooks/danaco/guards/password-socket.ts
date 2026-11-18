@@ -1,12 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł gniazda usługi hasła Danaco Official. Odpowiada za drogę hooka do programu hasła bez
-// `sudo`: klient wysyła „<polecenie> <sesja>\n<treść>” do gniazda uniksowego roota i odczytuje
-// wiersze wyniku, a usługa sprawdza konto rozmówcy (SO_PEERCRED), kształt i rozmiar żądania,
-// kolejkuje próby `unlock` blokadą pliku i wykonuje przebieg programu hasła. Port
-// `guards/password_socket.py`.
 
 import { dlopen, FFIType, ptr } from "bun:ffi";
 import { closeSync, constants, openSync, readFileSync, readSync, writeSync } from "node:fs";
@@ -139,9 +133,6 @@ function socketCredentials(socket: Socket): PeerCredentials {
 }
 
 // --- Połączenie ---
-/**
- * Jedno połączenie gniazda: poświadczenia rozmówcy, odczyt do końca zapisu, wysyłka i zamknięcie.
- */
 interface SocketConnection {
   credentials(): PeerCredentials;
   readToEnd(limit: number, timeoutSeconds: number): Promise<Uint8Array>;
@@ -287,10 +278,6 @@ function connectSocket(path: string, timeoutSeconds: number): Promise<Socket> {
   });
 }
 
-/**
- * Czy błąd połączenia oznacza brak dostępnej usługi (brak pliku, odmowa połączenia, brak
- * uprawnień).
- */
 function serviceUnavailable(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   return code === "ENOENT" || code === "ECONNREFUSED" || code === "EACCES" || code === "EPERM";
@@ -366,7 +353,6 @@ function fileUserDirectory(directory = "/etc"): UserDirectory {
   };
 }
 
-/** Otoczenie usługi: przebieg hasła, wykaz kont, grupy tożsamości, blokada kolejki i zegar. */
 interface SocketService {
   password: PasswordContext;
   users: UserDirectory;
@@ -420,7 +406,6 @@ function parseTask(raw: Uint8Array): [string, string, string] | null {
   return [parts[0] ?? "", parts[1] ?? "", pythonStrip(content)];
 }
 
-/** Wykonuje przebieg w kolejce prób `unlock`; `null`, gdy kolejka nie zwolniła się w czasie. */
 function inQueue(service: SocketService, action: () => FlowResult): FlowResult | null {
   closeSync(openSync(service.lockFile, constants.O_RDWR | constants.O_CREAT, 0o600));
   const deadline = service.monotonic() + QUEUE_TIME;
@@ -488,7 +473,6 @@ interface SocketRun {
   stderr: string;
 }
 
-/** Uruchamia usługę dla połączenia z deskryptora 0 (aktywacja gniazdem systemd); wyłącznie root. */
 async function passwordSocketMain(service: SocketService, effectiveUid: number, open: () => SocketConnection): Promise<SocketRun> {
   if (effectiveUid !== 0) return { exitCode: USAGE_ERROR_CODE, stderr: SOCKET_LOG.rootOnly + "\n" };
   let connection: SocketConnection;
@@ -503,7 +487,6 @@ async function passwordSocketMain(service: SocketService, effectiveUid: number, 
   return { exitCode: 0, stderr: "" };
 }
 
-/** Połączenie na deskryptorze gniazda (stdin usługi): odczyt i zapis wywołaniami systemowymi. */
 class DescriptorConnection implements SocketConnection {
   readonly #descriptor: number;
 
@@ -563,9 +546,6 @@ class DescriptorConnection implements SocketConnection {
   }
 }
 
-/**
- * Otwiera połączenie z deskryptora (stdin usługi aktywowanej gniazdem); inny deskryptor to błąd.
- */
 function descriptorConnection(descriptor: number): SocketConnection {
   descriptorCredentials(descriptor);
   return new DescriptorConnection(descriptor);

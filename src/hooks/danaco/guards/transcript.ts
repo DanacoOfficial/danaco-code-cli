@@ -12,7 +12,6 @@ import { isPyDict } from "../work-mode/python-value.ts";
 import { loadsJson, pythonErrorRepr } from "./python-os.ts";
 
 // --- Stałe czyszczenia ---
-/** Największy rozmiar transkryptu, który moduł czyści (512 MiB). */
 const MAXIMUM_SIZE = 512 * 1024 * 1024;
 
 /** Odstępy (sekundy) kolejnych przebiegów opóźnionych. */
@@ -21,40 +20,31 @@ const PASS_INTERVALS: readonly number[] = [1, 2, 5, 10, 20];
 /** Bajt zasłaniający argument (`*`). */
 const COVER_BYTE = 0x2a;
 
-/** Najwyższa liczba wierszy czytanych przy szukaniu źródła wiadomości. */
 const MAX_ORIGIN_ROWS = 4000;
 
-/** Tekst użycia programu (wyjście błędów, kod 2); brak klucza w `messages.json`. */
 const TRANSCRIPT_USAGE = "Użycie: transcript.py --delayed <plik> albo --test";
 
-/** Początek komunikatu o nieudanym uruchomieniu czyszczenia; brak klucza w `messages.json`. */
 const SPAWN_FAILED_PREFIX = "[danaco-guard] nie uruchomiono czyszczenia transkryptu: ";
 
 // --- Wzorce bajtowe (tekst latin1: jeden znak to jeden bajt, klasy ASCII jak w `re` dla bajtów)
 // ---
-/** Nazwa polecenia hasła z opcjonalną przestrzenią pluginu. */
 const COMMAND = String.raw`/(?:[A-Za-z0-9_.-]+:)?(?:auth(?:-(?:set|new|delete))?|password(?:-(?:set|remove))?|haslo(?:-(?:nowe|usun))?)`;
 
 /** Biały znak przed argumentem: spacja, tabulator albo sekwencja ucieczki JSON. */
 const BLANK = String.raw`(?:[ \t]|\\n|\\r|\\t)`;
 
-/** Argument w napisie JSON do cudzysłowu zamykającego (z sekwencjami ucieczki). */
 const STRING_ARGUMENT = String.raw`((?:[^"\\]|\\[^\n])+)`;
 
-/** Wpis kolejki (`queue-operation`) z treścią zaczynającą się od polecenia hasła. */
 const QUEUE_ENTRY = new RegExp(String.raw`"content":[ \t\n\r\f\v]*"` + BLANK + "*" + COMMAND + BLANK + "+" + STRING_ARGUMENT, "gid");
 
-/** Wpis informacyjny o zatrzymaniu wiadomości (`Original prompt: …`). */
 const HOLD_ENTRY = new RegExp("Original prompt: " + BLANK + "*" + COMMAND + BLANK + "+" + STRING_ARGUMENT, "gid");
 
-/** Polecenie rozwinięte przez aplikację (`<command-name>` i `<command-args>`). */
 const EXPANDED_ARGUMENTS = new RegExp(
   String.raw`<command-name>/?(?:[A-Za-z0-9_.-]+:)?(?:auth|password|haslo)[^<]*</command-name>[\s\S]*?<command-args>`
     + String.raw`((?:(?!</command-args>)[\s\S])+)</command-args>`,
   "gid",
 );
 
-/** Znacznik rodzaju wpisu i wzorce argumentów sprawdzane w wierszu z tym znacznikiem. */
 const ENTRY_PATTERNS: readonly (readonly [string, readonly RegExp[]])[] = [
   ["queue-operation", [QUEUE_ENTRY, EXPANDED_ARGUMENTS]],
   ["Original prompt", [HOLD_ENTRY, EXPANDED_ARGUMENTS]],
@@ -77,7 +67,6 @@ function argumentRanges(line: string): [number, number][] {
   return ranges;
 }
 
-/** Czyta cały plik od początku przez deskryptor. */
 function readDescriptor(descriptor: number, size: number): Buffer {
   const chunks: Buffer[] = [];
   let position = 0;
@@ -180,23 +169,15 @@ function originByPromptId(path: string, promptId: string): string | null {
 }
 
 // --- Przebiegi opóźnione ---
-/** Uruchamianie oderwanego procesu czyszczenia: polecenie programu i funkcja uruchomienia. */
 interface TranscriptLauncher {
   command: readonly string[];
   spawnDetached(argv: string[]): void;
 }
 
-/**
- * Uruchamia oderwany proces w nowej sesji, bez wejścia i wyjścia; błąd uruchomienia jest zgłaszany.
- */
 function spawnDetachedProcess(argv: string[]): void {
   Bun.spawn(argv, { stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: true }).unref();
 }
 
-/**
- * Uruchamia oderwany proces kilku przebiegów czyszczenia (wpis o zatrzymaniu powstaje po hooku);
- * zwraca tekst dla wyjścia błędów (bez końca wiersza), gdy procesu nie udało się uruchomić.
- */
 function cleanInBackground(path: string, launcher: TranscriptLauncher): string | undefined {
   if (!path) return undefined;
   try {
@@ -207,15 +188,11 @@ function cleanInBackground(path: string, launcher: TranscriptLauncher): string |
   return undefined;
 }
 
-/** Wynik uruchomienia programu czyszczenia: kod wyjścia i tekst wyjścia błędów. */
 interface TranscriptRun {
   exitCode: number;
   stderr: string;
 }
 
-/**
- * Uruchamia program: `--delayed <plik>` wykonuje przebiegi z odstępami, inne argumenty dają użycie.
- */
 function transcriptMain(argv: readonly string[], sleep: (seconds: number) => void): TranscriptRun {
   if (argv.length === 3 && argv[1] === "--delayed") {
     for (const interval of PASS_INTERVALS) {

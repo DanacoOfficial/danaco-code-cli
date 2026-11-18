@@ -13,22 +13,15 @@ import { lastPart, properCommand, pyMatch, pyRe, segments, withoutHeredoc } from
 import type { GuardContext } from "./secrets-guard.ts";
 
 // --- Polecenia i wzorce celu ---
-/** Polecenia usuwające. */
 const REMOVING: ReadonlySet<string> = new Set(["rm", "rmdir"]);
-/** Polecenia zmieniające katalog bieżący. */
 const DIRECTORY_CHANGING: ReadonlySet<string> = new Set(["cd", "pushd", "popd"]);
-/** Symbol wieloznaczny w celu. */
 const WILDCARD = pyRe(String.raw`[*?\[]`);
-/** Cel złożony wyłącznie ze zmiennej. */
 const VARIABLE_ONLY = pyRe(String.raw`^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?/*$`);
-/** Podstawienie polecenia w argumentach `rm`. */
 const RM_PLACEHOLDER = pyRe(String.raw`(^|[\s;&|(])(?:\S*/)?(?:rm|rmdir)\s[^\n;&|]*(\$\(|` + "`)");
-/** Człon `..` w ścieżce. */
 const PARENT_PART = pyRe(String.raw`(^|/)\.\.(/|$)`);
 /** Wstępny test obecności `rm` albo `rmdir` w poleceniu. */
 const RM_PRESENT = pyRe(String.raw`(^|[\s;&|(/])(rm|rmdir)(\s|$)`);
 
-/** Kontekst guardu celu rm: komunikaty i środowisko (zmienna `TMPDIR`). */
 type RmTargetContext = Pick<GuardContext, "messages" | "env">;
 
 // --- Ocena celu i polecenia ---
@@ -45,7 +38,6 @@ function targetReason(target: string, afterCd: boolean, context: RmTargetContext
   return null;
 }
 
-/** Składa pełny komunikat odmowy z podpowiedzią katalogu tymczasowego. */
 function rmTargetMessage(detail: string, context: RmTargetContext): string {
   const tmp = context.env["TMPDIR"] ?? "";
   const tmpHint = tmp ? context.messages.text("guard.rm_target.tmp_hint", { path: tmp }) : "";
@@ -81,7 +73,6 @@ function evaluate(command: string, context: RmTargetContext): string | null {
   return null;
 }
 
-/** Wiąże ocenę polecenia z komunikatami i środowiskiem. */
 function bindRmTargetGuard(context: RmTargetContext): { evaluate(command: string): string | null } {
   return { evaluate: (command) => evaluate(command, context) };
 }

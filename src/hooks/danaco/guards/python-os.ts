@@ -11,7 +11,6 @@ import { PythonFloat, parsePythonJson } from "../work-mode/python-value.ts";
 import type { PyValue } from "../work-mode/python-value.ts";
 
 // --- Numery i opisy błędów systemu ---
-/** Numer błędu Linuksa i opis `strerror` dla kodów zgłaszanych przez moduły systemu plików. */
 const ERRNO_TABLE: Readonly<Record<string, [number, string]>> = {
   EPERM: [1, "Operation not permitted"],
   ENOENT: [2, "No such file or directory"],
@@ -47,7 +46,6 @@ const ERROR_CLASSES: Readonly<Record<string, string>> = {
 };
 
 // --- Rozpoznanie i opis błędu systemu ---
-/** Błąd systemu plików z kodem (`code`), ścieżką (`path`) i ścieżką docelową (`dest`). */
 interface SystemError {
   code: string;
   errno?: number;
@@ -55,20 +53,17 @@ interface SystemError {
   dest?: string;
 }
 
-/** Czy wyjątek pochodzi z wywołania systemowego (odpowiednik `OSError` Pythona). */
 function isOsError(error: unknown): error is SystemError {
   return typeof error === "object" && error !== null && typeof (error as { code?: unknown }).code === "string"
     && /^E[A-Z]+$/.test((error as { code: string }).code);
 }
 
-/** Zwraca numer i opis błędu systemu; nieznany kod daje numer z wyjątku i sam kod jako opis. */
 function errnoOf(error: SystemError): [number, string] {
   const known = ERRNO_TABLE[error.code];
   if (known !== undefined) return known;
   return [Math.abs(error.errno ?? 0), error.code];
 }
 
-/** Zwraca tekst błędu systemu jak `str(OSError)`: numer, opis i ścieżki w postaci `repr()`. */
 function osErrorText(error: SystemError): string {
   const [number, description] = errnoOf(error);
   let text = "[Errno " + String(number) + "] " + description;
@@ -87,7 +82,6 @@ function pythonErrorRepr(error: unknown): string {
   return errorRepr(error);
 }
 
-/** Zwraca opis wyjątku jak `str()` Pythona (błąd systemu z numerem, pozostałe sama treść). */
 function pythonErrorText(error: unknown): string {
   if (isOsError(error)) return osErrorText(error);
   if (error instanceof Error) return error.message;
@@ -95,9 +89,7 @@ function pythonErrorText(error: unknown): string {
 }
 
 // --- Błąd wartości ---
-/** Odpowiednik `ValueError` Pythona: niepoprawna wartość argumentu. */
 class PythonValueError extends Error {
-  /** Tworzy błąd z treścią; nazwa w `repr()` to `ValueError`. */
   constructor(message: string) {
     super(message);
     this.name = "ValueError";
@@ -106,7 +98,6 @@ class PythonValueError extends Error {
 
 /** Błąd porównania wartości różnych typów, jak `TypeError` Pythona przy operatorach porządku. */
 class PythonTypeError extends Error {
-  /** Tworzy błąd z treścią; nazwa w `repr()` to `TypeError`. */
   constructor(message: string) {
     super(message);
     this.name = "TypeError";
@@ -121,17 +112,14 @@ function isPyInt(value: unknown): value is number | boolean {
   return (typeof value === "number" && Number.isInteger(value)) || typeof value === "boolean";
 }
 
-/** Czy wartość spełnia `isinstance(x, (int, float))` Pythona. */
 function isPyIntOrFloat(value: unknown): boolean {
   return typeof value === "number" || typeof value === "boolean" || value instanceof PythonFloat;
 }
 
-/** Czy wartość jest liczbą całkowitą, ale nie wartością logiczną (`int` bez `bool`). */
 function isStrictPyInt(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
-/** Zwraca wartość liczbową wartości z JSON (wartość logiczna to 1 albo 0). */
 function pyNumeric(value: unknown): number {
   if (value instanceof PythonFloat) return value.value;
   if (typeof value === "boolean") return value ? 1 : 0;
@@ -153,7 +141,6 @@ function pyGreaterOrEqual(left: unknown, right: unknown): boolean {
   throw new PythonTypeError("'>=' not supported between instances of " + typeName(left) + " and " + typeName(right));
 }
 
-/** Zwraca nazwę typu Pythona wartości z JSON w cudzysłowie, jak w komunikacie `TypeError`. */
 function typeName(value: unknown): string {
   if (value === null || value === undefined) return "'NoneType'";
   if (typeof value === "boolean") return "'bool'";

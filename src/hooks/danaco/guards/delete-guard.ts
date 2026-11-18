@@ -1,11 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł guardu kasowania (wołany przez guard narzędzi, grupa GUARD). Odpowiada za odrzucenie
-// kasowania z pominięciem kosza: `sudo rm`, `rm` z katalogu systemowego, `unlink`, `shred`,
-// `find -delete` i `find -exec`, `xargs` oraz kod powłoki osadzony po `-c`, `eval` i `ssh`.
-// Sesję odblokowaną hasłem pomija wywołujący. Port `guards/delete_guard.py` serwera.
 
 import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { lastPart, properCommand, pyFullMatch, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
@@ -16,7 +11,6 @@ import type { GuardContext } from "./secrets-guard.ts";
 const DELETING: ReadonlySet<string> = new Set(["rm", "rmdir"]);
 /** Polecenia, które kasują od razu zawsze: kosza nie obsługują. */
 const ALWAYS_WITHOUT_TRASH: ReadonlySet<string> = new Set(["unlink", "shred"]);
-/** Katalogi systemowych plików wykonywalnych: `rm` podany stąd obchodzi wrapper kosza. */
 const SYSTEM_DIRECTORIES: ReadonlySet<string> = new Set([
   "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", "/usr/local/sbin",
 ]);
@@ -28,7 +22,6 @@ const TRASH_WRAPPERS: ReadonlySet<string> = new Set([
 const ELEVATING: ReadonlySet<string> = new Set(["sudo", "doas", "pkexec"]);
 /** Powłoki przyjmujące kod po `-c`. */
 const SHELLS: ReadonlySet<string> = new Set(["bash", "sh", "dash", "zsh", "ksh", "fish"]);
-/** Powłoki z poleceniem w argumencie, które uruchamiają je jako inny użytkownik (root). */
 const USER_CHANGING_COMMANDS: ReadonlySet<string> = new Set(["su", "runuser"]);
 /** Opcje xargs, po których stoi wartość. */
 const XARGS_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
@@ -117,7 +110,6 @@ function embedded(words: string[]): string | null {
   return null;
 }
 
-/** Ocenia tekst polecenia z uwzględnieniem przedrostków, kodu osadzonego i `ssh`. */
 function evaluateText(command: string, asRoot: boolean, depth: number, context: DeleteContext): string | null {
   for (const words of segments(withoutHeredoc(command))) {
     const proper = properCommand(words);

@@ -1,11 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł wspólny bram studia projektowego i przeglądu wzorców. Odpowiada za konfigurację studia,
-// odczyt sesji sandbox konta z klienta `danaco-vm` w granicach jednego budżetu czasu, wywołania
-// strefy `design-studio` w poleceniu powłoki oraz rozpoznanie projektu aplikacji. Port
-// `studio_sessions.py`.
 
 import { statSync } from "node:fs";
 import { join } from "node:path";
@@ -66,7 +61,6 @@ const LEGACY_OPERATIONS: Readonly<Record<string, string>> = { stan: "status", po
 const STUDIO_CONFIGURATION_FILE = join(import.meta.dir, "required-studio.json");
 
 // --- Zależności i budżet czasu ---
-/** Wynik wywołania klienta: kod wyjścia i treść wyjść jak subprocess.CompletedProcess. */
 interface ClientResult {
   returncode: number;
   stdout: string;
@@ -79,9 +73,6 @@ interface ClientResult {
  */
 type ClientRunner = (command: string[], timeoutS: number) => ClientResult | null;
 
-/**
- * Zależności modułu studia: środowisko, konto, katalogi, zegar monotoniczny i wywołanie klienta.
- */
 interface StudioDeps {
   env: EnvSource;
   account: () => string;
@@ -159,7 +150,6 @@ function runClient(deps: StudioDeps, budget: StudioBudget, args: string[], timeo
   return deps.runner([readGroup(VM, deps.env).CLIENT, ...args], available);
 }
 
-/** Pierwszy obiekt JSON w wyjściu klienta jak JSONDecoder().raw_decode; null, gdy go brak. */
 function jsonFromResult(text: string): unknown {
   const start = text.indexOf("{");
   if (start < 0) return null;
@@ -177,10 +167,6 @@ function jsonFromResult(text: string): unknown {
   }
 }
 
-/**
- * Pierwsze 8 znaków identyfikatora sesji, gdy są literami i cyframi ASCII; w pozostałych
- * przypadkach pusty.
- */
 function taskPrefix(sessionId: unknown): string {
   const prefix = codePointSlice(pyStr(pyTruthy(sessionId) ? sessionId : ""), 0, 8);
   return /^[A-Za-z0-9]{8}$/.test(prefix) ? prefix : "";
@@ -241,7 +227,6 @@ interface StudioInvocation {
   argumenty: string[];
 }
 
-/** Wywołania `danaco-vm [--zadanie Z] design-studio[-rodzaj] OPERACJA …` w poleceniu powłoki. */
 function studioInvocations(text: string, configuration: Record<string, unknown>): StudioInvocation[] {
   const shared = [configuration["strefa_wspolna"] as string];
   const result: StudioInvocation[] = [];
@@ -292,7 +277,6 @@ function inWorkingDirectory(deps: StudioDeps, path: string, configuration: Recor
     && (full === withoutTrailingSlashes(prefix) || full.startsWith(withoutTrailingSlashes(prefix) + "/")));
 }
 
-/** Katalogi, powyżej których nie szuka się znacznika projektu: TMPDIR i `DANACO_STUDIO_ROOTS`. */
 function additionalRoots(deps: StudioDeps): string[] {
   const fromVariable = (readGroup(STUDIO, deps.env).ROOTS ?? "").split(":");
   return [deps.temporaryDirectory ?? "", ...fromVariable].filter((path) => path).map(withoutTrailingSlashes);
@@ -308,7 +292,6 @@ function pathExists(path: string): boolean {
   }
 }
 
-/** Czy plik leży w projekcie aplikacji: znacznik projektu w jednym z 12 katalogów nadrzędnych. */
 function inApplicationProject(deps: StudioDeps, path: string, configuration: Record<string, unknown>): boolean {
   let directory = dirName(absolutePath(path, deps.workingDirectory));
   const skipped = new Set([...(configuration["korzenie_bez_znacznika"] as string[]), ...additionalRoots(deps)]

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -25,20 +26,18 @@ const ESCAPE = "\\";
 const COMMENT = "#";
 
 // --- Podział ---
-/** Stan czytnika słów: tekst, pozycja i bieżący stan automatu. */
 interface Reader {
   text: string;
   index: number;
   state: string | null;
+  comments: boolean;
 }
 
-/** Pomija znaki do końca wiersza włącznie (readline czytnika). */
 function skipLine(reader: Reader): void {
   const end = reader.text.indexOf("\n", reader.index);
   reader.index = end < 0 ? reader.text.length : end + 1;
 }
 
-/** Czyta jedno słowo; null oznacza koniec tekstu (eof trybu POSIX). */
 function readToken(reader: Reader): string | null {
   let quoted = false;
   let escapedState = " ";
@@ -60,7 +59,7 @@ function readToken(reader: Reader): string | null {
         if (token || quoted) break;
         continue;
       }
-      if (next === COMMENT) {
+      if (reader.comments && next === COMMENT) {
         skipLine(reader);
       } else if (next === ESCAPE) {
         escapedState = "a";
@@ -94,7 +93,7 @@ function readToken(reader: Reader): string | null {
         if (token || quoted) break;
         continue;
       }
-      if (next === COMMENT) {
+      if (reader.comments && next === COMMENT) {
         skipLine(reader);
         reader.state = " ";
         if (token || quoted) break;
@@ -111,9 +110,8 @@ function readToken(reader: Reader): string | null {
   return token;
 }
 
-/** Słowa polecenia jak shlex.split(tekst, comments=True); błąd składni daje ValueError. */
-function shlexSplit(text: string): string[] {
-  const reader: Reader = { text, index: 0, state: " " };
+function shlexSplit(text: string, comments = true): string[] {
+  const reader: Reader = { text, index: 0, state: " ", comments };
   const words: string[] = [];
   for (;;) {
     const token = readToken(reader);
