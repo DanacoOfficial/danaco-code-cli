@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł okna kontekstu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -13,7 +11,6 @@ import { HEALTH_OK, violations } from "./store.ts";
 import { compactThreshold, precomputeThreshold, resolveAutoCompactWindow, thresholdOptions, windowVariableNotice } from "./autocompact.ts";
 import type { ContextLevelReport, ModelWindowInfo, WindowResolution, WindowSetting } from "./autocompact.ts";
 
-// --- Wejścia rozwiązania okna przechowywane w stanie ---
 type WindowInputs = Partial<Omit<ModelWindowInfo, "contextWindow" | "maxOutputTokens" | "settingsKey">> & { readonly settings?: WindowSetting };
 
 function modelWindowInfo(contextWindow: number, maxOutputTokens: number, settingsKey: string, inputs: WindowInputs): ModelWindowInfo {
@@ -30,7 +27,6 @@ function modelWindowInfo(contextWindow: number, maxOutputTokens: number, setting
   };
 }
 
-// --- Progi okna i poziom zapełnienia w kształcie pierwowzoru ---
 type ContextLevel = "ok" | "warn" | "compact" | "blocked";
 
 interface Thresholds {
@@ -46,7 +42,7 @@ interface Thresholds {
 
 /**
  * Ostrzeżenie leży o zapas przed progiem kompaktacji (przed oknem, gdy autokompaktacja jest
- * wyłączona), a blokada o zapas przed oknem efektywnym modelu, chyba że nadpisano ją wprost.
+ * wyłączona), a blokada o zapas przed oknem efektywnym modelu, chyba że ją nadpisano.
  */
 function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConfig, modelContextWindow: number = window): Thresholds {
   const options = thresholdOptions(config);
@@ -70,9 +66,8 @@ function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConf
 type LevelReport = ContextLevelReport;
 
 /**
- * Poziom dla zużytych tokenów według progów: blokada, kompaktacja (tylko przy włączonej
- * autokompaktacji), ostrzeżenie albo `ok`; procent miejsca liczony do progu kompaktacji albo do
- * okna efektywnego, gdy autokompaktacja jest wyłączona.
+ * Procent miejsca liczymy do progu kompaktacji, a przy wyłączonej autokompaktacji do okna
+ * efektywnego.
  */
 function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
   const limit = thresholds.enabled ? thresholds.compactAt : thresholds.effective;
@@ -83,7 +78,6 @@ function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
   return { level: "ok" };
 }
 
-// --- Zużycie okna liczone z odpowiedzi API ---
 interface ApiUsageTokens {
   readonly input_tokens: number;
   readonly cache_creation_input_tokens: number;
@@ -94,17 +88,13 @@ function usedTokensOf(usage: ApiUsageTokens | null): number {
   return usage === null ? 0 : usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens;
 }
 
-/**
- * Procent zajęty i pozostały, klamrowany do 0–100; `null`, gdy brak odpowiedzi albo okno
- * niedodatnie.
- */
+/** Procenty ograniczamy do 0–100; brak odpowiedzi lub okno niedodatnie daje `null`. */
 function usagePercent(usage: ApiUsageTokens | null, window: number): { used: number | null; remaining: number | null } {
   if (usage === null || window <= 0) return { used: null, remaining: null };
   const used = Math.min(100, Math.max(0, Math.round((usedTokensOf(usage) / window) * 100)));
   return { used, remaining: 100 - used };
 }
 
-// --- Bloki kontekstu sterowane przez operatora ---
 type Segment = "T0" | "T1" | "T2";
 type BlockKind = "system" | "tools" | "instructions" | "memory" | "message" | "tool_result" | "attachment" | "summary" | "custom";
 
@@ -315,9 +305,6 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
     return violations(list);
   },
 
-  /**
-   * `failing`, gdy okno modelu nie jest dodatnie; inaczej `ok`.
-   */
   healthProbe(state: ContextState): HealthReport {
     if (state.contextWindow <= 0) return { level: "failing", details: ["context window is not positive"] };
     return HEALTH_OK;

@@ -2,17 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Flagi, z którymi demon ponownie uruchamia proces roboczy zadania. Zmiany flag nie powielają
-// wpisów już zapisanych, a gdy lista się nie zmienia, funkcje zwracają `undefined`.
+// Flagi ponownego uruchomienia procesu roboczego; brak zmiany listy daje `undefined`.
 
-/** Wartość zaczynająca się od myślnika lub będąca adresem mogłaby zostać odczytana jako flaga. */
 const NOT_STANDALONE = /^-|^[A-Za-z][A-Za-z0-9+.-]+:\/\//;
 
 function standsAlone(value: string): boolean {
   return !NOT_STANDALONE.test(value) && !value.includes("\x00");
 }
 
-/** Wartości, które mogłyby zostać odczytane jako flagi, przekazujemy w postaci `flaga=wartość`. */
 function flagArgs(flag: string, value: string | null | undefined): string[] {
   if (!value) return [];
   return standsAlone(value) ? [flag, value] : [flag + "=" + value];
@@ -36,7 +33,6 @@ function sameFlags(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((flag, index) => flag === right[index]);
 }
 
-/** Wartość `null` tylko usuwa flagę. Aliasy flagi są usuwane razem z nią. */
 function setRespawnFlag(
   flags: readonly string[],
   flag: string,
@@ -48,7 +44,6 @@ function setRespawnFlag(
   return sameFlags(next, flags) ? undefined : next;
 }
 
-/** Ten sam ciąg argumentów nie jest dopisywany po raz drugi. */
 function appendRespawnFlag(
   flags: readonly string[],
   flag: string,

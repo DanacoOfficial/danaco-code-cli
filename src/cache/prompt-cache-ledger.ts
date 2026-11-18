@@ -2,15 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł księgi prompt-cache. Odpowiada za ocenę każdego żądania względem poprzedniego
-// (zimny start, brak cache, trafienie, chybienie, oczekiwana przebudowa), zliczanie
-// trafień i chybień per tor, przypisywanie przyczyn chybienia, stan ciepła cache
-// i podsumowanie czytane przez rdzeń oraz wiersz statusu dla operatora.
+// Księga prompt-cache ocenia każde żądanie względem poprzedniego (zimny start, trafienie,
+// chybienie, oczekiwana przebudowa) i prowadzi liczniki osobno dla każdego toru. Z niej korzysta
+// rdzeń i wiersz statusu operatora.
 
 import type { CacheKeys, Ttl } from "./keys.ts";
 
-// --- Przyczyny chybienia z etykietami ---
-/** Osiemnaście przyczyn chybienia pierwowzoru z etykietami po angielsku do wiersza statusu. */
+/** Przyczyny chybienia z oryginału, z etykietami po angielsku do wiersza statusu. */
 const MISS_CAUSE_LABELS = {
   system_prompt_changed: "system prompt changed",
   tools_changed: "tool definitions changed",
@@ -32,10 +30,8 @@ const MISS_CAUSE_LABELS = {
   unknown: "unknown",
 } as const;
 
-/** Nazwa przyczyny chybienia z zamkniętego zbioru. */
 type MissCause = keyof typeof MISS_CAUSE_LABELS;
 
-/** Atrybucja chybienia: przyczyny oraz liczby narzędzi i zmiana długości systemu, gdy dotyczą. */
 interface MissAttribution {
   causes: MissCause[];
   toolsAdded?: number;
@@ -43,11 +39,8 @@ interface MissAttribution {
   systemCharDelta?: number;
 }
 
-// --- Wpis, wynik i podsumowanie ---
-/** Wynik oceny żądania: zimny start, brak cache, trafienie, chybienie, oczekiwana przebudowa. */
 type Outcome = "cold" | "uncached" | "hit" | "miss" | "expected";
 
-/** Próbka jednego żądania: czas, TTL i tokeny wejścia, odczytu i zapisu cache. */
 interface RequestSample {
   at: number;
   ttl: Ttl;
@@ -56,16 +49,11 @@ interface RequestSample {
   cacheCreationTokens: number;
 }
 
-/** Wpis księgi: próbka z wynikiem oceny i opcjonalną atrybucją chybienia. */
 interface LedgerRecord extends RequestSample {
   outcome: Outcome;
   attribution?: MissAttribution;
 }
 
-/**
- * Podsumowanie toru czytane przez rdzeń: liczniki, udział odczytu, ostatnie chybienie, ciepło
- * cache.
- */
 interface PromptCacheSummary {
   requests: number;
   hits: number;
@@ -85,9 +73,6 @@ interface PromptCacheSummary {
   warm: boolean;
 }
 
-/**
- * Progi księgi: długość pierścienia, próg trafienia, minimalny spadek, czasy TTL w milisekundach.
- */
 interface LedgerLimits {
   laneEntries: number;
   hitRatio: number;
@@ -95,11 +80,9 @@ interface LedgerLimits {
   ttlMs: { "5m": number; "1h": number };
 }
 
-// --- Tor księgi: pierścień wpisów i liczniki ---
 /**
- * Tor księgi: pierścień wpisów, liczniki i stan jednorazowych zapowiedzi. Ocena porównuje bieżące
- * żądanie z poprzednim: trafienie gdy odczyt pokrywa próg porównywalnej sumy albo niepokryty
- * brak jest mniejszy niż minimum; spadek zapowiedziany w oknie TTL jest przebudową oczekiwaną.
+ * Trafieniem jest odczyt pokrywający próg porównywalnej sumy lub niepokryty brak mniejszy od
+ * minimum. Spadek zapowiedziany w oknie TTL jest przebudową oczekiwaną.
  */
 class Lane {
   readonly entries: LedgerRecord[] = [];
@@ -221,14 +204,8 @@ class Lane {
   }
 }
 
-// --- Księga wielu torów czytana przez rdzeń ---
-/** Domyślny tor księgi dla wątku głównego. */
 const MAIN_LANE = "main";
 
-/**
- * Księga wielu torów: tworzy tor przy pierwszym zapisie, deleguje ocenę i podsumowania, wybiera
- * TTL następnego żądania z ostatniego wpisu i pozwala wyczyścić tor albo wszystko.
- */
 class PromptCacheLedger {
   readonly #lanes = new Map<string, Lane>();
   readonly #limits: LedgerLimits;
@@ -283,13 +260,10 @@ class PromptCacheLedger {
   }
 }
 
-/** Tworzy księgę z progami odczytanymi z kluczy sektora. */
 function createPromptCacheLedger(keys: CacheKeys): PromptCacheLedger {
   return new PromptCacheLedger({ laneEntries: keys.ledgerLaneEntries, hitRatio: keys.ledgerHitRatio, missMinTokens: keys.ledgerMissMinTokens, ttlMs: keys.ttlMs });
 }
 
-// --- Wiersz statusu dla operatora ---
-/** Zapis odstępu czasu w sekundach, minutach albo godzinach do wiersza statusu. */
 function relative(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   if (seconds < 60) return seconds + "s";
@@ -298,10 +272,6 @@ function relative(ms: number): string {
   return Math.round(minutes / 60) + "h";
 }
 
-/**
- * Wiersz statusu toru dla operatora: żądania, udział odczytu, chybienia z przyczyną i tokenami
- * przebudowy, oczekiwane przebudowy, ciepło albo zimno z szacunkiem ponownego zapisu.
- */
 function statusLine(lane: string, summary: PromptCacheSummary, now: number, recacheTokens: number | null): string {
   if (!summary.cachingObserved) return "Prompt cache (" + lane + "): no prompt caching reported by the API";
   const parts = [summary.requests + " requests"];

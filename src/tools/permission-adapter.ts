@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł adaptera bramki uprawnień. Odpowiada za połączenie kontraktu narzędzia (prośba
-// o zgodę z rodzajem skutków i celem) z bramką sektora uprawnień: mapuje prośbę na żądanie
-// bramki, decyzję bramki na decyzję narzędzia (brak zdania bramki traktuje jak pytanie
-// do operatora) i buduje funkcję zgody wstrzykiwaną do kontekstu narzędzia.
+// Adapter łączy kontrakt narzędzia (prośba o zgodę z rodzajem skutków i celem) z bramką sektora
+// uprawnień. Prośbę mapuje na żądanie bramki, a decyzję bramki na decyzję narzędzia; brak zdania
+// bramki traktuje jak pytanie do operatora.
 
 import { evaluate } from "../permissions/gate.ts";
 import { gateContextFromConfig } from "../permissions/context.ts";
@@ -14,7 +13,6 @@ import type { GateContext, PermissionRequest as GateRequest } from "../permissio
 import type { PermissionDecision as GateDecision } from "../permissions/decision.ts";
 import type { PermissionDecision, PermissionRequest } from "./tool.ts";
 
-// --- Mapowanie prośby i decyzji ---
 /** Funkcja bramki o sygnaturze evaluate; wstrzykiwana, aby testy nie zależały od reguł. */
 type Evaluate = (request: GateRequest, context: GateContext) => Promise<GateDecision>;
 
@@ -39,8 +37,6 @@ function mapDecision(decision: GateDecision): PermissionDecision {
   return { behavior, reason, ...(updated !== undefined ? { updatedInput: updated } : {}) };
 }
 
-// --- Funkcja zgody dla kontekstu narzędzia ---
-/** Buduje ctx.permission: każda prośba przechodzi przez bramkę w podanym kontekście. */
 function permissionFromGate(context: GateContext, evaluateFn: Evaluate = evaluate): (request: PermissionRequest) => Promise<PermissionDecision> {
   return async (request) => mapDecision(await evaluateFn(mapRequest(request), context));
 }

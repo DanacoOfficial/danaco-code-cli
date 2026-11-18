@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia TaskUpdate. Odpowiada za zmianę pól, statusu i zależności jednego albo wielu
-// zadań, usuwanie, kontrolę rewizji, wiersz unblocked, bramkę uprawnień i panel potwierdzenia.
+// Narzędzie TaskUpdate: zmiana pól, statusu i zależności jednego albo wielu zadań, usuwanie,
+// kontrola rewizji, wiersz unblocked, bramka uprawnień i panel potwierdzenia.
 
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import type { KeyValueEntry } from "../../view/index.ts";
@@ -14,7 +14,6 @@ import type { UpdateOutcome } from "./store.ts";
 import { ASSIGNEE, UPDATE_KEYS } from "./validation.ts";
 import { confirmationView } from "./view-model.ts";
 
-// --- Schemat i opis ---
 /** Dopisek pola zmiany. */
 const UNCHANGED = "Default: unchanged.";
 
@@ -61,7 +60,6 @@ const UPDATE_DESCRIPTION =
   "Do NOT use it to create tasks; TaskCreate does that. Do NOT close a task without meeting its criterion and do NOT change tasks of other agents.\n\n" +
   'Example: taskId "3", status "completed", done_summary "Test added".';
 
-// --- Pomocnicze ---
 /** Krótki opis wyniku zmiany. */
 function updateDigest(outcome: UpdateOutcome, changes: Record<string, unknown>): string {
   if (outcome.deleted.length > 0 && outcome.updated.length === 0) return outcome.deleted.length === 1 ? "Removed a task" : "Removed " + outcome.deleted.length + " tasks";
@@ -75,7 +73,6 @@ function updateDigest(outcome: UpdateOutcome, changes: Record<string, unknown>):
   return text;
 }
 
-// --- Wykonanie ---
 /** Wykonuje TaskUpdate: identyfikatory, zmiany, uprawnienia, zapis, potwierdzenie i widok. */
 async function runUpdate(arg: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
   const settings = settingsFor(ctx);

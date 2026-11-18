@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł statystyk i konfiguracji raportu. Odpowiada za liczniki zdarzeń, narzędzi, zadań i wpisów
-// (akcja stats) oraz wykaz efektywnych zmiennych DANACO_TOOLS_* z maskowaniem (akcja config).
+// Statystyki i konfiguracja raportu: liczniki zdarzeń, narzędzi, zadań i wpisów (akcja stats)
+// oraz wykaz efektywnych zmiennych DANACO_TOOLS_* z maskowaniem (akcja config).
 
 import type { ActivityEvent } from "./activity.ts";
 import { mask } from "./guard.ts";
@@ -15,7 +15,6 @@ import type { TaskRecord } from "./taskfiles.ts";
 /** Przedrostki zmiennych wypisywanych przez akcję config. */
 const CONFIG_PREFIXES = ["DANACO_TOOLS_", "DANACO_CODE_CLI_TOOLS_"];
 
-// --- Statystyki ---
 /** Statystyki raportu: liczniki statusów, narzędzi, grup problemów, czasu, zadań i wpisów. */
 function buildStats(events: ActivityEvent[], tasks: TaskRecord[], items: ReportItem[], toolsShown: number): Record<string, unknown> {
   const byStatus: Record<string, number> = {};
@@ -56,7 +55,6 @@ function renderStatsText(stats: Record<string, unknown>): string {
   return lines.filter((line) => line.trim() !== "").join("\n");
 }
 
-// --- Konfiguracja ---
 /** Wiersz konfiguracji: nazwa zmiennej, wartość i źródło. */
 interface ConfigRow {
   name: string;

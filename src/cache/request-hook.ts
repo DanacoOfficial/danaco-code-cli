@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Hak żądania body→body nakładający znaczniki cache przed wysłaniem.
+// Zaczep, który przed wysłaniem nakłada znaczniki cache na treść żądania.
 
 import type { MessageCreateParams, MessageParam, TextBlockParam } from "../sdk/types.ts";
 import type { CacheKeys } from "./keys.ts";
@@ -13,8 +13,6 @@ import type { TtlContext } from "./ttl-policy.ts";
 import { planRequest } from "./planner.ts";
 import type { PlannedRequest } from "./planner.ts";
 
-// --- Opcje i wynik ---
-/** Opcje haka; wszystkie pola są opcjonalne. */
 interface RequestHookOptions {
   querySource?: string;
   ttl?: Partial<TtlContext>;
@@ -23,29 +21,22 @@ interface RequestHookOptions {
   estimate?: (text: string) => number;
 }
 
-/** Wynik haka: żądanie ze znacznikami i pełny plan. */
 interface RequestHookResult {
   params: MessageCreateParams;
   plan: PlannedRequest;
 }
 
-/** Części tekstowe systemu w kolejności bloków. */
 function systemParts(system: MessageCreateParams["system"]): string[] {
   if (system === undefined) return [];
   if (typeof system === "string") return [system];
   return system.map((block: TextBlockParam) => block.text);
 }
 
-/** Wiadomości żądania jako wpisy transkryptu planera. */
 function toEntries(messages: readonly MessageParam[]): TranscriptEntry[] {
   return messages.map((message) => ({ type: message.role, message: { content: message.content } }));
 }
 
-// --- Hak ---
-/**
- * Nakłada plan cache na żądanie: system, ostatnie narzędzie, wiadomości i bety TTL.
- * Pozostałe pola żądania zostają bez zmian.
- */
+/** Pozostałe pola żądania zostają bez zmian. */
 function applyRequestPlan(
   params: MessageCreateParams,
   keys: CacheKeys,

@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rozliczanie zużycia zasobów przez agenta. Moduł tylko sumuje zużycie i wskazuje przekroczone
-// miary; limitów nie wymusza, ponieważ domyślnie budżet agenta jest nieograniczony.
+// Rozliczanie zużycia agenta. Limitów nie wymuszamy, bo domyślnie budżet jest nieograniczony.
 
 import type { Budget, Spent } from "./types.ts";
 
@@ -21,7 +20,6 @@ function addSpent(base: Spent, delta: Partial<Spent>): Spent {
   };
 }
 
-/** Bez ustawionego budżetu wynik jest pustą listą. */
 function exceededFields(spent: Spent, budget: Budget | undefined): string[] {
   if (!budget) return [];
   const over: string[] = [];

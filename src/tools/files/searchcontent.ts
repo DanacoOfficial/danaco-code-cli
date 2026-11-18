@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia SearchContent. Odpowiada za wyszukiwanie w treści plików programem rg
-// z trybami wyniku, kontekstem, licznikami, podglądem zamiany, maskowaniem, stronicowaniem
-// kursorem, odnośnikami do plików oraz definicję narzędzia ze schematem wejścia.
+// Narzędzie SearchContent: wyszukiwanie w treści plików programem rg z trybami wyniku,
+// kontekstem, licznikami, podglądem zamiany, maskowaniem, stronicowaniem kursorem i odnośnikami
+// do plików.
 
 import { statSync } from "node:fs";
 import { table } from "../../view/index.ts";
@@ -22,7 +22,6 @@ import { pageItems } from "./paging.ts";
 import { prop } from "./read.ts";
 import { listBudget } from "./settings.ts";
 
-// --- Korzenie i opcje wyszukiwania ---
 /** Korzenie wyszukiwania po kontroli polityki i istnienia; domyślnie katalog roboczy. */
 function grepRoots(run: FilesRun, arg: Record<string, unknown>): string[] {
   const requested = [...(textArgument(arg, "path") !== "" ? [textArgument(arg, "path")] : []), ...stringList(arg["paths"], "paths", run.settings.MAX_GREP_PATHS)];
@@ -57,7 +56,6 @@ function grepOptions(run: FilesRun, arg: Record<string, unknown>, roots: string[
   };
 }
 
-// --- Zamiana podglądowa i tryb wyniku ---
 /** Podgląd zamiany `replace` na dopasowanych wierszach (grupy `$1`, `${name}`), bez zapisu. */
 function applyReplace(found: GrepResult, options: GrepOptions, replacement: string): void {
   const flags = "g" + (options.ignoreCase ? "i" : "") + (options.multiline ? "ms" : "");
@@ -126,7 +124,6 @@ function matchesView(rows: string[], mode: string): ViewNode {
   return table(columns.map((key) => ({ key, label: key })), cells);
 }
 
-// --- Obsługa narzędzia ---
 /** Kolejna strona z migawki kursora. */
 function cursorPage(run: FilesRun, arg: Record<string, unknown>, limit: number): ToolResult {
   const page = pageItems(run.snapshots, { items: [], offset: 0, limit, label: "grep", cursor: String(arg["cursor"]), session: run.session, now: run.ctx.clock.now(), budget: listBudget(run.settings) });
@@ -184,7 +181,6 @@ async function runSearchContent(input: Record<string, unknown>, ctx: Parameters<
   return buildResult(run, { text, control: [...page.control, ...notes], data, view: matchesView(text.split("\n"), mode), links, unchangedSince: input["unchanged_since"] });
 }
 
-// --- Definicja narzędzia ---
 /** Narzędzie SearchContent: wyszukiwanie w treści plików wyrażeniem regularnym. */
 const SEARCH_CONTENT: ToolDefinition = {
   name: "SearchContent",

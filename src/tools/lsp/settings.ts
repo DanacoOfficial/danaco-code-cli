@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu lsp. Odpowiada za grupę zmiennych DANACO_TOOLS_LSP_* z wartościami
-// domyślnymi pierwowzoru, za odczyt listy ścieżek chronionych wspólnej z podsystemem files oraz za
-// środowisko procesów potomnych budowane z przekazanego środowiska.
+// Grupa zmiennych DANACO_TOOLS_LSP_* z wartościami domyślnymi oryginału, odczyt listy ścieżek
+// chronionych wspólnej z podsystemem files i środowisko procesów potomnych budowane z
+// przekazanego środowiska.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Grupa zmiennych podsystemu ---
 /**
- * Grupa TOOLS_LSP: każda liczba z pierwowzoru jest tu zmienną z tą samą wartością domyślną.
+ * Grupa TOOLS_LSP: każda liczba z oryginału jest tu zmienną z tą samą wartością domyślną.
  * `SERVERS=off` wyłącza uruchamianie serwerów języków i zostawia analizę lokalną.
  */
 const TOOLS_LSP = defineGroup("TOOLS_LSP", {
@@ -52,10 +51,9 @@ const PROTECTED_PATHS_GROUP = defineGroup("TOOLS_FILES", {
 /** Odczytane wartości grupy TOOLS_LSP. */
 type LspSettings = ReturnType<typeof readLspSettings>;
 
-// --- Odczyt ustawień ---
 /**
  * Czyta ustawienia podsystemu ze środowiska. Wartości liczbowe ujemne albo zerowe tam, gdzie
- * pierwowzór wymagał co najmniej 1 (`IDLE_S`, `MAX_SERVERS`), są podnoszone do 1.
+ * oryginał wymagał co najmniej 1 (`IDLE_S`, `MAX_SERVERS`), są podnoszone do 1.
  */
 function readLspSettings(env: EnvSource) {
   const values = readGroup(TOOLS_LSP, env);
@@ -78,7 +76,6 @@ function readProtectedEntries(env: EnvSource): string[] {
     .filter((item) => item.length > 0);
 }
 
-// --- Środowisko procesów potomnych ---
 /** Nazwy zmiennych systemowych przekazywanych procesom potomnym. */
 const COMMAND_NAMES: ReadonlySet<string> = new Set(["PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"]);
 /** Przedrostki nazw zmiennych przekazywanych procesom potomnym. */

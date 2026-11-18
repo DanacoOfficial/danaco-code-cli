@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt zbiorczy modułu hooków. Odpowiada za ponowny eksport taksonomii zdarzeń, punktów
-// rozszerzeń, kontraktów, rejestru, dyspozytora oraz kluczy konfiguracji sektora.
+// Publiczny interfejs sektora hooków.
 export * from "./events.ts";
 export * from "./sites.ts";
 export * from "./types.ts";

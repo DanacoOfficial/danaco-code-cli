@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł planera żądania. Odpowiada za złożenie w jedno wejście dla sdk wszystkich reguł
-// sektora: wybór TTL systemu i wiadomości, podział systemu na bloki z zasięgiem, znaczniki
-// definicji narzędzi, rozmieszczenie znaczników w transkrypcie, przepisanie wpisów api_system,
-// audyt ogona oraz listę bet wymaganych przez wybrany TTL.
+// Planer żądania łączy reguły sektora cache w jedno wejście dla sdk: TTL, podział systemu na
+// bloki, znaczniki narzędzi i transkryptu, wpisy api_system, audyt ogona oraz bety wymagane przez
+// TTL.
 
 import type { MessageParam, TextBlockParam } from "../sdk/types.ts";
 import type { CacheKeys, Ttl } from "./keys.ts";
@@ -22,8 +21,6 @@ import type { MarkableTool } from "./tool-markers.ts";
 import { rewriteMidConversation } from "./midconv.ts";
 import type { MidConversationRewrite } from "./midconv.ts";
 
-// --- Wejście i wynik planera ---
-/** Wejście planera: części systemu, narzędzia, transkrypt, kontekst TTL i flagi rozmieszczenia. */
 interface PlanRequestInput {
   systemParts: readonly (string | undefined)[];
   tools: readonly MarkableTool[];
@@ -37,7 +34,6 @@ interface PlanRequestInput {
   estimate: (text: string) => number;
 }
 
-/** Wynik planera: parametry systemu, wiadomości ze znacznikami, narzędzia, decyzje i audyt. */
 interface PlannedRequest {
   system: TextBlockParam[];
   messages: MessageParam[];
@@ -51,15 +47,12 @@ interface PlannedRequest {
   requiredBetas: string[];
 }
 
-/** Nazwa bety wymaganej dla godzinnego TTL; wartość z pierwowzoru jest nadpisywalna parametrem. */
+/** Nazwa bety wymaganej dla godzinnego TTL; wartość z oryginału można nadpisać parametrem. */
 const ONE_HOUR_BETA = "extended-cache-ttl-2025-04-11";
 
 /**
- * Planuje żądanie: liczy TTL systemu i wiadomości, dzieli system na bloki z zasięgiem, stawia
- * znacznik na ostatnim narzędziu, wybiera indeksy znaczników transkryptu, nakłada znaczniki na
- * treść użytkownika i asystenta (api_system zwraca jako indeksy do osobnego ułożenia przez sdk),
- * audytuje ogon i wylicza bety wymagane przez TTL. Caching wyłączony albo symulacja proxy
- * oznaczają brak znaczników i brak bet.
+ * Wpisy api_system zwracamy jako indeksy, bo układa je sdk. Wyłączone cache oznacza brak
+ * znaczników i bet.
  */
 function planRequest(input: PlanRequestInput, keys: CacheKeys, oneHourBeta: string = ONE_HOUR_BETA): PlannedRequest {
   const systemTtl = resolveTtl(keys, input.ttl);

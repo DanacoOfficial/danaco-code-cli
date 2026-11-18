@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł adresu i polityki sieci. Odpowiada za kontrolę i normalizację adresu, rozpoznanie adresów
-// IP niepublicznych (ochrona SSRF, także IPv4 ukrytych w IPv6), listę odrzucanych hostów,
-// rozwiązywanie nazw z limitem czasu oraz nagłówki żądania z listy dozwolonej.
+// Kontrola i normalizacja adresu, rozpoznanie adresów IP niepublicznych (ochrona SSRF, także IPv4
+// ukryte w IPv6), lista odrzucanych hostów, rozwiązywanie nazw z limitem czasu oraz nagłówki
+// żądania z listy dozwolonej.
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -12,10 +12,10 @@ import { sleep } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
 import type { FetchConfig } from "./config.ts";
 
-// --- Błąd operacji sieciowej ---
 /**
  * Błąd transportu i polityki sieci. `code` pochodzi z listy kodów rdzenia (invalid_argument,
- * ssrf_blocked, not_found, network, loop, binary, no_match); `retryable` oznacza błąd przejściowy.
+ * ssrf_blocked, not_found, network, loop, binary, no_match); `retryable` oznacza błąd
+ * przejściowy.
  */
 class WebError extends Error {
   readonly code: string;
@@ -35,7 +35,6 @@ class WebError extends Error {
 /** Podpowiedź dołączana do każdej blokady adresu. */
 const NO_BYPASS_HINT = "Do not look for a workaround.";
 
-// --- Adres docelowy ---
 /**
  * Adres po kontroli i normalizacji: host w ASCII (IDNA) małymi literami bez nawiasów IPv6, port
  * jawny, ścieżka z zapytaniem oraz postać znormalizowana bez fragmentu.
@@ -91,7 +90,6 @@ function parseUrl(raw: unknown, maxLength: number): Target {
   return { scheme, host, port, pathQuery, url };
 }
 
-// --- Rozpoznanie adresów IP niepublicznych ---
 /** Adres IPv4 jako liczba 32-bitowa albo IPv6 jako BigInt 128-bitowy. */
 type IpValue = { v: 4; n: number } | { v: 6; n: bigint };
 
@@ -184,7 +182,9 @@ function embedded4(n: bigint): number[] {
   return found;
 }
 
-/** Powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis dla adresu publicznego. */
+/**
+ * Powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis dla adresu publicznego.
+ */
 function reason6(n: bigint): string {
   if (METADATA_V6.some(([base, prefix]) => in6(n, base, prefix))) return "cloud metadata address";
   if (n === 1n) return "loopback address";
@@ -215,7 +215,6 @@ function blockedReason(address: string): string {
   return "";
 }
 
-// --- Lista odrzucanych hostów ---
 /** Rozkłada wpis `adres/prefiks` albo sam adres na wartość i prefiks; `undefined` dla nazwy. */
 function parseNetwork(entry: string): { ip: IpValue; prefix: number } | undefined {
   const [addressText, prefixText] = entry.split("/");
@@ -259,7 +258,8 @@ function deniedMatch(host: string, ips: string[], denied: string[], networksOnly
 }
 
 /**
- * Odrzuca hosty z listy odrzuconych oraz (bez `allowLocal`) nazwy metadanych chmury i `localhost`.
+ * Odrzuca hosty z listy odrzuconych oraz (bez `allowLocal`) nazwy metadanych chmury i
+ * `localhost`.
  */
 function checkHostName(host: string, cfg: FetchConfig): void {
   if (cfg.hostsDenied.length > 0 && deniedMatch(host, [], cfg.hostsDenied, false))
@@ -279,11 +279,12 @@ function checkAddresses(host: string, ips: string[], cfg: FetchConfig): void {
   }
 }
 
-// --- Rozwiązywanie nazw ---
 /** Funkcja rozwiązująca nazwę hosta na listę adresów IP (wstrzykiwana w testach). */
 type Resolver = (host: string, port: number, timeoutMs: number) => Promise<string[]>;
 
-/** Rozwiązuje nazwę systemowym DNS z limitem czasu; przekroczenie i błąd to `WebError` network. */
+/**
+ * Rozwiązuje nazwę systemowym DNS z limitem czasu; przekroczenie i błąd to `WebError` network.
+ */
 async function systemResolver(host: string, _port: number, timeoutMs: number, clock: Clock): Promise<string[]> {
   const controller = new AbortController();
   const timer = sleep(timeoutMs, clock, controller.signal).then(() => "timeout" as const, () => "cancelled" as const);
@@ -296,9 +297,9 @@ async function systemResolver(host: string, _port: number, timeoutMs: number, cl
 }
 
 /**
- * Zwraca adresy IP hosta zatwierdzone przez politykę sieci (lista niepusta) albo rzuca `WebError`.
- * Adres IP podany wprost nie jest rozwiązywany; nazwa jest sprawdzana przed rozwiązaniem, adresy
- * po.
+ * Zwraca adresy IP hosta zatwierdzone przez politykę sieci (lista niepusta) albo rzuca
+ * `WebError`. Adres IP podany wprost nie jest rozwiązywany; nazwa jest sprawdzana przed
+ * rozwiązaniem, adresy po.
  */
 async function resolveHost(host: string, port: number, cfg: FetchConfig, timeoutMs: number, clock: Clock, resolver?: Resolver): Promise<string[]> {
   const name = host.replace(/\.+$/, "").toLowerCase();
@@ -309,7 +310,6 @@ async function resolveHost(host: string, port: number, cfg: FetchConfig, timeout
   return ips;
 }
 
-// --- Nagłówki żądania ---
 /**
  * Zwraca nagłówki z listy dozwolonej (nazwy małymi literami); nagłówek spoza listy, wartość ze
  * znakiem sterującym albo dłuższa niż limit powodują błąd, nie ciche pominięcie.

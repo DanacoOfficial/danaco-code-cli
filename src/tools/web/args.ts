@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu argumentów wywołania (port pomocników rdzenia MCP). Odpowiada za pola tekstowe,
-// liczbowe, logiczne i wyboru z zakresami i wartościami domyślnymi; naruszenie zgłasza
-// ToolError invalid_argument z pełnym zdaniem.
+// Odczyt argumentów wywołania (port pomocników rdzenia MCP): pola tekstowe, liczbowe, logiczne i
+// wyboru z zakresami i wartościami domyślnymi. Naruszenie zgłasza ToolError invalid_argument z
+// pełnym zdaniem.
 
 import { ToolError } from "../tool.ts";
 
-// --- Argumenty ---
 /** Wejście wywołania narzędzia. */
 type Args = Record<string, unknown>;
 

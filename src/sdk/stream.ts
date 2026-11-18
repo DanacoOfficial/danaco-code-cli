@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ogólnego strumienia odpowiedzi. Odpowiada za zamianę odpowiedzi SSE albo strumienia
-// NDJSON na iterację po sparsowanych elementach, z ochroną przed ponownym użyciem, cichym
-// zakończeniem po przerwaniu, przerwaniem kontrolera przy nienormalnym końcu, rozdzieleniem
-// na dwa strumienie i zapisem zwrotnym jako NDJSON.
+// Strumień odpowiedzi SSE albo NDJSON jako iteracja po sparsowanych elementach. Strumień chroni
+// przed ponownym użyciem, kończy się cicho po przerwaniu, przerywa kontroler przy nienormalnym
+// końcu, daje się rozdzielić na dwa strumienie i zapisać z powrotem jako NDJSON.
 
 import { ApiError, isAbortLike } from "./errors.ts";
 import { LineDecoder, sseFromResponse } from "./sse.ts";
@@ -13,14 +12,12 @@ import type { ServerSentEvent } from "./sse.ts";
 import { isKnownEventType } from "./stream-events.ts";
 import type { Logger } from "./log.ts";
 
-// --- Komunikaty ---
 /** Komunikat błędu przy ponownej iteracji po zużytym strumieniu. */
 const CONSUMED_STREAM_MESSAGE = "Cannot iterate over a consumed stream, use `.tee()` to split the stream.";
 
 /** Fabryka iteratora elementów strumienia. */
 type IteratorFactory<T> = () => AsyncIterator<T>;
 
-// --- Strumień ---
 /**
  * Strumień elementów nad fabryką iteratora. Pierwsza iteracja oznacza strumień jako zużyty;
  * przerwanie podczas iteracji kończy ją cicho; iteracja zakończona inaczej niż normalnie

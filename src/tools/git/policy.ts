@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł polityki zapisów w repozytorium. Odpowiada za gałęzie chronione, konwencję komunikatów
-// Conventional Commits, stopkę autorstwa Danaco Agent oraz rozpoznanie plików z poświadczeniami.
+// Polityka zapisów w repozytorium: gałęzie chronione, konwencja komunikatów Conventional Commits,
+// stopka autorstwa Danaco Agent i rozpoznanie plików z poświadczeniami.
 
 import { basename, join } from "node:path";
 import { ToolError } from "../tool.ts";
 import { isProtected } from "./guard.ts";
 import type { GitSettings } from "./settings.ts";
 
-// --- Stałe polityki ---
 /** Stopka autorstwa dopisywana do komunikatu rewizji. */
 const FOOTER = "Co-Authored-By: Danaco Agent in Danaco Code CLI [danaco-agent-5-0] <support@danaco-group.pl>";
 /** Fragment stopki (małymi literami) rozpoznający już obecną stopkę. */
@@ -27,8 +26,6 @@ const SENSITIVE = [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa
 /** Wzorce nazw wyłączonych z listy wrażliwych (szablony i klucze publiczne). */
 const SENSITIVE_EXEMPT = ["*.example", "*.sample", "*.template", "*.pub"];
 
-// --- Dopasowanie wzorców w stylu fnmatch ---
-/** Zamienia wzorzec fnmatch (`*`, `?`) na wyrażenie regularne dopasowujące cały napis. */
 function globToRegExp(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
   return new RegExp("^" + escaped + "$");
@@ -39,7 +36,6 @@ function fnmatch(name: string, pattern: string): boolean {
   return globToRegExp(pattern).test(name);
 }
 
-// --- Gałęzie chronione ---
 /** Czy nazwa gałęzi pasuje do któregoś wzorca chronionego z ustawień. */
 function isProtectedBranch(name: string, settings: GitSettings): boolean {
   return settings.protectedBranches.some((pattern) => fnmatch(name, pattern));
@@ -52,7 +48,6 @@ function checkBranch(branch: string, settings: GitSettings): void {
       "Create a working branch with GitBranch; the protected list is the variable DANACO_TOOLS_GIT_PROTECTED_BRANCHES.");
 }
 
-// --- Pliki z poświadczeniami ---
 /** Czy nazwa pliku wskazuje poświadczenia; porównanie bez rozróżniania wielkości liter. */
 function isSensitive(path: string): boolean {
   const base = basename(path).toLowerCase();
@@ -71,8 +66,9 @@ function checkFiles(paths: string[], settings: GitSettings, root?: string): void
       "Remove the file from the list or add it to .gitignore.");
 }
 
-// --- Komunikat rewizji ---
-/** Obcina białe znaki; odrzuca pusty komunikat i nagłówek niezgodny z konwencją (gdy wymagana). */
+/**
+ * Obcina białe znaki; odrzuca pusty komunikat i nagłówek niezgodny z konwencją (gdy wymagana).
+ */
 function checkMessage(message: string, settings: GitSettings): string {
   const text = (message ?? "").trim();
   if (!text) throw new ToolError("invalid_argument", "commit message is required");

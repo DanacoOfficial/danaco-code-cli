@@ -63,7 +63,8 @@ interface EngineGatewayOptions {
 
 /**
  * Miejsce w limicie żądań równoległych jest zwalniane dopiero po odczycie albo porzuceniu treści
- * odpowiedzi, bo strumień odpowiedzi zajmuje połączenie z dostawcą tak samo jak oczekiwanie na nią.
+ * odpowiedzi, bo strumień odpowiedzi zajmuje połączenie z dostawcą tak samo jak oczekiwanie na
+ * nią.
  */
 function holdUntilDone(response: Response, release: () => void): Response {
   let released = false;

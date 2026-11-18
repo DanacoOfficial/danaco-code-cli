@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł reguł kodu. Odpowiada za wykrywanie logów diagnostycznych, zaślepek (znaczniki prac
-// i nieobsłużone gałęzie) oraz deklaracji o nazwach ogólnych albo zbudowanych z rzeczownika
-// i liczby. Reguły działają na kodzie bez komentarzy i bez zawartości literałów, więc cytat
-// w napisie albo komentarzu nie jest trafieniem.
+// Reguły kodu: logi diagnostyczne, zaślepki (znaczniki prac i nieobsłużone gałęzie) oraz
+// deklaracje o nazwach ogólnych albo zbudowanych z rzeczownika i liczby. Reguły działają na
+// kodzie bez komentarzy i bez zawartości literałów, więc cytat w napisie albo komentarzu nie jest
+// trafieniem.
 
 import { labelledName, stripQuoted } from "./labels.ts";
 import type { SourceStyle } from "./comments.ts";

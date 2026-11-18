@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Monitor. Odpowiada za obserwację strumieniową wyjścia zadań w tle (jedno
-// zadanie albo wszystkie działające) z filtrem wierszy, zdarzeniami końca i kursorem niosącym
-// przesunięcia oraz zbiór zadań już zgłoszonych jako zakończone.
+// Narzędzie Monitor: obserwacja strumieniowa wyjścia zadań w tle (jedno zadanie albo wszystkie
+// działające) z filtrem wierszy, zdarzeniami końca i kursorem niosącym przesunięcia oraz zbiór
+// zadań już zgłoszonych jako zakończone.
 
 import fs from "node:fs";
 import { sleep } from "../../shared/index.ts";
@@ -25,7 +25,6 @@ import type { ShellRuntime } from "./state.ts";
 import { cleanText } from "./text.ts";
 import { monitorView, toolResult } from "./views.ts";
 
-// --- Kursor Monitor ---
 /**
  * Stan kursora: przesunięcia strumieni każdego zadania, zadania zgłoszone jako zakończone, czas
  * przeglądu.
@@ -41,7 +40,6 @@ function encodeCursor(state: MonitorState): string {
   return Buffer.from(JSON.stringify(state), "utf-8").toString("base64url");
 }
 
-/** Dekoduje kursor; pusty daje stan początkowy, a kursor spoza Monitor rzuca `invalid_argument`. */
 function decodeCursor(value: string): MonitorState {
   if (value === "") return { offsets: {}, reported: [], since: 0 };
   let data: unknown;
@@ -57,7 +55,6 @@ function decodeCursor(value: string): MonitorState {
   return { offsets: { ...offsets }, reported: Array.isArray(record["reported"]) ? (record["reported"] as string[]) : [], since: Number.isFinite(since) ? since : 0 };
 }
 
-// --- Odczyt nowych wierszy ---
 /**
  * Nowe pełne wiersze pliku od `offset` (niepełny ostatni wiersz czeka, chyba że zadanie się
  * zakończyło).
@@ -127,8 +124,6 @@ function collect(runtime: ShellRuntime, jobs: Job[], state: MonitorState, patter
   return [lines.slice(-limit), events];
 }
 
-// --- Narzędzie ---
-/** Buduje definicję narzędzia Monitor. */
 function createMonitorTool(settings: ShellSettings): ToolDefinition {
   return {
     name: "Monitor",

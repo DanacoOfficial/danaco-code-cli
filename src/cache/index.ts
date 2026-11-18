@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy sektora cache. Odpowiada za nazwane eksporty wszystkich modułów.
+// Publiczny interfejs sektora cache.
 
 export * from "./keys.ts";
 export * from "./block.ts";

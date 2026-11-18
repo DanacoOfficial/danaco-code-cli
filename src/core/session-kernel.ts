@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł rdzenia sesji.
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
@@ -17,7 +15,6 @@ import { buildImage, restoreImage } from "./snapshot.ts";
 import { buildDerivationGraph, explainDerivation, runDerivations } from "./derivation.ts";
 import type { DerivationGraph } from "./derivation.ts";
 
-// --- Typy pomocnicze rdzenia ---
 type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
 interface DispatchResult {
@@ -37,7 +34,6 @@ interface KernelHealth {
   readonly stores: Readonly<Record<string, HealthReport>>;
 }
 
-// --- Porządek store'ów według zależności ---
 function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   const byId = new Map(stores.map((store) => [store.id, store]));
   const visited = new Set<string>();
@@ -60,12 +56,7 @@ function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   return ordered;
 }
 
-// --- Rdzeń sesji ---
-/**
- * Rdzeń sesji. Rejestruje store'y, wykonuje komendy (komenda → zdarzenia → redukcja wszystkich
- * store'ów w porządku zależności), przyjmuje zdarzenia zewnętrzne, odtwarza dziennik i udostępnia
- * stany, widoki, inwarianty oraz zdrowie.
- */
+/** Komenda wywołuje zdarzenia, które redukują wszystkie store'y w kolejności zależności. */
 class SessionKernel {
   readonly sessionId: string;
   readonly #bus: EventBus;
@@ -95,9 +86,6 @@ class SessionKernel {
     return this.#lastSeq;
   }
 
-  /**
-   * Rejestruje store, inicjuje jego stan i przelicza porządek zależności; duplikat rzuca błąd.
-   */
   register<S, E extends StoreEvent, C extends StoreCommand, V extends ViewModel>(store: StateStore<S, E, C, V>): void {
     if (this.#stores.has(store.id)) throw new Error(`Store already registered: ${store.id}`);
     const erased = store as unknown as AnyStore;
@@ -111,9 +99,6 @@ class SessionKernel {
     return this.#ordered.map((store) => store.id);
   }
 
-  /**
-   * Bieżący stan store'a; nieznany identyfikator rzuca `UnknownStore`.
-   */
   state<S>(storeId: string): S {
     if (!this.#stores.has(storeId)) throw new UnknownStore(storeId);
     return this.#states.get(storeId) as S;
@@ -131,10 +116,7 @@ class SessionKernel {
     return out;
   }
 
-  /**
-   * Wykonuje komendę: `apply` store'a, nadanie zdarzeń, redukcja, kontrola inwariantów. Błąd
-   * `apply` albo naruszenie inwariantu wraca jako `Result` z błędem.
-   */
+  /** Błąd `apply` albo naruszenie inwariantu wraca jako `Result` z błędem. */
   dispatch<C extends StoreCommand>(storeId: string, command: C, options: { causedBy?: number; correlationId?: string } = {}): Result<DispatchResult, Error> {
     const store = this.#stores.get(storeId);
     if (!store) return err(new UnknownStore(storeId));
@@ -165,9 +147,6 @@ class SessionKernel {
     for (const event of events) this.#reduceAll(event);
   }
 
-  /**
-   * Zbiera naruszenia inwariantów wszystkich store'ów z prefiksem identyfikatora store'a.
-   */
   invariants(): InvariantReport {
     const list: string[] = [];
     for (const store of this.#ordered) {
@@ -203,8 +182,8 @@ class SessionKernel {
   }
 
   /**
-   * Blob o innej wersji schematu przechodzi migrację z `options.migrations`; bez niej kończy się
-   * `RestoreMismatch`. `lastSeq` rośnie do numeru obrazu i nigdy nie maleje.
+   * Obraz w innej wersji schematu przechodzi migrację z `options.migrations`; bez niej kończy się
+   * błędem `RestoreMismatch`. Numer `lastSeq` nigdy nie maleje.
    */
   restore(image: SessionImage, contentStore: ContentStore, options: RestoreOptions = {}): void {
     const blobs = restoreImage(image, contentStore);

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł akcji raportu. Odpowiada za wykonanie akcji add, show, render, stats, config, activity
-// i export oraz stron kursora; wspólny kontekst akcji niesie ustawienia, zegar i katalogi sesji.
+// Akcje raportu add, show, render, stats, config, activity i export oraz strony kursora. Wspólny
+// kontekst akcji niesie ustawienia, zegar i katalogi sesji.
 
 import { existsSync, realpathSync, statSync, accessSync, constants } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -29,7 +29,6 @@ import { tasksStatePath } from "./summary.ts";
 import { atomicWrite, errorReason, readTasks, views } from "./taskfiles.ts";
 import type { TaskRecord } from "./taskfiles.ts";
 
-// --- Kontekst akcji ---
 /** Dane wspólne akcji raportu: wejście, kontekst narzędzia, ustawienia, chwila i katalogi. */
 interface ReportContext {
   input: Record<string, unknown>;
@@ -71,13 +70,11 @@ function reportLink(context: ReportContext): FileLink[] {
   return link === undefined ? [] : [link];
 }
 
-/** Składa wynik z tekstu, danych, odnośników i widoku z opcjonalnymi wierszami kontrolnymi. */
 function result(view: ToolResult["view"], data: Record<string, unknown>, text: string, control: string[] = []): ToolResult {
   const body = control.length ? text + "\n" + control.join("\n") : text;
   return { view, data: control.length ? { ...data, control } : data, text: body };
 }
 
-// --- Zadania zakresu ---
 /**
  * Zadania sesji zakresu (jeden plik magazynu na sesję) zmienione od `start` oraz nota o sesjach
  * pominiętych, bo plik był nieczytelny albo uszkodzony.
@@ -99,7 +96,6 @@ function reportTasks(context: ReportContext): { tasks: TaskRecord[]; notes: stri
   return { tasks: found.filter((task) => String(task.updated_at ?? "") >= context.start), notes };
 }
 
-// --- Kopia w katalogu sesji ---
 /**
  * Ścieżka kopii w katalogu `COPY_DIR`/`$DANACO_SESSION`: tylko gdy katalog istnieje, jest
  * zapisywalny, jego nazwa nie kończy się identyfikatorem innej sesji, a kopia nie jest plikiem
@@ -126,7 +122,6 @@ function sessionCopyPath(primary: string, context: ReportContext): string | unde
   return path;
 }
 
-/** Zapisuje kopię raportu w katalogu sesji; nieudany zapis daje wiersz ostrzeżenia. */
 function writeSessionCopy(primary: string, content: string, context: ReportContext): string[] {
   const copy = sessionCopyPath(primary, context);
   if (copy === undefined) return [];
@@ -138,7 +133,6 @@ function writeSessionCopy(primary: string, content: string, context: ReportConte
   return [];
 }
 
-// --- Akcje ---
 /** Akcja add: dopisuje wpisy, zapisuje nagłówek i zwraca liczbę dopisanych oraz łączną. */
 async function reportAdd(context: ReportContext): Promise<ToolResult> {
   const { input, settings } = context;
@@ -321,7 +315,9 @@ function exportFormat(input: Record<string, unknown>, settings: SessionSettings)
   return (EXPORT_FORMATS as readonly string[]).includes(settings.REPORT_EXPORT_FORMAT) ? (settings.REPORT_EXPORT_FORMAT as ExportFormat) : "md";
 }
 
-/** Akcja export: zapis `reports/report.<md|html|json>` (atomowo, nadpisuje) i odnośnik do pliku. */
+/**
+ * Akcja export: zapis `reports/report.<md|html|json>` (atomowo, nadpisuje) i odnośnik do pliku.
+ */
 async function reportExport(context: ReportContext): Promise<ToolResult> {
   const { settings } = context;
   const format = exportFormat(context.input, settings);

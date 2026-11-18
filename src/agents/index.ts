@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Publiczny interfejs sektora agentów. Pozostałe sektory importują agentów wyłącznie z tego pliku,
-// dzięki czemu układ plików sektora można zmieniać bez wpływu na resztę kodu.
+// Publiczny interfejs sektora agentów; inne sektory importują go tylko stąd.
 
 export * from "./types.ts";
 export * from "./keys.ts";

@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł katalogu wbudowanych hooków Danaco. Odpowiada za odwzorowanie rejestracji hooków serwera
-// (managed-settings.json): zdarzenie, program, argument, wzorzec narzędzia, limit czasu i ochrona.
-// Cel wpisu jest podany tylko tam, gdzie opisuje go konfiguracja serwera (protected-hooks.json).
+// Katalog wbudowanych hooków Danaco odwzorowuje rejestracje serwera (managed-settings.json):
+// zdarzenie, program, argument, wzorzec narzędzia, limit czasu i ochronę. Cel wpisu podajemy
+// tylko tam, gdzie opisuje go konfiguracja serwera (protected-hooks.json).
 
-// --- Zdarzenia i opis jednego wpisu hooka ---
 /** Zdarzenie, pod którym serwer rejestruje hook. */
 type HookEventName =
   | "PreToolUse"
@@ -38,7 +37,6 @@ interface DanacoHookEntry {
   asyncRewake?: boolean;
 }
 
-// --- Programy chronione (panel nie pozwala ich usunąć ani zmienić) ---
 /** Programy hooków chronione niezależnie od zdarzenia; panel nie pozwala ich zmienić. */
 const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
   "dcc_guard_hook",
@@ -51,7 +49,6 @@ const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
   "dcc_work_hook",
 ]);
 
-// --- Wzorce narzędzi używane w rejestracjach ---
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
 const MATCHER_1 =
   "^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__danaco-.*|mcp__Danaco__.*)$";
@@ -74,7 +71,6 @@ const MATCHER_6 =
 const MATCHER_7 =
   "^(Read|mcp__danaco-files-mcp__danaco_read|mcp__Danaco__Read)$";
 
-// --- Pełny katalog hooków Danaco w kolejności rejestracji serwera ---
 /** Katalog rejestracji hooków Danaco, wygenerowany z konfiguracji zarządzanej serwera. */
 const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "PreToolUse", program: "dcc_guard_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Guards deletion, writes to configuration, secrets, the system disk and the CronCreate gate." },
@@ -116,7 +112,6 @@ const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "PostToolUseFailure", program: "dcc_rules_single_test_hook", argument: "after-failure", matcher: MATCHER_4, timeoutMs: 15000, protected: true },
 ];
 
-// --- Zapytania po katalogu ---
 /** Zwraca wpisy zarejestrowane pod danym zdarzeniem, w kolejności wykonania. */
 function hooksForEvent(event: HookEventName): DanacoHookEntry[] {
   return DANACO_HOOKS.filter((entry) => entry.event === event);
@@ -127,7 +122,6 @@ function hookPrograms(): string[] {
   return [...new Set(DANACO_HOOKS.map((entry) => entry.program))];
 }
 
-/** Sprawdza, czy program hooka jest chroniony niezależnie od zdarzenia. */
 function isProtectedProgram(program: string): boolean {
   return PROTECTED_PROGRAMS.has(program);
 }

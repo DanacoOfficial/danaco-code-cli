@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł tekstu widoków zadań. Odpowiada za wiersze list, summary, board, tree i timeline
-// w postaci zwartej i Markdown, kartę zadania z historią oraz plik tablicy tasks.md.
+// Tekst widoków zadań: wiersze list, summary, board, tree i timeline w postaci zwartej i
+// Markdown, karta zadania z historią oraz plik tablicy tasks.md.
 
 import { iso } from "./graph.ts";
 import type { HistoryEntry, TaskMap, TaskView } from "./graph.ts";
@@ -11,7 +11,6 @@ import { BOARD_ORDER, counts, groupTasks, progressPercent, progressStats, sortTa
 import type { TimelineGroupData, ViewName } from "./filters.ts";
 import { ASSIGNEE } from "./validation.ts";
 
-// --- Pomocnicze: pary i pasek postępu ---
 /** Wartość pary `klucz=wartość`: cudzysłów przy odstępie, `=` i `"`; puste w cudzysłowie. */
 function kv(value: unknown): string {
   const text = String(value);
@@ -34,7 +33,6 @@ interface RenderOptions {
   barWidth: number;
 }
 
-// --- Wiersz zadania i widoki zwarte ---
 /** Wiersz zadania: `id<TAB>status<TAB>priority<TAB>temat` + pary owner/wait/due/tags i pasek. */
 function row(task: TaskView, byId: TaskMap, options: RenderOptions, indent = "", withStatus = true): string {
   const cells = [task.id];
@@ -108,7 +106,6 @@ function renderTimeline(items: TaskView[], byId: TaskMap, now: number, options: 
   return lines.join("\n");
 }
 
-// --- Widoki Markdown ---
 /** Tabela Markdown listy zadań. */
 function renderMarkdownList(items: TaskView[], byId: TaskMap): string {
   if (items.length === 0) return "No tasks.";
@@ -167,7 +164,6 @@ function renderView(view: ViewName, items: TaskView[], byId: TaskMap, markdown: 
   return markdown ? renderMarkdownList(items, byId) : renderList(items, byId, groupBy, options);
 }
 
-// --- Karta zadania i historia ---
 /** Zmiana wpisu historii: `old→new` dla pary, listy po przecinku. */
 function changeText(value: unknown): string {
   if (Array.isArray(value) && value.length === 2 && !value.some((v) => typeof v === "string" && (v.startsWith("+") || v.startsWith("-")))) return String(value[0]) + "→" + String(value[1]);
@@ -221,7 +217,6 @@ function renderCard(task: TaskView, blockers: BlockerInfo[], markdown: boolean, 
   return lines.join("\n");
 }
 
-// --- Plik tablicy tasks.md ---
 /** Licznik tablicy: otwarte (pending + blocked), w toku, zrobione. */
 function boardCounter(count: Record<string, number>): string {
   return "open " + ((count["pending"] ?? 0) + (count["blocked"] ?? 0)) + " · in progress " + (count["in_progress"] ?? 0) + " · done " + (count["completed"] ?? 0);

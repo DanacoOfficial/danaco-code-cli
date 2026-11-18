@@ -2,10 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł magazynu stanu agentów w tle. Odpowiada za katalogi sesji i agenta, zapis i odczyt
-// pliku `agent.json` w układzie pierwowzoru, skrzynkę wiadomości, plik wyniku, czas pracy
-// i poprawkę stanu po śmierci procesu w tle.
+// Magazyn stanu agentów w tle: katalogi sesji i agenta, plik `agent.json` w układzie oryginału,
+// skrzynka wiadomości, plik wyniku, czas pracy i poprawka stanu po śmierci procesu w tle.
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
@@ -14,7 +12,6 @@ import { ToolError } from "../tool.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { AgentsSettings } from "./config.ts";
 
-// --- Stany agenta i ich zapis na dysku ---
 /** Stan agenta w kodzie (nazwy angielskie). */
 type AgentState = "starting" | "working" | "ready" | "finished" | "error" | "stopped";
 
@@ -24,7 +21,7 @@ const WORKING_STATES: readonly AgentState[] = ["starting", "working"];
 /** Stany końcowe (czas pracy liczony do czasu końca). */
 const FINAL_STATES: readonly AgentState[] = ["ready", "finished", "error", "stopped"];
 
-/** Odwzorowanie stanu na wartość zapisaną w `agent.json` pierwowzoru. */
+/** Odwzorowanie stanu na wartość zapisaną w `agent.json` oryginału. */
 const STATE_ON_DISK: Record<AgentState, string> = {
   starting: "uruchamianie",
   working: "pracuje",
@@ -40,7 +37,6 @@ function stateFromDisk(value: unknown): AgentState {
   return found ?? "error";
 }
 
-// --- Wpis agenta ---
 /** Jedna wiadomość skrzynki agenta: nadawca, czas ISO i treść. */
 interface MailboxMessage {
   from: string;
@@ -85,7 +81,7 @@ interface AgentRecord {
   lastRequest: { at: string; text: string } | null;
 }
 
-/** Klucze pliku `agent.json` pierwowzoru odpowiadające polom wpisu. */
+/** Klucze pliku `agent.json` oryginału odpowiadające polom wpisu. */
 const DISK_KEYS: Record<keyof AgentRecord, string> = {
   number: "nr", id: "id", session: "sesja", type: "typ", model: "model", description: "opis", task: "zadanie",
   state: "stan", startedAt: "start", endedAt: "koniec", systemAccount: "konto_systemowe", modelAccount: "konto_modelu",
@@ -96,7 +92,6 @@ const DISK_KEYS: Record<keyof AgentRecord, string> = {
   cliSessionCreated: "sesja_zalozona", channelKey: "channel_key", lastRequest: "ostatnia_prosba",
 };
 
-/** Zamienia wpis na obiekt w układzie `agent.json` pierwowzoru. */
 function toDisk(record: AgentRecord): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(DISK_KEYS) as (keyof AgentRecord)[]) {
@@ -132,7 +127,6 @@ function fromDisk(raw: Record<string, unknown>): AgentRecord {
   };
 }
 
-// --- Katalogi i ścieżki ---
 /** Nazwy plików i katalogów w katalogu agenta. */
 const FILES = {
   record: "agent.json",
@@ -188,8 +182,6 @@ function resultPath(settings: AgentsSettings, account: string, session: string, 
   return join(agentDir(settings, account, session, number), FILES.result);
 }
 
-// --- Odczyt i zapis JSON ---
-/** Czyta plik JSON; brak pliku albo błąd składni daje `null`. */
 function readJson(path: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -199,19 +191,16 @@ function readJson(path: string): Record<string, unknown> | null {
   }
 }
 
-/** Zapisuje JSON atomowo (plik tymczasowy i zamiana), z prawami 0600. */
 function writeJson(path: string, data: unknown): void {
   const temporary = path + "." + String(process.pid) + ".nowy";
   writeFileSync(temporary, JSON.stringify(data, null, 1) + "\n", { encoding: "utf8", mode: 0o600 });
   renameSync(temporary, path);
 }
 
-/** Tworzy katalog z prawami 0700 wraz z brakującymi rodzicami. */
 function makeDir(path: string): void {
   mkdirSync(path, { recursive: true, mode: 0o700 });
 }
 
-// --- Proces w tle: żywotność ---
 /** Czy proces o podanym pid żyje i nie jest zombie. */
 function processAlive(pid: number | null | undefined): boolean {
   if (pid === null || pid === undefined || !Number.isInteger(pid) || pid <= 0) return false;
@@ -229,13 +218,12 @@ function processAlive(pid: number | null | undefined): boolean {
   }
 }
 
-// --- Czas ---
-/** Czas ISO bez ułamków sekund, jak `teraz()` pierwowzoru. */
+/** Czas ISO bez ułamków sekund, jak `teraz()` oryginału. */
 function isoNow(nowMs: number): string {
   return new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-/** Sekundy epoki z czasu ISO pierwowzoru; inny format daje `null`. */
+/** Sekundy epoki z czasu ISO oryginału; inny format daje `null`. */
 function secondsOf(iso: string | null | undefined): number | null {
   if (iso === null || iso === undefined || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(iso)) return null;
   const parsed = Date.parse(iso);
@@ -253,7 +241,6 @@ function duration(record: AgentRecord, nowMs: number): string {
   return String(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
 }
 
-// --- Agenci całego serwera ---
 /** Liczba pracujących agentów we wszystkich sesjach konta. */
 function countRunningOnServer(settings: AgentsSettings, account: string, nowMs: number): number {
   let running = 0;
@@ -270,7 +257,6 @@ function countRunningOnServer(settings: AgentsSettings, account: string, nowMs: 
   return running;
 }
 
-// --- Tekst ---
 /** Łączy białe znaki w odstępy i obcina do `limit−1` znaków plus `…`. */
 function truncate(text: unknown, limit: number): string {
   const flat = String(text ?? "").split(/\s+/).filter((part) => part.length > 0).join(" ");
@@ -278,7 +264,6 @@ function truncate(text: unknown, limit: number): string {
   return points.length <= limit ? flat : points.slice(0, Math.max(limit - 1, 1)).join("") + "…";
 }
 
-// --- Magazyn agentów sesji ---
 /** Magazyn stanu agentów jednej sesji: wpisy, skrzynka i plik wyniku. */
 class AgentStore {
   readonly #settings: AgentsSettings;
@@ -329,13 +314,11 @@ class AgentStore {
     }
   }
 
-  /** Czyta wpis bez poprawki stanu; brak pliku daje `null`. */
   peek(number: number): AgentRecord | null {
     const raw = readJson(join(this.agentDir(number), FILES.record));
     return raw === null ? null : fromDisk(raw);
   }
 
-  /** Czyta wpis i poprawia stan; nieznany numer rzuca `not_found`. */
   load(number: number, nowMs: number): AgentRecord {
     const record = this.peek(number);
     if (record === null)
@@ -360,13 +343,11 @@ class AgentStore {
     return records;
   }
 
-  /** Zapisuje wpis do `agent.json` agenta. */
   save(record: AgentRecord): void {
     makeDir(this.agentDir(record.number));
     writeJson(join(this.agentDir(record.number), FILES.record), toDisk(record));
   }
 
-  /** Usuwa katalog agenta (po nieudanym uruchomieniu). */
   remove(number: number): void {
     rmSync(this.agentDir(number), { recursive: true, force: true });
   }
@@ -395,7 +376,6 @@ class AgentStore {
     return existsSync(this.resultPath(number));
   }
 
-  /** Zapisuje pełny wynik do `wynik.txt` (0600, atomowo) i zwraca ścieżkę. */
   writeResultFile(number: number, content: string): string {
     const path = this.resultPath(number);
     const temporary = path + "." + String(process.pid) + ".nowy";
@@ -405,12 +385,10 @@ class AgentStore {
     return path;
   }
 
-  /** Zapisuje znacznik w katalogu agenta (np. `zatrzymaj`). */
   writeMarker(number: number, name: string, content: string): void {
     writeFileSync(join(this.agentDir(number), name), content, { encoding: "utf8", mode: 0o600 });
   }
 
-  /** Usuwa znacznik, jeśli istnieje. */
   removeMarker(number: number, name: string): void {
     rmSync(join(this.agentDir(number), name), { force: true });
   }

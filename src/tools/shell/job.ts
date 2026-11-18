@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zadania powłoki. Odpowiada za model jednego zadania `job-N` (metadane z `meta.json`,
-// wynik z `result.json`, ścieżki plików wyjścia), wyprowadzenie stanu z plików oraz prefiks
-// ograniczeń zasobów dla podpowłoki.
+// Model jednego zadania `job-N`: metadane z `meta.json`, wynik z `result.json`, ścieżki plików
+// wyjścia, wyprowadzenie stanu z plików i prefiks ograniczeń zasobów dla podpowłoki.
 
 import path from "node:path";
 import { fileMtime, readJson } from "./files.ts";
 import { outputPercent } from "./output.ts";
 import { compileProgressRegex } from "./text.ts";
 
-// --- Stałe nazw stanów i sygnałów ---
 /** Stan zadania wyprowadzony z plików. */
 type JobState = "running" | "done" | "failed" | "stopped" | "lost";
 
@@ -33,7 +31,6 @@ const PROGRESS_VARIABLE = "DANACO_TOOLS_SHELL_JOB_PROGRESS";
 /** Kod wyjścia po przekroczeniu limitu czasu. */
 const TIMEOUT_EXIT = 124;
 
-// --- Wynik zadania zapisany przez runner albo powłokę sesji ---
 /** Treść `result.json`: kod, sygnał, limit czasu, zatrzymanie, zużycie, koniec i czas trwania. */
 interface JobResult {
   exitCode: number | null;
@@ -84,7 +81,6 @@ const META_DEFAULTS: JobMeta = {
   notify: "", handed_off: false, internal: false,
 };
 
-// --- Zadanie ---
 /**
  * Zadanie `job-N`: metadane, katalog, wynik i flaga utraty. Stan wynika z plików: brak wyniku
  * to `running` albo `lost`, wynik z `stopped` to `stopped`, kod 0 bez limitu czasu to `done`,
@@ -193,7 +189,6 @@ class Job {
   }
 }
 
-/** Buduje zadanie z katalogu `job-N`; brak albo uszkodzony `meta.json` daje `null`. */
 function jobFromDirectory(directory: string): Job | null {
   const meta = readJson(path.join(directory, "meta.json"));
   if (meta === null) return null;
@@ -205,7 +200,6 @@ function isJobId(value: string): boolean {
   return /^job-\d+$/.test(value);
 }
 
-// --- Prefiks ograniczeń zasobów dla podpowłoki ---
 /**
  * Ograniczenia polecenia w podpowłoce: pamięć wirtualna (MB), czas CPU (s), obniżenie priorytetu
  * (nice). Podpowłoka chroni proces sesji przed limitem, więc stan sesji się nie zmienia.

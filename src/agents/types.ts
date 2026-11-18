@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy wspólne dla sektora agentów. Pozostałe pliki sektora opisują agenta przez te definicje,
-// co zapewnia jednolite nazwy trybów uruchomienia, izolacji i stanów.
+// Typy wspólne sektora agentów.
 
-/** Identyfikator ma postać "agent-a" z 16 znakami szesnastkowymi. */
 type AgentId = string;
 
 type AgentSource = "built-in" | "user" | "plugin" | "project";
@@ -26,7 +24,6 @@ type AgentState =
   | "failed"
   | "done";
 
-/** Brak pola oznacza brak limitu danej miary. */
 interface Budget {
   tokens?: number;
   costUsd?: number;
@@ -41,10 +38,7 @@ interface Spent {
   wallclockSeconds: number;
 }
 
-/**
- * Pole modelCode to skrót modelu w bramie gateway albo "inherit", a modelInheritCap ogranicza model
- * dziedziczony do danej rodziny. Pole tools zawęża zestaw narzędzi, a disallowedTools go ogranicza.
- */
+/** Pole modelCode to skrót modelu w bramie gateway albo "inherit" (model rodzica). */
 interface AgentSpec {
   role: string;
   modelCode: string;

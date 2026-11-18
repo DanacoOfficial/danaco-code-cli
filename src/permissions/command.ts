@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł walidacji poleceń dla trybu acceptEdits. Odpowiada za podział polecenia powłoki
-// na człony i uznanie ich za bezpieczne do automatycznej akceptacji bez pytania operatora.
+// Walidacja poleceń dla trybu acceptEdits: polecenie powłoki dzielimy na człony i akceptujemy
+// automatycznie, bez pytania operatora, tylko gdy każdy człon jest bezpieczny.
 
-// --- Wzorce i zbiór poleceń bezpiecznych do automatycznej akceptacji ---
 /** Rozdzielacze członów polecenia powłoki: &&, ||, średnik, potok i nowa linia. */
 const SEPARATORS = /\s*(?:&&|\|\||[;|]|\n)\s*/;
 
@@ -29,7 +28,6 @@ const AUTO_EDIT_SAFE: ReadonlySet<string> = new Set([
   "touch",
 ]);
 
-// --- Podział polecenia i walidacja członów ---
 /** Dzieli polecenie na człony po rozdzielaczach powłoki i usuwa człony puste. */
 function splitCommands(command: string): string[] {
   return command
@@ -38,7 +36,6 @@ function splitCommands(command: string): string[] {
     .filter((segment) => segment.length > 0);
 }
 
-/** Zwraca nazwę polecenia bazowego członu, czyli pierwszy człon przed białym znakiem. */
 function baseCommand(segment: string): string {
   const [head] = segment.split(/\s+/);
   return head ?? "";

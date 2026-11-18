@@ -31,7 +31,10 @@ function countable(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-/** Wartości tokenów nie są zgadywane: liczą się tylko pola będące nieujemnymi liczbami całkowitymi. */
+/**
+ * Wartości tokenów nie są zgadywane: liczą się tylko pola będące nieujemnymi liczbami
+ * całkowitymi.
+ */
 function normalizeUsage(usage: Readonly<Record<string, unknown>> | null | undefined): Partial<Record<Counter, number>> {
   const result: Partial<Record<Counter, number>> = {};
   for (const field of USAGE_FIELDS) {
@@ -43,8 +46,8 @@ function normalizeUsage(usage: Readonly<Record<string, unknown>> | null | undefi
 
 /**
  * Żądanie bez danych o zużyciu zwiększa `requests` i `unknown_requests`, ale nie pola tokenów.
- * Plik nieczytelny albo innej wersji zostaje odłożony jako `.bad`, a licznik startuje od zera, żeby
- * zapis nie zniszczył poprzedniego stanu. Zapis jest atomowy z prawami 0600.
+ * Plik nieczytelny albo innej wersji zostaje odłożony jako `.bad`, a licznik startuje od zera,
+ * żeby zapis nie zniszczył poprzedniego stanu. Zapis jest atomowy z prawami 0600.
  */
 class UsageLedger {
   readonly file: string;
@@ -149,7 +152,6 @@ class UsageLedger {
     return this.totalsByModel(dayKey(this.#clock()));
   }
 
-  /** Zapisuje tylko po zmianie (albo z `force`); nieudany zapis zostawia licznik do ponowienia. */
   save(force = false): boolean {
     if (!this.#dirty && !force) return false;
     const limit = dayKey(this.#clock() - this.#retentionDays * 86400);

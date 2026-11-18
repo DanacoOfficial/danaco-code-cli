@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł schematów wejścia podsystemu shell. Odpowiada za opisy narzędzi dla modelu oraz
-// schematy JSON pól Bash, PowerShell, Jobs i Monitor; granice liczbowe pochodzą z ustawień.
+// Opisy narzędzi dla modelu oraz schematy JSON pól Bash, PowerShell, Jobs i Monitor; granice
+// liczbowe pochodzą z ustawień.
 
 import type { JsonSchemaObject, JsonSchemaProperty } from "../tool.ts";
 import { NOTIFY_MODES, SIGNAL_NAMES } from "./job.ts";
@@ -11,7 +11,6 @@ import { OUTPUT_MODES } from "./output.ts";
 import { FOREGROUND_S, WAIT_MAX_S } from "./settings.ts";
 import type { ShellSettings } from "./settings.ts";
 
-// --- Opisy narzędzi ---
 /** Opis narzędzia Bash dla modelu (3-second rule, persistent session, background jobs). */
 function bashDescription(settings: ShellSettings): string {
   const fg = FOREGROUND_S;
@@ -95,7 +94,6 @@ function powershellDescription(settings: ShellSettings): string {
   ].join("\n");
 }
 
-// --- Schematy pól ---
 /** Pola Bash; granice z ustawień. */
 function shellProperties(settings: ShellSettings): Record<string, JsonSchemaProperty> {
   return {

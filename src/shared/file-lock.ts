@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł blokady pliku. Odpowiada za wyłączny dostęp do pliku stanu między procesami tym samym
-// mechanizmem co hooki serwera (`flock` na pliku `.lock`). Gdzie biblioteka systemowa nie ma
-// `flock` (Windows), blokady między procesami nie ma i działa tylko kolejność w jednym procesie.
+// Wyłączny dostęp do pliku stanu między procesami tym samym mechanizmem co hooki serwera (`flock`
+// na pliku `.lock`). Gdzie biblioteka systemowa nie ma `flock` (Windows), blokady między
+// procesami nie ma, a działa tylko kolejność w jednym procesie.
 
 import { dlopen, FFIType } from "bun:ffi";
 import { closeSync, openSync } from "node:fs";
 
-// --- Kontrakt blokady i dostęp do `flock` ---
 /** Wynik próby blokady bez czekania: wartość czynności albo odmowa przy zajętej blokadzie. */
 type TryLockResult<T> = { ok: true; value: T } | { ok: false };
 
@@ -61,7 +60,6 @@ function fileLockAvailable(): boolean {
   return systemFlock() !== null;
 }
 
-// --- Blokada wyłączna na pliku `.lock` ---
 /**
  * Blokada jak w hookach serwera: plik blokady otwierany do dopisywania, `flock` wyłączny na czas
  * czynności i zwolnienie także po błędzie. Bez dostępnego `flock` czynność działa bez blokady.

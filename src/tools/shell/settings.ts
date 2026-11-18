@@ -2,22 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu shell. Odpowiada za grupę zmiennych TOOLS_SHELL
-// (DANACO_TOOLS_SHELL_<NAZWA>) i stałe reguły 3 sekund: liczby i progi pierwowzoru są zmiennymi
-// z wartością domyślną, a logika narzędzi czyta wyłącznie odczytane wartości.
+// Grupa zmiennych TOOLS_SHELL (DANACO_TOOLS_SHELL_<NAZWA>) i stałe reguły 3 sekund. Liczby i
+// progi oryginału są zmiennymi z wartością domyślną, a logika narzędzi czyta wyłącznie odczytane
+// wartości.
 
 import path from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-// --- Reguła 3 sekund ---
 /** Stały czas pierwszego planu Bash i PowerShell w sekundach; potem polecenie działa w tle. */
 const FOREGROUND_S = 3;
 
 /** Najdłuższe czekanie jednego wywołania Jobs i Monitor w sekundach. */
 const WAIT_MAX_S = 3;
 
-// --- Grupa zmiennych podsystemu shell ---
 /**
  * Grupa `TOOLS_SHELL`. Czasy w sekundach albo milisekundach według końcówki nazwy, rozmiary w
  * bajtach, długości w znakach; wartość 0 w sufitach `LIMIT_*` oznacza brak sufitu.
@@ -91,8 +89,6 @@ const TOOLS_SHELL = defineGroup("TOOLS_SHELL", {
 /** Odczytane wartości grupy `TOOLS_SHELL`; typy wynikają z definicji. */
 type ShellSettings = Values<typeof TOOLS_SHELL.members>;
 
-// --- Odczyt ustawień i katalog zadań ---
-/** Czyta ustawienia podsystemu z przekazanego środowiska. */
 function readShellSettings(env: EnvSource): ShellSettings {
   return readGroup(TOOLS_SHELL, env);
 }

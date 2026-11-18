@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł stanu repozytorium. Odpowiada za odczyt `git status --porcelain=v1 -b -z`, rozbiór
-// wiersza gałęzi i wpisów zmian oraz tekst zapasowy ze zgrupowanymi zmianami.
+// Stan repozytorium: odczyt `git status --porcelain=v1 -b -z`, rozbiór wiersza gałęzi i wpisów
+// zmian oraz tekst zapasowy ze zgrupowanymi zmianami.
 
 import type { GitRunner } from "./repo.ts";
 
-// --- Typy stanu ---
 /** Wpis zmiany w indeksie albo w drzewie roboczym; `from` to stara nazwa przy zmianie nazwy. */
 interface ChangeEntry {
   path: string;
@@ -50,7 +49,6 @@ const UNMERGED = ["DD", "AU", "UD", "UA", "DU", "AA", "UU"];
 /** Wzorzec wiersza gałęzi: nazwa, opcjonalny upstream po `...` i śledzenie w nawiasach. */
 const BRANCH_LINE = /^(.+?)(?:\.\.\.(\S+))?(?: \[([^\]]*)\])?$/;
 
-// --- Rozbiór wyniku porcelain ---
 /** Rozbiera wiersz `## …`: brak rewizji, odłączony HEAD, upstream oraz liczby ahead i behind. */
 function parseBranch(line: string): BranchInfo {
   const text = line.startsWith("## ") ? line.slice(3) : line;
@@ -96,7 +94,6 @@ function kindName(letter: string): string {
   return KIND_NAMES[letter] ?? letter;
 }
 
-// --- Odczyt stanu ---
 /**
  * Czyta stan repozytorium i grupuje wpisy na indeksowane, nieindeksowane, nieśledzone
  * i konflikty.
@@ -120,7 +117,6 @@ async function readStatus(git: GitRunner, root: string, untracked = "normal"): P
   return { ...info, repo: root, staged, unstaged, untracked: untrackedPaths, conflicts, changes, clean: changes === 0 };
 }
 
-// --- Tekst zapasowy ---
 /** Nagłówek stanu: gałąź, odłączony HEAD, brak rewizji, upstream z przodem i tyłem. */
 function renderHead(state: RepoState): string {
   let head = state.detached ? "detached HEAD" : "branch " + state.branch;

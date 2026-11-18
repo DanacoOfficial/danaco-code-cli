@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wspólny narzędzi podsystemu files. Odpowiada za kontekst wywołania (ustawienia, rejestr
-// odczytów, pamięć kursorów), pomocniki argumentów o semantyce pierwowzoru, kontrolę istnienia
-// ścieżek, składanie wyniku z etagiem i liniami sterującymi oraz typowe węzły widoku.
+// Wspólne elementy narzędzi plikowych: kontekst wywołania (ustawienia, rejestr odczytów, pamięć
+// kursorów), pomocniki argumentów o semantyce oryginału, kontrola istnienia ścieżek, składanie
+// wyniku z etagiem i liniami sterującymi oraz typowe węzły widoku.
 
 import { existsSync, lstatSync, statSync } from "node:fs";
 import { dirname } from "node:path";
@@ -19,7 +19,6 @@ import { readFilesSettings } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
 import { ReadRegistry } from "./state.ts";
 
-// --- Kontekst wywołania ---
 /** Wspólna pamięć kursorów procesu; limity są odświeżane przy każdym wywołaniu. */
 const SNAPSHOTS = new SnapshotStore(300, 32);
 
@@ -82,7 +81,6 @@ function requireExists(real: string, original: string, directory = false): void 
   }
 }
 
-// --- Pomocniki argumentów o semantyce pierwowzoru ---
 /** Błąd argumentu: kod `invalid_argument` z pełnym zdaniem. */
 function argumentError(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
@@ -157,7 +155,6 @@ function clip(text: string, limit: number): string {
   return text.length <= limit ? text : text.slice(0, Math.max(0, limit - 1)) + "…";
 }
 
-// --- Składanie wyniku ---
 /** Odnośnik do pliku wyniku: ścieżka i opis; w widoku staje się akcją węzła. */
 interface ResultLink {
   path: string;
@@ -178,7 +175,6 @@ interface ResultParts {
   blocks?: ViewNode[];
 }
 
-/** Zamienia odnośniki na akcje węzła widoku. */
 function linkActions(links: ResultLink[]): ViewAction[] {
   return links.map((link, index) => ({ id: "link-" + index, label: link.description !== "" ? link.description : link.path, intent: "neutral", args: { path: link.path } }));
 }
@@ -204,7 +200,6 @@ function buildResult(run: FilesRun, parts: ResultParts): ToolResult {
   return result;
 }
 
-// --- Typowe węzły widoku ---
 /** Panel z logiem wierszy i opcjonalnymi metadanymi klucz–wartość. */
 function linesView(title: string, lines: string[], meta: KeyValueEntry[] = []): ViewNode {
   const node = panel(title);

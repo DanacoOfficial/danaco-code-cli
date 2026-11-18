@@ -2,22 +2,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł blokad plikowych podsystemu cron. Odpowiada za blokadę wyłączną między procesami oparta
-// na pliku tworzonym z flagą `wx` i numerze PID, z przejmowaniem blokad po martwych procesach.
+// Blokada wyłączna między procesami oparta na pliku tworzonym z flagą `wx` i numerze PID. Blokady
+// po martwych procesach są przejmowane.
 
 import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 
-// --- Błąd blokady ---
 /** Blokady nie udało się zdobyć w zadanym czasie; magazyn jest zajęty przez inny proces. */
 class LockError extends Error {
-  /** Tworzy błąd blokady z komunikatem. */
   constructor(message: string) {
     super(message);
     this.name = "LockError";
   }
 }
 
-// --- Uchwyt blokady ---
 /** Zdobyta blokada: ścieżka pliku i zwolnienie usuwające plik (powtórne jest ciche). */
 interface FileLock {
   path: string;
@@ -27,7 +24,6 @@ interface FileLock {
 /** Prawa pliku blokady: tylko konto sesji. */
 const LOCK_MODE = 0o600;
 
-/** Sprawdza, czy proces o podanym PID żyje; brak uprawnień do sygnału oznacza proces żywy. */
 function processAlive(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
@@ -38,7 +34,6 @@ function processAlive(pid: number): boolean {
   }
 }
 
-/** Czyta PID z pliku blokady; nieczytelny plik daje 0 (blokada porzucona). */
 function lockHolder(path: string): number {
   try {
     return Number(readFileSync(path, "utf8").trim());
@@ -47,7 +42,6 @@ function lockHolder(path: string): number {
   }
 }
 
-/** Usuwa plik blokady; brak pliku nie jest błędem. */
 function removeLockFile(path: string): void {
   try {
     unlinkSync(path);
@@ -56,10 +50,9 @@ function removeLockFile(path: string): void {
   }
 }
 
-// --- Jedna próba zdobycia blokady ---
 /**
- * Próbuje utworzyć plik blokady z własnym PID. Zwraca uchwyt albo `null`, gdy plik istnieje i jego
- * proces żyje; blokadę martwego procesu usuwa i próbuje raz jeszcze.
+ * Próbuje utworzyć plik blokady z własnym PID. Zwraca uchwyt albo `null`, gdy plik istnieje i
+ * jego proces żyje; blokadę martwego procesu usuwa i próbuje raz jeszcze.
  */
 function tryLock(path: string): FileLock | null {
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -85,7 +78,6 @@ function tryLock(path: string): FileLock | null {
   return null;
 }
 
-// --- Zdobycie blokady z czekaniem ---
 /**
  * Zdobywa blokadę, czekając do `waitMs` z odstępem `retryMs` między próbami. Czekanie jest
  * synchroniczne, bo transakcje magazynu są krótkie; przekroczenie czasu rzuca `LockError`.

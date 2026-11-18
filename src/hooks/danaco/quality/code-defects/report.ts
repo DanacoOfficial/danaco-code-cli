@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł raportu wykrywacza wad kodowania. Odpowiada za złożenie opisu trafień w dwóch językach:
-// każda pozycja podaje wiersz, nazwę reguły, wskazówkę poprawy i fragment tekstu, a liczba pozycji
-// jest ograniczona; pozostałe są zliczane.
+// Raport wykrywacza wad kodowania w dwóch językach: każda pozycja podaje wiersz, nazwę reguły,
+// wskazówkę poprawy i fragment tekstu. Liczba pozycji jest ograniczona, a pozostałe są zliczane.
 
 import type { HookMessages } from "../../messages.ts";
 import type { Defect } from "./types.ts";
@@ -13,7 +12,6 @@ import type { Defect } from "./types.ts";
 /** Opis trafień w dwóch językach (angielski, polski). */
 type Described = [english: string, polish: string];
 
-/** Zwraca opis jednego trafienia w obu językach. */
 function describeOne(messages: HookMessages, defect: Defect): Described {
   const [hintEnglish, hintPolish] = messages.parts("code_defects.rule." + defect.rule);
   const shared = { line: defect.line, rule: defect.rule, excerpt: defect.excerpt };

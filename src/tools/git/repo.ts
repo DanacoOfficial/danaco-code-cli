@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wywołań git podsystemu. Odpowiada za uruchamianie `git` bez powłoki we własnej grupie
-// procesów z limitem czasu, rozpoznanie repozytorium, kontrolę ścieżek względem korzenia
-// oraz walidację rewizji i nazw gałęzi.
+// Uruchamianie `git` bez powłoki we własnej grupie procesów z limitem czasu, rozpoznanie
+// repozytorium, kontrola ścieżek względem korzenia oraz walidacja rewizji i nazw gałęzi.
 
 import { spawn } from "node:child_process";
 import { accessSync, constants, existsSync, statSync } from "node:fs";
@@ -15,7 +14,6 @@ import type { EnvSource } from "../../config/index.ts";
 import { checkPath, isProtected, mask, relativeInside } from "./guard.ts";
 import type { GitSettings } from "./settings.ts";
 
-// --- Wynik procesu i opcje wywołania ---
 /** Wynik zakończonego procesu git: kod wyjścia oraz pełne stdout i stderr jako tekst. */
 interface Completed {
   code: number;
@@ -45,7 +43,6 @@ const BLOCKED_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL"
 /** Ścieżka programu git, gdy nie ma go w katalogach zmiennej PATH. */
 const FALLBACK_EXECUTABLE = "/usr/bin/git";
 
-// --- Środowisko i program ---
 /** Czy zmienna hosta trafia do procesu git: nazwa z listy albo `LC_*`, bez poświadczeń. */
 function commandAllowed(name: string): boolean {
   const upper = name.toUpperCase();
@@ -68,7 +65,6 @@ function findExecutable(env: EnvSource): string {
   return FALLBACK_EXECUTABLE;
 }
 
-// --- Uruchamianie git ---
 /**
  * Warstwa wywołań git. Każde polecenie dostaje ustawienia `-c` wyłączające wykonywanie kodu
  * z konfiguracji repozytorium (fsmonitor, haki, filtry przy odczycie), środowisko bez pytań
@@ -92,7 +88,9 @@ class GitRunner {
     return this.#settings;
   }
 
-  /** Środowisko procesu git; odczyt dodaje blokadę zapisu, konfiguracji systemowej i atrybutów. */
+  /**
+   * Środowisko procesu git; odczyt dodaje blokadę zapisu, konfiguracji systemowej i atrybutów.
+   */
   environment(readonly = true): Record<string, string> {
     const result: Record<string, string> = {};
     for (const [key, value] of Object.entries(this.#env)) if (value !== undefined && commandAllowed(key)) result[key] = value;
@@ -108,7 +106,9 @@ class GitRunner {
     return [this.#executable, ...settings.flatMap((item) => ["-c", item]), ...args];
   }
 
-  /** Uruchamia proces, zbiera wyjście i pilnuje limitu czasu; po limicie zabija grupę procesów. */
+  /**
+   * Uruchamia proces, zbiera wyjście i pilnuje limitu czasu; po limicie zabija grupę procesów.
+   */
   #execute(root: string, full: string[], stdin: string | undefined, readonly: boolean): Promise<Completed> {
     const limitMs = this.#settings.timeoutS * 1000;
     return new Promise((resolvePromise, reject) => {
@@ -189,7 +189,6 @@ class GitRunner {
     return done.stdout;
   }
 
-  // --- Repozytorium, ścieżki, rewizje ---
   /**
    * Katalog główny repozytorium zawierającego `path` (domyślnie `cwd`); ścieżki chronione są
    * odrzucane, katalog nieistniejący i brak repozytorium dają `not_found`.
@@ -215,7 +214,9 @@ class GitRunner {
     return result;
   }
 
-  /** Poprawna nazwa rewizji: bez opcji, białych znaków i dwukropka wskazującego `rewizja:plik`. */
+  /**
+   * Poprawna nazwa rewizji: bez opcji, białych znaków i dwukropka wskazującego `rewizja:plik`.
+   */
   revision(value: string, name = "rev"): string {
     const text = (value ?? "").trim();
     if (!text || text.startsWith("-") || !REVISION.test(text)) throw new ToolError("invalid_argument", "field " + name + " contains a disallowed revision: " + JSON.stringify(value));
@@ -273,7 +274,6 @@ class GitRunner {
   }
 }
 
-// --- Zabijanie grupy procesów ---
 /** Wysyła SIGKILL do grupy procesów; gdy grupa nie istnieje, próbuje samego procesu. */
 function killGroup(pid: number | undefined): void {
   if (pid === undefined) return;

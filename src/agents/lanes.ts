@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Ewidencja torów uruchomienia agentów. Tor określa, gdzie agent pracuje: w osobnej sesji, w sesji
-// zagnieżdżonej, w kopii bieżącej sesji albo obok niej w tej samej sesji.
+// Ewidencja torów uruchomienia agentów (osobna, zagnieżdżona i sąsiednia sesja oraz kopia sesji).
 
 import { newId } from "../shared/index.ts";
 import type { AgentId, LaunchMode } from "./types.ts";

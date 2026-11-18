@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dziennika bezpieczeństwa. Odpowiada za dopisywanie zdarzeń decyzji polityki ścieżek,
-// maskowania i ustawień do pliku JSONL bez treści plików ani ścieżek jawnych; nigdy nie rzuca.
+// Dziennik bezpieczeństwa: dopisuje zdarzenia decyzji polityki ścieżek, maskowania i ustawień do
+// pliku JSONL bez treści plików i jawnych ścieżek. Zapis nigdy nie zgłasza wyjątku.
 
 import { closeSync, constants, mkdirSync, openSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,9 +11,9 @@ import { tempDir } from "./environment.ts";
 import type { CoreRuntime } from "./environment.ts";
 import { coreSettings } from "./settings.ts";
 
-// --- Ścieżka dziennika ---
 /**
- * Plik dziennika: `DANACO_TOOLS_CORE_AUDIT_FILE`, a bez niej `<tempDir>/danaco-tools/audit.jsonl`.
+ * Plik dziennika: `DANACO_TOOLS_CORE_AUDIT_FILE`, a bez niej
+ * `<tempDir>/danaco-tools/audit.jsonl`.
  */
 function auditFile(runtime: CoreRuntime): string {
   const { env } = runtime;
@@ -21,7 +21,6 @@ function auditFile(runtime: CoreRuntime): string {
   return explicit || join(tempDir(env), "danaco-tools", "audit.jsonl");
 }
 
-// --- Znacznik czasu i zapis zdarzenia ---
 /** Czas zegara w postaci `YYYY-MM-DDTHH:MM:SSZ`. */
 function stamp(now: number): string {
   return new Date(now).toISOString().replace(/\.\d{3}Z$/, "Z");

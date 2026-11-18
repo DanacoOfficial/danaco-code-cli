@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł orkiestratora workflow. Odpowiada za wykonanie drzewa workflow: schodzi po węzłach i w
-// zależności od rodzaju uruchamia je sekwencyjnie, równolegle albo w pętli, zbierając wyniki.
+// Orkiestrator wykonuje drzewo workflow: schodzi po węzłach i zależnie od rodzaju uruchamia je
+// sekwencyjnie, równolegle albo w pętli, zbierając wyniki.
 
 import { runLoop } from "./loops.ts";
 import type { LoopState } from "./stop-conditions.ts";
 import type { AgentNode, NodeId, Workflow, WorkflowNode } from "./types.ts";
 
-// --- Wynik węzła i port wykonawcy agenta ---
 /** Wynik pojedynczego węzła: identyfikator węzła i wartość zwrócona przez wykonanie. */
 interface NodeResult {
   nodeId: NodeId;
@@ -26,7 +25,6 @@ interface OrchestratorDeps {
   executor: ExecutorPort;
 }
 
-// --- Orkiestrator schodzący po drzewie workflow ---
 /** Orkiestrator wykonujący drzewo workflow przez zejście po węzłach i zebranie wyników liści. */
 class Orchestrator {
   private readonly executor: ExecutorPort;

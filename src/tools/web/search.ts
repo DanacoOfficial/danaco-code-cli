@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia `SearchWeb`. Odpowiada za zapytanie do dostawcy wyszukiwania HTML bez klucza API
-// przez transport i politykę sieci narzędzia Fetch, parser wyników (układ dostawcy, lite i zapasowy
-// po nagłówkach), schemat wejścia, zdarzenia podglądu oraz wynik z widokiem tabeli.
+// Narzędzie `SearchWeb`: zapytanie do dostawcy wyszukiwania HTML bez klucza API przez transport i
+// politykę sieci narzędzia Fetch, parser wyników (układ dostawcy, lite i zapasowy po nagłówkach),
+// schemat wejścia, zdarzenia podglądu i wynik z widokiem tabeli.
 
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -21,7 +21,6 @@ import { decodeBody } from "./render.ts";
 import { asToolError, etagOf, httpError, previewSettings, requireNetwork } from "./runtime.ts";
 import type { Resolver } from "./url.ts";
 
-// --- Nazwy, wzorce i regiony ---
 /** Nazwa narzędzia po zbudowaniu. */
 const SEARCH = "SearchWeb";
 
@@ -56,7 +55,6 @@ interface SearchDeps {
   resolver?: Resolver;
 }
 
-// --- Adres wyniku ---
 /** Host adresu albo pusty napis dla adresu niepoprawnego. */
 function hostOf(url: string): string {
   try {
@@ -67,8 +65,8 @@ function hostOf(url: string): string {
 }
 
 /**
- * Adres wyniku: rozwija przekierowanie dostawcy (`uddg`), odrzuca reklamy (`/y.js`) i adresy spoza
- * http/https.
+ * Adres wyniku: rozwija przekierowanie dostawcy (`uddg`), odrzuca reklamy (`/y.js`) i adresy
+ * spoza http/https.
  */
 function resolveTarget(href: string, base: string): string {
   let absolute: URL;
@@ -96,7 +94,6 @@ function squash(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// --- Parser wyników ---
 /**
  * Zbiera trójki (tytuł, adres, fragment) ze zdarzeń tokenizera: tytuł z odnośnika o klasie wyniku
  * (w trybie `loose` z każdego odnośnika w nagłówku h2/h3), fragment z elementu o klasie
@@ -185,8 +182,9 @@ function parseResults(html: string, base: string, snippetMax: number): SearchHit
   return [];
 }
 
-// --- Zapytanie i adres żądania ---
-/** (zapytanie wysyłane z operatorem site:, zapytanie bez operatora); walidacja pól query i site. */
+/**
+ * (zapytanie wysyłane z operatorem site:, zapytanie bez operatora); walidacja pól query i site.
+ */
 function buildQuery(args: Args, settings: WebSettings): [string, string] {
   const query = textArgument(args, "query", true, 1, settings.SEARCH_MAX_QUERY);
   if (!query) throw new ToolError("invalid_argument", "Field query must not be empty.");
@@ -197,7 +195,9 @@ function buildQuery(args: Args, settings: WebSettings): [string, string] {
   return ["site:" + host + " " + query, query];
 }
 
-/** Adres żądania do dostawcy: parametr `q` oraz (dla znanego języka) region `kl`; nic poza tym. */
+/**
+ * Adres żądania do dostawcy: parametr `q` oraz (dla znanego języka) region `kl`; nic poza tym.
+ */
 function requestAddress(sentQuery: string, lang: string, settings: WebSettings): string {
   const params = new URLSearchParams({ q: sentQuery });
   const lowered = lang.toLowerCase();
@@ -213,7 +213,6 @@ function resultsText(rows: SearchHit[]): string {
   return rows.map((row, index) => [index + 1 + ". " + row.title, "   " + row.url, ...(row.snippet ? ["   " + row.snippet] : [])].join("\n")).join("\n\n");
 }
 
-// --- Obsługa wywołania ---
 /**
  * Obsługa `SearchWeb`: walidacja, bramka uprawnień, żądanie do dostawcy, parser, podgląd i wynik.
  */

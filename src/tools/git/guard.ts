@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kontroli ścieżek i maskowania podsystemu git. Odpowiada za kanonizację ścieżek,
-// rozpoznanie ścieżek chronionych oraz maskowanie poświadczeń w treściach dla modelu.
+// Kanonizacja ścieżek, rozpoznanie ścieżek chronionych i maskowanie poświadczeń w treściach dla
+// modelu w podsystemie git.
 
 import { realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
 import { ToolError } from "../tool.ts";
 import type { GitSettings } from "./settings.ts";
 
-// --- Kanonizacja ścieżki ---
 /** Para ścieżek: postać leksykalna (po normalizacji) i postać rozwiązana (po dowiązaniach). */
 interface CanonicalPath {
   lexical: string;
@@ -50,7 +49,6 @@ function canonical(path: string, cwd: string, home: string): CanonicalPath {
   return { lexical, real: realpathLenient(lexical) };
 }
 
-// --- Reguły ochrony ścieżek ---
 /** Człony ścieżki zawsze oznaczające katalog z poświadczeniami. */
 const PROTECTED_SEGMENTS = [".sekrety", ".ssh", ".gnupg"];
 /** Końcówki plików środowiska będących szablonami, które nie są chronione. */
@@ -58,7 +56,6 @@ const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".tp
 /** Drzewa systemowe chronione bez względu na ustawienia. */
 const PROTECTED_TREES = ["/root", "/etc/shadow", "/etc/gshadow"];
 
-/** Sprawdza, czy ścieżka leży pod korzeniem (albo jest nim); korzeń `/` obejmuje wszystko. */
 function isUnder(path: string, root: string): boolean {
   const trimmed = root.replace(/\/+$/, "") || "/";
   return path === trimmed || path.startsWith(trimmed + "/") || trimmed === "/";
@@ -104,7 +101,6 @@ function isProtected(path: string, cwd: string, settings: GitSettings): boolean 
   return candidates.some((item) => isEnvFile(basename(item)) || hitsSystemTree(item));
 }
 
-/** Zwraca ścieżkę rozwiązaną albo rzuca `protected_path` z operacją i nazwą narzędzia. */
 function checkPath(op: string, path: string, cwd: string, settings: GitSettings, tool = ""): string {
   const pair = canonical(path, cwd, settings.home);
   if (isProtected(path, cwd, settings))
@@ -120,7 +116,6 @@ function relativeInside(root: string, target: string): string | undefined {
   return rel;
 }
 
-// --- Maskowanie poświadczeń w tekście ---
 /** Znacznik zastępujący zamaskowany fragment w komunikatach błędów. */
 const MASK = "[MASKED]";
 /** Najmniejsza długość wartości pary maskowanej w komunikacie. */

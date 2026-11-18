@@ -2,14 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu git. Odpowiada za grupę zmiennych TOOLS_GIT i jej odczyt
-// z przekazanego środowiska.
+// Grupa zmiennych TOOLS_GIT i jej odczyt z przekazanego środowiska.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Grupa zmiennych TOOLS_GIT ---
-/** Grupa zmiennych podsystemu git z wartościami domyślnymi pierwowzoru. */
+/** Grupa zmiennych podsystemu git z wartościami domyślnymi oryginału. */
 const TOOLS_GIT = defineGroup("TOOLS_GIT", {
   TIMEOUT_S: { kind: "number", fallback: 30 },
   KILL_GRACE_MS: { kind: "number", fallback: 2000 },
@@ -38,7 +36,6 @@ const TOOLS_FILES_PATHS = defineGroup("TOOLS_FILES", {
   PATHS_PROTECTED: { kind: "string", fallback: "" },
 });
 
-// --- Odczytane ustawienia ---
 /** Ustawienia podsystemu git po odczycie; `home` to zmienna HOME hosta. */
 interface GitSettings {
   timeoutS: number;

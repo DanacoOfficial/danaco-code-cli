@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzi odczytu git. Odpowiada za definicje GitStatus, GitDiff, GitLog i GitShow:
-// odczyt pól wejścia, wywołanie warstwy historii i stanu oraz widoki (klucz–wartość i tabela,
-// diff, oś czasu) z tekstem zapasowym.
+// Narzędzia odczytu GitStatus, GitDiff, GitLog i GitShow: odczyt pól wejścia, wywołanie warstwy
+// historii i stanu oraz widoki (klucz–wartość i tabela, diff, oś czasu) z tekstem zapasowym.
 
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import { diff as diffNode, keyValue, panel, table, timeline } from "../../view/index.ts";
@@ -18,7 +17,6 @@ import { diff, log, renderLog, show } from "./history.ts";
 import { diffHunks } from "./output.ts";
 import { readStatus, renderHead, renderStatus } from "./status.ts";
 
-// --- Funkcje wspólne ---
 /** Ścieżki z pola `paths` po kontroli polityki, względem korzenia repozytorium. */
 function pathsArgument(envr: GitEnvironment, input: Input, root: string, tool: string): string[] {
   return envr.git.relativePaths(root, stringListArgument(input, "paths"), "read", tool);
@@ -35,7 +33,6 @@ function diffView(title: string, summary: string, patch: string): ViewNode {
   return patch.trim() ? { ...head, children: [diffNode(diffHunks(patch))] } : head;
 }
 
-// --- GitStatus ---
 /** Uruchamia GitStatus: stan repozytorium jako lista par i tabela zmian. */
 async function runStatus(input: Input, ctx: ToolContext): Promise<ToolResult> {
   const envr = gitEnvironment(ctx);
@@ -76,7 +73,6 @@ const GIT_STATUS: ToolDefinition = {
   run: runStatus,
 };
 
-// --- GitDiff ---
 /** Uruchamia GitDiff: diff roboczy, indeksu albo między rewizjami jako widok diff. */
 async function runDiff(input: Input, ctx: ToolContext): Promise<ToolResult> {
   const envr = gitEnvironment(ctx);
@@ -116,7 +112,6 @@ const GIT_DIFF: ToolDefinition = {
   run: runDiff,
 };
 
-// --- GitLog ---
 /** Uruchamia GitLog: historia rewizji jako oś czasu ze stronicowaniem. */
 async function runLog(input: Input, ctx: ToolContext): Promise<ToolResult> {
   const envr = gitEnvironment(ctx);
@@ -159,7 +154,6 @@ const GIT_LOG: ToolDefinition = {
   run: runLog,
 };
 
-// --- GitShow ---
 /** Uruchamia GitShow: metadane rewizji i diff jako widok diff. */
 async function runShow(input: Input, ctx: ToolContext): Promise<ToolResult> {
   const envr = gitEnvironment(ctx);

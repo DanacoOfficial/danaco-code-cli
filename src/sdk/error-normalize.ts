@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł normalizacji błędów. Odpowiada za zamianę dowolnej rzuconej wartości na obiekt Error
-// z zachowaniem stosu, przyczyny i nazwy, rozpoznanie przerwania i anulowania, odczyt kodów
-// systemowych, klasyfikację statusów trwałych oraz przeszukiwanie łańcucha przyczyn.
+// Normalizacja błędów: dowolną rzuconą wartość zamieniamy na obiekt Error z zachowaniem stosu,
+// przyczyny i nazwy. Moduł rozpoznaje przerwanie i anulowanie, odczytuje kody systemowe,
+// klasyfikuje statusy trwałe i przeszukuje łańcuch przyczyn.
 
-// --- Zamiana wartości nieznanego typu na Error ---
 /** Zwraca prawdę dla wartości o znaczniku `[object Error]` albo `[object DOMException]`. */
 function hasErrorTag(value: object): boolean {
   const tag = Object.prototype.toString.call(value);
@@ -49,9 +48,8 @@ function errorMessage(value: unknown): string {
   return value instanceof Error ? value.message : String(value);
 }
 
-// --- Przerwanie i anulowanie ---
 /**
- * Rozpoznaje przerwanie jak klient pierwowzoru: obiekt (także zwykły) o nazwie `AbortError` albo
+ * Rozpoznaje przerwanie jak klient oryginału: obiekt (także zwykły) o nazwie `AbortError` albo
  * z komunikatem zawierającym `FetchRequestCanceledException`.
  */
 function isAbortLike(value: unknown): boolean {
@@ -72,7 +70,6 @@ function isCancellation(value: unknown): boolean {
   }
 }
 
-// --- Kody błędów i statusy ---
 /** Zwraca pole `code` błędu, gdy jest napisem; inaczej `undefined`. */
 function errorCode(value: unknown): string | undefined {
   if (!value || typeof value !== "object") return undefined;

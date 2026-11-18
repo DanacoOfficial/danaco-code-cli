@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Plik planu: zapis dokumentu jako markdown z checkboxami, odczyt z dysku i parsowanie z powrotem.
+// Plik planu: zapis dokumentu jako markdown z checkboxami, odczyt z dysku i parsowanie z
+// powrotem.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";

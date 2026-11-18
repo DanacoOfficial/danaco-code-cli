@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł czasu. Odpowiada za jedyne dozwolone źródło czasu w silniku, tak aby każdy
-// sektor dało się uruchomić na zegarze wirtualnym i odtworzyć przebieg sesji.
+// Jedyne dozwolone źródło czasu w silniku, dzięki czemu każdy sektor można uruchomić na zegarze
+// wirtualnym i odtworzyć przebieg sesji.
 
-// --- Kontrakt zegara: czas ścienny, czas monotoniczny i odliczanie z anulowaniem ---
 /**
  * Zegar wstrzykiwany do sektorów. `now` zwraca czas ścienny w milisekundach, `monotonicNow` czas
  * do mierzenia odstępów, `setTimeout` uruchamia odliczanie i zwraca funkcję, która je anuluje.
@@ -16,7 +15,6 @@ interface Clock {
   setTimeout(callback: () => void, ms: number, options?: { unref?: boolean }): () => void;
 }
 
-// --- Zegar systemowy używany poza testami i odtwarzaniem ---
 /**
  * Zegar oparty na czasie systemu. Opcja `unref` pozwala procesowi zakończyć się mimo trwającego
  * odliczania.
@@ -31,7 +29,6 @@ const systemClock: Clock = {
   },
 };
 
-// --- Oczekiwanie przerywalne sygnałem anulowania ---
 /**
  * Czeka podaną liczbę milisekund na wskazanym zegarze. Sygnał anulowania przerywa oczekiwanie,
  * zatrzymuje odliczanie i odrzuca obietnicę błędem `aborted`.

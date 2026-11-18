@@ -2,34 +2,24 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wiadomości systemowych w środku rozmowy. Odpowiada za odwzorowanie reguł
-// pierwowzoru dla wpisów api_system: sufiks efemeryczny staje się osobną wiadomością
-// systemową czyszczoną przy następnej wiadomości użytkownika, puste wpisy bez zmian
-// narzędzi są pomijane, a wpisy efemeryczne tracą treść.
+// Wiadomości systemowe w środku rozmowy (wpisy api_system), zgodnie z regułami oryginału. Sufiks
+// efemeryczny staje się osobną wiadomością, czyszczoną przy następnej wiadomości użytkownika.
 
 import type { TranscriptEntry } from "./placement.ts";
 
-// --- Wynik przepisania wpisów ---
-/** Wynik przepisania: wpisy po zmianach, teksty czyszczone po indeksie i indeksy do pominięcia. */
 interface MidConversationRewrite {
   entries: TranscriptEntry[];
   clearAtAfter: Map<number, string>;
   dropBase: Set<number>;
 }
 
-/** Wiadomość systemowa czyszczona przy następnej wiadomości użytkownika. */
 interface ClearAtSystemMessage {
   role: "system";
   content: string;
   clear_at: "next_user_message";
 }
 
-/**
- * Przepisuje wpisy api_system: treść efemeryczna albo sufiks (gdy włączone albo wpis jest
- * przypomnieniem spoza ostatniego indeksu) trafia do mapy czyszczenia, wpis efemeryczny
- * traci treść, a wpis z pustą treścią bez zmian narzędzi idzie do pominięcia. Brak wpisów
- * do zmiany daje undefined.
- */
+/** Wpis efemeryczny traci treść, a pusty wpis bez zmian narzędzi jest pomijany. */
 function rewriteMidConversation(entries: readonly TranscriptEntry[], enabled: boolean): MidConversationRewrite | undefined {
   const last = entries.length - 1;
   const clearAtAfter = new Map<number, string>();
@@ -50,10 +40,7 @@ function rewriteMidConversation(entries: readonly TranscriptEntry[], enabled: bo
   return rewritten === undefined ? undefined : { entries: rewritten, clearAtAfter, dropBase };
 }
 
-/**
- * Składa listę drutu: pomija indeksy z dropBase, a po wpisie z tekstem czyszczonym dokłada
- * wiadomość systemową clear_at; zwraca też odwzorowanie indeksów wejścia na indeksy drutu.
- */
+/** Zwraca też odwzorowanie indeksów wejścia na indeksy listy wysyłanej do serwera. */
 function toWireWithClearAt<T>(items: readonly T[], rewrite: MidConversationRewrite): { wire: Array<T | ClearAtSystemMessage>; wireIndexOf: number[] } {
   const wire: Array<T | ClearAtSystemMessage> = [];
   const wireIndexOf: number[] = [];

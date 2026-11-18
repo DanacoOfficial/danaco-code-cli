@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hasła Danaco Official. Odpowiada za odblokowanie sesji, ustawienie, zmianę i usunięcie
-// hasła (skrót scrypt z solą), za odblokowania w katalogu tmpfs i w znaczniku zakresu, za dostęp
-// doraźny do komputera, za licznik nieudanych prób, za wymianę stanu hasła z pozostałymi serwerami
-// oraz za przebieg programu `danaco-password` z wierszami wyniku. Port `guards/password.py`.
+// Hasło Danaco Official: odblokowanie sesji, ustawienie, zmiana i usunięcie hasła (skrót scrypt z
+// solą), odblokowania w tmpfs i znaczniku zakresu, dostęp doraźny do komputera, licznik
+// nieudanych prób oraz wymiana stanu hasła z innymi serwerami. Port `guards/password.py`.
 
 import { spawnSync } from "bun";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
@@ -59,9 +58,9 @@ import {
 } from "./session-marker.ts";
 import type { GuardAccounts, SessionMarkerContext, SyslogSink } from "./session-marker.ts";
 
-// --- Konfiguracja położeń ---
 /**
- * Grupa zmiennych PASSWORD: katalog stanu hasła, katalogi odblokowań, programy, serwery i gniazdo.
+ * Grupa zmiennych PASSWORD: katalog stanu hasła, katalogi odblokowań, programy, serwery i
+ * gniazdo.
  */
 const PASSWORD = defineGroup("PASSWORD", {
   DIRECTORY: { kind: "string", fallback: "/etc/danaco/password" },
@@ -76,7 +75,6 @@ const PASSWORD = defineGroup("PASSWORD", {
   SOCKET_LOCK_FILE: { kind: "string", fallback: "/run/danaco-password-socket.blokada" },
 });
 
-// --- Stałe hasła i kody wyniku ---
 /** Identyfikator sesji Code CLI. */
 const SESSION = pythonRegex("^[A-Za-z0-9][A-Za-z0-9-]{7,63}$");
 
@@ -149,7 +147,6 @@ const CODE_TOO_MANY_ATTEMPTS = 9;
 /** Treść błędu złej sesji albo konta dostępu doraźnego; brak klucza w `messages.json`. */
 const BAD_ACCESS_ENTRY = "nieprawidłowa sesja albo konto";
 
-// --- Typy i zależności ---
 /** Parametry scrypt: koszt, rozmiar bloku i równoległość. */
 interface ScryptParameters {
   n: number;
@@ -182,7 +179,6 @@ class CommandTimeout extends Error {
   readonly argv: string[];
   readonly timeout: number;
 
-  /** Tworzy błąd z poleceniem i limitem czasu; `repr()` podaje listę argumentów i limit. */
   constructor(argv: string[], timeout: number) {
     super("Command timed out after " + String(timeout) + " seconds");
     this.name = "TimeoutExpired";
@@ -192,8 +188,8 @@ class CommandTimeout extends Error {
 }
 
 /**
- * Otoczenie hasła: położenia, parametry, rozmówca gniazda, konfiguracja zmiennych, zegar, procesy i
- * dziennik.
+ * Otoczenie hasła: położenia, parametry, rozmówca gniazda, konfiguracja zmiennych, zegar, procesy
+ * i dziennik.
  */
 interface PasswordContext {
   hashFile: string;
@@ -226,8 +222,8 @@ interface PasswordContext {
 }
 
 /**
- * Zależności otoczenia hasła podawane przez wywołującego: konfiguracja zmiennych, znacznik, konta i
- * komunikaty.
+ * Zależności otoczenia hasła podawane przez wywołującego: konfiguracja zmiennych, znacznik, konta
+ * i komunikaty.
  */
 interface PasswordSources {
   env: EnvSource;
@@ -238,7 +234,6 @@ interface PasswordSources {
   writeError: (text: string) => void;
 }
 
-// --- Polityka prób i otoczenie ---
 /**
  * Zamienia wartość jak `int()` Pythona (liczba, wartość logiczna, napis z cyframi); inna to
  * wyjątek.
@@ -251,7 +246,6 @@ function pythonInt(value: unknown): number {
   throw new PythonTypeError("int() argument must be a string, a bytes-like object or a real number");
 }
 
-/** Czyta politykę prób z pliku JSON; brak pliku albo zła treść daje wartości domyślne. */
 function loadAttemptsPolicy(path: string): AttemptsPolicy {
   let data: unknown;
   try {
@@ -276,7 +270,6 @@ function runCommand(argv: string[], input: string, timeoutSeconds: number): Comm
   return { exitCode: result.exitCode ?? -1, stdout: new TextDecoder("utf-8").decode(result.stdout) };
 }
 
-/** Tworzy otoczenie hasła ze zmiennych grupy PASSWORD, polityki prób i zależności systemowych. */
 function passwordContext(sources: PasswordSources): PasswordContext {
   const values = readGroup(PASSWORD, sources.env);
   return {
@@ -310,7 +303,6 @@ function passwordContext(sources: PasswordSources): PasswordContext {
   };
 }
 
-// --- Dziennik, skrót i czas ---
 /** Zwraca tekst komunikatu dziennika hasła z `messages.json`. */
 function message(context: PasswordContext, key: string, values: MessageValues = {}): string {
   return context.messages.text(key, values);
@@ -321,7 +313,6 @@ function callerAccount(context: PasswordContext): string {
   return context.interlocutorAccount || context.env["SUDO_USER"] || "root";
 }
 
-/** Zapisuje wpis w dzienniku systemowym (`danaco-password`, authpriv, notice) z kontem rozmówcy. */
 function log(context: PasswordContext, text: string): void {
   context.syslog("danaco-password", "authpriv", "notice", message(context, "guard.password_log.entry", { text, account: callerAccount(context) }));
 }
@@ -340,7 +331,6 @@ function item(data: unknown, key: string): PyValue {
   return data[key] ?? null;
 }
 
-/** Zamienia zapis szesnastkowy na bajty jak `bytes.fromhex` (białe znaki ASCII między bajtami). */
 function fromHex(value: unknown): Buffer {
   if (typeof value !== "string") throw new PythonTypeError("fromhex() argument must be str");
   const bytes: number[] = [];
@@ -373,7 +363,6 @@ function compute(password: string, salt: Uint8Array, parameters: ScryptParameter
   }
 }
 
-/** Czyta plik JSON (UTF-8 ścisłe); brak pliku daje `null`, inne błędy są zgłaszane. */
 function readJsonOrNull(path: string): PyValue | null {
   let bytes: Buffer;
   try {
@@ -385,7 +374,6 @@ function readJsonOrNull(path: string): PyValue | null {
   return loadsJson(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
 }
 
-/** Czyta zapis skrótu; brak pliku daje `null`, inne błędy są zgłaszane. */
 function load(context: PasswordContext): PyValue | null {
   return readJsonOrNull(context.hashFile);
 }
@@ -409,8 +397,6 @@ function utcStamp(seconds: number): string {
   return new Date(Math.floor(seconds) * 1000).toISOString().slice(0, 19) + "Z";
 }
 
-// --- Zapis skrótu i stanu ---
-/** Zapisuje dane do nowego pliku 0600 obok docelowego (katalog 0700) i zwraca jego ścieżkę. */
 function temporaryFile(context: PasswordContext, path: string, data: PyValue): string {
   const directory = dirname(path);
   mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -425,7 +411,6 @@ function temporaryFile(context: PasswordContext, path: string, data: PyValue): s
   return temporary;
 }
 
-/** Usuwa plik, gdy istnieje. */
 function removeIfPresent(path: string): void {
   try {
     unlinkSync(path);
@@ -434,7 +419,6 @@ function removeIfPresent(path: string): void {
   }
 }
 
-/** Zapisuje skrót; przy pierwszym ustawieniu zwraca `false`, gdy hasło pojawiło się wcześniej. */
 function saveHash(context: PasswordContext, data: PyValue, onlyNew: boolean): boolean {
   const temporary = temporaryFile(context, context.hashFile, data);
   if (!onlyNew) {
@@ -453,7 +437,6 @@ function saveHash(context: PasswordContext, data: PyValue, onlyNew: boolean): bo
   return true;
 }
 
-/** Zapisuje nowy skrót hasła z losową solą. */
 function save(context: PasswordContext, password: string, onlyNew: boolean): boolean {
   const salt = Buffer.from(context.randomBytes(16));
   const data: PyDict = {
@@ -493,7 +476,9 @@ function hasExactKeys(data: PyDict, keys: readonly string[]): boolean {
   return present.length === keys.length && keys.every((key) => Object.hasOwn(data, key));
 }
 
-/** Czy stan hasła z drugiego serwera ma poprawny kształt (skrót scrypt albo znacznik usunięcia). */
+/**
+ * Czy stan hasła z drugiego serwera ma poprawny kształt (skrót scrypt albo znacznik usunięcia).
+ */
 function validState(data: unknown): data is PyDict {
   if (!isPyDict(data)) return false;
   if (!TIME_MARKER.test(pyStr(Object.hasOwn(data, "zmieniono") ? data["zmieniono"] : ""))) return false;
@@ -540,14 +525,12 @@ function receive(context: PasswordContext, text: string): number {
   return 0;
 }
 
-// --- Wymiana z pozostałymi serwerami ---
 /** Zwraca serwery ze wspólnym hasłem poza miejscowym. */
 function otherServers(context: PasswordContext): string[] {
   const own = context.hostname().split(".")[0];
   return context.servers.filter((server) => server !== own);
 }
 
-/** Zwraca opis `repr()` wyjątku wysyłki (przekroczenie czasu z listą argumentów polecenia). */
 function sendErrorRepr(error: unknown): string {
   if (error instanceof CommandTimeout) {
     return "TimeoutExpired([" + error.argv.map((argument) => pythonRepr(argument)).join(", ") + "], " + String(error.timeout) + ")";
@@ -585,7 +568,8 @@ function broadcast(context: PasswordContext): string[] {
 }
 
 /**
- * Przekazuje odblokowanie sesji (bez hasła) pozostałym serwerom; zwraca te, które go nie przyjęły.
+ * Przekazuje odblokowanie sesji (bez hasła) pozostałym serwerom; zwraca te, które go nie
+ * przyjęły.
  */
 function broadcastUnlock(context: PasswordContext, session: string): string[] {
   const entry: PyDict = { unlock: { session, account: callerAccount(context), since: nowText(context) } };
@@ -601,7 +585,8 @@ function isoTimestamp(text: string): number {
 }
 
 /**
- * Przyjmuje odblokowanie z drugiego serwera, gdy pola są poprawne, a czas wpisu mieści się w oknie.
+ * Przyjmuje odblokowanie z drugiego serwera, gdy pola są poprawne, a czas wpisu mieści się w
+ * oknie.
  */
 function receiveUnlock(context: PasswordContext, entry: unknown): number {
   const shaped = isPyDict(entry) && hasExactKeys(entry, ["session", "account", "since"]) && SESSION.test(pyStr(entry["session"]))
@@ -620,8 +605,6 @@ function receiveUnlock(context: PasswordContext, entry: unknown): number {
   return 0;
 }
 
-// --- Odblokowania ---
-/** Zwraca ścieżkę pliku odblokowania sesji. */
 function unlockPath(context: PasswordContext, session: string): string {
   return join(context.unlocksDirectory, session);
 }
@@ -661,7 +644,6 @@ function unlockedFlag(context: PasswordContext, session: string): boolean {
   }
 }
 
-/** Usuwa z katalogu zwykłe pliki starsze niż czas ważności. */
 function removeExpired(context: PasswordContext, directory: string, now: number): void {
   for (const name of readdirSync(directory)) {
     const path = join(directory, name);
@@ -676,7 +658,6 @@ function removeExpired(context: PasswordContext, directory: string, now: number)
   }
 }
 
-/** Zapisuje odblokowanie sesji konta (katalog 0711, plik 0644) i usuwa wygasłe pliki. */
 function writeUnlock(context: PasswordContext, session: string, account: string): void {
   mkdirSync(context.unlocksDirectory, { recursive: true, mode: 0o711 });
   chmodSync(context.unlocksDirectory, 0o711);
@@ -730,7 +711,6 @@ function isFile(path: string): boolean {
   }
 }
 
-/** Usuwa wpisy dostępu doraźnego wszystkich sesji poza wskazaną; zwraca liczbę usuniętych. */
 function removeComputerAccess(context: PasswordContext, except: string, directory = context.computerAccessDirectory): number {
   let removed = 0;
   if (!isDirectory(directory)) return 0;
@@ -803,14 +783,12 @@ function invalidateUnlocks(context: PasswordContext, except: string): number {
   return invalidated;
 }
 
-/** Usuwa skrót i odblokowania wszystkich sesji poza bieżącą; zwraca liczbę unieważnionych. */
 function removePassword(context: PasswordContext, session: string): number {
   renameSync(temporaryFile(context, context.removalFile, { zmieniono: nowText(context) }), context.removalFile);
   unlinkSync(context.hashFile);
   return invalidateUnlocks(context, session);
 }
 
-// --- Licznik nieudanych prób ---
 /** Zwraca czasy nieudanych prób z okna polityki (starsze odpadają). */
 function failedAttempts(context: PasswordContext): number[] {
   let data: unknown;
@@ -825,7 +803,8 @@ function failedAttempts(context: PasswordContext): number[] {
 }
 
 /**
- * Zapisuje ostatnie 50 czasów nieudanych prób (plik 0600 przez podmianę); błąd trafia do dziennika.
+ * Zapisuje ostatnie 50 czasów nieudanych prób (plik 0600 przez podmianę); błąd trafia do
+ * dziennika.
  */
 function saveAttempts(context: PasswordContext, times: number[]): void {
   try {
@@ -857,7 +836,6 @@ function attemptsLocked(context: PasswordContext, now: number | null = null): bo
   return false;
 }
 
-// --- Polecenia programu ---
 /** Wykonuje polecenie hasła dla sesji i zwraca kod wyniku. */
 function execute(context: PasswordContext, requested: string, session: string, password: string): number {
   let command = requested;
@@ -972,7 +950,6 @@ function passwordMain(context: PasswordContext, argv: readonly string[], effecti
   }
 }
 
-// --- Wiersze wyniku programu ---
 /** Zwraca wartość cyfry dziesiętnej Unicode (`\p{Nd}`) jako cyfrę ASCII; inny znak bez zmian. */
 function decimalDigit(character: string): string {
   if (!/^\p{Nd}$/u.test(character)) return character;
@@ -987,7 +964,6 @@ function findAll(pattern: RegExp, text: string): string[] {
   return Array.from(text.matchAll(pattern), (match) => match[1] ?? "");
 }
 
-/** Odczytuje kod wyniku i serwery niewysłane z wyjścia programu albo usługi gniazda. */
 function parseResultRows(output: string): FlowResult {
   const codes = findAll(RESULT_MARKER, output);
   const unsent = findAll(UNSENT_MARKER, output);

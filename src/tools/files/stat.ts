@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Stat. Odpowiada za metadane wielu ścieżek bez czytania treści (istnienie,
-// typ, rozmiar, czas, prawa, konto, cel dowiązania, sha256, wiersze, kodowanie), wiersze
-// `missing`, `protected` i `=` dla znanych skrótów oraz definicję narzędzia.
+// Narzędzie Stat: metadane wielu ścieżek bez czytania treści (istnienie, typ, rozmiar, czas,
+// prawa, konto, cel dowiązania, sha256, wiersze, kodowanie) oraz wiersze `missing`, `protected` i
+// `=` dla znanych skrótów.
 
 import type { ToolDefinition, ToolResult } from "../tool.ts";
 import { ToolError } from "../tool.ts";
@@ -14,7 +14,6 @@ import { canonical, policyDenied } from "./guard.ts";
 import { STAT_COLUMNS, statEntry } from "./grep.ts";
 import { prop } from "./read.ts";
 
-// --- Wiersze wyniku ---
 /** Wiersz Stat: ścieżka i wartości kolumn; `missing` dla brakującej, `=` dla znanego skrótu. */
 function statRow(entry: Record<string, unknown>, columns: string[], wantHash: boolean, known: Record<string, string>): string {
   const path = String(entry["path"]);
@@ -62,7 +61,6 @@ async function runStat(input: Record<string, unknown>, ctx: Parameters<ToolDefin
   return buildResult(run, { text, data, view: tabRowsTable("stat", ["path", ...chosen.filter((c) => c !== "exists")], rows), links, unchangedSince: input["unchanged_since"] });
 }
 
-// --- Definicja narzędzia ---
 /** Narzędzie Stat: metadane wielu ścieżek bez czytania treści. */
 const STAT: ToolDefinition = {
   name: "Stat",

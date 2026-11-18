@@ -1,31 +1,20 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł autokompaktacji.
 
 import { memberName } from "../config/index.ts";
 import type { CoreConfig } from "./keys.ts";
 
-// --- Odczyt liczby tokenów z tekstu: notacja naukowa, separatory tysięcy, liczba całkowita ---
-/**
- * Wzorzec notacji naukowej, np. `2e5`; wynik niecałkowity jest odrzucany jako NaN.
- */
+/** Notacja naukowa, np. `2e5`; wynik niecałkowity jest odrzucany jako NaN. */
 const SCIENTIFIC_NOTATION = /^[+-]?(\d+(\.\d*)?|\.\d+)[eE][+-]?\d+$/;
 
 const GROUPED_THOUSANDS = /^[+-]?\d{1,3}([_,\u00A0\u202F ])\d{3}(?:\1\d{3})*$/;
 
-/**
- * Wszystkie znaki separatorów tysięcy usuwane przed odczytem liczby zgrupowanej.
- */
 const THOUSANDS_SEPARATORS = /[_,\u00A0\u202F ]/g;
 
 const STRICT_NUMBER_MAX_LENGTH = 32;
 
-/**
- * Odczytuje liczbę w notacji naukowej albo z separatorami tysięcy; zwraca `undefined`, gdy tekst
- * nie pasuje do żadnej z tych postaci albo jest dłuższy niż 32 znaki.
- */
+/** Tekst dłuższy niż 32 znaki lub niepasujący do żadnej postaci daje `undefined`. */
 function parseStrictNumber(text: string): number | undefined {
   if (text.length > STRICT_NUMBER_MAX_LENGTH) return undefined;
   if (SCIENTIFIC_NOTATION.test(text)) {
@@ -41,7 +30,6 @@ function parseLooseInteger(raw: string): number {
   return parseStrictNumber(text) ?? Number.parseInt(text, 10);
 }
 
-// --- Zmienna okna autokompaktacji: wynik odczytu i komunikat dla operatora ---
 type WindowSizeParse =
   | { readonly kind: "unusable" }
   | { readonly kind: "below_minimum"; readonly tokens: number }
@@ -49,10 +37,9 @@ type WindowSizeParse =
   | { readonly kind: "in_range"; readonly tokens: number; readonly suffixed: boolean };
 
 /**
- * Odczytuje rozmiar okna. Przyrostek `m` mnoży przez milion, `k` przez tysiąc; bez przyrostka
- * liczba jest czytana jak w pierwowzorze. W trybie `bareThousands` liczba bez przyrostka
- * w przedziale konfiguracji (domyślnie 100–1000) jest traktowana jako tysiące. Wartość NaN albo
- * mniejsza od 1 jest bezużyteczna.
+ * Przyrostek `m` oznacza miliony, a `k` tysiące. W trybie `bareThousands` liczba bez przyrostka
+ * z przedziału konfiguracji (domyślnie 100–1000) oznacza tysiące. Wartość NaN lub mniejsza od 1
+ * jest bezużyteczna.
  */
 function parseWindowSize(raw: string, bareThousands: boolean, config: CoreConfig): WindowSizeParse {
   const text = raw.trim();
@@ -81,10 +68,7 @@ function windowFromVariable(raw: string | undefined, config: CoreConfig): number
   }
 }
 
-/**
- * Przycina tekst do podanej liczby jednostek kodu, usuwając osieroconą połowę znaku
- * dwujednostkowego na końcu.
- */
+/** Przycięcie nie zostawia na końcu połowy znaku dwujednostkowego. */
 function truncateUnits(text: string, max: number): string {
   if (max <= 0) return "";
   if (text.length <= max) return text;
@@ -96,9 +80,8 @@ function truncateUnits(text: string, max: number): string {
 const PREVIEW_DISALLOWED = /[^\w.,+ $%{}=;-]+/g;
 
 /**
- * Komunikat dla wartości spoza zakresu albo bezużytecznej, w brzmieniu pierwowzoru z nazwą
- * zmiennej Danaco: podgląd wartości w cudzysłowie (przycięty z wielokropkiem), skutek i wskazówka
- * zakresu. Dla wartości w zakresie zwraca `null`.
+ * Brzmienie komunikatu jest zgodne z oryginałem, ale z nazwą zmiennej Danaco. Wartość w zakresie
+ * daje `null`.
  */
 function windowVariableNotice(raw: string | undefined, config: CoreConfig): string | null {
   if (raw === undefined) return null;
@@ -120,7 +103,6 @@ function windowVariableNotice(raw: string | undefined, config: CoreConfig): stri
   }
 }
 
-// --- Dane modelu i ustawienia potrzebne do rozwiązania okna ---
 interface ServedWindow {
   readonly declared: number;
   readonly believed: number;
@@ -154,9 +136,6 @@ type WindowSetting =
   | { readonly ceiling: number; readonly inner: WindowSetting | undefined }
   | undefined;
 
-/**
- * Źródło rozwiązanego okna w nazwach pierwowzoru.
- */
 type WindowSource = "env" | "settings" | "clientdata" | "experiment" | "model-default" | "unknown-model" | "auto";
 
 interface WindowResolution {
@@ -169,11 +148,9 @@ function isCeiling(setting: WindowSetting): setting is { readonly ceiling: numbe
   return typeof setting === "object" && setting !== null && "ceiling" in setting;
 }
 
-// --- Rozwiązanie okna autokompaktacji w kolejności źródeł pierwowzoru ---
 /**
- * Rozwiązuje okno: sufit (ustawienie wewnętrzne, a gdy przekracza sufit, sufit ze źródłem
- * `settings`), zmienna operatora, ustawienie per model albo domyślne (pomijane, gdy `auto`),
- * a potem źródła domyślne modelu. `autocompactEnabled` odpowiada przełącznikowi autokompaktacji.
+ * Źródła okna sprawdzamy w kolejności: sufit, zmienna operatora, ustawienie modelu, domyślne
+ * modelu.
  */
 function resolveAutoCompactWindow(model: ModelWindowInfo, setting: WindowSetting, config: CoreConfig, autocompactEnabled: boolean = config.autoCompactEnabled): WindowResolution {
   const window = model.contextWindow;
@@ -189,8 +166,8 @@ function resolveAutoCompactWindow(model: ModelWindowInfo, setting: WindowSetting
   return resolveDefaultWindow(model, config, autocompactEnabled);
 }
 
-// Kolejność rozstrzygania okna jak w pierwowzorze: dane klienta, eksperyment, domyślne modelu,
-// domyślne powierzchni, okno API bez opcji 1M, długi kontekst bez 1M, nierozpoznany model, `auto`.
+// Kolejność rozstrzygania okna jak w oryginale: dane klienta, eksperyment, domyślne modelu i
+// powierzchni, okno API bez opcji 1M, długi kontekst bez 1M, nierozpoznany model, `auto`.
 function resolveDefaultWindow(model: ModelWindowInfo, config: CoreConfig, enabled: boolean): WindowResolution {
   const window = model.contextWindow;
   const clientData = enabled ? (model.clientData ?? { window: null, replacesDefault: false }) : { window: null, replacesDefault: false };
@@ -227,11 +204,6 @@ function hasConfiguredWindow(model: ModelWindowInfo, setting: WindowSetting, con
   return resolveAutoCompactWindow(model, setting, config).source !== "auto";
 }
 
-// --- Opcje progów: włączenie, bufor precompute i nadpisania testowe ---
-/**
- * Opcje progów w kształcie pierwowzoru: włączenie autokompaktacji, ułamek bufora precompute,
- * procentowe nadpisanie progu i bezwzględne nadpisanie progu blokady.
- */
 interface ThresholdOptions {
   readonly enabled: boolean;
   readonly precomputeBufferFraction: number;
@@ -293,18 +265,12 @@ function precomputeFraction(rawTable: unknown, window: number, surface: "repl" |
   return { fraction: scalar, source: "table_no_match" };
 }
 
-/**
- * Buduje opcje progów: włączenie z konfiguracji, ułamek bufora (z tabeli albo skalarny),
- * procentowe nadpisanie progu (liczba zmiennoprzecinkowa) i nadpisanie blokady (liczba całkowita
- * odczytywana jak w pierwowzorze).
- */
 function thresholdOptions(config: CoreConfig, fraction: number = config.precomputeBufferFraction): ThresholdOptions {
   const pct = config.autoCompactPct === undefined ? undefined : Number.parseFloat(config.autoCompactPct);
   const blocking = config.blockingLimitOverride === undefined ? undefined : parseLooseInteger(config.blockingLimitOverride);
   return { enabled: config.autoCompactEnabled, precomputeBufferFraction: fraction, testPctOverride: pct, testBlockingOverride: blocking };
 }
 
-// --- Progi okna: próg kompaktacji, bufor precompute, okno efektywne ---
 function compactThreshold(effective: number, options: ThresholdOptions, config: CoreConfig): number {
   const headroom = effective - config.compactHeadroomTokens;
   const pct = options.testPctOverride;
@@ -325,11 +291,7 @@ function effectiveModelWindow(model: Pick<ModelWindowInfo, "contextWindow" | "ma
   return model.contextWindow - Math.min(model.maxOutputTokens, config.outputReserveTokens);
 }
 
-// --- Poziom zapełnienia: ok, ostrzeżenie, kompaktacja, blokada ---
-/**
- * Poziom zapełnienia; `pctLeft` (procent miejsca do progu) pojawia się tylko przy poziomach innych
- * niż `ok`, jak w pierwowzorze.
- */
+/** Pole `pctLeft` (procent miejsca do progu) występuje tylko dla poziomów innych niż `ok`. */
 type ContextLevelReport =
   | { readonly level: "ok" }
   | { readonly level: "warn" | "compact" | "blocked"; readonly pctLeft: number };
@@ -366,7 +328,6 @@ function autoCompactThreshold(model: ModelWindowInfo, setting: WindowSetting, co
   return compactThreshold(effectiveAutoCompactWindow(model, setting, config), thresholdOptions(config), config);
 }
 
-// --- Decyzja o przygotowaniu kompaktacji z wyprzedzeniem ---
 interface PrecomputeOptions {
   readonly lane?: string;
   readonly pendingTokens?: number;
@@ -375,9 +336,8 @@ interface PrecomputeOptions {
 }
 
 /**
- * Rozstrzyga, czy przygotować kompaktację: próg to mniejszy z progu precompute i (dla toru `main`)
- * tokenów uzbrojenia. Gdy okno ma źródło `auto`, decyduje samo zużycie. W przeciwnym razie okno
- * mniejsze niż okno standardowe wyklucza przygotowanie, a do zużycia dolicza się tokeny oczekujące.
+ * Próg to mniejsza z wartości: próg precompute i (dla toru `main`) tokeny uzbrojenia. Przy źródle
+ * `auto` decyduje samo zużycie; okno mniejsze od standardowego wyklucza przygotowanie.
  */
 function shouldPrecompute(usedTokens: number, model: ModelWindowInfo, setting: WindowSetting, config: CoreConfig, options: PrecomputeOptions = {}): boolean {
   const effectiveSetting = config.autoCompactEnabled ? setting : undefined;

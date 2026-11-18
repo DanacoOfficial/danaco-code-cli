@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rejestru odczytów sesji. Odpowiada za zapis odczytanych plików (sha256, mtime, rozmiar,
-// odczyt częściowy z zakresami wierszy), migawki treści dla diff_since oraz trwałość w pliku
-// JSON sesji; jest podstawą kontroli „plik zmieniony od odczytu” przy Edit i Write.
+// Rejestr odczytów sesji: odczytane pliki (sha256, mtime, rozmiar, odczyt częściowy z zakresami
+// wierszy), migawki treści dla diff_since i trwałość w pliku JSON sesji. Na nim opiera się
+// kontrola „plik zmieniony od odczytu” przy Edit i Write.
 
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
@@ -14,7 +14,6 @@ import type { EnvSource } from "../../config/index.ts";
 import { stateDir } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
 
-// --- Wpis rejestru i scalanie zakresów ---
 /**
  * Zapis jednego odczytu: skrót całego pliku, czas zmiany, rozmiar, znacznik częściowy i zakresy.
  */
@@ -39,7 +38,9 @@ function mergeSpans(spans: Iterable<readonly [number, number] | number[]>): numb
   return merged;
 }
 
-/** Łączy nowy odczyt z poprzednim: pełny odczyt nie jest obniżany, zmiana skrótu zeruje zakresy. */
+/**
+ * Łączy nowy odczyt z poprzednim: pełny odczyt nie jest obniżany, zmiana skrótu zeruje zakresy.
+ */
 function combined(previous: ReadEntry | undefined, sha256: string, partial: boolean, ranges: number[][] | undefined): [boolean, number[][] | null] {
   if (!partial) return [false, null];
   let spans = (ranges ?? []).map((span) => [...span]);
@@ -50,7 +51,6 @@ function combined(previous: ReadEntry | undefined, sha256: string, partial: bool
   return [true, mergeSpans(spans)];
 }
 
-// --- Trwałość: pamięć procesu i plik JSON sesji ---
 /** Pamięć procesu: sesja → klucz ścieżki → wpis. */
 const MEMORY = new Map<string, Map<string, ReadEntry>>();
 
@@ -64,7 +64,6 @@ function registryKey(path: string): string {
   return realpathLenient(path);
 }
 
-/** Tworzy katalog prywatny (0700); zwraca, czy katalog jest dostępny. */
 function ensureDir(directory: string): boolean {
   try {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -105,7 +104,6 @@ class ReadRegistry {
     return join(stateDir(this.#settings, this.#env), safeSession(this.#session));
   }
 
-  /** Czyta wpisy rejestru z pliku sesji; brak albo błąd pliku daje pusty rejestr. */
   #readDisk(): Record<string, ReadEntry> {
     try {
       const data: unknown = JSON.parse(readFileSync(join(this.sessionDir(), "reads.json"), "utf-8"));
@@ -115,7 +113,6 @@ class ReadRegistry {
     }
   }
 
-  /** Zapisuje odczyt pliku; `ranges` (pary `[od, do]`) dotyczy odczytu częściowego. */
   recordRead(path: string, sha256: string, mtime: number, size: number | null = null, partial = false, ranges?: number[][]): void {
     const key = registryKey(path);
     const previous = this.getRead(path);
@@ -158,7 +155,6 @@ class ReadRegistry {
     return join(this.sessionDir(), "snapshots", digest);
   }
 
-  /** Usuwa najstarsze migawki ponad limit `STATE_MAX_SNAPSHOTS`. */
   #pruneSnapshots(directory: string): void {
     let entries: [number, string][] = [];
     try {
@@ -176,7 +172,6 @@ class ReadRegistry {
     }
   }
 
-  /** Zapisuje treść ostatnio odczytanego pliku (jedna migawka na plik); `maxBytes` ≤ 0 wyłącza. */
   saveSnapshot(path: string, sha256: string, text: string, maxBytes: number): boolean {
     if (maxBytes <= 0 || Buffer.byteLength(text, "utf-8") > maxBytes) return false;
     const target = this.#snapshotPath(path);

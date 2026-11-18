@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pliki instrukcji: odkrywanie w hierarchii katalogów, importy @ścieżka, limity i reguły warunkowe.
+// Pliki instrukcji: odkrywanie w hierarchii katalogów, importy @ścieżka, limity i reguły
+// warunkowe.
 
 import { createHash } from "node:crypto";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
@@ -100,7 +101,10 @@ function rulesDirOf(dir: string, config: MemoryConfig): string {
   return join(dir, config.configDirName, config.rulesDirName);
 }
 
-/** Porządek od najwyższego katalogu do bieżącego; bez korzenia projektu idą aż do korzenia systemu plików. */
+/**
+ * Porządek od najwyższego katalogu do bieżącego; bez korzenia projektu idą aż do korzenia systemu
+ * plików.
+ */
 function directoryChain(cwd: string, projectRoot: string | undefined, excluded: (dir: string) => boolean): readonly string[] {
   const chain: string[] = [];
   const stop = projectRoot === undefined ? parse(cwd).root : dirname(projectRoot);
@@ -111,7 +115,10 @@ function directoryChain(cwd: string, projectRoot: string | undefined, excluded: 
   return chain;
 }
 
-/** Importy są rozpoznawane tylko w tekście zwykłym (poza kodem), jak skan tokenów markdown w pierwowzorze. */
+/**
+ * Importy są rozpoznawane tylko w tekście zwykłym (poza kodem), jak skan tokenów markdown w
+ * oryginale.
+ */
 function scannableText(text: string): string {
   const withoutFences = text.replace(/```[\s\S]*?```/g, " ");
   const withoutInline = withoutFences.replace(/`[^`\n]*`/g, " ");
@@ -125,7 +132,9 @@ function isImportTarget(target: string): boolean {
   return target.startsWith("./") || target.startsWith("~/") || (target.startsWith("/") && target !== "/") || /^[a-zA-Z0-9._-]/.test(target);
 }
 
-/** Wzorzec i obróbka (ucięcie po "#", odescape spacji) pochodzą z pierwowzoru; wynik bez duplikatów. */
+/**
+ * Wzorzec i obróbka (ucięcie po "#", odescape spacji) pochodzą z oryginału; wynik bez duplikatów.
+ */
 function parseImports(text: string, filePath: string, homeDir: string): readonly string[] {
   const found = new Set<string>();
   const pattern = /(?:^|\s)@((?:[^\s\\]|\\ )+)/g;
@@ -310,7 +319,7 @@ interface InstructionSources {
 const MANAGED_POLICY_PATH = "<managed-settings>";
 
 /**
- * Kolejność jak w pierwowzorze: zarządzane, użytkownika, katalogi od korzenia do cwd, na końcu
+ * Kolejność jak w oryginale: zarządzane, użytkownika, katalogi od korzenia do cwd, na końcu
  * dodatkowe katalogi.
  */
 async function loadInstructions(sources: InstructionSources, config: MemoryConfig, fs: InstructionFs = nodeInstructionFs): Promise<InstructionsResult> {
@@ -435,7 +444,6 @@ function mergeInstructions(files: readonly InstructionFile[]): string {
   return files.map((file) => `# ${file.path}\n\n${file.content.trim()}`).join("\n\n");
 }
 
-// --- Zdarzenie o załadowaniu instrukcji ---
 /**
  * Przyczyna ładowania raportowana w zdarzeniu: start sesji, zmiana katalogu, zmiana pliku,
  * jawne odświeżenie albo import z pliku nadrzędnego.
@@ -444,7 +452,7 @@ type LoadReason = "session_start" | "cwd_changed" | "file_changed" | "manual" | 
 
 /**
  * Ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku; odpowiednik pól hooka
- * InstructionsLoaded z pierwowzoru.
+ * InstructionsLoaded z oryginału.
  */
 interface InstructionsLoadedPayload {
   readonly filePath: string;

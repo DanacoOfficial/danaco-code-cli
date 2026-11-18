@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Lsp. Odpowiada za schemat wejścia, odczyt argumentów, wspólną pulę serwerów,
-// bramkę uprawnień na uruchamianie procesów oraz złożenie wyniku: dane, tekst zapasowy i widok.
+// Narzędzie Lsp: schemat wejścia, odczyt argumentów, wspólna pula serwerów, bramka uprawnień na
+// uruchamianie procesów oraz wynik złożony z danych, tekstu zapasowego i widoku.
 
 import { ToolError } from "../tool.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -20,7 +20,6 @@ import type { WhichFunction } from "./servers.ts";
 import { readLspSettings } from "./settings.ts";
 import type { LspSettings } from "./settings.ts";
 
-// --- Wspólne zasoby narzędzi podsystemu ---
 /** Opcje budowy narzędzi: pula (testy), wyszukiwanie poleceń i środowisko granic schematu. */
 interface LspToolOptions {
   env?: EnvSource;
@@ -73,7 +72,6 @@ function text(input: Record<string, unknown>, name: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-// --- Narzędzie Lsp ---
 /** Opis narzędzia Lsp dla modelu. */
 const LSP_DESCRIPTION = `Performs a language server (LSP) operation on a code file: definition, references, hover, document and workspace symbols, diagnostics.
 
@@ -87,7 +85,6 @@ Do NOT use it to find a symbol by name across the repository; use SearchCode. Do
 
 Example: operation "definition", file "/project/src/preview.py", line 61, column 5.`;
 
-/** Buduje definicję narzędzia Lsp; granice schematu pochodzą ze środowiska z opcji. */
 function createLspTool(options: LspToolOptions = {}): ToolDefinition {
   const bounds = readLspSettings(options.env ?? {});
   return {
@@ -139,7 +136,6 @@ function createLspTool(options: LspToolOptions = {}): ToolDefinition {
   };
 }
 
-/** Składa wynik Lsp: tekst zapasowy (po maskowaniu), dane z skrótem trafień i widok. */
 function presentLsp(result: OperationResult, settings: LspSettings): ToolResult {
   const items = (result.locations ?? result.symbols ?? result.diagnostics ?? []) as unknown as Item[];
   const hover = result.hover === undefined ? undefined : maskResult(result.hover).text;

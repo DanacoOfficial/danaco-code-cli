@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyników poleceń. Odpowiada za złożenie wyników Bash i PowerShell: polecenie zakończone
-// (OK albo EXIT/SIG/TIMEOUT/LOST), przekazane w tło (BG), uruchomione w tle (JOB), anulowane
-// (STOP), oraz za rezerwowe `result.json` po końcu procesu powłoki sesji.
+// Wyniki Bash i PowerShell: polecenie zakończone (OK albo EXIT/SIG/TIMEOUT/LOST), przekazane w
+// tło (BG), uruchomione w tle (JOB), anulowane (STOP) oraz rezerwowe `result.json` po końcu
+// procesu powłoki sesji.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -22,7 +22,6 @@ import type { ShellRuntime } from "./state.ts";
 import { formatDurationCompact } from "./text.ts";
 import { commandView, noticeView, severityFor, tailLines, toolResult } from "./views.ts";
 
-// --- Wiersze nagłówka ---
 /** Pierwszy wiersz wyniku polecenia zakończonego niepowodzeniem: TIMEOUT, LOST, SIG albo EXIT. */
 function failureLine(job: Job, now: number): string {
   const elapsed = formatDurationCompact(job.durationMs(now));
@@ -33,7 +32,6 @@ function failureLine(job: Job, now: number): string {
   return "EXIT " + job.exitCode + " " + elapsed + reason;
 }
 
-/** Składa wyjście zadania z opcji żądania. */
 function compose(runtime: ShellRuntime, job: Job, request: ShellRequest, final: boolean, overrides: Partial<ShellRequest["options"]> = {}): Output {
   return composeOutput(
     { stdoutPath: job.stdoutPath, stderrPath: job.stderrPath, merged: job.meta.merge_stderr, final, readCap: runtime.settings.READ_CAP, readHead: runtime.settings.READ_HEAD },
@@ -41,7 +39,6 @@ function compose(runtime: ShellRuntime, job: Job, request: ShellRequest, final: 
   );
 }
 
-// --- Katalog końcowy polecenia ---
 /**
  * Katalog powłoki po poleceniu (plik `cwd` zadania), zapamiętany, gdy istnieje i nie jest
  * chroniony.
@@ -60,8 +57,9 @@ function sessionEndCwd(runtime: ShellRuntime, job: Job, request: ShellRequest): 
   return request.cwd;
 }
 
-// --- Dane wyniku ---
-/** Dane polecenia pierwszego planu: kod, sygnał, błąd runnera, ścieżki wyjścia, zużycie zasobów. */
+/**
+ * Dane polecenia pierwszego planu: kod, sygnał, błąd runnera, ścieżki wyjścia, zużycie zasobów.
+ */
 function foregroundData(runtime: ShellRuntime, job: Job, request: ShellRequest, out: Output, now: number): Record<string, unknown> {
   const data: Record<string, unknown> = {
     timedOut: job.timedOut, durationMs: job.durationMs(now), cwd: sessionEndCwd(runtime, job, request), stdoutPath: job.stdoutPath,
@@ -80,7 +78,6 @@ function entriesOf(data: Record<string, unknown>, keys: string[]): KeyValueEntry
   return keys.filter((key) => data[key] !== undefined && data[key] !== "").map((key) => ({ key, value: String(data[key]) }));
 }
 
-// --- Wyniki poleceń ---
 /**
  * Wynik zakończonego polecenia pierwszego planu: tekst = wyjście (albo wiersz OK przy
  * `quiet_on_success` i pustym wyjściu) z notkami `[…]`; niepowodzenie zaczyna się wierszem
@@ -149,7 +146,6 @@ async function cancelledResult(runtime: ShellRuntime, job: Job, request: ShellRe
   return toolResult(noticeView(tool + " · " + mask(request.command).slice(0, 80), line, "warning"), line, { jobId: job.jobId, state: "stopped", cancelled: true });
 }
 
-// --- Rezerwowe wyniki poleceń sesji ---
 /** Nazwa sygnału z numeru (`15` → `TERM`); nieznany numer daje sam numer. */
 function signalNameOf(number: number): string {
   const entry = Object.entries(os.constants.signals as Record<string, number>).find(([, value]) => value === number);

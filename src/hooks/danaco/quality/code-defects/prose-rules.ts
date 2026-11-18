@@ -42,8 +42,8 @@ function excerpt(text: string): string {
   return text.length > 80 ? text.slice(0, 77) + "..." : text;
 }
 
-// Słowa angielskie często występują też w słowniku polskim („list”, „sum”), dlatego za tekst polski
-// uznajemy dopiero taki, który ma polską literę albo polskie słowo funkcyjne.
+// Słowa angielskie często występują też w słowniku polskim („list”, „sum”), dlatego za tekst
+// polski uznajemy dopiero taki, który ma polską literę albo polskie słowo funkcyjne.
 const POLISH_MARKERS = /[ąćęłńóśźż]|^(?:i|w|we|z|ze|na|do|się|nie|że|jest|są|oraz|dla|od|po|przez|jak|albo|lub|gdy|bo|o|u|za)$/i;
 
 function isPolish(list: readonly string[]): boolean {
@@ -65,7 +65,10 @@ function isEnumeration(sentence: string): boolean {
   return commas >= 2 || (commas >= 1 && /\s(?:i|oraz|albo|lub)\s/.test(tail));
 }
 
-/** Zwraca trafienie spisu haseł: zdania bez orzeczenia albo wyliczanki po dwukropku bez orzeczenia. */
+/**
+ * Zwraca trafienie spisu haseł: zdania bez orzeczenia albo wyliczanki po dwukropku bez
+ * orzeczenia.
+ */
 function verblessDefect(block: CommentBlock, settings: DefectSettings): Defect | undefined {
   const text = proseText(block);
   if (!isPolish(words(text))) return undefined;

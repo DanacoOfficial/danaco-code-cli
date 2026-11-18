@@ -2,21 +2,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wzorców i diagnozy narzędzia Edit. Odpowiada za wzorce old_string z tolerancją białych
-// znaków, problem zmiany z kodem błędu, limity planowania oraz diagnozę braku dopasowania
-// (CRLF, białe znaki, wielkość liter, najbliższy fragment pliku).
+// Wzorce old_string z tolerancją białych znaków, problem zmiany z kodem błędu, limity planowania
+// oraz diagnoza braku dopasowania (CRLF, białe znaki, wielkość liter, najbliższy fragment pliku)
+// dla narzędzia Edit.
 
 import { clip } from "./common.ts";
 import { opcodes, textLines } from "./diff.ts";
 import type { EditOperation } from "./edit-plan.ts";
 import { escapeRegex } from "./glob.ts";
 
-// --- Problem i limity ---
 /** Zmiana nie daje się zastosować; `code` to kod błędu narzędzia. */
 class EditProblem extends Error {
   readonly code: string;
   readonly hint: string;
-  /** Tworzy błąd z kodem, komunikatem i podpowiedzią. */
   constructor(code: string, message: string, hint = "") {
     super(message);
     this.name = "EditProblem";
@@ -33,7 +31,6 @@ interface PlanLimits {
   closestScanLines: number;
 }
 
-// --- Wzorce ---
 /** Pozycje początków wierszy w tekście. */
 function lineStarts(text: string): number[] {
   const starts = [0];
@@ -67,7 +64,6 @@ function buildPattern(op: EditOperation): RegExp {
   }
 }
 
-// --- Diagnoza braku dopasowania ---
 /** Numer wiersza dla pozycji w tekście. */
 function lineOf(starts: number[], position: number): number {
   let low = 0;
@@ -112,7 +108,8 @@ function ratio(a: string, b: string): number {
 }
 
 /**
- * Najbliższy fragment pliku: `[pierwszy, ostatni, procent, wiersz różnicy, kolumna, wiersz pliku]`.
+ * Najbliższy fragment pliku: `[pierwszy, ostatni, procent, wiersz różnicy, kolumna, wiersz
+ * pliku]`.
  */
 function closest(lines: string[], oldLines: string[], limits: PlanLimits): [number, number, number, number, number, string] | undefined {
   const candidates = lines.slice(0, limits.closestScanLines).map((line) => line.trim());
@@ -153,7 +150,9 @@ function closest(lines: string[], oldLines: string[], limits: PlanLimits): [numb
   return [start + 1, end, percent, 0, 0, ""];
 }
 
-/** Powód braku dopasowania i wskazówka (CRLF, białe znaki, wielkość liter, najbliższy fragment). */
+/**
+ * Powód braku dopasowania i wskazówka (CRLF, białe znaki, wielkość liter, najbliższy fragment).
+ */
 function diagnose(text: string, op: EditOperation, limits: PlanLimits): [string, string] {
   if (op.regex) return ["regular expression does not match any fragment of the file.", "Check the pattern; the MULTILINE flag is on."];
   const flat = op.old.replace(/\r\n/g, "\n");

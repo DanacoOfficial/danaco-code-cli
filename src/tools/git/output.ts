@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyjścia podsystemu git. Odpowiada za zapis pliku `.diff` dla podglądu operatora,
-// ucięcie długiego tekstu z przelaniem pełnej treści do pliku oraz zamianę diffu unified
-// na sekcje węzła widoku `diff`.
+// Wyjście podsystemu git: zapis pliku `.diff` dla podglądu operatora, ucięcie długiego tekstu z
+// przelaniem pełnej treści do pliku i zamiana diffu unified na sekcje węzła widoku `diff`.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,7 +11,6 @@ import type { Clock } from "../../shared/index.ts";
 import type { DiffHunk, DiffLine } from "../../view/index.ts";
 import { maskResult } from "./guard.ts";
 
-// --- Znacznik czasu w nazwach plików ---
 /** Znacznik `RRRRMMDD-GGMMSS` z czasu zegara, do nazw plików podglądu i nadwyżki. */
 function stamp(clock: Clock): string {
   const date = new Date(clock.now());
@@ -28,7 +26,6 @@ function safeName(value: string): string {
   return (value.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") || "file").slice(0, 80);
 }
 
-// --- Plik diffu dla podglądu ---
 /**
  * Zapisuje zamaskowany diff jako plik `.diff` w katalogu podglądu i zwraca jego ścieżkę; pusty
  * diff albo błąd zapisu daje pusty napis, bo podgląd nie może zmienić wyniku narzędzia.
@@ -46,7 +43,6 @@ function storeDiff(directory: string, target: string, patch: string, clock: Cloc
   }
 }
 
-// --- Ucięcie długiego tekstu ---
 /** Wynik ucięcia: tekst do zwrotu, czy ucięto i ścieżka pliku z pełną treścią. */
 interface Finalized {
   text: string;
@@ -76,7 +72,6 @@ function finalizeText(text: string, limit: number, label: string, directory: str
   return { text: cut + "\n...[+" + omitted + "L" + (path ? ", file=" + path : "") + "]", cut: true, path };
 }
 
-// --- Diff unified jako sekcje widoku ---
 /**
  * Zamienia diff unified na sekcje: nagłówek `diff --git` otwiera sekcję, a wiersze dostają
  * rodzaj add, del albo ctx.

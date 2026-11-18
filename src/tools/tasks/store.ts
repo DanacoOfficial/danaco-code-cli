@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł magazynu zadań sesji. Odpowiada za plik stanu JSON: odczyt bez blokady, zmianę pod
-// blokadą pliku na świeżo wczytanym stanie, zapis atomowy, odkładanie uszkodzonego pliku,
-// numerację z uwzględnieniem kopii Code CLI oraz haki po zapisie.
+// Magazyn zadań sesji w pliku stanu JSON: odczyt bez blokady, zmiana pod blokadą pliku na świeżo
+// wczytanym stanie, zapis atomowy, odkładanie uszkodzonego pliku, numeracja z uwzględnieniem
+// kopii Code CLI oraz haki po zapisie.
 
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
@@ -19,7 +19,6 @@ import type { ChangeFlag, CreateResult, MutationLimits, UpdateResult } from "./m
 import type { TasksSettings } from "./settings.ts";
 import { CREATE_KEYS, SINGLE_ONLY, UPDATE_KEYS, normalize } from "./validation.ts";
 
-// --- Opcje i wyniki magazynu ---
 /** Hak po zapisie: dostaje pełny stan i zwraca ostrzeżenia do wyniku narzędzia. */
 type ChangeHook = (state: StoreState) => string[];
 
@@ -44,7 +43,6 @@ type CreateOutcome = CreateResult & MutationMeta;
 /** Wynik zmiany z metadanymi zapisu. */
 type UpdateOutcome = UpdateResult & MutationMeta;
 
-// --- Kody błędów I/O ---
 /** Kod błędu pliku stanu: `permission` dla braku uprawnień, inaczej `not_found`. */
 function ioCode(error: unknown): string {
   const code = (error as { code?: string }).code;
@@ -57,7 +55,6 @@ function reason(error: unknown): string {
   return code ?? (error instanceof Error ? error.name : String(error));
 }
 
-// --- Magazyn ---
 /**
  * Magazyn zadań jednej sesji. Odczyt nie blokuje (zapis jest atomowy); zmiana działa w sekcji
  * krytycznej z blokadą pliku `.lock` i kolejką w procesie. Błąd haka po zapisie nie cofa zmiany.
@@ -71,7 +68,6 @@ class TaskStore {
   readonly #onChange: ChangeHook | undefined;
   #queue: Promise<void> = Promise.resolve();
 
-  /** Tworzy magazyn dla pliku stanu, ustawień, zegara, kopii i haka zapisu. */
   constructor(options: StoreOptions) {
     this.#path = options.path;
     this.#lockPath = options.path + ".lock";
@@ -129,7 +125,6 @@ class TaskStore {
     return { ...this.#fresh(), ...(data as Partial<StoreState>) } as StoreState;
   }
 
-  /** Zapisuje stan atomowo do pliku. */
   #save(data: StoreState): void {
     atomicWrite(this.#path, JSON.stringify(data));
   }
@@ -173,7 +168,6 @@ class TaskStore {
     return !Number.isFinite(stamp) || this.#clock.now() - stamp > this.#settings.LOCK_STALE_MS;
   }
 
-  /** Usuwa plik blokady. */
   #releaseLock(): void {
     try {
       unlinkSync(this.#lockPath);
@@ -233,7 +227,6 @@ class TaskStore {
     return { ...result, rev: data.rev, warnings };
   }
 
-  // --- Odczyt ---
   /** Świeży stan bez blokady; brak pliku daje stan pusty. */
   snapshot(): StoreState {
     return this.#load();
@@ -253,10 +246,9 @@ class TaskStore {
     return ids.map((id) => publicView(tasks[id]!, tasks, blocks, history));
   }
 
-  // --- Tworzenie i zmiana ---
   /**
-   * Tworzy zadania wsadu (wszystko albo nic); `ref` w `blockedBy`, `blocks` i `parent_id` wskazuje
-   * zadanie z tego wsadu. Zwraca numery, duplikaty, mapę ref, rewizję i ostrzeżenia.
+   * Tworzy zadania wsadu (wszystko albo nic); `ref` w `blockedBy`, `blocks` i `parent_id`
+   * wskazuje zadanie z tego wsadu. Zwraca numery, duplikaty, mapę ref, rewizję i ostrzeżenia.
    */
   async create(specs: unknown, dedupe = false): Promise<CreateOutcome> {
     if (!Array.isArray(specs) || specs.length === 0) throw new ToolError("invalid_argument", "The task batch must be a non-empty list.");

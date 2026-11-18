@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł klienta API. Odpowiada za złożenie transportu i zasobu wiadomości z ustawień sektora
-// i rozstrzygniętej ścieżki logowania, za nagłówki domyślne (własne operatora i metadane
-// sesji) oraz za decyzję o odtworzeniu klienta po zmianie tożsamości uwierzytelnienia.
+// Klient API składa transport i zasób wiadomości z ustawień sektora i rozstrzygniętej ścieżki
+// logowania. Ustala nagłówki domyślne (własne operatora i metadane sesji) i decyduje, czy po
+// zmianie tożsamości uwierzytelnienia odtworzyć klienta.
 
 import { systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -22,7 +22,6 @@ import { appHeaders } from "./app-headers.ts";
 import type { AppHeaderContext } from "./app-headers.ts";
 import { DanacoError } from "../shared/index.ts";
 
-// --- Ścieżka logowania jako źródło dla transportu ---
 /**
  * Uwierzytelnienie przez rejestr kont: źródło transportu czyta aktywne konto grupy przy każdej
  * próbie, więc przełączenie konta nie wymaga odtwarzania klienta.
@@ -69,7 +68,6 @@ function authSourceFor(auth: ClientAuth): AuthSource {
   };
 }
 
-// --- Tożsamość uwierzytelnienia do odtwarzania klienta ---
 /** Migawka tożsamości klienta: rodzaj ścieżki, źródło i odcisk tokenu (nigdy sam token). */
 interface AuthIdentity {
   kind: ClientAuth["kind"];
@@ -85,7 +83,6 @@ function fingerprint(secret: string): string {
   return `${secret.length}:${hash.toString(16)}`;
 }
 
-/** Buduje migawkę tożsamości dla rozstrzygniętego uwierzytelnienia i bieżącego tokenu. */
 async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
   if (auth.kind === "accounts") return { kind: "accounts", source: "account-registry", fingerprint: "", url: auth.url };
   if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", source: "api-key-helper", fingerprint: "", url: auth.url };
@@ -102,7 +99,6 @@ function needsRecreate(previous: AuthIdentity | undefined, next: AuthIdentity): 
   return previous.kind !== next.kind || previous.source !== next.source || previous.url !== next.url || previous.fingerprint !== next.fingerprint;
 }
 
-// --- Klient: złożenie zależności ---
 /** Zależności klienta; wszystkie poza ustawieniami i uwierzytelnieniem są opcjonalne. */
 interface ClientOptions {
   keys: SectorKeys;

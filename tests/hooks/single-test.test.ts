@@ -139,7 +139,6 @@ function git(...args: string[]): void {
   execFileSync("git", args, { env: GIT_ENV, stdio: "ignore" });
 }
 
-/** Tworzy repozytorium z jednym plikiem i jedną rewizją; zwraca jego katalog. */
 function newRepository(): string {
   counter += 1;
   const repository = join(workspace, "repository-" + counter);
@@ -152,7 +151,6 @@ function newRepository(): string {
   return repository;
 }
 
-/** Buduje zależności hooka na stałym zegarze, z własnym katalogiem stanu pod katalogiem testów. */
 function dependencies(state: string, extra: Partial<SingleTestDeps> = {}): SingleTestDeps {
   const clock = { now: () => FIXED_SECONDS * 1000, monotonicNow: () => 0, setTimeout: () => () => undefined };
   return {

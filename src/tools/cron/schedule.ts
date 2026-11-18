@@ -2,22 +2,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł harmonogramu podsystemu cron. Odpowiada za rozbiór interwału (`every 10m`) i wyrażenia
-// cron z pięcioma polami, obliczanie pierwszego terminu ściśle po chwili oraz rozbiór wygaśnięcia.
+// Harmonogram podsystemu cron: rozbiór interwału (`every 10m`) i wyrażenia cron z pięcioma
+// polami, obliczanie pierwszego terminu ściśle po chwili oraz rozbiór wygaśnięcia.
 
 import { MS_PER_MINUTE, MS_PER_SECOND, floorToMinute, localDate } from "./time.ts";
 
-// --- Błąd harmonogramu ---
 /** Nieprawidłowy harmonogram albo wygaśnięcie; komunikat jest gotowy do pokazania modelowi. */
 class ScheduleError extends Error {
-  /** Tworzy błąd harmonogramu z komunikatem. */
   constructor(message: string) {
     super(message);
     this.name = "ScheduleError";
   }
 }
 
-// --- Rozebrany harmonogram ---
 /**
  * Harmonogram: `intervalS > 0` dla interwału, w przeciwnym razie pięć zbiorów pól cron. Flagi
  * `daysAny` i `weekdaysAny` mówią, czy pole dnia zaczynało się od `*`, co decyduje o semantyce
@@ -42,7 +39,6 @@ interface ScheduleLimits {
   searchDays: number;
 }
 
-// --- Wzorce i słowniki pól ---
 /** Mnożniki jednostek czasu w sekundach. */
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
 /** Interwał: opcjonalne `every`/`co`, liczba i jednostka. */
@@ -62,8 +58,6 @@ const RANGES: ReadonlyArray<readonly [number, number]> = [[0, 59], [0, 23], [1, 
 /** Liczba dni tygodnia; `7` w polu dnia tygodnia staje się `0`. */
 const WEEK = 7;
 
-// --- Rozbiór pojedynczego pola ---
-/** Zamienia token na liczbę z nazw albo cyfr ASCII i sprawdza zakres. */
 function numberToken(token: string, names: Record<string, number>, low: number, high: number): number {
   const named = names[token.toLowerCase()];
   let value: number;
@@ -103,7 +97,6 @@ function field(text: string, low: number, high: number, names: Record<string, nu
   return values;
 }
 
-// --- Rozbiór harmonogramu ---
 /**
  * Rozbiera interwał (`every 10m`, `30s`, `2h`, `1d`) albo wyrażenie cron `m h dom mon dow`.
  * Białe znaki są zwijane; pusty tekst, zła liczba pól i wartości poza zakresem są błędami.
@@ -137,8 +130,6 @@ function parseSchedule(text: unknown, limits: ScheduleLimits): Schedule {
   };
 }
 
-// --- Następny termin ---
-/** Sprawdza, czy dzień kalendarzowy pasuje do pól miesiąca, dnia miesiąca i dnia tygodnia. */
 function dayMatches(schedule: Schedule, day: Date): boolean {
   if (!schedule.months.has(day.getMonth() + 1)) return false;
   const byDay = schedule.days.has(day.getDate());
@@ -169,11 +160,10 @@ function nextAfter(schedule: Schedule, momentMs: number, searchDays: number): nu
   throw new ScheduleError("Schedule has no occurrence within five years.");
 }
 
-// --- Wygaśnięcie ---
 /**
  * Rozbiera wygaśnięcie: czas względny (`+2h`, `30m`, `1d`) albo datę ISO 8601. Sama data to
- * lokalna północ; data ze strefą jest przeliczana na czas lokalny. Termin nie późniejszy od `nowMs`
- * jest błędem.
+ * lokalna północ; data ze strefą jest przeliczana na czas lokalny. Termin nie późniejszy od
+ * `nowMs` jest błędem.
  */
 function parseExpiry(text: unknown, nowMs: number): number {
   const value = String(text).trim();

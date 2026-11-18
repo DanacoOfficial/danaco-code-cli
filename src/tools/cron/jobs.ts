@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł operacji na zadaniach cyklicznych. Odpowiada za tworzenie z walidacją i limitami
-// (zgoda na polecenie, długości, liczby, polityka ścieżek, limit aktywnych), wykaz i usuwanie.
+// Operacje na zadaniach cyklicznych: tworzenie z walidacją i limitami (zgoda na polecenie,
+// długości, liczby, polityka ścieżek, limit aktywnych), wykaz i usuwanie.
 
 import type { Clock } from "../../shared/index.ts";
 import { ToolError } from "../tool.ts";
@@ -16,7 +16,6 @@ import type { CronSink } from "./sink.ts";
 import type { CronAction, CronJob, CronStore, JobState } from "./store.ts";
 import { floorToSecond, formatTime } from "./time.ts";
 
-// --- Specyfikacja zadania ---
 /** Pola wejścia `CronCreate`; wartości są jeszcze niesprawdzone. */
 interface CreateSpec {
   schedule?: unknown;
@@ -33,7 +32,6 @@ interface CreateSpec {
 /** Filtr wykazu: wszystkie zadania albo jeden stan. */
 type ListFilter = "all" | JobState;
 
-/** Zamienia wartość na liczbę całkowitą (liczba albo napis z liczbą); inna wartość daje `null`. */
 function integerValue(value: unknown): number | null {
   const number = typeof value === "string" ? Number(value.trim() === "" ? Number.NaN : value.trim()) : value;
   return typeof number === "number" && Number.isInteger(number) ? number : null;
@@ -49,8 +47,7 @@ function actionText(job: CronJob): string {
   return job.action.type === "bash" ? "bash: " + job.action.command : "message: " + job.action.text;
 }
 
-// --- Operacje ---
-/** Operacje na zadaniach jednej sesji; błędy zgłasza jako `ToolError` z kodami pierwowzoru. */
+/** Operacje na zadaniach jednej sesji; błędy zgłasza jako `ToolError` z kodami oryginału. */
 class CronJobs {
   readonly #store: CronStore;
   readonly #actions: CronActions;
@@ -128,7 +125,6 @@ class CronJobs {
     return state === "all" ? jobs : jobs.filter((job) => job.state === state);
   }
 
-  /** Usuwa zadanie po identyfikatorze, kończy jego procesy i zapisuje audyt; brak → `not_found`. */
   delete(jobId: string): CronJob {
     const job = this.#store.transaction((document) => {
       const found = document.find(jobId);

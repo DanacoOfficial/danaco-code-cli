@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy podsystemu web. Odpowiada za listę definicji narzędzi (`Fetch`, `SearchWeb`
-// zależnie od ustawienia SEARCH_ENABLED) oraz ich rejestrację w rejestrze narzędzi wbudowanych.
+// Definicje narzędzi `Fetch` i `SearchWeb` (zależnie od ustawienia SEARCH_ENABLED) oraz ich
+// rejestracja w rejestrze narzędzi wbudowanych.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import type { EnvSource } from "../../config/index.ts";
@@ -11,7 +11,6 @@ import { fetchTool } from "./fetch.ts";
 import type { FetchDeps } from "./fetch.ts";
 import { searchEnabled, searchTool } from "./search.ts";
 
-// --- Lista narzędzi ---
 /**
  * Definicje narzędzi podsystemu dla środowiska z zależności; `SearchWeb` znika przy
  * SEARCH_ENABLED=0. Bez środowiska obowiązują wartości domyślne grupy.
@@ -29,7 +28,6 @@ function webTools(deps: FetchDeps = {}): ToolDefinition[] {
  */
 const WEB_TOOLS: ToolDefinition[] = webTools();
 
-/** Rejestruje narzędzia podsystemu web w rejestrze; zwraca liczbę zarejestrowanych. */
 function registerWeb(registry: ToolRegistry, deps: FetchDeps = {}): number {
   let count = 0;
   for (const tool of webTools(deps)) if (registry.register(tool).ok) count++;

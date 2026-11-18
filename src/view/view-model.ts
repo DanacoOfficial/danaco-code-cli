@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kontraktu `ViewModel`. Odpowiada za zamrożony w wersji 1 model widoku: typy węzłów
-// (osiemnaście rodzajów) z właściwościami, model nadrzędny i poprawki. Wspólny dla sektorów.
+// Kontrakt `ViewModel` zamrożony w wersji 1: osiemnaście rodzajów węzłów z właściwościami, model
+// nadrzędny i poprawki. Kontrakt jest wspólny dla sektorów.
 
-// --- Wspólne typy, akcje i strumień węzła ---
 /** Numer wersji kontraktu widoku; zamrożony na 1, zmiana wersji oznacza nowy kontrakt. */
 type ViewVersion = 1;
 
@@ -71,7 +70,6 @@ interface KeyValueEntry {
   severity?: Severity;
 }
 
-// --- Właściwości poszczególnych rodzajów węzłów ---
 /** Wyrównanie zawartości kolumny tabeli. */
 type TableAlign = "left" | "right" | "center";
 
@@ -306,7 +304,6 @@ interface SparklineProps {
   label?: string;
 }
 
-// --- Węzły dyskryminowane i model nadrzędny ---
 /** Węzeł panelu. */
 interface PanelNode extends ViewNodeBase {
   kind: "panel";
@@ -433,7 +430,6 @@ interface ViewModel {
   meta?: ViewModelMeta;
 }
 
-// --- Poprawki strumieniowe ---
 /** Rodzaj poprawki: dołożenie, zastąpienie, zmiana właściwości albo usunięcie węzła. */
 type ViewPatchOp = "append" | "replace" | "props" | "remove";
 

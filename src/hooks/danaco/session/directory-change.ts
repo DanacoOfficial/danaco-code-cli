@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka zmiany katalogu roboczego (zdarzenie `CwdChanged`, grupa SESSION). Zdarzenie nie
-// pozwala na odmowę, więc hook zapisuje flagę zmiany w katalogu `hook-state` sesji i zwraca baner
-// dla Danaco Official; wejście do katalogu domowego konta poza katalogiem sesji daje ostrzeżenie.
-// Port `session/directory_change.py` serwera; katalog sesji podaje wywołujący.
+// Hook zmiany katalogu roboczego (`CwdChanged`, grupa SESSION). Zdarzenie nie pozwala na odmowę,
+// więc hook zapisuje flagę zmiany w katalogu `hook-state` sesji i zwraca baner dla Danaco
+// Official; wejście do katalogu domowego konta poza katalogiem sesji daje ostrzeżenie. Port
+// `session/directory_change.py`.
 
 import { mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +17,6 @@ import type { HookMessages } from "../messages.ts";
 import { utcStamp } from "../python-format.ts";
 import { pythonJson } from "../../../shared/python-json.ts";
 
-// --- Rozpoznanie katalogu domowego konta ---
 /**
  * Katalog domowy konta: `/danaco-<serwer>/danaco-users/<konto>` albo dom w katalogu grupy
  * tożsamości (`danaco-official`, `danaco-code-cli`). Bez ostrzeżenia zostają katalogi sesji,
@@ -41,8 +40,9 @@ function inHome(path: string): boolean {
   return HOME_DIRECTORY.test(normalized) && !HOME_SESSION_DIRECTORY.test(normalized);
 }
 
-// --- Baner i flaga zmiany ---
-/** Zwraca baner dla Danaco Official: zwykłą zmianę katalogu albo ostrzeżenie o katalogu domowym. */
+/**
+ * Zwraca baner dla Danaco Official: zwykłą zmianę katalogu albo ostrzeżenie o katalogu domowym.
+ */
 function directoryBanner(messages: HookMessages, path: string): string {
   return messages.official(inHome(path) ? "directory_change.banner_home" : "directory_change.banner", { path });
 }
@@ -57,8 +57,9 @@ function isDirectory(path: string): boolean {
 }
 
 /**
- * Zapisuje flagę zmiany katalogu w katalogu `hook-state` sesji: nowy i poprzedni katalog, znacznik
- * katalogu domowego i czas. Bez znanego, istniejącego katalogu sesji niczego nie zapisuje.
+ * Zapisuje flagę zmiany katalogu w katalogu `hook-state` sesji: nowy i poprzedni katalog,
+ * znacznik katalogu domowego i czas. Bez znanego, istniejącego katalogu sesji niczego nie
+ * zapisuje.
  */
 function saveDirectoryFlag(event: Record<string, unknown>, sessionDirectory: string | undefined, clock: Clock): void {
   if (!sessionDirectory || !isDirectory(sessionDirectory)) return;
@@ -74,7 +75,6 @@ function saveDirectoryFlag(event: Record<string, unknown>, sessionDirectory: str
   writeFileAtomicSync(join(directory, DIRECTORY_FLAG_FILE), pythonJson(flag), { temporary });
 }
 
-// --- Uruchomienie hooka ---
 /** Zależności hooka zmiany katalogu: komunikaty, katalog sesji i zegar. */
 interface DirectoryChangeDeps {
   messages: HookMessages;
@@ -83,8 +83,8 @@ interface DirectoryChangeDeps {
 }
 
 /**
- * Uruchamia hook: zdarzenie bez nowego katalogu nie daje treści; w pozostałych przypadkach zapisuje
- * flagę zmiany i zwraca baner. Usterka kończy się komunikatem błędu.
+ * Uruchamia hook: zdarzenie bez nowego katalogu nie daje treści; w pozostałych przypadkach
+ * zapisuje flagę zmiany i zwraca baner. Usterka kończy się komunikatem błędu.
  */
 function directoryChange(event: unknown, deps: DirectoryChangeDeps): HookRun {
   try {

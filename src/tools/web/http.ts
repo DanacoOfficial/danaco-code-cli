@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pobierania HTTP narzędzi web. Odpowiada za łańcuch przekierowań z ponowną kontrolą hosta,
-// powtórzenia po błędach przejściowych w jednym łącznym limicie czasu oraz pamięć podręczną
-// z warunkowym GET; pojedyncze żądanie wykonuje moduł transport.
+// Pobieranie HTTP: łańcuch przekierowań z ponowną kontrolą hosta, powtórzenia po błędach
+// przejściowych w jednym łącznym limicie czasu oraz pamięć podręczna z warunkowym GET. Pojedyncze
+// żądanie wykonuje moduł transport.
 
 import { readFileSync } from "node:fs";
 import { sleep, systemClock } from "../../shared/index.ts";
@@ -19,8 +19,7 @@ import type { RequestPlan } from "./transport.ts";
 import { WebError, parseUrl, resolveHost, sanitizeHeaders } from "./url.ts";
 import type { Resolver } from "./url.ts";
 
-// --- Opcje pobrania ---
-/** Opcje jednego pobrania; `cfg` jest wymagane, pozostałe mają wartości domyślne pierwowzoru. */
+/** Opcje jednego pobrania; `cfg` jest wymagane, pozostałe mają wartości domyślne oryginału. */
 interface FetchOptions {
   cfg: FetchConfig;
   method?: string;
@@ -36,12 +35,10 @@ interface FetchOptions {
   resolver?: Resolver;
 }
 
-// --- Łańcuch przekierowań ---
 /**
  * Wykonuje żądanie z ręcznym podążaniem za przekierowaniami; adres i host każdego celu są
- * sprawdzane
- * od nowa, nagłówki warunkowe idą tylko w pierwszym kroku, a `referer` i `range` znikają po zmianie
- * hosta lub schematu. Przekroczenie liczby przekierowań to błąd `loop`.
+ * sprawdzane od nowa, nagłówki warunkowe idą tylko w pierwszym kroku, a `referer` i `range`
+ * znikają po zmianie hosta lub schematu. Przekroczenie liczby przekierowań to błąd `loop`.
  */
 async function requestChain(url: string, plan: RequestPlan, cfg: FetchConfig, firstIps: string[] | undefined): Promise<WebResponse> {
   let current = parseUrl(url, cfg.urlMaxLength);
@@ -103,7 +100,6 @@ async function requestWithRetries(url: string, plan: RequestPlan, cfg: FetchConf
   return resp;
 }
 
-// --- Pamięć podręczna w pobraniu ---
 /** Odpowiedź odtworzona z wpisu pamięci podręcznej w podanym stanie. */
 function fromCache(meta: CacheMeta, body: Uint8Array, state: string, redirects: Array<[number, string]> = []): WebResponse {
   return {
@@ -132,7 +128,8 @@ function activeStore(cfg: FetchConfig, method: string, hasCustom: boolean, mode:
 }
 
 /**
- * Zapisuje odpowiedź 200 w pamięci podręcznej (bez `set-cookie`), chyba że Cache-Control zabrania.
+ * Zapisuje odpowiedź 200 w pamięci podręcznej (bez `set-cookie`), chyba że Cache-Control
+ * zabrania.
  */
 function storeResponse(store: DiskCache, key: string, resp: WebResponse, cfg: FetchConfig, limit: number, now: number): void {
   const ttl = cacheTtl(resp.headers, cfg.cacheTtlS);
@@ -167,7 +164,9 @@ function trustedCa(cfg: FetchConfig): string | undefined {
   }
 }
 
-/** Wpis pamięci podręcznej zdatny dla żądania: wpis ucięty nie służy żądaniu z większym limitem. */
+/**
+ * Wpis pamięci podręcznej zdatny dla żądania: wpis ucięty nie służy żądaniu z większym limitem.
+ */
 function usableEntry(entry: [CacheMeta, Uint8Array] | undefined, limit: number): [CacheMeta, Uint8Array] | undefined {
   if (!entry) return undefined;
   return entry[0].truncated && (entry[0].limit ?? 0) < limit ? undefined : entry;

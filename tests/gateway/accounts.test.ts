@@ -20,7 +20,6 @@ class CountingProvider implements TokenProvider {
   invalidations = 0;
   readonly #token: string;
 
-  /** Tworzy dostawcę zwracającego stały token. */
   constructor(token: string) {
     this.#token = token;
   }
@@ -42,7 +41,6 @@ class CountingProvider implements TokenProvider {
   }
 }
 
-/** Buduje fabrykę poświadczeń z mapą dostawców po nazwie konta. */
 function factory(providers: Map<string, CountingProvider>): (descriptor: AccountDescriptor) => AccountCredential | undefined {
   return (descriptor) => {
     const provider = providers.get(descriptor.name);

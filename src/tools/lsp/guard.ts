@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ochrony ścieżek i maskowania podsystemu lsp. Odpowiada za kanonizację ścieżki,
-// rozpoznanie ścieżek chronionych (lista operatora i reguły zapasowe) oraz maskowanie poświadczeń
-// w tekście wyniku, jak `mcp_guard` pierwowzoru.
+// Kanonizacja ścieżki, rozpoznanie ścieżek chronionych (lista operatora i reguły zapasowe) i
+// maskowanie poświadczeń w tekście wyniku w podsystemie lsp, jak `mcp_guard` oryginału.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -12,7 +11,6 @@ import { ToolError } from "../tool.ts";
 import { readProtectedEntries } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Stałe reguł ochrony ---
 /** Człony ścieżki zawsze chronione (katalogi kluczy i sekretów). */
 const PROTECTED_SEGMENTS = [".sekrety", ".ssh", ".gnupg"] as const;
 /** Przyrostki plików środowiska będących szablonami, które nie są chronione. */
@@ -22,7 +20,6 @@ const PROTECTED_TREES = ["/root", "/etc/shadow", "/etc/gshadow"] as const;
 /** Komunikat odmowy; nie ujawnia, czy ścieżka istnieje. */
 const DENIED_MESSAGE = "Protected path: access denied by policy.";
 
-// --- Kanonizacja ścieżki ---
 /**
  * Zwraca postać leksykalną i rozwiązaną ścieżki (`~` według HOME z przekazanego środowiska,
  * ścieżka względna wobec `cwd`, `..`, dowiązania). Pusta ścieżka albo znak zerowy dają `null`.
@@ -72,7 +69,6 @@ function fallbackHit(candidate: string): boolean {
   return PROTECTED_TREES.some((tree) => candidate === tree || candidate.startsWith(tree + "/") || (tree.startsWith("/etc/") && candidate.startsWith(tree)));
 }
 
-// --- Decyzje o ścieżce ---
 /** Czy ścieżka (po kanonizacji) jest chroniona; ścieżka niepoprawna liczy się jako chroniona. */
 function isProtected(value: string, cwd: string, env: EnvSource): boolean {
   const forms = canonical(value, cwd, env);
@@ -93,7 +89,6 @@ function checkPath(value: string, cwd: string, env: EnvSource): string {
   return forms.real;
 }
 
-// --- Maskowanie poświadczeń w tekście wyniku ---
 /** Próg długości wartości pary nazwa=wartość, powyżej którego wartość jest maskowana. */
 const MIN_RESULT_VALUE = 16;
 /** Blok klucza prywatnego PEM. */
@@ -113,7 +108,6 @@ const PATH_SUFFIX = /(?:_PATH|_FILE|_DIR)$/i;
 /** Wyrażenie z kropkami w stylu odwołania w kodzie. */
 const DOTTED = /^[A-Za-z_]\w*(?:\.\w+)+$/;
 
-/** Buduje znacznik maskowania dla rodzaju treści. */
 function marker(kind: string): string {
   return "[MASKED: " + kind + "]";
 }

@@ -2,8 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy uruchamiania i ponownego uruchamiania workera: argumenty, zlecenie do rejestru, komunikaty,
-// rozpoznanie błędów uruchomienia, bramka ponownego uruchomienia i wstrzymanie kluczowania.
+// Testy uruchamiania i ponownego uruchamiania workera: argumenty, zlecenie do rejestru,
+// komunikaty, rozpoznanie błędów uruchomienia, bramka ponownego uruchomienia i wstrzymanie
+// kluczowania.
 
 import { expect, test } from "bun:test";
 import {

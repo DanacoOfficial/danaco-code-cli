@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł plików zadań dla podsystemu session. Odpowiada za odczyt magazynu zadań programu Tasks
+// Pliki zadań podsystemu session: odczyt magazynu zadań programu Tasks
 // (`<katalog>/<sesja>.json`), czas, gotowość, kolejność, liczniki i zapis atomowy plików raportu.
 
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
@@ -10,7 +10,6 @@ import { dirname } from "node:path";
 import { randomBytes } from "node:crypto";
 import { ToolError } from "../tool.ts";
 
-// --- Zadanie i stałe statusów ---
 /** Zadanie z magazynu; pola poza wymienionymi zachowane bez interpretacji. */
 interface TaskRecord {
   id: string;
@@ -47,7 +46,6 @@ interface StateCounters {
 /** Ranga priorytetu do sortowania (pilne najpierw). */
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
-// --- Czas ---
 /**
  * Czas UTC z `RRRR-MM-DD[THH:MM[:SS]][Z]` jako milisekundy epoki; `undefined` dla pustego albo
  * złego.
@@ -60,10 +58,9 @@ function parseTime(text: string): number | undefined {
   return Number.isNaN(value) ? undefined : value;
 }
 
-// --- Zapis atomowy ---
 /**
- * Zapis przez plik tymczasowy w tym samym katalogu i `rename`; błąd nie zostawia pliku częściowego.
- * Katalog docelowy powstaje w razie potrzeby.
+ * Zapis przez plik tymczasowy w tym samym katalogu i `rename`; błąd nie zostawia pliku
+ * częściowego. Katalog docelowy powstaje w razie potrzeby.
  */
 function atomicWrite(path: string, text: string): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o770 });
@@ -79,7 +76,6 @@ function atomicWrite(path: string, text: string): void {
   }
 }
 
-// --- Odczyt magazynu ---
 /** Komunikat błędu systemowego: `code` błędu Node (np. EACCES) albo nazwa klasy. */
 function errorReason(failure: unknown): string {
   if (failure instanceof Error) {
@@ -116,7 +112,6 @@ function readTasks(path: string): Record<string, TaskRecord> {
   return result;
 }
 
-// --- Widoki, gotowość, kolejność i liczniki ---
 /** Widoki zadań dla raportu: pola bez historii i rewizji magazynu, z wyliczonym `blocks`. */
 function views(tasks: Record<string, TaskRecord>): TaskRecord[] {
   const blocks: Record<string, string[]> = {};

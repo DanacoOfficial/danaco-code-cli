@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyszukiwania plików podsystemu files. Odpowiada za wzorce glob (klamry, gwiazdki,
-// klasy znaków), wykluczenia w stylu gitignore, przejście drzewa z filtrami czasu, rozmiaru,
-// nazwy i polityki oraz nazwy wpisów spoza UTF-8.
+// Wyszukiwanie plików: wzorce glob (klamry, gwiazdki, klasy znaków), wykluczenia w stylu
+// gitignore, przejście drzewa z filtrami czasu, rozmiaru, nazwy i polityki oraz nazwy wpisów
+// spoza UTF-8.
 
 import { lstatSync, readdirSync, statSync } from "node:fs";
 import type { Stats } from "node:fs";
 import { basename, join, relative } from "node:path";
 
-// --- Czas i rozmiar z zapisu tekstowego ---
 /** Mnożniki jednostek czasu względnego. */
 const TIME_UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 };
 
@@ -43,7 +42,6 @@ function parseSize(spec: string): number {
   return Math.floor(Number(match[1]) * factor[match[2]!.toLowerCase()]!);
 }
 
-// --- Wzorce glob ---
 /** Rozwija `{a,b}` rekurencyjnie; ponad `maximum` alternatyw to `Error`. */
 function expandBraces(pattern: string, maximum: number): string[] {
   const start = pattern.indexOf("{");
@@ -137,7 +135,6 @@ function staticPrefix(pattern: string): string {
   return kept.length > 0 && kept.length === segments.length ? kept.slice(0, -1).join("/") : kept.join("/");
 }
 
-// --- Przebieg wyszukiwania ---
 /** Zestawy wykluczeń katalogów. */
 const EXCLUDE_PRESETS: Record<string, string[]> = {
   vcs: [".git", ".hg", ".svn", ".bzr"],
@@ -199,7 +196,7 @@ function entryRecord(path: string, kind: string, info?: Stats): GlobEntry | unde
   }
 }
 
-/** Dekoder nazw wpisów: bajty spoza UTF-8 są zapisywane jako `\xNN` (jak `scrub` pierwowzoru). */
+/** Dekoder nazw wpisów: bajty spoza UTF-8 są zapisywane jako `\xNN` (jak `scrub` oryginału). */
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 /** Nazwa wpisu jako tekst; nazwa spoza UTF-8 dostaje ucieczki `\xNN` dla bajtów powyżej 127. */
@@ -338,7 +335,9 @@ class GlobScan {
   }
 }
 
-/** Wpisy pasujące do wzorca; `fileList` (np. z `rg --files`) zastępuje przechodzenie po drzewie. */
+/**
+ * Wpisy pasujące do wzorca; `fileList` (np. z `rg --files`) zastępuje przechodzenie po drzewie.
+ */
 function globSearch(options: GlobOptions, isProtected: (path: string) => boolean, monotonicNow: () => number, fileList?: string[]): GlobResult {
   const scan = new GlobScan(options, isProtected, monotonicNow);
   if (fileList !== undefined) {

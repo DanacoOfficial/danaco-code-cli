@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł fabryki narzędzi pul. Odpowiada za złożenie definicji `Vm<Pula><Operacja>` z tabeli
-// operacji: kontrola przydziału, bramka uprawnień, obsługa operacji, zdarzenie podglądu i widok.
+// Fabryka narzędzi pul składa definicje `Vm<Pula><Operacja>` z tabeli operacji: kontrola
+// przydziału, bramka uprawnień, obsługa operacji, zdarzenie podglądu i widok.
 
 import { pathToFileURL } from "node:url";
 import { log, panel, viewModel } from "../../view/index.ts";
@@ -26,7 +26,6 @@ import { toolPreview, toolProfile, toolRender, toolSheet } from "./studio.ts";
 import type { Call, Handler, Outcome } from "./types.ts";
 import { isAllowed } from "./zones.ts";
 
-// --- Obsługa operacji ---
 /** Obsługa każdej operacji puli. */
 const HANDLERS: Record<Operation, Handler> = {
   info: toolInfo, status: toolStatus, start: toolStart, stop: toolStop, exec: toolExec, upload: toolUpload, get: toolGet,
@@ -34,7 +33,6 @@ const HANDLERS: Record<Operation, Handler> = {
   sheet: toolSheet, render: toolRender, preview: toolPreview, profile: toolProfile,
 };
 
-// --- Dane wyniku ---
 /** Dane strukturalne wyniku narzędzia puli dla innych modułów. */
 interface PoolToolData {
   pool: Pool;
@@ -47,7 +45,6 @@ interface PoolToolData {
   preview?: PreviewEvent;
 }
 
-// --- Widok wyniku ---
 /** Widok wyniku: podgląd obrazu dla zrzutu, log dla logcat, panel z tekstem dla pozostałych. */
 function viewOf(title: string, outcome: Outcome): ViewNode {
   const severity: Severity = outcome.failed ? "error" : "success";
@@ -58,7 +55,6 @@ function viewOf(title: string, outcome: Outcome): ViewNode {
   return { ...panel(title, outcome.text), severity };
 }
 
-// --- Bramka uprawnień ---
 /**
  * Pyta bramkę o zgodę na działanie o skutkach innych niż odczyt; odmowa kończy się błędem
  * `permission_denied`, pytanie do operatora błędem `permission_required`, a `updatedInput`
@@ -72,7 +68,6 @@ async function authorize(name: string, spec: OperationSpec, input: Input, ctx: T
   return decision.updatedInput ?? input;
 }
 
-// --- Definicja narzędzia puli ---
 /**
  * Buduje definicję narzędzia `Vm<Pula><Operacja>`. Wywołanie sprawdza przydział maszyn (błąd
  * `forbidden` bez wywołania klienta), pyta bramkę, wykonuje obsługę operacji, emituje zdarzenie
@@ -106,7 +101,6 @@ function buildPoolTool(pool: Pool, operation: Operation, spec: OperationSpec): T
   };
 }
 
-/** Buduje narzędzia wszystkich pul w kolejności pul i operacji; `settings` to limity schematów. */
 function buildPoolTools(settings: VmSettings): ToolDefinition[] {
   const tools: ToolDefinition[] = [];
   for (const pool of POOLS) {

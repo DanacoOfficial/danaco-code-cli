@@ -2,7 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy menedżera agentów: tworzenie w stanie created oraz uruchomienie z zużyciem i zakończeniem.
+// Testy menedżera agentów: tworzenie w stanie created oraz uruchomienie z zużyciem i
+// zakończeniem.
 
 import { expect, test } from "bun:test";
 import { AgentManager } from "../../src/agents/manager.ts";

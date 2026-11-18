@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień rdzenia narzędzi. Odpowiada za grupę zmiennych TOOLS_CORE z wartościami
-// domyślnymi pierwowzoru oraz pochodne: limit znaków wyniku, nazwę narzędzia odczytu
-// i przełączniki maskowania, podglądu i nadpisywania zapisu.
+// Grupa zmiennych TOOLS_CORE z wartościami domyślnymi oryginału oraz pochodne: limit znaków
+// wyniku, nazwa narzędzia odczytu i przełączniki maskowania, podglądu i nadpisywania zapisu.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-// --- Grupy zmiennych: TOOLS_CORE oraz wpis chroniony grupy TOOLS_FILES ---
 /**
- * Zmienne rdzenia narzędzi `DANACO_TOOLS_CORE_<NAZWA>`; każda liczba z pierwowzoru ma tu swoją
+ * Zmienne rdzenia narzędzi `DANACO_TOOLS_CORE_<NAZWA>`; każda liczba z oryginału ma tu swoją
  * wartość domyślną, a logika nie zawiera stałych liczbowych.
  */
 const TOOLS_CORE = defineGroup("TOOLS_CORE", {
@@ -67,8 +65,6 @@ const TOOLS_FILES_GUARD = defineGroup("TOOLS_FILES", {
 /** Wartości grupy TOOLS_CORE po odczycie. */
 type CoreSettings = Values<typeof TOOLS_CORE.members>;
 
-// --- Odczyt grupy i wartości pochodne ---
-/** Czyta grupę TOOLS_CORE z przekazanego środowiska. */
 function coreSettings(env: EnvSource): CoreSettings {
   return readGroup(TOOLS_CORE, env);
 }
@@ -86,8 +82,9 @@ function outputTokens(env: EnvSource, fallback: number): number {
 }
 
 /**
- * Najwyższa liczba znaków wyniku przyjmowana przez Code CLI: `MAX_MCP_OUTPUT_TOKENS` razy znaki na
- * token, pomniejszone o margines procentowy, nie więcej niż sufit i nie mniej niż dolna granica.
+ * Najwyższa liczba znaków wyniku przyjmowana przez Code CLI: `MAX_MCP_OUTPUT_TOKENS` razy znaki
+ * na token, pomniejszone o margines procentowy, nie więcej niż sufit i nie mniej niż dolna
+ * granica.
  */
 function resultLimit(env: EnvSource): number {
   const settings = coreSettings(env);

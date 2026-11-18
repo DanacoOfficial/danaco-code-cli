@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł migawek undo narzędzia Edit. Odpowiada za zapis migawki sprzed zmiany z limitem liczby
-// na sesję oraz jej odczyt z kontrolą identyfikatora.
+// Migawki undo narzędzia Edit: zapis migawki sprzed zmiany z limitem liczby na sesję i jej odczyt
+// z kontrolą identyfikatora.
 
 import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,13 +11,11 @@ import { ToolError } from "../tool.ts";
 import type { FilesRun } from "./common.ts";
 import { sha256Hex } from "./paging.ts";
 
-// --- Migawki undo ---
 /** Katalog migawek undo sesji. */
 function undoDir(run: FilesRun): string {
   return join(run.registry.sessionDir(), "undo");
 }
 
-/** Zapisuje migawkę sprzed zmiany; zwraca `undo_id` albo pusty napis (wyłączone albo błąd). */
 function undoSave(run: FilesRun, path: string, before: Uint8Array | undefined, after: Uint8Array): string {
   const keep = run.settings.EDIT_UNDO_KEEP;
   if (keep <= 0) return "";

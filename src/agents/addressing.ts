@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Adresowanie wiadomości między agentami. Adres podany przez użytkownika lub model (nazwa,
-// identyfikator agenta albo sesji) zamieniamy na konkretny cel dostarczenia, a wynik wysłania
-// wiadomości sprowadzamy do jednolitej odpowiedzi z powodem niepowodzenia.
+// Adresowanie wiadomości między agentami: adres (nazwa, agent lub sesja) zamieniamy na cel
+// dostarczenia, a wynik wysłania na odpowiedź z powodem niepowodzenia.
 
 import type { AgentId } from "./types.ts";
 
-/** Agent uruchomiony w bieżącym procesie; agent wydzielony z rozmowy rodzica nie ma transkryptu. */
 interface LocalAgentHandle {
   kind: "local_agent";
   agentId: AgentId;
@@ -17,7 +15,6 @@ interface LocalAgentHandle {
   forkWorker: boolean;
 }
 
-/** Agent współpracujący, działający w tym samym procesie i adresowany nazwą. */
 interface TeammateHandle {
   kind: "in_process_teammate";
   agentId: AgentId;
@@ -39,7 +36,6 @@ function transcriptAvailable(handle: AgentHandle): boolean {
 
 type ConversationAccess = { available: true } | { available: false; reason: string };
 
-/** Odmawia dostępu do rozmowy agenta spoza sesji lub bez odczytywalnego transkryptu. */
 function conversationAccess(
   handle: AgentHandle | undefined,
   ownedBySession: boolean,
@@ -83,7 +79,6 @@ function resolveAddress(
   return resolveSessionAddress(address.sessionId, liveLocal);
 }
 
-/** Agenta współpracującego wskazuje jego identyfikator, identyfikator wznowienia lub adres. */
 function resolveTeammate(reference: string, teammates: TeammateHandle[]): Resolution {
   const match = teammates.find((t) => t.agentId === reference || t.resumableAgentId === reference);
   if (match) return { to: match.agentName };

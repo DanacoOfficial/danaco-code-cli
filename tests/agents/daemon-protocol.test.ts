@@ -2,7 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy protokołu demona: odczyt żądań i zlecenia uruchomienia, dzierżawa oraz klasyfikacja błędów.
+// Testy protokołu demona: odczyt żądań i zlecenia uruchomienia, dzierżawa oraz klasyfikacja
+// błędów.
 
 import { expect, test } from "bun:test";
 import {

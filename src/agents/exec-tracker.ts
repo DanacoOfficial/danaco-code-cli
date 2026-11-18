@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Śledzenie polecenia uruchomionego w tle. Z surowego wyjścia pseudoterminala wydobywamy ostatni
-// niepusty wiersz i co pewien czas zapisujemy stan zadania (praca, oczekiwanie na dane,
-// bezczynność), aby użytkownik widział postęp bez przeglądania całego wyjścia.
+// Śledzenie polecenia w tle: ostatni niepusty wiersz wyjścia i okresowy zapis stanu zadania,
+// aby użytkownik widział postęp bez przeglądania całego wyjścia.
 
 import type { Clock } from "../shared/index.ts";
 import { clip, stripEscapes } from "./worker-exit.ts";
@@ -32,12 +31,10 @@ function repeatEvery(clock: Clock, ms: number, task: () => void): () => void {
   };
 }
 
-/** Cofnięcie kursora w wyjściu polecenia oddziela kolejne wiersze. */
 const CURSOR_BACK = /\u001b\[\d*D/g;
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
-/** Cofnięcia kursora i powroty karetki traktujemy jak końce wierszy, a inne sekwencje usuwamy. */
 function normalizeOutput(chunk: string): string {
   const marked = chunk.includes("\u001b")
     ? stripEscapes(chunk.replace(CURSOR_BACK, "\u0000"))

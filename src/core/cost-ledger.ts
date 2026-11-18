@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł księgi kosztów sesji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -13,14 +11,7 @@ import { UNPRICED, cacheWriteSplit, resolveCost } from "./pricing.ts";
 import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
-// --- Zużycie jednego modelu narastające przez całą sesję ---
-/**
- * Zużycie jednego modelu narastające przez sesję: żądania, tokeny wejścia i wyjścia, myślenia,
- * odczytu i zapisu cache (z podziałem 5m/1h), wyszukiwania, koszt, podstawa kosztu w nazwach
- * pierwowzoru (`managed`, `unknown`, `list`), nazwa kanoniczna, dostawca oraz ostatnio widziane
- * okno
- * i limit wyjścia.
- */
+/** Zużycie jednego modelu narasta przez całą sesję. */
 interface ModelUsage {
   readonly model: string;
   readonly requests: number;
@@ -41,14 +32,12 @@ interface ModelUsage {
 }
 
 /**
- * Podstawa kosztu w nazwach pierwowzoru: wiersz albo mnożnik organizacji, model nieznany wyceniony
- * zastępczo, cennik katalogowy.
+ * Podstawa kosztu: `managed` (wiersz lub mnożnik organizacji), `unknown` (wycena zastępcza),
+ * `list`.
  */
 type CostBasis = "managed" | "unknown" | "list";
 
-/**
- * Dostawca przyjmowany, gdy rozliczenie go nie podaje (połączenie bezpośrednie).
- */
+/** Dostawca przyjmowany przy połączeniu bezpośrednim, gdy rozliczenie go nie podaje. */
 const DEFAULT_PROVIDER = "firstParty";
 
 interface TokenTotals {
@@ -58,7 +47,6 @@ interface TokenTotals {
   readonly cacheCreationInputTokens: number;
 }
 
-// --- Wpis rozliczenia jednego żądania ---
 interface UsageSettled {
   readonly requestId: string;
   readonly model: string;
@@ -79,7 +67,6 @@ interface CostEntry extends UsageSettled {
   readonly cost: CostBreakdown;
 }
 
-// --- Stan księgi ---
 interface CostState {
   readonly ownerSessionId: string;
   readonly startedAt: number;
@@ -105,7 +92,6 @@ interface CostState {
   readonly warnRatio: number;
 }
 
-// --- Zdarzenia i komendy księgi ---
 type CostEvent =
   | (StoreEvent<UsageSettled> & { type: "usage.settled" })
   | (StoreEvent<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "pricing.updated" })
@@ -139,10 +125,6 @@ type CostCommand =
   | (StoreCommand<null> & { type: "cost.restartClock" })
   | (StoreCommand<{ sessionId: string }> & { type: "cost.reset" });
 
-// --- Migawka księgi zapisywana między sesjami ---
-/**
- * Migawka księgi w kształcie pierwowzoru zapisywana między sesjami.
- */
 interface CostSnapshot {
   readonly ownerSessionId: string;
   readonly totalCostUSD: number;
@@ -160,7 +142,6 @@ interface CostSnapshot {
   readonly modelUsage: Readonly<Record<string, ModelUsage>>;
 }
 
-// --- Model widoku panelu kosztów ---
 interface CostView extends ViewModel {
   readonly kind: "cost";
   readonly ownerSessionId: string;
@@ -180,7 +161,6 @@ interface CostView extends ViewModel {
   readonly safetyStops: number;
 }
 
-// --- Granice schematu stanu przeniesione z pierwowzoru ---
 const MAX_TOKENS = 1e15;
 const MAX_COST_USD = 1e9;
 const MESSAGE_STOP = "sdk.message_stop";
@@ -208,10 +188,6 @@ function emptyUsage(model: string): ModelUsage {
   };
 }
 
-// --- Akumulacja zużycia jednego wpisu do rekordu modelu ---
-/**
- * Dolicza jeden wpis do rekordu modelu, aktualizując okno i limit wyjścia, gdy wpis je niesie.
- */
 function accumulate(previous: ModelUsage, entry: CostEntry): ModelUsage {
   const writes = cacheWriteSplit(entry.usage);
   return {
@@ -234,10 +210,6 @@ function accumulate(previous: ModelUsage, entry: CostEntry): ModelUsage {
   };
 }
 
-/**
- * Podstawa kosztu wpisu jak w pierwowzorze: model nieznany `unknown`, wiersz albo mnożnik
- * organizacji `managed`, w pozostałych przypadkach `list`.
- */
 function costBasisOf(cost: CostBreakdown): CostBasis {
   if (cost.unknownModel) return "unknown";
   return cost.basis === "configured" ? "managed" : "list";
@@ -268,10 +240,9 @@ function totalsOf(usages: Readonly<Record<string, ModelUsage>>): TokenTotals & {
   return { inputTokens, outputTokens, cacheReadInputTokens, cacheCreationInputTokens, webSearchRequests, costUSD };
 }
 
-// --- Wycena wpisu w kontekście bieżącego stanu cennika ---
 /**
- * Uzupełnia rekordy zużycia z zapisu brakującymi polami wartościami zerowymi (zapis z pierwowzoru
- * nie zawiera liczby żądań, nazwy kanonicznej ani dostawcy).
+ * Zapis z oryginału nie zawiera liczby żądań, nazwy kanonicznej ani dostawcy, więc je
+ * uzupełniamy.
  */
 function normalizedUsage(records: Readonly<Record<string, ModelUsage>>): Record<string, ModelUsage> {
   const out: Record<string, ModelUsage> = {};
@@ -322,7 +293,6 @@ function totalCostUsd(state: CostState): number {
   return state.restoredCostUSD + liveCostUsd(state);
 }
 
-// --- Store księgi kosztów ---
 const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> = {
   id: "cost",
   schemaVersion: 2,
@@ -557,9 +527,6 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
     return violations(list);
   },
 
-  /**
-   * `degraded`, gdy jakiś wpis nie ma cennika; inaczej `ok`.
-   */
   healthProbe(state: CostState): HealthReport {
     const unpriced = [...new Set(Object.values(state.entries).filter((entry) => entry.cost.unknownModel).map((entry) => entry.model))];
     if (unpriced.length === 0) return HEALTH_OK;
@@ -567,10 +534,6 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
   },
 };
 
-// --- Eksport migawki w kształcie pierwowzoru do zapisu między sesjami ---
-/**
- * Buduje migawkę w kształcie pierwowzoru; brak startu zastępuje bieżącym czasem.
- */
 function toSnapshot(state: CostState, now: number): CostSnapshot {
   return {
     ownerSessionId: state.ownerSessionId,
@@ -590,9 +553,6 @@ function toSnapshot(state: CostState, now: number): CostSnapshot {
   };
 }
 
-/**
- * Czas trwania sesji od startu do `now`; 0 przed pierwszym zdarzeniem.
- */
 function sessionDurationMs(state: CostState, now: number): number {
   return state.startedAt === 0 ? 0 : Math.max(0, now - state.startedAt);
 }

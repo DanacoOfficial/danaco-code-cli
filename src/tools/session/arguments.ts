@@ -2,18 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pomocników argumentów podsystemu session. Odpowiada za odczyt liczby całkowitej, wyboru
-// z listy i tekstu z wejścia narzędzia z komunikatami błędów jak w rdzeniu pierwowzoru.
+// Odczyt liczby całkowitej, wyboru z listy i tekstu z wejścia narzędzia z komunikatami błędów jak
+// w rdzeniu oryginału.
 
 import { ToolError } from "../tool.ts";
 
-// --- Błąd argumentu ---
 /** Błąd `invalid_argument` z komunikatem będącym pełnym zdaniem. */
 function argumentError(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
-// --- Odczyt wartości ---
 /**
  * Liczba całkowita z pola; napis przyjmowany tylko w postaci cyfr (z minusem), bool odrzucany.
  * Brak pola daje wartość domyślną; wartość poza zakresem to błąd.

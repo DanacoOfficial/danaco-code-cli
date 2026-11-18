@@ -1,17 +1,63 @@
+<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 # Danaco Code
 
 Agentowe środowisko programistyczne nowej generacji.
 
 - Producent: Danaco Official (Danaco Holding Group Sp. z o.o.)
 - Model: Danaco Agent [danaco-agent-5-0]
-- SDK: Danaco Agent SDK · Powłoka: Danaco Code CLI
+- Komponenty: Danaco Agent SDK (klient potoku) oraz Danaco Code CLI (powłoka)
 - Wydania: Linux, Windows x64
 - Wersja: 1.1.0
+- Licencja: własnościowa (zob. `LICENSE`)
 
 ## Zasady
-- Konfiguracja wyłącznie w przestrzeni `DANACO_*`; nagłówki `anthropic-*` występują tylko w wywołaniu upstreamu.
-- Przydział modeli przez skróty na bramie `127.0.0.1:18480`.
-- Potok API i uwierzytelnianie auth-tokenem: niezmiennik. Jedyne ulepszenie potoku to inteligentny podział cache (T0/T1/T2).
+- Konfiguracja wyłącznie w przestrzeni `DANACO_*`, czytana przez grupy (`DANACO_CODE_CLI_<GRUPA>`, `DANACO_<GRUPA>_<KLUCZ>`); nagłówki `anthropic-*` występują wyłącznie w wywołaniu upstreamu.
+- Przydział modeli przez krótkie oznaczenia na bramie `127.0.0.1:18480`; surowe nazwy modeli nie występują w kodzie ani w interfejsie.
+- Potok API i uwierzytelnianie auth-tokenem: niezmiennik bajtowy. Jedyne ulepszenie potoku to inteligentny podział prompt-cache (segmenty T0/T1/T2).
+- Zero stałych zaszytych w kodzie — wartości pochodzą z konfiguracji i są edytowalne.
 
-## Uruchomienie
-    bun src/cli.ts --version
+## Architektura
+Silnik dzieli się na sektory w `src/`.
+
+Rdzeń i potok:
+- `sdk/` — klient Danaco Agent SDK: transport z ponowieniami i limitem czasu, dekoder SSE, akumulator wiadomości strumienia, nagłówki, kanoniczna serializacja treści (niezmiennik bajtowy prefiksu cache).
+- `core/` — rdzeń sesji: katalog modeli, wycena i księga kosztów, okno kontekstu i kompaktacja, dziennik żądań, magazyn treściowo-adresowany, szyna zdarzeń, graf derywacji sesji.
+- `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka TTL 5m/1h, księga oszczędności, segmenty T0/T1/T2, hak żądania.
+- `auth/` — poświadczenia i auth-token: OAuth PKCE, dostawca tokenu z odświeżaniem, magazyn z prawami 0600, redakcja sekretów, poświadczenie sesji bramy.
+- `config/` — rejestr zmiennych środowiska w grupach `DANACO_*` z walidacją i inspekcją.
+- `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, backoff, zapis atomowy, blokada pliku.
+
+Sterowanie i bezpieczeństwo:
+- `permissions/` — bramka uprawnień: tryby (`default`, `acceptEdits`, `dontAsk`, `bypassPermissions`), reguły, klasyfikator bezpieczeństwa, decyzje.
+- `hooks/` — framework hooków oraz katalog wbudowanych hooków Danaco (`dcc_*`) i ich handlery.
+- `plan/` — tryb planu z akceptacją operatora.
+- `memory/` — pamięć i instrukcje projektu (pliki `DANACO.md`).
+
+Agenci i przepływ:
+- `agents/` — agenci pracujący w tle: cykl życia, menedżer, demon sterujący z gniazdem, budżety, role, tory uruchomienia.
+- `workflow/` — orkiestracja: drzewo węzłów, pętle, warunki stopu, wznowienie, kontrola jakości.
+- `view/` — kontrakt widoku i model widoku interfejsu.
+
+Narzędzia wbudowane (`src/tools/`): `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core` — wspólna warstwa narzędzi (polityka ścieżek chronionych, maskowanie sekretów, nadwyżka wyniku, środowisko wykonania).
+
+Punkt wejścia: `src/cli.ts`.
+
+## Stan
+Silnik jest w budowie. Sektory wymienione wyżej są zaimplementowane jako biblioteki wraz z testami; złożenie ich w uruchamialne CLI (launcher, montaż narzędzi w rejestrze, wykonanie hooków, most MCP do programów Danaco) jest w toku. Obecny punkt wejścia `src/cli.ts` zgłasza wersję produktu.
+
+## Wymagania
+- Bun ≥ 1.4.0 (środowisko uruchomieniowe i menedżer pakietów)
+- TypeScript w trybie `strict`, bez emisji (`tsc --noEmit`)
+
+## Budowa i testy
+    bun install
+    bun src/cli.ts --version   # punkt wejścia
+    bun run typecheck          # kontrola typów (tsc -p tsconfig.json)
+    bun test                   # testy jednostkowe z pokryciem
+    bun run format             # formatowanie (biome)
+
+## Struktura
+    src/        kod silnika (sektory jak wyżej)
+    tests/      testy jednostkowe (lustro struktury src/)
+    docs/       dokumentacja sektorów
+    package.json · tsconfig.json · bunfig.toml · LICENSE

@@ -2,15 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł podziału polecenia powłoki na słowa w regułach `shlex.split` Pythona (tryb POSIX, bez
-// komentarzy). Odpowiada za rozpoznanie słów rozdzielonych białymi znakami, cudzysłowów
-// pojedynczych i podwójnych, ukośnika wyłączającego znak oraz pustych słów w cudzysłowie.
+// Podział polecenia powłoki na słowa w regułach `shlex.split` Pythona (tryb POSIX, bez
+// komentarzy): białe znaki, cudzysłowy pojedyncze i podwójne, ukośnik wyłączający znak oraz puste
+// słowa w cudzysłowie.
 
-// --- Błąd składni ---
 /** Błąd podziału polecenia: niezamknięty cudzysłów albo ukośnik na końcu tekstu. */
 class ShellSyntaxError extends Error {}
 
-// --- Stałe znaków ---
 /** Białe znaki, które rozdzielają słowa polecenia. */
 const WHITESPACE = " \t\r\n";
 
@@ -29,7 +27,6 @@ const BETWEEN = " ";
 /** Stan automatu wewnątrz słowa polecenia. */
 const WORD = "a";
 
-// --- Automat podziału ---
 /** Stan automatu: znak stanu, bieżące słowo i znacznik, że słowo zawierało cytat. */
 interface ReadState {
   state: string;
@@ -53,7 +50,9 @@ function stepBetween(read: ReadState, character: string): boolean {
   return false;
 }
 
-/** Obsługuje znak wewnątrz cytatu; zwraca `true`, gdy słowo jest gotowe (nigdy w trybie POSIX). */
+/**
+ * Obsługuje znak wewnątrz cytatu; zwraca `true`, gdy słowo jest gotowe (nigdy w trybie POSIX).
+ */
 function stepQuoted(read: ReadState, character: string): void {
   read.quoted = true;
   if (character === read.state) read.state = WORD;
@@ -91,7 +90,6 @@ function checkEnd(state: string): void {
   if (state === ESCAPE) throw new ShellSyntaxError("No escaped character");
 }
 
-// --- Podział polecenia ---
 /**
  * Dzieli polecenie na słowa jak `shlex.split` w trybie POSIX. Pusty cytat daje puste słowo;
  * niezamknięty cudzysłów albo ukośnik na końcu zgłaszają `ShellSyntaxError`.

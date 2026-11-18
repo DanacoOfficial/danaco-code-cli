@@ -2,19 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy podsystemu git. Odpowiada za tablicę definicji narzędzi GitStatus, GitDiff,
-// GitLog, GitShow, GitBranch i GitCommit, rejestrację w rejestrze oraz instrukcje podsystemu.
+// Definicje narzędzi GitStatus, GitDiff, GitLog, GitShow, GitBranch i GitCommit, ich rejestracja
+// w rejestrze oraz instrukcje podsystemu.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { FOOTER } from "./policy.ts";
 import { GIT_DIFF, GIT_LOG, GIT_SHOW, GIT_STATUS } from "./read-tools.ts";
 import { GIT_BRANCH, GIT_COMMIT } from "./write-tools.ts";
 
-// --- Tablica narzędzi i rejestracja ---
-/** Narzędzia podsystemu git w kolejności pierwowzoru. */
+/** Narzędzia podsystemu git w kolejności oryginału. */
 const GIT_TOOLS: ToolDefinition[] = [GIT_STATUS, GIT_DIFF, GIT_LOG, GIT_SHOW, GIT_BRANCH, GIT_COMMIT];
 
-/** Rejestruje wszystkie narzędzia git; powtórzona rejestracja jest zgłaszana przez rejestr. */
 function registerGit(registry: ToolRegistry): void {
   for (const tool of GIT_TOOLS) registry.register(tool);
 }

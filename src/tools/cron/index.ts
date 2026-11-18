@@ -2,18 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia podsystemu cron. Odpowiada za zestaw narzędzi CronCreate, CronList, CronDelete,
-// rejestrację w rejestrze narzędzi oraz nazwane eksporty składników podsystemu.
+// Narzędzia CronCreate, CronList i CronDelete, ich rejestracja w rejestrze narzędzi oraz nazwane
+// eksporty podsystemu cron.
 
 import type { Result } from "../../shared/index.ts";
 import { ok } from "../../shared/index.ts";
 import type { ToolDefinition, ToolError, ToolRegistry } from "../tool.ts";
 import { createCronTools } from "./tools.ts";
 
-// --- Zestaw narzędzi i rejestracja ---
 /**
- * Narzędzia podsystemu cron na domyślnej usłudze: katalog sesji i środowisko z kontekstu wywołania,
- * granice schematu z wartości domyślnych grupy `TOOLS_CRON`.
+ * Narzędzia podsystemu cron na domyślnej usłudze: katalog sesji i środowisko z kontekstu
+ * wywołania, granice schematu z wartości domyślnych grupy `TOOLS_CRON`.
  */
 const CRON_TOOLS: ToolDefinition[] = createCronTools({});
 

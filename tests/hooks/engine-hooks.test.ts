@@ -22,7 +22,6 @@ afterAll(() => {
   rmSync(workspace, { recursive: true, force: true });
 });
 
-/** Tworzy hooki silnika z osobnym katalogiem sesji i stanu; `bound` przypina sesję od razu. */
 function hooksFor(env: Record<string, string> = {}, profile = "other/x", bound = true) {
   counter += 1;
   const dir = join(workspace, "session-" + counter);
@@ -39,7 +38,9 @@ function hooksFor(env: Record<string, string> = {}, profile = "other/x", bound =
   return hooks;
 }
 
-/** Zwraca funkcję wykonania narzędzia, która zapisuje otrzymane wywołania i zwraca podany wynik. */
+/**
+ * Zwraca funkcję wykonania narzędzia, która zapisuje otrzymane wywołania i zwraca podany wynik.
+ */
 function recorder(outcome: HookedOutcome = { content: "done", isError: false }) {
   const calls: HookedCall[] = [];
   const execute = async (call: HookedCall): Promise<HookedOutcome> => {

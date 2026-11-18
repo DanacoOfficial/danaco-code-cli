@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyboru treści narzędzia Read. Odpowiada za selektory (offset z limit, ranges, tail,
-// around, symbol, json_path, diff_since, zarys, symbole), wzajemne wykluczanie selektorów oraz
-// numerowanie wybranych wierszy.
+// Wybór treści narzędzia Read: selektory (offset z limit, ranges, tail, around, symbol,
+// json_path, diff_since, zarys, symbole), wzajemne wykluczanie selektorów i numerowanie wybranych
+// wierszy.
 
 import { ToolError } from "../tool.ts";
 import { argumentError, integerArgument } from "./common.ts";
@@ -15,7 +15,6 @@ import { aroundRanges, parseRanges } from "./ops.ts";
 import type { FileScan } from "./ops.ts";
 import { PythonSyntaxError, PythonUnavailableError, findSymbol, formatOutline, outlineFor, symbolsFor } from "./outline.ts";
 
-// --- Wynik wyboru ---
 /**
  * Wybrana treść: wiersze numerowane (`numbered`) albo gotowe wiersze (`rows`) oraz dalsza część.
  */
@@ -63,7 +62,6 @@ function chosenSelectors(arg: Record<string, unknown>): string[] {
   return chosen;
 }
 
-// --- Poszczególne selektory ---
 /** Okno offset/limit; `offset` ponad plik to błąd; ucięcie domyślne oznacza `defaultCut`. */
 function selectWindow(run: FilesRun, arg: Record<string, unknown>, lines: readonly string[]): Selection {
   const total = lines.length;
@@ -159,8 +157,8 @@ function wantsOutline(run: FilesRun, arg: Record<string, unknown>, total: number
 }
 
 /**
- * Wybór treści według pól wywołania; kolejność: symbols, outline, diff_since, json, symbol, around,
- * tail, ranges, okno.
+ * Wybór treści według pól wywołania; kolejność: symbols, outline, diff_since, json, symbol,
+ * around, tail, ranges, okno.
  */
 function select(run: FilesRun, arg: Record<string, unknown>, real: string, scan: FileScan, text: string, lines: readonly string[]): Selection {
   const chosen = chosenSelectors(arg);

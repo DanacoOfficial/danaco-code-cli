@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł czyszczenia transkryptu sesji z argumentów poleceń hasła (/auth, /auth-set, /auth-delete
-// i ich aliasów). Odpowiada za zasłonięcie argumentu znakami `*` tej samej długości w bajtach
-// bezpośrednio w pliku (odsunięcia w pliku się nie zmieniają), za odczyt rodzaju źródła wiadomości
-// po `promptId` oraz za przebiegi opóźnione w oderwanym procesie. Port `guards/transcript.py`.
+// Czyszczenie transkryptu sesji z argumentów poleceń hasła (/auth, /auth-set, /auth-delete i
+// aliasy). Argument jest zasłaniany znakami `*` tej samej długości w bajtach bezpośrednio w
+// pliku, więc odsunięcia się nie zmieniają. Port `guards/transcript.py`.
 
 import { closeSync, constants, fstatSync, openSync, readSync, writeSync } from "node:fs";
 import { isPyDict } from "../work-mode/python-value.ts";
 import { loadsJson, pythonErrorRepr } from "./python-os.ts";
 
-// --- Stałe czyszczenia ---
 const MAXIMUM_SIZE = 512 * 1024 * 1024;
 
 /** Odstępy (sekundy) kolejnych przebiegów opóźnionych. */
@@ -50,8 +48,9 @@ const ENTRY_PATTERNS: readonly (readonly [string, readonly RegExp[]])[] = [
   ["Original prompt", [HOLD_ENTRY, EXPANDED_ARGUMENTS]],
 ];
 
-// --- Zakresy argumentów i zasłonięcie w pliku ---
-/** Zwraca zakresy bajtów argumentów poleceń hasła w wierszu (tekst latin1); powtórzenia zostają. */
+/**
+ * Zwraca zakresy bajtów argumentów poleceń hasła w wierszu (tekst latin1); powtórzenia zostają.
+ */
 function argumentRanges(line: string): [number, number][] {
   const ranges: [number, number][] = [];
   for (const [marker, patterns] of ENTRY_PATTERNS) {
@@ -112,8 +111,6 @@ function cleanFile(path: string): number {
   }
 }
 
-// --- Źródło wiadomości po `promptId` ---
-/** Czyta wiersze pliku tekstowego (UTF-8 z zamianą błędów, nowe wiersze `\n`, `\r`, `\r\n`). */
 function readTextLines(path: string, limit: number): string[] {
   const descriptor = openSync(path, constants.O_RDONLY);
   try {
@@ -138,8 +135,8 @@ function readTextLines(path: string, limit: number): string[] {
 }
 
 /**
- * Zwraca `origin.kind` (albo `source`) ostatniego wiersza `user` transkryptu o podanym `promptId`;
- * brak ścieżki, identyfikatora, pasującego wiersza albo błąd odczytu daje `null`.
+ * Zwraca `origin.kind` (albo `source`) ostatniego wiersza `user` transkryptu o podanym
+ * `promptId`; brak ścieżki, identyfikatora, pasującego wiersza albo błąd odczytu daje `null`.
  */
 function originByPromptId(path: string, promptId: string): string | null {
   if (!path || !promptId) return null;
@@ -168,7 +165,6 @@ function originByPromptId(path: string, promptId: string): string | null {
   return found;
 }
 
-// --- Przebiegi opóźnione ---
 interface TranscriptLauncher {
   command: readonly string[];
   spawnDetached(argv: string[]): void;

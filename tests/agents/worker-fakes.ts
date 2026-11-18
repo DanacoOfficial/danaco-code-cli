@@ -22,8 +22,9 @@ import type {
   TerminalPort,
 } from "../../src/agents/worker-ports.ts";
 
-// --- Zegar sterowany ręcznie ---
-/** Zegar testowy: czas płynie tylko po wywołaniu `advance`, a odliczania odpalają w kolejności. */
+/**
+ * Zegar testowy: czas płynie tylko po wywołaniu `advance`, a odliczania odpalają w kolejności.
+ */
 class ManualClock implements Clock {
   private time = 1_000_000;
   private timers: { at: number; run: () => void; live: boolean }[] = [];
@@ -60,8 +61,9 @@ class ManualClock implements Clock {
   }
 }
 
-// --- Udawany terminal ---
-/** Terminal testowy: zapisuje wejście i sygnały, a wyjście oraz zakończenie podaje się ręcznie. */
+/**
+ * Terminal testowy: zapisuje wejście i sygnały, a wyjście oraz zakończenie podaje się ręcznie.
+ */
 class FakeTerminal implements TerminalPort {
   readonly written: string[] = [];
   readonly signals: string[] = [];
@@ -107,7 +109,6 @@ class FakeTerminal implements TerminalPort {
   }
 }
 
-// --- Udawany rendezvous ---
 /** Klient rendezvous testowy: zapamiętuje polecenia i pozwala wstrzyknąć komunikaty workera. */
 class FakeRendezvous {
   readonly sent: RendezvousCommand[] = [];
@@ -130,7 +131,6 @@ class FakeRendezvous {
   };
 }
 
-// --- Udawany magazyn stanu ---
 /** Magazyn stanu testowy: stan zadania w pamięci i liczniki zapisów. */
 class FakeStore implements JobStore {
   job: JobState | null = null;
@@ -176,7 +176,6 @@ class FakeStore implements JobStore {
   }
 }
 
-// --- Udawany proces ---
 /** Sondy procesu testowe: pid żyje, dopóki nie trafi do zbioru martwych. */
 class FakeProcess implements ProcessPort {
   dead = new Set<number>();
@@ -211,7 +210,6 @@ class FakeProcess implements ProcessPort {
   }
 }
 
-// --- Udawane przygotowanie uruchomienia ---
 /** Przygotowanie uruchomienia testowe: zwraca stałe ścieżki i środowisko. */
 function fakeLaunch(overrides: Partial<LaunchPort> = {}): LaunchPort {
   return {
@@ -235,7 +233,6 @@ function fakeLaunch(overrides: Partial<LaunchPort> = {}): LaunchPort {
   };
 }
 
-// --- Zestaw zależności ---
 /** Zestaw testowy: zależności uchwytu razem z dostępem do udawanych portów. */
 interface Harness {
   deps: WorkerDeps;
@@ -249,7 +246,6 @@ interface Harness {
   lines: string[];
 }
 
-/** Buduje zestaw testowy z udawanymi portami i domyślną konfiguracją zadań w tle. */
 function createHarness(launch: Partial<LaunchPort> = {}): Harness {
   const clock = new ManualClock();
   const store = new FakeStore();

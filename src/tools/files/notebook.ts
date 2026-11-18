@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia NotebookEdit. Odpowiada za odczyt i eksport notatnika Jupyter, operacje na
-// komórkach (pojedyncze i wsadowe `ops`) z kontrolą świeżości, nadawaniem id, metadanymi Danaco,
-// kontrolą składni Pythona, podglądem dry_run, kopią oraz definicję narzędzia.
+// Narzędzie NotebookEdit: odczyt i eksport notatnika Jupyter oraz operacje na komórkach
+// (pojedyncze i wsadowe `ops`) z kontrolą świeżości, nadawaniem id, metadanymi Danaco, kontrolą
+// składni Pythona, podglądem dry_run i kopią.
 
 import { cards, keyValue } from "../../view/index.ts";
 import type { Card, ViewNode } from "../../view/index.ts";
@@ -24,7 +24,6 @@ import { DANACO_META } from "./marking.ts";
 import { backupPathFor, backupRequested, checkFresh, commitWrite, emitChange, register, requireWritePermission, resolveTarget, withPathLock } from "./write-io.ts";
 import { hexArgument, rawString } from "./write.ts";
 
-// --- Argumenty ---
 /** Akcje narzędzia NotebookEdit. */
 const NOTEBOOK_ACTIONS = ["read", "replace", "insert", "delete", "move", "clear_outputs", "normalize", "export", "copy", "ops"];
 /** Akcje dopuszczone w liście operacji `ops`. */
@@ -68,7 +67,6 @@ function notebookSpecs(run: FilesRun, arg: Record<string, unknown>, action: stri
   return [validateSpec(single)];
 }
 
-// --- Odczyt ---
 /** Komórki wybrane przez `index_range`, `cell_ids` i `find`. */
 function selectCells(notebook: Notebook, arg: Record<string, unknown>): number[] {
   let chosen = notebook.cells.map((_, index) => index);
@@ -194,7 +192,6 @@ async function runNotebookEdit(input: Record<string, unknown>, ctx: Parameters<T
   });
 }
 
-// --- Definicja narzędzia ---
 /** Element listy `ops`. */
 const OPERATION_ITEM = { type: "object" as const, additionalProperties: false, required: ["action"], properties: { action: { type: "string" as const, enum: BATCH_ACTIONS }, cell_id: { type: "string" as const }, index: { type: "integer" as const }, new_index: { type: "integer" as const }, cell_type: { type: "string" as const, enum: CELL_TYPES }, source: { type: "string" as const } } };
 

@@ -2,14 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rozliczania usage dla cache. Odpowiada za normalizację obiektu usage z odpowiedzi
-// (brakujące pola jako zero), podział tokenów zapisu na koszyki 5m i 1h z klamrą do sumy,
-// scalanie klatek strumienia po maksimum per pole oraz ocenę, czy upstream zgłosił cache.
+// Normalizacja obiektu usage z odpowiedzi (brakujące pola jako zero), podział zapisu cache
+// na koszyki 5m i 1h oraz scalanie klatek strumienia.
 
 import type { Usage } from "../sdk/types.ts";
 
-// --- Postać znormalizowana i podział koszyków ---
-/** Usage po normalizacji: wszystkie liczniki cache jako liczby, koszyki zawsze obecne. */
 interface NormalizedUsage {
   inputTokens: number;
   outputTokens: number;
@@ -20,22 +17,17 @@ interface NormalizedUsage {
   webSearchRequests: number;
 }
 
-/** Tokeny zapisu cache z pola zbiorczego, a w jego braku z sumy koszyków 5m i 1h. */
 function creationTotal(usage: Usage): number {
   const total = usage.cache_creation_input_tokens ?? undefined;
   const buckets = (usage.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage.cache_creation?.ephemeral_1h_input_tokens ?? 0);
   return !total && buckets > 0 ? buckets : (total ?? 0);
 }
 
-/** Ogranicza wartość do przedziału. */
 function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-/**
- * Dzieli tokeny zapisu na koszyki: 1h ograniczone do sumy, 5m do reszty; brak koszyków
- * oznacza, że cały zapis liczy się jako 5m, jak w pierwowzorze.
- */
+/** Brak koszyków oznacza, że cały zapis liczy się jako 5m, jak w oryginale. */
 function creationSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   const total = creationTotal(usage);
   const oneHour = clamp(usage.cache_creation?.ephemeral_1h_input_tokens ?? 0, 0, total);
@@ -43,7 +35,6 @@ function creationSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   return { fiveMinute, oneHour };
 }
 
-/** Normalizuje usage: null i brak pól jako zero, koszyki wyliczone podziałem. */
 function normalizeUsage(usage: Usage): NormalizedUsage {
   const split = creationSplit(usage);
   return {
@@ -57,11 +48,8 @@ function normalizeUsage(usage: Usage): NormalizedUsage {
   };
 }
 
-// --- Scalanie klatek strumienia ---
 /**
- * Scala kolejną klatkę usage ze stanem: liczniki wejścia i cache przyjmują maksimum między
- * klatkami (klatki powtarzają sumy narastające), koszyki maksimum per klucz, tokeny wyjścia
- * ostatnią wartość, a użycie narzędzi serwera ostatnią niepustą.
+ * Liczniki wejścia i cache bierzemy jako maksimum, bo kolejne klatki powtarzają sumy narastające.
  */
 function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
   const next: Usage = { ...state };
@@ -83,7 +71,6 @@ function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
   return next;
 }
 
-/** Czy upstream zgłosił jakiekolwiek tokeny cache w tym usage. */
 function reportsCache(usage: Usage): boolean {
   return (usage.cache_read_input_tokens ?? 0) + creationTotal(usage) > 0;
 }

@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt zbiorczy modułu uprawnień. Odpowiada za ponowny eksport trybów, decyzji, reguł,
-// walidacji poleceń, klasyfikatora, bramki, budowy kontekstu oraz kluczy konfiguracji sektora.
+// Publiczny interfejs sektora uprawnień.
 export * from "./modes.ts";
 export * from "./decision.ts";
 export * from "./rules.ts";

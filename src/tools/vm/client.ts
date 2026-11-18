@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł klienta danaco-vm. Odpowiada za identyfikator zadania, budowę i uruchomienie polecenia
-// `danaco-vm [--zadanie ID] <pula> <operacja> …`, limit czasu, przycięcie długiego wyniku do pliku
-// oraz środowisko procesu bez zmiennych niosących poświadczenia.
+// Klient danaco-vm: identyfikator zadania, budowa i uruchomienie polecenia `danaco-vm [--zadanie
+// ID] <pula> <operacja> …`, limit czasu, przycięcie długiego wyniku do pliku i środowisko procesu
+// bez zmiennych niosących poświadczenia.
 
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -17,7 +17,6 @@ import { CLIENT_FLAGS, STUDIO_PROFILES } from "./names.ts";
 import type { Pool } from "./names.ts";
 import type { Call, ClientResult, Outcome, VmRuntime } from "./types.ts";
 
-// --- Identyfikator sesji Code CLI i zadania ---
 /** Zmienna identyfikatora sesji Code CLI ustawiana przez launcher. */
 const SESSION_VARIABLE = "DANACO_CODE_CLI_SESSION_ID";
 /** Wzorzec UUID identyfikatora sesji. */
@@ -69,7 +68,6 @@ function profileArgs(input: Input, runtime: VmRuntime): string[] {
   return [CLIENT_FLAGS.profile, value];
 }
 
-// --- Środowisko procesu klienta ---
 /**
  * Czy nazwa zmiennej niesie poświadczenie; w rodzinie zmiennych narzędzi liczy się tylko cały
  * człon nazwy, więc `BUDGET_TOKENS` przechodzi.
@@ -106,7 +104,6 @@ function tempDir(env: EnvSource): string {
   return env["TMPDIR"] || env["TEMP"] || env["TMP"] || TEMP_FALLBACK;
 }
 
-// --- Pliki tymczasowe i przycięcie wyniku ---
 /**
  * Nowa nazwa pliku w `$TMPDIR` (wspólnym dla sesji konta): znacznik czasu zegara i losowy sufiks,
  * więc równoległe operacje nie nadpisują się.
@@ -133,8 +130,6 @@ function clipResult(text: string, call: Pick<Call, "runtime" | "ctx" | "pool">, 
   return text.slice(0, limit) + "\n[result truncated to " + limit + " characters; full text: " + path + "]";
 }
 
-// --- Uruchomienie klienta ---
-/** Czyta cały strumień procesu jako tekst; brak strumienia daje pusty napis. */
 async function readStream(stream: ReadableStream<Uint8Array> | number | null | undefined): Promise<string> {
   if (stream === null || stream === undefined || typeof stream === "number") return "";
   return new Response(stream).text();

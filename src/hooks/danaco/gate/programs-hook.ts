@@ -2,9 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka `dcc_programs_hook` (grupa RESOURCES): obowiązek odczytu skilla programów katalogu
-// Danaco. Tryb `after` zapisuje w stanie sesji przeczytany program i skill, tryb `before` odmawia
-// uruchomienia programu złożonego i wejścia na maszynę bez skilla. Port `gate/programs_hook.py`.
+// Hook `dcc_programs_hook` (grupa RESOURCES) wymaga odczytu skilla programu katalogu Danaco przed
+// jego użyciem. Tryb `after` zapisuje w stanie sesji przeczytany program i skill, a tryb `before`
+// odmawia uruchomienia programu złożonego i wejścia na maszynę bez skilla. Port
+// `gate/programs_hook.py`.
 
 import { closeSync, mkdirSync, openSync, renameSync, writeSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -45,7 +46,6 @@ import {
 } from "./python.ts";
 import { shlexSplit } from "./shlex.ts";
 
-// --- Stałe bramy ---
 /** Katalog programów na danaco-nexus. */
 const NEXUS_DIRECTORY = "/danaco-nexus/danaco-programs/catalog";
 
@@ -129,8 +129,9 @@ const SAVED_OUTPUT = new RegExp(`Output has been saved to (/${NON_SPACE}+?\\.txt
 /** Końcówki nazw narzędzi katalogu maszyn. */
 const MACHINE_CATALOG_SUFFIXES = ["__danaco_vm_catalog", "__vm", "__VmCatalog"];
 
-// --- Zależności i katalog programów ---
-/** Zależności hooka bram: komunikaty, środowisko, katalogi i generator nazw plików tymczasowych. */
+/**
+ * Zależności hooka bram: komunikaty, środowisko, katalogi i generator nazw plików tymczasowych.
+ */
 interface GateDeps {
   messages: HookMessages;
   env: EnvSource;
@@ -140,8 +141,9 @@ interface GateDeps {
 }
 
 /**
- * Katalog programów: jawna wartość `DANACO_CATALOG`, na danaco-nexus katalog z dysku, w pozostałych
- * przypadkach kopia w pamięci podręcznej konta (`$XDG_CACHE_HOME/danaco-programs/katalog`).
+ * Katalog programów: jawna wartość `DANACO_CATALOG`, na danaco-nexus katalog z dysku, w
+ * pozostałych przypadkach kopia w pamięci podręcznej konta
+ * (`$XDG_CACHE_HOME/danaco-programs/katalog`).
  */
 function programsDirectory(explicit: string | undefined, xdgCacheHome: string | undefined, home: string): string {
   if (explicit) return explicit;
@@ -160,7 +162,6 @@ function randomTemporaryName(): string {
   return Array.from(randomBytes(8), (byte) => alphabet[byte % alphabet.length]).join("");
 }
 
-// --- Stan sesji ---
 /** Stan sesji: przeczytane programy, przeczytane skille i narzędzia, o których przypomniano. */
 interface ProgramsState {
   przeczytane: PySet;
@@ -183,7 +184,6 @@ function sessionFile(deps: GateDeps, session: unknown): string {
   return joinPaths(programsStateDirectory(deps), stateFileName(session) + ".json");
 }
 
-/** Tworzy katalogi jak os.makedirs: tryb dotyczy ostatniego tworzonego członu. */
 function makeDirectories(path: string, mode: number): void {
   if (isDirectory(path)) return;
   const parent = dirName(path);
@@ -239,7 +239,6 @@ function storeState(deps: GateDeps, session: unknown, state: ProgramsState): voi
   renameSync(temporary, target);
 }
 
-// --- Rejestr programów i maszyny ---
 /** Rejestr katalogu: polecenie → skill oraz polecenia ze skillem opcjonalnym i wymaganym. */
 interface ProgramsRegistry {
   skille: Map<string, { command: unknown; skill: unknown }>;
@@ -286,8 +285,6 @@ function directoryMachines(catalogDirectory: string): Record<string, unknown> {
   return { ...data, maszyny: machines, polecenie: pyGet(data, "command"), grupy: pyTruthy(groups) ? groups : {} };
 }
 
-// --- Rozbiór polecenia ---
-/** Usuwa treść heredoców: wiersze po `<<ZNACZNIK` do wiersza z samym znacznikiem. */
 function withoutHeredocs(text: string): string {
   const kept: string[] = [];
   const markers: string[] = [];
@@ -302,7 +299,9 @@ function withoutHeredocs(text: string): string {
   return kept.join("\n");
 }
 
-/** Segmenty polecenia powłoki: części potoku i listy oraz treść podstawień `$( … )` i grawisów. */
+/**
+ * Segmenty polecenia powłoki: części potoku i listy oraz treść podstawień `$( … )` i grawisów.
+ */
 function segments(text: string): string[] {
   const done: string[] = [];
   const buffers: string[][] = [[]];
@@ -369,7 +368,9 @@ function segments(text: string): string[] {
   return done.filter((segment) => pythonStrip(segment) !== "");
 }
 
-/** Indeks pierwszego słowa po opakowaniu: pomija jego opcje z wartościami, a dla `timeout` czas. */
+/**
+ * Indeks pierwszego słowa po opakowaniu: pomija jego opcje z wartościami, a dla `timeout` czas.
+ */
 function skipWrapperOptions(name: string, words: string[], start: number): number {
   const options = WRAPPER_OPTIONS.get(name) ?? new Set<string>();
   let durationSkipped = name !== "timeout";
@@ -507,7 +508,6 @@ function reachesProgramsState(deps: GateDeps, tool: string, input: unknown, text
   return text.includes(directory) || text.includes(STATE_ROOT_NAME + "/");
 }
 
-// --- Wyniki ---
 /** Wynik hooka z banerami zapamiętanych par komunikatów. */
 function emit(messages: HookMessages, output: HookOutput): HookRun {
   return answered(messages.attachOfficial(output));
@@ -530,7 +530,6 @@ function quotedList(names: unknown[]): string {
   return names.map((name) => "`" + pyStr(name) + "`").join(", ");
 }
 
-// --- Tryb after ---
 /** Zalicza skill w stanie sesji. */
 function creditSkill(deps: GateDeps, session: unknown, skill: unknown): HookRun {
   withStateLock(deps, session, () => {
@@ -541,7 +540,6 @@ function creditSkill(deps: GateDeps, session: unknown, skill: unknown): HookRun 
   return passed();
 }
 
-/** Sprawdza, czy wynik zapisany do pliku zawiera sekcję skilla. */
 function savedOutputHasSkill(response: string): boolean {
   const found = SAVED_OUTPUT.exec(response);
   if (!found) return false;
@@ -619,7 +617,6 @@ function modeAfter(deps: GateDeps, event: Record<string, unknown>): HookRun {
   });
 }
 
-// --- Tryb before ---
 /** Pierwsze użycie narzędzia MCP Danaco w sesji: cichy kontekst z zaleceniem odczytu skilla. */
 function mcpReminder(deps: GateDeps, tool: string, session: string): HookRun {
   if (MCP_WITHOUT_REMINDER.test(tool)) return passed();
@@ -635,7 +632,9 @@ function mcpReminder(deps: GateDeps, tool: string, session: string): HookRun {
   return contextBefore(deps.messages, deps.messages.notice("programs_hook.tool_recommended", { tool: short }, false));
 }
 
-/** Pierwsze użycie programów ze skillem opcjonalnym: cichy kontekst z zaleceniem odczytu skilla. */
+/**
+ * Pierwsze użycie programów ze skillem opcjonalnym: cichy kontekst z zaleceniem odczytu skilla.
+ */
 function basicReminder(deps: GateDeps, names: unknown[], session: string): HookRun {
   const fresh = withStateLock(deps, session, () => {
     const state = loadState(deps, session);
@@ -719,10 +718,10 @@ function modeBefore(deps: GateDeps, event: Record<string, unknown>): HookRun {
   return basic.length > 0 ? basicReminder(deps, basic, session) : passed();
 }
 
-// --- Uruchomienie hooka ---
 /**
  * Uruchamia hook programów w trybie `after` (także `post`, `po`) albo `before` (także `pre`,
- * `przed`). Zdarzenie jest tekstem JSON albo wartością już odczytaną. Usterka daje komunikat błędu.
+ * `przed`). Zdarzenie jest tekstem JSON albo wartością już odczytaną. Usterka daje komunikat
+ * błędu.
  */
 function programsHook(mode: string, event: unknown, deps: GateDeps): HookRun {
   deps.messages.clearPairs();

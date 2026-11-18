@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pliki uruchomienia próbne wygenerował render w Pythonie, dlatego testy sprawdzają, że sumy sekcji
-// liczone w TypeScript zgadzają się z sumami zapisanymi przez tamten kod.
+// Pliki uruchomienia próbne wygenerował render w Pythonie, dlatego testy sprawdzają, że sumy
+// sekcji liczone w TypeScript zgadzają się z sumami zapisanymi przez tamten kod.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

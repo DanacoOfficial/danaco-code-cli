@@ -2,15 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł treści komunikatów wykrywacza wad kodowania. Odpowiada za dane komunikatów w obu językach
-// (angielski i polski): odmowę zapisu i commitu, ostrzeżenie, błąd hooka, składniki raportu oraz
-// wskazówkę poprawy dla każdej reguły. Dane mają kształt katalogu komunikatów hooków Danaco.
+// Dane komunikatów wykrywacza wad kodowania w obu językach: odmowa zapisu i commitu, ostrzeżenie,
+// błąd hooka, składniki raportu i wskazówka poprawy dla każdej reguły. Dane mają kształt katalogu
+// komunikatów hooków Danaco.
 
 // --- Dane komunikatów ---
 /**
  * Katalog komunikatów wykrywacza w kształcie `{ messages: { klucz: wpis } }`: komunikaty odmów,
- * ostrzeżeń i błędu hooka, składniki raportu (pozycja i liczba pozostałych) oraz wskazówki poprawy
- * per reguła.
+ * ostrzeżeń i błędu hooka, składniki raportu (pozycja i liczba pozostałych) oraz wskazówki
+ * poprawy per reguła.
  */
 const CODE_DEFECTS_MESSAGES = {
   messages: {

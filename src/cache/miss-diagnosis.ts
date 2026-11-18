@@ -2,18 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł diagnozy chybień cache. Odpowiada za odcisk żądania (hashe systemu, narzędzi,
-// znaczników i wiadomości oraz skalary wpływające na prefiks), wykrycie zmian między
-// kolejnymi żądaniami, rozpoznanie zerwania cache z liczby odczytanych tokenów oraz
-// przypisanie przyczyn chybienia i ich czytelnych opisów według pierwowzoru.
+// Diagnoza chybień cache. Odcisk żądania (hashe systemu, narzędzi, znaczników i wiadomości)
+// pozwala wskazać, co zmieniło się między kolejnymi żądaniami, i przypisać przyczynę chybienia
+// jak w oryginale.
 
 import type { MessageParam, TextBlockParam } from "../sdk/types.ts";
 import type { CacheKeys, Ttl } from "./keys.ts";
 import type { Hasher } from "./prefix.ts";
 import type { MissAttribution, MissCause } from "./prompt-cache-ledger.ts";
 
-// --- Odcisk żądania: skalary i hashe decydujące o stabilności prefiksu ---
-/** Definicja narzędzia w postaci drutu, z której liczony jest hash schematów. */
 interface WireToolLike {
   name: string;
   description?: string;
@@ -21,10 +18,7 @@ interface WireToolLike {
   cache_control?: unknown;
 }
 
-/**
- * Wejście do odcisku: pełne parametry żądania wraz z flagami sesji, które pierwowzór
- * śledzi jako możliwe źródła chybienia (tryby, bety, overage, wysiłek, myślenie).
- */
+/** Flagi sesji (tryby, bety, wysiłek, myślenie) są śledzone, bo mogą powodować chybienie. */
 interface FingerprintInput {
   system: string | readonly TextBlockParam[];
   tools: readonly WireToolLike[];
@@ -43,7 +37,6 @@ interface FingerprintInput {
   excludeSystemBlock?: (text: string) => boolean;
 }
 
-/** Odcisk żądania porównywany z poprzednim w tym samym źródle zapytań. */
 interface RequestFingerprint {
   systemHash: string;
   systemCharCount: number;
@@ -66,14 +59,13 @@ interface RequestFingerprint {
   messageHashes: string[];
 }
 
-/** Usuwa pole cache_control z obiektu przed hashowaniem, żeby znacznik nie zmieniał odcisku. */
+/** Znacznik cache_control nie może zmieniać odcisku, więc przed hashowaniem go usuwamy. */
 function withoutCacheControl<T extends object>(value: T): Omit<T, "cache_control"> {
   if (!("cache_control" in value)) return value;
   const { cache_control: _, ...rest } = value as T & { cache_control?: unknown };
   return rest;
 }
 
-/** Kanoniczny JSON: klucze posortowane, wartości undefined pominięte. */
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
@@ -83,16 +75,12 @@ function canonicalJson(value: unknown): string {
   return "{" + entries.map(([key, item]) => JSON.stringify(key) + ":" + canonicalJson(item)).join(",") + "}";
 }
 
-/**
- * Hash tekstu z próbkowaniem: tekst dłuższy niż próg jest reprezentowany przez długość oraz
- * hash początku i końca, co pierwowzór robi, aby nie hashować ogromnych bloków w całości.
- */
+/** Tekst dłuższy niż próg reprezentują długość oraz hashe początku i końca, jak w oryginale. */
 function sampledHash(hasher: Hasher, text: string, keys: CacheKeys, kind: string): string {
   if (text.length <= keys.hashLongTextChars) return hasher.hash(kind + "\u0000" + text);
   return hasher.hash([kind, text.length, hasher.hash(text.slice(0, keys.hashSampleChars)), hasher.hash(text.slice(-keys.hashSampleChars))].join(":"));
 }
 
-/** Buduje odcisk żądania; bloki systemu wykluczone predykatem nie wchodzą do hashu systemu. */
 function fingerprint(input: FingerprintInput, hasher: Hasher, keys: CacheKeys): RequestFingerprint {
   const systemBlocks = typeof input.system === "string" ? [{ type: "text" as const, text: input.system }] : input.system;
   const kept = systemBlocks.filter((block) => !(input.excludeSystemBlock?.(block.text) ?? false));
@@ -123,8 +111,6 @@ function fingerprint(input: FingerprintInput, hasher: Hasher, keys: CacheKeys): 
   };
 }
 
-// --- Zmiany między odciskami ---
-/** Zestaw flag zmian między poprzednim a bieżącym odciskiem wraz z liczbami pomocniczymi. */
 interface FingerprintChanges {
   systemPromptChanged: boolean;
   systemCharDelta: number;
@@ -153,9 +139,8 @@ interface FingerprintChanges {
 }
 
 /**
- * Porównuje odciski. Zmiana trybu myślenia liczy się tylko między dwoma jawnymi trybami;
- * zmiana wyświetlania myślenia tylko przy tym samym trybie. Historia wiadomości jest zmieniona,
- * gdy którykolwiek wspólny indeks ma inny hash albo nowa lista jest krótsza od poprzedniej.
+ * Zmiana trybu myślenia liczy się tylko między dwoma jawnymi trybami. Historia jest zmieniona,
+ * gdy wspólny indeks ma inny hash albo nowa lista jest krótsza od poprzedniej.
  */
 function compareFingerprints(previous: RequestFingerprint, next: RequestFingerprint): FingerprintChanges {
   const previousTools = new Set(previous.toolNames);
@@ -199,25 +184,22 @@ function compareFingerprints(previous: RequestFingerprint, next: RequestFingerpr
   return { ...changes, any };
 }
 
-// --- Zerwanie cache i przyczyny chybienia ---
 /**
- * Rozpoznaje zerwanie cache z liczby odczytanych tokenów: odczyt niższy niż 95 procent
- * poprzedniego i spadek co najmniej o próg z konfiguracji.
+ * Zerwanie cache to odczyt poniżej 95 procent poprzedniego i spadek co najmniej o próg z
+ * konfiguracji.
  */
 function cacheBroke(previousRead: number, currentRead: number, keys: CacheKeys): boolean {
   return currentRead < previousRead * keys.ledgerHitRatio && previousRead - currentRead >= keys.ledgerMissMinTokens;
 }
 
-/** Okoliczności chybienia: TTL żądania i wiek ostatniej odpowiedzi asystenta. */
 interface MissContext {
   ttl: Ttl;
   lastAssistantAgeMs: number | null;
 }
 
 /**
- * Przypisuje przyczyny chybienia w kolejności pierwowzoru. Brak wykrytych zmian oznacza
- * wygaśnięcie TTL (gdy wiek ostatniej odpowiedzi przekroczył TTL), chybienie po stronie
- * serwera (gdy wiek znany, ale krótszy) albo przyczynę nieznaną.
+ * Brak wykrytych zmian oznacza wygaśnięcie TTL, gdy wiek ostatniej odpowiedzi go przekroczył,
+ * chybienie po stronie serwera, gdy wiek jest krótszy, albo przyczynę nieznaną.
  */
 function diagnoseMiss(changes: FingerprintChanges | undefined, context: MissContext, keys: CacheKeys): MissAttribution {
   const causes: MissCause[] = [];
@@ -249,8 +231,7 @@ function diagnoseMiss(changes: FingerprintChanges | undefined, context: MissCont
   return attribution;
 }
 
-// --- Czytelne opisy zmian dla dziennika i operatora ---
-/** Zamienia zestaw zmian na zdania diagnostyczne po angielsku w kolejności pierwowzoru. */
+/** Opisy diagnostyczne są po angielsku i w kolejności oryginału. */
 function describeChanges(changes: FingerprintChanges): string[] {
   const reasons: string[] = [];
   if (changes.systemPromptChanged) reasons.push("system prompt changed (" + (changes.systemCharDelta >= 0 ? "+" : "") + changes.systemCharDelta + " chars)");

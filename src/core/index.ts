@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł zbiorczy sektora rdzenia.
 
 export * from "./keys.ts";
 export * from "./errors.ts";

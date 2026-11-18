@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł złożenia rejestru kont dla silnika. Ustala katalog kont, tworzy dostawców OAuth na
-// magazynach poszczególnych kont i dołącza pojedynczą ścieżkę logowania ze środowiska jako konto
-// tymczasowe, aby dotychczasowy przepływ (jeden token albo klucz) działał bez zmian.
+// Rejestr kont dla silnika; logowanie ze środowiska dołączamy jako konto tymczasowe.
 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,40 +18,32 @@ import { AccountRegistry, FileStateStore } from "./accounts.ts";
 import type { AccountCredential, AccountDescriptor, CredentialFactory } from "./accounts.ts";
 import type { AccountPool } from "./pool.ts";
 
-// --- Zmienne ---
-/** Rozszerzenie grupy AUTH: katalog rejestru wielu kont. */
 const ACCOUNTS = defineGroup("AUTH", {
   ACCOUNTS_DIR: { kind: "optional" },
 });
 
-/** Nazwa konta tymczasowego utworzonego z pojedynczej ścieżki logowania ze środowiska. */
 const ENVIRONMENT_ACCOUNT = "environment";
 
-/** Poprawna nazwa konta: litery, cyfry, kropka, podkreślenie i łącznik, do 64 znaków. */
+/** Nazwa konta: litery, cyfry, kropka, podkreślenie i łącznik, do 64 znaków. */
 const ACCOUNT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-// --- Ścieżki ---
 /** Zwraca katalog kont: zmienna `DANACO_AUTH_ACCOUNTS_DIR`, domyślnie `~/.danaco/accounts`. */
 function accountsDirectory(env: EnvSource, home: string = homedir()): string {
   return readGroup(ACCOUNTS, env).ACCOUNTS_DIR ?? join(home, ".danaco", "accounts");
 }
 
-/** Zwraca ścieżkę pliku stanu rejestru kont. */
 function accountsStatePath(directory: string): string {
   return join(directory, "accounts.json");
 }
 
-/** Zwraca ścieżkę magazynu poświadczeń konta (`<katalog>/<nazwa>/credentials.json`). */
 function accountCredentialsPath(directory: string, name: string): string {
   return join(directory, name, "credentials.json");
 }
 
-/** Zwraca true dla poprawnej nazwy konta (bez separatorów ścieżki). */
 function validAccountName(name: string): boolean {
   return ACCOUNT_NAME_PATTERN.test(name) && name !== "." && name !== "..";
 }
 
-// --- Fabryka poświadczeń ---
 /**
  * Zwraca fabrykę poświadczeń: konto OAuth dostaje własnego dostawcę z odświeżaniem na własnym
  * magazynie; bez identyfikatora klienta OAuth albo dla innych rodzajów konta zwraca `undefined`.
@@ -80,15 +70,12 @@ function oauthCredentialFactory(keys: SectorKeys, directory: string): Credential
   };
 }
 
-/** Zamienia pojedynczą ścieżkę logowania na poświadczenie konta. */
 function credentialFromAuth(auth: ResolvedAuth): AccountCredential {
   if (auth.kind === "apiKey") return { kind: "apiKey", apiKey: auth.apiKey };
   if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", helper: auth.helper };
   return { kind: "token", provider: auth.provider };
 }
 
-// --- Złożenie ---
-/** Parametry złożenia rejestru kont. */
 interface AccountSetupOptions {
   env: EnvSource;
   keys: SectorKeys;

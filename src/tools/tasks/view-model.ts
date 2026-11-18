@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł widoków ViewModel podsystemu zadań. Odpowiada za panel potwierdzenia, karty zadań,
-// tabelę listy ze stronicowaniem, drzewo, karty tablicy, pary summary i oś czasu.
+// Widoki ViewModel podsystemu zadań: panel potwierdzenia, karty zadań, tabela listy ze
+// stronicowaniem, drzewo, karty tablicy, pary summary i oś czasu.
 
 import { cards, keyValue, log, panel, progress, table, timeline, tree, viewModel } from "../../view/index.ts";
 import type { Card, KeyValueEntry, Severity, TableCell, TimelineEntry, TreeItem, ViewModel, ViewNode } from "../../view/index.ts";
@@ -14,7 +14,6 @@ import { historyLine } from "./render.ts";
 import type { BlockerInfo } from "./render.ts";
 import { ASSIGNEE } from "./validation.ts";
 
-// --- Pomocnicze ---
 /** Waga węzła wg statusu zadania: ukończone sukces, zablokowane ostrzeżenie, anulowane uwaga. */
 function statusSeverity(status: string): Severity {
   if (status === "completed") return "success";
@@ -36,7 +35,6 @@ function tableRow(task: TaskView, byId: TaskMap): TableCell[] {
   return [task.id, { text: task.status, severity: statusSeverity(task.status) }, String(task["priority"] ?? "normal"), task.subject, String(task[ASSIGNEE] ?? ""), unresolved(task, byId).join(","), String(task["due"] ?? ""), ((task["tags"] as string[] | undefined) ?? []).join(",")];
 }
 
-// --- Widoki narzędzi ---
 /** Panel potwierdzenia TaskCreate i TaskUpdate: tytuł, pary i wiersze ostrzeżeń. */
 function confirmationView(title: string, body: string, entries: KeyValueEntry[], warnings: string[]): ViewModel {
   const children: ViewNode[] = [keyValue(entries)];

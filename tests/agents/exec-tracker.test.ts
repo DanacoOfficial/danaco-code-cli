@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy śledzenia polecenia w tle i plików przyczyny wyjścia: ostatni wiersz, okresowy zapis stanu
-// oraz odbiór i zapis plików z przyczyną i szczegółem wyjścia.
+// Testy śledzenia polecenia w tle i plików przyczyny wyjścia: ostatni wiersz, okresowy zapis
+// stanu oraz odbiór i zapis plików z przyczyną i szczegółem wyjścia.
 
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";

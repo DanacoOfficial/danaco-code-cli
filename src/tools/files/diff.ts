@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł różnic tekstu podsystemu files. Odpowiada za wiersze tekstu, bloki pasujące i operacje
-// różnicy (odpowiednik SequenceMatcher) oraz diff unified z kontekstem.
+// Różnice tekstu: wiersze, bloki pasujące i operacje różnicy (odpowiednik SequenceMatcher) oraz
+// diff unified z kontekstem.
 
-// --- Wiersze i operacje różnicy ---
 /** Wiersze tekstu bez końcowego pustego wiersza (podział po `\n`). */
 function textLines(text: string): string[] {
   const parts = text.split("\n");

@@ -2,7 +2,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
 // Rejestr wbudowanych narzędzi i kontekst wywołania.
 
 import { err, ok, systemClock } from "../shared/index.ts";
@@ -24,7 +23,6 @@ import { TASKS_TOOLS } from "./tasks/index.ts";
 import { visibleVmTools } from "./vm/index.ts";
 import { webTools } from "./web/index.ts";
 
-// --- Składanie rejestru ---
 /** Definicje wszystkich wbudowanych narzędzi ze środowiska env. */
 function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
   return [
@@ -51,7 +49,6 @@ function createBuiltinRegistry(env: EnvSource): Result<ToolRegistry, ToolError> 
   return ok(registry);
 }
 
-// --- Kontekst wywołania ---
 /** Opcje kontekstu; pola opcjonalne mają wartości domyślne. */
 interface ToolContextOptions {
   env: EnvSource;
@@ -64,7 +61,6 @@ interface ToolContextOptions {
   permission?: ToolContext["permission"];
 }
 
-/** Składa ToolContext z wartościami domyślnymi dla pól opcjonalnych. */
 function createToolContext(options: ToolContextOptions): ToolContext {
   return {
     config: options.config ?? resolveConfig(options.env),

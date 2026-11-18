@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł menedżera zadań. Odpowiada za zadania jednej sesji w jej podkatalogu katalogu zadań:
-// przydział identyfikatorów, start runnera, rejestrację poleceń trwałej powłoki jako zadań,
-// odczyt stanu z plików, oczekiwanie na zdarzenia i zatrzymanie grupy procesów.
+// Menedżer zadań jednej sesji w jej podkatalogu katalogu zadań: przydział identyfikatorów, start
+// runnera, rejestracja poleceń trwałej powłoki jako zadań, odczyt stanu z plików, oczekiwanie na
+// zdarzenia i zatrzymanie grupy procesów.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -22,7 +22,6 @@ import { waitAny, waitDone, waitEvent } from "./waiting.ts";
 import type { WaitHost } from "./waiting.ts";
 import type { ShellSettings } from "./settings.ts";
 
-// --- Opcje startu zadania ---
 /** Argumenty `start` i `beginExternal`; `cwd` i `env` są wymagane. */
 interface StartOptions {
   cwd: string;
@@ -48,7 +47,6 @@ interface ManagerHooks {
   onState?: (job: Job, reason: string) => void;
 }
 
-// --- Menedżer zadań sesji ---
 /**
  * Zadania jednej sesji w `jobsDir/<sesja>`; identyfikatory przydziela atomowy `mkdir`. Limity
  * (`JOBS_MAX`, `JOBS_KEEP_DAYS`, `JOBS_STALL_S`) pochodzą z ustawień, czas z zegara.
@@ -100,7 +98,6 @@ class JobManager {
     }
   }
 
-  /** Tworzy katalog zadań i katalog sesji z prawami 0700. */
   ensureDirs(): void {
     fs.mkdirSync(this.jobsDir, { recursive: true, mode: 0o700 });
     fs.mkdirSync(this.sessionDir, { recursive: true, mode: 0o700 });
@@ -168,7 +165,6 @@ class JobManager {
     return job;
   }
 
-  /** Tworzy puste pliki wyjścia i postępu oraz zapisuje wejście z `stdin_text`. */
   #touchOutputs(job: Job, stdinText: string | null | undefined): void {
     for (const name of ["stdout.txt", "stderr.txt", "progress"]) fs.closeSync(fs.openSync(jobFile(job.directory, name), "a", 0o600));
     if (stdinText !== undefined && stdinText !== null) atomicWrite(job.meta.stdin_path, stdinText);
@@ -269,14 +265,13 @@ class JobManager {
     this.finishExternal(job);
   }
 
-  /** Zapisuje rezerwowy `result.json`. */
   #writeFallback(job: Job, result: JobResult): void {
     writeJson(jobFile(job.directory, "result.json"), { ...result });
   }
 
   /**
-   * Koniec polecenia zewnętrznego: brakujący `result.json` uzupełnia `fallback`; zdarzenia jak przy
-   * runnerze.
+   * Koniec polecenia zewnętrznego: brakujący `result.json` uzupełnia `fallback`; zdarzenia jak
+   * przy runnerze.
    */
   finishExternal(job: Job, fallback?: JobResult): void {
     if (fallback !== undefined && readJson(jobFile(job.directory, "result.json")) === null) this.#writeFallback(job, fallback);

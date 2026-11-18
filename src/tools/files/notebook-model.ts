@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł modelu notatnika Jupyter (nbformat 4). Odpowiada za walidację struktury, odczyt i zapis
-// ze stylem (wcięcie, końcowy znak nowego wiersza, BOM, CRLF), identyfikatory komórek, operacje
-// na komórkach (replace, insert, delete, move, copy, clear_outputs, normalize) i render odczytu.
+// Model notatnika Jupyter (nbformat 4): walidacja struktury, odczyt i zapis ze stylem (wcięcie,
+// końcowy znak nowego wiersza, BOM, CRLF), identyfikatory komórek, operacje na komórkach
+// (replace, insert, delete, move, copy, clear_outputs, normalize) i render odczytu.
 
 import { clip } from "./common.ts";
 import { textLines } from "./diff.ts";
 import { detectEol } from "./write-doc.ts";
 
-// --- Typy i walidacja ---
 /** Komórka notatnika jako rekord JSON. */
 type Cell = Record<string, unknown>;
 
@@ -25,7 +24,6 @@ interface Notebook {
 
 /** Notatnik jest niepoprawny albo operacja nie daje się zastosować. */
 class NotebookError extends Error {
-  /** Tworzy błąd z komunikatem. */
   constructor(message: string) {
     super(message);
     this.name = "NotebookError";
@@ -81,7 +79,8 @@ function faultyIdPositions(cells: Cell[], minor: number): number[] {
 }
 
 /**
- * Lista problemów struktury nbformat 4 (pusta = poprawny); `checkIds=false` pomija naprawialne id.
+ * Lista problemów struktury nbformat 4 (pusta = poprawny); `checkIds=false` pomija naprawialne
+ * id.
  */
 function validateNotebook(notebook: unknown, checkIds = true): string[] {
   if (typeof notebook !== "object" || notebook === null || Array.isArray(notebook)) return ["root is not an object"];
@@ -97,7 +96,6 @@ function validateNotebook(notebook: unknown, checkIds = true): string[] {
   return problems;
 }
 
-// --- Odczyt i zapis ze stylem ---
 /** Styl zapisu pliku notatnika odtwarzany przy zapisie. */
 interface NotebookFormat {
   indent: number | undefined;
@@ -161,7 +159,6 @@ function assignCellIds(notebook: Notebook): number {
   return faulty.length;
 }
 
-// --- Operacje na komórkach ---
 /** Nowa komórka danego typu ze źródłem; id tylko dla nbformat_minor ≥ 5. */
 function newCell(notebook: Notebook, cellType: string, source: string): Cell {
   const cell: Cell = { cell_type: cellType };
@@ -316,7 +313,6 @@ function applySpecs(notebook: Notebook, specs: Spec[]): number[] {
   return changed;
 }
 
-// --- Render odczytu ---
 /** Tekst wartości wyjścia (lista albo napis). */
 function textOf(value: unknown): string {
   return Array.isArray(value) ? value.join("") : String(value ?? "");

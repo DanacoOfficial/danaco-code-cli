@@ -32,8 +32,8 @@ function resultText(result: McpCallResult): string {
 }
 
 /**
- * Rejestr narzędzi nie pozwala wyrejestrować narzędzia, dlatego narzędzie serwera usuniętego przez
- * `mcp_set_servers` zostaje w rejestrze, ale jego wywołanie kończy się błędem.
+ * Rejestr narzędzi nie pozwala wyrejestrować narzędzia, dlatego narzędzie serwera usuniętego
+ * przez `mcp_set_servers` zostaje w rejestrze, ale jego wywołanie kończy się błędem.
  */
 function sdkTool(
   server: string,
@@ -61,7 +61,6 @@ function sdkTool(
   };
 }
 
-/** Zwraca nazwy dodanych narzędzi; narzędzia już zarejestrowane są pomijane. */
 async function registerSdkMcpTools(
   registry: ToolRegistry,
   client: SdkMcpClient,

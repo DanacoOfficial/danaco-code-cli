@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka sekretów (zdarzenia `SessionStart` i `SubagentStart`, grupa ACCESS). Odpowiada za
-// wniesienie do kontekstu każdej sesji i każdego agenta zasady przechowywania sekretów wraz ze
-// ścieżkami wykazów bez wartości. Port `access/danaco-secrets-hook` serwera.
+// Hook sekretów (zdarzenia `SessionStart` i `SubagentStart`, grupa ACCESS) wnosi do kontekstu
+// każdej sesji i agenta zasadę przechowywania sekretów oraz ścieżki wykazów bez wartości. Port
+// `access/danaco-secrets-hook` serwera.
 
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -14,19 +14,21 @@ import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
 import { ruleSkipped } from "../skipped.ts";
 
-// --- Nazwa hooka i położenie sekretów ---
 /** Nazwa hooka na liście hooków pomijanych. */
 const SECRETS_HOOK_NAME = "danaco-secrets-hook";
 
-/** Grupa zmiennych SECRETS: katalog sekretów i nazwy wykazów bez wartości (zwięzłego i pełnego). */
+/**
+ * Grupa zmiennych SECRETS: katalog sekretów i nazwy wykazów bez wartości (zwięzłego i pełnego).
+ */
 const SECRETS = defineGroup("SECRETS", {
   DIRECTORY: { kind: "string", fallback: "/etc/danaco/secrets" },
   SHORT_INDEX: { kind: "string", fallback: "key-index-short.md" },
   FULL_INDEX: { kind: "string", fallback: "key-index.md" },
 });
 
-// --- Zasada i uruchomienie hooka ---
-/** Zwraca zasadę przechowywania sekretów z wykazami bez wartości (tekst dla modelu, bez banera). */
+/**
+ * Zwraca zasadę przechowywania sekretów z wykazami bez wartości (tekst dla modelu, bez banera).
+ */
 function secretsRuleText(messages: HookMessages, env: EnvSource): string {
   const values = readGroup(SECRETS, env);
   return messages.notice(
@@ -41,8 +43,9 @@ function secretsRuleText(messages: HookMessages, env: EnvSource): string {
 }
 
 /**
- * Uruchamia hook sekretów: zdarzenie bez nazwy jest startem sesji, pominięty hook nie daje treści,
- * w pozostałych przypadkach zasada trafia do kontekstu. Usterka kończy się komunikatem błędu.
+ * Uruchamia hook sekretów: zdarzenie bez nazwy jest startem sesji, pominięty hook nie daje
+ * treści, w pozostałych przypadkach zasada trafia do kontekstu. Usterka kończy się komunikatem
+ * błędu.
  */
 function secretsHook(event: unknown, messages: HookMessages, env: EnvSource): HookRun {
   try {

@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł renderowania pulpitu sesji (Status). Odpowiada za czyste funkcje układu tekstowego,
-// jednowierszowego, zwartego i Markdown oraz za odcisk pulpitu do etagu.
+// Czyste funkcje układu pulpitu sesji (Status): tekstowy, jednowierszowy, zwarty i Markdown oraz
+// odcisk pulpitu do etagu.
 
 import { clip, epoch, STATUS_LABELS } from "./activity.ts";
 
-// --- Sekcje pulpitu i etykiety ---
 /** Sekcje pulpitu w stałej kolejności wyświetlania. */
 const SECTIONS = ["tasks", "jobs", "agents", "activity", "results", "warnings"] as const;
 /** Nazwa sekcji pulpitu. */
@@ -33,12 +32,16 @@ const JOB_LABELS: Record<string, string> = {
 };
 /** Stany agenta liczone jako praca. */
 const AGENT_WORKING_STATES = new Set(["starting", "working"]);
-/** Liczniki wchodzące do etagu (bez `calls`, `ok`, `unchanged`, które zwiększa każde wywołanie). */
+/**
+ * Liczniki wchodzące do etagu (bez `calls`, `ok`, `unchanged`, które zwiększa każde wywołanie).
+ */
 const ETAG_COUNTERS = ["error", "denied", "limit", "exited", "stopped", "masked", "truncated", "partial"] as const;
 /** Własny wiersz dziennika narzędzia Status (pomijany w odcisku). */
 const OWN_ROW = /^\d{2}:\d{2}:\d{2}Z .{10} Status\s/;
 
-/** Ustawienia renderowania: granica przycięcia postępu i liczba pokazywanych zakończonych zadań. */
+/**
+ * Ustawienia renderowania: granica przycięcia postępu i liczba pokazywanych zakończonych zadań.
+ */
 interface RenderOptions {
   progressMax: number;
   jobsFinishedShown: number;
@@ -47,7 +50,6 @@ interface RenderOptions {
 /** Obiekt pulpitu w postaci luźnej (renderery tolerują brak pól). */
 type Sparse = Record<string, unknown>;
 
-// --- Odczyt obiektu odporny na brakujące pola ---
 /** Liczba całkowita z wartości albo 0 (bool i inne typy liczone jako 0). */
 function asInt(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) ? value : 0;
@@ -81,7 +83,6 @@ function workingAgents(summary: Sparse): number {
   return records(summary, "agents").filter((agent) => AGENT_WORKING_STATES.has(String(agent.state))).length;
 }
 
-// --- Czas ---
 /** Czas `hh:mm:ss` z liczby milisekund; wartość ujemna daje `00:00:00`. */
 function hms(milliseconds: number): string {
   const total = Math.max(0, Math.trunc(milliseconds / 1000));
@@ -95,7 +96,6 @@ function elapsed(stamp: unknown, nowMs: number): string {
   return started === undefined ? "--:--:--" : hms(nowMs - started);
 }
 
-// --- Wiersze tekstu ---
 /** Wiersz zadań z dopiskiem o terminach tylko, gdy są zadania po terminie. */
 function tasksLine(summary: Sparse): string {
   const tasks = record(summary, "tasks");
@@ -183,7 +183,6 @@ function chosen(sections: readonly Section[] | undefined): Section[] {
   return sections === undefined ? [...SECTIONS] : SECTIONS.filter((name) => sections.includes(name));
 }
 
-// --- Układy wyniku ---
 /**
  * Układ tekstowy (verbosity normal): wiersze sekcji w stałej kolejności. Sekcja pusta ma postać
  * `<Nazwa>: brak`; wiersz ostrzeżeń znika, gdy ich brak; sam brak ostrzeżeń daje
@@ -262,10 +261,10 @@ function markdownAgents(summary: Sparse, nowMs: number): string[] {
   return agents.length > working.length ? [...rows, "- finished: " + (agents.length - working.length)] : rows;
 }
 
-// --- Odcisk do etagu i dane wyniku ---
 /**
  * Odcisk pulpitu: wybrane sekcje bez `generated_at`, liczniki bez `calls`, `ok` i `unchanged`,
- * `running`, a dziennik (`rows` = szeroki ogon) bez własnych wierszy Status, przycięty do `lines`.
+ * `running`, a dziennik (`rows` = szeroki ogon) bez własnych wierszy Status, przycięty do
+ * `lines`.
  */
 function fingerprint(summary: Sparse, rows: string[], sections: readonly Section[], lines: number): Record<string, unknown> {
   const keys = new Set(sections.flatMap((name) => SECTION_KEYS[name]));

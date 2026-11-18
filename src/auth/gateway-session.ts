@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł poświadczenia sesji bramy. Odpowiada za sprawdzenie przedrostka poświadczenia, odczyt
-// chwili wygaśnięcia z pola exp tokenu JWT bez weryfikacji podpisu, oraz odnowienie poświadczenia
-// tokenem odświeżenia na punkcie końcowym bramy z walidacją odpowiedzi i strażnikami zmiany.
+// Poświadczenie sesji bramy: czas wygaśnięcia czytamy z pola exp tokenu JWT (bez weryfikacji
+// podpisu), a odnowienie przebiega tokenem odświeżenia na punkcie końcowym bramy.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -12,19 +11,13 @@ import { StaticTokenProvider } from "./token-provider.ts";
 import type { TokenProvider } from "./token-provider.ts";
 import type { FetchLike } from "./oauth.ts";
 
-// --- Walidacja przedrostka i odczyt JWT ---
-/**
- * Zwraca prawdę, gdy poświadczenie jest niepuste i ma wymagany przedrostek (brak przedrostka = brak
- * wymogu).
- */
+/** Brak wymaganego przedrostka oznacza brak wymogu. */
 function isSessionCredential(credential: string, prefix: string | undefined): boolean {
   if (credential.length === 0) return false;
   return prefix === undefined || prefix === "" || credential.startsWith(prefix);
 }
 
-/**
- * Dekoduje ładunek JWT (base64url, bez weryfikacji podpisu); błąd albo zła liczba części daje null.
- */
+/** Podpisu nie weryfikujemy, bo token służy tylko do odczytu czasu wygaśnięcia. */
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -37,17 +30,12 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
-/**
- * Chwila wygaśnięcia z pola exp (sekundy) jako milisekundy; brak pola daje największą bezpieczną
- * liczbę.
- */
+/** Pole exp jest w sekundach; brak pola oznacza token bez wygaśnięcia. */
 function jwtExpiresAt(token: string): number {
   const exp = decodeJwtPayload(token)?.exp;
   return typeof exp === "number" ? exp * 1000 : Number.MAX_SAFE_INTEGER;
 }
 
-// --- Poświadczenie sesji i odnowienie ---
-/** Poświadczenie sesji bramy z tokenem odświeżenia dostawcy tożsamości i punktem końcowym. */
 interface GatewaySession {
   url: string;
   credential: string;
@@ -56,7 +44,6 @@ interface GatewaySession {
   tokenEndpoint: string | undefined;
 }
 
-/** Zależności odnowienia: limit czasu, margines, zegar, fetch i dziennik. */
 interface GatewaySessionOptions {
   timeoutMs: number;
   marginMs: number;
@@ -65,16 +52,12 @@ interface GatewaySessionOptions {
   logger?: { warn(message: string): void; debug(message: string): void };
 }
 
-/** Odpowiedź punktu końcowego bramy. */
 interface GatewayTokenResponse {
   access_token: string;
   expires_in: number;
   refresh_token?: string | null;
 }
 
-/**
- * Sprawdza odpowiedź bramy: access_token napis, expires_in liczba, refresh_token napis albo brak.
- */
 function isGatewayTokenResponse(value: unknown): value is GatewayTokenResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Partial<GatewayTokenResponse>;
@@ -82,10 +65,9 @@ function isGatewayTokenResponse(value: unknown): value is GatewayTokenResponse {
 }
 
 /**
- * Dostawca poświadczenia sesji bramy. Odnawia tylko, gdy jest token odświeżenia i (wymuszenie
- * albo do wygaśnięcia zostało mniej niż margines — nierówność ostra); żądanie form-urlencoded na
- * punkt końcowy albo `<url>/oauth/token`, bez przekierowań; zła odpowiedź zostawia stan;
- * invalid_grant czyści token odświeżenia; zmiana poświadczenia w trakcie odrzuca wynik.
+ * Odnawiamy tylko przy tokenie odświeżenia i gdy do wygaśnięcia zostało mniej niż margines (lub
+ * wymuszono). Żądanie nie podąża za przekierowaniami, a zmiana poświadczenia w trakcie odrzuca
+ * wynik.
  */
 class GatewaySessionProvider implements TokenProvider {
   readonly source = "gateway-session";
@@ -169,11 +151,7 @@ class GatewaySessionProvider implements TokenProvider {
   }
 }
 
-/**
- * Buduje dostawcę z poświadczenia sesji: brak albo zły przedrostek daje null; bez tokenu
- * odświeżenia dostawca stały z wygaśnięciem z JWT albo z czasu życia w godzinach; z tokenem
- * odświeżenia dostawca odnawialny.
- */
+/** Bez tokenu odświeżenia powstaje dostawca stały, a z tokenem dostawca odnawialny. */
 function sessionCredentialProvider(
   credential: string | undefined,
   prefix: string | undefined,

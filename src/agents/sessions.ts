@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rodzaje sesji i schematy ich identyfikatorów. Rodzaj sesji ustalamy po kształcie identyfikatora,
-// a rodzaj bieżącej sesji odczytujemy z grupy zmiennych DANACO_SESSION.
+// Rodzaj sesji ustalamy po kształcie identyfikatora albo z grupy zmiennych DANACO_SESSION.
 
 import { readSessionConfig } from "./keys.ts";
 import type { EnvSource } from "../config/index.ts";

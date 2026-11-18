@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł eksportu raportu. Odpowiada za postać plikową raportu: Markdown z oznaczeniem, jeden plik
-// HTML bez skryptów i zasobów zewnętrznych oraz kopertę JSON akcji render.
+// Postać plikowa raportu: Markdown z oznaczeniem, jeden plik HTML bez skryptów i zasobów
+// zewnętrznych oraz koperta JSON akcji render.
 
 import type { ActivityEvent, RowLayout } from "./activity.ts";
 import { formatRow } from "./activity.ts";
@@ -12,7 +12,6 @@ import { KINDS, SECTION_TITLES } from "./report-build.ts";
 import type { Report } from "./report-build.ts";
 import type { TaskRecord } from "./taskfiles.ts";
 
-// --- Oznaczenie, style i stałe eksportu ---
 /** Oznaczenie PEŁNE modelu i środowiska zapisywane w plikach raportu. */
 const MARK_FULL = "Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official";
 /** Postacie pliku eksportu. */
@@ -29,7 +28,6 @@ const TASK_PROGRESS: Record<string, string> = { completed: "100%", in_progress: 
 /** Typy MIME plików eksportu. */
 const EXPORT_MIME: Record<ExportFormat, string> = { md: "text/markdown", html: "text/html", json: "application/json" };
 
-// --- Markdown z oznaczeniem ---
 /**
  * Raport do pliku: pierwszy wiersz z komentarzem oznaczenia i stopka `Zapisał …`; idempotentnie.
  */
@@ -38,7 +36,6 @@ function markMarkdown(markdown: string): string {
   return "<!-- " + MARK_FULL + " -->\n" + markdown.replace(/\n+$/, "") + "\n\nSaved by " + MARK_FULL + ".\n";
 }
 
-// --- HTML ---
 /** Treść po maskowaniu i ucieczce znaków HTML (także cudzysłowów). */
 function escapeHtml(text: unknown): string {
   return mask(String(text)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
@@ -81,9 +78,9 @@ function renderHtml(report: Report, tasks: TaskRecord[], events: ActivityEvent[]
   return parts.join("\n") + "\n";
 }
 
-// --- JSON ---
 /**
- * Koperta `render` jako JSON: ok, sekcje, tytuł, streszczenie, źródła, `generated_at` i `session`.
+ * Koperta `render` jako JSON: ok, sekcje, tytuł, streszczenie, źródła, `generated_at` i
+ * `session`.
  */
 function renderJson(report: Report, generated: string, session: string): string {
   return JSON.stringify({ ok: true, ...report, generated_at: generated, session }, null, 1) + "\n";

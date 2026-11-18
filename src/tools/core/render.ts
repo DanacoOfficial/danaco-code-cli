@@ -2,17 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł renderowania tekstu wyniku. Odpowiada za oczyszczanie tekstu (surogaty, BOM, ANSI, znaki
-// sterujące), zapis par `klucz=wartość`, wierszy tabelarycznych i zwartego JSON bez pól pustych
-// oraz lint ramy wyniku według reguł czystego wyniku pierwowzoru.
+// Renderowanie tekstu wyniku: oczyszczanie tekstu (surogaty, BOM, ANSI, znaki sterujące), zapis
+// par `klucz=wartość`, wierszy tabelarycznych i zwartego JSON bez pól pustych oraz lint ramy
+// wyniku według reguł czystego wyniku oryginału.
 
-// --- Oczyszczanie tekstu ---
 /** Znaki sterujące poza nową linią i tabulatorem. */
 const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 /** Sekwencje sterujące ANSI (CSI). */
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 
-/** Zamienia samotny surogat: U+DC80–U+DCFF (bajt spoza UTF-8) na `\xNN`, inne na znak zastępczy. */
 function surrogateText(unit: number): string {
   return unit >= 0xdc80 && unit <= 0xdcff ? "\\x" + (unit - 0xdc00).toString(16).padStart(2, "0") : "�";
 }
@@ -27,7 +25,6 @@ function isLow(unit: number): boolean {
   return unit >= 0xdc00 && unit <= 0xdfff;
 }
 
-/** Zamienia samotne surogaty napisu; pary surogatów zostają bez zmian. */
 function scrubText(text: string): string {
   let result = "";
   for (let index = 0; index < text.length; index++) {
@@ -42,8 +39,9 @@ function scrubText(text: string): string {
 }
 
 /**
- * Zamienia znaki zastępcze (bajty spoza UTF-8 w nazwach plików) na zapis `\xNN`, aby wynik dało się
- * zapisać jako UTF-8; działa rekurencyjnie na napisach, tablicach i obiektach (także kluczach).
+ * Zamienia znaki zastępcze (bajty spoza UTF-8 w nazwach plików) na zapis `\xNN`, aby wynik dało
+ * się zapisać jako UTF-8; działa rekurencyjnie na napisach, tablicach i obiektach (także
+ * kluczach).
  */
 function scrub<T>(value: T): T {
   if (typeof value === "string") return scrubText(value) as T;
@@ -62,7 +60,6 @@ function sanitize(text: string): string {
   return cleaned.replace(/^\n+|\n+$/g, "");
 }
 
-// --- Pary klucz=wartość, wiersze i zwarty JSON ---
 /**
  * Wartość pary: w cudzysłowie, gdy pusta albo zawiera biały znak, `=` lub `"`; wartość logiczna
  * jako `1` albo `0`.
@@ -101,12 +98,13 @@ function renderPairs(data: Record<string, unknown>, order?: string[]): string {
     .join(" ");
 }
 
-/** Wiersze tabelaryczne rozdzielone tabulatorem, bez nagłówka; brakujący klucz daje pusty tekst. */
+/**
+ * Wiersze tabelaryczne rozdzielone tabulatorem, bez nagłówka; brakujący klucz daje pusty tekst.
+ */
 function renderRows(rows: Record<string, unknown>[], order: string[]): string {
   return rows.map((row) => order.map((key) => (row[key] === undefined ? "" : String(row[key]))).join("\t")).join("\n");
 }
 
-/** Usuwa pola puste z obiektów rekurencyjnie; tablice zachowują wszystkie elementy. */
 function withoutEmpty<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => withoutEmpty(item)) as T;
   if (typeof value === "object" && value !== null)
@@ -123,7 +121,6 @@ function renderJson(data: Record<string, unknown>): string {
   return JSON.stringify(withoutEmpty(data));
 }
 
-// --- Lint ramy wyniku ---
 /** Frazy-wypełniacze na początku wiersza. */
 const FILLERS = ["Sukces", "Success", "Gotowe", "Done", "Wynik:", "Result:", "Operacja zakończona", "Poniżej", "Oto "];
 /** Nazwy pól technicznych, które nie należą do tekstu dla modelu. */

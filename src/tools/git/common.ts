@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wspólny narzędzi git. Odpowiada za zbudowanie warstwy wywołań ze środowiska kontekstu,
-// bramkę uprawnień przed zapisem oraz złożenie zamaskowanego wyniku z widokiem i danymi.
+// Wspólne elementy narzędzi git: warstwa wywołań zbudowana ze środowiska kontekstu, bramka
+// uprawnień przed zapisem oraz zamaskowany wynik z widokiem i danymi.
 
 import { basename, join } from "node:path";
 import { ToolError } from "../tool.ts";
@@ -16,7 +16,6 @@ import { GitRunner } from "./repo.ts";
 import { readGitSettings } from "./settings.ts";
 import type { GitSettings } from "./settings.ts";
 
-// --- Zestaw wywołania ---
 /** Zestaw potrzebny każdemu narzędziu: warstwa git, ustawienia i katalogi sesji. */
 interface GitEnvironment {
   git: GitRunner;
@@ -25,7 +24,6 @@ interface GitEnvironment {
   overflowDir: string;
 }
 
-/** Buduje zestaw narzędzia ze środowiska kontekstu: ustawienia, warstwa git i katalogi sesji. */
 function gitEnvironment(ctx: ToolContext): GitEnvironment {
   const settings = readGitSettings(ctx.env);
   return { git: new GitRunner(settings, ctx.clock, ctx.env), settings, previewDir: join(ctx.session.dir, settings.previewDir), overflowDir: join(ctx.session.dir, settings.overflowDir) };
@@ -36,7 +34,6 @@ function repoName(root: string): string {
   return basename(root) || root;
 }
 
-// --- Bramka uprawnień ---
 /**
  * Pyta bramkę uprawnień o zgodę na działanie z skutkami; `deny` i `ask` bez operatora kończą
  * błędem `permission` z powodem, bo narzędzie nie prowadzi dialogu.
@@ -49,8 +46,6 @@ async function requirePermission(ctx: ToolContext, tool: string, sideEffects: Si
   throw new ToolError("permission", "operator confirmation required for " + tool + reason, "Repeat the call after the operator confirms the action.");
 }
 
-// --- Składanie wyniku ---
-/** Zapisuje diff do katalogu podglądu sesji; zwraca ścieżkę albo pusty napis. */
 function storePreview(envr: GitEnvironment, ctx: ToolContext, target: string, patch: string): string {
   return storeDiff(envr.previewDir, target, patch, ctx.clock);
 }

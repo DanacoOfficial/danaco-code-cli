@@ -2,18 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł linii klasyfikatora. Odpowiada za odwzorowanie prefiksu żądania na jeden tekst
-// z granicami bloków, hashami prefiksów po offsetach i hashami krawędzi, odnajdywanie
-// znacznika, który przeżył między wywołaniami, oraz klasyfikację wyniku żądania
-// klasyfikatora: pierwszy zapis, utrata odczytu, przepisanie połowy promptu.
+// Prefiks żądania zapisany jako jeden tekst z granicami bloków i hashami. Pozwala znaleźć
+// znacznik, który przetrwał między wywołaniami, i sklasyfikować wynik: pierwszy zapis, utrata
+// odczytu albo przepisanie połowy promptu.
 
 import type { Hasher } from "./prefix.ts";
 
-// --- Regiony prefiksu i wejście linii ---
-/** Region prefiksu klasyfikatora: system, plik projektu, transkrypt albo blok akcji. */
 type LineRegion = "system" | "project_md" | "transcript" | "action" | "none";
 
-/** Jeden blok linii: tekst, region i czy niesie znacznik cache. */
 interface LineBlock {
   text: string;
   region: Exclude<LineRegion, "none">;
@@ -21,7 +17,6 @@ interface LineBlock {
   marked: boolean;
 }
 
-/** Znacznik w linii: offset końca bloku, region, hash prefiksu do offsetu i hash krawędzi. */
 interface LineBreakpoint {
   offset: number;
   region: Exclude<LineRegion, "none">;
@@ -29,7 +24,6 @@ interface LineBreakpoint {
   edgesHash: string;
 }
 
-/** Linia klasyfikatora: tekst, końce bloków, mapa końców na indeksy i znaczniki z hashami. */
 interface ClassifierLine {
   text: string;
   blockEnds: number[];
@@ -38,7 +32,6 @@ interface ClassifierLine {
   prefixHashes: Map<number, string>;
 }
 
-/** Hash prefiksu tekstu do offsetu, zapamiętywany w linii. */
 function linePrefixHashAt(line: ClassifierLine, hasher: Hasher, offset: number): string {
   let found = line.prefixHashes.get(offset);
   if (found === undefined) {
@@ -48,16 +41,12 @@ function linePrefixHashAt(line: ClassifierLine, hasher: Hasher, offset: number):
   return found;
 }
 
-/** Hash krawędzi: lista końców bloków do bloku kończącego się na offsecie. */
 function lineEdgesHashAt(line: ClassifierLine, hasher: Hasher, offset: number): string {
   const index = line.blockIndexByEnd.get(offset) ?? -1;
   return hasher.hash(line.blockEnds.slice(0, index + 1).join(","));
 }
 
-/**
- * Buduje linię z bloków: rola poprzedza tekst jako NUL-rola-NUL, końce bloków są offsetami,
- * a ostatni znacznik w regionie transkryptu jest reklasyfikowany jako akcja, jak w pierwowzorze.
- */
+/** Ostatni znacznik w regionie transkryptu jest reklasyfikowany jako akcja, jak w oryginale. */
 function buildLine(blocks: readonly LineBlock[], hasher: Hasher): ClassifierLine {
   const parts: string[] = [];
   const ends: number[] = [];
@@ -79,21 +68,13 @@ function buildLine(blocks: readonly LineBlock[], hasher: Hasher): ClassifierLine
   return line;
 }
 
-// --- Przeżywający znacznik między wywołaniami ---
-/**
- * Wynik odnajdywania: region znacznika, ile bloków wstecz od bieżącego znacznika, czy krawędzie
- * się przesunęły.
- */
 interface SurvivingMarker {
   region: LineRegion;
   blocksBack: number | undefined;
   edgesMoved: boolean;
 }
 
-/**
- * Szuka wśród poprzednich znaczników takiego, którego prefiks i krawędzie są identyczne w bieżącej
- * linii; zgodny prefiks przy innych krawędziach oznacza przesunięcie granic bloków.
- */
+/** Zgodny prefiks przy innych krawędziach oznacza przesunięcie granic bloków. */
 function findSurvivingMarker(previous: readonly LineBreakpoint[], current: ClassifierLine, hasher: Hasher): SurvivingMarker {
   let survivor: LineBreakpoint | undefined;
   let edgesMoved = false;
@@ -109,22 +90,15 @@ function findSurvivingMarker(previous: readonly LineBreakpoint[], current: Class
   return { region: survivor.region, blocksBack: from !== undefined && to !== undefined ? to - from : undefined, edgesMoved };
 }
 
-// --- Wynik żądania klasyfikatora ---
-/** Klasyfikacja wyniku: pierwszy zapis, mniej odczytu z cache, zapis co najmniej połowy promptu. */
 type ClassifierOutcome = "first_write" | "read_dropped" | "rewrote_half";
 
-/** Etykiety wyników dla dziennika. */
 const CLASSIFIER_OUTCOME_LABELS: Record<ClassifierOutcome, string> = {
   first_write: "first write",
   read_dropped: "less read from the cache",
   rewrote_half: "wrote at least half the prompt",
 };
 
-/**
- * Klasyfikuje żądanie po usage: brak poprzedniego odczytu i zapis to pierwszy zapis; spadek
- * odczytu względem poprzedniego to utrata odczytu; zapis co najmniej połowy sumy wejścia to
- * przepisanie połowy; inaczej undefined (bez zdarzenia).
- */
+/** Wynik `undefined` oznacza brak zdarzenia do zgłoszenia. */
 function classifyOutcome(previousRead: number | undefined, read: number, creation: number, input: number): ClassifierOutcome | undefined {
   if ((previousRead === undefined || previousRead === 0) && creation > 0 && read === 0) return "first_write";
   if (previousRead !== undefined && read < previousRead) return "read_dropped";

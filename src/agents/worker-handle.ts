@@ -659,7 +659,7 @@ class JobWorker implements WorkerHandle {
     return !(version && isNewerVersion(version, daemon)) && !isOtherChannel(version, daemon);
   }
 
-  /** Pusta sesja traci przy wycofaniu także katalog zadania; kolejność odmów zgodna z oryginałem. */
+  /** Pusta sesja traci przy wycofaniu także katalog zadania. */
   async retireIfSettled(
     idleMs: number,
     pinned?: ReadonlySet<string>,

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł trwałej sesji bash. Odpowiada za jeden długotrwały proces `bash --noprofile --norc` na
-// sesję i nazwę powłoki: polecenie z `user.sh` jest wykonywane przez `source`, po nim powłoka
-// zapisuje migawkę stanu i `result.json` oraz sygnał końca na deskryptorze 3.
+// Trwała sesja bash: jeden długotrwały proces `bash --noprofile --norc` na sesję i nazwę powłoki.
+// Polecenie z `user.sh` jest wykonywane przez `source`, a po nim powłoka zapisuje migawkę stanu i
+// `result.json` oraz sygnał końca na deskryptorze 3.
 
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -18,7 +18,6 @@ import { atomicWrite } from "./files.ts";
 import { limitPrefix } from "./job.ts";
 import type { Job, JobLimits } from "./job.ts";
 
-// --- Nazwy powłok i zmienne pomijane w migawce ---
 /** Dopuszczalna nazwa powłoki. */
 const NAME_RE = /^[A-Za-z0-9_-]{1,32}$/;
 /** Nazwa powłoki domyślnej. */
@@ -30,12 +29,14 @@ const SKIPPED_VARIABLES = [
   "HOSTTYPE", "MACHTYPE", "OSTYPE", "IFS", "PS1", "PS2", "PS4", "MAILCHECK", "HISTFILE", "HISTFILESIZE", "HISTSIZE", "COLUMNS", "LINES",
 ];
 /**
- * Mikrosekundy od epoki; separator dziesiętny zależy od ustawień regionalnych, więc usuwane są oba.
+ * Mikrosekundy od epoki; separator dziesiętny zależy od ustawień regionalnych, więc usuwane są
+ * oba.
  */
 const EPOCH_MICROSECONDS = "${EPOCHREALTIME/[.,]/}";
 
 /**
- * Definicje pomocnicze sesji; `__danaco_done` zapisuje migawkę i wynik, potem sygnał końca na fd 3.
+ * Definicje pomocnicze sesji; `__danaco_done` zapisuje migawkę i wynik, potem sygnał końca na fd
+ * 3.
  */
 const BOOTSTRAP = String.raw`
 builtin unset __DANACO_SIGNAL_FD
@@ -96,7 +97,6 @@ function shellQuote(value: string): string {
   return "'" + value.replace(/'/g, "'\"'\"'") + "'";
 }
 
-// --- Błąd zajętej powłoki ---
 /** Powłoka wykonuje inne polecenie; komunikat niesie identyfikator zadania. */
 class SessionBusy extends Error {
   constructor(jobId: string) {
@@ -115,7 +115,6 @@ interface RunOptions {
   onDone: (code: number) => void;
 }
 
-// --- Proces bash sesji ---
 /**
  * Proces `bash` sesji z kanałem sygnałów końca (fd 3); jedno polecenie naraz. Kod ≥ 1000 albo
  * < 0 w `onDone` oznacza koniec procesu powłoki (exit, `set -e`, sygnał).
@@ -192,7 +191,6 @@ class ShellSession {
     stdin.write(text.replace(/\n+$/, "") + "\n");
   }
 
-  /** Czyta kanał sygnałów (fd 3) wiersz po wierszu. */
   #listen(stream: Readable): void {
     let buffer = "";
     stream.setEncoding("utf-8");
@@ -219,7 +217,9 @@ class ShellSession {
     }
   }
 
-  /** Koniec procesu powłoki: oczekujące polecenia dostają kod ≥ 1000 albo ujemny numer sygnału. */
+  /**
+   * Koniec procesu powłoki: oczekujące polecenia dostają kod ≥ 1000 albo ujemny numer sygnału.
+   */
   #exit(code: number | null, signal: NodeJS.Signals | null): void {
     const number = signal === null ? 0 : ((os.constants.signals as Record<string, number>)[signal] ?? 0);
     this.#exited = signal !== null ? -number : (code ?? 0);
@@ -280,7 +280,9 @@ class ShellSession {
     this.#send("__danaco_t0=" + EPOCH_MICROSECONDS + "; { " + body + "; } <" + stdin + " >|" + shellQuote(job.stdoutPath) + " " + errors + " 3>&-; __danaco_done " + shellQuote(directory) + ' "$?"');
   }
 
-  /** Polecenie zostaje w tle: powłoka nie przyjmuje kolejnych poleceń i kończy się po bieżącym. */
+  /**
+   * Polecenie zostaje w tle: powłoka nie przyjmuje kolejnych poleceń i kończy się po bieżącym.
+   */
   detach(): void {
     this.detached = true;
     try {
@@ -320,7 +322,6 @@ class ShellSession {
   }
 }
 
-// --- Pula powłok jednej sesji ---
 /** Powód utworzenia powłoki: istniejąca, nowa albo odtworzona z migawki. */
 type SessionReason = "" | "new" | "restored";
 
@@ -370,7 +371,6 @@ class SessionPool {
     for (const file of ["state.sh", "cwd"]) fs.rmSync(path.join(this.stateDir(name), file), { force: true });
   }
 
-  /** Usuwa z puli dokładnie tę powłokę i kończy jej proces; pliki migawki zostają. */
   async discard(name: string, session: ShellSession): Promise<void> {
     if (this.#sessions.get(name) === session) this.#sessions.delete(name);
     await session.close();

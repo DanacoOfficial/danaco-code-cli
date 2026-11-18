@@ -1,12 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł kluczy konfiguracji sektora rdzenia.
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Definicje grup zmiennych sektora ---
 const EVENTBUS = defineGroup("EVENTBUS", {
   JOURNAL_PATH: { kind: "string", fallback: "" },
   JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
@@ -33,9 +30,7 @@ const COST = defineGroup("COST", {
   WARN_RATIO: { kind: "number", fallback: 0.8 },
 });
 
-/**
- * Grupa MODEL: ścieżka katalogu modeli i odstęp odświeżania cennika w sekundach.
- */
+/** Odstęp odświeżania cennika jest w sekundach. */
 const MODEL = defineGroup("MODEL", {
   CATALOG_PATH: { kind: "string", fallback: "" },
   PRICING_REFRESH_S: { kind: "number", fallback: 3600 },
@@ -98,11 +93,7 @@ const CORE = defineGroup("CORE", {
 
 const CORE_GROUPS = [EVENTBUS, CLOCK, SNAPSHOT, CONTENT, COST, MODEL, CONTEXT, HISTORY, RECORDER, CORE] as const;
 
-// --- Typy wartości wyliczanych i typowana konfiguracja rdzenia ---
 type JournalBackend = "jsonl" | "memory";
-/**
- * Polityka pełnej kolejki subskrypcji: usuń najstarsze, blokuj bez limitu albo odrzucaj nowe.
- */
 type Backpressure = "drop-oldest" | "block" | "sample";
 type ClockMode = "wall" | "virtual";
 type ContentHash = "sha256" | "blake3";
@@ -166,7 +157,6 @@ interface CoreConfig {
   healthProbeMs: number;
 }
 
-// --- Odczyt konfiguracji ze środowiska z walidacją wyliczeń ---
 function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
   return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }

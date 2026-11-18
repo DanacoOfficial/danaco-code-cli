@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł podglądu operatora dla narzędzi vm. Odpowiada za zdarzenia panelu maszyn (rodzaj `vm`):
-// stan sesji, cel `pula/zadanie`, skrót wyjścia klienta i pola dodatkowe zrzutu, arkusza i adresu.
+// Zdarzenia panelu maszyn (rodzaj `vm`) w podglądzie operatora: stan sesji, cel `pula/zadanie`,
+// skrót wyjścia klienta i pola dodatkowe zrzutu, arkusza i adresu.
 
 import { keyValue, viewModel, withId } from "../../view/index.ts";
 import type { KeyValueEntry } from "../../view/index.ts";
@@ -12,7 +12,6 @@ import { jobId } from "./client.ts";
 import { toolName } from "./names.ts";
 import type { Call } from "./types.ts";
 
-// --- Zdarzenie panelu maszyn ---
 /** Stan sesji w panelu maszyn. */
 type PreviewState = "running" | "ok" | "error" | "stopped";
 
@@ -39,7 +38,6 @@ const URL_PATTERN = /https?:\/\/[^\s"'<>]+/;
 /** Wzorzec wiersza ze ścieżką zrzutu w wyniku. */
 const SCREENSHOT_PATTERN = /^screenshot: (.+)$/m;
 
-// --- Skrót tekstu do jednego wiersza ---
 /**
  * Tekst w jednym wierszu, najwyżej `limit` znaków; dłuższy ucięty na granicy słowa (gdy odstęp
  * leży w drugiej połowie) z wielokropkiem.
@@ -52,8 +50,6 @@ function clipLine(text: string, limit: number): string {
   return cut + "…";
 }
 
-// --- Emisja zdarzeń ---
-/** Zamienia zdarzenie na wpisy widoku klucz–wartość, pomijając pola puste. */
 function entriesOf(event: PreviewEvent): KeyValueEntry[] {
   const severity = event.state === "error" ? "error" : event.state === "ok" ? "success" : "info";
   const entries: KeyValueEntry[] = [

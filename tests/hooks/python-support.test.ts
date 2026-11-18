@@ -123,7 +123,6 @@ const REGEX: [string, string, string, [number, number, (string | null)[]][]][] =
   ["\\$\\{[^}]*\\}","","${HOME} ${}",[[0,7,[]],[8,11,[]]]],
 ];
 
-/** Zamienia przesunięcie w jednostkach UTF-16 na przesunięcie w punktach kodowych. */
 function codePoints(text: string, unit: number): number {
   return Array.from(text.slice(0, unit)).length;
 }

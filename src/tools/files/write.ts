@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Write. Odpowiada za zapis pliku w trybach create, overwrite, append i prepend
-// z kontrolą świeżości, kodowaniem, końcami wierszy, walidacją, kopią, podglądem dry_run,
-// potwierdzeniem jednowierszowym i widokiem diff oraz definicję narzędzia.
+// Narzędzie Write: zapis pliku w trybach create, overwrite, append i prepend z kontrolą
+// świeżości, kodowaniem, końcami wierszy, walidacją, kopią, podglądem dry_run, potwierdzeniem
+// jednowierszowym i widokiem diff.
 
 import type { Stats } from "node:fs";
 import { diff as diffNode, keyValue } from "../../view/index.ts";
@@ -21,7 +21,6 @@ import type { TextDocument } from "./write-doc.ts";
 import { stampBytes } from "./marking.ts";
 import { backupPathFor, backupRequested, checkFresh, commitWrite, diffHunks, emitChange, prepareParent, requireWritePermission, resolveTarget, withPathLock } from "./write-io.ts";
 
-// --- Argumenty ---
 /** Tryby zapisu pliku. */
 const WRITE_MODES = ["create", "overwrite", "append", "prepend"];
 /** Kodowania treści przyjmowane przy zapisie. */
@@ -83,7 +82,6 @@ interface WriteRequest {
   source: string | undefined;
 }
 
-/** Czyta i sprawdza argumenty Write; dokładnie jedno z `content` i `content_from`. */
 function parseWriteRequest(run: FilesRun, arg: Record<string, unknown>): WriteRequest {
   const dryRun = booleanArgument(arg, "dry_run", false);
   const validateChosen = choiceArgument(arg, "validate", VALIDATE_MODES, "");
@@ -98,7 +96,6 @@ function parseWriteRequest(run: FilesRun, arg: Record<string, unknown>): WriteRe
   };
 }
 
-// --- Treść do zapisu ---
 /** Wynik budowy treści: bajty, teksty przed i po oraz czy to tekst. */
 interface WriteOutcome {
   newBytes: Uint8Array;
@@ -167,7 +164,6 @@ function existingDoc(run: FilesRun, raw: Uint8Array | undefined): TextDocument |
   }
 }
 
-// --- Wynik ---
 /** Podsumowanie zapisu do odpowiedzi. */
 interface WriteReport {
   path: string;
@@ -232,7 +228,6 @@ async function runWrite(input: Record<string, unknown>, ctx: Parameters<ToolDefi
   });
 }
 
-// --- Definicja narzędzia ---
 /** Narzędzie Write: zapis pliku atomowo. */
 const WRITE: ToolDefinition = {
   name: "Write",

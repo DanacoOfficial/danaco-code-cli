@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Testy stałych protokołu trybu usługi i grupy konfiguracji: dozwolone wartości oraz wartości
-// domyślne progów zgodne z pierwowzorem.
+// domyślne progów zgodne z oryginałem.
 
 import { expect, test } from "bun:test";
 import { PERMISSION_MODES, RESULT_SUBTYPES, TERMINAL_REASONS } from "../../src/service/protocol.ts";

@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pamięci podręcznej odpowiedzi HTTP na dysku. Odpowiada za pliki metadanych i treści o
-// prawach 0600 w katalogu 0700, klucz wpisu, odczyt nagłówka Cache-Control, czas ważności wpisu
-// oraz przycinanie katalogu do limitu rozmiaru.
+// Pamięć podręczna odpowiedzi HTTP na dysku: pliki metadanych i treści o prawach 0600 w katalogu
+// 0700, klucz wpisu, odczyt nagłówka Cache-Control, czas ważności wpisu i przycinanie katalogu do
+// limitu rozmiaru.
 
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, openSync, closeSync, writeSync, renameSync, unlinkSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-// --- Metadane wpisu ---
 /** Metadane wpisu pamięci podręcznej zapisywane obok treści jako JSON. */
 interface CacheMeta {
   fetched_at: number;
@@ -28,7 +27,6 @@ interface CacheMeta {
   size?: number;
 }
 
-// --- Zapis prywatny ---
 /** Wykonuje działanie porządkowe i pomija jego błąd (zamknięcie deskryptora, usunięcie pliku). */
 function quietly(action: () => void): void {
   try {
@@ -38,7 +36,6 @@ function quietly(action: () => void): void {
   }
 }
 
-/** Zapisuje plik atomowo z prawami 0600 przez plik tymczasowy; po błędzie plik tymczasowy znika. */
 function writePrivate(path: string, data: Uint8Array): void {
   const temp = path + "." + randomBytes(3).toString("hex") + ".tmp";
   const fd = openSync(temp, "wx", 0o600);
@@ -53,11 +50,11 @@ function writePrivate(path: string, data: Uint8Array): void {
   }
 }
 
-// --- Pamięć podręczna ---
 /**
- * Pamięć podręczna na dysku: dla klucza plik `<klucz>.json` z metadanymi i `<klucz>.bin` z treścią.
- * Katalog musi należeć do bieżącego konta i nie być dowiązaniem; szersze prawa są zacieśniane do
- * 0700. Każdy błąd wejścia-wyjścia wyłącza pamięć albo jest pomijany: pamięć nie zmienia wyniku.
+ * Pamięć podręczna na dysku: dla klucza plik `<klucz>.json` z metadanymi i `<klucz>.bin` z
+ * treścią. Katalog musi należeć do bieżącego konta i nie być dowiązaniem; szersze prawa są
+ * zacieśniane do 0700. Każdy błąd wejścia-wyjścia wyłącza pamięć albo jest pomijany: pamięć nie
+ * zmienia wyniku.
  */
 class DiskCache {
   readonly directory: string;
@@ -108,7 +105,6 @@ class DiskCache {
     }
   }
 
-  /** Zapisuje treść i metadane (z rozmiarem) i przycina katalog; błąd zapisu jest pomijany. */
   put(key: string, meta: CacheMeta, body: Uint8Array): void {
     if (!this.usable) return;
     const [metaPath, bodyPath] = this.#paths(key);
@@ -158,7 +154,6 @@ class DiskCache {
   }
 }
 
-// --- Klucz i nagłówek Cache-Control ---
 /**
  * Klucz wpisu: SHA-256 z metody, adresu znormalizowanego, zgody na adresy lokalne i nagłówka
  * Accept.

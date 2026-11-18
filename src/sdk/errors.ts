@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł błędów API. Odpowiada za hierarchię błędów klienta: błąd API z kodem HTTP, treścią i
-// nagłówkami, podklasy per kod, błędy połączenia, limitu czasu, przerwania i ponawialne,
-// składanie komunikatu z kodu i treści jak w pierwowzorze oraz serializację bez nagłówków.
+// Hierarchia błędów klienta API: błąd z kodem HTTP, treścią i nagłówkami, podklasy dla kodów,
+// błędy połączenia, limitu czasu, przerwania i ponawialne. Komunikat składamy jak w oryginale, a
+// serializacja pomija nagłówki.
 
 import { DanacoError } from "../shared/index.ts";
 import { isAbortLike, normalizeError } from "./error-normalize.ts";
 
-// --- Kształt treści błędu i postać serializowana ---
 /** Treść błędu dostawcy: komunikat na szczycie albo zagnieżdżony obiekt `error` z typem. */
 interface ApiErrorBody {
   type?: string;
@@ -27,9 +26,8 @@ interface ApiErrorJson {
   retryable: boolean;
 }
 
-// --- Składanie komunikatu ---
 /**
- * Składa komunikat jak pierwowzór: gdy treść ma prawdziwe `message`, bierze je (nie-napis przez
+ * Składa komunikat jak oryginał: gdy treść ma prawdziwe `message`, bierze je (nie-napis przez
  * JSON); gdy treść jest prawdziwa bez `message`, serializuje całą treść; inaczej używa
  * komunikatu zapasowego. Status i treść dają `<status> <treść>`, sam status `<status> status
  * code (no body)`, sama treść ją samą, brak obu komunikat stały.
@@ -50,7 +48,6 @@ function bodyType(body: unknown): string | null {
   return typeof type === "string" ? type : null;
 }
 
-// --- Błąd bazowy API i podklasy per kod HTTP ---
 /**
  * Błąd API: status, treść, nagłówki (pole nieenumerowalne), identyfikator żądania i obszaru
  * roboczego z nagłówków, typ z treści oraz znacznik ponawialności. Konstruktor przyjmuje też
@@ -97,8 +94,9 @@ class RateLimitError extends ApiError {}
 /** Błąd 5xx. */
 class InternalServerError extends ApiError {}
 
-// --- Błędy połączenia, limitu czasu, przerwania i ponawialne ---
-/** Błąd połączenia: bez statusu i nagłówków; komunikat domyślny, przyczyna tylko gdy prawdziwa. */
+/**
+ * Błąd połączenia: bez statusu i nagłówków; komunikat domyślny, przyczyna tylko gdy prawdziwa.
+ */
 class ConnectionError extends ApiError {
   constructor(message?: string, cause?: unknown) {
     super(null, undefined, undefined, true, message || "Connection error.", cause ? cause : undefined);
@@ -130,7 +128,6 @@ class RetryableError extends DanacoError {
   }
 }
 
-// --- Wybór klasy błędu po odpowiedzi ---
 /** Zwraca prawdę dla kodów ponawianych przez transport: 408, 409, 429 i 5xx. */
 function isRetryableStatus(status: number): boolean {
   return status === 408 || status === 409 || status === 429 || status >= 500;

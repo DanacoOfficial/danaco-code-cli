@@ -2,9 +2,6 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy sektora auth. Odpowiada za jeden punkt eksportu poświadczeń, redakcji,
-// magazynu, punktów końcowych, PKCE, rozpoznania unieważnienia, klienta OAuth, dostawców tokenu,
-// sesji bramy i źródeł uwierzytelnienia.
 
 export * from "./credentials.ts";
 export * from "./redact.ts";

@@ -1,15 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł magazynu treściowo-adresowanego.
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ContentHash, CoreConfig } from "./keys.ts";
 
-// --- Kanoniczna serializacja i hash treści ---
 interface HashedBlob {
   readonly hash: string;
   readonly algorithm: ContentHash;
@@ -32,7 +29,6 @@ function hashBlob(data: unknown, algorithm: ContentHash): HashedBlob {
   return { hash, algorithm, text, bytes: Buffer.byteLength(text, "utf8") };
 }
 
-// --- Ujścia trwałe: pamięć i katalog na dysku ---
 interface ContentSink {
   write(hash: string, text: string): Promise<void>;
   read(hash: string): Promise<string | undefined>;
@@ -94,7 +90,6 @@ class DirectoryContentSink implements ContentSink {
   }
 }
 
-// --- Magazyn blobów z deduplikacją ---
 interface PutResult {
   readonly hash: string;
   readonly bytes: number;
@@ -173,7 +168,6 @@ class ContentStore {
   }
 }
 
-// --- Otwarcie magazynu według konfiguracji ---
 function openContentStore(config: CoreConfig): ContentStore {
   const sink = config.contentStorePath === "" ? new MemoryContentSink() : new DirectoryContentSink(config.contentStorePath);
   return new ContentStore(config.contentHash, sink);

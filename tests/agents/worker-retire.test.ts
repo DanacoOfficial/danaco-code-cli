@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy decyzji o wycofaniu workera: kolejność odmów przed odczytem i po odczycie, pusta bezczynna
-// sesja, zaparkowany fork i porzucona przestarzała wersja.
+// Testy decyzji o wycofaniu workera: kolejność odmów przed odczytem i po odczycie, pusta
+// bezczynna sesja, zaparkowany fork i porzucona przestarzała wersja.
 
 import { expect, test } from "bun:test";
 import {

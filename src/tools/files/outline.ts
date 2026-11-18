@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zarysu pliku podsystemu files. Odpowiada za zarys (klasy i funkcje Pythona przez
-// interpreter `python3`, nagłówki Markdown, klucze JSON, kolumny CSV, Universal Ctags, wzorce),
-// wykaz symboli, odczyt ciała symbolu i nazwę funkcji obejmującej wiersz.
+// Zarys pliku: klasy i funkcje Pythona przez interpreter `python3`, nagłówki Markdown, klucze
+// JSON, kolumny CSV, Universal Ctags i wzorce. Moduł podaje też wykaz symboli, ciało symbolu i
+// nazwę funkcji obejmującej wiersz.
 
 import type { EnvSource } from "../../config/index.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { runProgram } from "./programs.ts";
 
-// --- Węzły składni Pythona przez interpreter ---
 /**
  * Węzeł klasy albo funkcji Pythona: zakres wierszy, głębokość, rodzaj, podpis i nazwa
  * kwalifikowana.
@@ -59,7 +58,6 @@ print(json.dumps({"nodes": found}))
 /** Błąd składni Pythona zgłoszony przez interpreter. */
 class PythonSyntaxError extends Error {
   readonly lineno: number;
-  /** Tworzy błąd z komunikatem i numerem wiersza. */
   constructor(message: string, lineno: number) {
     super(message);
     this.name = "PythonSyntaxError";
@@ -69,7 +67,6 @@ class PythonSyntaxError extends Error {
 
 /** Interpreter jest niedostępny; wywołujący sięga po metodę zapasową. */
 class PythonUnavailableError extends Error {
-  /** Tworzy błąd ze stałym komunikatem o braku interpretera. */
   constructor() {
     super("python3 unavailable");
     this.name = "PythonUnavailableError";
@@ -87,7 +84,6 @@ function pythonNodes(text: string, timeoutS: number, env: EnvSource): PythonNode
   return parsed.nodes ?? [];
 }
 
-// --- Zarysy innych formatów ---
 /** Wiersz zarysu: początek, koniec (albo brak), głębokość i etykieta. */
 type OutlineRow = [number, number | undefined, number, string];
 
@@ -249,7 +245,6 @@ function symbolsFor(path: string, text: string, lines: readonly string[], timeou
   return [formatOutline(rows), method];
 }
 
-// --- Zakres symbolu i funkcja obejmująca ---
 /** Koniec bloku rozpoczętego w wierszu `start` (od 1): nawiasy klamrowe albo wcięcie. */
 function blockEnd(lines: readonly string[], start: number): number {
   const first = lines[start - 1] ?? "";
@@ -284,7 +279,9 @@ function symbolCandidates(path: string, text: string, lines: readonly string[], 
   return (ctagsSymbols(path, timeoutS, env) ?? []).map((tag): [number, number, string] => [tag.line, tag.end ?? blockEnd(lines, tag.line), tag.scope !== undefined && tag.scope !== "" ? tag.scope + "." + tag.name : tag.name]);
 }
 
-/** Zakres wierszy symbolu `Klasa.metoda` albo `funkcja`; brak to `Error` z listą bliskich nazw. */
+/**
+ * Zakres wierszy symbolu `Klasa.metoda` albo `funkcja`; brak to `Error` z listą bliskich nazw.
+ */
 function findSymbol(path: string, text: string, lines: readonly string[], name: string, timeoutS: number, env: EnvSource): [number, number] {
   const candidates = symbolCandidates(path, text, lines, timeoutS, env);
   const exact = candidates.filter((c) => c[2] === name);

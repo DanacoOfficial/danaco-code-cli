@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Edit. Odpowiada za zamianę fragmentu, zastąpienie zakresu wierszy i wstawienie
-// tekstu (także wsadowo i transakcyjnie), kontrolę świeżości i odczytanych zakresów, cofanie
-// zmian przez undo, podgląd dry_run z diffem oraz definicję narzędzia.
+// Narzędzie Edit: zamiana fragmentu, zastąpienie zakresu wierszy i wstawienie tekstu (także
+// wsadowo i transakcyjnie), kontrola świeżości i odczytanych zakresów, cofanie zmian przez undo
+// oraz podgląd dry_run z diffem.
 
 import { statSync, unlinkSync } from "node:fs";
 import { diff as diffNode, keyValue } from "../../view/index.ts";
@@ -24,7 +24,6 @@ import { atomicWrite, backupPathFor, backupRequested, checkFresh, commitWrite, d
 import { undoLoad, undoSave } from "./write-undo.ts";
 import { DIFF_MODES, VALIDATE_MODES, hexArgument, rawString, resolveDiffMode } from "./write.ts";
 
-// --- Argumenty ---
 /** Tryby dopasowania białych znaków. */
 const WHITESPACE_MODES = ["exact", "trailing", "indent", "normalize"];
 /** Pola dopuszczone w elemencie listy `edits`. */
@@ -127,7 +126,6 @@ function normalizeLineEndings(op: EditOperation): EditOperation {
   return op.regex ? op : { ...op, old: op.old.replace(/\r\n/g, "\n"), new: op.new.replace(/\r\n/g, "\n"), anchor: op.anchor.replace(/\r\n/g, "\n") };
 }
 
-// --- Odczyt częściowy ---
 /** Czy wiersze first…last mieszczą się w sumie odczytanych zakresów. */
 function covered(ranges: number[][] | null | undefined, first: number, last: number): boolean {
   let position = first;
@@ -157,7 +155,6 @@ function requireReadLines(run: FilesRun, ranges: number[][] | null, text: string
   }
 }
 
-// --- Wynik ---
 /** Podsumowanie edycji. */
 interface EditReport {
   path: string;
@@ -211,7 +208,6 @@ function editResult(run: FilesRun, report: EditReport): ToolResult {
   return buildResult(run, { text: parts.join("\n"), control: report.warnings, data, view, links });
 }
 
-// --- Przebiegi ---
 /** Edycja nieistniejącego pliku z pustym `old_string` tworzy plik. */
 async function createFromEdit(run: FilesRun, input: Record<string, unknown>, path: string, ops: EditOperation[], batch: boolean, options: EditOptions): Promise<ToolResult> {
   const op = ops[0]!;
@@ -283,7 +279,6 @@ async function runEdit(input: Record<string, unknown>, ctx: Parameters<ToolDefin
   });
 }
 
-// --- Definicja narzędzia ---
 /** Element listy `edits`. */
 const EDIT_ITEM = { type: "object" as const, additionalProperties: false, required: ["old_string", "new_string"], properties: { old_string: { type: "string" as const }, new_string: { type: "string" as const }, replace_all: { type: "boolean" as const }, expected_count: { type: "integer" as const }, occurrence: { type: "integer" as const }, regex: { type: "boolean" as const }, on_missing: { type: "string" as const, enum: ["error", "skip"] }, whitespace: { type: "string" as const, enum: WHITESPACE_MODES }, whole_word: { type: "boolean" as const } } };
 

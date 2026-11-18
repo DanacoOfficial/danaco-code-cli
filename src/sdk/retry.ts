@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł decyzji o ponowieniu. Odpowiada za regułę jednorazowego odświeżenia tokenu po 401,
-// nadrzędny nagłówek x-should-retry oraz kody 408, 409, 429 i 5xx.
+// Decyzja o ponowieniu: jednorazowe odświeżenie tokenu po 401, nadrzędny nagłówek x-should-retry
+// oraz kody 408, 409, 429 i 5xx.
 
-// --- Znaczniki uwierzytelnienia jednego żądania i wynik decyzji ---
 /**
  * Znaczniki jednego żądania, wspólne dla wszystkich jego prób: czy użyto tokenu z pamięci
  * podręcznej i czy wykonano już odświeżenie po 401.
@@ -21,8 +20,6 @@ interface RetryDecision {
   invalidateToken: boolean;
 }
 
-// --- Decyzja o ponowieniu dla odpowiedzi ---
-/** Tworzy znaczniki dla nowego żądania: oba wyłączone. */
 function newAuthFlags(): AuthFlags {
   return { usedTokenCache: false, didRefreshFor401: false };
 }

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zamiany odpowiedzi HTTP na tekst wyniku `Fetch`. Odpowiada za wykrycie kodowania,
-// klasyfikację typu treści, postacie headers/meta/raw/links/headings/tables/markdown/text,
-// zarys dużej strony oraz walidację kombinacji pól.
+// Zamiana odpowiedzi HTTP na tekst wyniku `Fetch`: wykrycie kodowania, klasyfikacja typu treści,
+// postacie headers/meta/raw/links/headings/tables/markdown/text, zarys dużej strony i walidacja
+// kombinacji pól.
 
 import { MASK } from "./mask.ts";
 import { parseHtml } from "./html.ts";
@@ -20,7 +20,6 @@ import type { TableLimits } from "./tables.ts";
 import { WebError } from "./url.ts";
 import type { WebResponse } from "./http.ts";
 
-// --- Postacie wyniku i opcje ---
 /** Postacie wyniku `Fetch` w kolejności schematu. */
 const RESULT_FORMATS = ["markdown", "text", "raw", "headers", "links", "headings", "meta", "tables"] as const;
 
@@ -59,7 +58,9 @@ interface RenderLimits {
   outlineFirstMinChars: number;
 }
 
-/** Wynik renderowania: tekst, tytuł, rodzaj treści, kodowanie, liczba trafień i znacznik zarysu. */
+/**
+ * Wynik renderowania: tekst, tytuł, rodzaj treści, kodowanie, liczba trafień i znacznik zarysu.
+ */
 interface Rendered {
   text: string;
   title: string;
@@ -69,12 +70,10 @@ interface Rendered {
   outlined: boolean;
 }
 
-/** Buduje wynik renderowania z wartościami domyślnymi pól pominiętych. */
 function rendered(text: string, extra: Partial<Rendered> = {}): Rendered {
   return { text, title: "", kind: "", charset: "", matches: 0, outlined: false, ...extra };
 }
 
-// --- Dekodowanie i klasyfikacja ---
 /** Znacznik kodowania w treści: `<meta charset>` albo deklaracja XML. */
 const META_CHARSET = /<meta[^>]+charset\s*=\s*["']?\s*([A-Za-z0-9_.:-]+)|<\?xml[^>]+encoding\s*=\s*["']([A-Za-z0-9_.:-]+)/i;
 
@@ -129,7 +128,6 @@ function classify(contentType: string, body: Uint8Array, sniffBytes: number): st
   return "binary";
 }
 
-// --- Nagłówki i metadane ---
 /**
  * Postać `headers`: wiersz statusu i nagłówki małymi literami; wartość `set-cookie` jest
  * maskowana.
@@ -193,7 +191,6 @@ function paragraphBlocks(text: string): Block[] {
   return text.replace(/\r\n/g, "\n").split(/\n\s*\n/).filter((part) => part.trim()).map((part) => ({ level: 0, text: part.replace(/^\n+|\n+$/g, "") }));
 }
 
-// --- Renderowanie według rodzaju treści ---
 /**
  * Postać JSON: meta, raw, wycinek `json_path`, `find` na akapitach albo wierszach;
  * links/headings/tables są błędem.
@@ -241,8 +238,8 @@ function hostOf(url: string): string {
 }
 
 /**
- * Postać `tables`: bloki `## Table n — nagłówek` i tabela markdown; `section` i `find` działają na
- * tych blokach.
+ * Postać `tables`: bloki `## Table n — nagłówek` i tabela markdown; `section` i `find` działają
+ * na tych blokach.
  */
 function renderTables(doc: HtmlDocument, options: RenderOptions, title: string, charset: string, limits: RenderLimits): Rendered {
   const root = selectMain(doc, options.mainOnly, limits.main);
@@ -341,9 +338,9 @@ function renderPlain(resp: WebResponse, options: RenderOptions, text: string, ki
 }
 
 /**
- * Zamienia odpowiedź na tekst wyniku według `result_format` i opcji. Treść binarna dopuszcza tylko
- * `headers` i `meta`; `section`/`find` wymagają markdown, text albo tables; `json_path` wymaga
- * JSON.
+ * Zamienia odpowiedź na tekst wyniku według `result_format` i opcji. Treść binarna dopuszcza
+ * tylko `headers` i `meta`; `section`/`find` wymagają markdown, text albo tables; `json_path`
+ * wymaga JSON.
  */
 function renderResponse(resp: WebResponse, options: RenderOptions, limits: RenderLimits): Rendered {
   const fmt = options.resultFormat;

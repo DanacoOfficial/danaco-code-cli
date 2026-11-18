@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł środowiska poleceń cron. Odpowiada za zestaw zmiennych procesu polecenia.
+// Zestaw zmiennych procesu polecenia cron.
 
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Zestaw dozwolonych nazw ---
 /** Zmienne systemowe hosta przekazywane poleceniu. */
 const COMMAND_NAMES: ReadonlySet<string> = new Set([
   "PATH",
@@ -50,7 +49,6 @@ const FAMILY_PREFIXES: readonly string[] = [
   "DANACO_TOOLS_",
 ];
 
-// --- Rozpoznanie poświadczeń i budowa środowiska ---
 /** Czy nazwa niesie poświadczenie; w rodzinie ustawień liczą się tylko całe człony. */
 function isCredentialName(name: string): boolean {
   if (PASSTHROUGH_NAMES.has(name)) return false;

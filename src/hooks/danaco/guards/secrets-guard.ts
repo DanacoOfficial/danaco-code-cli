@@ -19,7 +19,6 @@ import {
   pythonStripChars,
 } from "../python-format.ts";
 
-// --- Wyrażenia regularne w składni Pythona ---
 /** Znaki, których ucieczka zostaje także w trybie Unicode wyrażeń JavaScript. */
 const SYNTAX_CHARACTERS = "^$\\.*+?()[]{}|/";
 
@@ -77,7 +76,6 @@ function translatePattern(source: string): string {
   return out;
 }
 
-/** Buduje wyrażenie JavaScript ze wzorca Pythona; flagę `u` dodaje zawsze. */
 function pyRe(source: string, flags = ""): RegExp {
   return new RegExp(translatePattern(source), flags.includes("u") ? flags : flags + "u");
 }
@@ -129,7 +127,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// --- Zależności systemowe guardów ---
 /** Dostęp guardów do systemu plików i gita; w testach zastępowany przez mock. */
 interface GuardSystem {
   /** Czy ścieżka jest zwykłym plikiem (jak `os.path.isfile`). */
@@ -188,7 +185,6 @@ function nodeGuardSystem(): GuardSystem {
   };
 }
 
-// --- Polecenia i nazwy sekretów ---
 /** Polecenia, które wypisują zawartość pliku podanego w argumencie. */
 const PREVIEWS: ReadonlySet<string> = new Set([
   "cat", "tac", "less", "more", "head", "tail", "bat", "batcat", "nl", "strings",
@@ -241,7 +237,9 @@ function secretName(text: string): boolean {
 const EXPLICIT_PATTERNS = pyRe(String.raw`\.(example|szablon|template|wzor|wzór|sample|dist)$`, "i");
 /** Rozszerzenia plików kodu i dokumentacji. */
 const CODE_FILES = pyRe(String.raw`\.(py|ts|tsx|js|mjs|cjs|md|sh|go|rs|java|kt|html|css|lock)$`, "i");
-/** Słowo-sekret jako osobny człon nazwy pliku (`huggingface-token`, `db-haslo`, `sekrety.log`). */
+/**
+ * Słowo-sekret jako osobny człon nazwy pliku (`huggingface-token`, `db-haslo`, `sekrety.log`).
+ */
 const SECRET_FILE_NAME = pyRe(
   String.raw`(^|[-_.])(klucz|haslo|hasło|sekret|sekrety|secret|secrets|token|credential|credentials|password|passwd)([-_.]|$)`,
   "i",
@@ -273,7 +271,6 @@ const PATH_RULES = {
   keysDirectory: pyRe(String.raw`/(klucze|sekrety|secrets|keys)/`, "i"),
 };
 
-// --- Ocena ścieżki pliku ---
 /** Czy argument wskazuje plik z sekretem (klucz, hasło, plik środowiska, poświadczenia). */
 function secretPath(argument: string, context: GuardContext): boolean {
   const arg = pythonStripChars(pythonStrip(argument), "'\"");
@@ -315,11 +312,9 @@ function trackedInGit(arg: string, context: GuardContext): boolean {
   return context.system.gitTracked(directoryName(path) || ".", lastPart(path));
 }
 
-// --- Rozbiór polecenia powłoki ---
 /** Znacznik dokumentu „here” w wierszu polecenia. */
 const HEREDOC_MARKER = pyRe(String.raw`<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?`, "g");
 
-/** Usuwa treść dokumentów „here” (to, co idzie do pliku, nie jest wykonywane). */
 function withoutHeredoc(text: string): string {
   const result: string[] = [];
   const lines = text.split("\n");
@@ -375,7 +370,6 @@ const QUOTED_WHOLE = pyRe(String.raw`'[^']*'|"(?:[^"\\]|\\.)*"`, "g");
 /** Operatory powłoki dzielące polecenia. */
 const OPERATORS = pyRe(String.raw`\|\||&&|[|;&\n()` + "`" + String.raw`]|\$\(`);
 
-/** Zamienia znaki według słownika. */
 function translateChars(text: string, table: Readonly<Record<string, string>>): string {
   let out = "";
   for (const char of text) out += table[char] ?? char;
@@ -430,7 +424,6 @@ function properCommand(words: string[]): string[] {
   return words.slice(index);
 }
 
-// --- Rozbiór wyszukiwania ---
 /** Opcje wyszukiwarek, po których stoi wartość. */
 const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
   "-A", "-B", "-C", "-m", "--max-count", "--include", "--exclude", "--exclude-dir", "-g", "--glob", "-t",
@@ -447,7 +440,8 @@ interface ParsedSearch {
 }
 
 /**
- * grep/rg: wzorce (pierwszy argument albo `-e`), pliki (reszta) i flagi (`-c`, `-v`, `--count` …).
+ * grep/rg: wzorce (pierwszy argument albo `-e`), pliki (reszta) i flagi (`-c`, `-v`, `--count`
+ * …).
  */
 function parseSearch(args: string[]): ParsedSearch {
   const patterns: string[] = [];
@@ -503,7 +497,6 @@ function parseSearch(args: string[]): ParsedSearch {
   return { patterns, files: positional, flags };
 }
 
-// --- Ocena pojedynczego polecenia ---
 /** Decyzja guardu: rodzaj (`deny`) i powód. */
 type GuardVerdict = [string, string];
 
@@ -589,7 +582,6 @@ function evaluateSegment(words: string[], context: GuardContext): GuardVerdict |
   return null;
 }
 
-// --- Odczyt sekretu w kodzie ---
 /** Odczyt treści pliku w kodzie (Python, Node, Ruby, PHP, Perl, powłoka). */
 const CODE_READ = pyRe(
   String.raw`\.read(lines|_text|_bytes)?\s*\(|readFileSync|readFile\s*\(|createReadStream|File\.read|IO\.read|` +
@@ -606,7 +598,8 @@ const CODE_PRINTING = pyRe(
 const CODE_PATH_SHAPE = pyRe(String.raw`[~\w./@+-]*/[\w./@+-]*|[\w./@+-]*\.env`);
 
 /**
- * Zwraca ścieżkę pliku z sekretem, którego treść kod podany wprost wypisuje na ekran, albo `null`.
+ * Zwraca ścieżkę pliku z sekretem, którego treść kod podany wprost wypisuje na ekran, albo
+ * `null`.
  */
 function codeReadsSecret(code: string, context: GuardContext): string | null {
   for (const statement of (code || "").split(/[\n;]/)) {
@@ -624,7 +617,6 @@ function codeReadsSecret(code: string, context: GuardContext): string | null {
   return null;
 }
 
-// --- Plik poświadczeń i ocena całego polecenia ---
 /** Plik poświadczeń Code CLI w katalogu konfiguracji konta albo sesji. */
 const CREDENTIALS_FILE = pyRe(String.raw`(?:^|[\s/'"=:(` + "`" + String.raw`])(\.credentials\.json)(?![\w.-])`);
 /** Programy, które sprawdzają wyłącznie obecność albo metadane pliku. */
@@ -662,7 +654,6 @@ function evaluate(command: string, context: GuardContext): GuardVerdict | null {
   return strongest;
 }
 
-// --- Hook PreToolUse ---
 /** Zależności hooka guardu: komunikaty, środowisko i opcjonalny dostęp do systemu. */
 interface GuardHookDeps {
   messages: HookMessages;
@@ -708,14 +699,12 @@ function isReadTool(tool: string): boolean {
   return tool.startsWith("mcp__") && ["Read", "danaco_read"].includes(tool.slice(tool.lastIndexOf("__") + 2));
 }
 
-/** Buduje wynik decyzji hooka w kształcie PreToolUse. */
 function decisionOutput(decision: string, reason: string): HookOutput {
   return {
     hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision, permissionDecisionReason: reason },
   };
 }
 
-/** Odczytuje ze zdarzenia nazwę narzędzia, jego wejście (słownik) i kontekst oceny. */
 function eventParts(event: unknown, deps: GuardHookDeps): [string, Record<string, unknown>, GuardContext] {
   if (!isRecord(event)) throw new TypeError("event is not an object");
   const rawInput = pythonTruthy(event["tool_input"]) ? event["tool_input"] : {};

@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia SearchFile. Odpowiada za wyszukiwanie plików po wzorcu glob z filtrami,
-// sortowaniem, widokami (lista, kolumny, drzewo, grupy, rozmiary), stronicowaniem kursorem,
-// zdarzeniem podglądu oraz definicję narzędzia ze schematem wejścia.
+// Narzędzie SearchFile: wyszukiwanie plików po wzorcu glob z filtrami, sortowaniem, widokami
+// (lista, kolumny, drzewo, grupy, rozmiary), stronicowaniem kursorem i zdarzeniem podglądu.
 
 import { readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -24,7 +23,6 @@ import { runProgram } from "./programs.ts";
 import { prop } from "./read.ts";
 import { listBudget } from "./settings.ts";
 
-// --- Opcje wyszukiwania z pól wywołania ---
 /** Kolumny widoku listy po ścieżce. */
 const GLOB_COLUMNS = ["path", "size", "mtime", "mode", "type", "lines"];
 
@@ -77,7 +75,6 @@ function gitignoreFiles(run: FilesRun, root: string, includeHidden: boolean): st
   return Buffer.from(done.stdout).toString("utf-8").split("\n").filter((line) => line !== "");
 }
 
-// --- Render wierszy ---
 /** Liczba wierszy pliku do limitu rozmiaru; `-` dla plików większych albo nieczytelnych. */
 function countLines(path: string, size: number, limitKb: number): number | string {
   if (size > limitKb * 1024) return "-";
@@ -154,7 +151,6 @@ function tableView(rows: string[], columns: string[]): ViewNode {
   return table(names.map((key) => ({ key, label: key })), cells);
 }
 
-// --- Obsługa narzędzia ---
 /** Dane wyniku z liczników przebiegu. */
 function globData(found: GlobResult, entries: GlobEntry[]): Record<string, unknown> {
   const data: Record<string, unknown> = { total: entries.length, scanned: found.scanned };
@@ -245,7 +241,6 @@ function isDirectory(path: string): boolean {
   }
 }
 
-// --- Definicja narzędzia ---
 /** Narzędzie SearchFile: wyszukiwanie plików i katalogów po wzorcu glob. */
 const SEARCH_FILE: ToolDefinition = {
   name: "SearchFile",

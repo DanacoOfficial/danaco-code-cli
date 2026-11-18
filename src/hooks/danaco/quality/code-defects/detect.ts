@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wykrywania wad kodowania. Odpowiada za złożenie reguł komentarzy, oznaczeń i kodu
-// w jedno sprawdzenie treści: wejście to tekst z językiem, ścieżką i zbiorem wierszy dodanych,
-// wyjście to lista trafień posortowana po wierszu. Osobna funkcja sprawdza treść commitu.
+// Wykrywanie wad kodowania: reguły komentarzy, oznaczeń i kodu składają się w jedno sprawdzenie.
+// Wejściem jest tekst z językiem, ścieżką i zbiorem wierszy dodanych, a wyjściem lista trafień
+// posortowana po wierszu. Osobna funkcja sprawdza treść commitu.
 
 import { scanSource } from "./comments.ts";
 import type { CommentBlock, SourceStyle } from "./comments.ts";
@@ -36,6 +36,7 @@ interface DetectInput {
   danacoStandard: boolean;
   cliOutput: boolean;
   added: ReadonlySet<number> | null;
+  before?: string;
 }
 
 // --- Pomocnicze ---
@@ -140,7 +141,6 @@ function commentShare(text: string, comments: readonly CommentBlock[]): number {
 }
 
 // --- Sprawdzenie treści ---
-/** Usuwa powtórzenia (ta sama reguła w tym samym wierszu) i sortuje trafienia po wierszu. */
 function tidy(defects: Defect[]): Defect[] {
   const seen = new Set<string>();
   return defects
@@ -176,7 +176,9 @@ function detectDefects(input: DetectInput, settings: DefectSettings): Defect[] {
       found.push({ rule: "label-in-file-name", severity: "deny", line: 1, excerpt: excerpt(input.path.split("/").pop() ?? "") });
   }
   const share = commentShare(input.text, scan.comments);
-  if (input.text.length >= settings.commentShareMinChars && share > settings.commentShareMax)
+  const previous = input.before === undefined ? 0 : commentShare(input.before, scanSource(input.before, input.style).comments);
+  const tolerated = settings.commentShareExisting === "no-increase" && input.before !== undefined && share <= previous;
+  if (input.text.length >= settings.commentShareMinChars && share > settings.commentShareMax && !tolerated)
     found.push({ rule: "comment-share", severity: "deny", line: 1, excerpt: (share * 100).toFixed(1) + "%" });
   const fileLevel = new Set(["label-in-file-name", "comment-share"]);
   const visible = found.filter(

@@ -2,23 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pokrycia cache. Odpowiada za wykrycie, że mimo znaczników na drucie odpowiedzi nie
-// niosą rozliczenia cache (endpoint pośredni może zdejmować cache_control), oraz za regułę
-// pierwowzoru, że znacznik na ogonie api_system bez dowodu cache przy małym wejściu oznacza
-// brak wsparcia po stronie dostawcy.
+// Wykrywanie braku pokrycia cache: mimo znaczników odpowiedzi nie niosą rozliczenia cache, np.
+// gdy serwer pośredni usuwa cache_control. Zawiera też regułę z oryginału dla ogona api_system.
 
 import type { Usage } from "../sdk/types.ts";
 import type { CacheKeys } from "./keys.ts";
 
-// --- Stan detektora i wynik oceny ---
-/** Stan detektora na jedno źródło zapytań: kolejne żądania bez pokrycia i flagi jednorazowe. */
 interface CoverageState {
   consecutive: number;
   fired: boolean;
   okEmitted: boolean;
 }
 
-/** Wynik oceny jednego żądania przez detektor pokrycia. */
 type CoverageVerdict =
   | { kind: "already_fired" }
   | { kind: "no_usage" }
@@ -27,18 +22,15 @@ type CoverageVerdict =
   | { kind: "counted"; consecutive: number }
   | { kind: "fire"; consecutive: number; inputTokens: number; cacheReadTokens: number; cacheCreationTokens: number };
 
-/** Tokeny zapisu cache z usage: pole zbiorcze, a w jego braku suma koszyków 5m i 1h. */
 function creationTokens(usage: Usage | undefined): number {
   const total = usage?.cache_creation_input_tokens ?? 0;
   if (total > 0) return total;
   return (usage?.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0);
 }
 
-// --- Detektor pokrycia cache ---
 /**
- * Ocenia usage żądania ze znacznikiem na drucie. Małe wejście albo tokeny cache rzędu co
- * najmniej progu procentowego wejścia są zdrowe (pierwszy dowód cache daje potwierdzenie);
- * duże wejście bez tokenów cache liczy kolejne wystąpienia i po progu zgłasza alarm raz.
+ * Małe wejście albo tokeny cache powyżej progu procentowego uznajemy za zdrowe. Duże wejście bez
+ * tokenów cache liczymy kolejno i po przekroczeniu progu zgłaszamy alarm jednorazowo.
  */
 function assessCoverage(states: Map<string, CoverageState>, source: string, usage: Usage | undefined, keys: CacheKeys): CoverageVerdict {
   const existing = states.get(source);
@@ -65,10 +57,7 @@ function assessCoverage(states: Map<string, CoverageState>, source: string, usag
   return { kind: "counted", consecutive: state.consecutive };
 }
 
-/**
- * Reguła ogona api_system: gdy znacznik stał na api_system i odpowiedź nie niesie żadnego
- * usage, albo niesie zapis cache przy wejściu poniżej progu, dostawca nie wspiera znacznika.
- */
+/** Brak usage albo zapis cache przy małym wejściu oznacza, że dostawca nie wspiera znacznika. */
 function apiSystemMarkerUnsupported(usage: Usage | undefined, keys: CacheKeys): boolean {
   const input = usage?.input_tokens ?? 0;
   const read = usage?.cache_read_input_tokens ?? 0;

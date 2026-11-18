@@ -2,23 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł argumentów narzędzi vm. Odpowiada za odczyt pól wejścia (tekst, liczba całkowita,
-// wartość logiczna, ścieżka) z komunikatami błędów pierwowzoru i kontrolą ścieżek serwera.
+// Odczyt pól wejścia narzędzi vm (tekst, liczba całkowita, wartość logiczna, ścieżka) z
+// komunikatami błędów oryginału i kontrolą ścieżek serwera.
 
 import type { EnvSource } from "../../config/index.ts";
 import { ToolError } from "../tool.ts";
 import { checkServerPath } from "./guard.ts";
 
-// --- Wejście narzędzia ---
 /** Wejście narzędzia po walidacji schematu: dowolne pola. */
 type Input = Record<string, unknown>;
 
-/** Buduje błąd `invalid_argument` z komunikatem. */
 function invalid(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
-// --- Pola tekstowe, liczbowe i logiczne ---
 /**
  * Czyta pole tekstowe: brak albo pusty napis daje `""` (błąd, gdy wymagane); wartość innego typu
  * albo dłuższa niż `high` znaków jest błędem.
@@ -36,8 +33,8 @@ function textArg(input: Input, name: string, high: number, required = false): st
 
 /**
  * Czyta pole całkowite z zakresu `low`–`high`; przyjmuje też napis z cyframi. Brak pola daje
- * `fallback` (null oznacza brak wartości); wartość logiczna, ułamek albo liczba spoza zakresu jest
- * błędem.
+ * `fallback` (null oznacza brak wartości); wartość logiczna, ułamek albo liczba spoza zakresu
+ * jest błędem.
  */
 function intArg(input: Input, name: string, fallback: number | null, low: number, high: number): number | null {
   let value = name in input ? input[name] : fallback;
@@ -49,14 +46,12 @@ function intArg(input: Input, name: string, fallback: number | null, low: number
   return value;
 }
 
-/** Czyta pole logiczne; brak pola daje `fallback`, wartość innego typu jest błędem. */
 function boolArg(input: Input, name: string, fallback = false): boolean {
   const value = name in input ? input[name] : fallback;
   if (typeof value !== "boolean") throw invalid("field " + name + " must be true or false");
   return value;
 }
 
-// --- Ścieżki ---
 /**
  * Ścieżka przekazywana klientowi: niepusty napis, który nie zaczyna się od `-` (nie jest flagą).
  */

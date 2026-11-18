@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł watchdoga strumienia. Odpowiada za wykrycie zamarcia strumienia odpowiedzi (brak bajtów
-// przez zadany czas) z ostrzeżeniami o częściowym zastoju, odróżnienie uśpienia systemu od
-// prawdziwego zastoju oraz wyliczenie progów bezczynności z ustawień i ich granic.
+// Wykrywanie zamarcia strumienia odpowiedzi (brak bajtów przez zadany czas) z ostrzeżeniami o
+// częściowym zastoju. Moduł odróżnia uśpienie systemu od prawdziwego zastoju i wylicza progi
+// bezczynności z ustawień i ich granic.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
 import type { Logger } from "./log.ts";
 
-// --- Błędy watchdoga ---
 /**
  * Błąd zamarcia strumienia: brak bajtów przez `idleMs`, z liczbą odebranych bajtów i czasem
  * do pierwszego bajtu.
@@ -44,7 +43,6 @@ class StreamSuspendedError extends DanacoError {
   }
 }
 
-// --- Progi bezczynności z ustawień ---
 /** Ogranicza wartość do przedziału [min, max]. */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -76,7 +74,6 @@ function firstByteTimeoutMs(keys: SectorKeys): number {
   return explicit === undefined ? streamIdleTimeoutMs(keys) : clamp(explicit, keys.timeoutMinSeconds, keys.streamIdleMaxSeconds) * 1000;
 }
 
-// --- Rozpoznanie uśpienia systemu ---
 /** Dane do oceny, czy odliczanie spóźniło się przez uśpienie systemu. */
 interface SuspendCheck {
   armedAtMonotonic: number;
@@ -97,7 +94,6 @@ function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sle
   return { lateMs, sleptMs, suspended: lateMs < -check.idleMs / 2 && sleptMs > check.idleMs / 2 };
 }
 
-// --- Owinięcie strumienia bajtów watchdogiem ---
 /** Zależności watchdoga: progi, zegar, dziennik i funkcja przerwania żądania. */
 interface WatchdogOptions {
   idleMs: number;

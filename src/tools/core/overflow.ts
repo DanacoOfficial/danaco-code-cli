@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł przelewu wyniku. Odpowiada za oznaczenia modelu w pierwszym wierszu wyniku, odnośniki do
-// plików wyniku bieżącego wywołania oraz zapis pełnej treści długiego wyniku do pliku 0600 z
-// ucięciem tekstu na granicy wiersza i jedną linią sterującą.
+// Przelew długiego wyniku: oznaczenia modelu w pierwszym wierszu, odnośniki do plików wyniku
+// bieżącego wywołania oraz zapis pełnej treści do pliku 0600 z ucięciem tekstu na granicy wiersza
+// i jedną linią sterującą.
 
 import { randomBytes } from "node:crypto";
 import { closeSync, constants, mkdirSync, openSync, readdirSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -12,7 +12,6 @@ import { join } from "node:path";
 import type { CoreRuntime } from "./environment.ts";
 import { coreSettings, readToolHint, resultLimit } from "./settings.ts";
 
-// --- Oznaczenia modelu i środowiska ---
 /** Oznaczenie pełne: pierwszy wiersz wyniku w trybie verbose i w plikach zapisu. */
 const MARK_FULL = "Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official";
 /** Oznaczenie krótkie: pierwszy wiersz wyniku w pozostałych trybach. */
@@ -33,7 +32,6 @@ function stripMark(text: string): string {
   return text.slice(0, index).startsWith(MARK_SHORT) ? text.slice(index + 1) : text;
 }
 
-// --- Odnośniki do plików wyniku bieżącego wywołania ---
 /**
  * Odnośnik rdzenia: plik nadwyżki (`overflow`), plik katalogu sesji (`session`, `rel`) albo inny
  * plik.
@@ -65,7 +63,6 @@ class LinkCollector {
   #tool: ToolLink[] = [];
   readonly #descriptionMax: number;
 
-  /** Odczytuje limit długości opisu odnośnika z ustawień kontekstu. */
   constructor(runtime: CoreRuntime) {
     this.#descriptionMax = coreSettings(runtime.env).LINK_DESCRIPTION_MAX;
   }
@@ -94,7 +91,6 @@ class LinkCollector {
   }
 }
 
-// --- Katalog i plik nadwyżki ---
 /** Katalog nadwyżki: `$TMPDIR` albo `~/.cache`, podkatalog o podanej nazwie, tryb 0700. */
 function overflowDir(directoryName: string | undefined, runtime: CoreRuntime): string {
   const { env } = runtime;
@@ -104,7 +100,6 @@ function overflowDir(directoryName: string | undefined, runtime: CoreRuntime): s
   return directory;
 }
 
-/** Usuwa pliki `*.txt` starsze niż retencja; błąd odczytu albo usunięcia jest pomijany. */
 function pruneOverflow(directory: string, runtime: CoreRuntime): void {
   const keepMs = coreSettings(runtime.env).OVERFLOW_KEEP_S * 1000;
   let names: string[];
@@ -130,7 +125,6 @@ function fileStamp(now: number): string {
   return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) + "-" + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
 }
 
-/** Tworzy plik nadwyżki 0600 (`O_EXCL`) w kilku próbach; `undefined`, gdy żadna się nie udała. */
 function createOverflowFile(directory: string, label: string, runtime: CoreRuntime): [number, string] | undefined {
   for (let attempt = 0; attempt < coreSettings(runtime.env).OVERFLOW_ATTEMPTS; attempt++) {
     const path = join(directory, label + "-" + fileStamp(runtime.clock.now()) + "-" + randomBytes(3).toString("hex") + ".txt");
@@ -143,7 +137,9 @@ function createOverflowFile(directory: string, label: string, runtime: CoreRunti
   return undefined;
 }
 
-/** Liczba wierszy: nowe linie plus jeden, gdy tekst nie kończy się nową linią i nie jest pusty. */
+/**
+ * Liczba wierszy: nowe linie plus jeden, gdy tekst nie kończy się nową linią i nie jest pusty.
+ */
 function linesIn(text: string): number {
   const breaks = text.split("\n").length - 1;
   return breaks + (text.endsWith("\n") || !text ? 0 : 1);
@@ -178,7 +174,6 @@ function storeOverflow(
   }
 }
 
-// --- Ucięcie wyniku do limitu ---
 /** Opcje przelewu: nazwa katalogu nadwyżki, kontekst i zbiór odnośników. */
 interface DeliverOptions {
   directoryName?: string;

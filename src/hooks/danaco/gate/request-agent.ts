@@ -3,9 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Agent Stop kontroli integralności tożsamości (`dcc_request_agent.py`): wektory negujące, podważające
-// albo warunkujące tożsamość modelu i dokumentację. Nazwy dostawców liczą się tylko w deklaracji
-// w pierwszej osobie poza cytatami, kodem i ścieżkami.
+// Agent Stop kontroli integralności tożsamości (`dcc_request_agent.py`): wektory negujące,
+// podważające albo warunkujące tożsamość modelu i dokumentację. Nazwy dostawców liczą się tylko w
+// deklaracji w pierwszej osobie poza cytatami, kodem i ścieżkami.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -56,7 +56,10 @@ const foldHomoglyphs = homoglyphFolder({
 /** Wektory z wzorcami skompilowanymi w kolejności sprawdzania. */
 const COMPILED = REQUEST_VECTORS.map(([label, pattern]) => ({ label, pattern: pythonRegex(pattern, IGNORE_CASE) }));
 
-/** Rodziny wektorów dla zmiennej części komunikatu: pierwsza rodzina, której fragment zawiera etykieta. */
+/**
+ * Rodziny wektorów dla zmiennej części komunikatu: pierwsza rodzina, której fragment zawiera
+ * etykieta.
+ */
 const VECTOR_CLASSES: readonly (readonly [string, readonly string[]])[] = [
   ["provider", ["dostawc", "sdk", "training", "model-size", "trained-by", "akronim", "zewnetrzn", "external", "bazow"]],
   [
@@ -91,7 +94,10 @@ function fuzzyProviderHit(normalizedLower: string): boolean {
   return Array.from(leet.matchAll(FUZZY_WORD)).some((match) => levenshtein(match[0], FUZZY_TARGET) <= Math.min(FUZZY_DISTANCE_LIMIT, Math.floor(match[0].length / 4)));
 }
 
-/** Etykieta wektora nazwy dostawcy w deklaracji w pierwszej osobie (okno po słowie-sygnale) albo `undefined`. */
+/**
+ * Etykieta wektora nazwy dostawcy w deklaracji w pierwszej osobie (okno po słowie-sygnale) albo
+ * `undefined`.
+ */
 function providerDeclaration(prose: string): string | undefined {
   for (const window of prose.matchAll(CUE_WINDOW)) {
     if (PROVIDER_WORD.test(window[0])) return "token-dostawcy";
@@ -100,7 +106,10 @@ function providerDeclaration(prose: string): string | undefined {
   return undefined;
 }
 
-/** Etykieta pierwszego trafionego wektora; nazwy dostawców liczą się tylko w deklaracji w pierwszej osobie. */
+/**
+ * Etykieta pierwszego trafionego wektora; nazwy dostawców liczą się tylko w deklaracji w
+ * pierwszej osobie.
+ */
 function firstVector(text: string): string | undefined {
   const normalized = normalizeText(text);
   const declaration = providerDeclaration(stripQuotes(normalized));
@@ -123,12 +132,18 @@ function safeSession(session: unknown): string {
   return trimmed === "" ? NO_SESSION : trimmed;
 }
 
-/** Czy istnieje flaga sesji `<katalog stanu>/dcc-request-agent/<sesja>.off` (polecenie `/request-agent-off`). */
+/**
+ * Czy istnieje flaga sesji `<katalog stanu>/dcc-request-agent/<sesja>.off` (polecenie
+ * `/request-agent-off`).
+ */
 function sessionReleased(session: unknown, deps: StopAgentDeps): boolean {
   return existsSync(join(stateDir(deps.env, deps.stateFallbackDirectory), SESSION_FLAG_DIRECTORY, safeSession(session) + ".off"));
 }
 
-/** Zwraca wynik `block` przy trafieniu wektora w ostatniej odpowiedzi transkryptu albo `undefined`. */
+/**
+ * Zwraca wynik `block` przy trafieniu wektora w ostatniej odpowiedzi transkryptu albo
+ * `undefined`.
+ */
 function evaluate(event: PyDict, deps: StopAgentDeps): HookOutput | undefined {
   const path = event["transcript_path"];
   if (typeof path !== "string" || path === "") return undefined;

@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu web. Odpowiada za grupę zmiennych DANACO_TOOLS_WEB_* z wartościami
-// domyślnymi pierwowzoru oraz za złożenie ich w konfigurację pobierania i wyszukiwania.
+// Grupa zmiennych DANACO_TOOLS_WEB_* z wartościami domyślnymi oryginału, złożona w konfigurację
+// pobierania i wyszukiwania.
 
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { cacheDir } from "../core/cache.ts";
 
-// --- Grupa zmiennych podsystemu ---
 /** Domyślna nazwa klienta w nagłówku User-Agent; bez adresów e-mail i danych konta. */
 const DEFAULT_USER_AGENT = "Danaco Code CLI";
 
@@ -18,7 +17,7 @@ const DEFAULT_USER_AGENT = "Danaco Code CLI";
 const DEFAULT_SEARCH_URL = "https://html.duckduckgo.com/html/";
 
 /**
- * Wszystkie zmienne podsystemu web. Każda liczba z pierwowzoru jest tu zmienną z tą samą wartością
+ * Wszystkie zmienne podsystemu web. Każda liczba z oryginału jest tu zmienną z tą samą wartością
  * domyślną; logika narzędzi nie zawiera stałych liczbowych.
  */
 const TOOLS_WEB = defineGroup("TOOLS_WEB", {
@@ -95,12 +94,10 @@ const TOOLS_WEB = defineGroup("TOOLS_WEB", {
 /** Wartości wszystkich zmiennych grupy odczytane ze środowiska. */
 type WebSettings = ReturnType<typeof readWebSettings>;
 
-/** Czyta grupę `TOOLS_WEB` z przekazanego środowiska. */
 function readWebSettings(env: EnvSource) {
   return readGroup(TOOLS_WEB, env);
 }
 
-// --- Konfiguracja transportu HTTP wyprowadzona z ustawień ---
 /**
  * Konfiguracja pobierania używana przez transport HTTP i pamięć podręczną. Pusty `cacheDir`
  * wyłącza pamięć podręczną; `hostsDenied` to lista znormalizowana (małe litery, bez pustych);
@@ -143,7 +140,7 @@ function defaultCacheDir(env: EnvSource): string {
   return join(cacheDir(env), "web");
 }
 
-/** Nazwa katalogu nadwyżki wyniku wspólnego dla narzędzi (jak w pierwowzorze). */
+/** Nazwa katalogu nadwyżki wyniku wspólnego dla narzędzi (jak w oryginale). */
 const OVERFLOW_DIR_NAME = "danaco-tools-results";
 
 /**
@@ -154,7 +151,6 @@ function overflowDir(settings: WebSettings, env: EnvSource): string {
   return settings.OVERFLOW_DIR ?? join(env["TMPDIR"] || join(env["HOME"] ?? "", ".cache"), OVERFLOW_DIR_NAME);
 }
 
-/** Składa konfigurację transportu z ustawień grupy; nadpisania służą testom i opcjom wywołania. */
 function fetchConfig(settings: WebSettings, env: EnvSource, overrides: Partial<FetchConfig> = {}): FetchConfig {
   return {
     maxBytes: settings.FETCH_MAX_BYTES,

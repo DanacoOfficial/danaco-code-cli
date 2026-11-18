@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł bramki uprawnień. Odpowiada za złożenie jednej decyzji z trybu operatora, reguł,
-// wpisów always-allow, klasyfikatora bezpieczeństwa oraz zakresu narzędzi MCP.
+// Bramka uprawnień składa jedną decyzję z trybu operatora, reguł, wpisów always-allow,
+// klasyfikatora bezpieczeństwa i zakresu narzędzi MCP.
 
 import { allow, ask, deny, reason } from "./decision.ts";
 import type { PermissionDecision } from "./decision.ts";
@@ -14,7 +14,6 @@ import type { PermissionRule } from "./rules.ts";
 import { validateForAcceptEdits } from "./command.ts";
 import type { SafetyClassifier } from "./classifier.ts";
 
-// --- Żądanie uprawnienia i kontekst bramki ---
 /** Żądanie uprawnienia: narzędzie, wejście oraz opcjonalny serwer MCP, polecenie i treść. */
 interface PermissionRequest {
   tool: string;
@@ -24,7 +23,9 @@ interface PermissionRequest {
   content?: string;
 }
 
-/** Kontekst bramki: tryb, reguły, always-allow, narzędzia edycji i klasyfikator bezpieczeństwa. */
+/**
+ * Kontekst bramki: tryb, reguły, always-allow, narzędzia edycji i klasyfikator bezpieczeństwa.
+ */
 interface GateContext {
   mode: PermissionMode;
   isBypassAvailable: boolean;
@@ -35,10 +36,10 @@ interface GateContext {
   classifier: SafetyClassifier;
 }
 
-// --- Rozstrzygnięcie uprawnienia dla jednego żądania ---
 /**
  * Składa decyzję po kolei: bypass, always-allow, reguły odmowy i pytania, klasyfikator, reguły
- * zezwolenia, tryb acceptEdits (edycje i bezpieczne polecenia), dontAsk, na końcu pytanie domyślne.
+ * zezwolenia, tryb acceptEdits (edycje i bezpieczne polecenia), dontAsk, na końcu pytanie
+ * domyślne.
  */
 async function evaluate(request: PermissionRequest, context: GateContext): Promise<PermissionDecision> {
   const tool = request.tool;

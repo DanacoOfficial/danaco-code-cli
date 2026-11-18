@@ -72,7 +72,10 @@ interface TruncatedIndex {
   readonly wasByteTruncated: boolean;
 }
 
-/** Jak pierwowzór: cięcie po ostatnim końcu wiersza przed limitem bajtów, ostrzeżenie wskazuje pierwszy ucięty wiersz. */
+/**
+ * Jak oryginał: cięcie po ostatnim końcu wiersza przed limitem bajtów, ostrzeżenie wskazuje
+ * pierwszy ucięty wiersz.
+ */
 function truncateIndex(text: string, config: MemoryConfig, indexName: string): TruncatedIndex {
   const trimmed = text.trim();
   const lines = trimmed === "" ? [] : trimmed.split("\n");
@@ -93,7 +96,7 @@ function truncateIndex(text: string, config: MemoryConfig, indexName: string): T
   return { content: `${kept}\n\n> WARNING: ${warning}`, lineCount: lines.length, byteCount, wasLineTruncated, wasByteTruncated };
 }
 
-/** Kody zgodne z pierwowzorem. */
+/** Kody zgodne z oryginałem. */
 type RejectReason = "content_too_large" | "invalid_path" | "content_secret";
 
 /** Ścieżka musi być już w NFC, bo normalizacja po zapisie rozjechałaby nazwę pliku z indeksem. */
@@ -152,7 +155,9 @@ async function readMemoryDirectory(dir: string, config: MemoryConfig): Promise<M
   return { index, files, errors };
 }
 
-/** Dwuetapowo jak pierwowzór: najpierw plik tematyczny, potem wskaźnik w indeksie (gdy go nie ma). */
+/**
+ * Dwuetapowo jak oryginał: najpierw plik tematyczny, potem wskaźnik w indeksie (gdy go nie ma).
+ */
 async function saveMemoryEntry(dir: string, fileName: string, frontmatter: MemoryFrontmatter, body: string, config: MemoryConfig): Promise<Result<string, RejectReason>> {
   const path = validateEntryPath(fileName, config);
   if (!path.ok) return path;

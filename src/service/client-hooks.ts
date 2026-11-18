@@ -3,8 +3,8 @@
 // Version: 1.1.0
 //
 // Hooki zgłoszone przez klienta w żądaniu `initialize` działają w tym samym łańcuchu co hooki
-// silnika, dlatego każdy z nich jest rejestrowany jako zwykły handler, który pyta klienta żądaniem
-// `hook_callback` i zamienia jego odpowiedź na decyzję łańcucha.
+// silnika, dlatego każdy z nich jest rejestrowany jako zwykły handler, który pyta klienta
+// żądaniem `hook_callback` i zamienia jego odpowiedź na decyzję łańcucha.
 
 import type { HookRegistry } from "../hooks/registry.ts";
 import type { HookDecision, HookHandler, HookTarget } from "../hooks/types.ts";
@@ -33,7 +33,7 @@ interface HookOutput {
   };
 }
 
-// Pierwowzór porównuje wzorzec z innym polem zależnie od zdarzenia; zdarzenia bez takiego pola
+// Oryginał porównuje wzorzec z innym polem zależnie od zdarzenia; zdarzenia bez takiego pola
 // pasują do każdego wzorca.
 function matcherSubject(payload: Record<string, unknown>): unknown {
   switch (payload.hook_event_name) {
@@ -58,7 +58,7 @@ function matcherSubject(payload: Record<string, unknown>): unknown {
 
 /**
  * Wzorzec złożony z samych nazw jest listą rozdzieloną znakiem `|` i wymaga równości, a każdy
- * inny jest wyrażeniem regularnym. Błędne wyrażenie nie pasuje do niczego, tak jak w pierwowzorze.
+ * inny jest wyrażeniem regularnym. Błędne wyrażenie nie pasuje do niczego, tak jak w oryginale.
  */
 function matches(matcher: string | undefined, payload: Record<string, unknown>): boolean {
   if (!matcher || matcher === "*") return true;
@@ -94,7 +94,7 @@ function toDecision(output: HookOutput, payload: Record<string, unknown>): HookD
 
 /**
  * Błąd klienta przy `onFailure: "block"` zatrzymuje działanie, a przy domyślnym `continue` hook
- * nie ma wpływu na wynik; komunikat odmowy powtarza tekst pierwowzoru.
+ * nie ma wpływu na wynik; komunikat odmowy powtarza tekst oryginału.
  */
 function clientHandler(
   callbackId: string,

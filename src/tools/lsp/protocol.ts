@@ -2,11 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł protokołu LSP. Odpowiada za ramki `Content-Length`, parser strumienia przychodzącego,
-// zamianę ścieżek na URI i z powrotem, możliwości klienta, bezpieczne ustawienia serwerów oraz
-// błąd klienta z kodem.
+// Protokół LSP: ramki `Content-Length`, parser strumienia przychodzącego, zamiana ścieżek na URI
+// i z powrotem, możliwości klienta, bezpieczne ustawienia serwerów oraz błąd klienta z kodem.
 
-// --- Błąd klienta LSP ---
 /** Błąd klienta: przekroczenie czasu, awaria procesu albo błąd serwera; `code` jak w rdzeniu. */
 class LspError extends Error {
   readonly code: string;
@@ -21,14 +19,12 @@ class LspError extends Error {
 /** Komunikat JSON-RPC jako słownik pól. */
 type Message = Record<string, unknown>;
 
-// --- Ramki Content-Length ---
 /** Koduje komunikat do ramki `Content-Length: N\r\n\r\n<body>` w UTF-8. */
 function encode(message: Message): Buffer {
   const body = Buffer.from(JSON.stringify(message), "utf-8");
   return Buffer.concat([Buffer.from("Content-Length: " + body.length + "\r\n\r\n", "ascii"), body]);
 }
 
-/** Zamienia treść ramki na komunikat; treść niebędąca obiektem JSON daje pusty komunikat. */
 function decodeBody(body: Buffer): Message {
   try {
     const parsed: unknown = JSON.parse(body.toString("utf-8"));
@@ -92,7 +88,6 @@ function readMessage(data: Buffer): Message | null {
   return decodeBody(body.subarray(0, length));
 }
 
-// --- URI plików ---
 /** Ścieżka bezwzględna → URI `file://` z kodowaniem procentowym segmentów. */
 function pathToUri(filePath: string): string {
   return Bun.pathToFileURL(filePath).href;
@@ -108,7 +103,6 @@ function uriToPath(uri: string): string {
   }
 }
 
-// --- Możliwości klienta i bezpieczne ustawienia serwerów ---
 /** Możliwości zgłaszane w `initialize`. */
 const CAPABILITIES: Message = {
   textDocument: {

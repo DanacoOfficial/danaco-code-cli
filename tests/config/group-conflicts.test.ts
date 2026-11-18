@@ -2,8 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test spójności definicji zmiennych w całym silniku: każdy moduł definiujący grupę jest ładowany,
-// a zmienna opisana w dwóch miejscach musi mieć ten sam rodzaj i tę samą wartość domyślną.
+// Test spójności definicji zmiennych w całym silniku: każdy moduł definiujący grupę jest
+// ładowany, a zmienna opisana w dwóch miejscach musi mieć ten sam rodzaj i tę samą wartość
+// domyślną.
 
 import { expect, test } from "bun:test";
 import { definedGroups, findMemberConflicts } from "../../src/config/group.ts";

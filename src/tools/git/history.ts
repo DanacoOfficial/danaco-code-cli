@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł historii. Odpowiada za historię rewizji ze stronicowaniem, zawartość pojedynczej rewizji
-// oraz diff zmian roboczych, indeksowanych i między rewizjami, z pominięciem plików chronionych.
+// Historia rewizji ze stronicowaniem, zawartość pojedynczej rewizji oraz diff zmian roboczych,
+// indeksowanych i między rewizjami, z pominięciem plików chronionych.
 
 import { join } from "node:path";
 import { ToolError } from "../tool.ts";
@@ -11,7 +11,6 @@ import { isProtected } from "./guard.ts";
 import { EMPTY_HISTORY } from "./repo.ts";
 import type { GitRunner } from "./repo.ts";
 
-// --- Separatory i formaty ---
 /** Separator pól w formacie log/show. */
 const FIELD = "\x1f";
 /** Separator rekordów w formacie log/show. */
@@ -23,7 +22,6 @@ const SHOW_FORMAT = ["%H", "%h", "%an", "%ae", "%aI", "%s", "%b"].join(FIELD) + 
 /** Wspólne przełączniki diffu wyłączające kolory, zewnętrzne narzędzia i konwersje. */
 const DIFF_FLAGS = ["--no-color", "--no-ext-diff", "--no-textconv"];
 
-// --- Typy wyników ---
 /** Pozycja historii rewizji. */
 interface LogEntry {
   hash: string;
@@ -109,7 +107,6 @@ interface ShowOptions {
   context: number;
 }
 
-// --- Rozbiór rekordów ---
 /** Dzieli wynik na rekordy i pola; brakujące pola uzupełnia pustym napisem. */
 function records(output: string, keys: string[]): Record<string, string>[] {
   const items: Record<string, string>[] = [];
@@ -131,7 +128,6 @@ function totals(files: FileStat[]): { added: number; removed: number } {
   return { added: files.reduce((sum, item) => sum + item.added, 0), removed: files.reduce((sum, item) => sum + item.removed, 0) };
 }
 
-// --- Historia ---
 /** Historia rewizji z filtrami; repozytorium bez rewizji daje pustą listę zamiast błędu. */
 async function log(git: GitRunner, root: string, options: LogOptions): Promise<LogResult> {
   const args = ["log", "--format=" + LOG_FORMAT, "--max-count=" + (options.maxCount + 1), "--skip=" + options.skip, "--no-color"];
@@ -158,7 +154,6 @@ function renderLog(data: LogResult): string {
   return lines.join("\n");
 }
 
-// --- Numstat i diff ---
 /** Statystyki plików z `--numstat`, bez plików chronionych; `-` oznacza plik binarny. */
 async function numstat(git: GitRunner, root: string, prefix: string[], suffix: string[]): Promise<FileStat[]> {
   const files: FileStat[] = [];

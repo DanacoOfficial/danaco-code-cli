@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł filtrów i danych widoków. Odpowiada za czas terminów, filtrowanie, sortowanie,
-// grupowanie, liczniki summary, kolejność drzewa, grupy osi czasu i statystyki postępu.
+// Filtry i dane widoków: czas terminów, filtrowanie, sortowanie, grupowanie, liczniki summary,
+// kolejność drzewa, grupy osi czasu i statystyki postępu.
 
 import { OPEN, PRIORITY_RANK, RESOLVED, STATUSES, isReady } from "./graph.ts";
 import type { TaskMap, TaskView } from "./graph.ts";
 import { ASSIGNEE } from "./validation.ts";
 
-// --- Stałe widoków ---
 /** Widoki listy zadań. */
 const VIEWS = ["list", "summary", "board", "tree", "timeline"] as const;
 /** Klucze sortowania. */
@@ -30,7 +29,6 @@ type ViewName = (typeof VIEWS)[number];
 /** Nazwa klucza sortowania. */
 type SortName = (typeof SORTS)[number];
 
-// --- Czas ---
 /**
  * Czas UTC z `RRRR-MM-DD[THH:MM[:SS]][Z]` jako sekundy epoki; `null` dla pustego albo
  * niepoprawnego tekstu (także daty o polach poza zakresem).
@@ -50,7 +48,6 @@ function unresolved(task: TaskView, byId: TaskMap): string[] {
   return task.blockedBy.filter((b) => !RESOLVED.includes(byId[b]?.status ?? "completed"));
 }
 
-// --- Filtrowanie ---
 /** Warunki filtrowania listy; brak warunku oznacza brak ograniczenia. */
 interface TaskFilter {
   status?: string;
@@ -127,7 +124,6 @@ function filterTasks(items: TaskView[], byId: TaskMap, criteria: TaskFilter): { 
   return { selected, hidden };
 }
 
-// --- Sortowanie i grupowanie ---
 /**
  * Sortowanie wg priorytetu (pilne najpierw), czasu zmiany, czasu utworzenia albo numeru; remis
  * rozstrzyga numer.
@@ -176,7 +172,6 @@ function lean(task: TaskView): Record<string, unknown> {
   return out;
 }
 
-// --- Liczniki, postęp i summary ---
 /** Liczba zadań w każdym statusie. */
 function counts(items: TaskView[]): Record<string, number> {
   const result: Record<string, number> = {};
@@ -219,7 +214,6 @@ function summaryData(items: TaskView[], byId: TaskMap): Record<string, unknown> 
   return data;
 }
 
-// --- Drzewo i oś czasu ---
 /**
  * Zadania w kolejności drzewa `parent_id` jako pary (głębokość, zadanie); sieroty są korzeniami.
  */
@@ -244,7 +238,9 @@ function treeOrder(items: TaskView[]): Array<[number, TaskView]> {
   return ordered;
 }
 
-/** Grupa osi czasu wg `due` (UTC): overdue, today, this week (do niedzieli), later albo no due. */
+/**
+ * Grupa osi czasu wg `due` (UTC): overdue, today, this week (do niedzieli), later albo no due.
+ */
 function timelineGroup(task: TaskView, now: number): string {
   const due = parseTime(String(task["due"] ?? ""));
   if (due === null) return TIMELINE_GROUPS[4];

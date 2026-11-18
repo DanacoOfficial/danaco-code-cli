@@ -2,11 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł logowania potoku API. Odpowiada za poziomy logów, wybór poziomu z opcji albo zmiennej
-// środowiska, maskowanie nagłówków sekretnych oraz identyfikatory żądań w dzienniku. Token nigdy
-// nie trafia do logu.
+// Logowanie potoku API: poziom z opcji albo zmiennej środowiska, maskowanie nagłówków sekretnych
+// i identyfikatory żądań w dzienniku. Token nigdy nie trafia do logu.
 
-// --- Kontrakt loggera i poziomy ---
 /** Cztery metody dziennika; każda przyjmuje komunikat i opcjonalne pola dodatkowe. */
 interface Logger {
   error(message: string, ...rest: unknown[]): void;
@@ -24,7 +22,6 @@ type LogLevel = keyof typeof LOG_LEVELS;
 /** Poziom przyjmowany, gdy nie ustawiono żadnego. */
 const DEFAULT_LOG_LEVEL: LogLevel = "warn";
 
-// --- Wybór poziomu i filtrowanie metod ---
 /**
  * Sprawdza nazwę poziomu. Pusta wartość daje `undefined`, znana wraca bez zmian, nieznana zostaje
  * zgłoszona ostrzeżeniem (jeśli jest logger) i również daje `undefined`.
@@ -51,7 +48,6 @@ function leveledLogger(logger: Logger | undefined, level: LogLevel): Logger {
   return { error: pick("error"), warn: pick("warn"), info: pick("info"), debug: pick("debug") };
 }
 
-// --- Maskowanie i identyfikatory żądań ---
 /** Nazwy nagłówków, których wartości w dzienniku są zastępowane trzema gwiazdkami. */
 const SECRET_HEADER_NAMES: ReadonlySet<string> = new Set(["authorization", "api-key", "x-api-key", "cookie", "set-cookie"]);
 
@@ -75,7 +71,6 @@ function requestLogId(random: () => number = Math.random): string {
   return "log_" + ((random() * 16777216) | 0).toString(16).padStart(6, "0");
 }
 
-/** Składa dopisek `, retryOf: <id>` dla ponowienia albo pusty napis dla pierwszej próby. */
 function retryOfSuffix(retryOfRequestLogId: string | undefined): string {
   return retryOfRequestLogId ? `, retryOf: ${retryOfRequestLogId}` : "";
 }

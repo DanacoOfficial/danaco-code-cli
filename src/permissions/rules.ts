@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł reguł uprawnień. Odpowiada za dopasowanie reguł do narzędzia i treści oraz za
-// rozstrzygnięcie z precedencją: odmowa, potem pytanie, potem zezwolenie.
+// Dopasowanie reguł uprawnień do narzędzia i treści. Rozstrzygnięcie ma ustaloną precedencję:
+// odmowa, potem pytanie, potem zezwolenie.
 
-// --- Reguła uprawnienia i jej źródło ---
 /** Źródło reguły: sesja, projekt, użytkownik albo konfiguracja zarządzana. */
 type RuleSource = "session" | "project" | "user" | "managed";
 
@@ -20,7 +19,6 @@ interface PermissionRule {
   content?: string;
 }
 
-// --- Dopasowanie wzorca i rozstrzygnięcie zbioru reguł ---
 /** Dopasowuje wzorzec do wartości: pełna gwiazdka, przedrostek z gwiazdką albo równość. */
 function matchesPattern(pattern: string, value: string): boolean {
   if (pattern === "*") return true;

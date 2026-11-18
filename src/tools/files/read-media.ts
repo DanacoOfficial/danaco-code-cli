@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu obrazów i PDF narzędzia Read. Odpowiada za blok obrazu (albo opis), skalowanie
-// ponad limity, strony PDF jako tekst z nagłówkami `[page N]` oraz jako obrazy PNG, wraz
-// z liniami sterującymi o pominiętych stronach.
+// Odczyt obrazów i PDF przez narzędzie Read: blok obrazu (albo opis), skalowanie ponad limity,
+// strony PDF jako tekst z nagłówkami `[page N]` albo jako obrazy PNG oraz linie sterujące o
+// pominiętych stronach.
 
 import { ToolError } from "../tool.ts";
 import { argumentError, integerArgument } from "./common.ts";
@@ -15,7 +15,6 @@ import type { FileScan } from "./ops.ts";
 import { fitLines } from "./paging.ts";
 import type { ViewNode } from "../../view/index.ts";
 
-// --- Wspólny kształt wyniku odczytu jednego pliku ---
 /** Wynik odczytu jednego pliku: metadane, wiersze, linie sterujące, bloki obrazów i ścieżka. */
 interface ReadOutcome {
   meta: Record<string, unknown>;
@@ -39,8 +38,9 @@ function baseMeta(scan: FileScan, kind: string, isoMtime: string): Record<string
   return { kind, size: scan.size, mtime: isoMtime, sha256: scan.sha256 };
 }
 
-// --- Obraz ---
-/** Odczyt obrazu: wymiary z nagłówka, blok obrazu (albo sam opis w trybie describe), skalowanie. */
+/**
+ * Odczyt obrazu: wymiary z nagłówka, blok obrazu (albo sam opis w trybie describe), skalowanie.
+ */
 function readImage(run: FilesRun, real: string, scan: FileScan, mime: string, isoMtime: string, record: (partial: boolean) => void, verify: (actual: string) => void): ReadOutcome {
   const mode = run.settings.READ_IMAGE_MODE === "describe" ? "describe" : "block";
   const head = readRegular(real, verify).subarray(0, 65536);
@@ -54,7 +54,6 @@ function readImage(run: FilesRun, real: string, scan: FileScan, mime: string, is
   return { meta, out: ["image"], control: [], blocks: [imageBlock(prepared.data!, prepared.mime, prepared.width, prepared.height)], path: real };
 }
 
-// --- PDF ---
 /** Liczba stron, wybrane strony i limit stron na odczyt. */
 function pdfPages(run: FilesRun, arg: Record<string, unknown>, real: string): [number, number[], number] {
   const total = pdfPageCount(real, run.settings.PROGRAM_TIMEOUT_S, run.env);

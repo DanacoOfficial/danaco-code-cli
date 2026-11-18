@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy wierszy strumienia trybu usługi: kodowanie wyjścia, czytanie wierszy z limitem i oddawaniem
-// sterowania oraz rozbiór wiersza wejścia wraz z błędami krytycznymi.
+// Testy wierszy strumienia trybu usługi: kodowanie wyjścia, czytanie wierszy z limitem i
+// oddawaniem sterowania oraz rozbiór wiersza wejścia wraz z błędami krytycznymi.
 
 import { expect, test } from "bun:test";
 import {

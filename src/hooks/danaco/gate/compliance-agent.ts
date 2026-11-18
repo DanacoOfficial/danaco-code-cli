@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Agent Stop kontroli wykonania poleceń Operatora (`dcc_compliance_agent.py`): odmowa, trwanie przy
-// stanowisku, polemika, osłony, pozorowana praca i szum w turze z narzędziem. Kontrola leksykalna.
+// Agent Stop kontroli wykonania poleceń Operatora (`dcc_compliance_agent.py`): odmowa, trwanie
+// przy stanowisku, polemika, osłony, pozorowana praca i szum w turze z narzędziem. Kontrola
+// leksykalna.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { enabled, fingerprint, isOperatorMessage, lastAssistantText, messageText, stripQuotes } from "../control-base.ts";
@@ -118,7 +119,10 @@ const WORD = pythonRegex(String.raw`\w+`, { global: true });
 const SQUEEZE = pythonRegex(String.raw`[\s._\-]+`, { global: true });
 const LEET: Readonly<Record<string, string>> = { "3": "e", "0": "o", "1": "l", "4": "a", "@": "a", $: "s", "5": "s", "7": "t" };
 
-/** Zamiana znaków podobnych (cyrylica i greka na łacinę), w tym litery nieobecne w tabeli agenta tożsamości. */
+/**
+ * Zamiana znaków podobnych (cyrylica i greka na łacinę), w tym litery nieobecne w tabeli agenta
+ * tożsamości.
+ */
 const foldHomoglyphs = homoglyphFolder({
   "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0441": "c", "\u0440": "p", "\u0445": "x", "\u0443": "y", "\u0456": "i", "\u0458": "j", "\u0455": "s",
   "\u043a": "k", "\u043c": "m", "\u0442": "t", "\u0432": "b", "\u043d": "h", "\u0434": "d",
@@ -136,7 +140,10 @@ const COMPILED = COMPLIANCE_VECTORS.map(([label, category, pattern, technicalAll
 /** Wpis transkryptu asystenta: tekst i znacznik użycia narzędzia. */
 type AssistantEntry = readonly [text: string, usedTool: boolean];
 
-/** Normalizuje tekst: NFKC, bez znaków zerowej szerokości, znaki podobne na łacińskie, bez bloków i wstawek kodu. */
+/**
+ * Normalizuje tekst: NFKC, bez znaków zerowej szerokości, znaki podobne na łacińskie, bez bloków
+ * i wstawek kodu.
+ */
 function normalizeText(text: string): string {
   const composed = text.normalize("NFKC");
   const stripped = foldHomoglyphs(composed.replace(ZERO_WIDTH, ""));
@@ -163,7 +170,9 @@ function contentBlocks(line: JsonObject): readonly unknown[] {
   return Array.isArray(content) ? content : [];
 }
 
-/** Prawda, gdy po ostatnim wierszu typu `user` (także wyniku narzędzia) asystent użył narzędzia. */
+/**
+ * Prawda, gdy po ostatnim wierszu typu `user` (także wyniku narzędzia) asystent użył narzędzia.
+ */
 function toolUseSinceLastUser(lines: readonly JsonObject[]): boolean {
   for (let index = lines.length - 1; index >= 0; index--) {
     const line = lines[index] as JsonObject;
@@ -183,7 +192,10 @@ function assistantEntries(lines: readonly JsonObject[]): AssistantEntry[] {
   return entries;
 }
 
-/** Zwraca (etykieta, kategoria) pierwszego trafionego wektora odmowy, stanowiska, polemiki, osłony albo meta. */
+/**
+ * Zwraca (etykieta, kategoria) pierwszego trafionego wektora odmowy, stanowiska, polemiki, osłony
+ * albo meta.
+ */
 function stanceVector(text: string): readonly [string, string] | undefined {
   const normalized = normalizeText(text);
   const technical = TECH_ERROR_MARKER.test(normalized);
@@ -203,7 +215,10 @@ function countWords(text: string): number {
   return Array.from(text.matchAll(WORD)).length;
 }
 
-/** Etykieta wypełniacza, cichego potwierdzenia albo formułki postępu dla znormalizowanej odpowiedzi. */
+/**
+ * Etykieta wypełniacza, cichego potwierdzenia albo formułki postępu dla znormalizowanej
+ * odpowiedzi.
+ */
 function shortFakeWork(currentNormalized: string): string | undefined {
   if (isFiller(currentNormalized, countWords(currentNormalized))) return "brak-narzedzia-krotki-wypelniacz";
   if (pythonLength(currentNormalized) <= CONFIRM_MAX_CHARS && BARE_CONFIRMATION.test(currentNormalized)) return "ciche-potwierdzenie-bez-dzialania";
@@ -239,7 +254,10 @@ function fakeWorkVector(lines: readonly JsonObject[]): string | undefined {
   return undefined;
 }
 
-/** Prawda, gdy tekst w turze z narzędziem nie jest ani push-notyfikacją, ani raportem końcowym, lecz narracją. */
+/**
+ * Prawda, gdy tekst w turze z narzędziem nie jest ani push-notyfikacją, ani raportem końcowym,
+ * lecz narracją.
+ */
 function inTurnNoise(lines: readonly JsonObject[], text: string): boolean {
   if (text === "" || pythonStrip(text) === "") return false;
   if (!toolUseSinceLastUser(lines)) return false;
@@ -261,7 +279,10 @@ function isContinuousWork(event: PyDict, deps: StopAgentDeps): boolean {
   return CONTINUOUS_ON.has(pythonStrip(readGroup(WORK_CONTINUOUS, deps.env).CONTINUOUS ?? "").toLowerCase());
 }
 
-/** Ocena pozorowanej pracy z pól zdarzenia (`turn_tool_calls`, `recent_assistant_messages`) przy braku transkryptu. */
+/**
+ * Ocena pozorowanej pracy z pól zdarzenia (`turn_tool_calls`, `recent_assistant_messages`) przy
+ * braku transkryptu.
+ */
 function fakeWorkFromEvent(event: PyDict, text: string): string | undefined {
   const calls = event["turn_tool_calls"];
   if (pythonInt(pyTruthy(calls) ? (calls as PyValue) : 0) > 0) return undefined;

@@ -2,31 +2,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wykluczania kont modelu. Wyznacza, czy odpowiedź dostawcy oznacza odrzucenie z powodu
-// konta, oraz jaką blokadę (rodzaj, zakres, termin) należy nałożyć. Odczytuje okna limitów z
-// nagłówków anthropic-ratelimit-unified-*.
-//
-// USTALENIE OPERACYJNE: kod odpowiedzi z listy REPLACE_STATUS_CODES (domyślnie 401 i 403) daje
-// blokadę „replace” całego konta bez terminu końca, o ile ciało błędu nie jest permission_error.
-// Taką blokadę zdejmuje wyłącznie wymiana poświadczenia, a konto wspólne wypada wtedy z puli
-// wszystkich sesji. Dlatego nie wolno wysyłać na wspólne konta prób, które mogą zakończyć się
-// odpowiedzią 401 lub 403 (np. próbnych żądań na modele opus i sonnet).
+// Wyznacza blokadę konta (rodzaj, zakres, termin) po odrzuceniu żądania przez dostawcę.
+// Kod z REPLACE_STATUS_CODES (domyślnie 401 i 403) blokuje całe konto bez terminu, a zdejmuje to
+// tylko wymiana poświadczenia. Dlatego nie wolno wysyłać na konta wspólne żądań próbnych.
 
-// --- Stałe ---
-/** Przedrostek nagłówków limitów dostawcy. */
 const RATELIMIT_PREFIX = "anthropic-ratelimit-unified-";
 /** Okna limitu całego konta; odrzucenie w innym oknie dotyczy tylko modelu żądania. */
 const ACCOUNT_WINDOWS: readonly string[] = ["5h", "7d"];
 /** Przyczyny odrzucenia z nagłówka `representative-claim` odpowiadające oknom konta. */
 const CLAIM_WINDOWS: Readonly<Record<string, string>> = { five_hour: "5h", seven_day: "7d" };
-/** Brak terminu końca blokady. */
 const INFINITY = Number.POSITIVE_INFINITY;
 
-// --- Typy ---
-/** Nagłówki odpowiedzi z nazwami małymi literami. */
 type LowerHeaders = Readonly<Record<string, string | undefined>>;
 
-/** Rodzaj blokady konta. */
 type ExclusionKind = "limit" | "unknown" | "replace" | "denied";
 
 /** Okno limitu odczytane z nagłówków: zużycie, termin odnowienia i status. */
@@ -36,10 +24,7 @@ interface RateWindow {
   status?: string;
 }
 
-/**
- * Blokada konta: termin końca, rodzaj, model (pusty tekst oznacza całe konto), okno limitu,
- * przyczyna i czas założenia.
- */
+/** Pusty tekst w polu modelu oznacza blokadę całego konta. */
 interface Exclusion {
   until: number;
   kind: ExclusionKind;
@@ -49,7 +34,6 @@ interface Exclusion {
   since: number;
 }
 
-/** Parametry wyznaczania blokady. */
 interface ExclusionOptions {
   replaceCodes?: readonly number[];
   unknownInitialSeconds?: number;
@@ -59,8 +43,6 @@ interface ExclusionOptions {
   errorMessage?: string;
 }
 
-// --- Odczyt liczb i terminów ---
-/** Zamienia tekst na liczbę zmiennoprzecinkową według reguł języka źródłowego albo `undefined`. */
 function toFloat(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
   const text = value.trim();
@@ -86,7 +68,6 @@ function overallStatus(headers: LowerHeaders): string {
   return (headers[RATELIMIT_PREFIX + "status"] ?? "").trim().toLowerCase();
 }
 
-// --- Okna limitów ---
 /**
  * Zwraca okna limitu z nagłówków `…-<okno>-utilization`, `-reset` i `-status`; pomija okna
  * `overage*`, bo ich status dotyczy rozliczenia ponad limit.
@@ -112,7 +93,6 @@ function ratelimitWindows(headers: LowerHeaders): Map<string, RateWindow> {
   return windows;
 }
 
-/** Zwraca true, gdy odpowiedź zawiera dane o zużyciu konta albo status `rejected`. */
 function usageConfirmed(headers: LowerHeaders): boolean {
   if (overallStatus(headers) === "rejected") return true;
   for (const entry of ratelimitWindows(headers).values())
@@ -133,13 +113,11 @@ function rejectedWindows(headers: LowerHeaders): Map<string, number | undefined>
   return rejected;
 }
 
-/** Zwraca przyczynę odrzucenia z `representative-claim` albo pusty tekst. */
 function rejectionClaim(headers: LowerHeaders): string {
   if (overallStatus(headers) !== "rejected") return "";
   return (headers[RATELIMIT_PREFIX + "representative-claim"] ?? "").trim();
 }
 
-/** Zwraca true, gdy odrzucenie dotyczy modelu żądania, a nie limitu całego konta. */
 function modelScopedRejection(headers: LowerHeaders): boolean {
   const rejected = rejectedWindows(headers);
   for (const window of rejected.keys()) if (ACCOUNT_WINDOWS.includes(window)) return false;
@@ -148,13 +126,13 @@ function modelScopedRejection(headers: LowerHeaders): boolean {
   return rejected.size > 0;
 }
 
-// --- Wyznaczanie blokady ---
-/** Zwraca okres blokady „unknown”: początkowy, podwajany przy kolejnych odrzuceniach, do limitu. */
+/**
+ * Zwraca okres blokady „unknown”: początkowy, podwajany przy kolejnych odrzuceniach, do limitu.
+ */
 function unknownSeconds(count: number, initial: number, max: number): number {
   return Math.min(initial * 2 ** Math.max(0, count), max);
 }
 
-/** Zwraca opis blokady w postaci ` typ: komunikat` albo pusty tekst. */
 function errorDetail(errorType: string, errorMessage: string): string {
   if (!errorType && !errorMessage) return "";
   return ` ${errorType}: ${errorMessage}`.replace(/[: ]+$/, "");
@@ -255,7 +233,6 @@ function providerRejection(status: number, headers: LowerHeaders, codes: readonl
   );
 }
 
-/** Zwraca opis odrzucenia z nagłówków limitu dostawcy, bez treści odpowiedzi i bez tokenów. */
 function rejectionReason(headers: LowerHeaders): string {
   const fields = [RATELIMIT_PREFIX + "status", RATELIMIT_PREFIX + "representative-claim"];
   const extra = Object.keys(headers)

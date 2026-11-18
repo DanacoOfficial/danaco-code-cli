@@ -2,11 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pobrania jednego adresu dla narzędzia `Fetch`. Odpowiada za parametry pobrania,
-// powiadomienia
-// postępu przez `ctx.emit`, zdarzenia podglądu po pobraniu oraz pobranie z renderowaniem i
-// mapowaniem
-// błędów transportu i statusów HTTP na błędy narzędzia.
+// Pobranie jednego adresu dla narzędzia `Fetch`: parametry pobrania, powiadomienia postępu przez
+// `ctx.emit`, zdarzenia podglądu po pobraniu, renderowanie oraz mapowanie błędów transportu i
+// statusów HTTP na błędy narzędzia.
 
 import { ToolError } from "../tool.ts";
 import type { ToolContext } from "../tool.ts";
@@ -20,7 +18,6 @@ import type { RenderOptions, Rendered } from "./render.ts";
 import { asToolError, httpError, previewSettings, renderLimits } from "./runtime.ts";
 import type { Resolver } from "./url.ts";
 
-// --- Parametry pobrania ---
 /** Nazwa narzędzia po zbudowaniu. */
 const FETCH = "Fetch";
 
@@ -43,7 +40,6 @@ interface Run {
   resolver: Resolver | undefined;
 }
 
-// --- Postęp ---
 /**
  * Opis postępu pobrania: `fetching <host> · 1.5 MB of 2.0 MB` (bez całości, gdy brak Content-
  * Length).
@@ -103,7 +99,6 @@ function hostOf(url: string): string {
   }
 }
 
-// --- Jedno pobranie ---
 /** Zdarzenie podglądu po pobraniu; błąd pobrania zgłasza stan error bez kodu HTTP. */
 function emitPreview(run: Run, url: string, resp: WebResponse | undefined, summary: string): void {
   const settings = previewSettings(run.settings, run.context);

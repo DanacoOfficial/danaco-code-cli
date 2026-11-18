@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł opisów narzędzi git. Odpowiada za teksty opisów dla modelu w układzie pierwowzoru
-// (zdanie wiodące, „# Instrukcje”, zakazy „NIE należy używać”, „Przykład:”) oraz schematy pól
-// wspólnych (repo, paths) i adnotacje MCP.
+// Opisy narzędzi git dla modelu w układzie oryginału (zdanie wiodące, „# Instrukcje”, zakazy „NIE
+// należy używać”, „Przykład:”) oraz schematy pól wspólnych (repo, paths) i adnotacje MCP.
 
 import type { JsonSchemaProperty, ToolAnnotations } from "../tool.ts";
 
-// --- Pola wspólne i adnotacje ---
 /** Pole `repo`: katalog w repozytorium git, domyślnie katalog roboczy sesji. */
 const REPO_PROPERTY: JsonSchemaProperty = { type: "string", description: "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy sesji." };
 /** Pole `paths`: ścieżki zawężające wynik, względne wobec repozytorium albo bezwzględne. */
@@ -18,7 +16,6 @@ const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false,
 /** Adnotacje narzędzi zapisu. */
 const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
-// --- Opisy narzędzi ---
 /** Opis GitStatus. */
 const STATUS_DESCRIPTION = `Zwraca stan repozytorium git: gałąź, śledzenie zdalne (przód i tył), zmiany indeksowane, nieindeksowane, pliki nieśledzone i konflikty.
 

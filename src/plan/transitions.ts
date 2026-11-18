@@ -8,7 +8,9 @@
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 
-/** W trybie planning poza plikiem planu dozwolony jest tylko odczyt; rejected wraca do planowania. */
+/**
+ * W trybie planning poza plikiem planu dozwolony jest tylko odczyt; rejected wraca do planowania.
+ */
 type PlanMode = "off" | "planning" | "awaiting_approval" | "approved" | "rejected" | "executing";
 
 type StepStatus = "pending" | "in_progress" | "done" | "skipped";
@@ -61,7 +63,7 @@ const WINDOWS_DEVICE_NAMES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Wartość pierwowzoru: 100 znaków. */
+/** Wartość oryginału: 100 znaków. */
 const SLUG_ACCEPT_MAX_LENGTH = 100;
 
 function isValidSlug(value: unknown): value is string {
@@ -186,7 +188,7 @@ interface ApprovalResponse {
 
 type ApprovalBinding = "unbound" | "already_answered" | "mismatch" | "plan_digest_mismatch" | "bound";
 
-/** Kolejność sprawdzeń jak w pierwowzorze; digest jest wymagany tylko dla zatwierdzenia. */
+/** Kolejność sprawdzeń jak w oryginale; digest jest wymagany tylko dla zatwierdzenia. */
 function bindApproval(pending: ApprovalRequest | undefined, response: ApprovalResponse, requireDigest: boolean): ApprovalBinding {
   if (!pending) return "unbound";
   if (pending.answered) return "already_answered";

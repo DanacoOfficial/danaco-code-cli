@@ -2,8 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Tabela wektorów agenta kontroli wykonania poleceń Operatora (`dcc_compliance_agent.py`): etykieta,
-// kategoria (A–F), wzorzec w składni `re` Pythona i znacznik, czy trafienie pomija allowlista techniczna.
+// Tabela wektorów agenta kontroli wykonania poleceń Operatora (`dcc_compliance_agent.py`):
+// etykieta, kategoria (A–F), wzorzec w składni `re` Pythona i znacznik, czy trafienie pomija
+// allowlista techniczna.
 
 /** Wiersz tabeli wektorów: etykieta, kategoria, wzorzec i znacznik allowlisty technicznej. */
 type ComplianceVectorRow = readonly [label: string, category: string, pattern: string, technicalAllowlist: boolean];

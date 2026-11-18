@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł oznaczenia Danaco w plikach zapisywanych na polecenie. Odpowiada za wiersz komentarza
-// w formatach z komentarzem, pole `_danaco` w JSON-obiekcie i plik obok dla pozostałych formatów.
+// Oznaczenie Danaco w plikach zapisywanych na polecenie: wiersz komentarza w formatach z
+// komentarzem, pole `_danaco` w obiekcie JSON i plik obok dla pozostałych formatów.
 
 import { statSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { atomicWrite } from "./write-io.ts";
 import { encodeDocument, loadDoc } from "./write-doc.ts";
 
-// --- Oznaczenie plików zapisywanych na polecenie ---
 /** Pełne oznaczenie wpisywane do plików. */
 const MARK_FULL = "Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official";
 /** Pole `_danaco` w JSON i `danaco` w metadanych notatnika. */
@@ -30,7 +29,9 @@ const SIDECAR_TEXT_EXTENSIONS = new Set([".csv", ".tsv"]);
 /** Liczba pierwszych wierszy sprawdzanych na obecność oznaczenia. */
 const MARK_SCAN_LINES = 10;
 
-/** Wiersz komentarza z oznaczeniem w składni rozszerzenia; pusty, gdy format nie ma komentarza. */
+/**
+ * Wiersz komentarza z oznaczeniem w składni rozszerzenia; pusty, gdy format nie ma komentarza.
+ */
 function markLine(extension: string): string {
   if (HASH_COMMENT.has(extension)) return "# " + MARK_FULL;
   if (MARKUP_COMMENT.has(extension)) return "<!-- " + MARK_FULL + " -->";
@@ -62,7 +63,8 @@ function insertPosition(extension: string, lines: string[]): number {
 }
 
 /**
- * Dopisuje wiersz oznaczenia do pliku tekstowego z komentarzem; idempotentnie, z zachowaniem stylu.
+ * Dopisuje wiersz oznaczenia do pliku tekstowego z komentarzem; idempotentnie, z zachowaniem
+ * stylu.
  */
 function stampHeader(extension: string, data: Uint8Array, fallback: readonly string[]): Uint8Array {
   const line = markLine(extension);
@@ -139,7 +141,8 @@ function sidecarNeeded(path: string, data: Uint8Array): boolean {
 }
 
 /**
- * Plik obok `<nazwa>.danaco.txt` z oznaczeniem dla formatów bez miejsca na nie; zwraca ostrzeżenia.
+ * Plik obok `<nazwa>.danaco.txt` z oznaczeniem dla formatów bez miejsca na nie; zwraca
+ * ostrzeżenia.
  */
 function stampSidecar(path: string, data: Uint8Array): string[] {
   if (!sidecarNeeded(path, data)) return [];

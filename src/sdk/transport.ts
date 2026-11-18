@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł transportu żądań. Odpowiada za pętlę jednego żądania do API: budowę adresu i nagłówków,
-// wywołanie fetch z limitem czasu do nagłówków odpowiedzi, decyzję o ponowieniu z odczytem
-// retry-after albo opóźnieniem wykładniczym, klasyfikację błędów połączenia i odpowiedzi oraz
-// dziennik każdej próby. Zachowuje kolejność i semantykę pierwowzoru na drucie.
+// Pętla jednego żądania do API: adres i nagłówki, fetch z limitem czasu do nagłówków odpowiedzi,
+// decyzja o ponowieniu (retry-after albo opóźnienie wykładnicze), klasyfikacja błędów i dziennik
+// każdej próby. Kolejność i semantyka na drucie są takie jak w oryginale.
 
 import { sleep, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -25,7 +24,6 @@ import type { FetchFunction, Middleware } from "./middleware.ts";
 import { parseResponse } from "./response.ts";
 import type { RequestResult } from "./response.ts";
 
-// --- Źródło logowania, treść i opcje żądania ---
 /**
  * Źródło ścieżki logowania na każdą próbę. `usesTokenCache` włącza regułę jednorazowego
  * odświeżenia po 401, a `invalidate` unieważnia zapamiętany token.
@@ -39,7 +37,7 @@ interface AuthSource {
 /** Treść żądania: napis JSON, bajty, strumień bajtów albo brak treści. */
 type RequestBody = string | Uint8Array | ReadableStream<Uint8Array> | null | undefined;
 
-/** Metoda HTTP zapisana małymi literami, jak w pierwowzorze. */
+/** Metoda HTTP zapisana małymi literami, jak w oryginale. */
 type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /**
@@ -83,7 +81,6 @@ interface ParsedResult {
   result: RequestResult<RequestOptions>;
 }
 
-// --- Adres: sklejanie bazy ze ścieżką i parametry zapytania ---
 /** Rozpoznaje adres bezwzględny po schemacie na początku. */
 const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -115,7 +112,6 @@ function applyQuery(url: URL, query: Record<string, unknown> | undefined): URL {
   return url;
 }
 
-// --- Treść i nagłówki jednej próby ---
 /** Zwraca prawdę dla treści będącej strumieniem bajtów (taka treść wyłącza ponowienia). */
 function isStreamBody(body: RequestBody): body is ReadableStream<Uint8Array> {
   return typeof ReadableStream !== "undefined" && body instanceof ReadableStream;
@@ -155,7 +151,6 @@ async function drainBody(response: Response): Promise<void> {
   } catch {}
 }
 
-// --- Transport: pętla żądania z ponowieniami, limitem czasu i dziennikiem ---
 /**
  * Transport żądań do API. Jedna instancja obsługuje wiele żądań; stan ponowień i flagi
  * uwierzytelnienia są trzymane per obiekt opcji żądania i przeżywają kolejne próby.
@@ -191,7 +186,6 @@ class Transport {
     return this.#keys.requestTimeoutSeconds * 1000;
   }
 
-  /** Buduje pełny adres żądania: baza, ścieżka i parametry zapytania. */
   buildUrl(options: RequestOptions): string {
     return applyQuery(joinUrl(this.#baseUrl, options.path), options.query).toString();
   }
@@ -314,7 +308,7 @@ class Transport {
 
   /**
    * Buduje adres, nagłówki i parametry fetch jednej próby. Warstwy nagłówków w kolejności
-   * pierwowzoru: bazowa ze ścieżką logowania, domyślne klienta, typ treści, flagi beta i nagłówki
+   * oryginału: bazowa ze ścieżką logowania, domyślne klienta, typ treści, flagi beta i nagłówki
    * żądania, na końcu metadane sesji; późniejsza warstwa wygrywa. Nagłówek limitu czasu pojawia
    * się tylko, gdy żądanie niesie własny limit. Treść strumieniowa dostaje `duplex: "half"`.
    */

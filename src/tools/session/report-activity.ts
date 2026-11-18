@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł akcji activity raportu. Odpowiada za filtry stanów i narzędzi, wybór ostatnich zdarzeń
-// z resztą do stronicowania, maskowanie zdarzeń i tekst w układzie activity.md.
+// Akcja activity raportu: filtry stanów i narzędzi, wybór ostatnich zdarzeń z resztą do
+// stronicowania, maskowanie zdarzeń i tekst w układzie activity.md.
 
 import { formatRow } from "./activity.ts";
 import type { ActivityEvent, RowLayout } from "./activity.ts";
 import { argumentError } from "./arguments.ts";
 import { mask } from "./guard.ts";
 
-// --- Stany dziennika i granice ---
 /** Stany zdarzeń dziennika dopuszczane w filtrze `statuses`. */
 const ACTIVITY_STATUSES = ["ok", "unchanged", "error", "denied", "limit", "running", "exited", "stopped"] as const;
 /** Pola dotyczące wyłącznie action=activity. */
@@ -18,12 +17,11 @@ const ACTIVITY_ONLY_FIELDS = ["statuses", "tools", "limit"] as const;
 /** Znacznik widoku migawki kursora akcji activity. */
 const ACTIVITY_VIEW = "activity";
 
-/** Błąd argumentów raportu z przedrostkiem jak w pierwowzorze. */
+/** Błąd argumentów raportu z przedrostkiem jak w oryginale. */
 function reportArgumentError(message: string, hint = ""): ReturnType<typeof argumentError> {
   return argumentError("Argument error: " + message, hint);
 }
 
-// --- Czyszczenie filtrów ---
 /**
  * Stany z pola `statuses` (najwyżej `max`, ze zbioru stanów dziennika); brak = wszystkie (pusta
  * lista).
@@ -51,7 +49,6 @@ function cleanTools(value: unknown, max: number): string[] {
   return [...new Set((value as string[]).map((item) => toolKey(item)))];
 }
 
-// --- Wybór, maskowanie i tekst ---
 /**
  * Zdarzenia po filtrach: ostatnie `limit` w kolejności czasu oraz starsze od najnowszego do
  * najstarszego.

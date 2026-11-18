@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł budowy kontekstu bramki. Odpowiada za złożenie kontekstu z grupy zmiennych PERMISSION
-// i nadpisań wywołującego, z rozsądnymi wartościami domyślnymi dla sektorów (np. narzędzi).
+// Kontekst bramki uprawnień składany z grupy zmiennych PERMISSION i nadpisań wywołującego, z
+// wartościami domyślnymi dla sektorów (np. narzędzi).
 
-// --- Domyślne narzędzia edycji i budowa kontekstu ---
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { disabledClassifier } from "./classifier.ts";
@@ -16,7 +15,6 @@ import { toPermissionMode } from "./modes.ts";
 /** Domyślne narzędzia edycji automatycznie przyjmowane w trybie acceptEdits. */
 const DEFAULT_EDIT_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
-/** Składa kontekst bramki z grupy PERMISSION i nadpisań; braki wypełnia domyślnymi. */
 function gateContextFromConfig(env: EnvSource, overrides: Partial<GateContext> = {}): GateContext {
   const values = readGroup(PERMISSION, env);
   return {

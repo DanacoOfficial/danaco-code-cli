@@ -2,22 +2,21 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wykazu języków i serwerów LSP. Odpowiada za tabelę język → rozszerzenia i polecenia
-// serwera, wybór serwera obecnego na hoście oraz wyznaczenie korzenia projektu.
+// Tabela język → rozszerzenia i polecenia serwera, wybór serwera obecnego na hoście i wyznaczenie
+// korzenia projektu.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSource } from "../../config/index.ts";
 import type { LspSettings } from "./settings.ts";
 
-// --- Tabela języków ---
 /** Opis języka: rozszerzenia plików i kandydaci poleceń serwera w kolejności preferencji. */
 interface LanguageEntry {
   extensions: readonly string[];
   servers: readonly (readonly string[])[];
 }
 
-/** Język → rozszerzenia i serwery, jak w PROGRAM.md pierwowzoru. */
+/** Język → rozszerzenia i serwery, jak w PROGRAM.md oryginału. */
 const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   python: { extensions: [".py", ".pyi"], servers: [["pyright-langserver", "--stdio"], ["pylsp"], ["jedi-language-server"]] },
   typescript: { extensions: [".ts", ".tsx", ".mts", ".cts"], servers: [["typescript-language-server", "--stdio"]] },
@@ -45,7 +44,6 @@ const EXTENSIONS: Readonly<Record<string, string>> = Object.fromEntries(
 /** Posortowana lista obsługiwanych rozszerzeń do podpowiedzi błędu. */
 const SUPPORTED_EXTENSIONS: readonly string[] = Object.keys(EXTENSIONS).sort();
 
-// --- Rozpoznanie języka ---
 /** Język po rozszerzeniu pliku (bez rozróżniania wielkości liter) albo `null`. */
 function languageFor(filePath: string): string | null {
   return EXTENSIONS[path.extname(filePath).toLowerCase()] ?? null;
@@ -56,7 +54,6 @@ function languageId(filePath: string, language: string): string {
   return LANGUAGE_IDS[path.extname(filePath).toLowerCase()] ?? language;
 }
 
-// --- Wybór serwera na hoście ---
 /** Sprawdza obecność polecenia w PATH; funkcja jest podmienialna w testach. */
 type WhichFunction = (command: string) => string | null;
 
@@ -89,7 +86,6 @@ function availability(settings: LspSettings, which: WhichFunction): Record<strin
   return result;
 }
 
-// --- Korzeń projektu ---
 /** Czy ścieżka jest katalogiem. */
 function isDirectory(candidate: string): boolean {
   try {

@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł walidacji pól zadania. Odpowiada za sprawdzanie tekstów, wyborów, tagów, list
-// identyfikatorów, metadanych, terminu, szacunku i postępu oraz normalizację wsadu tworzenia
-// i zmiany; każde naruszenie to ToolError z kodem invalid_argument.
+// Walidacja pól zadania: teksty, wybory, tagi, listy identyfikatorów, metadane, termin, szacunek
+// i postęp oraz normalizacja wsadu tworzenia i zmiany. Każde naruszenie to ToolError z kodem
+// invalid_argument.
 
 import { ToolError } from "../tool.ts";
 import { PRIORITIES, STATUSES } from "./graph.ts";
 import type { TasksSettings } from "./settings.ts";
 
-// --- Klucze pól tworzenia i zmiany ---
-/** Nazwa pola wykonawcy; termin wymuszony zgodnością z narzędziami wbudowanymi pierwowzoru. */
+/** Nazwa pola wykonawcy; termin wymuszony zgodnością z narzędziami wbudowanymi oryginału. */
 const ASSIGNEE = "owner";
 
 /** Pola dozwolone w zadaniu tworzonym (pojedynczo i we wsadzie). */
@@ -29,7 +28,6 @@ const ID_LIST_KEYS: readonly string[] = ["blockedBy", "blocks", "addBlockedBy", 
 /** Wzorzec terminu `RRRR-MM-DD[T GG:MM[:SS]][Z]`. */
 const DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?Z?)?$/;
 
-// --- Wzorce zależne od ustawień ---
 /** Wzorzec tagu: litery, cyfry i znaki `. : / # + @ -` do `TAG_MAX` znaków. */
 function tagPattern(settings: TasksSettings): RegExp {
   return new RegExp("^[\\w.:/#+@-]{1," + settings.TAG_MAX + "}$");
@@ -45,13 +43,11 @@ function refPattern(settings: TasksSettings): RegExp {
   return new RegExp("^[A-Za-z][A-Za-z0-9_.-]{0," + (settings.REF_MAX - 1) + "}$");
 }
 
-// --- Walidatory pojedynczych wartości ---
 /** Błąd walidacji argumentu z kodem `invalid_argument`. */
 function invalid(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
-/** Sprawdza, czy wartość jest liczbą całkowitą (bez wartości logicznych). */
 function isInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
@@ -150,7 +146,8 @@ function cleanEstimate(value: unknown, settings: TasksSettings): number {
 }
 
 /**
- * Postęp w procentach: liczba całkowita 0–`PROGRESS_MAX`; napis z samymi cyframi jest przyjmowany.
+ * Postęp w procentach: liczba całkowita 0–`PROGRESS_MAX`; napis z samymi cyframi jest
+ * przyjmowany.
  */
 function cleanProgress(value: unknown, settings: TasksSettings): number {
   const parsed = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value;
@@ -172,7 +169,6 @@ function cleanRef(value: unknown, key: string, settings: TasksSettings): string 
   return text;
 }
 
-// --- Normalizacja jednego pola i całego zadania ---
 /** Waliduje pojedyncze pole zadania zależnie od klucza i trybu (tworzenie albo zmiana). */
 function normalizeField(key: string, value: unknown, creating: boolean, settings: TasksSettings): unknown {
   switch (key) {

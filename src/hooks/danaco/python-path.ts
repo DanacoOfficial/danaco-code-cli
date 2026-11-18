@@ -2,14 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ścieżek w stylu `os.path` Pythona. Odpowiada za normalizację ścieżki, łączenie członów oraz
-// rozwijanie zmiennych i katalogu domowego tak, jak robią to hooki serwera. Rozwinięcie
-// `~użytkownik` (inny użytkownik niż bieżący) zostawia ścieżkę bez zmian, bo silnik nie czyta
-// bazy kont.
+// Ścieżki w stylu `os.path` Pythona: normalizacja, łączenie członów oraz rozwijanie zmiennych i
+// katalogu domowego jak w hookach serwera. Rozwinięcie `~użytkownik` dla innego użytkownika
+// zostawia ścieżkę bez zmian, bo silnik nie czyta bazy kont.
 
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Normalizacja i łączenie ---
 /**
  * Normalizuje ścieżkę jak `os.path.normpath`: usuwa puste człony i kropki, cofa się przy `..`,
  * zachowuje dokładnie dwa ukośniki na początku, a pusty wynik zamienia na kropkę.
@@ -35,7 +33,6 @@ function joinPath(base: string, part: string): string {
   return base + "/" + part;
 }
 
-// --- Rozwijanie zmiennych i katalogu domowego ---
 /** Wzorzec zmiennej powłoki: `$nazwa` albo `${nazwa}`, z nazwą ze znaków ASCII. */
 const VARIABLE = /\$([A-Za-z0-9_]+|\{[^}]*\})/g;
 

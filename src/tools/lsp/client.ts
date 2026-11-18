@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł klienta LSP po stdio. Odpowiada za jeden proces serwera języka: start z `initialize`,
-// żądania z limitem czasu, kolejkę zapisu odporną na serwer nieczytający, odpowiedzi na żądania
-// serwera, synchronizację dokumentów, diagnostykę i zamknięcie całej grupy procesów.
+// Klient LSP po stdio dla jednego procesu serwera języka: start z `initialize`, żądania z limitem
+// czasu, kolejka zapisu odporna na serwer nieczytający, odpowiedzi na żądania serwera,
+// synchronizacja dokumentów, diagnostyka i zamknięcie całej grupy procesów.
 
 import { spawn } from "node:child_process";
 import * as path from "node:path";
@@ -17,7 +17,6 @@ import type { Message } from "./protocol.ts";
 import { commandEnvironment } from "./settings.ts";
 import type { LspSettings } from "./settings.ts";
 
-// --- Typy pomocnicze ---
 /** Oczekujące żądanie: funkcje rozstrzygnięcia i anulowanie odliczania. */
 interface Pending {
   resolve(value: unknown): void;
@@ -36,7 +35,6 @@ interface ClientOptions {
 /** Diagnostyka pojedynczego dokumentu w postaci surowej protokołu. */
 type RawDiagnostics = Record<string, unknown>[];
 
-// --- Klient ---
 /**
  * Jeden proces serwera języka. Zapis idzie przez kolejkę o ograniczonej długości, odczyt przez
  * parser ramek; `lastUsed` niesie czas monotoniczny ostatniego użycia dla puli.
@@ -83,10 +81,10 @@ class LspClient {
     return this.#stderr;
   }
 
-  // --- Cykl życia ---
   /**
    * Uruchamia proces w osobnej grupie, wysyła `initialize` (z bezpiecznymi ustawieniami dla
-   * serwerów z tabeli) i `initialized`; błąd albo przekroczenie czasu zamyka proces i rzuca dalej.
+   * serwerów z tabeli) i `initialized`; błąd albo przekroczenie czasu zamyka proces i rzuca
+   * dalej.
    */
   async start(timeoutS: number = this.#settings.INITIALIZE_TIMEOUT_S): Promise<void> {
     const [executable, ...args] = this.command;
@@ -207,7 +205,6 @@ class LspClient {
     this.#stderr = [...this.#stderr, ...lines].slice(-this.#settings.STDERR_KEEP_LINES);
   }
 
-  // --- Transport ---
   /** Kolejny identyfikator żądania. */
   #takeId(): number {
     this.#nextId += 1;
@@ -248,7 +245,9 @@ class LspClient {
     }
   }
 
-  /** Rozdziela komunikat: odpowiedź, diagnostyka, żądanie serwera albo powiadomienie ignorowane. */
+  /**
+   * Rozdziela komunikat: odpowiedź, diagnostyka, żądanie serwera albo powiadomienie ignorowane.
+   */
   #dispatch(message: Message): void {
     const method = message["method"];
     const id = message["id"];
@@ -287,7 +286,6 @@ class LspClient {
     }
   }
 
-  // --- Żądania ---
   /** Wysyła powiadomienie bez odpowiedzi. */
   notify(method: string, params: Message): void {
     this.#send({ jsonrpc: "2.0", method, params });
@@ -324,7 +322,6 @@ class LspClient {
     });
   }
 
-  // --- Dokumenty i diagnostyka ---
   /**
    * Otwiera dokument (`didOpen`, wersja 1) albo wysyła pełną zmianę, gdy treść na dysku się
    * zmieniła (wersja +1, diagnostyka URI czyszczona); zwraca URI. Plik nieczytelny → `too_large`.
@@ -348,7 +345,8 @@ class LspClient {
 
   /**
    * Diagnostyka dokumentu: żądanie `textDocument/diagnostic` przy `diagnosticProvider` (błąd
-   * żądania jest ignorowany), inaczej oczekiwanie na `publishDiagnostics` do `timeoutS`; brak → [].
+   * żądania jest ignorowany), inaczej oczekiwanie na `publishDiagnostics` do `timeoutS`; brak →
+   * [].
    */
   async diagnostics(uri: string, timeoutS: number): Promise<RawDiagnostics> {
     if (this.capabilities["diagnosticProvider"]) {

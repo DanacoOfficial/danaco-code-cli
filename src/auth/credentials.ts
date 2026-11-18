@@ -2,18 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów poświadczeń. Odpowiada za kształt rekordu OAuth w magazynie, sprawdzenie
-// zbliżającego się wygaśnięcia z marginesem, rozpoznanie martwego logowania i scalanie rekordu
-// po odświeżeniu według reguł pierwowzoru.
+// Rekord poświadczeń OAuth; reguły wygasania i scalania jak w oryginale.
 
-// --- Rekord poświadczeń i zawartość magazynu ---
-/** Źródło typu subskrypcji zapisanego w rekordzie. */
 type SubscriptionSource = "sign_in" | "profile";
 
 /**
- * Poświadczenia OAuth: token dostępu i odświeżenia (pusty napis oznacza martwe logowanie),
- * chwile wygaśnięcia w milisekundach (`expiresAt` równe null dla tokenu bez wygaśnięcia),
- * zakresy oraz pola konta kopiowane z profilu.
+ * Pusty token odświeżenia oznacza martwe logowanie, a `expiresAt` równe null token bez
+ * wygaśnięcia (ms).
  */
 interface OAuthCredentials {
   accessToken: string;
@@ -28,41 +23,36 @@ interface OAuthCredentials {
   loginEnded?: "time_limit";
 }
 
-/** Zawartość magazynu: rekord OAuth pod kluczem `danacoOauth`. */
 interface StoredCredentials {
   danacoOauth?: OAuthCredentials;
 }
 
-// --- Wygaśnięcie, martwe logowanie i walidacja ---
 /**
- * Zwraca prawdę, gdy token wygasa: `now + margines >= expiresAt` (nierówność nieostra). Brak
- * `expiresAt` oznacza token bez wygaśnięcia; `expiresAt` równe 0 jest zawsze wygasłe.
+ * Warunek wygaśnięcia `now + margines >= expiresAt` jest nieostry; `expiresAt` równe 0 zawsze
+ * wygasa.
  */
 function isExpiring(credentials: Pick<OAuthCredentials, "expiresAt">, now: number, marginMs: number): boolean {
   if (credentials.expiresAt === null) return false;
   return now + marginMs >= credentials.expiresAt;
 }
 
-/** Zwraca prawdę dla martwego logowania: pusty token odświeżenia. */
 function isDeadLogin(credentials: Pick<OAuthCredentials, "refreshToken"> | undefined): boolean {
   return credentials?.refreshToken === "";
 }
 
-/** Zwraca prawdę, gdy zakresy obejmują wnioskowanie (`user:inference`). */
 function hasInferenceScope(scopes: readonly string[] | undefined): boolean {
   return Array.isArray(scopes) && scopes.includes("user:inference");
 }
 
-/** Dopuszczalny znacznik czasu: liczba od 2025-01-01 do dziesięciu lat w przód od teraz. */
+/** Znacznik czasu poza przedziałem od 2025-01-01 do dziesięciu lat w przód uznajemy za błędny. */
 function isValidTimestamp(value: unknown, now: number): value is number {
   return typeof value === "number" && value >= Date.UTC(2025, 0, 1) && value <= now + 315360000000;
 }
 
 /**
- * Scala rekord po odświeżeniu albo logowaniu: przy logowaniu nowa chwila wygaśnięcia tokenu
- * odświeżenia jest brana tylko, gdy poprawna; przy odświeżeniu istniejąca poprawna wartość jest
- * zachowywana jako minimum z nową, a brak poprawnej istniejącej daje brak wartości. Próg limitu
- * nowy albo istniejący, a przy logowaniu domyślnie null.
+ * Przy logowaniu przyjmujemy nową chwilę wygaśnięcia odświeżenia tylko wtedy, gdy jest poprawna.
+ * Przy odświeżeniu zachowujemy mniejszą z wartości, a bez poprawnej poprzedniej nie ustawiamy
+ * żadnej.
  */
 function mergeCredentials(existing: OAuthCredentials | undefined, next: OAuthCredentials, mode: "refresh" | "sign_in", now: number): OAuthCredentials {
   const existingValid = existing && isValidTimestamp(existing.refreshTokenExpiresAt, now) ? existing.refreshTokenExpiresAt : undefined;
@@ -77,7 +67,6 @@ function mergeCredentials(existing: OAuthCredentials | undefined, next: OAuthCre
   return merged;
 }
 
-/** Sprawdza strukturę zawartości magazynu: brak rekordu albo rekord o wymaganych polach. */
 function isStoredCredentials(value: unknown): value is StoredCredentials {
   if (!value || typeof value !== "object") return false;
   const record = value as { danacoOauth?: unknown };

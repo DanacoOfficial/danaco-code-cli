@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł składania raportu sesji (port report.py). Odpowiada za wpisy ręczne (items.jsonl,
-// meta.json), zakres czasu, zbieranie zdarzeń i wpisów, sekcje raportu, statystyki i konfigurację.
+// Składanie raportu sesji (port report.py): wpisy ręczne (items.jsonl, meta.json), zakres czasu,
+// zbieranie zdarzeń i wpisów, sekcje raportu, statystyki i konfiguracja.
 
 import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,6 @@ import { mask } from "./guard.ts";
 import { atomicWrite, counts, isReady, parseTime, sortTasks, unresolved } from "./taskfiles.ts";
 import type { TaskRecord } from "./taskfiles.ts";
 
-// --- Rodzaje wpisów, zakresy i stałe raportu ---
 /** Rodzaje wpisów raportu w kolejności sekcji. */
 const KINDS = ["done", "problem", "decision", "next"] as const;
 /** Rodzaj wpisu raportu. */
@@ -60,10 +59,10 @@ interface ItemLimits {
   refMax: number;
 }
 
-// --- Wpisy ręczne ---
 /**
  * Czyści wpisy akcji add: niepusta lista do `perCall` obiektów o polach kind, text, ref; tekst
- * zwinięty do jednego odstępu i zamaskowany, pusty ref pomijany. Naruszenie to `invalid_argument`.
+ * zwinięty do jednego odstępu i zamaskowany, pusty ref pomijany. Naruszenie to
+ * `invalid_argument`.
  */
 function cleanItems(items: unknown, limits: ItemLimits): ReportItem[] {
   if (!Array.isArray(items) || items.length === 0) throw new ToolError("invalid_argument", "Field items must be a non-empty list of entries {kind, text, ref}.");
@@ -126,7 +125,6 @@ class ReportLog {
     return result;
   }
 
-  /** Zapisuje podane pola nagłówka (puste nie zmieniają istniejących). */
   setMeta(title: string, summary: string): void {
     const meta = this.meta();
     if (title) meta.title = title;
@@ -150,7 +148,6 @@ function reportsDir(sessionDir: string): string {
   return join(sessionDir, "reports");
 }
 
-// --- Zakres czasu i zbieranie danych ---
 /** Dolna granica czasu zdarzeń (ISO UTC) albo pusty napis; niepoprawne `since` to błąd. */
 function scopeStart(scope: string, since: string, nowMs: number): string {
   const parsed = since ? parseTime(since) : undefined;
@@ -163,7 +160,9 @@ function scopeStart(scope: string, since: string, nowMs: number): string {
   return floor === undefined ? "" : iso(floor);
 }
 
-/** Katalogi sesji zakresu: bieżąca albo wszystkie podkatalogi korzenia wyników (błąd → bieżąca). */
+/**
+ * Katalogi sesji zakresu: bieżąca albo wszystkie podkatalogi korzenia wyników (błąd → bieżąca).
+ */
 function scopeSessionDirs(scope: string, sessionDir: string, resultsRoot: string): string[] {
   if (scope === "session") return [sessionDir];
   try {
@@ -189,7 +188,6 @@ function collectItems(sessionDirs: string[], start: string): ReportItem[] {
   return items.sort((left, right) => String(left.ts ?? "").localeCompare(String(right.ts ?? "")));
 }
 
-// --- Sekcje raportu ---
 /** Przycina listę do `limit` pozycji z dopiskiem `… +n`; `limit` ≤ 0 nie przycina. */
 function cap(lines: string[], limit: number): string[] {
   if (limit <= 0 || lines.length <= limit) return lines;
@@ -264,7 +262,9 @@ function overflowLines(sections: Partial<Record<Kind, string[]>>, maxLines: numb
   return KINDS.flatMap((kind) => (sections[kind] ?? []).slice(maxLines).map((line): [Kind, string] => [kind, line]));
 }
 
-/** Strona pozycji [rodzaj, wiersz] zgrupowana w sekcje (tylko niepuste, w kolejności rodzajów). */
+/**
+ * Strona pozycji [rodzaj, wiersz] zgrupowana w sekcje (tylko niepuste, w kolejności rodzajów).
+ */
 function pageSections(entries: [Kind, string][]): Partial<Record<Kind, string[]>> {
   const result: Partial<Record<Kind, string[]>> = {};
   for (const kind of KINDS) {
@@ -274,7 +274,6 @@ function pageSections(entries: [Kind, string][]): Partial<Record<Kind, string[]>
   return result;
 }
 
-// --- Renderowanie tekstu ---
 /**
  * Tekst zwarty: tytuł, streszczenie i sekcje (nagłówek bez wcięcia, pozycje z dwoma spacjami);
  * pusto → `0`.
@@ -291,7 +290,9 @@ function renderReportText(report: { sections: Partial<Record<Kind, string[]>>; t
   return lines.length ? lines.join("\n") : "0";
 }
 
-/** Markdown raportu: nagłówek, streszczenie, sekcje `##` z listami i stopka z chwilą i źródłami. */
+/**
+ * Markdown raportu: nagłówek, streszczenie, sekcje `##` z listami i stopka z chwilą i źródłami.
+ */
 function renderReportMarkdown(report: Report, generated: string): string {
   const lines = ["# " + (report.title ?? "Session report")];
   if (report.summary) lines.push("", report.summary);

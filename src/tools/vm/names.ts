@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł nazw i literałów podsystemu vm. Odpowiada za wykaz pul i ich operacji, nazwy narzędzi
-// po zbudowaniu oraz literały interfejsu klienta danaco-vm (operacje, flagi, profile, skille).
+// Wykaz pul i ich operacji, nazwy narzędzi po zbudowaniu oraz literały interfejsu klienta
+// danaco-vm (operacje, flagi, profile, skille).
 
-// --- Pule i operacje ---
 /** Pule maszyn w kolejności wystawiania narzędzi. */
 const POOLS = ["windows", "android", "linux", "design-studio"] as const;
 
@@ -24,7 +23,9 @@ const OPERATION_ORDER = [
 /** Nazwa operacji narzędzia puli. */
 type Operation = (typeof OPERATION_ORDER)[number];
 
-/** Operacje dostępne w każdej puli; linux nie ma ekranu, android ma emulator, studio ma render. */
+/**
+ * Operacje dostępne w każdej puli; linux nie ma ekranu, android ma emulator, studio ma render.
+ */
 const OPERATIONS: Record<Pool, readonly Operation[]> = {
   windows: ["info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input"],
   android: ["info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input", "install", "run", "ui", "logcat"],
@@ -43,7 +44,6 @@ const SYSTEMS: Record<Pool, string> = {
   "design-studio": "design sandbox",
 };
 
-// --- Wyliczenia pól wejścia ---
 /** Formaty renderu finalnego. */
 const RENDER_FORMATS = ["png", "exr", "mp4", "webm", "mov"] as const;
 /** Jakości renderu HyperFrames. */
@@ -53,7 +53,6 @@ const VNC_ACTIONS = ["move", "click", "type", "paste", "key", "pause"] as const;
 /** Akcje dotyku (android). */
 const TOUCH_ACTIONS = ["tap", "swipe", "type", "key"] as const;
 
-// --- Interfejs klienta danaco-vm ---
 /** Operacje polecenia danaco-vm; literały polskie należą do interfejsu klienta i hooków konta. */
 const CLIENT_OPERATIONS = {
   status: "stan",
@@ -137,7 +136,6 @@ const POOL_SKILLS: Record<Pool, string> = {
 /** Skill zasad wspólnych wszystkich maszyn. */
 const COMMON_SKILL = "maszyny-wirtualne";
 
-// --- Budowa nazw narzędzi ---
 /**
  * Buduje nazwę PascalCase ze słów rozdzielonych odstępem, podkreśleniem albo myślnikiem; fragment
  * zaczynający się cyfrą zachowuje małe litery (`Programs 3d` → `Programs3d`).

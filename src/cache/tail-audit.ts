@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł audytu ogona. Odpowiada za policzenie tokenów wysyłanych po ostatnim
-// znaczniku i przypisanie powodu według rankingu pierwowzoru: od ogona bez znaczenia
-// po ogon bez usprawiedliwienia.
+// Audyt ogona: tokeny wysyłane po ostatnim znaczniku i powód ich obecności według rankingu z
+// oryginału.
 
 import type { ContentBlockParam } from "../sdk/types.ts";
 import { isStampableEntry } from "./placement.ts";
 import type { TranscriptEntry } from "./placement.ts";
 
-// --- Ranking powodów i parametry audytu ---
-/** Ranking powodów ogona od nieistotnego do nieusprawiedliwionego; wyższy wygrywa. */
+/** Powody uporządkowane od nieistotnego do nieusprawiedliwionego; wygrywa wyższy. */
 const TAIL_REASON_RANK = {
   none: 0,
   sent_once_text: 1,
@@ -27,13 +25,8 @@ const TAIL_REASON_RANK = {
   unexcused: 11,
 } as const;
 
-/** Nazwa powodu ogona z rankingu. */
 type TailReason = keyof typeof TAIL_REASON_RANK;
 
-/**
- * Okoliczności usprawiedliwiające ogon: degradacja proxy, wyłączone bety, symulacja, brak
- * znaczników.
- */
 interface TailTerms {
   proxyDemoted: boolean;
   experimentalBetasDisabled: boolean;
@@ -41,7 +34,6 @@ interface TailTerms {
   skipMessageCacheMarkers: boolean;
 }
 
-/** Wejście audytu: wpisy, pierwszy indeks ogona, flagi cache i estymator tokenów. */
 interface TailAuditInput {
   entries: readonly TranscriptEntry[];
   firstTailIndex: number;
@@ -54,7 +46,6 @@ interface TailAuditInput {
   estimate: (text: string) => number;
 }
 
-/** Wynik audytu: powód, liczba wiadomości po znaczniku i szacunki tokenów. */
 interface TailAudit {
   reason: TailReason;
   messagesAfterMarker: number;
@@ -63,8 +54,7 @@ interface TailAudit {
   unexcusedTailTokensEst: number;
 }
 
-// --- Szacowanie tokenów treści ---
-/** Szacuje tokeny treści: napis albo suma bloków tekstowych; białe znaki liczą się jako zero. */
+/** Białe znaki liczą się jako zero tokenów. */
 function contentTokens(content: string | ContentBlockParam[], estimate: (text: string) => number): number {
   if (typeof content === "string") return content.trim() === "" ? 0 : estimate(content);
   let total = 0;
@@ -72,11 +62,7 @@ function contentTokens(content: string | ContentBlockParam[], estimate: (text: s
   return total;
 }
 
-// --- Audyt ogona po ostatnim znaczniku ---
-/**
- * Port T9r: liczy tokeny ponownie wysyłane, jednorazowe i nieusprawiedliwione po ostatnim znaczniku
- * i przypisuje najwyższy powód z rankingu; pominięty zapis wymusza powód rozwidlenia.
- */
+/** Pominięty zapis cache wymusza powód rozwidlenia. */
 function auditTail(input: TailAuditInput): TailAudit {
   const entries = input.entries;
   const last = entries.length - 1;

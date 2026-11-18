@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł tablicy tasks.md. Odpowiada za zapis tablicy do katalogu sesji i do kopii w katalogu
-// `$DANACO_SESSION`, z przełącznikiem BOARD_SYNC i ostrzeżeniami zamiast błędów.
+// Zapis tablicy tasks.md do katalogu sesji i do kopii w katalogu `$DANACO_SESSION`, z
+// przełącznikiem BOARD_SYNC i ostrzeżeniami zamiast błędów.
 
 import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { basename, join, normalize } from "node:path";
@@ -14,7 +14,6 @@ import { atomicWrite } from "./mirror.ts";
 import { renderBoardFile } from "./render.ts";
 import type { TasksSettings } from "./settings.ts";
 
-// --- Ścieżki tablicy ---
 /** Nazwa pliku tablicy. */
 const BOARD_FILE = "tasks.md";
 
@@ -63,7 +62,6 @@ function sessionCopyPath(primary: string, session: string, env: EnvSource): stri
   return realOrSelf(path) === realOrSelf(primary) ? undefined : path;
 }
 
-// --- Zapis tablicy ---
 /** Powód błędu zapisu do ostrzeżenia. */
 function failureReason(error: unknown): string {
   const code = (error as { code?: string }).code;

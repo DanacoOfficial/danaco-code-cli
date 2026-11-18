@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu session. Odpowiada za grupę zmiennych TOOLS_SESSION: każda liczba
-// i każdy przełącznik pierwowzoru (Status, Report) jest tu zmienną z tą samą wartością domyślną.
+// Grupa zmiennych TOOLS_SESSION: każda liczba i każdy przełącznik oryginału (Status, Report) jest
+// tu zmienną z tą samą wartością domyślną.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-// --- Grupa zmiennych podsystemu ---
 /**
  * Zmienne podsystemu session. Nazwa pełna to `DANACO_TOOLS_SESSION_<KLUCZ>`; wartości domyślne
- * odpowiadają stałym pierwowzoru (status.py, report.py, session_summary.py, activity.py, cache.py).
+ * odpowiadają stałym oryginału (status.py, report.py, session_summary.py, activity.py, cache.py).
  */
 const TOOLS_SESSION = defineGroup("TOOLS_SESSION", {
   STATUS_ENABLED: { kind: "boolean", fallback: true },
@@ -56,7 +55,6 @@ const TOOLS_SESSION = defineGroup("TOOLS_SESSION", {
 /** Wartości grupy TOOLS_SESSION po odczycie ze środowiska. */
 type SessionSettings = Values<typeof TOOLS_SESSION.members>;
 
-// --- Odczyt ustawień ---
 /**
  * Czyta ustawienia podsystemu z przekazanego środowiska wywołania. Wartości błędne zastępuje
  * domyślnymi zgodnie z regułami modułu konfiguracji.

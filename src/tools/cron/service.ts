@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł usługi cron. Odpowiada za złożenie magazynu, akcji, operacji na zadaniach i wykonawcy
-// dla jednego katalogu sesji z przekazanym środowiskiem, zegarem, ujściem zdarzeń i polityką
-// ścieżek.
+// Usługa cron składa magazyn, akcje, operacje na zadaniach i wykonawcę dla jednego katalogu sesji
+// z przekazanym środowiskiem, zegarem, ujściem zdarzeń i polityką ścieżek.
 
 import type { EnvSource } from "../../config/index.ts";
 import { systemClock } from "../../shared/index.ts";
@@ -20,7 +19,6 @@ import { silentSink } from "./sink.ts";
 import type { CronSink } from "./sink.ts";
 import { CronStore } from "./store.ts";
 
-// --- Opcje usługi ---
 /**
  * Opcje budowy usługi. Środowisko i katalog roboczy są obowiązkowe (pochodzą z kontekstu
  * wywołania); brakujący zegar jest systemowy, brakujące ujście puste.
@@ -35,7 +33,6 @@ interface CronServiceOptions {
   settings?: CronSettings;
 }
 
-// --- Usługa ---
 /** Zestaw składników podsystemu cron dla jednej sesji. */
 interface CronService {
   settings: CronSettings;
@@ -47,7 +44,6 @@ interface CronService {
   scheduler: CronScheduler;
 }
 
-/** Składa usługę cron: magazyn, akcje, operacje i wykonawca na wspólnych ustawieniach i zegarze. */
 function createCronService(options: CronServiceOptions): CronService {
   const settings = options.settings ?? readCronSettings(options.env);
   const clock = options.clock ?? systemClock;

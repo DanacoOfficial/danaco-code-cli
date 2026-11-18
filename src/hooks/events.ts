@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł taksonomii zdarzeń hooków. Odpowiada za pełny zbiór zdarzeń cyklu pracy silnika,
-// na które mogą reagować hooki, oraz za rozpoznanie nazwy zdarzenia.
+// Zdarzenia cyklu pracy silnika, na które mogą reagować hooki, i rozpoznawanie ich nazw.
 
-// --- Zdarzenia cyklu pracy i ich rozpoznanie ---
 /** Zdarzenie cyklu pracy silnika, na które może zareagować hook. */
 type HookEvent =
   | "PreToolUse"
@@ -51,7 +49,6 @@ const HOOK_EVENTS: readonly HookEvent[] = [
   "MessageDisplay",
 ];
 
-/** Sprawdza, czy podany łańcuch jest nazwą znanego zdarzenia hooka. */
 function isHookEvent(value: string): value is HookEvent {
   return (HOOK_EVENTS as readonly string[]).includes(value);
 }

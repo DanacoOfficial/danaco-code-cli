@@ -2,15 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł nagłówków bramy. Odpowiada za przygotowanie nagłówków żądania przekazywanego do
-// dostawcy (usunięcie nagłówków wewnętrznych, uwierzytelnienia klienta i połączenia) oraz
-// nagłówków odpowiedzi zwracanej klientowi (wyłącznie lista dozwolona, bez organizacji).
+// Nagłówki żądania do dostawcy (bez wewnętrznych, połączeniowych i uwierzytelnienia klienta) oraz
+// odpowiedzi dla klienta (tylko lista dozwolona, bez identyfikatora organizacji).
 
-// --- Typy i stałe ---
-/** Para nazwa–wartość nagłówka w kolejności odebrania. */
 type HeaderPair = [name: string, value: string];
 
-/** Nagłówki połączenia, które nigdy nie są przekazywane dalej. */
 const CONNECTION_HEADERS: ReadonlySet<string> = new Set([
   "connection",
   "proxy-connection",
@@ -21,7 +17,6 @@ const CONNECTION_HEADERS: ReadonlySet<string> = new Set([
   "transfer-encoding",
 ]);
 
-/** Nagłówki usuwane z żądania klienta: połączenia oraz uwierzytelnienie, adres i długość. */
 const REMOVED_FROM_REQUEST: ReadonlySet<string> = new Set([
   ...CONNECTION_HEADERS,
   "authorization",
@@ -33,11 +28,8 @@ const REMOVED_FROM_REQUEST: ReadonlySet<string> = new Set([
   "cookie",
 ]);
 
-/** Kodowania treści, które można rozpakować przy odczycie zużycia tokenów. */
 const SCANNABLE_CODINGS: readonly string[] = ["gzip", "deflate", "identity"];
 
-// --- Rozpoznawanie nagłówków ---
-/** Zwraca true dla nagłówka niosącego identyfikator organizacji dostawcy. */
 function organizationHeader(name: string): boolean {
   const lowered = name.toLowerCase();
   return (
@@ -48,7 +40,6 @@ function organizationHeader(name: string): boolean {
   );
 }
 
-/** Zwraca nazwy nagłówków wymienionych w nagłówkach `Connection` żądania. */
 function connectionListed(headers: readonly HeaderPair[]): Set<string> {
   const result = new Set<string>();
   for (const [name, value] of headers) {
@@ -61,12 +52,10 @@ function connectionListed(headers: readonly HeaderPair[]): Set<string> {
   return result;
 }
 
-/** Zwraca true, gdy wartość nagłówka zawiera znak końca wiersza. */
 function hasLineBreak(value: string): boolean {
   return value.includes("\r") || value.includes("\n");
 }
 
-/** Zwraca true, gdy nazwa zaczyna się od któregokolwiek z przedrostków. */
 function startsWithAny(name: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => name.startsWith(prefix));
 }
@@ -88,7 +77,6 @@ function internalHeaders(
   return result;
 }
 
-// --- Nagłówki do dostawcy ---
 /**
  * Zwraca wartość `Accept-Encoding` dla dostawcy ograniczoną do kodowań rozpakowywanych przy
  * odczycie zużycia (`gzip`, `deflate`, `identity`); `*` oznacza wszystkie trzy, pusty wynik
@@ -104,7 +92,6 @@ function providerAcceptEncoding(value: string): string {
   return kept.join(", ") || "identity";
 }
 
-/** Parametry przygotowania nagłówków żądania do dostawcy. */
 interface ProviderHeaderOptions {
   stripPrefixes?: readonly string[];
   removed?: readonly string[];
@@ -142,8 +129,6 @@ function headersToProvider(
   return result;
 }
 
-// --- WebSocket ---
-/** Zwraca true dla żądania uaktualnienia do WebSocket (`Upgrade` i `Connection: upgrade`). */
 function websocketUpgrade(lowered: Readonly<Record<string, string | undefined>>): boolean {
   const upgrade = (lowered["upgrade"] ?? "").trim().toLowerCase();
   const connection = new Set((lowered["connection"] ?? "").split(",").map((token) => token.trim().toLowerCase()));
@@ -178,7 +163,6 @@ function headersToProviderWebsocket(
   return result;
 }
 
-// --- Nagłówki do klienta ---
 /**
  * Zwraca true, gdy nagłówek odpowiedzi dostawcy wolno przekazać klientowi: nie jest nagłówkiem
  * połączenia, długości ani organizacji i pasuje do listy dozwolonej (wzorzec z `*` na końcu to

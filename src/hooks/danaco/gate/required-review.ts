@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka `dcc_review_mandatory_hook` (grupa RESOURCES): obowiązek przeglądu wzorców. Tryb
-// `after` zalicza obejrzany arkusz miniatur galerii wzorców, tryb `before` odmawia użycia programu
-// grafiki, stron, 3D, wideo i obrazów oraz wejścia do studia przed przeglądem. Port
+// Hook `dcc_review_mandatory_hook` (grupa RESOURCES) wymaga przeglądu wzorców. Tryb `after`
+// zalicza obejrzany arkusz miniatur galerii, a tryb `before` odmawia użycia programu grafiki,
+// stron, 3D, wideo i obrazów oraz wejścia do studia przed przeglądem. Port
 // `gate/required_review.py`.
 
 import { closeSync, openSync, renameSync, writeSync } from "node:fs";
@@ -61,7 +61,6 @@ import { normalizePath } from "../python-path.ts";
 import { shlexSplit } from "./shlex.ts";
 import { studioConfiguration, studioInvocations } from "./studio-sessions.ts";
 
-// --- Stałe bramy ---
 /** Domyślny katalog galerii wzorców. */
 const DEFAULT_PATTERNS_DIRECTORY = "/danaco-nexus/danaco-programs/assets/wzorce";
 
@@ -120,7 +119,6 @@ const FULL_DURATION = /^[\p{Nd}.]+[smhd]?$/u;
 /** Plik konfiguracji przeglądu w katalogu modułu. */
 const REVIEW_CONFIGURATION_FILE = join(import.meta.dir, "required-review.json");
 
-// --- Zależności i konfiguracja ---
 /** Zależności hooka przeglądu: zależności bram i katalog galerii wzorców. */
 interface ReviewDeps extends GateDeps {
   patternsDirectory: string;
@@ -136,7 +134,6 @@ function reviewConfiguration(): Record<string, unknown> {
   return loadJson(REVIEW_CONFIGURATION_FILE) as Record<string, unknown>;
 }
 
-// --- Stan przeglądu ---
 /** Słownik Pythona z kluczami dowolnego typu haszowalnego, w kolejności wstawiania. */
 class OrderedEntries {
   readonly #entries = new Map<string, [unknown, unknown]>();
@@ -249,7 +246,6 @@ function galleryCategories(directory: string): Map<string, number> {
   return counts;
 }
 
-// --- Tryb after ---
 /** Tryb after: arkusz miniatur obejrzany narzędziem Read zalicza jego wzorce. */
 function reviewModeAfter(deps: GateDeps, event: Record<string, unknown>): HookRun {
   const inputValue = pyGet(event, "tool_input");
@@ -279,7 +275,6 @@ function reviewModeAfter(deps: GateDeps, event: Record<string, unknown>): HookRu
   return passed();
 }
 
-// --- Funkcje wspólne z bramą studia ---
 /** Czy ścieżka jest wyjątkiem: katalog testów i zależności albo nazwa pliku testu. */
 function pathException(path: string, configuration: Record<string, unknown>): boolean {
   const parts = new Set(normalizePath(path).split("/"));
@@ -329,7 +324,9 @@ function minorFix(tool: string, input: unknown, path: string, configuration: Rec
   return false;
 }
 
-/** Grupy dla treści wizualnej pod rozszerzeniem neutralnym; pusty napis dla treści niewizualnej. */
+/**
+ * Grupy dla treści wizualnej pod rozszerzeniem neutralnym; pusty napis dla treści niewizualnej.
+ */
 function groupsFromContent(text: string): string {
   if (SVG.test(text)) return "znak,obraz";
   if (HTML_DOCUMENT.test(text) || [...text.matchAll(HTML_TAG)].length >= 3 || [...text.matchAll(CSS_RULE)].length >= 3) {
@@ -374,7 +371,6 @@ function moveTargets(text: string): string[] {
   return transfers(text).map(([, target]) => target);
 }
 
-// --- Tryb before ---
 /** Wynik oceny przeglądu: zaliczenie, grupa najbliższa wymogu, obejrzane i wymagane. */
 type Fulfilment = [boolean, string, number, number];
 
@@ -484,7 +480,6 @@ function reviewModeBefore(deps: ReviewDeps, event: Record<string, unknown>): Hoo
   return reviewRefusal(deps.messages, reason + "\n\n" + instruction);
 }
 
-// --- Uruchomienie hooka ---
 /**
  * Uruchamia hook przeglądu wzorców w trybie `after` (także `po`) albo `before` (także `przed`).
  * Zdarzenie jest tekstem JSON albo wartością już odczytaną. Usterka daje komunikat błędu.

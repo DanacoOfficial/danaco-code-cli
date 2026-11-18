@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł koperty zdarzenia.
 interface EnvelopedEvent<P = unknown> {
   readonly seq: number;
   readonly logicalTs: number;

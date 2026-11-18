@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł normalizacji odpowiedzi serwera języka. Odpowiada za przeliczanie kolumn między znakami
-// i jednostkami UTF-16, lokalizacje, tekst hover, płaską listę symboli i diagnostykę w kształcie
-// wyniku narzędzia, z odrzucaniem pozycji z plików chronionych.
+// Normalizacja odpowiedzi serwera języka: przeliczanie kolumn między znakami i jednostkami
+// UTF-16, lokalizacje, tekst hover, płaska lista symboli i diagnostyka w kształcie wyniku
+// narzędzia. Pozycje z plików chronionych są odrzucane.
 
 import { isProtected } from "./guard.ts";
 import { uriToPath } from "./protocol.ts";
@@ -14,7 +14,6 @@ import type { CodeSymbol } from "./symbols-regex.ts";
 import { readText } from "./symbols-index.ts";
 import type { LocalContext } from "./symbols-index.ts";
 
-// --- Kształty wyniku ---
 /** Pozycja w kodzie: plik, wiersz i kolumna od 1, koniec zakresu i przycięty tekst wiersza. */
 interface Location {
   path: string;
@@ -45,7 +44,6 @@ const SYMBOL_KINDS: Readonly<Record<number, string>> = {
 /** Waga diagnostyki LSP → nazwa; brak albo nieznana daje `error`. */
 const SEVERITIES: Readonly<Record<number, string>> = { 1: "error", 2: "warning", 3: "information", 4: "hint" };
 
-// --- Kolumny ---
 /** Kolumna od 1 (znaki) → przesunięcie LSP od 0 w jednostkach UTF-16. */
 function toLspColumn(text: string, column: number): number {
   return Array.from(text).slice(0, Math.max(column - 1, 0)).join("").length;
@@ -63,7 +61,9 @@ function fromLspColumn(text: string, units: number): number {
   return index + 1;
 }
 
-/** Wiersz pliku (od 1); plik chroniony, nieczytelny albo wiersz poza zakresem dają pusty napis. */
+/**
+ * Wiersz pliku (od 1); plik chroniony, nieczytelny albo wiersz poza zakresem dają pusty napis.
+ */
 function lineOf(filePath: string, number: number, context: LocalContext): string {
   if (isProtected(filePath, context.cwd, context.env)) return "";
   const text = readText(filePath, context) ?? "";
@@ -78,7 +78,6 @@ function position(range: Message, key: string, filePath: string, context: LocalC
   return [number, fromLspColumn(lineOf(filePath, number, context), Number(point["character"] ?? 0))];
 }
 
-// --- Lokalizacje, hover, symbole, diagnostyka ---
 /**
  * `Location`, `Location[]` i `LocationLink[]` → lista pozycji; wpisy niebędące obiektami i pliki
  * chronione są pomijane; `null` daje pustą listę.
@@ -101,7 +100,9 @@ function normalizeLocations(result: unknown, context: LocalContext): Location[] 
   return found;
 }
 
-/** Hover (`MarkupContent`, `MarkedString` albo lista) → zwykły tekst; puste fragmenty pomijane. */
+/**
+ * Hover (`MarkupContent`, `MarkedString` albo lista) → zwykły tekst; puste fragmenty pomijane.
+ */
 function hoverText(result: unknown): string {
   const contents = result !== null && typeof result === "object" ? (result as Message)["contents"] : null;
   const flatten = (value: unknown): string[] => {
@@ -150,7 +151,9 @@ function normalizeSymbols(result: unknown, filePath: string, context: LocalConte
   return found;
 }
 
-/** Diagnostyka protokołu → pozycje z wagą nazwaną, komunikatem przyciętym i kodem jako napisem. */
+/**
+ * Diagnostyka protokołu → pozycje z wagą nazwaną, komunikatem przyciętym i kodem jako napisem.
+ */
 function normalizeDiagnostics(items: readonly Message[], filePath: string, context: LocalContext): Diagnostic[] {
   return items.map((item) => {
     const [line, column] = position((item["range"] ?? {}) as Message, "start", filePath, context);

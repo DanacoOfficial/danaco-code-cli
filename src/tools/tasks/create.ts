@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia TaskCreate. Odpowiada za tryb pojedynczy i wsad zadań, pole progress,
-// deduplikację, bramkę uprawnień, tekst potwierdzenia `OK <numery>` i widok panelu.
+// Narzędzie TaskCreate: tryb pojedynczy i wsad zadań, pole progress, deduplikacja, bramka
+// uprawnień, tekst potwierdzenia `OK <numery>` i widok panelu.
 
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -14,7 +14,6 @@ import type { TasksSettings } from "./settings.ts";
 import { ASSIGNEE, CREATE_KEYS } from "./validation.ts";
 import { confirmationView } from "./view-model.ts";
 
-// --- Schemat wejścia ---
 /** Pola wspólne zadania (tryb pojedynczy i element wsadu). */
 const SHARED_FIELDS: Record<string, JsonSchemaProperty> = {
   description: textProperty("Task description: scope and completion criterion. Default: none."),
@@ -88,7 +87,6 @@ const CREATE_DESCRIPTION =
   "Do NOT use it to change an existing task; TaskUpdate does that. Do NOT create tasks for actions done in a single call and do NOT put confidential content in metadata.\n\n" +
   'Example: subject "Add the contract test", priority "high", tags ["tests"].';
 
-// --- Przygotowanie wsadu ---
 /** Wsad zadań z wejścia: `tasks` albo jedno zadanie z pól trybu pojedynczego. */
 function buildCreateSpecs(arg: Record<string, unknown>, settings: TasksSettings): unknown[] {
   const single: Record<string, unknown> = {};
@@ -114,7 +112,6 @@ function createProgressSpecs(specs: unknown[], settings: TasksSettings): unknown
   });
 }
 
-// --- Wykonanie ---
 /** Wykonuje TaskCreate: walidacja, uprawnienia, zapis, potwierdzenie i widok. */
 async function runCreate(arg: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
   const settings = settingsFor(ctx);

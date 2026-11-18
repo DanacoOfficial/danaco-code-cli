@@ -2,18 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wznawiania i cache wyników. Odpowiada za ponowne użycie wyniku węzła spod klucza treści
-// zamiast ponownego uruchomienia, przez port pamięci adresowanej treścią.
+// Wznawianie i cache wyników: wynik węzła użyty ponownie spod klucza treści zamiast ponownego
+// uruchomienia, przez port pamięci adresowanej treścią.
 
-// --- Port pamięci wyników i wznawianie po kluczu treści ---
-/** Port pamięci wyników adresowanej treścią: odczyt, zapis i sprawdzenie obecności pod kluczem. */
+/**
+ * Port pamięci wyników adresowanej treścią: odczyt, zapis i sprawdzenie obecności pod kluczem.
+ */
 interface ResultCachePort {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
   has(key: string): Promise<boolean>;
 }
 
-/** Buduje klucz wyniku z hasza specyfikacji i hasza wejścia. */
 function resultKey(specHash: string, inputHash: string): string {
   return specHash + ":" + inputHash;
 }

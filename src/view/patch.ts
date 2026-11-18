@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł poprawek strumieniowych widoku. Odpowiada za przyrostowe zmiany `ViewModel`
-// (dołożenie, zastąpienie, zmianę właściwości, usunięcie) oraz za ich łączenie przed wysyłką.
+// Przyrostowe zmiany `ViewModel` (dołożenie, zastąpienie, zmiana właściwości, usunięcie) i ich
+// łączenie przed wysyłką.
 
-// --- Konstruktory poprawek ---
 import type { ViewNode, ViewPatch } from "./view-model.ts";
 
 /**
@@ -42,7 +41,6 @@ function removePatch(channel: string, targetId: string): ViewPatch {
   return { channel, op: "remove", targetId };
 }
 
-// --- Łączenie kolejnych poprawek właściwości na tym samym celu ---
 /**
  * Scala następujące po sobie poprawki właściwości o tym samym kanale i celu w jedną, łącząc ich
  * właściwości. Poprawki innych typów i na innych celach zostają nienaruszone i w kolejności.

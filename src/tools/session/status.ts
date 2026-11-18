@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Status. Odpowiada za pulpit sesji w jednym wywołaniu: argumenty, budowę obiektu
-// z plików sesji, tekst według formatu i szczegółowości, etag z odciskiem, widok i odnośniki.
+// Narzędzie Status: pulpit sesji w jednym wywołaniu (argumenty, obiekt z plików sesji, tekst
+// według formatu i szczegółowości, etag z odciskiem, widok i odnośniki).
 
 import { join } from "node:path";
 import { keyValue, log, panel, table, viewModel } from "../../view/index.ts";
@@ -35,12 +35,11 @@ import {
 } from "./status-render.ts";
 import type { RenderOptions, Section } from "./status-render.ts";
 
-// --- Nazwa, opis i argumenty ---
 /** Nazwa narzędzia po zbudowaniu. */
 const TOOL_NAME = "Status";
 /** Lista dozwolonych sekcji w komunikatach. */
 const ALLOWED_TEXT = SECTIONS.join(", ");
-/** Opis narzędzia dla modelu (wierne tłumaczenie treści pierwowzoru). */
+/** Opis narzędzia dla modelu (wierne tłumaczenie treści oryginału). */
 const DESCRIPTION =
   "Returns the session dashboard: open tasks, background shell jobs, agents, recent log events, the results directory and warnings.\n\n" +
   "# Instructions\n" +
@@ -59,7 +58,9 @@ function statusArgumentError(message: string): ToolError {
   return argumentError("Argument error: " + message, 'Example: sections=["jobs","agents"], activity_lines=5.');
 }
 
-/** Sekcje w kolejności pulpitu; brak albo pusta lista oznacza wszystkie, nieznana nazwa to błąd. */
+/**
+ * Sekcje w kolejności pulpitu; brak albo pusta lista oznacza wszystkie, nieznana nazwa to błąd.
+ */
 function parseSections(value: unknown): Section[] {
   if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) return [...SECTIONS];
   const list = stringList(value);
@@ -95,7 +96,6 @@ function aliasFields(value: unknown): string[] {
   return fields;
 }
 
-// --- Widok pulpitu ---
 /** Węzeł par klucz–wartość z tytułem. */
 function titled(title: string, entries: KeyValueEntry[]): ViewNode {
   return { ...keyValue(entries), title };
@@ -132,7 +132,6 @@ function statusView(summary: SessionSummary, sections: readonly Section[], links
   return { ...panel("Session status", quiet), children };
 }
 
-// --- Wykonanie ---
 /** Odnośniki do istniejących plików sesji: session.json, tasks.md, activity.md. */
 function sessionLinks(sessionDir: string): FileLink[] {
   const candidates: [string, string, string][] = [

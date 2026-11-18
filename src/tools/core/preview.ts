@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kanału podglądu operatora. Odpowiada za zapis zdarzeń (procesy, wyszukiwania, zmiany
-// plików, zadania, agenci, sieć) do `preview/events.jsonl` z rotacją, stan ostatnich zdarzeń
-// każdego rodzaju, pliki diff zmian oraz widok Markdown; błąd podglądu nie zmienia wyniku
-// narzędzia.
+// Kanał podglądu operatora: zdarzenia (procesy, wyszukiwania, zmiany plików, zadania, agenci,
+// sieć) trafiają do `preview/events.jsonl` z rotacją. Moduł prowadzi stan ostatnich zdarzeń
+// każdego rodzaju, pliki diff zmian i widok Markdown. Błąd podglądu nie zmienia wyniku narzędzia.
 
 import { appendFileSync, chmodSync, closeSync, constants, mkdirSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -15,7 +14,6 @@ import { mask, maskResult } from "./mask.ts";
 import { sessionDir } from "./results-output.ts";
 import { coreSettings, previewEnabled } from "./settings.ts";
 
-// --- Słowniki rodzajów i stanów ---
 /** Rodzaje zdarzeń podglądu. */
 const PREVIEW_KINDS = ["task", "process", "search", "change", "agent", "vm", "report", "web", "git"] as const;
 /** Stany zdarzenia. */
@@ -39,7 +37,6 @@ type PreviewEvent = Record<string, unknown> & { ts: string; tool: string; family
 /** Licznik kolejny diffów w procesie. */
 const sequence = { n: 0 };
 
-// --- Katalog podglądu ---
 /**
  * Katalog podglądu: `preview/` w zapisywalnym `$DANACO_SESSION`, a bez niego w katalogu wyników
  * sesji; `create` tworzy go razem z `diffs/` z trybem 0770.
@@ -84,7 +81,6 @@ function maskFields(value: unknown, runtime: CoreRuntime): unknown {
   return value;
 }
 
-/** Zapisuje nowy plik przez plik tymczasowy i `rename`. */
 function writeNew(path: string, data: Buffer, mode: number): void {
   const temp = path + "." + process.pid + ".tmp";
   const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC, mode);
@@ -96,7 +92,6 @@ function writeNew(path: string, data: Buffer, mode: number): void {
   renameSync(temp, path);
 }
 
-/** Czyta listę zdarzeń z pliku stanu; brak pliku albo zły JSON daje pustą listę. */
 function load(path: string): Record<string, unknown>[] {
   try {
     const data: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -118,8 +113,6 @@ function fileStamp(now: number): string {
   return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) + "-" + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
 }
 
-// --- Pliki diff zmian ---
-/** Usuwa najstarsze pliki `.diff` ponad limit liczby i sumy rozmiarów; zwraca liczbę usuniętych. */
 function pruneDiffs(folder: string, maxFiles: number | undefined, maxBytes: number | undefined, runtime: CoreRuntime): number {
   const settings = coreSettings(runtime.env);
   const fileLimit = maxFiles ?? settings.PREVIEW_DIFFS_MAX_FILES;
@@ -173,8 +166,9 @@ function storeDiff(target: string, diffText: string, runtime: CoreRuntime): stri
   }
 }
 
-// --- Zapis zdarzenia ---
-/** Przenosi dziennik do `<nazwa>.1`, gdy przekracza limit bajtów; brak dziennika jest pomijany. */
+/**
+ * Przenosi dziennik do `<nazwa>.1`, gdy przekracza limit bajtów; brak dziennika jest pomijany.
+ */
 function rotateIfLarge(journal: string, maxBytes: number): void {
   try {
     if (statSync(journal).size > maxBytes) renameSync(journal, journal + ".1");
@@ -239,7 +233,6 @@ function latest(kind: string, runtime: CoreRuntime): Record<string, unknown>[] {
   return load(join(previewDirectory(false, runtime), kind + ".json"));
 }
 
-// --- Widok Markdown ---
 /** Tytuły sekcji widoku w kolejności renderowania. */
 const TITLES: [string, string][] = [
   ["process", "Procesy"],

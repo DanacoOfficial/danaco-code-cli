@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy podsystemu files. Odpowiada za tablicę definicji narzędzi plikowych (Read,
-// Write, Edit, NotebookEdit, Stat, SearchFile, SearchContent) i ich rejestrację w rejestrze.
+// Definicje narzędzi plikowych (Read, Write, Edit, NotebookEdit, Stat, SearchFile, SearchContent)
+// i ich rejestracja w rejestrze.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { EDIT } from "./edit.ts";
@@ -14,11 +14,9 @@ import { SEARCH_FILE } from "./searchfile.ts";
 import { STAT } from "./stat.ts";
 import { WRITE } from "./write.ts";
 
-// --- Definicje i rejestracja ---
-/** Narzędzia podsystemu files w kolejności pierwowzoru. */
+/** Narzędzia podsystemu files w kolejności oryginału. */
 const FILES_TOOLS: ToolDefinition[] = [READ, WRITE, EDIT, NOTEBOOK_EDIT, STAT, SEARCH_FILE, SEARCH_CONTENT];
 
-/** Rejestruje narzędzia plikowe; powtórzona nazwa jest zgłaszana przez rejestr jako błąd. */
 function registerFiles(registry: ToolRegistry): void {
   for (const tool of FILES_TOOLS) {
     const outcome = registry.register(tool);

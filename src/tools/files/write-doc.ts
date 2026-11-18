@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dokumentu tekstowego narzędzi zapisu. Odpowiada za dekodowanie pliku z BOM i kodowaniem,
-// styl końców wierszy, odczyt pliku z limitem rozmiaru, walidację składni (JSON, TOML, XML,
-// Python), statystykę zmienionych wierszy, diff unified i widok kontekstu zmian.
+// Dokument tekstowy narzędzi zapisu: dekodowanie pliku z BOM i kodowaniem, styl końców wierszy,
+// odczyt z limitem rozmiaru, walidacja składni (JSON, TOML, XML, Python), statystyka zmienionych
+// wierszy, diff unified i widok kontekstu zmian.
 
 import type { EnvSource } from "../../config/index.ts";
 import { readFileSync, statSync } from "node:fs";
@@ -17,8 +17,9 @@ import { opcodes, textLines, unifiedDiff as unifiedDiffLines } from "./diff.ts";
 import { CODEC_ALIASES, decoderFor } from "./ops.ts";
 import { runProgram } from "./programs.ts";
 
-// --- Dokument tekstowy ---
-/** Plik tekstowy: surowe bajty, tekst roboczy (CRLF → LF), kodowanie, BOM i styl końców wierszy. */
+/**
+ * Plik tekstowy: surowe bajty, tekst roboczy (CRLF → LF), kodowanie, BOM i styl końców wierszy.
+ */
 interface TextDocument {
   raw: Uint8Array;
   text: string;
@@ -140,7 +141,6 @@ function loadDoc(raw: Uint8Array, fallback: readonly string[]): TextDocument {
   return { raw, text: eol === "crlf" ? text.replace(/\r\n/g, "\n") : text, encoding, byteOrderMark: mark, eol };
 }
 
-// --- Odczyt pliku do zapisu ---
 /**
  * Przekształca błąd systemu odczytu na błąd narzędzia (`permission`, `not_found`,
  * `invalid_argument`).
@@ -175,7 +175,6 @@ function checkResultSize(run: FilesRun, size: number): void {
   if (size > run.settings.MAX_BYTES) throw new ToolError("too_large", "result has " + size + " B and exceeds the limit of " + run.settings.MAX_BYTES + " B (DANACO_TOOLS_FILES_MAX_BYTES).");
 }
 
-// --- Walidacja składni ---
 /** Kontrola zrównoważenia znaczników XML; dokumenty z DOCTYPE albo ENTITY nie są sprawdzane. */
 function validateXml(text: string): string {
   if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(text)) return "";
@@ -239,7 +238,6 @@ function validationOutcome(run: FilesRun, path: string, text: string, mode: stri
   return ["warn: " + clip(problem, run.settings.HINT_MAX - 10)];
 }
 
-// --- Statystyka i diff ---
 /** `[wiersze dodane, wiersze usunięte]`; dla dużych różnic zliczanie wielozbiorowe. */
 function lineStat(oldText: string, newText: string, exactLimit: number): [number, number] {
   let a = textLines(oldText);

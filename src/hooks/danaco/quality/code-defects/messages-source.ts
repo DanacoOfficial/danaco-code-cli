@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł źródła komunikatów wykrywacza wad kodowania. Odpowiada za katalog komunikatów zbudowany
-// z danych wbudowanych w silnik; osobny moduł danych rozdziela te treści od kopii `messages.json`
-// serwera.
+// Katalog komunikatów wykrywacza zbudowany z danych wbudowanych w silnik. Osobny moduł danych
+// oddziela te treści od kopii `messages.json` serwera.
 
 import { HookMessages } from "../../messages.ts";
 import { CODE_DEFECTS_MESSAGES } from "./messages-data.ts";

@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wykrywania wymyślonych oznaczeń i numeracji. Odpowiada za trzy rodzaje trafień w tekście:
-// oznaczenie z myślnikiem (litery, myślnik, liczba), oznaczenie w pozycji etykiety (w nawiasie,
-// na początku wiersza albo po rzeczowniku) oraz rzeczownik z numerem (krok, etap, decyzja…). Cytaty
-// w znakach cudzysłowu i odwrotnych apostrofach są pomijane, a oznaczenia dozwolone pochodzą
-// z ustawień. Moduł wykrywa też listy numerowane i oznaczenia w nazwach plików i identyfikatorów.
+// Wykrywanie wymyślonych oznaczeń i numeracji: oznaczenie z myślnikiem, oznaczenie w pozycji
+// etykiety oraz rzeczownik z numerem (krok, etap, decyzja…). Cytaty w cudzysłowach i odwrotnych
+// apostrofach są pomijane, a oznaczenia dozwolone pochodzą z ustawień. Moduł wykrywa też listy
+// numerowane i oznaczenia w nazwach plików i identyfikatorów.
 
 import type { DefectRule, DefectSettings } from "./types.ts";
 
@@ -42,13 +41,11 @@ const BRACKETED_LABEL = /(?<![\p{L}\p{N}_])[([]\s*([A-Z]{1,2}-?\d{1,3})\s*[)\]]/
 /** Oznaczenie na początku wiersza z dwukropkiem, kropką, nawiasem albo myślnikiem. */
 const LEADING_LABEL = /^\s*([A-Z]{1,2}-?\d{1,3})\s*[:.)–—-]\s/;
 
-/** Buduje wzorzec rzeczownika i oznaczenia po nim („decyzja D14”, „faza A8”). */
 function nounLabelPattern(nouns: readonly string[]): RegExp {
   const alternatives = nouns.map(anyCase).join("|");
   return new RegExp("(?<![\\p{L}\\p{N}_])(?:" + alternatives + ")\\s+([A-Z]{1,2}-?\\d{1,3})(?![\\p{L}\\p{N}_])", "gu");
 }
 
-/** Buduje wzorzec rzeczownika z liczbą („krok 3”), bez jednostek i numerów sekcji. */
 function nounNumberPattern(nouns: readonly string[]): RegExp {
   const alternatives = nouns.map(anyCase).join("|");
   return new RegExp(
@@ -58,7 +55,6 @@ function nounNumberPattern(nouns: readonly string[]): RegExp {
 }
 
 // --- Usuwanie cytatów ---
-/** Zamienia na spacje fragmenty w odwrotnych apostrofach i cudzysłowach, bo to cytaty. */
 function stripQuoted(text: string): string {
   return text
     .replace(/`[^`]*`/g, (found) => " ".repeat(found.length))

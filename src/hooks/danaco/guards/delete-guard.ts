@@ -6,7 +6,6 @@ import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { lastPart, properCommand, pyFullMatch, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
 import type { GuardContext } from "./secrets-guard.ts";
 
-// --- Polecenia i katalogi ---
 /** Polecenia kasujące od razu (bez kosza), gdy pochodzą z systemu albo działają jako root. */
 const DELETING: ReadonlySet<string> = new Set(["rm", "rmdir"]);
 /** Polecenia, które kasują od razu zawsze: kosza nie obsługują. */
@@ -41,13 +40,10 @@ const EXEC_ENDS = [";", "\\;", "+"];
 /** Kontekst guardu kasowania: komunikaty. */
 type DeleteContext = Pick<GuardContext, "messages">;
 
-/** Usuwa białe znaki i cudzysłowy z końców słowa. */
 function withoutQuotes(word: string): string {
   return pythonStripChars(pythonStrip(word), "'\"");
 }
 
-// --- Ocena polecenia bez przedrostków ---
-/** Zwraca opis, gdy polecenie (już bez przedrostków) kasuje bez kosza, albo `null`. */
 function deletesSystemWide(words: string[], asRoot: boolean, context: DeleteContext): string | null {
   if (words.length === 0) return null;
   const path = words[0] ?? "";
@@ -95,8 +91,6 @@ function xargsDeletes(args: string[], asRoot: boolean, context: DeleteContext): 
   return result ? context.messages.text("guard.delete.xargs", { reason: result }) : null;
 }
 
-// --- Kod osadzony i ocena tekstu ---
-/** Zwraca kod powłoki podany po `-c` (bash -c, su -c) albo po `eval`, bez cudzysłowu. */
 function embedded(words: string[]): string | null {
   const name = words.length > 0 ? lastPart(words[0] ?? "") : "";
   if (SHELLS.has(name) || USER_CHANGING_COMMANDS.has(name)) {

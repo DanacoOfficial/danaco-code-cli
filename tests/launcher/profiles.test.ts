@@ -2,8 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy przenoszą przypadki launchera w Pythonie: wyszukiwanie profili pomija katalogi zastrzeżone,
-// dowiązanie etapu nie może wskazywać pliku spoza katalogu usługi, a wykaz zmiennych jest wymagany.
+// Testy przenoszą przypadki launchera w Pythonie: wyszukiwanie profili pomija katalogi
+// zastrzeżone, dowiązanie etapu nie może wskazywać pliku spoza katalogu usługi, a wykaz zmiennych
+// jest wymagany.
 
 import { expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";

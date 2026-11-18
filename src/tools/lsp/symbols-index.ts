@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł indeksu lokalnego. Odpowiada za przegląd plików źródłowych pod korzeniem (z pominięciem
-// katalogów zbędnych i chronionych), budowę indeksu symboli (ast, ctags, regex), wyszukiwanie
-// po nazwie z porządkiem trafień, identyfikator na pozycji i wystąpienia słowa.
+// Indeks lokalny: przegląd plików źródłowych pod korzeniem (z pominięciem katalogów zbędnych i
+// chronionych), indeks symboli (ast, ctags, regex), wyszukiwanie po nazwie z porządkiem trafień,
+// identyfikator na pozycji i wystąpienia słowa.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -17,7 +17,6 @@ import type { CodeSymbol } from "./symbols-regex.ts";
 import type { LspSettings } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Kontekst analizy lokalnej ---
 /**
  * Kontekst indeksu: ustawienia, katalog roboczy i środowisko dla ochrony ścieżek oraz zgoda na
  * uruchamianie procesów zewnętrznych (`ctags`).
@@ -35,7 +34,6 @@ const SKIP_DIRECTORIES = new Set([".git", ".hg", ".svn", "node_modules", "__pyca
 /** Identyfikator w kodzie (z dozwolonym `$`). */
 const WORD = /[A-Za-z_$][\w$]*/g;
 
-// --- Odczyt i symbole pojedynczego pliku ---
 /** Treść zwykłego pliku do `MAX_FILE_BYTES` albo `null`. */
 function readText(filePath: string, context: LocalContext): string | null {
   return readLimited(filePath, context.settings.MAX_FILE_BYTES);
@@ -77,7 +75,6 @@ function fileSymbols(filePath: string, context: LocalContext, text?: string | nu
   return { symbols: [], source: "none" };
 }
 
-// --- Przegląd plików ---
 /**
  * Pliki źródłowe pod `root` w porządku nazw: bez katalogów pomijanych i chronionych, tylko zwykłe
  * pliki do limitu rozmiaru, zawężone językiem i wzorcem (ścieżka względna albo nazwa), najwyżej
@@ -125,7 +122,6 @@ function iterFiles(root: string, context: LocalContext, glob = "", language = ""
   return result;
 }
 
-// --- Indeks i wyszukiwanie ---
 /** Wynik indeksowania: symbole, liczba plików wg źródła i czy ucięto liczbę plików. */
 interface IndexResult {
   symbols: CodeSymbol[];
@@ -198,8 +194,8 @@ interface SearchResult {
 }
 
 /**
- * Wyszukuje symbole po nazwie; wyniki uporządkowane: dokładne, prefiksowe, reszta, potem ścieżka i
- * wiersz. Tryb `regex` z niepoprawnym wyrażeniem rzuca `SyntaxError` przed indeksowaniem.
+ * Wyszukuje symbole po nazwie; wyniki uporządkowane: dokładne, prefiksowe, reszta, potem ścieżka
+ * i wiersz. Tryb `regex` z niepoprawnym wyrażeniem rzuca `SyntaxError` przed indeksowaniem.
  */
 function search(root: string, query: string, context: LocalContext, options: SearchOptions = {}): SearchResult {
   const mode = options.mode ?? "substring";
@@ -221,8 +217,9 @@ function search(root: string, query: string, context: LocalContext, options: Sea
   return { symbols: hits.slice(0, limit), total: hits.length, truncated: hits.length > limit, sources: indexed.sources, filesCapped: indexed.filesCapped };
 }
 
-// --- Identyfikator na pozycji i wystąpienia słowa ---
-/** Identyfikator w wierszu (numeracja od 1) obejmujący kolumnę albo kończący się tuż przed nią. */
+/**
+ * Identyfikator w wierszu (numeracja od 1) obejmujący kolumnę albo kończący się tuż przed nią.
+ */
 function wordAt(text: string, line: number, column: number): string {
   const lines = text.split(/\r\n|\r|\n/);
   if (line < 1 || line > lines.length) return "";

@@ -2,10 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł narzędzia AgentStop. Odpowiada za zatrzymanie agenta w tle znacznikiem `zatrzymaj` z
-// krótkim oczekiwaniem na koniec procesu i czasem łaski przed SIGTERM; zakończony agent wraca
-// bez zmian.
+// Narzędzie AgentStop zatrzymuje agenta w tle znacznikiem `zatrzymaj`, krótko czeka na koniec
+// procesu i po czasie łaski wysyła SIGTERM. Zakończony agent wraca bez zmian.
 
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import { agentDescription } from "./describe.ts";
@@ -18,7 +16,6 @@ import type { AgentsSettings } from "./config.ts";
 import { URIS, agentView } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-// --- Zatrzymanie ---
 /** Zatrzymuje agenta; agent w stanie końcowym z martwym procesem wraca bez zmian. */
 async function stopRecord(runtime: AgentsRuntime, number: number, context: ToolContext): Promise<AgentRecord> {
   const { store, settings } = runtime;
@@ -48,7 +45,6 @@ async function runStop(input: Record<string, unknown>, context: ToolContext): Pr
   return { view: agentView(record, settings, nowMs), data: { agent: record, links: stopLinks(runtime, number) }, text };
 }
 
-// --- Definicja narzędzia ---
 /** Definicja `AgentStop`. */
 function agentStopTool(_settings: AgentsSettings): ToolDefinition {
   return {
