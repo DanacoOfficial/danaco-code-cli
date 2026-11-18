@@ -7,6 +7,10 @@
 // mnożnik geograficzny, koszt wyszukiwania sieciowego i nadpisania cennika organizacji.
 
 // --- Kształt cennika i zużycia przyjmowanego z drutu ---
+/**
+ * Taryfa za milion tokenów: wejście, wyjście, zapis cache 5m i opcjonalnie 1h, odczyt cache, oraz
+ * koszt jednego wyszukiwania sieciowego.
+ */
 interface PricingTier {
   readonly inputPerM: number;
   readonly outputPerM: number;
@@ -16,10 +20,18 @@ interface PricingTier {
   readonly webSearchPerRequest: number;
 }
 
+/**
+ * Cennik modelu: taryfa podstawowa i opcjonalna taryfa long-prompt obowiązująca powyżej progu
+ * tokenów wejścia.
+ */
 interface ModelPricing extends PricingTier {
   readonly longPrompt?: PricingTier & { readonly abovePromptTokens: number };
 }
 
+/**
+ * Zużycie z drutu, bez przetwarzania: tokeny wejścia i wyjścia, odczyt i zapis cache (z podziałem
+ * na 5m/1h), poziom usługi, wyszukiwania, iteracje, tokeny myślenia i region wnioskowania.
+ */
 interface Usage {
   readonly input_tokens: number;
   readonly output_tokens: number;
@@ -33,8 +45,15 @@ interface Usage {
   readonly inference_geo?: string | null;
 }
 
+/**
+ * Źródło cennika użytego do wyceny: nadpisanie organizacji, katalog albo cennik domyślny.
+ */
 type PricingBasis = "configured" | "catalog" | "default";
 
+/**
+ * Rozbicie kosztu jednego żądania na składniki wraz z mnożnikami i podstawą cennika; `priced` jest
+ * fałszywe, gdy modelu nie dało się wycenić.
+ */
 interface CostBreakdown {
   readonly inputUsd: number;
   readonly outputUsd: number;
@@ -50,6 +69,9 @@ interface CostBreakdown {
 }
 
 // --- Cennik domyślny i stałe wyceny przeniesione z pierwowzoru ---
+/**
+ * Cennik domyślny z pierwowzoru używany dla modeli spoza katalogu, gdy rezolwer na to pozwala.
+ */
 const DEFAULT_PRICING: ModelPricing = {
   inputPerM: 5,
   outputPerM: 25,
@@ -59,21 +81,39 @@ const DEFAULT_PRICING: ModelPricing = {
   webSearchPerRequest: 0.01,
 };
 
+/**
+ * Mnożnik zamieniający liczbę tokenów na miliony.
+ */
 const PER_MILLION = 1e-6;
+/**
+ * Mnożnik kosztu tokenów dla wnioskowania w regionie `us`.
+ */
 const US_GEO_MULTIPLIER = 1.1;
 
 // --- Nadpisania cennika organizacji: wiersze dokładne, wiersze dla modeli wbudowanych, mnożnik ---
+/**
+ * Skompilowane nadpisania cennika organizacji: wiersze po dokładnej nazwie, wiersze po nazwie
+ * kanonicznej modelu wbudowanego oraz mnożnik całości.
+ */
 interface OrgPricing {
   readonly multiplier: number;
   readonly exact: ReadonlyMap<string, ModelPricing>;
   readonly builtin: ReadonlyMap<string, ModelPricing>;
 }
 
+/**
+ * Surowe nadpisania cennika z ustawień: mnożnik i wiersze z cenami wejścia, wyjścia, odczytu i
+ * zapisu cache.
+ */
 interface OrgPricingInput {
   readonly multiplier?: number;
   readonly overrides?: Readonly<Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; cacheWrite1h?: number }>>;
 }
 
+/**
+ * Kompiluje nadpisania organizacji. Powtórzony klucz jest pomijany (wygrywa pierwszy wiersz), nazwa
+ * kanoniczna trafia do mapy modeli wbudowanych; brak wierszy i mnożnik 1 dają `undefined`.
+ */
 function compileOrgPricing(input: OrgPricingInput, canonical: (model: string) => string | undefined): OrgPricing | undefined {
   const exact = new Map<string, ModelPricing>();
   const builtin = new Map<string, ModelPricing>();
@@ -97,6 +137,9 @@ function compileOrgPricing(input: OrgPricingInput, canonical: (model: string) =>
   return { multiplier, exact, builtin };
 }
 
+/**
+ * Szuka cennika organizacji po dokładnej nazwie, a potem po nazwie kanonicznej (albo samej nazwie).
+ */
 function orgPricingFor(org: OrgPricing, model: string, canonical: (model: string) => string | undefined): ModelPricing | undefined {
   const exact = org.exact.get(model.toLowerCase());
   if (exact) return exact;
@@ -104,10 +147,17 @@ function orgPricingFor(org: OrgPricing, model: string, canonical: (model: string
 }
 
 // --- Podział tokenów zapisu cache na okna 5m i 1h z klamrą do sumy zapisu ---
+/**
+ * Ogranicza wartość do przedziału `[low, high]`.
+ */
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high);
 }
 
+/**
+ * Dzieli tokeny zapisu cache na okna 5m i 1h z klamrą: 1h nie przekracza sumy zapisu, a 5m nie
+ * przekracza reszty.
+ */
 function cacheWriteSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   const total = usage.cache_creation_input_tokens ?? 0;
   const oneHour = clamp(usage.cache_creation?.ephemeral_1h_input_tokens ?? 0, 0, total);
@@ -116,6 +166,10 @@ function cacheWriteSplit(usage: Usage): { fiveMinute: number; oneHour: number } 
 }
 
 // --- Wybór taryfy: long-prompt gdy wejście przekracza próg, inaczej podstawowa ---
+/**
+ * Wybiera taryfę long-prompt, gdy tokeny wejścia z odczytem i zapisem cache przekraczają próg,
+ * inaczej podstawową.
+ */
 function tierFor(pricing: ModelPricing, usage: Usage): PricingTier {
   const longPrompt = pricing.longPrompt;
   if (!longPrompt) return pricing;
@@ -123,11 +177,19 @@ function tierFor(pricing: ModelPricing, usage: Usage): PricingTier {
   return promptTokens > longPrompt.abovePromptTokens ? longPrompt : pricing;
 }
 
+/**
+ * Mnożnik geograficzny: 1.1 dla regionu `us`, 1 w pozostałych przypadkach.
+ */
 function geoMultiplier(usage: Usage): number {
   return usage.inference_geo === "us" ? US_GEO_MULTIPLIER : 1;
 }
 
 // --- Wycena pojedynczego zużycia według wskazanej taryfy ---
+/**
+ * Wycenia zużycie według cennika: tokeny razy stawki za milion, zapis 1h osobno gdy taryfa ma
+ * stawkę 1h, inaczej cały zapis po stawce 5m; mnożnik geo dotyczy tokenów, mnożnik organizacji
+ * całości.
+ */
 function priceUsage(pricing: ModelPricing, usage: Usage, basis: PricingBasis, orgMultiplier = 1, applyGeo = true): CostBreakdown {
   const tier = tierFor(pricing, usage);
   const writes = cacheWriteSplit(usage);
@@ -157,6 +219,9 @@ function priceUsage(pricing: ModelPricing, usage: Usage, basis: PricingBasis, or
   };
 }
 
+/**
+ * Rozbicie zerowe z `priced: false` zwracane, gdy modelu nie dało się wycenić.
+ */
 const UNPRICED: CostBreakdown = {
   inputUsd: 0,
   outputUsd: 0,
@@ -172,6 +237,10 @@ const UNPRICED: CostBreakdown = {
 };
 
 // --- Rezolwer wyceny: cennik organizacji, potem katalog, potem cennik domyślny ---
+/**
+ * Źródła wyceny: cennik katalogu po nazwie, nazwa kanoniczna, opcjonalne nadpisania organizacji i
+ * zgoda na cennik domyślny dla nieznanych modeli.
+ */
 interface PricingResolver {
   readonly catalog: (model: string) => ModelPricing | undefined;
   readonly canonical: (model: string) => string | undefined;
@@ -179,6 +248,11 @@ interface PricingResolver {
   readonly fallbackToDefault: boolean;
 }
 
+/**
+ * Rozwiązuje wycenę w porządku: nadpisanie organizacji (bez mnożnika geo), katalog po nazwie lub
+ * nazwie kanonicznej (podstawa `configured`, gdy mnożnik organizacji różny od 1), cennik domyślny
+ * albo wynik niewyceniony.
+ */
 function resolveCost(resolver: PricingResolver, model: string, usage: Usage): CostBreakdown {
   const org = resolver.org;
   const multiplier = org?.multiplier ?? 1;
@@ -191,6 +265,10 @@ function resolveCost(resolver: PricingResolver, model: string, usage: Usage): Co
 }
 
 // --- Szacunek kosztu zapisu cache dla wyboru TTL, zaokrąglony do czterech miejsc ---
+/**
+ * Szacuje koszt zapisu cache danej liczby tokenów w oknie 5m albo 1h, zaokrąglony do czterech
+ * miejsc po przecinku.
+ */
 function estimateCacheWriteUsd(resolver: PricingResolver, model: string, tokens: number, ttl: "5m" | "1h"): number {
   const usage: Usage = {
     input_tokens: 0,
