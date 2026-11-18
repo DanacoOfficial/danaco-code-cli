@@ -2,12 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł portów zależności fabryki agentów. Odpowiada za interfejsy, przez które sektor 5
-// korzysta z wykonawcy agenta oraz z modelu widoku, bez wiązania się z innymi sektorami.
+// Moduł portów zależności fabryki agentów. Odpowiada za interfejsy, przez które sektor korzysta
+// z wykonawcy agenta oraz z modelu widoku, nie wiążąc się z innymi sektorami.
 
 import type { AgentId, AgentSpec, Spent } from "./types.ts";
 
-// --- Port wykonawcy agenta i jego zdarzenia zwrotne ---
+// --- Port wykonawcy agenta ---
+/** Zdarzenia zwrotne wykonawcy: zużycie, puls, zakończenie i błąd agenta. */
 interface RunnerHooks {
   onSpent(delta: Partial<Spent>): void;
   onHeartbeat(): void;
@@ -15,6 +16,7 @@ interface RunnerHooks {
   onFailed(error: string): void;
 }
 
+/** Port wykonawcy agenta: uruchamia, wstrzymuje, wznawia i zatrzymuje pracę agenta. */
 interface RunnerPort {
   start(id: AgentId, spec: AgentSpec, hooks: RunnerHooks): void;
   pause(id: AgentId): void;
@@ -22,7 +24,8 @@ interface RunnerPort {
   stop(id: AgentId): void;
 }
 
-// --- Minimalny model widoku zwracany narzędziom operatora ---
+// --- Model widoku ---
+/** Minimalny model widoku zwracany narzędziom operatora zamiast surowego tekstu. */
 interface ViewModel {
   kind: string;
   title: string;

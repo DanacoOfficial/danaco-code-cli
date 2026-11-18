@@ -2,16 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rozliczania budżetu agenta. Odpowiada za sumowanie zużycia i wskazanie
-// przekroczonych pól; nie wymusza limitów, bo budżet domyślnie jest nieograniczony.
+// Moduł rozliczania budżetu agenta. Odpowiada za sumowanie zużycia i wskazanie przekroczonych
+// pól; nie wymusza limitów, bo budżet domyślnie jest nieograniczony.
 
 import type { Budget, Spent } from "./types.ts";
 
 // --- Tworzenie i sumowanie zużycia ---
+/** Zwraca wyzerowany licznik zużycia dla nowego agenta. */
 function emptySpent(): Spent {
   return { tokens: 0, costUsd: 0, toolCalls: 0, wallclockSeconds: 0 };
 }
 
+/** Dodaje cząstkowe zużycie do bieżącego; brakujące miary liczy jako zero. */
 function addSpent(base: Spent, delta: Partial<Spent>): Spent {
   return {
     tokens: base.tokens + (delta.tokens ?? 0),
@@ -21,7 +23,8 @@ function addSpent(base: Spent, delta: Partial<Spent>): Spent {
   };
 }
 
-// --- Wskazanie pól, które przekroczyły ustawiony budżet ---
+// --- Kontrola przekroczeń ---
+/** Zwraca nazwy miar przekraczających budżet; bez ustawionego budżetu zwraca listę pustą. */
 function exceededFields(spent: Spent, budget: Budget | undefined): string[] {
   if (!budget) return [];
   const over: string[] = [];
