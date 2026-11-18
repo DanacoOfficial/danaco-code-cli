@@ -42,6 +42,7 @@ test.skipIf(!live)("a real streaming request with a tool returns a tool_use bloc
   const block = final.content.find((candidate) => candidate.type === "tool_use");
   expect(block?.type).toBe("tool_use");
   expect(final.stop_reason).toBe("tool_use");
-  expect(typeof (block as { input: { path?: unknown } }).input.path).toBe("string");
-  process.stdout.write(`LIVE tool name=${(block as { name: string }).name} path=${(block as { input: { path: string } }).input.path} stop=${final.stop_reason}\n`);
+  const tool = block as unknown as { name: string; input: { path?: unknown } };
+  expect(typeof tool.input.path).toBe("string");
+  process.stdout.write(`LIVE tool name=${tool.name} path=${String(tool.input.path)} stop=${final.stop_reason}\n`);
 });
