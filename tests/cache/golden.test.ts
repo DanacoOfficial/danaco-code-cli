@@ -31,6 +31,6 @@ test("golden: every emitted cache_control has the ephemeral type and a valid ttl
   for (const block of system)
     if (block.cache_control !== undefined) {
       expect(block.cache_control.type).toBe("ephemeral");
-      expect(["5m", "1h"]).toContain(block.cache_control.ttl);
+      expect(block.cache_control.ttl === "5m" || block.cache_control.ttl === "1h").toBe(true);
     }
 });
