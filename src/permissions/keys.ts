@@ -3,11 +3,12 @@
 // Version: 1.1.0
 //
 // Moduł kluczy konfiguracji sektora uprawnień. Odpowiada za grupę PERMISSION czytaną z
-// konfiguracji silnika zgodnie z układem nazw DANACO_CODE_CLI_PERMISSION / DANACO_PERMISSION_*.
+// konfiguracji silnika zgodnie z nazwami DANACO_CODE_CLI_PERMISSION / DANACO_PERMISSION_*.
 
 // --- Grupa zmiennych PERMISSION ---
 import { defineGroup } from "../config/index.ts";
 
+/** Grupa zmiennych PERMISSION: tryb, ścieżka reguł, always-allow, klasyfikator i bypass. */
 const PERMISSION = defineGroup("PERMISSION", {
   MODE_DEFAULT: { kind: "string", fallback: "default" },
   RULES_PATH: { kind: "optional" },
