@@ -247,7 +247,13 @@ function parsePythonJson(text: string): PyValue {
         setKey(result, key, parseValue());
         skip();
         if (text[index] === ",") {
+          const comma = index;
           index++;
+          skip();
+          if (text[index] === "}") {
+            index = comma;
+            fail("Illegal trailing comma before end of object");
+          }
           continue;
         }
         if (text[index] === "}") {
@@ -269,7 +275,13 @@ function parsePythonJson(text: string): PyValue {
         result.push(parseValue());
         skip();
         if (text[index] === ",") {
+          const comma = index;
           index++;
+          skip();
+          if (text[index] === "]") {
+            index = comma;
+            fail("Illegal trailing comma before end of array");
+          }
           continue;
         }
         if (text[index] === "]") {

@@ -61,10 +61,10 @@ interface ExecContext {
   session: string;
   cwd?: string;
   catalog: PyDict[];
-  gateView(alias: string): string;
-  costText(): string;
+  gateView(alias: string): string | Promise<string>;
+  costText(): string | Promise<string>;
   agentsModule(): BackgroundAgents | null;
-  agentMessage(number: number, text: string): string;
+  agentMessage(number: number, text: string): string | Promise<string>;
 }
 
 interface ExecDeps {
@@ -81,7 +81,7 @@ interface ExecDeps {
   readonly loadSession: (store: unknown, session: string) => PyDict;
 }
 
-type View = (spec: ExecSpec, id: string, args: string[], ctx: ExecContext, deps: ExecDeps) => string;
+type View = (spec: ExecSpec, id: string, args: string[], ctx: ExecContext, deps: ExecDeps) => string | Promise<string>;
 
 function splitArguments(argument: string | null): [string[], boolean] {
   const tokens = pythonSplit(argument || "");
@@ -185,7 +185,7 @@ const viewModelList: View = (spec, _id, _args, ctx, deps) => {
   return result(deps, spec.grupa, ctx.command, "cost-rates.json", rows.join("\n"));
 };
 
-const viewModelCost: View = (spec, _id, _args, ctx, deps) => result(deps, spec.grupa, ctx.command, "reports.py", ctx.costText());
+const viewModelCost: View = async (spec, _id, _args, ctx, deps) => result(deps, spec.grupa, ctx.command, "reports.py", await ctx.costText());
 
 /** Narzędzia z rejestru katalogu programów; nieczytelny plik pomijamy, bo rejestr jest współdzielony. */
 function registry(deps: ExecDeps): PyDict[] {
@@ -479,13 +479,13 @@ const viewAgentLogs: View = (spec, _id, args, ctx, deps) => {
   return result(deps, spec.grupa, ctx.command, "background_agents.py", module.previewText(ctx.session, number));
 };
 
-const viewAgentSend: View = (spec, _id, args, ctx, deps) => {
+const viewAgentSend: View = async (spec, _id, args, ctx, deps) => {
   const number = agentNumber(args);
   const usage = (): string => banner(deps, spec.grupa, "work_mode.exec.usage", { command: ctx.command, usage: "numer agenta, treść" });
   if (number === null) return usage();
   const text = args.slice(1).join(" ") || (Object.hasOwn(spec, "tekst") ? pyStr(spec["tekst"] as PyValue) : "");
   if (!text) return usage();
-  return result(deps, spec.grupa, ctx.command, "background_agents.py", ctx.agentMessage(number, text));
+  return result(deps, spec.grupa, ctx.command, "background_agents.py", await ctx.agentMessage(number, text));
 };
 
 const viewAgentResult: View = (spec, _id, args, ctx, deps) => {
@@ -553,7 +553,7 @@ const VIEWS: Readonly<Record<string, View>> = {
 };
 
 /** Baner wyniku polecenia klasy widok; nie zmienia stanu sesji. */
-function run(id: string, argument: string | null, ctx: ExecContext, deps: ExecDeps): string {
+async function run(id: string, argument: string | null, ctx: ExecContext, deps: ExecDeps): Promise<string> {
   const spec = EXEC[id] as ExecSpec;
   const group = spec.grupa;
   const command = ctx.command;
@@ -564,13 +564,13 @@ function run(id: string, argument: string | null, ctx: ExecContext, deps: ExecDe
     if (pyTruthy(dictStrict(subscript(ctx.state, "blokady"))["produkcja"])) return banner(deps, group, "work_mode.exec.production_blocked", { command });
   }
   if (spec.rodzaj === "missing") return banner(deps, group, "work_mode.exec.missing", { command, program: spec.program });
-  if (spec.rodzaj === "gate-view") return ctx.gateView(spec["alias"] as string);
+  if (spec.rodzaj === "gate-view") return await ctx.gateView(spec["alias"] as string);
   if (spec.rodzaj === "program") return runProgramView(spec, args, ctx, deps);
   if (!Object.hasOwn(spec, "funkcja")) throw new PythonKeyError("funkcja");
   const view = VIEWS[spec["funkcja"] as string];
   if (view === undefined) throw new PythonTypeError("'NoneType' object is not callable");
   try {
-    return view(spec, id, args, ctx, deps);
+    return await view(spec, id, args, ctx, deps);
   } catch (failure) {
     const keyError = failure instanceof Error && failure.name === "KeyError";
     if (!isOsError(failure) && !isValueError(failure) && !keyError) throw failure;

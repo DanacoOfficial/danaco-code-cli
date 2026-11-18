@@ -80,7 +80,7 @@ function walk(directory: string, root: string, files: Record<string, string>): v
   }
 }
 
-function execute(scenario: Scenario, officialNotice: (key: string, group: string, values: Record<string, string | number>) => string): string {
+async function execute(scenario: Scenario, officialNotice: (key: string, group: string, values: Record<string, string | number>) => string): Promise<string> {
   const root = mkdtempSync(join(tmpdir(), "wm-exec-"));
   try {
     const registry = join(root, "registry");
@@ -160,7 +160,7 @@ function execute(scenario: Scenario, officialNotice: (key: string, group: string
     };
     const result: PyDict = {};
     try {
-      if (scenario.mode === "run") result["ret"] = run(scenario.id, scenario.arg, context, deps);
+      if (scenario.mode === "run") result["ret"] = await run(scenario.id, scenario.arg, context, deps);
       else {
         const state = deepCopy(scenario.state);
         result["ret"] = applyFlag(state, scenario.id, scenario.arg, scenario.command, deps) as unknown as PyValue;
@@ -180,11 +180,11 @@ function execute(scenario: Scenario, officialNotice: (key: string, group: string
   }
 }
 
-test("view and flag commands match the original for every table entry with generated arguments", () => {
+test("view and flag commands match the original for every table entry with generated arguments", async () => {
   const bad: string[] = [];
-  fixture.scenarios.forEach((scenario, index) => {
-    const actual = execute(scenario, (key, group, values) => `OFF:${key}|${group}|${pythonDumps(Object.fromEntries(Object.entries(values).map(([name, value]) => [name, String(value)])), true)}`);
+  for (const [index, scenario] of fixture.scenarios.entries()) {
+    const actual = await execute(scenario, (key, group, values) => `OFF:${key}|${group}|${pythonDumps(Object.fromEntries(Object.entries(values).map(([name, value]) => [name, String(value)])), true)}`);
     if (actual !== scenario.expected) bad.push(`#${index} ${scenario.id} ${scenario.mode} ${JSON.stringify(scenario.arg)}\n  ${actual.slice(0, 700)}\n  ${scenario.expected.slice(0, 700)}`);
-  });
+  }
   expect(bad.slice(0, 3)).toEqual([]);
 });
