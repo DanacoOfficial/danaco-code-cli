@@ -12,7 +12,7 @@ import { createEngine } from "./engine/index.ts";
 import type { Engine, LoopEvents, LoopResult, PermissionFn, ToolCall, ToolOutcome } from "./engine/index.ts";
 import type { PermissionDecision, PermissionRequest } from "./tools/tool.ts";
 import { permissionFromEnv } from "./tools/permission-adapter.ts";
-import { resolveSettings } from "./config/index.ts";
+import { resolveSettings, withLegacyEnv } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
 import { readFileSync } from "node:fs";
 import { createEngineHooks } from "./hooks/engine-hooks.ts";
@@ -201,7 +201,7 @@ async function serviceMode(
     return 1;
   }
   const cwd = process.cwd();
-  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, homedir());
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
   const profile = effectiveEnv["DANACO_PROFILE"] ?? "";
   return startPrintMode({
     env: effectiveEnv,
@@ -264,7 +264,7 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
     return 0;
   }
   const cwd = process.cwd();
-  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, homedir());
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
   const interactive = args.print === undefined && process.stdin.isTTY === true;
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
