@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Moduł ustawień silnika. Odpowiada za zmienne grupy ENGINE sterujące pętlą rozmowy: model,
-// limit tokenów odpowiedzi, limit tur, prompt bazowy i katalog sesji.
+// limit tokenów odpowiedzi, limit tur, prompt bazowy, katalog sesji i próg kompaktacji kontekstu.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -22,6 +22,15 @@ const ENGINE = defineGroup("ENGINE", {
   },
   SESSION_DIR: { kind: "optional" },
   TOOL_RESULT_MAX_CHARS: { kind: "number", fallback: 100000 },
+  AUTO_COMPACT_TOKENS: { kind: "number", fallback: 750000 },
+  COMPACT_MAX_TOKENS: { kind: "number", fallback: 16000 },
+  COMPACT_PROMPT: {
+    kind: "string",
+    fallback:
+      "Summarize the conversation so far for continuing the work in a fresh context. Keep the operator's goals " +
+      "and instructions, decisions made, files read or changed with their paths, commands run and their results, " +
+      "open problems and the exact next step. Write it as plain prose and lists, without inventing anything.",
+  },
 });
 
 /** Odczytane ustawienia pętli rozmowy. */
@@ -32,6 +41,9 @@ interface EngineKeys {
   systemPrompt: string;
   sessionDir: string | undefined;
   toolResultMaxChars: number;
+  autoCompactTokens: number;
+  compactMaxTokens: number;
+  compactPrompt: string;
 }
 
 /** Czyta ustawienia pętli z podanego środowiska. */
@@ -44,6 +56,9 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     systemPrompt: values.SYSTEM_PROMPT,
     sessionDir: values.SESSION_DIR,
     toolResultMaxChars: values.TOOL_RESULT_MAX_CHARS,
+    autoCompactTokens: values.AUTO_COMPACT_TOKENS,
+    compactMaxTokens: values.COMPACT_MAX_TOKENS,
+    compactPrompt: values.COMPACT_PROMPT,
   };
 }
 

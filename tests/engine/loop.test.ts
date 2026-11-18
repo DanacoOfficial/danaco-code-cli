@@ -123,3 +123,39 @@ test("the prepare step can change the request just before it is sent", async () 
   );
   expect(seen[0]?.betas).toEqual(["prepared"]);
 });
+
+function heavy(content: ContentBlock[], stop: StopReason, cacheRead: number): Message {
+  const reply = message(content, stop);
+  reply.usage = { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: cacheRead };
+  return reply;
+}
+
+test("the history is replaced by a model summary once the context passes the compaction threshold", async () => {
+  const seen: MessageCreateParams[] = [];
+  const compacted: number[] = [];
+  const replies = [
+    heavy([{ type: "tool_use", id: "tool-1", name: "Read", input: {} }], "tool_use", 900),
+    message([{ type: "text", text: "the summary text" }], "end_turn"),
+    message([{ type: "text", text: "final" }], "end_turn"),
+  ];
+  const opts = options(replies, seen, {
+    compaction: { thresholdTokens: 500, maxTokens: 50, prompt: "summarize please" },
+    events: { compacted: (before) => compacted.push(before) },
+  });
+  const result = await runLoop(opts);
+  expect(result.end).toBe("completed");
+  expect(compacted).toEqual([920]);
+  expect(seen[1]?.messages.at(-1)).toEqual({ role: "user", content: "summarize please" });
+  expect(seen[1]?.max_tokens).toBe(50);
+  expect(seen[2]?.messages[0]?.content).toContain("the summary text");
+  expect(seen[2]?.messages[0]?.role).toBe("user");
+});
+
+test("no compaction happens below the threshold or when it is switched off", async () => {
+  const below: MessageCreateParams[] = [];
+  await runLoop(options([heavy([{ type: "text", text: "a" }], "end_turn", 100)], below, { compaction: { thresholdTokens: 500, maxTokens: 50, prompt: "s" } }));
+  expect(below.length).toBe(1);
+  const off: MessageCreateParams[] = [];
+  await runLoop(options([heavy([{ type: "text", text: "a" }], "end_turn", 9000)], off, { compaction: { thresholdTokens: 0, maxTokens: 50, prompt: "s" } }));
+  expect(off.length).toBe(1);
+});

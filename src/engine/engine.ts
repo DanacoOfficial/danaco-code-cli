@@ -143,6 +143,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         send: (params, abort) => client.messages.stream(params, { signal: abort }),
         execute,
         prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+        compaction: { thresholdTokens: keys.autoCompactTokens, maxTokens: keys.compactMaxTokens, prompt: keys.compactPrompt },
         events,
         signal,
       });

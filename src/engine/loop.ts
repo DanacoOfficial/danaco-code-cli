@@ -4,7 +4,7 @@
 //
 // Moduł pętli rozmowy. Odpowiada za przepływ pionowy jednej wiadomości operatora: żądanie do
 // modelu, strumień tekstu, wykonanie wywołanych narzędzi, odesłanie wyników i kolejne tury aż do
-// odpowiedzi końcowej albo limitu tur.
+// odpowiedzi końcowej albo limitu tur, z automatyczną kompaktacją historii po przekroczeniu progu.
 
 import type { MessageStreamResult } from "../sdk/messages.ts";
 import type {
@@ -40,6 +40,17 @@ interface LoopEvents {
   toolStart?(call: ToolCall): void;
   toolEnd?(call: ToolCall, outcome: ToolOutcome): void;
   message?(message: Message, requestId: string): void;
+  compacted?(beforeTokens: number): void;
+}
+
+/**
+ * Ustawienia kompaktacji: próg zajętości kontekstu w tokenach, limit długości streszczenia i
+ * polecenie streszczenia wysyłane do modelu.
+ */
+interface CompactionOptions {
+  thresholdTokens: number;
+  maxTokens: number;
+  prompt: string;
 }
 
 /**
@@ -56,6 +67,7 @@ interface LoopOptions {
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
   execute(call: ToolCall, signal: AbortSignal): Promise<ToolOutcome>;
   prepare?(params: MessageCreateParams): MessageCreateParams;
+  compaction?: CompactionOptions;
   events?: LoopEvents;
   signal: AbortSignal;
 }
@@ -100,6 +112,45 @@ function toolResult(call: ToolCall, outcome: ToolOutcome): ToolResultBlockParam 
   return block;
 }
 
+// --- Kompaktacja ---
+/** Zajętość kontekstu po odpowiedzi: wszystkie tokeny wejścia razem z cache oraz tokeny wyjścia. */
+function contextTokens(message: Message): number {
+  const usage = message.usage;
+  return (
+    usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + usage.output_tokens
+  );
+}
+
+/** Zbiera tekst odpowiedzi modelu z bloków tekstowych. */
+function replyText(message: Message): string {
+  return message.content
+    .filter((block) => block.type === "text")
+    .map((block) => (block.type === "text" ? block.text : ""))
+    .join("\n")
+    .trim();
+}
+
+/**
+ * Zastępuje historię streszczeniem przygotowanym przez model. Nowa historia to jedna wiadomość
+ * operatora ze streszczeniem i poleceniem kontynuacji, więc nie zostają w niej wyniki narzędzi
+ * bez odpowiadających im wywołań.
+ */
+async function compactHistory(options: LoopOptions, compaction: CompactionOptions): Promise<void> {
+  const request: MessageCreateParams = {
+    model: options.model,
+    max_tokens: compaction.maxTokens,
+    system: options.system,
+    messages: [...options.history, { role: "user", content: compaction.prompt }],
+  };
+  const stream = options.send(options.prepare ? options.prepare(request) : request, options.signal);
+  for await (const _event of stream) void _event;
+  const summary = replyText(await stream.finalMessage());
+  options.history.splice(0, options.history.length, {
+    role: "user",
+    content: `Summary of the earlier conversation:\n\n${summary}\n\nContinue the work from where it stopped.`,
+  });
+}
+
 // --- Pojedyncza tura ---
 /** Wysyła jedno żądanie, przekazuje przyrosty tekstu i zwraca kompletną odpowiedź. */
 async function requestTurn(options: LoopOptions): Promise<{ message: Message; requestId: string }> {
@@ -133,6 +184,16 @@ async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolRe
   return results;
 }
 
+/** Uruchamia kompaktację, gdy zajętość kontekstu po odpowiedzi osiągnęła próg z ustawień. */
+async function compactIfNeeded(options: LoopOptions, message: Message): Promise<void> {
+  const compaction = options.compaction;
+  if (!compaction || compaction.thresholdTokens <= 0 || options.signal.aborted) return;
+  const used = contextTokens(message);
+  if (used < compaction.thresholdTokens) return;
+  await compactHistory(options, compaction);
+  options.events?.compacted?.(used);
+}
+
 // --- Przebieg pętli ---
 /**
  * Prowadzi rozmowę od ostatniej wiadomości w historii do odpowiedzi końcowej. Historia jest
@@ -148,11 +209,15 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
     options.events?.message?.(message, requestId);
     options.history.push({ role: "assistant", content: message.content.map(toParam) });
     const calls = toolCalls(message);
-    if (message.stop_reason !== "tool_use" || calls.length === 0) return { end: "completed", turns: turn, last };
+    if (message.stop_reason !== "tool_use" || calls.length === 0) {
+      await compactIfNeeded(options, message);
+      return { end: "completed", turns: turn, last };
+    }
     options.history.push({ role: "user", content: await runTools(calls, options) });
+    await compactIfNeeded(options, message);
   }
   return { end: "max_turns", turns: options.maxTurns, last };
 }
 
-export { runLoop, toParam, toolCalls, toolResult };
-export type { LoopEnd, LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome };
+export { compactHistory, contextTokens, runLoop, toParam, toolCalls, toolResult };
+export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome };

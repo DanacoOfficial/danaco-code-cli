@@ -67,6 +67,7 @@ function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents
     toolStart: (call: ToolCall) => write(`\n${color.dim}● ${call.name}(${describeInput(call.input)})${color.reset}\n`),
     toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
       write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
+    compacted: (before: number) => write(`\n${color.dim}[context compacted at ${before} tokens]${color.reset}\n`),
   };
 }
 
