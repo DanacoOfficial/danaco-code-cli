@@ -2,12 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Profil sesji może ograniczyć serwery MCP zgłaszane przez aplikację do listy
-// `application.application_servers`. Reguły uprawnień nie obejmują serwerów aplikacji, dlatego
-// usługa usuwa je z żądań, zanim trafią do silnika, tak jak robił to przekaźnik launchera.
-
-// Konfigurację systemową i hooki sesji określa wyłącznie profil; hooki aplikacji zastąpiłyby
-// hooki profilu, a prompt aplikacji jego konfigurację systemową.
+// Reguły uprawnień nie obejmują serwerów MCP aplikacji, dlatego usługa usuwa z żądań serwery
+// spoza listy profilu, a także prompt i hooki aplikacji, bo konfigurację sesji określa profil.
 const APPLICATION_SESSION_FIELDS = [
   "appendSystemPrompt",
   "appendSystemPromptFile",
@@ -23,7 +19,7 @@ function keepNames(mapping: unknown, allowed: ReadonlySet<string>): Record<strin
   return Object.fromEntries(entries.filter(([name]) => allowed.has(name)));
 }
 
-/** Zwraca `true`, gdy żądanie zostało zmienione; żądanie jest zmieniane w miejscu. */
+// Żądanie jest zmieniane w miejscu; wynik mówi, czy coś usunięto.
 function filterApplicationRequest(
   request: Record<string, unknown>,
   allowed: ReadonlySet<string>,
