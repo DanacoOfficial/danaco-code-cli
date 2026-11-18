@@ -43,12 +43,6 @@ const SKIPPED_KEEP_EVENTS: readonly HookEventName[] = ["SessionStart", "Subagent
 /** Sufiks wpisu pominięcia, który pomija jedynie tekst zasady, a nie samą rejestrację. */
 const RULE_SUFFIX = ":rule";
 
-/** Limit łańcucha Stop: po sześciu odmowach z rzędu siódme zdarzenie przerywa i wznawia turę. */
-const STOP_BLOCK_CAP = 7;
-
-/** Najwyższa liczba pętli Stop przed trwałym przerwaniem. */
-const STOP_MAX_LOOPS = 3;
-
 // --- Klucz rejestracji, deduplikacja i pominięcia ---
 /** Zwraca nazwę programu bez katalogu, rozwijając alias `dcc_*` na nazwę `danaco-*`. */
 function canonicalProgram(name: string): string {
@@ -101,8 +95,6 @@ export {
   HOOK_ARGUMENT_ALIASES,
   SKIPPED_KEEP_EVENTS,
   RULE_SUFFIX,
-  STOP_BLOCK_CAP,
-  STOP_MAX_LOOPS,
   canonicalProgram,
   argumentAlias,
   hookKey,
