@@ -2,11 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia sektora konfiguracji. Odpowiada za jedno miejsce importu dla pozostałych sektorów.
+// Publiczny interfejs sektora konfiguracji.
 
 export * from "./env.ts";
 export * from "./group.ts";
 export * from "./config.ts";
 export * from "./settings.ts";
+export * from "./models.ts";
 export * from "./registry.ts";
 export { REGISTRY_ENTRIES } from "./registry-data.ts";
