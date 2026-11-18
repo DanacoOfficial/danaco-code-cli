@@ -15,6 +15,9 @@ import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { ViewModel } from "../view/index.ts";
 import type { HookRegistry } from "../hooks/registry.ts";
 import { registerClientHooks } from "./client-hooks.ts";
+import { createSdkMcpClient } from "./sdk-mcp.ts";
+import { registerSdkMcpTools } from "./sdk-mcp-tools.ts";
+import type { ToolRegistry } from "../tools/tool.ts";
 import { ACCOUNT_SUBTYPES, handleAccountRequest } from "./accounts.ts";
 import { AGENT_SUBTYPES, handleAgentsRequest } from "./agents.ts";
 import type { AgentsPort } from "./agents.ts";
@@ -51,6 +54,7 @@ interface ServiceEngine {
   setModel?(model: string): void;
   accountControl?: AccountsPort;
   hooks?: { registry: HookRegistry };
+  tools?: ToolRegistry;
 }
 
 /** Zaczepy, które tryb usługi podaje przy tworzeniu silnika: bramka uprawnień i kanał widoków. */
@@ -408,6 +412,30 @@ async function runService(options: ServiceOptions): Promise<number> {
     const result = handleControlRequest(body, context);
     if (result.ok && body.subtype === "initialize") attachClientHooks();
     respond(row.request_id, result);
+    if (result.ok && (body.subtype === "initialize" || body.subtype === "mcp_set_servers")) {
+      const loading = loadSdkTools().finally(() => pendingTools.delete(loading));
+      pendingTools.add(loading);
+    }
+  };
+
+  const sdkMcp = createSdkMcpClient(requests);
+  const sdkLoaded = new Set<string>();
+  // Narzędzia serwera trafiają do rejestru raz; serwer zgłoszony ponownie po usunięciu korzysta z
+  // już zarejestrowanych narzędzi, bo rejestr nie pozwala ich wyrejestrować.
+  const loadSdkTools = async (): Promise<void> => {
+    const registry = engine.tools;
+    if (!registry) return;
+    const connected = (server: string): boolean => state.sdkMcpServers.includes(server);
+    for (const server of state.sdkMcpServers) {
+      if (sdkLoaded.has(server)) continue;
+      sdkLoaded.add(server);
+      try {
+        await registerSdkMcpTools(registry, sdkMcp, server, connected);
+      } catch (failure) {
+        const message = failure instanceof Error ? failure.message : `${failure}`;
+        options.logError(`[service] MCP server ${server}: tools/list failed: ${message}\n`);
+      }
+    }
   };
 
   let detachClientHooks: (() => void) | undefined;
