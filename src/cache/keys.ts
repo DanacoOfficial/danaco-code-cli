@@ -1,54 +1,49 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-import { envBoolean, envList, envNumber, envString } from "../config/env.ts";
-import type { EnvSource } from "../config/env.ts";
+import { CACHE, defineGroup, readGroup } from "../config/index.ts";
+import type { EnvSource } from "../config/index.ts";
 
 type Ttl = "5m" | "1h";
 type PolicyMode = "economical" | "balanced" | "aggressive";
+type HashName = "sha256" | "blake2b256";
+
+const CACHE_POLICY = defineGroup("CACHE", {
+  READ_MULTIPLIER: { kind: "number", fallback: 0.1 },
+  WRITE_5M_MULTIPLIER: { kind: "number", fallback: 1.25 },
+  WRITE_1H_MULTIPLIER: { kind: "number", fallback: 2 },
+  POLICY: { kind: "string", fallback: "balanced" },
+  T1_MIN_AGE_TURNS: { kind: "number", fallback: 3 },
+  FORECAST_ALPHA: { kind: "number", fallback: 0.3 },
+  STABILITY_WINDOW: { kind: "number", fallback: 20 },
+  STABILITY_T0: { kind: "number", fallback: 0.95 },
+  STABILITY_T1: { kind: "number", fallback: 0.8 },
+  STABILITY_T2: { kind: "number", fallback: 0.4 },
+  LEDGER_RETENTION: { kind: "number", fallback: 1000 },
+  ESTIMATOR_CHARS_PER_TOKEN: { kind: "number", fallback: 3.6 },
+  PANEL_REFRESH_MS: { kind: "number", fallback: 500 },
+  EXPLAIN: { kind: "boolean", fallback: true },
+  HASH: { kind: "string", fallback: "sha256" },
+});
 
 interface CacheKeys {
   maxBreakpoints: number;
   ttlShort: Ttl;
   ttlLong: Ttl;
+  segments: string[];
   readMultiplier: number;
   write5mMultiplier: number;
   write1hMultiplier: number;
   policy: PolicyMode;
-  segments: string[];
   t1MinAgeTurns: number;
   forecastAlpha: number;
   stabilityWindow: number;
+  stability: { T0: number; T1: number; T2: number };
   ledgerRetention: number;
   charsPerToken: number;
   panelRefreshMs: number;
   explain: boolean;
-  hash: "sha256" | "blake2b256";
-}
-
-const FULL_PREFIX = "DANACO_CODE_CLI_CACHE_";
-const SHORT_PREFIX = "DANACO_CACHE_";
-
-function pick(env: EnvSource, name: string): EnvSource {
-  const short = env[SHORT_PREFIX + name];
-  const full = env[FULL_PREFIX + name];
-  return { [name]: short === undefined || short === "" ? full : short };
-}
-
-function readString(env: EnvSource, name: string, fallback: string): string {
-  return envString(pick(env, name), name, fallback);
-}
-
-function readNumber(env: EnvSource, name: string, fallback: number): number {
-  return envNumber(pick(env, name), name, fallback);
-}
-
-function readBoolean(env: EnvSource, name: string, fallback: boolean): boolean {
-  return envBoolean(pick(env, name), name, fallback);
-}
-
-function readList(env: EnvSource, name: string, fallback: string[]): string[] {
-  return envList(pick(env, name), name, fallback);
+  hash: HashName;
 }
 
 function asTtl(value: string, fallback: Ttl): Ttl {
@@ -59,30 +54,33 @@ function asPolicy(value: string): PolicyMode {
   return value === "economical" || value === "aggressive" ? value : "balanced";
 }
 
-function asHash(value: string): "sha256" | "blake2b256" {
+function asHash(value: string): HashName {
   return value === "blake2b256" ? "blake2b256" : "sha256";
 }
 
 function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
+  const base = readGroup(CACHE, env);
+  const policy = readGroup(CACHE_POLICY, env);
   return {
-    maxBreakpoints: readNumber(env, "MAX_BREAKPOINTS", 4),
-    ttlShort: asTtl(readString(env, "TTL_SHORT", "5m"), "5m"),
-    ttlLong: asTtl(readString(env, "TTL_LONG", "1h"), "1h"),
-    readMultiplier: readNumber(env, "READ_MULTIPLIER", 0.1),
-    write5mMultiplier: readNumber(env, "WRITE_5M_MULTIPLIER", 1.25),
-    write1hMultiplier: readNumber(env, "WRITE_1H_MULTIPLIER", 2),
-    policy: asPolicy(readString(env, "POLICY", "balanced")),
-    segments: readList(env, "SEGMENTS", ["T0", "T1", "T2"]),
-    t1MinAgeTurns: readNumber(env, "T1_MIN_AGE_TURNS", 3),
-    forecastAlpha: readNumber(env, "FORECAST_ALPHA", 0.3),
-    stabilityWindow: readNumber(env, "STABILITY_WINDOW", 20),
-    ledgerRetention: readNumber(env, "LEDGER_RETENTION", 1000),
-    charsPerToken: readNumber(env, "ESTIMATOR_CHARS_PER_TOKEN", 3.6),
-    panelRefreshMs: readNumber(env, "PANEL_REFRESH_MS", 500),
-    explain: readBoolean(env, "EXPLAIN", true),
-    hash: asHash(readString(env, "HASH", "sha256")),
+    maxBreakpoints: base.MAX_BREAKPOINTS,
+    ttlShort: asTtl(base.TTL_SHORT, "5m"),
+    ttlLong: asTtl(base.TTL_LONG, "1h"),
+    segments: base.SEGMENTS,
+    readMultiplier: policy.READ_MULTIPLIER,
+    write5mMultiplier: policy.WRITE_5M_MULTIPLIER,
+    write1hMultiplier: policy.WRITE_1H_MULTIPLIER,
+    policy: asPolicy(policy.POLICY),
+    t1MinAgeTurns: policy.T1_MIN_AGE_TURNS,
+    forecastAlpha: policy.FORECAST_ALPHA,
+    stabilityWindow: policy.STABILITY_WINDOW,
+    stability: { T0: policy.STABILITY_T0, T1: policy.STABILITY_T1, T2: policy.STABILITY_T2 },
+    ledgerRetention: policy.LEDGER_RETENTION,
+    charsPerToken: policy.ESTIMATOR_CHARS_PER_TOKEN,
+    panelRefreshMs: policy.PANEL_REFRESH_MS,
+    explain: policy.EXPLAIN,
+    hash: asHash(policy.HASH),
   };
 }
 
-export { FULL_PREFIX, SHORT_PREFIX, resolveCacheKeys };
-export type { CacheKeys, PolicyMode, Ttl };
+export { CACHE_POLICY, resolveCacheKeys };
+export type { CacheKeys, HashName, PolicyMode, Ttl };
