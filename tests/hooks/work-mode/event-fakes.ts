@@ -2,7 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-import { isPyDict, pythonDumps } from "../../../src/hooks/danaco/work-mode/python-value.ts";
+import { isPyDict, pyFloat, pythonDumps } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 import type { PyDict, PyValue } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 import type { EventPorts, PromptPort } from "../../../src/hooks/danaco/work-mode/event-ports.ts";
 import { PythonValueError } from "../../../src/hooks/danaco/guards/python-os.ts";
@@ -12,7 +12,7 @@ class TeamError extends Error {
 }
 
 /** Zastępniki modułów zewnętrznych o zachowaniu zgodnym z zastępnikami użytymi przy generowaniu oczekiwań. */
-function makePorts(goalCalls: PyValue[], prompt?: PromptPort): EventPorts {
+function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] = []): EventPorts {
   const evidenceActive = (container: PyDict): PyDict | null => {
     const proof = container["dowod"];
     return isPyDict(proof) && Boolean(proof["aktywny"]) ? proof : null;
@@ -95,6 +95,13 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort): EventPorts {
       },
       settingsDescription: (settings) => pythonDumps(settings, true),
       answersWithData: (data) => `ANS:${Object.keys(data).length}`,
+      enable: (_store, session) => void calls.push(["N.enable", session]),
+      askQuestion: (_store, key, text) => (calls.push(["ask", key, text]), ["id:" + key + ":" + Array.from(text).slice(0, 5).join(""), Array.from(text).length % 2 === 0]),
+      summary: (_store, session) => "SUM:" + session,
+      shorten: (text, limit) => Array.from(text).slice(0, limit).join(""),
+      waitOnAnswer: (_store, session, id, seconds) => (calls.push(["wait", session, id, pyFloat(seconds)]), Array.from(id).length % 3 ? "ans:" + id : null),
+      waitingTime: () => 1.5,
+      configuration: () => ({}),
       load: () => ({ pytania: [{ odpowiedz: "a", pokazana: false }, { odpowiedz: "b", pokazana: true }] }),
       change: (_store, _session, mutate) => mutate({ a: 1 }),
     },
@@ -104,6 +111,10 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort): EventPorts {
         if (argument.includes("bad")) throw new PythonValueError("bad dbg " + argument);
         return { uwagi: argument.trim() };
       },
+      key: (session) => "dbg-" + session,
+      enable: (_store, session) => void calls.push(["D.enable", session]),
+      summary: (_store, session) => "DSUM:" + session,
+      configuration: () => ({}),
       rootRepo: (cwd) => (cwd.startsWith("/repo") ? cwd : ""),
       settingsDescription: (settings) => pythonDumps(settings, true),
     },
