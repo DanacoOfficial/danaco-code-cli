@@ -26,6 +26,7 @@ const SERVICE = defineGroup("SERVICE", {
   ERROR_SNIPPET_CHARS: { kind: "number", fallback: 512 },
   ERROR_FIELD_CHARS: { kind: "number", fallback: 200 },
   ERROR_TYPE_CHARS: { kind: "number", fallback: 40 },
+  HOOK_CALLBACK_TIMEOUT_MS: { kind: "number", fallback: 60000 },
 });
 
 // --- Odczyt wartości grupy ---

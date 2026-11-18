@@ -9,6 +9,8 @@
 import { randomUUID } from "node:crypto";
 import { createEngine } from "../engine/index.ts";
 import { handleAccountControl } from "../gateway/account-control.ts";
+import { createOAuthLoginFlow } from "../gateway/oauth-login.ts";
+import { readSectorKeys } from "../sdk/keys.ts";
 import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
 import type { EnvSource } from "../config/index.ts";
 import { systemClock } from "../shared/index.ts";
@@ -123,6 +125,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const prompt = options.prompt ?? "";
   const input = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
   const mode: PermissionMode = settings.permissionMode ?? "default";
+  // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces usługi.
+  const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   const service: ServiceOptions = {
     input,
     write: stream ? options.stdout : capture.sink,
@@ -154,7 +158,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const engine = await createEngine(
         options.model === undefined ? base : { ...base, model: options.model },
       );
-      const context = { registry: engine.accounts, group: engine.group };
+      const registry = { registry: engine.accounts, group: engine.group };
+      const context = oauth ? { ...registry, oauth } : registry;
       const accountControl: AccountsPort = (request) => handleAccountControl(request, context);
       return Object.assign(engine, { accountControl });
     },

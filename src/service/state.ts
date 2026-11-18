@@ -14,6 +14,7 @@ interface HookMatcher {
   matcher?: string;
   hookCallbackIds: string[];
   timeout?: number;
+  onFailure?: "continue" | "block";
 }
 
 /** Stan sesji usługi zmieniany żądaniami sterującymi klienta. */
