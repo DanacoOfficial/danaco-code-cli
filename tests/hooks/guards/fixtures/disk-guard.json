@@ -1,0 +1,707 @@
+{
+ "mounts": [
+  [
+   "/",
+   "9:3"
+  ],
+  [
+   "/danaco-nexus",
+   "9:5"
+  ],
+  [
+   "/danaco",
+   "9:5"
+  ],
+  [
+   "/tmp",
+   "0:40"
+  ],
+  [
+   "/var/tmp",
+   "9:5"
+  ],
+  [
+   "/dev",
+   "0:5"
+  ],
+  [
+   "/root/.cache",
+   "9:5"
+  ],
+  [
+   "/root/tmp",
+   "9:5"
+  ],
+  [
+   "/var/crash",
+   "9:5"
+  ],
+  [
+   "/proc",
+   "0:22"
+  ]
+ ],
+ "mountinfo": {
+  "/syntetyczne/mountinfo": "20 1 9:3 / / rw,relatime shared:1 - ext4 /dev/x rw\n21 1 9:5 / /danaco-nexus rw,relatime shared:1 - ext4 /dev/x rw\n22 1 9:5 / /danaco rw,relatime shared:1 - ext4 /dev/x rw\n23 1 0:40 / /tmp rw,relatime shared:1 - ext4 /dev/x rw\n24 1 9:5 / /var/tmp rw,relatime shared:1 - ext4 /dev/x rw\n25 1 0:5 / /dev rw,relatime shared:1 - ext4 /dev/x rw\n26 1 9:5 / /root/.cache rw,relatime shared:1 - ext4 /dev/x rw\n27 1 9:5 / /root/tmp rw,relatime shared:1 - ext4 /dev/x rw\n28 1 9:5 / /var/crash rw,relatime shared:1 - ext4 /dev/x rw\n29 1 0:22 / /proc rw,relatime shared:1 - ext4 /dev/x rw\n"
+ },
+ "evaluate": [
+  {
+   "cwd": "/danaco-nexus/danaco-projects/x",
+   "command": "git clone https://github.com/a/b.git",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/danaco-projects/x",
+   "command": "sudo git clone https://github.com/a/b.git /opt/b",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt/b` via klon repozytorium (git clone) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/opt/b` przez klon repozytorium (git clone) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/root",
+   "command": "sudo git clone https://github.com/a/b.git",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root` via klon repozytorium (git clone) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root` przez klon repozytorium (git clone) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "cd /root && wget https://x/model.bin",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root` via pobranie (wget) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root` przez pobranie (wget) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "cd /root/tmp && wget https://x/model.bin",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "wget -P /var/tmp https://x/a.iso",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "curl -L -o /root/a.tar.gz https://x/a",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root/a.tar.gz` via pobranie (curl) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root/a.tar.gz` przez pobranie (curl) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "curl -sS https://x/api | jq .",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "curl -fsSLO https://x/a.tgz",
+   "expected": null
+  },
+  {
+   "cwd": "/opt",
+   "command": "curl -fsSLO https://x/a.tgz",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt` via pobranie (curl -O) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/opt` przez pobranie (curl -O) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo tar xzf a.tgz -C /opt",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt` via rozpakowanie (tar) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/opt` przez rozpakowanie (tar) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "tar xzf a.tgz",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "tar czf /root/kopia.tgz /danaco-nexus/x",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root/kopia.tgz` via archiwum (tar) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root/kopia.tgz` przez archiwum (tar) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "unzip a.zip -d /srv/a",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/srv/a` via rozpakowanie (unzip) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (service data in the directory `/danaco-nexus/danaco-services/<service>`, in a systemd unit indicated by `ReadWritePaths` or `StateDirectory`).\nZapis do `/srv/a` przez rozpakowanie (unzip) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (dane usług w katalogu `/danaco-nexus/danaco-services/<usługa>`, w jednostce systemd wskazanej przez `ReadWritePaths` lub `StateDirectory`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo pip install --break-system-packages requests",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install w systemowym Pythonie (--break-system-packages) rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install w systemowym Pythonie (--break-system-packages) odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo pip install --target /usr/lib/python3/dist-packages x",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/usr/lib/python3/dist-packages` via instalacja pakietów Pythona rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/usr/lib/python3/dist-packages` przez instalacja pakietów Pythona odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install --target /danaco-nexus/danaco-programs/x/lib x",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo uv pip install --prefix /usr/local x",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/usr/local` via instalacja pakietów Pythona rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/usr/local` przez instalacja pakietów Pythona odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/root",
+   "command": "sudo npm install",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root` via instalacja zależności (npm install) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root` przez instalacja zależności (npm install) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo npm install --prefix /danaco-nexus/x/proba lodash",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo npm install -g pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via npm install -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez npm install -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install -g pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via npm install -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez npm install -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm i -g pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via npm i -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez npm i -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install --global pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via npm install -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez npm install -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install pakiet --location=global",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via npm install -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez npm install -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install -g --prefix /danaco-nexus/danaco-cache/npm-global pakiet",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm_config_prefix=/danaco-nexus/danaco-cache/npm-global npm i -g pakiet",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install -g --prefix /usr/local pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/usr/local` via instalacja zależności (npm install) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/usr/local` przez instalacja zależności (npm install) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install lodash",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm install",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "npm ci",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pnpm add -g pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pnpm add -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pnpm add -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pnpm add pakiet",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "yarn global add pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via yarn global add rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez yarn global add odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "yarn add pakiet",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "bun add -g pakiet",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via bun add -g rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez bun add -g odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "echo 'npm install -g pakiet' > notatka.txt",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install requests",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install poza środowiskiem wirtualnym rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install poza środowiskiem wirtualnym odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip3 install -r requirements.txt",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install poza środowiskiem wirtualnym rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install poza środowiskiem wirtualnym odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo pip install requests",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via sudo pip install rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez sudo pip install odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "python3 -m pip install requests",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install poza środowiskiem wirtualnym rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install poza środowiskiem wirtualnym odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install --user requests",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install poza środowiskiem wirtualnym rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install poza środowiskiem wirtualnym odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pipx install ruff",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo pipx install --global ruff",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pipx install --global rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pipx install --global odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "PIPX_HOME=/opt/pipx pipx install ruff",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pipx install (PIPX_HOME na dysku systemowym) rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pipx install (PIPX_HOME na dysku systemowym) odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "PIPX_HOME=/danaco-nexus/danaco-cache/pipx pipx install ruff",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install --dry-run requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip download requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip uninstall requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": ".venv/bin/pip install requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "/danaco-nexus/danaco-projects/p/.venv/bin/python -m pip install requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "python3 -m venv .venv && .venv/bin/pip install requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "python3 -m venv .venv && . .venv/bin/activate && pip install -r r.txt",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "source .venv/bin/activate && pip install requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "uv pip install requests",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "uv pip install --system requests",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install w systemowym Pythonie (--break-system-packages) rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install w systemowym Pythonie (--break-system-packages) odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "uv sync",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install requests --break-system-packages",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Installation via pip install w systemowym Pythonie (--break-system-packages) rejected by disk guard. `pip` and `npm` packages cannot be installed on system disk `/`. Python → virtual environment (`python3 -m venv .venv` or `uv`); `npm` → project or `/danaco-nexus/danaco-cache`.\nInstalacja przez pip install w systemowym Pythonie (--break-system-packages) odrzucona przez guard dysku. Pakiety `pip` i `npm` nie mogą być instalowane na dysku systemowym `/`. Python → środowisko wirtualne (`python3 -m venv .venv` lub `uv`); `npm` → projekt lub `/danaco-nexus/danaco-cache`."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install requests --target /danaco-nexus/danaco-cache/pip-proba",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pip install requests --root /tmp/korzen",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "cat <<'EOF' > install.sh\npip install requests\nEOF",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo cargo install --root /usr/local/lib/cargo ripgrep",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/usr/local/lib/cargo` via cargo install rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/usr/local/lib/cargo` przez cargo install odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "cargo build --release",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "hf download org/model --local-dir /root/modele",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root/modele` via pobranie modelu (hf) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root/modele` przez pobranie modelu (hf) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "hf download org/model --local-dir /danaco-nexus/danaco-cache/models/huggingface/x",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo cp -r wyniki /root/",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root` via cp rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root` przez cp odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo cp skrypt.sh /usr/local/sbin/",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo install -m 0755 skrypt.sh /usr/local/bin/skrypt",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo cp jednostka.service /etc/systemd/system/",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo rsync -a /danaco-nexus/x/ /var/lib/dane/",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/var/lib/dane` via rsync rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (service data in the directory `/danaco-nexus/danaco-services/<service>`, in a systemd unit indicated by `ReadWritePaths` or `StateDirectory`).\nZapis do `/var/lib/dane` przez rsync odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (dane usług w katalogu `/danaco-nexus/danaco-services/<usługa>`, w jednostce systemd wskazanej przez `ReadWritePaths` lub `StateDirectory`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo dd if=/dev/zero of=/var/obraz.img bs=1M count=100",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/var/obraz.img` via dd rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/var/obraz.img` przez dd odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pg_dump nexus > /root/nexus.sql",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root/nexus.sql` via przekierowanie wyjścia rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root/nexus.sql` przez przekierowanie wyjścia odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "pg_dump nexus > wynik.sql 2>/dev/null",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "echo 'x' | sudo tee /etc/danaco/x.conf >/dev/null",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "echo 'ssh-ed25519 AAA' | sudo tee -a /root/.ssh/authorized_keys",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "find / -xdev -newer z > /tmp/lista.txt",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "find / -xdev -newer z > /var/log/lista.txt",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/var/log/lista.txt` via przekierowanie wyjścia rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (logs in journald with a limit of 1 GB or in the directory `/danaco-nexus/danaco-services/logs/<project>/<environment>/`).\nZapis do `/var/log/lista.txt` przez przekierowanie wyjścia odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (dzienniki w journald z limitem 1 GB lub w katalogu `/danaco-nexus/danaco-services/logs/<projekt>/<środowisko>/`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "ls -la /root 2>&1 | head",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo docker save -o /root/obraz.tar nexus",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root/obraz.tar` via docker save rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root/obraz.tar` przez docker save odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "cat <<'EOF' > /danaco-nexus/x/a.md\ncurl -o /root/a https://x\nEOF",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "make -C /usr/src/linux",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/usr/src/linux` via budowa (make) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/usr/src/linux` przez budowa (make) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo mv /var/crash/a.crash /danaco-nexus/danaco-trash/",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo systemctl daemon-reload && sudo mount /root/.cache",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo mkdir -p /opt/narzedzie",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt/narzedzie` via mkdir rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/opt/narzedzie` przez mkdir odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo mkdir -p /etc/danaco/nowy",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "mkdir -p proba/a/b",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "touch /srv/znacznik",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/srv/znacznik` via touch rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (service data in the directory `/danaco-nexus/danaco-services/<service>`, in a systemd unit indicated by `ReadWritePaths` or `StateDirectory`).\nZapis do `/srv/znacznik` przez touch odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (dane usług w katalogu `/danaco-nexus/danaco-services/<usługa>`, w jednostce systemd wskazanej przez `ReadWritePaths` lub `StateDirectory`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo ln -sf /danaco-nexus/x/a /usr/local/bin/a",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo ln -s /danaco-nexus/x/a /opt/a",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt/a` via ln rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/opt/a` przez ln odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "command": "sudo ln -s /usr/bin/python3 /danaco-nexus/x/py",
+   "expected": null
+  }
+ ],
+ "fileWrite": [
+  {
+   "cwd": "/danaco-nexus/x",
+   "path": "/root/raport.md",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/root/raport.md` via Zapis pliku (Write) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (tests, downloads and results in the project directory in `/danaco-nexus/danaco-projects` or in `$TMPDIR`, i.e. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, cleaned after 2 days).\nZapis do `/root/raport.md` przez Zapis pliku (Write) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (próby, pobrania i wyniki w katalogu projektu w `/danaco-nexus/danaco-projects` lub w `$TMPDIR`, tj. `/danaco-nexus/danaco-cache/accounts/tester/tmp`, czyszczonym po 2 dniach)."
+   ]
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "path": "/etc/danaco/x.json",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "path": "/danaco-nexus/x/a.py",
+   "expected": null
+  },
+  {
+   "cwd": "/danaco-nexus/x",
+   "path": "/opt/a/b.py",
+   "expected": [
+    "deny",
+    "[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt/a/b.py` via Zapis pliku (Write) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\nZapis do `/opt/a/b.py` przez Zapis pliku (Write) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`)."
+   ]
+  }
+ ],
+ "inactive": null,
+ "hook": [
+  {
+   "event": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "wget -P /opt u"
+    },
+    "cwd": "/root"
+   },
+   "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt` via pobranie (wget) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\\nZapis do `/opt` przez pobranie (wget) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`).\"}}"
+  },
+  {
+   "event": {
+    "tool_name": "Write",
+    "tool_input": {
+     "file_path": "/opt/x.py"
+    },
+    "cwd": "/root"
+   },
+   "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/opt/x.py` via Zapis pliku (Write) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (programs and tools in the directory `/danaco-nexus/danaco-programs/<domain>/<program>`, with a wrapper in `/danaco-nexus/danaco-programs/bin` and an entry in the program catalog, and shared server programs in the directory `/danaco-nexus/danaco-services/<program>/app`).\\nZapis do `/opt/x.py` przez Zapis pliku (Write) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (programy i narzędzia w katalogu `/danaco-nexus/danaco-programs/<dziedzina>/<program>`, z wrapperem w `/danaco-nexus/danaco-programs/bin` i wpisem w katalogu programów, a programy wspólne serwera w katalogu `/danaco-nexus/danaco-services/<program>/app`).\"}}"
+  },
+  {
+   "event": {
+    "tool_name": "mcp__x__render",
+    "tool_input": {
+     "results_dir": "/srv/out"
+    },
+    "cwd": "/root"
+   },
+   "stdout": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"[DANACO_ACCESS_NOTICE] Danaco Agent 5.0: Write to `/srv/out` via Zapis pliku (Write) rejected by disk guard. Target on system disk `/` (30 GB); writes allowed only in `/etc, /usr/local/sbin, /usr/local/bin`. Other data → data disk `/danaco-nexus` (service data in the directory `/danaco-nexus/danaco-services/<service>`, in a systemd unit indicated by `ReadWritePaths` or `StateDirectory`).\\nZapis do `/srv/out` przez Zapis pliku (Write) odrzucony przez guard dysku. Cel na dysku systemowym `/` (30 GB); zapis dozwolony wyłącznie w `/etc, /usr/local/sbin, /usr/local/bin`. Pozostałe dane → dysk danych `/danaco-nexus` (dane usług w katalogu `/danaco-nexus/danaco-services/<usługa>`, w jednostce systemd wskazanej przez `ReadWritePaths` lub `StateDirectory`).\"}}"
+  },
+  {
+   "event": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "ls"
+    },
+    "cwd": "/root"
+   },
+   "stdout": ""
+  },
+  {
+   "event": {
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "wget -P /opt u"
+    },
+    "cwd": "/root"
+   },
+   "stdout": "",
+   "mountinfo": "/syntetyczne/brak-mountinfo"
+  }
+ ]
+}
