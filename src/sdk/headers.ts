@@ -4,8 +4,8 @@
 //
 // Moduł nagłówków żądania. Odpowiada za dwie ścieżki logowania (klucz API albo token Bearer),
 // nagłówki wersji API i funkcji beta, agenta żądań oraz metadane sesji w nagłówkach x-danaco-*, w stałej kolejności.
-// --- Ścieżka logowania i dane wejściowe nagłówków ---
 
+// --- Ścieżka logowania i dane wejściowe nagłówków ---
 type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string };
 
 interface HeaderInput {

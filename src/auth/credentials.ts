@@ -4,8 +4,8 @@
 //
 // Moduł typów poświadczeń. Odpowiada za kształt poświadczeń OAuth w magazynie, sprawdzenie zbliżającego
 // się wygaśnięcia z marginesem oraz walidację struktury wczytanej z pliku.
-// --- Poświadczenia OAuth i zawartość magazynu ---
 
+// --- Poświadczenia OAuth i zawartość magazynu ---
 interface OAuthCredentials {
   accessToken: string;
   refreshToken: string | null;

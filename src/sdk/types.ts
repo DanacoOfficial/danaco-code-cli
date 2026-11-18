@@ -4,8 +4,8 @@
 //
 // Moduł typów drutu. Odpowiada za kształt żądania i odpowiedzi API wiadomości: bloki treści,
 // parametry tworzenia wiadomości, narzędzia, sterowanie cache, zużycie tokenów i finalną wiadomość.
-// --- Sterowanie cache i bloki treści żądania ---
 
+// --- Sterowanie cache i bloki treści żądania ---
 type CacheTtl = "5m" | "1h";
 
 interface CacheControl {
