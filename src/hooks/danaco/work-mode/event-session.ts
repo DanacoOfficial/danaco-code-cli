@@ -7,7 +7,6 @@
 // trybów po zakończeniu ich obsługi.
 
 import { readFileSync } from "node:fs";
-import { sessionStart } from "./chat-silence.ts";
 import { reading, route } from "./event-modes.ts";
 import { emit, locksTexts, messageReading, workRules } from "./event-prompt.ts";
 import type { StopContext } from "./event-stop-ports.ts";
@@ -68,7 +67,7 @@ function handleSessions(ctx: SessionContext, event: PyDict): number {
   }
   let state = store.load(session);
   stop.armObserverSafely(event, session, store);
-  const chatRule = stop.isSubagent() ? "" : sessionStart(store, session, textOf(event["source"]), deps.chat);
+  const chatRule = stop.isSubagent() ? "" : stop.chatSessionStart(store, session, textOf(event["source"]));
   state = store.load(session);
   const marker = stop.markerRoleSafely(textOf(event["session_id"]), event);
   if (noContext || !(active(state).length > 0 || chatRule)) {
