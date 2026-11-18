@@ -17,8 +17,8 @@ import type { RulesDeps } from "./rules-deps.ts";
 import * as R from "./rules.ts";
 import { withoutHeredoc } from "../guards/secrets-guard.ts";
 import { pythonIntOrNull } from "./python-digits.ts";
-import { pythonBasename, pythonDirname } from "./python-string-ops.ts";
-import { pyStr, pyTruthy } from "./python-value.ts";
+import { pyStrOf, pythonBasename, pythonDirname } from "./python-string-ops.ts";
+import { pyTruthy } from "./python-value.ts";
 import type { PyDict } from "./python-value.ts";
 
 /** Katalog programów zaufanych, korzeń pluginu i katalog ustawień klienta bywają przeniesione, więc idą ze zmiennych. */
@@ -68,8 +68,9 @@ function relatedFromState(text: string, directory: string, env: EnvSource): bool
 function withSource(deps: RulesDeps, result: string, key: string): string {
   const [english, polish] = deps.notice.messages.parts(key);
   const newline = result.indexOf("\n");
-  if (newline < 0) return `${result} ${english}`;
-  return `${result.slice(0, newline)} ${english}\n${result.slice(newline + 1)} ${polish}`;
+  const rest = newline < 0 ? "" : result.slice(newline + 1);
+  if (rest === "") return `${result} ${english}`;
+  return `${result.slice(0, newline)} ${english}\n${rest} ${polish}`;
 }
 
 /** Powód odmowy, gdy polecenie mogłoby zakończyć klienta (a z nim sesję) albo jego proces nadrzędny. */
@@ -210,7 +211,7 @@ function protectsMechanism(deps: ProtectionDeps, tool: string, input: PyDict, sh
   const reason = (detail: string): string => route(rules, "work_mode.event.mechanism_protected", { detail });
   const fieldPath = (field: string): string => {
     const value = input[field];
-    return pyTruthy(value) ? pyStr(value) : "";
+    return pyTruthy(value) ? pyStrOf(value) : "";
   };
 
   if (shell && R.commands(shell).some((command) => !["echo", "printf", "git", "gh"].includes(R.name(command[0])) && command[2].join(" ").includes("disableAllHooks"))) {

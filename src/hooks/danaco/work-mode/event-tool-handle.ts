@@ -20,7 +20,8 @@ import { floatOf, route } from "./rules-deps.ts";
 import * as R from "./rules.ts";
 import { ORCHESTRATOR_MODE_VARIABLE } from "./account-variables.ts";
 import { isOsError } from "./python-io.ts";
-import { isPyDict, pyFloat, pyStr, pyTruthy, pythonDumps } from "./python-value.ts";
+import { pyStrOf } from "./python-string-ops.ts";
+import { isPyDict, pyFloat, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { active, agentState, safeSession } from "./state.ts";
 import type { Store } from "./state.ts";
@@ -124,7 +125,7 @@ function largeResult(deps: HandleDeps, command: string, cwd = ""): [string, bool
 function forceBackground(tool: string, input: PyDict): PyDict | null {
   if (input["run_in_background"] === true) return null;
   if (tool === "Agent" || tool === "Task") return { ...input, run_in_background: true };
-  if (tool === "Bash" || tool === "PowerShell") return pythonStrip(pyTruthy(input["command"]) ? pyStr(input["command"]) : "") ? { ...input, run_in_background: true } : null;
+  if (tool === "Bash" || tool === "PowerShell") return pythonStrip(pyTruthy(input["command"]) ? pyStrOf(input["command"]) : "") ? { ...input, run_in_background: true } : null;
   return null;
 }
 
@@ -144,7 +145,7 @@ function limitMeasurement(deps: HandleDeps, event: PyDict, session: string, stor
     let result = { komunikat: "", kontekst: "", zmiana: false };
     store.lock(() => {
       current = store.load(session);
-      result = deps.handle.limitAtEvent(current, pyTruthy(event["transcript_path"]) ? pyStr(event["transcript_path"]) : "", session, store.katalog);
+      result = deps.handle.limitAtEvent(current, pyTruthy(event["transcript_path"]) ? pyStrOf(event["transcript_path"]) : "", session, store.katalog);
       if (result.zmiana) {
         const entry: PyDict | null = result.komunikat
           ? { zdarzenie: pyTruthy((current["limit"] as PyDict)["reached"]) ? "limit-wyczerpany" : "limit-ostrzezenie", powod: clip(result.komunikat, 300) }
@@ -165,8 +166,8 @@ function passwordNotice(deps: HandleDeps, event: PyDict, store: Store, session: 
   const handle = deps.handle;
   if (pyTruthy(event["agent_id"]) || handle.isSubagent() || pyTruthy(event["danaco_relay"])) return "";
   if (!handle.isDeveloperSession()) return "";
-  if (MESSAGE_PASSWORDS.test(removeFormatting(pyTruthy(event["prompt"]) ? pyStr(event["prompt"]) : ""))) return "";
-  const id = pyTruthy(event["session_id"]) ? pyStr(event["session_id"]) : "";
+  if (MESSAGE_PASSWORDS.test(removeFormatting(pyTruthy(event["prompt"]) ? pyStrOf(event["prompt"]) : ""))) return "";
+  const id = pyTruthy(event["session_id"]) ? pyStrOf(event["session_id"]) : "";
   if (!handle.unlockedFlag(id)) return "";
   const moment = handle.unlockModified(id);
   if (moment === null) return "";
@@ -225,7 +226,7 @@ function handleSubagentPrompt(deps: HandleDeps, event: PyDict): number {
       first = false;
       handle.diagnostics(`podagent: stan pierwszej wiadomosci niedostepny: ${String(failure)}`);
     }
-    const [kind, header] = handle.judgeChannel(pyTruthy(event["prompt"]) ? pyStr(event["prompt"]) : "", first);
+    const [kind, header] = handle.judgeChannel(pyTruthy(event["prompt"]) ? pyStrOf(event["prompt"]) : "", first);
     if (kind === handle.invalidChannelKind && header) {
       handle.diagnostics(`podagent: naglowek wiadomosci z blednym kluczem kanalu (nadawca ${header["sender"]}, wiadomosc ${header["number"]})`);
       try {
@@ -243,7 +244,7 @@ function handleSubagentPrompt(deps: HandleDeps, event: PyDict): number {
     return 0;
   }
   if (text) {
-    const name = pyTruthy(event["hook_event_name"]) ? pyStr(event["hook_event_name"]) : "UserPromptSubmit";
+    const name = pyTruthy(event["hook_event_name"]) ? pyStrOf(event["hook_event_name"]) : "UserPromptSubmit";
     handle.emit({ hookSpecificOutput: { hookEventName: name, additionalContext: text } });
   }
   return 0;
@@ -253,7 +254,7 @@ function handleSubagentPrompt(deps: HandleDeps, event: PyDict): number {
 function handleToolAgent(deps: HandleDeps, event: PyDict): number {
   const handle = deps.handle;
   const rules = deps.rules;
-  const tool = pyTruthy(event["tool_name"]) ? pyStr(event["tool_name"]) : "";
+  const tool = pyTruthy(event["tool_name"]) ? pyStrOf(event["tool_name"]) : "";
   const input: PyDict = isPyDict(event["tool_input"]) ? (event["tool_input"] as PyDict) : {};
   const orchestrator = deps.env[ORCHESTRATOR_MODE_VARIABLE] === "1" && !pyTruthy(event["agent_id"]);
   const reason = R.denyNestedAgents(rules, tool, input, R.commandShell(tool, input), orchestrator);
@@ -373,7 +374,7 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
       handle.diagnostics(`debuger: skrzynka niedostepna: ${String(failure)}`);
     }
   }
-  const tool = pyTruthy(event["tool_name"]) ? pyStr(event["tool_name"]) : "";
+  const tool = pyTruthy(event["tool_name"]) ? pyStrOf(event["tool_name"]) : "";
   if (pyTruthy((state["praca"] as PyDict)["wlaczona"])) rewritten = isPyDict(event["tool_input"]) ? forceBackground(tool, event["tool_input"] as PyDict) : null;
   let fromChat = { context: "", deny: "" };
   if (!handle.processSupervisor()) {
@@ -426,7 +427,7 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
   }
   if (tool === "Bash" && !denied()) {
     const bash: PyDict = isPyDict(event["tool_input"]) ? (event["tool_input"] as PyDict) : {};
-    const [hint, tooLarge] = largeResult(deps, pyTruthy(bash["command"]) ? pyStr(bash["command"]) : "", pyTruthy(event["cwd"]) ? pyStr(event["cwd"]) : "");
+    const [hint, tooLarge] = largeResult(deps, pyTruthy(bash["command"]) ? pyStrOf(bash["command"]) : "", pyTruthy(event["cwd"]) ? pyStrOf(event["cwd"]) : "");
     if (tooLarge) result = ["deny", route(rules, "work_mode.event.large_file_denied")];
     else if (hint) context.push(hint);
   }
