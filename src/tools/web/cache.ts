@@ -9,7 +9,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, openSync, closeSync, writeSync, renameSync, unlinkSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { geteuid } from "node:process";
 
 // --- Metadane wpisu ---
 /** Metadane wpisu pamięci podręcznej zapisywane obok treści jako JSON. */
@@ -78,7 +77,8 @@ class DiskCache {
     try {
       mkdirSync(directory, { recursive: true, mode: 0o700 });
       const info = lstatSync(directory);
-      this.usable = info.isDirectory() && !info.isSymbolicLink() && (geteuid === undefined || info.uid === geteuid());
+      const euid = process.geteuid?.();
+      this.usable = info.isDirectory() && !info.isSymbolicLink() && (euid === undefined || info.uid === euid);
       if (this.usable && (info.mode & 0o077) !== 0) chmodSync(directory, 0o700);
     } catch {
       this.usable = false;
