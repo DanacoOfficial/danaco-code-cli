@@ -30,6 +30,13 @@ interface CliOptions {
   maxTurns: string | undefined;
   sessionId: string | undefined;
   resume: string | undefined;
+  appendSystemPrompt: string | undefined;
+  managedSettings: string | undefined;
+  mcpConfig: string | undefined;
+  tools: string | undefined;
+  style: string | undefined;
+  socket: string | undefined;
+  attachServe: boolean;
 }
 
 /** Flagi z wartością w osobnym argumencie albo po znaku równości. */
@@ -42,7 +49,43 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--session-id": "sessionId",
   "--resume": "resume",
   "-r": "resume",
+  "--append-system-prompt": "appendSystemPrompt",
+  "--managed-settings": "managedSettings",
+  "--mcp-config": "mcpConfig",
+  "--tools": "tools",
+  "--style": "style",
+  "--socket": "socket",
 };
+
+// Flagi z wartością, których jeszcze nie używamy; wartość pochłaniamy, bo profil ustawia launcher.
+const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
+  "--fallback-model",
+  "--effort",
+  "--max-thinking-tokens",
+  "--max-budget-usd",
+  "--betas",
+  "--setting-sources",
+  "--add-dir",
+  "--agent",
+  "--permission-prompt-tool",
+  "--sdk-url",
+  "--debug-file",
+  "--resume-session-at",
+  "--resume-drops-turn",
+]);
+
+// Flagi powłoki bez wartości, które przyjmujemy i pomijamy, bo pierwowzór też ich nie odrzuca.
+const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
+  "--include-hook-events",
+  "--await-initialize",
+  "--fork-session",
+  "--continue",
+  "-c",
+  "--no-session-persistence",
+  "--session-mirror",
+  "--strict-mcp-config",
+  "--sdk",
+]);
 
 /** Flagi logiczne bez wartości. */
 const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
@@ -51,6 +94,7 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--verbose": "verbose",
   "--include-partial-messages": "includePartialMessages",
   "--replay-user-messages": "replayUserMessages",
+  "--attach-serve": "attachServe",
 };
 
 function emptyOptions(): CliOptions {
@@ -68,6 +112,13 @@ function emptyOptions(): CliOptions {
     maxTurns: undefined,
     sessionId: undefined,
     resume: undefined,
+    appendSystemPrompt: undefined,
+    managedSettings: undefined,
+    mcpConfig: undefined,
+    tools: undefined,
+    style: undefined,
+    socket: undefined,
+    attachServe: false,
   };
 }
 
@@ -97,6 +148,12 @@ function parseCliArguments(argv: readonly string[]): CliOptions {
       assign(options, valueKey, equals === -1 ? (argv[++index] ?? "") : arg.slice(equals + 1));
     } else if (booleanKey) {
       assign(options, booleanKey, true);
+    } else if (ACCEPTED_VALUE_FLAGS.has(name)) {
+      if (equals === -1) index++;
+    } else if (ACCEPTED_BOOLEAN_FLAGS.has(arg)) {
+      continue;
+    } else if (arg.startsWith("-")) {
+      continue;
     } else {
       rest.push(arg);
     }
@@ -123,13 +180,7 @@ function failure(error: string): CheckResult {
   return { ok: false, error };
 }
 
-/**
- * Sprawdza argumenty w kolejności oryginału: dozwolony format wejścia, wejście strumieniowe
- * wymaga wyjścia strumieniowego i trybu wydruku, powtarzanie wiadomości wymaga obu formatów
- * strumieniowych, wiadomości częściowe wymagają wydruku i wyjścia strumieniowego (bez nich są
- * pomijane, gdy podano je jawnie — błąd), wyjście strumieniowe w trybie wydruku wymaga
- * `--verbose`.
- */
+// Zgodność flag jest sprawdzana w kolejności oryginału, z jego komunikatami.
 function checkStreamOptions(options: CliOptions): CheckResult {
   const input = options.inputFormat;
   const output = options.outputFormat;
@@ -198,6 +249,7 @@ function usesServiceFlags(options: CliOptions): boolean {
     options.maxTurns !== undefined ||
     options.sessionId !== undefined ||
     options.resume !== undefined ||
+    options.attachServe ||
     options.verbose
   );
 }
