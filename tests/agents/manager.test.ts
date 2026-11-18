@@ -52,3 +52,11 @@ test("start runs the runner, then its callbacks move the agent to running then d
   captured?.onDone();
   expect(manager.get(status.id)?.state).toBe("done");
 });
+
+test("create gives the agent an id that the id classifier recognises as an agent", () => {
+  const registry = new AgentRegistry();
+  const runner: RunnerPort = { start() {}, pause() {}, resume() {}, stop() {} };
+  const manager = new AgentManager({ registry, runner, clock: fixedClock });
+  const status = manager.create(spec());
+  expect(status.id).toMatch(/^agent-a[0-9a-f]{16}$/);
+});
