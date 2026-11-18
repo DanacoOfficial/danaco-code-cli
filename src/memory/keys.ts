@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Moduł kluczy sektora pamięci. Odpowiada za grupę zmiennych MEMORY: nazwy plików instrukcji
-// (odpowiedniki CLAUDE.md w pierwowzorze, u nas DANACO.md), katalog pamięci, limity rozmiaru
+// (pliki instrukcji DANACO.md i DANACO.local.md, katalog .danaco), katalog pamięci, limity rozmiaru
 // i głębokości importów, przełączniki pamięci automatycznej oraz wykluczenia. Środowisko jest
 // zawsze wstrzykiwane jako parametr; moduł nie czyta process.env.
 
