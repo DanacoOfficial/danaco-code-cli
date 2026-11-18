@@ -10,6 +10,7 @@ import { createCommandRegistry, isCommandInput } from "./registry.ts";
 import { infoCommands } from "./builtin/info.ts";
 import { controlCommands } from "./builtin/control.ts";
 import { resourceCommands } from "./builtin/resources.ts";
+import { extraCommands } from "./builtin/extra.ts";
 
 function formatHelp(commands: Command[]): string {
   return commands
@@ -29,7 +30,7 @@ function createBuiltinCommands(): Command[] {
     kind: "local",
     run: () => ({ text: formatHelp(commands) }),
   };
-  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands());
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands());
   return commands;
 }
 

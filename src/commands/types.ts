@@ -22,7 +22,18 @@ type CommandEffect =
   | { kind: "setPermissionMode"; mode: string }
   | { kind: "resume"; sessionId: string }
   | { kind: "openConfig" }
-  | { kind: "sendPrompt"; prompt: string };
+  | { kind: "sendPrompt"; prompt: string }
+  | { kind: "setEffort"; level: string }
+  | { kind: "setAutoCompact"; tokens: number }
+  | { kind: "rename"; title: string }
+  | { kind: "init" }
+  | { kind: "addDir"; path: string }
+  | { kind: "setCwd"; path: string }
+  | { kind: "export"; path: string }
+  | { kind: "copy" }
+  | { kind: "setTheme"; theme: string }
+  | { kind: "setOutputStyle"; style: string }
+  | { kind: "openView"; view: string };
 
 interface CommandResult {
   text: string;

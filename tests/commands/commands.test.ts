@@ -99,3 +99,29 @@ test("resume requires a session identifier", async () => {
   expect((await registry.find("resume")!.run("", context)).effect).toBeUndefined();
   expect((await registry.find("resume")!.run("sesja-9", context)).effect).toEqual({ kind: "resume", sessionId: "sesja-9" });
 });
+
+test("effort accepts a known level and rejects others", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("effort")!.run("high", context)).effect).toEqual({ kind: "setEffort", level: "high" });
+  expect((await registry.find("effort")!.run("turbo", context)).effect).toBeUndefined();
+});
+
+test("autocompact parses a positive token count", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("autocompact")!.run("500000", context)).effect).toEqual({ kind: "setAutoCompact", tokens: 500000 });
+  expect((await registry.find("autocompact")!.run("zero", context)).effect).toBeUndefined();
+});
+
+test("agents and tasks open their views", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("agents")!.run("", context)).effect).toEqual({ kind: "openView", view: "agents" });
+  expect((await registry.find("list-agents")!.run("", context)).effect).toEqual({ kind: "openView", view: "agents" });
+  expect((await registry.find("tasks")!.run("", context)).effect).toEqual({ kind: "openView", view: "tasks" });
+});
+
+test("rename and add-dir require an argument", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("rename")!.run("", context)).effect).toBeUndefined();
+  expect((await registry.find("rename")!.run("plan prac", context)).effect).toEqual({ kind: "rename", title: "plan prac" });
+  expect((await registry.find("add-dir")!.run("/x", context)).effect).toEqual({ kind: "addDir", path: "/x" });
+});

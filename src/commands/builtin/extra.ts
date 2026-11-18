@@ -1,0 +1,149 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Dalsze polecenia lokalne: ustawienia sesji, katalogi robocze, zapis i podgląd rozmowy oraz
+// otwarcie widoków zadań i agentów. Zmiany zlecają efekt hostowi, a odczyty budują tekst z kontekstu.
+
+import type { Command } from "../types.ts";
+
+const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
+const THEMES = ["dark", "light"];
+
+const recap: Command = {
+  name: "recap",
+  aliases: [],
+  description: "Przypomina bieżącą sesję: model, liczbę tur i koszt.",
+  argumentHint: "",
+  kind: "local",
+  run: (_args, ctx) => ({
+    text: "Sesja " + (ctx.sessionId || "—") + " na modelu " + (ctx.model || "—") + ": tury " + String(ctx.turns) + ", koszt " + ctx.costUsd.toFixed(4) + " USD.",
+  }),
+};
+
+const effort: Command = {
+  name: "effort",
+  aliases: [],
+  description: "Ustawia poziom wysiłku rozumowania.",
+  argumentHint: "<low|medium|high|xhigh|max>",
+  kind: "local",
+  run: (args) => {
+    if (!EFFORT_LEVELS.includes(args)) return { text: "Podaj poziom: " + EFFORT_LEVELS.join(", ") + "." };
+    return { text: "Ustawiono poziom wysiłku na " + args + ".", effect: { kind: "setEffort", level: args } };
+  },
+};
+
+const autocompact: Command = {
+  name: "autocompact",
+  aliases: [],
+  description: "Ustawia próg tokenów, po którym kontekst jest streszczany.",
+  argumentHint: "<liczba tokenów>",
+  kind: "local",
+  run: (args) => {
+    const tokens = Number.parseInt(args, 10);
+    if (!Number.isFinite(tokens) || tokens <= 0) return { text: "Podaj dodatnią liczbę tokenów." };
+    return { text: "Próg streszczania ustawiony na " + String(tokens) + " tokenów.", effect: { kind: "setAutoCompact", tokens } };
+  },
+};
+
+const theme: Command = {
+  name: "theme",
+  aliases: [],
+  description: "Zmienia motyw okna na jasny albo ciemny.",
+  argumentHint: "<dark|light>",
+  kind: "local",
+  run: (args) => {
+    if (!THEMES.includes(args)) return { text: "Podaj motyw: dark albo light." };
+    return { text: "Zmieniono motyw na " + args + ".", effect: { kind: "setTheme", theme: args } };
+  },
+};
+
+const rename: Command = {
+  name: "rename",
+  aliases: [],
+  description: "Zmienia nazwę bieżącej sesji.",
+  argumentHint: "<nazwa>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj nową nazwę sesji." };
+    return { text: "Zmieniono nazwę sesji na " + args + ".", effect: { kind: "rename", title: args } };
+  },
+};
+
+const addDir: Command = {
+  name: "add-dir",
+  aliases: [],
+  description: "Dodaje katalog roboczy do sesji.",
+  argumentHint: "<ścieżka>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj ścieżkę katalogu." };
+    return { text: "Dodano katalog roboczy " + args + ".", effect: { kind: "addDir", path: args } };
+  },
+};
+
+const cd: Command = {
+  name: "cd",
+  aliases: [],
+  description: "Zmienia katalog roboczy sesji.",
+  argumentHint: "<ścieżka>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj ścieżkę katalogu." };
+    return { text: "Katalog roboczy zmieniony na " + args + ".", effect: { kind: "setCwd", path: args } };
+  },
+};
+
+const exportCommand: Command = {
+  name: "export",
+  aliases: [],
+  description: "Zapisuje rozmowę do pliku.",
+  argumentHint: "<ścieżka>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj ścieżkę pliku docelowego." };
+    return { text: "Zapisuję rozmowę do " + args + ".", effect: { kind: "export", path: args } };
+  },
+};
+
+const copy: Command = {
+  name: "copy",
+  aliases: [],
+  description: "Kopiuje ostatnią odpowiedź modelu.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Skopiowano ostatnią odpowiedź.", effect: { kind: "copy" } }),
+};
+
+const init: Command = {
+  name: "init",
+  aliases: [],
+  description: "Tworzy plik instrukcji projektu DANACO.md.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Tworzę plik instrukcji projektu.", effect: { kind: "init" } }),
+};
+
+const tasks: Command = {
+  name: "tasks",
+  aliases: [],
+  description: "Otwiera widok zadań działających w tle.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram widok zadań.", effect: { kind: "openView", view: "tasks" } }),
+};
+
+const agents: Command = {
+  name: "agents",
+  aliases: ["list-agents"],
+  description: "Otwiera widok agentów działających w tle.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram widok agentów.", effect: { kind: "openView", view: "agents" } }),
+};
+
+function extraCommands(): Command[] {
+  return [recap, effort, autocompact, theme, rename, addDir, cd, exportCommand, copy, init, tasks, agents];
+}
+
+export { extraCommands };
