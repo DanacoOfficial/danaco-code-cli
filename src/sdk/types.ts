@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł typów drutu. Odpowiada za kształt żądania i odpowiedzi API wiadomości: bloki treści,
+// parametry tworzenia wiadomości, narzędzia, sterowanie cache, zużycie tokenów i finalną wiadomość.
+// --- Sterowanie cache i bloki treści żądania ---
 type CacheTtl = "5m" | "1h";
 
 interface CacheControl {
@@ -62,6 +66,7 @@ type ContentBlockParam =
   | ThinkingBlockParam
   | RedactedThinkingBlockParam;
 
+// --- Wiadomość, narzędzia, wybór narzędzia, myślenie i metadane żądania ---
 interface MessageParam {
   role: "user" | "assistant";
   content: string | ContentBlockParam[];
@@ -86,6 +91,7 @@ interface Metadata {
   user_id?: string;
 }
 
+// --- Parametry tworzenia wiadomości (pole betas trafia do nagłówka, nie do treści) ---
 interface MessageCreateParams {
   model: string;
   max_tokens: number;
@@ -103,6 +109,7 @@ interface MessageCreateParams {
   betas?: string[];
 }
 
+// --- Zużycie tokenów zwracane przez dostawcę, przekazywane bez przetwarzania ---
 interface CacheCreation {
   ephemeral_5m_input_tokens: number;
   ephemeral_1h_input_tokens: number;
@@ -119,6 +126,7 @@ interface Usage {
   iterations?: number | null;
 }
 
+// --- Bloki treści odpowiedzi, powód zakończenia i finalna wiadomość ---
 interface TextBlock {
   type: "text";
   text: string;

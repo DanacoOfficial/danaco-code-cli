@@ -1,8 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł typów zdarzeń strumienia. Odpowiada za unię zdarzeń wiadomości i bloków treści, typy delt
+// oraz rozpoznanie znanych typów zdarzeń.
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
+// --- Zdarzenia wiadomości, bloków treści, delty, ping i błąd ---
 interface MessageStartEvent {
   type: "message_start";
   message: Omit<Message, "model_upstream">;
@@ -61,6 +65,7 @@ type StreamEvent =
   | PingEvent
   | ErrorEvent;
 
+// --- Znane typy zdarzeń i ich rozpoznanie ---
 const STREAM_EVENT_TYPES: ReadonlySet<string> = new Set([
   "message_start",
   "message_delta",

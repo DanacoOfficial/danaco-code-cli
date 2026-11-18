@@ -1,9 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł kluczy sektora SDK i auth. Odpowiada za definicje grup zmiennych tego sektora (SDK, REQUEST,
+// API_GATEWAY, AUTH, ACCOUNT, OAUTH) na wspólnym mechanizmie grup oraz za jeden typowany odczyt wszystkich
+// ustawień potoku i uwierzytelniania wraz z tłumaczeniem aliasu modelu na nazwę dostawcy.
 import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
+// --- Grupy zmiennych sektora: rozszerzenia SDK, agent żądań, klient bramy, ścieżki logowania, konto, OAuth ---
 const SDK_WIRE = defineGroup("SDK", {
   API_BETAS: { kind: "list", fallback: [] },
   REQUEST_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
@@ -43,6 +48,7 @@ const OAUTH = defineGroup("OAUTH", {
   TIMEOUT_SECONDS: { kind: "number", fallback: 30 },
 });
 
+// --- Pełny zestaw ustawień sektora po odczycie ---
 interface SectorKeys {
   apiVersion: string;
   apiBetas: string[];
@@ -76,6 +82,7 @@ interface SectorKeys {
   oauthTimeoutSeconds: number;
 }
 
+// --- Odczyt ustawień ze środowiska z wartościami domyślnymi ---
 function readSectorKeys(env: EnvSource = process.env): SectorKeys {
   const config = resolveConfig(env);
   const wire = readGroup(SDK_WIRE, env);
@@ -118,6 +125,7 @@ function readSectorKeys(env: EnvSource = process.env): SectorKeys {
   };
 }
 
+// --- Tłumaczenie aliasu modelu klienta na nazwę po stronie dostawcy ---
 function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPrefix" | "modelAliasUpstreamPrefix">): string {
   return model.startsWith(keys.modelAliasClientPrefix)
     ? keys.modelAliasUpstreamPrefix + model.slice(keys.modelAliasClientPrefix.length)

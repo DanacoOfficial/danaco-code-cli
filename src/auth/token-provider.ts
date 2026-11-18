@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł dostawcy tokenu. Odpowiada za kontrakt dostawcy, token stały oraz dostawcę OAuth odświeżający
+// token przed wygaśnięciem w jednym locie, z unieważnieniem wymuszającym odświeżenie po 401.
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import { isExpiring } from "./credentials.ts";
@@ -8,6 +11,7 @@ import type { OAuthCredentials } from "./credentials.ts";
 import type { CredentialStore } from "./store.ts";
 import type { OAuthClient } from "./oauth.ts";
 
+// --- Kontrakt dostawcy i token stały ---
 interface TokenProvider {
   readonly source: string;
   getToken(): Promise<string>;
@@ -31,6 +35,7 @@ class StaticTokenProvider implements TokenProvider {
   }
 }
 
+// --- Dostawca OAuth z odświeżaniem ---
 interface OAuthTokenProviderOptions {
   store: CredentialStore;
   oauth: OAuthClient;
