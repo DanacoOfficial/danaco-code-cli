@@ -11,3 +11,5 @@ export * from "./clock.ts";
 export * from "./backoff.ts";
 export * from "./events.ts";
 export * from "./text.ts";
+export * from "./atomic-write.ts";
+export * from "./keyed-queue.ts";
