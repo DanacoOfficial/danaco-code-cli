@@ -30,6 +30,16 @@ const CACHE_POLICY = defineGroup("CACHE", {
   PANEL_REFRESH_MS: { kind: "number", fallback: 500 },
   EXPLAIN: { kind: "boolean", fallback: true },
   HASH: { kind: "string", fallback: "sha256" },
+  TTL_FORCE_5M: { kind: "boolean", fallback: false },
+  TTL_MAIN: { kind: "optional" },
+  TTL_SUBAGENT: { kind: "optional" },
+  TTL_MESSAGES: { kind: "optional" },
+  ENABLE_1H: { kind: "boolean", fallback: false },
+  ONE_HOUR_SOURCES: { kind: "list", fallback: ["repl_main_thread*", "sdk", "auto_mode", "memdir_relevance"] },
+  WHITESPACE_UNSTAMPABLE: { kind: "boolean", fallback: true },
+  TAIL_OVERSIZED_TOKENS: { kind: "number", fallback: 256 },
+  BOUNDARY_MARKER: { kind: "string", fallback: "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__" },
+  BILLING_HEADER_PREFIX: { kind: "string", fallback: "x-anthropic-billing-header:" },
 });
 
 // --- Typowany zestaw kluczy sektora ---
@@ -51,6 +61,16 @@ interface CacheKeys {
   panelRefreshMs: number;
   explain: boolean;
   hash: HashName;
+  ttlForce5m: boolean;
+  ttlMain: Ttl | undefined;
+  ttlSubagent: Ttl | undefined;
+  ttlMessages: Ttl | undefined;
+  enable1h: boolean;
+  oneHourSources: string[];
+  whitespaceUnstampable: boolean;
+  tailOversizedTokens: number;
+  boundaryMarker: string;
+  billingHeaderPrefix: string;
 }
 
 // --- Walidacja wartości wyliczeniowych z domyślnymi ---
@@ -60,6 +80,10 @@ function asTtl(value: string, fallback: Ttl): Ttl {
 
 function asPolicy(value: string): PolicyMode {
   return value === "economical" || value === "aggressive" ? value : "balanced";
+}
+
+function asOptionalTtl(value: string | undefined): Ttl | undefined {
+  return value === "5m" || value === "1h" ? value : undefined;
 }
 
 function asHash(value: string): HashName {
@@ -88,6 +112,16 @@ function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
     panelRefreshMs: policy.PANEL_REFRESH_MS,
     explain: policy.EXPLAIN,
     hash: asHash(policy.HASH),
+    ttlForce5m: policy.TTL_FORCE_5M,
+    ttlMain: asOptionalTtl(policy.TTL_MAIN),
+    ttlSubagent: asOptionalTtl(policy.TTL_SUBAGENT),
+    ttlMessages: asOptionalTtl(policy.TTL_MESSAGES),
+    enable1h: policy.ENABLE_1H,
+    oneHourSources: policy.ONE_HOUR_SOURCES,
+    whitespaceUnstampable: policy.WHITESPACE_UNSTAMPABLE,
+    tailOversizedTokens: policy.TAIL_OVERSIZED_TOKENS,
+    boundaryMarker: policy.BOUNDARY_MARKER,
+    billingHeaderPrefix: policy.BILLING_HEADER_PREFIX,
   };
 }
 

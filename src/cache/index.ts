@@ -19,3 +19,7 @@ export * from "./invalidation.ts";
 export * from "./simulation.ts";
 export * from "./wire-hook.ts";
 export * from "./view-model.ts";
+export * from "./ttl-policy.ts";
+export * from "./placement.ts";
+export * from "./system-blocks.ts";
+export * from "./tail-audit.ts";
