@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import type { Clock } from "../shared/index.ts";
-import { VirtualClock } from "./clock.ts";
+import type { Clock } from "../../src/shared/index.ts";
+import { VirtualClock } from "../../src/core/clock.ts";
 
 function fakeWall(start: number): Clock & { tick(ms: number): void } {
   let now = start;
@@ -20,7 +20,7 @@ function fakeWall(start: number): Clock & { tick(ms: number): void } {
   };
 }
 
-test("tryb wirtualny: czas plynie tylko przez advance, timery odpalaja w kolejnosci", () => {
+test("virtual mode: time moves only through advance and timers fire in order", () => {
   const clock = new VirtualClock("virtual", fakeWall(0), 1000);
   const order: string[] = [];
   clock.setTimeout(() => order.push("b"), 50);
@@ -34,14 +34,14 @@ test("tryb wirtualny: czas plynie tylko przez advance, timery odpalaja w kolejno
   expect(clock.pendingTimers()).toBe(0);
 });
 
-test("czas logiczny rosnie monotonicznie", () => {
+test("logical time increases monotonically with every tick", () => {
   const clock = new VirtualClock("virtual", fakeWall(0));
   expect(clock.tick()).toBe(1);
   expect(clock.tick()).toBe(2);
   expect(clock.logicalTs).toBe(2);
 });
 
-test("tryb sciany: pauza zamraza, resume przesuwa offset", () => {
+test("wall mode: pause freezes time and resume shifts the offset", () => {
   const wall = fakeWall(10000);
   const clock = new VirtualClock("wall", wall);
   expect(clock.now()).toBe(10000);
@@ -54,7 +54,7 @@ test("tryb sciany: pauza zamraza, resume przesuwa offset", () => {
   expect(clock.now()).toBe(10100);
 });
 
-test("advance w trybie sciany jest bledem", () => {
+test("advance is rejected in wall mode", () => {
   const clock = new VirtualClock("wall", fakeWall(0));
   expect(() => clock.advance(1)).toThrow();
 });

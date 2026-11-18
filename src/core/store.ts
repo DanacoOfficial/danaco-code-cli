@@ -49,7 +49,7 @@ interface StateStore<S, E extends StoreEvent = StoreEvent, C extends StoreComman
   readonly schemaVersion: number;
   readonly dependsOn?: readonly string[];
   init(config: CoreConfig): S;
-  reduce(state: S, event: EnvelopedEvent<E["payload"]>): S;
+  reduce(state: S, event: EnvelopedEvent): S;
   apply(state: S, command: C, config: CoreConfig): Result<readonly E[], Error>;
   derive?(state: S, inputs: DerivedInputs): S;
   selectView(state: S, config: CoreConfig, seq: number): V;

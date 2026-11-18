@@ -2,17 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { systemClock } from "../shared/index.ts";
-import { VirtualClock } from "./clock.ts";
-import { AppendOnlyJournal } from "./journal.ts";
-import { EventBus } from "./event-bus.ts";
-import { byType } from "./event.ts";
+import { systemClock } from "../../src/shared/index.ts";
+import { VirtualClock } from "../../src/core/clock.ts";
+import { AppendOnlyJournal } from "../../src/core/journal.ts";
+import { EventBus } from "../../src/core/event-bus.ts";
+import { byType } from "../../src/core/event.ts";
 
 function bus(policy: "drop-oldest" | "block" | "sample" = "drop-oldest", queueMax = 100): EventBus {
   return new EventBus(new AppendOnlyJournal(), new VirtualClock("virtual", systemClock, 5000), policy, queueMax);
 }
 
-test("publish numeruje, stempluje i zapisuje w dzienniku", async () => {
+test("publish assigns seq, stamps time and appends to the journal", async () => {
   const b = bus();
   const seen: string[] = [];
   b.subscribe(byType("x"), (event) => {
@@ -30,7 +30,7 @@ test("publish numeruje, stempluje i zapisuje w dzienniku", async () => {
   expect(b.stats().delivered).toBe(1);
 });
 
-test("drop-oldest przy przepelnieniu zachowuje najnowsze", async () => {
+test("drop-oldest keeps the newest events when the queue overflows", async () => {
   const b = bus("drop-oldest", 2);
   const seen: number[] = [];
   let release: () => void = () => {};
@@ -52,7 +52,7 @@ test("drop-oldest przy przepelnieniu zachowuje najnowsze", async () => {
   expect(b.stats().dropped).toBeGreaterThan(0);
 });
 
-test("sample odrzuca nowe przy pelnej kolejce", async () => {
+test("sample discards new events while the queue is full", async () => {
   const b = bus("sample", 1);
   const seen: number[] = [];
   let release: () => void = () => {};
@@ -73,7 +73,7 @@ test("sample odrzuca nowe przy pelnej kolejce", async () => {
   expect(b.stats().dropped).toBe(2);
 });
 
-test("odsubskrybowanie zatrzymuje dostawy", async () => {
+test("unsubscribing stops further deliveries", async () => {
   const b = bus();
   let count = 0;
   const off = b.subscribe(() => true, () => {
