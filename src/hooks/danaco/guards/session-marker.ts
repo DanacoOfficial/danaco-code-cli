@@ -1,11 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł znacznika sesji Code CLI. Odpowiada za rozstrzygnięcie trybu decyzji guardów z zakresu
-// systemd procesu (`znacznik`, `brak-znacznika`, `konto`), za odczyt i zapis znacznika zakresu,
-// za znacznik wyniku procesu nadzorcy, za zapis i unieważnienie odblokowania w znacznikach oraz za
-// wykaz znaczników do sprzątania. Port `guards/session_marker.py`.
 
 import { spawnSync } from "bun";
 import {
@@ -79,9 +74,6 @@ interface GuardAccounts {
 /** Wpis dziennika systemowego: identyfikator, kanał, poziom i treść. */
 type SyslogSink = (ident: string, facility: string, priority: string, text: string) => void;
 
-/**
- * Otoczenie znacznika: katalogi, plik cgroup do prób, wymóg roota, zegar, dziennik i listy kont.
- */
 interface SessionMarkerContext {
   directory: string;
   procRoot: string;
@@ -200,9 +192,6 @@ function readMarkerFile(path: string): { mode: number; uid: number; data: unknow
 }
 
 // --- Odczyt znaczników ---
-/**
- * Zwraca znacznik zakresu: zwykły plik roota, opisuje ten zakres i żywy proces o zapisanym starcie.
- */
 function load(context: SessionMarkerContext, scope: string, directory = context.directory, requireRoot = context.requireRoot): PyDict | null {
   if (!SCOPE_NAME.test(scope || "")) return null;
   const file = readMarkerFile(markerPath(scope, directory));
@@ -231,10 +220,6 @@ function supervisorResult(context: SessionMarkerContext, scope: string, director
   return data;
 }
 
-/**
- * Rozstrzyga tryb decyzji dla procesu: `konto` poza zakresem, inaczej `znacznik` albo
- * `brak-znacznika`.
- */
 function decision(context: SessionMarkerContext, pid: number | string = "self", directory = context.directory, cgroupFile: string | null = null, requireRoot = context.requireRoot): MarkerDecision {
   const scope = processScope(context, pid, cgroupFile);
   if (scope === null) return { mode: MODE_ACCOUNT, scope: null, marker: null };
@@ -273,10 +258,6 @@ function describe(value: MarkerDecision): string {
   return "tryb=" + value.mode + " zakres=" + (value.scope || "-") + " profile=" + profile;
 }
 
-/**
- * Zapisuje decyzję guarda w dzienniku systemowym (`danaco-guard`, auth, info), gdy dziennik jest
- * włączony.
- */
 function logDecision(context: SessionMarkerContext, value: MarkerDecision, account: string, result: string): void {
   if (context.syslog === null) return;
   context.syslog("danaco-guard", "auth", "info", describe(value) + " konto=" + account + " " + result);
@@ -318,9 +299,6 @@ function readJsonFile(path: string): unknown {
   }
 }
 
-/**
- * Zeruje `unlocked_until` we wszystkich znacznikach poza wskazanym zakresem; zwraca liczbę zmian.
- */
 function invalidateUnlocks(context: SessionMarkerContext, exceptScope: string | null = null, directory = context.directory): number {
   let changed = 0;
   let names: string[];

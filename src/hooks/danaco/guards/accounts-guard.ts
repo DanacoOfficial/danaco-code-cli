@@ -15,15 +15,12 @@ import { pythonSplit, pythonSplitLines, pythonStrip } from "../python-format.ts"
 import type { GuardSystem } from "./secrets-guard.ts";
 
 // --- Położenie pliku i klucze ---
-/** Domyślny plik kont guardów: `accounts.conf` w katalogu guardów serwera. */
 const DEFAULT_ACCOUNTS_FILE = "/danaco-nexus/danaco-config/danaco-server-config/guards/accounts.conf";
 
-/** Grupa zmiennych GUARD: `DANACO_GUARD_ACCOUNTS` wskazuje inny plik kont (testy). */
 const GUARD_ACCOUNTS = defineGroup("GUARD", {
   ACCOUNTS: { kind: "optional" },
 });
 
-/** Klucze pliku kont w kolejności zapisu. */
 const KEYS = ["zawsze_odblokowane", "dostep_do_komputera", "grupy_tozsamosci", "konto_ssh_hasla"] as const;
 
 /** Klucz pliku kont. */
@@ -44,7 +41,6 @@ const STRERROR: Readonly<Record<string, string>> = {
   EIO: "Input/output error",
 };
 
-/** Zależności odczytu kont: środowisko, odczyt pliku i wyjście błędów. */
 interface AccountsDeps {
   env: EnvSource;
   system: Pick<GuardSystem, "readText">;
@@ -63,7 +59,6 @@ function accountsFilePath(deps: AccountsDeps): string {
   return readGroup(GUARD_ACCOUNTS, deps.env).ACCOUNTS || deps.defaultFile || DEFAULT_ACCOUNTS_FILE;
 }
 
-/** Zwraca opis błędu odczytu jak `OSError.strerror`. */
 function strerror(error: unknown): string {
   const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
   if (typeof code === "string" && STRERROR[code]) return STRERROR[code];
@@ -75,7 +70,6 @@ function emptyLists(): AccountLists {
   return { zawsze_odblokowane: [], dostep_do_komputera: [], grupy_tozsamosci: [], konto_ssh_hasla: [] };
 }
 
-/** Wczytuje listy kont; nieznane klucze są pomijane, a powtórzony klucz dopisuje wartości. */
 function loadAccounts(deps: AccountsDeps, path?: string): AccountLists {
   const file = path || accountsFilePath(deps);
   let lines: string[];
@@ -113,7 +107,6 @@ function alwaysUnlocked(account: string, deps: AccountsDeps): boolean {
   return listValue("zawsze_odblokowane", deps).includes(account);
 }
 
-/** Zwraca konta z dostępem do komputera Danaco Official. */
 function computerAccess(deps: AccountsDeps): readonly string[] {
   return listValue("dostep_do_komputera", deps);
 }
@@ -123,14 +116,12 @@ function identityGroups(deps: AccountsDeps): readonly string[] {
   return listValue("grupy_tozsamosci", deps);
 }
 
-/** Zwraca konto ssh programu hasła; brak wpisu zgłasza błąd użycia. */
 function sshPasswordAccount(deps: AccountsDeps): string {
   const accounts = listValue("konto_ssh_hasla", deps);
   if (accounts.length === 0) throw new RuntimeError("guards/accounts.conf: brak wpisu konto_ssh_hasla");
   return accounts[0] ?? "";
 }
 
-/** Listy kont jako funkcje bez argumentów, w kształcie oczekiwanym przez guard narzędzi. */
 interface GuardAccountsPort {
   alwaysUnlocked(account: string): boolean;
   computerAccess(): readonly string[];
@@ -138,7 +129,6 @@ interface GuardAccountsPort {
   identityGroups(): readonly string[];
 }
 
-/** Wiąże funkcje kont z zależnościami (każde wywołanie czyta plik od nowa, jak na serwerze). */
 function bindAccounts(deps: AccountsDeps): GuardAccountsPort {
   return {
     alwaysUnlocked: (account) => alwaysUnlocked(account, deps),

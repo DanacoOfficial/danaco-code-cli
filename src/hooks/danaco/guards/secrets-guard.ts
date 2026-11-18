@@ -1,11 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł guardu sekretów (hook PreToolUse, grupa GUARD). Odpowiada za rozpoznanie typowych dróg
-// wypisania sekretu: podglądu pliku z kluczem, wyszukiwania w nim, wypisania zmiennych środowiska
-// i odczytu pliku poświadczeń. Dostarcza też prymitywy rozbioru polecenia powłoki wspólne dla
-// pozostałych guardów. Port `guards/secrets_guard.py` serwera.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -351,10 +346,6 @@ const QUOTED = pyRe(String.raw`'([^']*)'|"((?:[^"\\]|\\.)*)"`, "g");
 /** Znaki, po których zaczyna się nowe polecenie. */
 const COMMAND_STARTS = ["|", ";", "&", "\n", "("];
 
-/**
- * Zwraca tekst polecenia i fragmenty, które powłoka naprawdę wykona: podstawienia zawsze,
- * zawartość cudzysłowu tylko po wykonawcy (ssh, bash -c, eval …).
- */
 function fragments(text: string, depth = 0): string[] {
   const result = [text];
   if (depth >= 3) return result;
@@ -737,10 +728,6 @@ function eventParts(event: unknown, deps: GuardHookDeps): [string, Record<string
   return [textField(event, "tool_name"), isRecord(rawInput) ? rawInput : {}, context];
 }
 
-/**
- * Uruchamia guard sekretów dla zdarzenia PreToolUse. Usterka przepuszcza polecenie bez treści,
- * tak jak samodzielny guard na serwerze.
- */
 function secretsGuardHook(event: unknown, deps: GuardHookDeps): HookRun {
   let result: GuardVerdict | null;
   try {

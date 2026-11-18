@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -23,10 +24,12 @@ class SequenceMatcher {
   #junk = new Set<string>();
   #fullCount: Map<string, number> | null = null;
   readonly #isJunk: ((element: string) => boolean) | null;
+  readonly #autojunk: boolean;
 
-  /** Tworzy porównanie z funkcją śmieci (albo bez niej) i ciągami a oraz b. */
-  constructor(isJunk: ((element: string) => boolean) | null, a: string[] = [], b: string[] = []) {
+  /** Tworzy porównanie z funkcją śmieci (albo bez niej), ciągami a oraz b i opcją `autojunk`. */
+  constructor(isJunk: ((element: string) => boolean) | null, a: string[] = [], b: string[] = [], autojunk = true) {
     this.#isJunk = isJunk;
+    this.#autojunk = autojunk;
     this.setSeq1(a);
     this.setSeq2(b);
   }
@@ -52,7 +55,7 @@ class SequenceMatcher {
       for (const element of this.#junk) b2j.delete(element);
     }
     const length = b.length;
-    if (length >= 200) {
+    if (this.#autojunk && length >= 200) {
       const limit = Math.floor(length / 100) + 1;
       const popular = [...b2j.entries()].filter(([, list]) => list.length > limit).map(([element]) => element);
       for (const element of popular) b2j.delete(element);

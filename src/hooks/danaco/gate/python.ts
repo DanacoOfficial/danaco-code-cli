@@ -110,7 +110,6 @@ function numericValue(value: unknown): number | undefined {
 }
 
 // --- Dostęp do słownika i iteracja ---
-/** Wynik `obiekt.get(klucz, domyślnie)`; wartość inna niż słownik daje AttributeError. */
 function pyGet(container: unknown, key: unknown, fallback: unknown = null): unknown {
   if (!isDict(container)) throw new PyAttributeError(`'${pyTypeName(container)}' object has no attribute 'get'`);
   if (typeof key !== "string") {
@@ -120,7 +119,6 @@ function pyGet(container: unknown, key: unknown, fallback: unknown = null): unkn
   return Object.hasOwn(container, key) ? container[key] : fallback;
 }
 
-/** Wynik `obiekt[klucz]` słownika; brak klucza daje KeyError, inny typ TypeError. */
 function pyIndex(container: unknown, key: unknown): unknown {
   if (isDict(container)) {
     if (typeof key === "string" && Object.hasOwn(container, key)) return container[key];
@@ -295,7 +293,6 @@ function splitExtension(path: string): [string, string] {
   return [path, ""];
 }
 
-/** Łączenie członów jak os.path.join: człon bezwzględny zaczyna ścieżkę od nowa. */
 function joinPaths(base: string, ...parts: string[]): string {
   let result = base;
   for (const part of parts) {
@@ -306,13 +303,11 @@ function joinPaths(base: string, ...parts: string[]): string {
   return result;
 }
 
-/** Ścieżka bezwzględna jak os.path.abspath względem podanego katalogu roboczego. */
 function absolutePath(path: string, workingDirectory: string): string {
   return normalizePath(path.startsWith("/") ? path : joinPaths(workingDirectory, path));
 }
 
 // --- fnmatch ---
-/** Wyrażenie regularne wzorca `fnmatch.translate` (bez rozróżnienia ścieżek, POSIX). */
 function translatePattern(pattern: string): string {
   const characters = Array.from(pattern);
   let result = "";
@@ -392,7 +387,6 @@ function escapeCharacter(character: string): string {
   return /[\\^$.*+?()[\]{}|/]/.test(character) ? "\\" + character : character;
 }
 
-/** Sprawdza nazwę wzorcem jak fnmatch.fnmatch (POSIX: z rozróżnieniem wielkości liter). */
 function fnmatch(name: string, pattern: string): boolean {
   try {
     return new RegExp(translatePattern(pattern), "u").test(name);
@@ -425,9 +419,6 @@ function listDirectory(path: string): string[] {
   return readdirSync(path);
 }
 
-/**
- * Pliki katalogu pasujące do wzorca jak glob.glob(katalog/wzorzec): bez nazw z kropką na początku.
- */
 function globDirectory(directory: string, pattern: string): string[] {
   let names: string[];
   try {
@@ -464,10 +455,6 @@ function pathLexists(path: string): boolean {
   }
 }
 
-/**
- * Nazwy w katalogu pasujące do wzorca jak glob._glob1 (bez nazw ukrytych, chyba że wzorzec jest
- * ukryty).
- */
 function globNames(directory: string, pattern: string, directoriesOnly: boolean): string[] {
   let names: string[];
   try {
@@ -480,9 +467,6 @@ function globNames(directory: string, pattern: string, directoriesOnly: boolean)
   return names.filter((name) => fnmatch(name, pattern));
 }
 
-/**
- * Ścieżki pasujące do wzorca z wieloma członami jak glob.glob (bez `**`), w kolejności katalogów.
- */
 function globPattern(pattern: string, directoriesOnly = false): string[] {
   const [directory, base] = splitPath(pattern);
   if (!hasMagic(pattern)) {
@@ -526,9 +510,6 @@ function loadJson(path: string): PyValue {
   return parsePythonJson(readText(path));
 }
 
-/**
- * Wartość tekstu JSON zdarzenia jak json.load(sys.stdin); wartość już odczytana zostaje bez zmian.
- */
 function eventValue(event: unknown): unknown {
   return typeof event === "string" ? parsePythonJson(event) : event;
 }
