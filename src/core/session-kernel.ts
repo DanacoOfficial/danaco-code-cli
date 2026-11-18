@@ -16,6 +16,8 @@ import type { ContentBlob } from "./store.ts";
 import type { ContentStore } from "./content-store.ts";
 import type { SessionImage } from "./snapshot.ts";
 import { buildImage, restoreImage } from "./snapshot.ts";
+import { buildDerivationGraph, explainDerivation, runDerivations } from "./derivation.ts";
+import type { DerivationGraph } from "./derivation.ts";
 
 // --- Typy pomocnicze rdzenia ---
 /**
