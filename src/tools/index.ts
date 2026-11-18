@@ -6,3 +6,4 @@
 // narzędzia i rejestru; podsystemy narzędzi dołączają tu swoje moduły.
 
 export * from "./tool.ts";
+export * from "./permission-adapter.ts";
