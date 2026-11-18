@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Moduł kluczy konfiguracji sektora agentów. Odpowiada za definicje grup zmiennych DANACO_AGENT,
-// DANACO_AGENTS, DANACO_WORKFLOW i DANACO_SESSION oraz za odczyt ich wartości jednym mechanizmem.
+// DANACO_AGENTS, DANACO_WORKFLOW, DANACO_SESSION i DANACO_JOB oraz za odczyt ich wartości.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -47,6 +47,18 @@ const SESSION = defineGroup("SESSION", {
   KIND: { kind: "string", fallback: "interactive" },
 });
 
+/**
+ * Grupa zadań w tle: okres łaski sieroty, wiek martwej epoki, limity rozmiaru pliku stanu i
+ * rejestru workerów oraz limit komórek terminala; wartości domyślne jak w pierwowzorze.
+ */
+const JOB = defineGroup("JOB", {
+  ORPHAN_GRACE_MS: { kind: "number", fallback: 5000 },
+  DEAD_EPOCH_MS: { kind: "number", fallback: 172800000 },
+  STATE_MAX_BYTES: { kind: "number", fallback: 8388608 },
+  ROSTER_MAX_BYTES: { kind: "number", fallback: 8388608 },
+  TERMINAL_MAX_CELLS: { kind: "number", fallback: 10000 },
+});
+
 // --- Odczyt wartości grup ---
 /** Odczytuje wartości grupy pojedynczego agenta; bez środowiska używa domyślnego z src/config. */
 function readAgentConfig(env?: EnvSource) {
@@ -68,13 +80,20 @@ function readSessionConfig(env?: EnvSource) {
   return readGroup(SESSION, env);
 }
 
+/** Odczytuje wartości grupy zadań w tle. */
+function readJobConfig(env?: EnvSource) {
+  return readGroup(JOB, env);
+}
+
 export {
   AGENT,
   AGENTS,
   WORKFLOW,
   SESSION,
+  JOB,
   readAgentConfig,
   readAgentsConfig,
   readWorkflowConfig,
   readSessionConfig,
+  readJobConfig,
 };

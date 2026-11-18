@@ -36,7 +36,7 @@ class AgentManager {
   /** Tworzy agenta w stanie created, rejestruje go i zwraca jego status. */
   create(spec: AgentSpec): AgentStatus {
     const status: AgentStatus = {
-      id: newId("agent-"),
+      id: newId("agent-a"),
       state: "created",
       spec,
       spent: emptySpent(),

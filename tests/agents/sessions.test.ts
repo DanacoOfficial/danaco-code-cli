@@ -26,3 +26,8 @@ test("detectSessionKind reads the short DANACO_SESSION_KIND and defaults to inte
   expect(detectSessionKind({ DANACO_SESSION_KIND: "bridge" })).toBe("bridge");
   expect(detectSessionKind({})).toBe("interactive");
 });
+
+test("classifyId also recognises the short agent id and the numbered workflow id", () => {
+  expect(classifyId("agent-a0123abc")).toBe("agent");
+  expect(classifyId("wf-17")).toBe("workflow");
+});

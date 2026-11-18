@@ -22,7 +22,9 @@ interface IdPattern {
 /** Wzorce identyfikatorów bytów sesyjnych rozpoznawanych przez silnik. */
 const ID_PATTERNS: IdPattern[] = [
   { kind: "agent", pattern: /^agent-a[0-9a-f]{16}$/ },
+  { kind: "agent", pattern: /^agent-a[0-9a-f]{7}$/ },
   { kind: "workflow", pattern: /^wf_[0-9a-f]{8}-[0-9a-f]{3}-\d+$/ },
+  { kind: "workflow", pattern: /^wf-\d+$/ },
   { kind: "bridge", pattern: /^bridge-[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*$/ },
   { kind: "job", pattern: /^job-[a-zA-Z0-9._-]{1,55}-[0-9a-f]{8}$/ },
   { kind: "bg", pattern: /^bg-[a-zA-Z0-9._-]{1,55}-[0-9a-f]{8}$/ },

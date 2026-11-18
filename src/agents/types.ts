@@ -6,7 +6,7 @@
 // tryb uruchomienia i izolację, model, budżet, zużycie oraz specyfikację i status agenta.
 
 // --- Identyfikatory i wyliczenia opisujące agenta ---
-/** Identyfikator agenta w postaci "agent-" i 16 znaków szesnastkowych. */
+/** Identyfikator agenta w postaci "agent-a" i 16 znaków szesnastkowych. */
 type AgentId = string;
 
 /** Pochodzenie definicji agenta: wbudowany, od użytkownika, z wtyczki albo z projektu. */
