@@ -50,6 +50,8 @@ interface EngineOptions {
   emit?(view: ViewModel): void;
   model?: string;
   hooks?: EngineHooks;
+  // Tryb usługi musi wystartować bez konta, bo klient okienkowy loguje użytkownika już po starcie.
+  allowNoAuth?: boolean;
   group?: string;
 }
 
@@ -135,8 +137,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const auth = resolveAuth(sectorKeys);
   const accounts = await createAccountRegistry({ env: options.env, keys: sectorKeys, auth });
   const group = options.group ?? "default";
-  if (accounts.activeFor(group) === undefined)
-    throw new DanacoError("ERR_ENGINE_NO_AUTH", "No authentication is configured: set an API key or a token for the API URL.");
+  const noAuth = (): DanacoError =>
+    new DanacoError("ERR_ENGINE_NO_AUTH", "No authentication is configured: set an API key or a token for the API URL.");
+  if (accounts.activeFor(group) === undefined && options.allowNoAuth !== true) throw noAuth();
   const url = auth?.url ?? sectorKeys.apiUrl ?? sectorKeys.gatewayUrl;
   const source = accounts.authSourceFor(group);
   const client: Client = await createClient({ keys: sectorKeys, auth: { kind: "accounts", source, url } });
@@ -168,6 +171,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       model = next;
     },
     async send(text, events, signal) {
+      if (accounts.activeFor(group) === undefined) throw noAuth();
       const prompt = await hooks.prompt(text, signal, { notify });
       if (prompt.blocked) {
         notify(prompt.reason);
