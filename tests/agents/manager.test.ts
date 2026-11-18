@@ -1,0 +1,48 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy menedżera agentów: tworzenie w stanie created oraz uruchomienie z zużyciem i zakończeniem.
+
+import { expect, test } from "bun:test";
+import { AgentManager } from "../../src/agents/manager.ts";
+import { AgentRegistry } from "../../src/agents/registry.ts";
+import type { RunnerHooks, RunnerPort } from "../../src/agents/contracts.ts";
+import type { AgentSpec } from "../../src/agents/types.ts";
+import type { Clock } from "../../src/shared/index.ts";
+
+const fixedClock: Clock = { now: () => 1, monotonicNow: () => 1, setTimeout: () => () => {} };
+
+function spec(): AgentSpec {
+  return { role: "executor", modelCode: "s1", launchMode: "nested", isolation: "inherit", prompt: "do x" };
+}
+
+test("create registers an agent in the created state", () => {
+  const registry = new AgentRegistry();
+  const runner: RunnerPort = { start() {}, pause() {}, resume() {}, stop() {} };
+  const manager = new AgentManager({ registry, runner, clock: fixedClock });
+  const status = manager.create(spec());
+  expect(status.state).toBe("created");
+  expect(manager.get(status.id)?.spec.role).toBe("executor");
+});
+
+test("start runs the runner and its callbacks move the agent to running, then spent, then done", () => {
+  const registry = new AgentRegistry();
+  let captured: RunnerHooks | undefined;
+  const runner: RunnerPort = {
+    start(_id, _spec, hooks) {
+      captured = hooks;
+    },
+    pause() {},
+    resume() {},
+    stop() {},
+  };
+  const manager = new AgentManager({ registry, runner, clock: fixedClock });
+  const status = manager.create(spec());
+  manager.start(status.id);
+  expect(manager.get(status.id)?.state).toBe("running");
+  captured?.onSpent({ tokens: 5 });
+  expect(manager.get(status.id)?.spent.tokens).toBe(5);
+  captured?.onDone();
+  expect(manager.get(status.id)?.state).toBe("done");
+});
