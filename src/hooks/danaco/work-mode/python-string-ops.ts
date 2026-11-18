@@ -25,7 +25,10 @@ function pythonLeftStripChars(text: string, characters: string): string {
   return text.slice(start);
 }
 
-/** Odpowiednik `str.split(None, 1)`: pierwszy człon i reszta po białych znakach (reszta bez początkowych białych znaków). */
+/**
+ * Odpowiednik `str.split(None, 1)`: pierwszy człon i reszta po białych znakach (reszta bez
+ * początkowych białych znaków).
+ */
 function pythonSplitFirst(text: string): string[] {
   const stripped = pythonLeftStrip(text);
   if (stripped === "") return [];
@@ -61,7 +64,6 @@ function detectEncoding(bytes: Uint8Array): string {
   return "utf-8";
 }
 
-/** Dekoduje UTF-32 (z BOM albo z podanym porządkiem bajtów); błąd rzuca `PythonDecodeError`. */
 function decodeUtf32(bytes: Uint8Array, order: "be" | "le" | "bom"): string {
   let little = order === "le";
   let offset = 0;
@@ -80,7 +82,6 @@ function decodeUtf32(bytes: Uint8Array, order: "be" | "le" | "bom"): string {
   return text;
 }
 
-/** Dekoduje bajty JSON jak `bytes.decode(detect_encoding(bytes), "surrogatepass")`. */
 function decodeJsonBytes(bytes: Uint8Array): string {
   const encoding = detectEncoding(bytes);
   try {
@@ -96,7 +97,10 @@ function decodeJsonBytes(bytes: Uint8Array): string {
   }
 }
 
-/** Odpowiednik `json.loads(bytes)`: błąd dekodowania i błąd JSON zgłaszają wyjątki podklas `ValueError`. */
+/**
+ * Odpowiednik `json.loads(bytes)`: błąd dekodowania i błąd JSON zgłaszają wyjątki podklas
+ * `ValueError`.
+ */
 function parseJsonBytes(bytes: Uint8Array): PyValue {
   return parsePythonJson(decodeJsonBytes(bytes));
 }
@@ -113,7 +117,10 @@ function dictOrEmpty(value: unknown): PyDict {
   return chosen;
 }
 
-/** Równość wartości jak `==` Pythona dla wartości JSON (bool i liczby porównywane liczbowo, słowniki bez względu na kolejność). */
+/**
+ * Równość wartości jak `==` Pythona dla wartości JSON (bool i liczby porównywane liczbowo,
+ * słowniki bez względu na kolejność).
+ */
 function pyEquals(left: unknown, right: unknown): boolean {
   if (isPyNumber(left) && isPyNumber(right)) return pyNumber(left) === pyNumber(right);
   if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((item, index) => pyEquals(item, right[index]));
@@ -135,13 +142,19 @@ function pythonBasename(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
-/** Wymaga słownika przed wywołaniem `.get`; inna wartość daje `AttributeError`, także wartość fałszywa. */
+/**
+ * Wymaga słownika przed wywołaniem `.get`; inna wartość daje `AttributeError`, także wartość
+ * fałszywa.
+ */
 function dictStrict(value: unknown): PyDict {
   if (!isPyDict(value)) throw new PythonAttributeError("object has no attribute 'get'");
   return value;
 }
 
-/** Odczyt `value[key]` dla wartości JSON: brak klucza słownika daje `KeyError`, inny typ `TypeError`. */
+/**
+ * Odczyt `value[key]` dla wartości JSON: brak klucza słownika daje `KeyError`, inny typ
+ * `TypeError`.
+ */
 function subscript(value: unknown, key: string): PyValue {
   if (!isPyDict(value)) throw new PythonTypeError("object is not subscriptable with a string key");
   if (!Object.hasOwn(value, key)) throw new PythonKeyError(key);

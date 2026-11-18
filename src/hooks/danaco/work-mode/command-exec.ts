@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykonawcy poleceń grup SESSION, TRACKER, GATE i RESOURCES. Polecenie zmieniające stan zapisuje flagę
-// w stanie sesji, a polecenie widokowe zwraca tekst dla Danaco Official bez tury modelu. Port command_exec.py.
+// Wykonawcy poleceń grup SESSION, TRACKER, GATE i RESOURCES. Polecenie zmieniające stan zapisuje
+// flagę w stanie sesji, a polecenie widokowe zwraca tekst dla Danaco Official bez tury modelu.
+// Port command_exec.py.
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -100,7 +101,10 @@ function result(deps: ExecDeps, group: string, command: string, program: string,
   return banner(deps, group, "work_mode.exec.result", { command, program }) + "\n\n" + text;
 }
 
-/** Brak programu daje kod 127, inny błąd uruchomienia kod 1 z nazwą błędu; wynik to kod i połączone wyjście. */
+/**
+ * Brak programu daje kod 127, inny błąd uruchomienia kod 1 z nazwą błędu; wynik to kod i
+ * połączone wyjście.
+ */
 function runProgram(deps: ExecDeps, argv: readonly string[], timeout: number): [number, string] {
   let done: RunResult;
   try {
@@ -125,7 +129,6 @@ function workDirectory(deps: ExecDeps, ctx: ExecContext): string {
   return session ? join(base, "work") : base;
 }
 
-/** Zapisuje flagę w stanie; wywołujący zapisuje stan. Zwraca informację o zmianie i baner. */
 function applyFlag(state: PyDict, id: string, argument: string | null, command: string, deps: ExecDeps): [boolean, string] {
   const spec = EXEC[id] as ExecSpec;
   const group = spec.grupa;
@@ -155,7 +158,6 @@ function applyFlag(state: PyDict, id: string, argument: string | null, command: 
   return [true, text];
 }
 
-// --- widoki ---
 function runProgramView(spec: ExecSpec, args: string[], ctx: ExecContext, deps: ExecDeps): string {
   const group = spec.grupa;
   const command = ctx.command;
@@ -187,7 +189,10 @@ const viewModelList: View = (spec, _id, _args, ctx, deps) => {
 
 const viewModelCost: View = async (spec, _id, _args, ctx, deps) => result(deps, spec.grupa, ctx.command, "reports.py", await ctx.costText());
 
-/** Narzędzia z rejestru katalogu programów; nieczytelny plik pomijamy, bo rejestr jest współdzielony. */
+/**
+ * Narzędzia z rejestru katalogu programów; nieczytelny plik pomijamy, bo rejestr jest
+ * współdzielony.
+ */
 function registry(deps: ExecDeps): PyDict[] {
   const tools: PyDict[] = [];
   let names: string[] = [];
@@ -215,7 +220,10 @@ function registry(deps: ExecDeps): PyDict[] {
   return tools;
 }
 
-/** Porównanie jak operator `<` Pythona: napisy z napisami, liczby z liczbami; inne pary dają `TypeError`. */
+/**
+ * Porównanie jak operator `<` Pythona: napisy z napisami, liczby z liczbami; inne pary dają
+ * `TypeError`.
+ */
 function compareCategories(left: PyValue, right: PyValue): number {
   if (typeof left === "string" && typeof right === "string") return compareCodePoints(left, right);
   const numeric = (value: PyValue): boolean => typeof value === "number" || typeof value === "boolean" || value instanceof PythonFloat;
@@ -223,7 +231,10 @@ function compareCategories(left: PyValue, right: PyValue): number {
   throw new PythonTypeError("'<' not supported between instances of different types");
 }
 
-/** Liczy wystąpienia wartości w kolejności wartości jak `sorted(dict.items())` Pythona; kontenery i mieszane typy dają `TypeError`. */
+/**
+ * Liczy wystąpienia wartości w kolejności wartości jak `sorted(dict.items())` Pythona; kontenery
+ * i mieszane typy dają `TypeError`.
+ */
 function countSorted(values: PyValue[]): [PyValue, number][] {
   const counts: [PyValue, number][] = [];
   for (const value of values) {
@@ -325,7 +336,6 @@ const viewVmOperation: View = (spec, _id, args, ctx, deps) => {
   return result(deps, group, command, "danaco-vm", out || `kod wyjścia ${code}`);
 };
 
-// --- dzienniki ---
 function sessionLog(ctx: ExecContext, deps: ExecDeps): string[] {
   return deps.logTail(ctx.magazyn, ctx.session, 200).map((line) => String(line));
 }
@@ -435,7 +445,6 @@ const viewLogPurge: View = (spec, _id, _args, ctx, deps) => {
   return result(deps, spec.grupa, ctx.command, "rm", `Usunięto eksporty dzienników: ${files.length}; dziennik stanu pozostaje.`);
 };
 
-// --- agenci w tle ---
 function agentNumber(args: string[]): number | null {
   if (args.length === 0) return null;
   const text = (args[0] as string).replace(/^#+/u, "");

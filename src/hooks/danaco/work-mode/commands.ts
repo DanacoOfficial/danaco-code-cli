@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia Danaco Official: rozpoznanie w treści wiadomości. Katalog poleceń (command-catalog.json)
-// jest jedynym źródłem nazw; tabela akcji opisuje zachowanie hooka. Port commands.py.
+// Polecenia Danaco Official: rozpoznanie w treści wiadomości. Katalog poleceń
+// (command-catalog.json) jest jedynym źródłem nazw; tabela akcji opisuje zachowanie hooka. Port
+// commands.py.
 
 import { readFileSync } from "node:fs";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonSplitLines, pythonStrip } from "../python-format.ts";
@@ -21,7 +22,10 @@ type Action = readonly (string | boolean)[];
 const SPACE = PYTHON_SPACE_CLASS;
 const WORD = PYTHON_WORD_CLASS;
 
-/** Nazwa polecenia agenta głównego -> nazwa polecenia podagentów i agentów w tle (`danaco-subagent-*`). */
+/**
+ * Nazwa polecenia agenta głównego -> nazwa polecenia podagentów i agentów w tle
+ * (`danaco-subagent-*`).
+ */
 function agentCommandName(name: string): string {
   const cut = name.lastIndexOf("-");
   const core = cut < 0 ? "" : name.slice(0, cut);
@@ -176,7 +180,6 @@ function entriesOf(value: PyValue | undefined): [string, PyValue][] {
   return pyTruthy(value) && isPyDict(value) ? Object.entries(value) : [];
 }
 
-/** Buduje słowniki poleceń z katalogu v3 (pominięte identyfikatory bez akcji w tabeli). */
 function buildCommands(directory: PyDict, actions: ReadonlyMap<string, Action>): BuiltCommands {
   const catalog = directory["commands"];
   let entries: PyDict[] = Array.isArray(catalog) ? (catalog as PyDict[]).filter((item) => item["handler"] === "hook") : [];
@@ -246,7 +249,10 @@ function buildCommands(directory: PyDict, actions: ReadonlyMap<string, Action>):
   return { commands, labels, nameToId, legacyToId, undefinedActions: skipped, variants, argRoutes };
 }
 
-/** Katalog poleceń z wyrażeniami rozpoznającymi i klasami; odpowiada stanowi modułu `commands.py` po imporcie. */
+/**
+ * Katalog poleceń z wyrażeniami rozpoznającymi i klasami; odpowiada stanowi modułu `commands.py`
+ * po imporcie.
+ */
 class CommandCatalog {
   readonly directory: PyDict;
   readonly actions: Map<string, Action>;
@@ -270,7 +276,6 @@ class CommandCatalog {
   readonly #current: Map<string, string>;
   readonly #currentPattern: RegExp;
 
-  /** Buduje katalog z wczytanego pliku command-catalog.json. */
   constructor(directory: PyDict) {
     this.directory = directory;
     const { actions, agentCommands } = buildActions();
@@ -361,7 +366,9 @@ class CommandCatalog {
     return this.legacyUsed(text).map(([old, id]) => RENAMED_NOTICE.replace("{old}", old).replace("{new}", this.labels.get(id) ?? id)).join("\n");
   }
 
-  /** Polecenie scalone z argumentem zasięgu albo trasą argumentu: lista (identyfikator, argument). */
+  /**
+   * Polecenie scalone z argumentem zasięgu albo trasą argumentu: lista (identyfikator, argument).
+   */
   expandScope(id: string, argument: string): [string, string][] {
     const text = pythonStrip(argument || "");
     const space = text.indexOf(" ");

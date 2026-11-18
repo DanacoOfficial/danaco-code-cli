@@ -3,9 +3,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Cisza w oknie czatu (`/danaco-chat-off`): tryb czatu w stanie sesji, publikacja `chat-gate.json`
-// dla relay, przejścia z trybem pracy, okno odpowiedzi na wiadomość Danaco Official i obsługa
-// zdarzeń hooka (SessionStart, UserPromptSubmit, PreToolUse, Stop). Port chat_silence.py.
+// Cisza w oknie czatu (`/danaco-chat-off`): tryb czatu w stanie sesji, publikacja
+// `chat-gate.json` dla relay, przejścia z trybem pracy, okno odpowiedzi na wiadomość Danaco
+// Official i obsługa zdarzeń hooka (SessionStart, UserPromptSubmit, PreToolUse, Stop). Port
+// chat_silence.py.
 
 import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -56,7 +57,10 @@ interface ChatEvidence {
   directoriesSessionAboutId(id8: string): string[];
 }
 
-/** Zależności modułu: komunikaty, środowisko, zegar, plik konfiguracji, dowody i identyfikator procesu. */
+/**
+ * Zależności modułu: komunikaty, środowisko, zegar, plik konfiguracji, dowody i identyfikator
+ * procesu.
+ */
 interface ChatDeps {
   readonly notice: NoticeDeps;
   readonly env: EnvSource;
@@ -81,7 +85,9 @@ interface ChatSegment {
   last_text: string | null;
 }
 
-/** Konfiguracja ciszy z pliku, pliku konta i zmiennej DANACO_CHAT_REPLY_WINDOW_S (pierwszeństwo). */
+/**
+ * Konfiguracja ciszy z pliku, pliku konta i zmiennej DANACO_CHAT_REPLY_WINDOW_S (pierwszeństwo).
+ */
 function config(deps: Pick<ChatDeps, "env" | "configFile">): ChatConfig {
   const result: ChatConfig = { operator_reply_window_s: pyFloat(DEFAULT_REPLY_WINDOW_S), close_after_first_answer: true, auto_on_work: true };
   try {
@@ -116,7 +122,6 @@ function notDelivered(deps: Pick<ChatDeps, "notice">): string {
   return routeNotice(deps.notice, "work_mode.chat.not_delivered", {}, "v1");
 }
 
-// --- Stan ---
 /** Pusty stan trybu czatu. */
 function empty(): PyDict {
   return {
@@ -157,7 +162,10 @@ function sessionContext(state: PyDict, deps: Pick<ChatDeps, "notice">): string {
   return silent(state) ? ruleText(deps) : "";
 }
 
-/** SessionStart: nowa sesja zaczyna w czat-on; wznowienie i kompakcja zachowują tryb i podają zasadę. */
+/**
+ * SessionStart: nowa sesja zaczyna w czat-on; wznowienie i kompakcja zachowują tryb i podają
+ * zasadę.
+ */
 function sessionStart(store: ChatStore, session: string, source: unknown, deps: Pick<ChatDeps, "notice">): string {
   let state = store.load(session);
   const sourceText = pyStr(pyTruthy(source) ? source : "");
@@ -203,8 +211,10 @@ function integer(value: PyValue | undefined): number {
   throw new TypeError("int() argument must be a string, a bytes-like object or a real number");
 }
 
-// --- Plik raportu bieżącego ---
-/** Katalog sesji: zmienna środowiska, gdy wskazuje tę sesję, inaczej wyszukanie po identyfikatorze. */
+/**
+ * Katalog sesji: zmienna środowiska, gdy wskazuje tę sesję, inaczej wyszukanie po
+ * identyfikatorze.
+ */
 function sessionDir(sessionId: unknown, deps: Pick<ChatDeps, "env" | "evidence">): string {
   const id8 = Array.from(pyStr(pyTruthy(sessionId) ? sessionId : "")).slice(0, 8).join("");
   const directory = deps.env["DANACO_SESSION"] || "";
@@ -301,7 +311,6 @@ function reportView(state: PyDict, sessionId: unknown, argument: string, deps: P
   return route("work_mode.chat.report_view", { file: path, count: tail.length, total: rows.length }) + "\n" + tail.join("\n");
 }
 
-// --- Przejścia ---
 /** Ustawia tryb; przejście w czat-off zapamiętuje miejsce transkryptu. Prawda przy zmianie. */
 function setMode(state: PyDict, mode: string, source: string, transcript: string, deps: Pick<ChatDeps, "clock">): boolean {
   const current = chat(state);
@@ -368,7 +377,10 @@ function syncWithWork(state: PyDict, transcript: string, deps: Pick<ChatDeps, "c
   return true;
 }
 
-/** Czy koniec tury kończy całą pracę: praca zdjęta, dowód zaliczony albo plan oddany do weryfikacji. */
+/**
+ * Czy koniec tury kończy całą pracę: praca zdjęta, dowód zaliczony albo plan oddany do
+ * weryfikacji.
+ */
 function workFinished(state: PyDict, deps: Pick<ChatDeps, "evidence">): boolean {
   const work = lazyMapping(state["praca"]);
   const current = chat(state);
@@ -381,7 +393,10 @@ function workFinished(state: PyDict, deps: Pick<ChatDeps, "evidence">): boolean 
   return Boolean(evidence && Object.keys(evidence).length > 0 && pyTruthy(evidence["aktywny"]) && stage !== undefined && stage !== null && stage !== "plan");
 }
 
-/** Odczyt pól `value or {}`: błąd atrybutu dopiero przy pierwszym odczycie, gdy wartość nie jest słownikiem. */
+/**
+ * Odczyt pól `value or {}`: błąd atrybutu dopiero przy pierwszym odczycie, gdy wartość nie jest
+ * słownikiem.
+ */
 function lazyMapping(value: PyValue | undefined): (key: string) => PyValue | undefined {
   return (key) => dictOrEmpty(value)[key];
 }
@@ -400,7 +415,6 @@ function popContext(state: PyDict, _sessionId: string, transcript: string, deps:
   return ruleText(deps);
 }
 
-// --- Transkrypt ---
 /** Wpisy rozmowy z końca transkryptu (bez podagentów) w oknie `window` bajtów. */
 function entries(transcript: string, window: number): PyDict[] {
   if (!transcript || !isFile(transcript)) return [];
@@ -475,7 +489,10 @@ function texts(entry: PyDict): string[] {
   return result;
 }
 
-/** Tekst asystenta od ostatniej wiadomości Danaco Official, znacznika albo (`boundaryTool`) wyniku narzędzia. */
+/**
+ * Tekst asystenta od ostatniej wiadomości Danaco Official, znacznika albo (`boundaryTool`) wyniku
+ * narzędzia.
+ */
 function segment(list: PyDict[], mark: string | null, boundaryTool = false): ChatSegment {
   let start = -1;
   if (mark) {
@@ -520,8 +537,9 @@ function segment(list: PyDict[], mark: string | null, boundaryTool = false): Cha
   return { text: all.join("\n"), final: final.join("\n"), last, last_text: lastText };
 }
 
-// --- Okno odpowiedzi na wiadomość Danaco Official ---
-/** Czy trwa okno odpowiedzi (wiadomość Danaco Official otwiera je do końca tury; zero wyłącza). */
+/**
+ * Czy trwa okno odpowiedzi (wiadomość Danaco Official otwiera je do końca tury; zero wyłącza).
+ */
 function replyWindowOpen(current: PyDict, deps: Pick<ChatDeps, "env" | "configFile">): boolean {
   return isPyNumber(current["operator_since"]) && pyNumber(config(deps).operator_reply_window_s) > 0;
 }
@@ -531,12 +549,13 @@ function closeReplyWindow(current: PyDict): void {
   current["operator_since"] = null;
 }
 
-/** Pierwszy tekst modelu w otwartym oknie odpowiedzi zamyka okno (gdy `close_after_first_answer`). */
+/**
+ * Pierwszy tekst modelu w otwartym oknie odpowiedzi zamyka okno (gdy `close_after_first_answer`).
+ */
 function answerClosesWindow(current: PyDict, piece: ChatSegment, deps: Pick<ChatDeps, "env" | "configFile">): void {
   if (piece.last_text && replyWindowOpen(current, deps) && config(deps).close_after_first_answer) closeReplyWindow(current);
 }
 
-// --- Obsługa zdarzeń hooka ---
 /** Wpis do dziennika; błąd zapisu jest pomijany. */
 function log(store: ChatStore, session: string, event: string, reason: string): void {
   try {
@@ -554,7 +573,10 @@ function saveIfChanged(store: ChatStore, state: PyDict, before: string, modeBefo
   else store.save(state, null);
 }
 
-/** UserPromptSubmit po zastosowaniu poleceń: przejście z `/danaco-work-on` i kontekst z zasadą (raz). */
+/**
+ * UserPromptSubmit po zastosowaniu poleceń: przejście z `/danaco-work-on` i kontekst z zasadą
+ * (raz).
+ */
 function afterCommands(store: ChatStore, session: string, transcript: string, deps: ChatDeps): string {
   return store.lock(() => {
     const state = store.load(session);
@@ -586,12 +608,18 @@ function operatorMessageEvent(store: ChatStore, session: string, prompt: string,
   return "";
 }
 
-/** Czy pytanie przechodzi mimo ciszy: tylko AskUserQuestion w czat-off bez blokady `/danaco-questions-off`. */
+/**
+ * Czy pytanie przechodzi mimo ciszy: tylko AskUserQuestion w czat-off bez blokady
+ * `/danaco-questions-off`.
+ */
 function questionAllowed(state: PyDict, tool: string): boolean {
   return tool === "AskUserQuestion" && silent(state) && !pyTruthy(dictOrEmpty(state["blokady"])["pytania"]);
 }
 
-/** PreToolUse agenta głównego: zasada po przejściu w czat-off (raz), bez odmów; pierwszy tekst zamyka okno odpowiedzi. */
+/**
+ * PreToolUse agenta głównego: zasada po przejściu w czat-off (raz), bez odmów; pierwszy tekst
+ * zamyka okno odpowiedzi.
+ */
 function onTool(event: PyDict, store: ChatStore, session: string, deps: ChatDeps): { context: string; deny: string } {
   const result = { context: "", deny: "" };
   if (subagent(deps.env, event)) return result;
@@ -615,7 +643,10 @@ function onTool(event: PyDict, store: ChatStore, session: string, deps: ChatDeps
   return result;
 }
 
-/** Stop: tekst końcowy w ciszy daje `block` z komunikatem klasyfikatora (tura wznawia się), bez limitu. */
+/**
+ * Stop: tekst końcowy w ciszy daje `block` z komunikatem klasyfikatora (tura wznawia się), bez
+ * limitu.
+ */
 function onStop(event: PyDict, store: ChatStore, session: string, deps: ChatDeps): PyDict | null {
   if (subagent(deps.env, event)) return null;
   const transcript = pyStr(pyTruthy(event["transcript_path"]) ? event["transcript_path"] : "");

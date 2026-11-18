@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Plik resume.json w katalogu sesji przechowuje dane potrzebne do wznowienia pracy ciągłej po przerwie.
-// Hook zapisuje tylko własne pola; pola procesu wznawiającego (próby, status, sprawa) zostają nietknięte.
+// Plik resume.json w katalogu sesji przechowuje dane potrzebne do wznowienia pracy ciągłej po
+// przerwie. Hook zapisuje tylko własne pola; pola procesu wznawiającego (próby, status, sprawa)
+// zostają nietknięte.
 
 import { closeSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +27,10 @@ const ID_ISSUES = "r1";
 const TASK_LIMIT = 4000;
 const ISSUE_PREFIX = new RegExp(`^[${PYTHON_SPACE_CLASS}]*${ID_ISSUES}(?![${PYTHON_WORD_CLASS}])`, "iu");
 
-/** Zależności modułu; `sessionDir` zwraca katalog sesji albo pusty napis, gdy sesji nie znaleziono. */
+/**
+ * Zależności modułu; `sessionDir` zwraca katalog sesji albo pusty napis, gdy sesji nie
+ * znaleziono.
+ */
 interface ResumeDeps {
   readonly messages: HookMessages;
   readonly sessionDir: (sessionId: string) => string;
@@ -42,7 +46,10 @@ function path(sessionId: string, deps: Pick<ResumeDeps, "sessionDir">): string {
   return directory ? join(directory, FILE_NAME) : "";
 }
 
-/** Błąd odczytu albo niepoprawna treść pliku dają pusty słownik, bo plik zapisuje też proces zewnętrzny. */
+/**
+ * Błąd odczytu albo niepoprawna treść pliku dają pusty słownik, bo plik zapisuje też proces
+ * zewnętrzny.
+ */
 function read(sessionId: string, deps: Pick<ResumeDeps, "sessionDir">): PyDict {
   const file = path(sessionId, deps);
   if (!file) return {};
@@ -59,7 +66,10 @@ function withLock<T>(file: string, deps: Pick<ResumeDeps, "lock">, action: () =>
   return (deps.lock ?? flockFileLock).exclusive(join(pythonDirname(file), ".resume.lock"), action);
 }
 
-/** Zapis przez plik tymczasowy i zamianę nazwy, żeby proces wznawiający nigdy nie widział pliku w połowie zapisu. */
+/**
+ * Zapis przez plik tymczasowy i zamianę nazwy, żeby proces wznawiający nigdy nie widział pliku w
+ * połowie zapisu.
+ */
 function save(file: string, data: PyDict, deps: Pick<ResumeDeps, "pid">): void {
   const temporary = `${file}.${deps.pid}.nowy`;
   try {
@@ -99,7 +109,10 @@ function fieldsHook(state: PyDict, sessionId: string, cwd: string, deps: Pick<Re
   };
 }
 
-/** Zwraca prawdę tylko wtedy, gdy plik faktycznie zapisano; `enabled` równe null zostawia flagę bez zmian. */
+/**
+ * Zwraca prawdę tylko wtedy, gdy plik faktycznie zapisano; `enabled` równe null zostawia flagę
+ * bez zmian.
+ */
 function refresh(state: PyDict, sessionId: string, cwd: string, enabled: boolean | null, deps: ResumeDeps): boolean {
   const file = path(sessionId, deps);
   if (!file) return false;
@@ -128,7 +141,10 @@ function enabled(state: PyDict): boolean {
   return pyTruthy(dictOrEmpty(state["resume"])["enabled"]);
 }
 
-/** Ustawia flagę w stanie sesji także wtedy, gdy zapis pliku się nie uda; wtedy komunikat to zaznacza. */
+/**
+ * Ustawia flagę w stanie sesji także wtedy, gdy zapis pliku się nie uda; wtedy komunikat to
+ * zaznacza.
+ */
 function setResume(state: PyDict, value: boolean): void {
   if (!Object.hasOwn(state, "resume")) state["resume"] = {};
   if (!isPyDict(state["resume"])) throw new PythonTypeError("object does not support item assignment");
@@ -147,7 +163,10 @@ function disable(state: PyDict, sessionId: string, cwd: string, deps: ResumeDeps
   return deps.messages.text("work_mode.resume.disabled");
 }
 
-/** Sprawa r1 czeka na decyzję Danaco Official, gdy proces wznawiający zapisał ją ze statusem `pending`. */
+/**
+ * Sprawa r1 czeka na decyzję Danaco Official, gdy proces wznawiający zapisał ją ze statusem
+ * `pending`.
+ */
 function issue(sessionId: string, deps: Pick<ResumeDeps, "sessionDir">): PyDict | null {
   const found = dictOrEmpty(read(sessionId, deps))["case"];
   return isPyDict(found) && found["status"] === "pending" ? found : null;

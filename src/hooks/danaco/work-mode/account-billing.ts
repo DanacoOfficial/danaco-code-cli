@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Widoki poleceń grup account i billing dla Danaco Official. Dane pochodzą z widoku kont bramy,
-// z transkryptów sesji i z cennika; polecenia bez wsparcia w bramie wypisują, czego brakuje, i nie zmieniają stanu.
+// Widoki poleceń grup account i billing dla Danaco Official. Dane pochodzą z widoku kont bramy, z
+// transkryptów sesji i z cennika; polecenia bez wsparcia w bramie wypisują, czego brakuje, i nie
+// zmieniają stanu.
 
 import type { Clock } from "../../../shared/clock.ts";
 import { compareCodePoints } from "../../../shared/python-json.ts";
@@ -356,7 +357,10 @@ interface Turn {
   output: number;
 }
 
-/** Ostatnie odpowiedzi modelu z końca transkryptu; odpowiedź zapisana wielokrotnie liczy się raz, z największą liczbą tokenów wyjścia. */
+/**
+ * Ostatnie odpowiedzi modelu z końca transkryptu; odpowiedź zapisana wielokrotnie liczy się raz,
+ * z największą liczbą tokenów wyjścia.
+ */
 function lastTurns(transcript: string, deps: BillingDeps, limit = DETAIL_TURNS): Turn[] {
   let rows: Buffer[];
   try {

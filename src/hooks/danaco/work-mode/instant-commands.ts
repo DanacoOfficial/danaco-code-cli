@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia Danaco Official stosowane od razu przez relay sesji, bez tury modelu. Port instant_commands.py.
+// Polecenia Danaco Official stosowane od razu przez relay sesji, bez tury modelu. Port
+// instant_commands.py.
 
 import { existsSync } from "node:fs";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonStrip } from "../python-format.ts";
@@ -34,7 +35,9 @@ interface InstantStore {
   file(session: string): string;
 }
 
-/** Obsługa hooka UserPromptSubmit z modułu `event_handler`; obiekty wyjściowe wracają jako lista. */
+/**
+ * Obsługa hooka UserPromptSubmit z modułu `event_handler`; obiekty wyjściowe wracają jako lista.
+ */
 interface InstantHandler {
   handleCommands(event: PyDict, options: { skipDeferred: boolean }): PyDict[];
   readonly withoutAnswers: string;
@@ -74,7 +77,10 @@ function addNotice(store: InstantStore, session: string, text: string): void {
   });
 }
 
-/** Odbiera i usuwa ze stanu konteksty poleceń zastosowane przez relay; pusty napis, gdy nic nie czeka. */
+/**
+ * Odbiera i usuwa ze stanu konteksty poleceń zastosowane przez relay; pusty napis, gdy nic nie
+ * czeka.
+ */
 function takeNotices(store: InstantStore, session: string): string {
   if (!pyTruthy(dictStrict(subscript(store.load(session), "praca"))[NOTICE_KEY])) return "";
   return store.lock(() => {
@@ -159,7 +165,10 @@ function applyCommand(
   return result;
 }
 
-/** `command <sesja> [--cwd X] [--transkrypt Y] [--uuid U] [--bezczynny]`: wynik zawsze jako jeden obiekt. */
+/**
+ * `command <sesja> [--cwd X] [--transkrypt Y] [--uuid U] [--bezczynny]`: wynik zawsze jako jeden
+ * obiekt.
+ */
 function cli(argv: readonly string[], input: string, deps: InstantDeps): InstantResult | PyDict {
   let cwd = "";
   let transcript = "";

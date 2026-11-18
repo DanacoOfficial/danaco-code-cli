@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zmienne Danaco plików kont: odczyt wartości zasad (blokady, zakazy narzędzi, progi) i ich skutek
-// w hooku trybów pracy. Wartość błędna albo nieobecna daje wartość domyślną. Port account_variables.py.
+// Zmienne Danaco plików kont: odczyt wartości zasad (blokady, zakazy narzędzi, progi) i ich
+// skutek w hooku trybów pracy. Wartość błędna albo nieobecna daje wartość domyślną. Port
+// account_variables.py.
 
 import type { EnvSource } from "../../../config/index.ts";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonStrip } from "../python-format.ts";
@@ -64,7 +65,6 @@ const TOOLS_AGENTS_IN_BACKGROUND = [
 /** Narzędzia plikowe objęte zakazem rozszerzeń. */
 const TOOLS_FILE: readonly string[] = ["Write", "Edit", "MultiEdit", "NotebookEdit"];
 
-// --- Nazwy zmiennych ---
 const MAIN_TOOLS = "DANACO_CODE_CLI_MAIN_AGENT_TOOLS_DENY_ENABLED";
 const MAIN_TOOLS_LIST = "DANACO_MAIN_AGENT_TOOLS_DENIED";
 const MAIN_MCP = "DANACO_CODE_CLI_MAIN_AGENT_MCP_SERVERS_DENY_ENABLED";
@@ -164,7 +164,6 @@ const DESCRIPTIONS_ROLES: Readonly<Record<RoleEvent, string>> = {
   podagent_orkiestratora: "work_mode.account_rules.role_orchestrator_helper",
 };
 
-// --- Odczyt ---
 /** Wartość zmiennej bez białych znaków na brzegach albo undefined. */
 function raw(name: string, env: EnvSource): string | undefined {
   const value = env[name];
@@ -232,7 +231,6 @@ function lockKeys(names: readonly string[]): string[] {
   return keys;
 }
 
-// --- Hook: kto wywołuje narzędzie ---
 /** Zbiory zasad dla zdarzenia. */
 function roleEvents(event: PyDict | null, env: EnvSource): RoleEvent[] {
   const agentId = pyTruthy(event?.["agent_id"]);
@@ -240,7 +238,10 @@ function roleEvents(event: PyDict | null, env: EnvSource): RoleEvent[] {
   return agentId ? ["podagent_sesji"] : ["glowny"];
 }
 
-/** Nazwy programów polecenia: rdzenie i przedrostki odcinków; bez parsera słowa na początku odcinków. */
+/**
+ * Nazwy programów polecenia: rdzenie i przedrostki odcinków; bez parsera słowa na początku
+ * odcinków.
+ */
 function programsShell(command: string, parser: ShellParser | undefined): string[] {
   try {
     if (!parser) throw new Error("no parser");
