@@ -921,6 +921,168 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     validation: "systemd-analyze calendar",
   },
   {
+    name: "DANACO_CACHE_DISABLED_MODEL_FAMILIES",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Lista fragmentów nazw modeli, dla których cache promptów jest wyłączony. Model jest wyłączony, gdy jego nazwa zawiera którykolwiek niepusty element listy, bez rozróżniania wielkości liter. Pusta lista oznacza, że cache nie jest wyłączony dla żadnego modelu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_ENABLE_1H",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik, który włącza czas życia znaczników równy 1h dla żądań, dla których nie rozstrzygnęła wcześniejsza reguła: wymuszenie 5m, zmienne DANACO_CACHE_TTL_MAIN i DANACO_CACHE_TTL_SUBAGENT, ustawienia albo definicja agenta. Po wyłączeniu o czasie życia decydują reguły subskrypcji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_EXPLAIN",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik, który włącza dołączanie uzasadnienia do każdej decyzji planu cache. Uzasadnienie zawiera identyfikator bloku, segment, wybrany czas życia oraz różnicę wartości między długim a krótkim czasem życia. Po wyłączeniu plan nie zawiera uzasadnień.",
+    effect:
+      "Zmiana obowiązuje od następnego planu cache.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_MAX_BREAKPOINTS",
+    kind: "number",
+    fallback: 4,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaczników cache, jaką planista może umieścić w jednym żądaniu. Przy polityce oszczędnej faktycznie stosowany limit nie przekracza 2, przy zbalansowanej nie przekracza 3, a przy agresywnej jest równy wartości tej zmiennej.",
+    effect:
+      "Zmiana obowiązuje od następnego planu cache.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_ONE_HOUR_SOURCES",
+    kind: "list",
+    fallback: ["repl_main_thread*", "sdk", "auto_mode", "memdir_relevance"],
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Lista źródeł zapytań, które są traktowane jak wątek główny przy wyborze czasu życia znacznika cache. Gwiazdka na końcu wzorca oznacza dowolny prefiks, a wzorzec bez gwiazdki wymaga pełnej zgodności nazwy. Źródło resume_cache_warm jest porównywane jako sdk. Źródła spoza listy są traktowane jak podagenty.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_POLICY",
+    kind: "string",
+    fallback: "balanced",
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Tryb polityki cache, który określa liczbę znaczników umieszczanych w żądaniu. Tryb economical ogranicza ją do 2, tryb balanced do 3, a tryb aggressive pozwala wykorzystać pełny limit wyznaczony zmienną DANACO_CACHE_MAX_BREAKPOINTS.",
+    effect:
+      "Zmiana obowiązuje od następnego planu cache. Wartość nieznana jest traktowana jak balanced.",
+    execution: "brak",
+    allowed: ["economical", "balanced", "aggressive"],
+  },
+  {
+    name: "DANACO_CACHE_SIMULATE_PROXY",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik, który symuluje serwer pośredni nieobsługujący cache. Po włączeniu planista nie umieszcza znaczników cache w żądaniach, co pozwala sprawdzić zachowanie wykrywania braku pokrycia cache.",
+    effect:
+      "Zmiana obowiązuje od następnego planu cache.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_TTL_FORCE_5M",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik, który wymusza czas życia znaczników równy 5m dla wszystkich źródeł zapytań. Wymuszenie ma pierwszeństwo przed zmiennymi DANACO_CACHE_TTL_MAIN, DANACO_CACHE_TTL_SUBAGENT i DANACO_CACHE_ENABLE_1H, ustawieniami, definicją agenta oraz subskrypcją. Nie obejmuje przypadku, w którym cache jest wyłączony dla modelu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_TTL_LONG",
+    kind: "string",
+    fallback: "1h",
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Długi czas życia znacznika cache. Planista wybiera go dla znacznika, gdy oczekiwany zysk z odczytów w tym czasie przewyższa zysk przy krótkim czasie życia. Dopuszczalne wartości to 5m i 1h.",
+    effect:
+      "Zmiana obowiązuje od następnego planu cache. Wartość spoza dopuszczalnego zbioru zostaje zastąpiona wartością domyślną 1h.",
+    execution: "brak",
+    allowed: ["5m", "1h"],
+  },
+  {
+    name: "DANACO_CACHE_TTL_MAIN",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Czas życia znaczników cache dla żądań wątku głównego, czyli źródeł wymienionych w zmiennej DANACO_CACHE_ONE_HOUR_SOURCES. Wartość ma pierwszeństwo przed ustawieniami, definicją agenta i subskrypcją, a ustępuje wyłącznie zmiennej DANACO_CACHE_TTL_FORCE_5M. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
+    execution: "brak",
+    allowed: ["5m", "1h"],
+  },
+  {
+    name: "DANACO_CACHE_TTL_MESSAGES",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Czas życia znaczników cache umieszczanych w wiadomościach rozmowy. Wartość ma pierwszeństwo przed czasem wyznaczonym dla bloku systemowego. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza, że wiadomości otrzymują 5m, gdy blok systemowy ma 1h, a w pozostałych przypadkach ten sam czas co blok systemowy.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
+    execution: "brak",
+    allowed: ["5m", "1h"],
+  },
+  {
+    name: "DANACO_CACHE_TTL_SHORT",
+    kind: "string",
+    fallback: "5m",
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Krótki czas życia znacznika cache. Wartość jest używana jako czas zapisu przy wyborze znaczników oraz jako wynik wyboru, gdy krótki czas jest bardziej opłacalny od długiego. Dopuszczalne wartości to 5m i 1h.",
+    effect:
+      "Zmiana obowiązuje od następnego planu cache. Wartość spoza dopuszczalnego zbioru zostaje zastąpiona wartością domyślną 5m.",
+    execution: "brak",
+    allowed: ["5m", "1h"],
+  },
+  {
+    name: "DANACO_CACHE_TTL_SUBAGENT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Czas życia znaczników cache dla żądań podagentów, czyli źródeł niewymienionych w zmiennej DANACO_CACHE_ONE_HOUR_SOURCES. Wartość ma pierwszeństwo przed ustawieniami, definicją agenta i subskrypcją, a ustępuje wyłącznie zmiennej DANACO_CACHE_TTL_FORCE_5M. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
+    execution: "brak",
+    allowed: ["5m", "1h"],
+  },
+  {
     name: "DANACO_CANDIDATE_REPORT_INTERVAL_SECONDS",
     kind: "number",
     fallback: 1800,
@@ -1429,6 +1591,318 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [10, 10000],
   },
   {
+    name: "DANACO_HOOKS_STATE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog stanu hooków. Brak wartości oznacza podkatalog danaco-hook-state w katalogu konfiguracji konta. Ścieżka jest sprowadzana do postaci kanonicznej.",
+    effect:
+      "Zmiana obowiązuje od następnego odczytu stanu hooków.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_HOOK_HARD_KILL_ON_BUDGET",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Hooki",
+    program: "danaco-code-cli",
+    description:
+      "Określa skutek przekroczenia limitu czasu przez handler hooka. Przy wartości prawdziwej przekroczenie limitu kończy łańcuch handlerów odmową z komunikatem o przekroczonym limicie. Przy wartości fałszywej handler, który przekroczył limit, jest pomijany, a łańcuch przechodzi do następnego handlera.",
+    effect:
+      "Zmiana obowiązuje od następnego zdarzenia hooka.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_ALLOW_LOCAL_FILES",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Zezwala na ładowanie plików instrukcji lokalnych o nazwie wskazanej przez DANACO_MEMORY_LOCAL_INSTRUCTIONS_FILE. Po wyłączeniu pliki typu Local nie są wczytywane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_ALLOW_PROJECT_FILES",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Zezwala na ładowanie plików instrukcji, plików dodatkowych i reguł z katalogów projektu oraz z dodatkowych katalogów. Po wyłączeniu pliki typu Project nie są wczytywane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_ALLOW_USER_FILES",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Zezwala na ładowanie plików instrukcji i reguł z katalogu konfiguracji użytkownika. Po wyłączeniu pliki typu User nie są wczytywane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_AUTO_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Włącza pamięć automatyczną. Wartość prawdziwa ustawia tryb początkowy pamięci na włączony, a wartość fałszywa na wyłączony. W trybie wyłączonym zapisy wpisów pamięci są odrzucane, a wyciąg automatyczny po turze nie jest wykonywany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_CONFIG_DIR_NAME",
+    kind: "string",
+    fallback: ".danaco",
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa podkatalogu konfiguracji w katalogu projektu. Code CLI szuka w nim pliku instrukcji, plików dodatkowych oraz katalogu reguł wskazanego przez DANACO_MEMORY_RULES_DIR_NAME.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS",
+    kind: "number",
+    fallback: 40000,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach i DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO. Raport limitów wskazuje pliki, które ten limit przekraczają.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO",
+    kind: "number",
+    fallback: 0.05,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Udział okna kontekstu modelu, wyrażony jako ułamek, służący do wyznaczenia limitu treści pojedynczego pliku instrukcji. Iloczyn rozmiaru okna w tokenach i tej wartości jest porównywany z DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS, a obowiązuje większa z tych dwóch liczb.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_ENTRY_MAX_BYTES",
+    kind: "number",
+    fallback: 102400,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pojedynczego wpisu pamięci. Przy zapisie pliku pamięci limit jest liczony w bajtach treści, a wpis o większej treści jest odrzucany z przyczyną zbyt dużej zawartości. W magazynie wpisów pamięci sesji ta sama wartość ogranicza długość tekstu wpisu liczoną w znakach.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_EXCLUDES",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Lista wzorców ścieżek, rozdzielonych przecinkami, których pliki instrukcji są pomijane. We wzorcu znak * zastępuje dowolny ciąg znaków poza separatorem katalogów, znak ** zastępuje dowolny ciąg znaków łącznie z separatorami, a znak ? zastępuje jeden znak poza separatorem. Wzorzec jest dopasowywany do pełnej ścieżki pliku. Wykluczenia dotyczą wyłącznie plików typu User, Project i Local. Pusta wartość oznacza brak wykluczeń.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_EXTRA_INSTRUCTION_FILES",
+    kind: "list",
+    fallback: ["AGENTS.md"],
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw dodatkowych plików instrukcji, rozdzielonych przecinkami. Każda nazwa jest wyszukiwana w katalogu projektu i w jego podkatalogu konfiguracji, po pliku głównym, i jest ładowana jako instrukcja projektu. Pusta wartość oznacza brak plików dodatkowych.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INCLUDE_EXTERNAL",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Zezwala na ładowanie plików importowanych spoza katalogów projektu oraz plików instrukcji użytkownika będących dowiązaniami symbolicznymi lub mającymi więcej niż jedno dowiązanie twarde. Przy wartości fałszywej takie pliki są pomijane i wykazywane jako wstrzymane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INDEX_ENTRY_MAX_CHARS",
+    kind: "number",
+    fallback: 150,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa długość jednego wiersza indeksu pamięci automatycznej tworzonego przy zapisie wpisu, wyrażona w znakach. Dłuższy wiersz jest skracany i kończony wielokropkiem. Wartość jest również podawana w ostrzeżeniu o obcięciu indeksu jako zalecana długość wiersza.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INDEX_FILE",
+    kind: "string",
+    fallback: "MEMORY.md",
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku indeksu w katalogu pamięci automatycznej. Plik o tej nazwie jest odczytywany jako indeks z obcięciem według limitów DANACO_MEMORY_INDEX_MAX_LINES i DANACO_MEMORY_INDEX_MAX_BYTES, a przy zapisie nowego wpisu pamięci jest do niego dopisywany wskaźnik na plik tematyczny.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INDEX_MAX_BYTES",
+    kind: "number",
+    fallback: 25000,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar indeksu pamięci automatycznej wczytywanego do kontekstu, wyrażony w bajtach. Treść ponad limit jest odcinana po ostatnim końcu wiersza mieszczącym się w limicie, a do wczytanej treści jest dołączane ostrzeżenie.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INDEX_MAX_LINES",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy indeksu pamięci automatycznej wczytywanych do kontekstu. Wiersze ponad limit są odcinane, a do wczytanej treści jest dołączane ostrzeżenie wskazujące miejsce odcięcia.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INSTRUCTIONS_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Włącza ładowanie plików instrukcji. Po wyłączeniu Code CLI nie wczytuje żadnych plików instrukcji, a wynik ładowania jest pusty. Rozpoznawane wartości to 1, true, yes, on oraz 0, false, no, off.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_INSTRUCTIONS_FILE",
+    kind: "string",
+    fallback: "DANACO.md",
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku instrukcji, który Code CLI wyszukuje w katalogach projektu, w katalogu konfiguracji użytkownika oraz w katalogu zarządzanym. W katalogach projektu plik jest szukany bezpośrednio w katalogu i w jego podkatalogu konfiguracji wskazanym przez DANACO_MEMORY_CONFIG_DIR_NAME.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_LOCAL_INSTRUCTIONS_FILE",
+    kind: "string",
+    fallback: "DANACO.local.md",
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku instrukcji lokalnych, który Code CLI wyszukuje w każdym katalogu łańcucha od korzenia projektu do katalogu roboczego oraz w dodatkowych katalogach. Plik jest ładowany jako instrukcja typu Local, o ile nie zabrania tego DANACO_MEMORY_ALLOW_LOCAL_FILES.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_MAX_FILES",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba niepustych plików instrukcji wczytywanych w jednym ładowaniu, łącznie z importami i regułami. Po wyczerpaniu tej liczby kolejne pliki nie są wczytywane i są wykazywane jako wstrzymane z przyczyną wyczerpania budżetu plików.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_MAX_FILE_BYTES",
+    kind: "number",
+    fallback: 4194304,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pojedynczego pliku instrukcji w bajtach. Plik większy od tej wartości nie jest wczytywany i jest wykazywany jako wstrzymany wraz z podaniem przekroczonego limitu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_MAX_IMPORT_DEPTH",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa głębokość zagnieżdżenia importów plików instrukcji. Plik główny ma głębokość 0, a plik, którego głębokość jest równa tej wartości albo ją przekracza, nie jest wczytywany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_RULES_DIR_NAME",
+    kind: "string",
+    fallback: "rules",
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa katalogu reguł. W katalogach projektu i w katalogu zarządzanym katalog ten leży w podkatalogu konfiguracji wskazanym przez DANACO_MEMORY_CONFIG_DIR_NAME, a w katalogu konfiguracji użytkownika bezpośrednio w tym katalogu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_TOTAL_LIMIT_MIN_CHARS",
+    kind: "number",
+    fallback: 120000,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Najmniejsza wartość limitu łącznej treści wszystkich plików instrukcji, wyrażona w znakach. Limit łączny wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz limit pojedynczego pliku. Raport limitów wskazuje przekroczenie limitu łącznego.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_WITHHELD_REPORT_LIMIT",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba plików wstrzymanych podczas ładowania instrukcji, które są wykazywane w wyniku ładowania. Kolejne wstrzymane pliki ponad ten limit nie są wykazywane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_MODELS_FABLE",
     kind: "string",
     fallback: "claude-fable-5-2",
@@ -1607,6 +2081,43 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     effect:
       "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu.",
     execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_ALWAYS_ALLOW",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Lista wzorców nazw narzędzi, które bramka uprawnień zawsze dopuszcza bez pytania. Wzorzec może być nazwą narzędzia, przedrostkiem zakończonym gwiazdką albo samą gwiazdką, która dopuszcza każde narzędzie. Pusta lista oznacza brak narzędzi dopuszczonych w ten sposób.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_BYPASS_AVAILABLE",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Określa, czy tryb bypassPermissions jest dostępny. Tryb pomija bramkę uprawnień wyłącznie wtedy, gdy jest wybrany, ta zmienna ma wartość prawdziwą, a wykonanie nie jest zdalne. Przy wartości fałszywej wybór trybu bypassPermissions nie pomija bramki.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_MODE_DEFAULT",
+    kind: "string",
+    fallback: "default",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny tryb uprawnień bramki narzędzi. Tryb default wymaga zgody zgodnie z regułami, acceptEdits automatycznie przyjmuje narzędzia edycji (Write, Edit, MultiEdit, NotebookEdit), dontAsk pomija pytanie o potwierdzenie, a bypassPermissions pomija bramkę, o ile dostępność tego trybu włącza zmienna DANACO_PERMISSION_BYPASS_AVAILABLE.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza czterech trybów jest zastępowana trybem default.",
+    execution: "brak",
+    allowed: ["default", "acceptEdits", "dontAsk", "bypassPermissions"],
   },
   {
     name: "DANACO_PLATFORM",
@@ -1960,6 +2471,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_SESSION_ACCOUNT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa konta sesji, według której hooki kończące turę rozpoznają konto operatora. Brak wartości albo wartość złożona z samych białych znaków powoduje użycie konta wskazanego zmienną konta sesji, a w jej braku konta procesu.",
+    effect:
+      "Zmiana obowiązuje od następnego zdarzenia hooka.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_SESSION_API_GATEWAY_CONNECT_TIMEOUT_SECONDS",
     kind: "number",
     fallback: 1.0,
@@ -1982,6 +2505,42 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Limit czasu sprawdzenia odpowiedzi usługi danaco-api-gateway przez polecenie danaco-api-gateway-check.",
     effect:
       "Zmiana obowiązuje od następnego sprawdzenia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SESSION_BACKGROUND_KIND",
+    kind: "string",
+    fallback: "bg",
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Wartość zmiennej DANACO_SESSION_KIND, która oznacza sesję w tle. Porównanie dotyczy wartości dokładnej, bez zmiany wielkości liter.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SESSION_KIND",
+    kind: "string",
+    fallback: "interactive",
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Rodzaj sesji. Sesja jest uznawana za sesję w tle, gdy wartość tej zmiennej po obcięciu białych znaków jest równa wartości zmiennej DANACO_SESSION_BACKGROUND_KIND. W sesji w tle katalog roboczy procesu nie jest przekazywany jako katalog roboczy sesji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SESSION_SKIP",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik pomijania czynności początkowych sesji. Wartość 1 powoduje, że nie jest dołączany tekst celu sesji przy starcie po kompaktowaniu i wznowieniu, a hook sesji nie wykonuje swojej czynności. Każda inna wartość oraz brak wartości pozostawiają te czynności włączone.",
+    effect:
+      "Zmiana obowiązuje od następnego startu sesji.",
     execution: "brak",
   },
   {
@@ -2396,6 +2955,3559 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [1, 168],
   },
   {
+    name: "DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE",
+    kind: "string",
+    fallback: "/{host}/danaco-cache/accounts/{user}/agenci-w-tle",
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Szablon katalogu bazowego, w którym narzędzia agentów w tle przechowują stan agentów konta. W szablonie symbol {host} zastępowany jest nazwą hosta bez domeny, a symbol {user} nazwą konta systemowego.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_CLI_ARGS",
+    kind: "list",
+    fallback: ["-p", "--output-format", "stream-json", "--input-format", "stream-json", "--verbose"],
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Argumenty wiersza poleceń przekazywane programowi agenta w tle przed argumentami identyfikatora sesji lub wznowienia, które są dodawane automatycznie.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta w tle.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_CLI_COMMAND",
+    kind: "string",
+    fallback: "danaco-code",
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa lub ścieżka programu, który uruchamia proces agenta w tle.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta w tle.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_DEFAULT_MODEL",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Model agenta w tle stosowany, gdy argument model nie został podany. Pusta wartość oznacza brak modelu domyślnego z tej zmiennej. Gdy lista DANACO_TOOLS_AGENTS_MODELS jest niepusta, model domyślny również musi do niej należeć.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Model spoza niepustej listy dozwolonych jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_DEFAULT_TYPE",
+    kind: "string",
+    fallback: "ogolny",
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Typ agenta w tle stosowany, gdy argument type nie został podany. Wartość powinna należeć do listy ze zmiennej DANACO_TOOLS_AGENTS_TYPES.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_DESCRIPTION_MAX_CHARS",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków krótkiego opisu celu agenta (argument description), wyświetlanego na liście agentów. Dłuższy opis jest odrzucany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza dozwolonej długości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_ERROR_LIMIT",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków komunikatu błędu zapisywanego w stanie agenta w tle, który zakończył pracę błędem. Dłuższy komunikat jest skracany.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta w tle.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_FOLLOW",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik określający, czy narzędzie uruchamiające agenta w tle ma po uruchomieniu czekać na jego wynik i zwracać go w tej samej odpowiedzi. Wartość false oznacza zwrócenie odpowiedzi zaraz po starcie agenta.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_FOLLOW_STEP_S",
+    kind: "number",
+    fallback: 30,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach pojedynczego oczekiwania na wynik, powtarzanego przy włączonym śledzeniu uruchomienia (DANACO_TOOLS_AGENTS_FOLLOW), aż agent zakończy pracę.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_FULL_RESULT_LIMIT",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków pełnego wyniku agenta w tle, zwracana wtedy, gdy opis ma postać pełną. Dłuższy wynik jest obcinany do tej liczby znaków.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_GOAL_LIMIT",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków opisu celu agenta w tle zapisywanego przy jego uruchomieniu oraz pokazywanego w opisie i na liście agentów. Dłuższy opis jest skracany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_IDLE_CLOSE_S",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach bezczynności agenta w tle po otrzymaniu wyniku tury, po którym wejście procesu jest zamykane, jeżeli nie czekają na niego wiadomości.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta w tle.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_LIST_WAIT_MAX_S",
+    kind: "number",
+    fallback: 600,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Najwyższa dopuszczalna wartość argumentu wait_s w sekundach przy odczycie listy agentów w tle. Rzeczywisty czas oczekiwania jest mniejszy z tej wartości i granicy ustalonej zmienną DANACO_TOOLS_AGENTS_WAIT_MAX_S.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument powyżej tej wartości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_MAX_BUDGET_USD",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość argumentu budget_usd, czyli budżetu agenta w tle w dolarach amerykańskich, wliczając wznowienia. Wartość 0 argumentu oznacza budżet przyjęty z roli agenta.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza zakresu od 0 do tej wartości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_MAX_SCOPE_DIRS",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba katalogów w argumencie write_scope, który wskazuje jedyne katalogi dostępne dla agenta w tle do zapisu. Dłuższa lista jest odrzucana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Zbyt długa lista jest odrzucana z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_MAX_TURNS",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość argumentu max_turns, czyli limitu tur agenta w tle. Wartość 0 argumentu oznacza limit przyjęty z roli agenta, a bez roli brak limitu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza zakresu od 0 do tej wartości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_MESSAGE_MAX_CHARS",
+    kind: "number",
+    fallback: 50000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków wiadomości (argument text) wysyłanej do działającego agenta w tle. Dłuższa wiadomość jest odrzucana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza dozwolonej długości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_MODELS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Lista dozwolonych modeli agenta w tle, czyli wartości argumentu model. Pusta lista oznacza brak ograniczenia, a model spoza niepustej listy jest odrzucany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Model spoza niepustej listy jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_NOTIFY_DEFAULT",
+    kind: "string",
+    fallback: "finish",
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny tryb powiadomienia o zmianie stanu agenta w tle, stosowany, gdy argument notify nie został podany. Argument przyjmuje wartości none (bez powiadomienia), finish (zakończenie, błąd i zatrzymanie) oraz error (wyłącznie błąd).",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_REQUEST_MAX",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków ostatniej prośby agenta w tle skierowanej do agenta głównego, pokazywanej w opisie agenta. Dłuższa prośba jest skracana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_RESULT_MAX_CHARS",
+    kind: "number",
+    fallback: 4000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków wyniku agenta w tle zwracana w jednym opisie. Dłuższy wynik jest skracany po zastosowaniu limitu wierszy.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_RESULT_MAX_LINES",
+    kind: "number",
+    fallback: 40,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy wyniku agenta w tle zwracana w jednym opisie. Dłuższy wynik jest skracany, a w opisie podawana jest informacja o skróceniu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_RESULT_STEP_MAX",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków opisu ostatniego kroku agenta w tle, pokazywanego przy odczycie stanu pracującego agenta. Dłuższy opis jest skracany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_RESULT_WAIT_MAX_S",
+    kind: "number",
+    fallback: 1800,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Najwyższa dopuszczalna wartość argumentu wait_s w sekundach przy odczycie wyniku agenta w tle. Rzeczywisty czas oczekiwania jest mniejszy z tej wartości i granicy ustalonej zmienną DANACO_TOOLS_AGENTS_WAIT_MAX_S, a przy śledzeniu uruchomienia granicy ustalonej zmienną DANACO_TOOLS_AGENTS_FOLLOW_STEP_S.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument powyżej tej wartości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_RUNNING_LIMIT",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba jednocześnie pracujących agentów w tle w jednej sesji. Po jej osiągnięciu uruchomienie kolejnego agenta jest odrzucane, dopóki któryś agent nie zakończy pracy albo nie zostanie zatrzymany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_START_WAIT_S",
+    kind: "number",
+    fallback: 2,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach, przez który narzędzie uruchamiające agenta w tle czeka po uruchomieniu na potwierdzenie jego startu, zanim zwróci odpowiedź.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_STEP_LIMIT",
+    kind: "number",
+    fallback: 160,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków opisu kroku agenta w tle zapisywanego podczas jego pracy. Dłuższy opis jest skracany.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta w tle.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_STOP_GRACE_S",
+    kind: "number",
+    fallback: 15,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Łączny czas w sekundach od zapisania znacznika zatrzymania, po upływie którego proces agenta w tle, jeżeli nadal działa, jest kończony sygnałem SIGTERM. Wartość mniejsza od wartości zmiennej DANACO_TOOLS_AGENTS_STOP_WAIT_S powoduje wysłanie sygnału bezpośrednio po czasie oczekiwania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_STOP_WAIT_S",
+    kind: "number",
+    fallback: 2.5,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach, przez który narzędzie zatrzymujące agenta w tle czeka na zakończenie jego procesu po zapisaniu znacznika zatrzymania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_TASK_MAX_CHARS",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków treści zadania (argument task) przy uruchamianiu agenta w tle. Dłuższe zadanie jest odrzucane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza dozwolonej długości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_TASK_MIN_CHARS",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Najmniejsza liczba znaków treści zadania (argument task) przy uruchamianiu agenta w tle. Krótsze zadanie jest odrzucane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza dozwolonej długości jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_TOTAL_LIMIT",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa łączna liczba agentów w tle pracujących na serwerze, liczona dla wszystkich sesji. Po jej osiągnięciu uruchomienie kolejnego agenta jest odrzucane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_TYPES",
+    kind: "list",
+    fallback: ["ogolny", "rozpoznanie", "wykonawca", "weryfikator", "orkiestrator"],
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Lista dozwolonych typów agenta w tle, czyli wartości argumentu type. Typ spoza listy jest odrzucany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Argument spoza listy jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_WAIT_MAX_S",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy czas oczekiwania w sekundach na zmianę stanu agenta w tle w jednym wywołaniu narzędzi listy i wyniku. Wartość ogranicza argument wait_s tych narzędzi.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_WORK_TIME_S",
+    kind: "number",
+    fallback: 14400,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy czas w sekundach jednej tury pracy procesu agenta w tle. Po jego upływie proces jest kończony sygnałem SIGTERM.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta w tle.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_AUDIT_FILE",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku dziennika zdarzeń narzędzi w formacie JSON, do którego dopisywane są kolejne rekordy. Pusta wartość oznacza plik „danaco-tools/audit.jsonl” w katalogu tymczasowym środowiska. Błąd zapisu do dziennika jest pomijany i nie przerywa działania narzędzia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_CACHE_DIR",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, w którym narzędzia podstawowe przechowują pamięć podręczną na dysku. Pusta wartość oznacza katalog „danaco-tools/cache” w katalogu tymczasowym środowiska.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_CACHE_MAX_MB",
+    kind: "number",
+    fallback: 64,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Największy łączny rozmiar pamięci podręcznej na dysku, wyrażony w megabajtach. Narzędzia podstawowe ograniczają zawartość pamięci podręcznej do tego rozmiaru.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_CURSOR_TTL_S",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Czas ważności kursora stronicowania wyników, wyrażony w sekundach. Po jego upływie kursor przestaje być przyjmowany i wynik trzeba pobrać ponownie.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_MASK_MIN_RESULT_VALUE",
+    kind: "number",
+    fallback: 16,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Liczba znaków wartości w parze nazwa=wartość, powyżej której wartość jest maskowana w treści wyniku narzędzia. Wartości o tej długości lub krótsze pozostają bez zmian.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_MASK_MIN_VALUE",
+    kind: "number",
+    fallback: 8,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Najmniejsza liczba znaków wartości w parze nazwa=wartość, od której wartość jest maskowana w dzienniku. Wartości krótsze niż ta liczba pozostają bez zmian.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_MASK_RESULTS",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Włącza maskowanie wartości wyglądających na poświadczenia w treści wyniku zwracanego przez narzędzia. Wartość fałszywa wyłącza maskowanie wyników; inna wartość pozostawia je włączone.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca rozpoznanym przełącznikiem jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_OUTPUT_TOKENS",
+    kind: "number",
+    fallback: 25000,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny limit tokenów wyniku, z którego wylicza się dopuszczalną liczbę znaków wyniku. Limit ten zastępuje zmienna MAX_MCP_OUTPUT_TOKENS, jeżeli zawiera liczbę całkowitą.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_OVERFLOW_DIR_NAME",
+    kind: "string",
+    fallback: "danaco-tools-results",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa podkatalogu, w którym zapisywane są pełne wyniki przekraczające limit rozmiaru. Podkatalog jest tworzony w katalogu tymczasowym środowiska, a gdy go brak, w katalogu „.cache” w katalogu domowym, z uprawnieniami wyłącznie właściciela.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_OVERFLOW_KEEP_S",
+    kind: "number",
+    fallback: 172800,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas przechowywania plików z wynikami przekraczającymi limit rozmiaru, wyrażony w sekundach. Domyślnie są to dwie doby.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_PREVIEW_DIFFS_MAX_BYTES",
+    kind: "number",
+    fallback: 209715200,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Największy łączny rozmiar plików z podglądem różnic przechowywanych w katalogu podglądu, wyrażony w bajtach. Porządkowanie katalogu stosuje ten limit do łącznego rozmiaru plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_PREVIEW_DIFFS_MAX_FILES",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba plików z podglądem różnic przechowywanych w katalogu podglądu. Porządkowanie katalogu stosuje ten limit do liczby plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_PREVIEW_DIFF_MAX_BYTES",
+    kind: "number",
+    fallback: 2097152,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pojedynczego zapisanego podglądu różnic, wyrażony w bajtach. Treść dłuższa jest obcinana do tego rozmiaru.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_PREVIEW_ENABLED",
+    kind: "string",
+    fallback: "1",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Włącza kanał podglądu, w którym narzędzia zapisują podsumowania zdarzeń i różnice zmian do późniejszego wyświetlenia. Wyłącza go wyłącznie wartość „0”; każda inna wartość pozostawia podgląd włączony.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_PREVIEW_KEEP_PER_KIND",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Liczba najnowszych pozycji podglądu zachowywanych dla każdego rodzaju zdarzeń na liście najnowszych pozycji. Starsze pozycje nie są na tej liście zachowywane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_PREVIEW_ROWS",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy tabeli podglądu wyświetlanych w jednym zestawieniu. Dalsze pozycje nie są w zestawieniu pokazywane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_READ_TOOL",
+    kind: "string",
+    fallback: "mcp__Danaco__Read",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa narzędzia odczytu, którą komunikaty o przelewie wyniku podają jako sposób odczytania pełnej treści. Pusta wartość oznacza nazwę domyślną.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_RESULTS_DIR",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, w którym zapisywane są wyniki działania narzędzi, w tym pliki wskazane parametrem zapisu wyniku. Pusta wartość oznacza katalog „danaco-tools/activity” w katalogu tymczasowym środowiska.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_RESULT_MAX_CHARS",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Górna granica liczby znaków wyniku przyjmowanego przez Code CLI, wyliczanej z limitu tokenów wyniku. Wynik nie przekracza tej granicy nawet wtedy, gdy limit tokenów pozwalałby na więcej.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_SAVE_PREVIEW_LINES",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Liczba początkowych wierszy zapisanego wyniku, które narzędzie pokazuje w odpowiedzi jako podgląd.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_SAVE_TO_OVERWRITE",
+    kind: "string",
+    fallback: "0",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Określa, czy zapis wyniku nadpisuje istniejący plik. Wartość „1” włącza nadpisywanie; każda inna wartość powoduje dodanie sufiksu do nazwy pliku zamiast nadpisania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_SAVE_TO_ROOTS",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Lista dodatkowych katalogów, w których dozwolony jest zapis wyniku pod ścieżką bezwzględną. Wpisy rozdziela się dwukropkami, a znak tyldy na początku wpisu oznacza katalog domowy. Katalog wyników jest dozwolony zawsze.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_KEEP_LOGS_PER_JOB",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Liczba dzienników wykonania zachowywanych dla każdego zadania okresowego. Starsze dzienniki ponad tę liczbę są usuwane. Wartość 0 oznacza niezachowywanie dzienników. Wartości ujemne są traktowane jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_KILL_GRACE_S",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach między sygnałem SIGTERM a sygnałem SIGKILL wysyłanym do grupy procesów zadania okresowego, które po pierwszym sygnale nadal działa. Wartość 0 oznacza natychmiastowe wysłanie drugiego sygnału. Wartości ujemne są traktowane jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_COMMAND",
+    kind: "number",
+    fallback: 4000,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków polecenia zadania okresowego. Dłuższe polecenie jest odrzucane. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Zbyt długie polecenie jest odrzucane z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_INTERVAL_DAYS",
+    kind: "number",
+    fallback: 366,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy dopuszczalny odstęp w dniach w harmonogramie zadania okresowego określonym interwałem. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Interwał spoza dozwolonego przedziału jest odrzucany z błędem harmonogramu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_JOBS",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba jednocześnie aktywnych zadań okresowych. Po jej osiągnięciu dodanie kolejnego zadania jest odrzucane do czasu usunięcia któregoś z istniejących. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_NAME",
+    kind: "number",
+    fallback: 80,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków nazwy zadania okresowego. Dłuższa nazwa jest obcinana do tej liczby znaków. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_RUNS_LIMIT",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość pola max_runs, czyli liczby uruchomień, po których zadanie okresowe przestaje być wykonywane. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość pola max_runs spoza przedziału od 1 do tej wartości jest odrzucana z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_TEXT",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków komunikatu zadania okresowego. Dłuższy komunikat jest odrzucany. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Zbyt długi komunikat jest odrzucany z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MAX_TIMEOUT_S",
+    kind: "number",
+    fallback: 86400,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy limit czasu w sekundach, jaki zadanie okresowe może określić w polu timeout_s. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Pole timeout_s spoza przedziału od 1 do tej wartości jest odrzucane z błędem niepoprawnego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MIN_INTERVAL_S",
+    kind: "number",
+    fallback: 30,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Najkrótszy dopuszczalny odstęp w sekundach w harmonogramie zadania okresowego określonym interwałem. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Interwał spoza dozwolonego przedziału jest odrzucany z błędem harmonogramu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_MISSED_GRACE_S",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największe spóźnienie w sekundach, przy którym zadanie okresowe jest jeszcze uruchamiane po planowanym terminie. Zadanie spóźnione bardziej nie jest uruchamiane, a jego następny termin jest wyznaczany od bieżącej chwili. Wartości ujemne są traktowane jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_PREVIEW_COMMAND_CHARS",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków polecenia pokazywanego w komunikacie o uruchomieniu zadania okresowego. Z polecenia usuwane są rozpoznane poświadczenia, a dłuższe polecenie jest obcinane. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_PROTECTED_ROOTS",
+    kind: "list",
+    fallback: ["/etc/danaco/secrets"],
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Lista katalogów chronionych, w których zadania okresowe nie mogą wskazywać katalogu roboczego. Katalog leżący w którymkolwiek z nich oraz katalog nieistniejący albo niebędący katalogiem są odrzucane. Porównanie uwzględnia rzeczywiste ścieżki.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Katalog w obrębie chronionego jest odrzucany z błędem ścieżki chronionej.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_TAIL_LINES",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnich niepustych wierszy dziennika wykonania pokazywanych w opisie zadania okresowego. Wartość 0 wyłącza pokazywanie wierszy. Wartości ujemne są traktowane jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_TAIL_LINE_CHARS",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Zadania okresowe",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków pojedynczego wiersza dziennika pokazywanego w opisie zadania okresowego. Z wiersza usuwane są rozpoznane poświadczenia, a dłuższy wiersz jest obcinany. Wartości mniejsze od 1 są podnoszone do 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CRON_TIMEOUT_S",
+    kind: "number",
+    fallback: 900,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny limit czasu w sekundach wykonania polecenia zadania okresowego, stosowany, gdy zadanie nie określa własnego limitu. Wartość jest ograniczana do przedziału od 1 do wartości zmiennej DANACO_TOOLS_CRON_MAX_TIMEOUT_S.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_BACKUP",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik tworzenia kopii zapasowej pliku przed jego zmianą. Wywołanie może zmienić to ustawienie polem backup. Kopie trafiają do katalogu określonego zmienną DANACO_TOOLS_FILES_BACKUP_DIR.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_BACKUP_DIR",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog kopii zapasowych tworzonych przed zmianą pliku, gdy kopie są włączone. Pliki kopii mają rozszerzenie .bak i uprawnienia 0600. Pusta wartość oznacza podkatalog backups katalogu stanu określonego zmienną DANACO_TOOLS_FILES_STATE_DIR.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Gdy katalogu nie można utworzyć albo zapisać w nim kopii, kopia nie powstaje.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_DIFF_MAX_CHARS",
+    kind: "number",
+    fallback: 1048576,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa łączna liczba znaków dawnej i nowej treści, dla której narzędzia zapisu i edycji tworzą różnice w formacie zunifikowanym. Przy większej treści różnice są wstrzymywane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_DIFF_MAX_LINES",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy, dla której narzędzia zapisu i edycji tworzą różnice w formacie zunifikowanym. Przy większej liczbie wierszy różnice są wstrzymywane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_BATCH",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik pola edits, które pozwala zastosować wiele zmian jednego pliku w jednym wywołaniu narzędzia edycji. Po wyłączeniu zmiany należy wykonywać w osobnych wywołaniach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Użycie pola edits przy wyłączonym przełączniku kończy się błędem.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_CONTEXT_LINES",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba wierszy kontekstu pokazywanych wokół zmiany w wyniku edycji. Wartość 0 oznacza brak widoku kontekstu. Wywołanie może wskazać własną wartość w polu context_lines, od 0 do 50.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_DIFF",
+    kind: "string",
+    fallback: "stat",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna postać opisu zmiany zwracanego przez narzędzie edycji. Wartość none pomija opis, stat podaje liczbę dodanych i usuniętych wierszy, a unified podaje różnice w formacie zunifikowanym. Przy wywołaniu próbnym bez wskazanej postaci obowiązuje unified. Wywołanie może wskazać własną wartość w polu diff.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością stat.",
+    execution: "brak",
+    allowed: ["none", "stat", "unified"],
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_MAX_EDITS",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba zmian w jednym wywołaniu narzędzia edycji, wskazanych w polu edits, oraz największa liczba operacji w polu ops narzędzia edycji notatników.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Przekroczenie limitu kończy wywołanie błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_MAX_MATCHES",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba dopasowań, którą narzędzie edycji uwzględnia przy jednej zmianie. Ten sam limit ogranicza wartości pól occurrence i expected_count.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_UNDO_KEEP",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Liczba migawek umożliwiających cofnięcie zmian, przechowywanych w sesji dla narzędzi zapisu i edycji. Po przekroczeniu liczby najstarsze migawki są usuwane. Wartość 0 albo ujemna wyłącza tworzenie migawek.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_VALIDATE",
+    kind: "string",
+    fallback: "warn",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny tryb kontroli składni pliku po edycji. Wartość off wyłącza kontrolę, warn dołącza do wyniku ostrzeżenie o wykrytym problemie, a reject odrzuca zmianę. Wywołanie może wskazać własną wartość w polu validate.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością warn.",
+    execution: "brak",
+    allowed: ["off", "warn", "reject"],
+  },
+  {
+    name: "DANACO_TOOLS_FILES_EDIT_WHITESPACE",
+    kind: "string",
+    fallback: "exact",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny sposób porównywania białych znaków przy wyszukiwaniu tekstu do zamiany w narzędziu edycji. Wartość exact wymaga dokładnej zgodności, trailing pomija białe znaki na końcu wierszy, indent pomija różnice wcięć, a normalize ujednolica białe znaki. Wywołanie może wskazać własną wartość w polu whitespace.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością exact.",
+    execution: "brak",
+    allowed: ["exact", "trailing", "indent", "normalize"],
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GLOB_EXCLUDE_DEFAULT",
+    kind: "list",
+    fallback: ["vcs"],
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Lista domyślnych zestawów wykluczeń stosowanych przez wyszukiwanie plików po nazwie, gdy wywołanie nie wskazuje pola exclude_preset. Pozycje oddziela się przecinkami. Dozwolone są zestawy vcs, deps, build i cache oraz wartość none, która wyłącza wykluczenia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Nieznana nazwa zestawu powoduje błąd argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GLOB_MAX_RESULTS",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba wyników na stronie wyszukiwania plików po nazwie. Wywołanie może wskazać własny limit w polu limit.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GLOB_TIMEOUT_S",
+    kind: "number",
+    fallback: 30,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach przeszukiwania katalogów przez wyszukiwanie plików po nazwie.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GREP_BACKEND",
+    kind: "string",
+    fallback: "rg",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa programu zewnętrznego uruchamianego przez wyszukiwanie w treści plików oraz przez wyszukiwanie plików po nazwie. Domyślnie jest to program rg.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Gdy programu nie można uruchomić, wywołanie kończy się błędem.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GREP_MAX_FILESIZE",
+    kind: "string",
+    fallback: "10M",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny największy rozmiar pliku przeszukiwanego w treści, zapisany w postaci przyjmowanej przez program wyszukujący, na przykład 10M. Wywołanie może wskazać własną wartość w polu max_filesize.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GREP_MAX_LINE_CHARS",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba znaków wiersza w wynikach wyszukiwania w treści plików. Wywołanie może wskazać własną wartość w polu max_columns, nie mniejszą niż 20.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GREP_MAX_MATCHES",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba wyników na stronie wyszukiwania w treści plików. Wywołanie może wskazać własny limit w polu head_limit.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GREP_THREADS",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba wątków programu wyszukującego w treści plików. Wartość 0 oznacza dobór automatyczny. Wywołanie może wskazać własną wartość w polu threads.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_GREP_TIMEOUT_S",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach pojedynczego wyszukiwania w treści plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_MASK_RESULTS",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik maskowania danych wrażliwych w treści zwracanej przez odczyt pliku i wyszukiwanie w treści plików. Gdy jest włączony, wykryte dane są zastępowane w wyniku, a rodzaje zamaskowanych danych są podawane w polu masked. Wyłączenie powoduje zwracanie treści bez maskowania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_MAX_BATCH",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba plików odczytywanych jednym wywołaniem narzędzia odczytu. Wywołanie wskazujące więcej ścieżek jest odrzucane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Przekroczenie limitu kończy wywołanie błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_MAX_BYTES",
+    kind: "number",
+    fallback: 10485760,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pliku w bajtach, który narzędzia zapisu, edycji i edycji notatników wczytują i zapisują. Wynik większy od tego limitu jest odrzucany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Przekroczenie limitu kończy wywołanie błędem o zbyt dużym rozmiarze.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_MAX_GREP_PATHS",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba ścieżek, które można przeszukać jednym wywołaniem narzędzia wyszukiwania w treści plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_MAX_STAT_PATHS",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba ścieżek, których metadane można pobrać jednym wywołaniem narzędzia stat.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_NOTEBOOK_OUTPUTS",
+    kind: "string",
+    fallback: "summary",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny zakres wyników komórek zwracanych przy odczycie notatnika. Dostępne wartości to none, summary, text i full. Wywołanie może wskazać własną wartość.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością summary.",
+    execution: "brak",
+    allowed: ["none", "summary", "text", "full"],
+  },
+  {
+    name: "DANACO_TOOLS_FILES_NOTEBOOK_SOURCE_MAX_CHARS",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba znaków kodu źródłowego komórki zwracanych przy odczycie notatnika. Wywołanie może wskazać własną wartość w polu source_max_chars.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_NOTEBOOK_SYNTAX_CHECK",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik domyślnej kontroli składni komórek kodu przy edycji notatnika, wykonywanej programem python3. Wywołanie może zmienić to ustawienie polem syntax_check.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_PATHS_PROTECTED",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Lista ścieżek chronionych, oddzielonych dwukropkami. Narzędzia plików odrzucają odwołania do wskazanej ścieżki, do jej podkatalogów oraz do ścieżek, które po rozwiązaniu dowiązań symbolicznych trafiają w chroniony obszar. Ścieżki względne są liczone od katalogu roboczego, a początkowy znak ~ oznacza katalog domowy konta. Niezależnie od tej zmiennej chronione pozostają pliki środowiska .env (poza szablonami), katalog /root oraz pliki /etc/shadow i /etc/gshadow. Pusta wartość oznacza brak dodatkowych ścieżek chronionych.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_PDF_TIMEOUT_S",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach pojedynczego uruchomienia programu zewnętrznego przy wyodrębnianiu tekstu ze stron dokumentu PDF i ich renderowaniu do obrazów.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_PROGRAM_TIMEOUT_S",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach pojedynczego uruchomienia programu zewnętrznego przez narzędzia plików, na przykład przy przekształcaniu obrazów, wyznaczaniu zarysu i symboli, kontroli składni oraz wyszukiwaniu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_AROUND_MAX_MATCHES",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba dopasowań wzorca uwzględnianych przy odczycie fragmentów pliku wokół dopasowań.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_ENCODING_FALLBACK",
+    kind: "list",
+    fallback: ["utf-8", "cp1250", "iso-8859-2"],
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw kodowań, które narzędzia plików biorą pod uwagę przy odczycie plików tekstowych bez jawnie wskazanego kodowania. Pozycje oddziela się przecinkami. Lista dotyczy odczytu, wyszukiwania i metadanych oraz wczytywania istniejącej treści przez narzędzia zapisu i edycji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_FULL_MAX_BYTES",
+    kind: "number",
+    fallback: 67108864,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pliku w bajtach, który narzędzie odczytu wczytuje. Przy większym pliku odczyt jest odrzucany, a komunikat wskazuje wyszukiwanie w treści i pobranie metadanych jako sposób dalszej pracy.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_IMAGE_MAX_BYTES",
+    kind: "number",
+    fallback: 3500000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar obrazu w bajtach dołączanego do wyniku odczytu. Większy obraz jest zmniejszany programem magick, o ile jest dostępny.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Gdy obraz nadal przekracza limit albo nie można go przekształcić, odczyt kończy się błędem o zbyt dużym rozmiarze.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_IMAGE_MAX_DIM",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największy wymiar obrazu w pikselach (dłuższy bok) dołączanego do wyniku odczytu. Obraz o większym wymiarze jest zmniejszany programem magick, o ile jest dostępny.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Gdy obraz nadal przekracza limit albo nie można go przekształcić, odczyt kończy się błędem o zbyt dużym rozmiarze.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_IMAGE_MODE",
+    kind: "string",
+    fallback: "block",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Sposób zwracania obrazów przez odczyt pliku. Wartość block dołącza obraz do wyniku, w razie potrzeby po zmniejszeniu go do limitów rozmiaru i wymiarów. Wartość describe zwraca wyłącznie opis z wymiarami, typem i rozmiarem pliku.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Każda inna wartość jest traktowana jak block.",
+    execution: "brak",
+    allowed: ["block", "describe"],
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_MAX_CHARS",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna i jednocześnie największa liczba znaków treści zwracanych jednym odczytem plików. Wywołanie może wskazać mniejszy limit w polu max_chars, nie mniejszy od wartości zmiennej DANACO_TOOLS_FILES_READ_MIN_CHARS. Faktyczny limit nie przekracza limitu wyniku narzędzi plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_MAX_COLUMNS",
+    kind: "number",
+    fallback: 4000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba znaków pojedynczego wiersza zwracanego przez odczyt pliku. Wywołanie może wskazać własną wartość w polu max_columns, nie mniejszą niż 20.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_MAX_LINES",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba wierszy zwracanych jednym odczytem pliku. Wywołanie może wskazać własny limit wierszy w polu limit.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_MIN_CHARS",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Najmniejsza liczba znaków, jaką wywołanie odczytu może wskazać w polu max_chars.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_NUMBERS",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik numerowania wierszy w treści zwracanej przez odczyt pliku. Numerowanie nie dotyczy notatników. Wywołanie może zmienić to ustawienie polem numbers.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_OUTLINE_THRESHOLD",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Liczba wierszy pliku, powyżej której odczyt bez wskazania zakresu zwraca zarys pliku zamiast jego treści. Wartość 0 wyłącza ten mechanizm. Wywołanie może zażądać zarysu albo go odrzucić polem outline_first.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_PDF_DPI",
+    kind: "number",
+    fallback: 100,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Rozdzielczość w punktach na cal, z jaką strony dokumentu PDF są renderowane do obrazów przy odczycie.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_PDF_IMAGE_PAGES",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba stron dokumentu PDF, które odczyt zwraca jako obrazy PNG. Pominięte strony są wymienione w osobnej linii wyniku.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_PDF_MAX_PAGES",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba stron dokumentu PDF odczytywanych jednym wywołaniem. Gdy dokument ma więcej stron, wynik zawiera wskazówkę z zakresem kolejnych stron do odczytania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Zakres stron przekraczający limit jest odrzucany jako błędny argument.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_READ_RANGES_MAX",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba zakresów wierszy wskazanych w jednym odczycie pliku.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_RESULT_MAX_CHARS",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Górny limit liczby znaków wyniku zwracanego przez narzędzia odczytu i wyszukiwania. Faktyczny limit nie jest mniejszy od wartości zmiennej DANACO_TOOLS_FILES_RESULT_MIN_CHARS. Dłuższa treść jest dzielona na strony albo skracana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_RESULT_MIN_CHARS",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Dolna granica limitu liczby znaków wyniku narzędzi plików. Gdy wartość zmiennej DANACO_TOOLS_FILES_RESULT_MAX_CHARS jest mniejsza, obowiązuje wartość tej zmiennej.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_ROOTS_ALLOWED",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Lista katalogów, poza którymi narzędzia plików nie zapisują ani nie modyfikują plików. Pozycje oddziela się przecinkami, a początkowy znak ~ oznacza katalog domowy konta. Pusta lista oznacza brak ograniczenia do wskazanych katalogów.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Zapis poza wskazanymi katalogami kończy się błędem chronionej ścieżki.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_STALE_CHECK",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik kontroli aktualności pliku przed zapisem. Gdy jest włączony, zapis lub edycja istniejącego pliku wymaga wcześniejszego odczytu pliku w tej sesji i nie przechodzi, jeśli plik zmieniono po ostatnim odczycie. Kontrola nie obowiązuje, gdy wywołanie podaje skrót w polu expect_sha256, który jest wtedy sprawdzany zamiast niej.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_STATE_DIR",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, w którym narzędzia plików przechowują stan odczytów sesji, na podstawie którego sprawdzają, czy plik zmieniono po ostatnim odczycie. Dane każdej sesji trafiają do osobnego podkatalogu. Pusta wartość oznacza katalog danaco-tools/files-state w katalogu tymczasowym wskazanym przez zmienną TMPDIR, TEMP albo TMP, a przy ich braku w katalogu /tmp.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Stan zapisany w poprzednim katalogu nie jest przenoszony.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_WRITE_DIFF",
+    kind: "string",
+    fallback: "stat",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna postać opisu zmiany zwracanego przez narzędzie zapisu. Wartość none pomija opis, stat podaje liczbę dodanych i usuniętych wierszy, a unified podaje różnice w formacie zunifikowanym. Przy wywołaniu próbnym bez wskazanej postaci obowiązuje unified. Wywołanie może wskazać własną wartość w polu diff.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością stat.",
+    execution: "brak",
+    allowed: ["none", "stat", "unified"],
+  },
+  {
+    name: "DANACO_TOOLS_FILES_WRITE_SKIP_IDENTICAL",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik pomijania zapisu, gdy nowa treść jest identyczna z treścią istniejącego pliku. Wywołanie może zmienić to ustawienie polem skip_if_identical.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_FILES_WRITE_VALIDATE",
+    kind: "string",
+    fallback: "warn",
+    tab: "Code CLI / Narzędzia plików",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny tryb kontroli składni pliku po zapisie. Wartość off wyłącza kontrolę, warn dołącza do wyniku ostrzeżenie o wykrytym problemie, a reject odrzuca zapis. Wywołanie może wskazać własną wartość w polu validate.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością warn.",
+    execution: "brak",
+    allowed: ["off", "warn", "reject"],
+  },
+  {
+    name: "DANACO_TOOLS_GIT_CONTEXT_DEFAULT",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba wierszy kontekstu wokół zmian w wyniku różnic, gdy wywołanie nie podaje parametru context.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_CONTEXT_MAX",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy kontekstu, którą wywołanie może zażądać parametrem context. Wartość spoza zakresu od 0 do tego maksimum jest odrzucana z błędem nieprawidłowego argumentu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_CONVENTIONAL_COMMITS",
+    kind: "string",
+    fallback: "1",
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Określa, czy nagłówek komunikatu rewizji musi być zgodny z konwencją Conventional Commits. Wymóg wyłącza wyłącznie wartość „0”; każda inna wartość pozostawia go włączony.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Nagłówek niezgodny z konwencją jest odrzucany z błędem nieprawidłowego argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_LOG_MAX_COUNT_DEFAULT",
+    kind: "number",
+    fallback: 30,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba rewizji zwracanych przez polecenie historii, gdy wywołanie nie podaje parametru max_count.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_LOG_MAX_COUNT_MAX",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba rewizji, którą wywołanie polecenia historii może zażądać parametrem max_count. Wartość spoza zakresu od 1 do tego maksimum jest odrzucana z błędem nieprawidłowego argumentu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_MESSAGE_MAX_CHARS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków komunikatu rewizji przyjmowanego przez narzędzie git. Dłuższy komunikat jest odrzucany z błędem nieprawidłowego argumentu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_OVERFLOW_DIR",
+    kind: "string",
+    fallback: "tools-results",
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Katalog względem katalogu sesji, w którym narzędzie git zapisuje treść wyników przekraczających limit rozmiaru. Wartość jest łączona ze ścieżką katalogu bieżącej sesji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_PREVIEW_DIR",
+    kind: "string",
+    fallback: "preview/diffs",
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Katalog względem katalogu sesji, w którym narzędzie git zapisuje podglądy różnic. Wartość jest łączona ze ścieżką katalogu bieżącej sesji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_PROTECTED_BRANCHES",
+    kind: "list",
+    fallback: ["main", "master", "release/*"],
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Lista wzorców nazw gałęzi chronionych, na których narzędzie git odmawia tworzenia rewizji. Wzorzec może zawierać znaki „*” i „?”, a wielkość liter ma znaczenie. Lista pusta oznacza brak gałęzi chronionych.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_PROTECTED_PATHS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Lista dodatkowych ścieżek chronionych, które narzędzie git traktuje jako chronione. Ścieżki względne są rozwiązywane względem katalogu roboczego, a znak tyldy na początku oznacza katalog domowy. Lista jest łączona ze ścieżkami z zmiennej DANACO_TOOLS_FILES_PATHS_PROTECTED.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_RESULT_MAX_CHARS",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków wyniku narzędzia git zwracanych w odpowiedzi. Treść dłuższa jest kierowana do katalogu nadmiaru wyników określonego zmienną DANACO_TOOLS_GIT_OVERFLOW_DIR.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_STATUS_LIMIT_DEFAULT",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba pozycji zwracanych przez polecenie stanu repozytorium, gdy wywołanie nie podaje parametru limitu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_STATUS_LIMIT_MAX",
+    kind: "number",
+    fallback: 5000,
+    tab: "Code CLI / Narzędzia git",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba pozycji, którą wywołanie polecenia stanu repozytorium może zażądać parametrem limitu. Wartość spoza zakresu od 1 do tego maksimum jest odrzucana z błędem nieprawidłowego argumentu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_GIT_TIMEOUT_S",
+    kind: "number",
+    fallback: 30,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy czas wykonywania pojedynczego polecenia git, wyrażony w sekundach. Po jego upływie narzędzie zgłasza błąd przekroczenia limitu czasu. Wartość mniejsza niż 1 jest podnoszona do 1, a część ułamkowa jest odrzucana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_CTAGS_TIMEOUT_S",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy czas działania programu ctags przy wyszukiwaniu symboli, wyrażony w sekundach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_DEFAULT_LIMIT",
+    kind: "number",
+    fallback: 100,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba pozycji zwracanych przez narzędzie nawigacji kodu, gdy wywołanie nie podaje parametru limit.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_DEFAULT_TIMEOUT_S",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny czas oczekiwania na serwer języka w wywołaniu narzędzia nawigacji kodu, wyrażony w sekundach, gdy wywołanie nie podaje parametru timeout_s.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_IDLE_S",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Czas bezczynności serwera języka, po którym serwer jest zamykany, wyrażony w sekundach. Wartość mniejsza niż 1 jest podnoszona do 1, a część ułamkowa jest odrzucana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_INITIALIZE_TIMEOUT_S",
+    kind: "number",
+    fallback: 40,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas oczekiwania na zakończenie inicjalizacji serwera języka, wyrażony w sekundach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_LIMIT_MAX",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość parametru limit przyjmowana przez narzędzia nawigacji kodu i wyszukiwania symboli. Wartość ta jest podawana w schemacie parametrów tych narzędzi.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_MAX_FILES",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba plików przeszukiwanych przy budowaniu indeksu symboli. Po osiągnięciu limitu wynik wyszukiwania zawiera ostrzeżenie, że przeszukano tylko tę liczbę plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_MAX_FILE_BYTES",
+    kind: "number",
+    fallback: 1000000,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pliku źródłowego, który narzędzia nawigacji kodu wczytują, wyrażony w bajtach. Plik większy, nieczytelny albo niebędący zwykłym plikiem jest odrzucany z błędem przekroczenia rozmiaru.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_MAX_SERVERS",
+    kind: "number",
+    fallback: 4,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba jednocześnie utrzymywanych serwerów języków. Po przekroczeniu limitu zamykane są najdawniej używane serwery. Wartość mniejsza niż 1 jest podnoszona do 1, a część ułamkowa jest odrzucana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_PYTHON_TIMEOUT_S",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy czas działania interpretera Pythona przy sprawdzaniu składni pliku, wyrażony w sekundach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_REQUEST_TIMEOUT_S",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny czas oczekiwania na odpowiedź serwera języka na pojedyncze żądanie, wyrażony w sekundach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_SEARCH_DEFAULT_LIMIT",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba symboli zwracanych przez narzędzie wyszukiwania symboli, gdy wywołanie nie podaje parametru limit.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_SERVERS",
+    kind: "string",
+    fallback: "auto",
+    tab: "Code CLI / Nawigacja kodu",
+    program: "danaco-code-cli",
+    description:
+      "Określa, czy narzędzia nawigacji kodu uruchamiają serwery języków. Wartość „off”, bez względu na wielkość liter, wyłącza uruchamianie serwerów i pozostawia analizę lokalną; każda inna wartość je włącza.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_LSP_TIMEOUT_MAX_S",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość parametru timeout_s przyjmowana przez narzędzie nawigacji kodu, wyrażona w sekundach. Wartość ta jest podawana w schemacie parametrów narzędzia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_ACTIVITY_LIMIT_DEFAULT",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba zdarzeń zwracanych przez widok aktywności raportu sesji, gdy wywołanie nie podaje argumentu limit.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu. Wartość spoza zakresu od 1 do DANACO_TOOLS_SESSION_ACTIVITY_LIMIT_MAX powoduje odrzucenie wywołania jako niepoprawnego.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_ACTIVITY_LIMIT_MAX",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba zdarzeń, o którą można poprosić argumentem limit w widoku aktywności raportu sesji. Wywołanie z większą wartością jest odrzucane jako niepoprawne.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_ACTIVITY_LINES_DEFAULT",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba wierszy ostatniej aktywności pokazywanych na pulpicie sesji, gdy wywołanie nie podaje argumentu activity_lines. Wartość 0 oznacza brak wierszy aktywności.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza zakresu od 0 do DANACO_TOOLS_SESSION_ACTIVITY_LINES_MAX powoduje odrzucenie wywołania jako niepoprawnego.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_ACTIVITY_LINES_MAX",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy ostatniej aktywności, o którą można poprosić argumentem activity_lines na pulpicie sesji. Wywołanie z większą wartością jest odrzucane jako niepoprawne.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_AGENTS_FILE",
+    kind: "string",
+    fallback: "agents.json",
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku z listą agentów, odczytywanego z katalogu sesji na potrzeby pulpitu sesji. Brak pliku o tej nazwie daje pustą sekcję agentów.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_COPY_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, w którym zapisywana jest kopia raportu sesji. Brak wartości oznacza katalog wskazany zmienną DANACO_SESSION. Kopia nie jest zapisywana, gdy katalog nie istnieje albo nie ma do niego prawa zapisu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_JOBS_FILE",
+    kind: "string",
+    fallback: "jobs.json",
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku z listą prac w tle, odczytywanego z katalogu sesji na potrzeby pulpitu sesji. Brak pliku o tej nazwie daje pustą sekcję prac.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_JOBS_FINISHED_SHOWN",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnio zakończonych prac w tle pokazywanych na pulpicie sesji obok prac aktywnych. Pozostałe zakończone prace są pomijane, a pulpit podaje ich liczbę.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_REPORT_AUTOSAVE",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik automatycznego zapisu raportu sesji. Gdy jest włączony, wygenerowany raport o zakresie sesji jest zapisywany jako plik Markdown w katalogu raportów sesji, a jego kopia trafia do katalogu wskazanego zmienną DANACO_TOOLS_SESSION_COPY_DIR albo DANACO_SESSION. Po wyłączeniu raport nie jest zapisywany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu. Błąd zapisu nie przerywa generowania raportu i jest zgłaszany jako ostrzeżenie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_REPORT_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik narzędzia raportu sesji. Po wyłączeniu każde wywołanie tego narzędzia kończy się błędem informującym, że raport jest wyłączony.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_REPORT_EXPORT_FORMAT",
+    kind: "string",
+    fallback: "md",
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny format eksportu raportu sesji. Dozwolone wartości to md (Markdown), html i json.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu. Wartość spoza dozwolonych jest zastępowana wartością md.",
+    execution: "brak",
+    allowed: ["md", "html", "json"],
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_REPORT_MAX_LINES",
+    kind: "number",
+    fallback: 40,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy raportu sesji zwracana w jednej odpowiedzi. Pozostałe wiersze są udostępniane kolejnymi stronami przez kursor zwrócony w odpowiedzi.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_RESULTS_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog nadrzędny katalogów sesji, z którego raport zbiera dane przy zakresach obejmujących więcej niż jedną sesję. Brak wartości oznacza katalog nadrzędny katalogu bieżącej sesji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia raportu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_STATUS_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik narzędzia pulpitu sesji. Po wyłączeniu każde wywołanie tego narzędzia kończy się błędem informującym, że pulpit sesji jest wyłączony.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SESSION_TASKS_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, z którego narzędzia sesji odczytują pliki stanu zadań <nazwa sesji>.json. Brak wartości oznacza podkatalog tasks katalogu wskazanego zmienną DANACO_SESSION, a gdy ten katalog nie jest dostępny, podkatalog danaco-tools/tasks katalogu tymczasowego.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_CANCEL_GRACE_S",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach oczekiwania na zakończenie grupy procesów po sygnale TERM, zanim zostanie użyty sygnał KILL. Dotyczy zatrzymania polecenia po anulowaniu wywołania przez klienta oraz po przekroczeniu limitu czasu timeout_s.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_COLLAPSE_CR",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Włącza zwijanie znaków powrotu karetki w wyjściu polecenia, tak aby pasek postępu nadpisywany w jednym wierszu był zwracany jako jego ostatnia postać. Wyłączenie zachowuje wszystkie pośrednie postacie wiersza.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_COLLAPSE_REPEATS",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Włącza zwijanie powtarzających się kolejno identycznych wierszy wyjścia polecenia. Wywołanie może zmienić to ustawienie polem dedupe_lines. Wyłączenie zachowuje wszystkie powtórzenia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_COMMAND_MAX_CHARS",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa dopuszczalna długość pola command w wywołaniu Bash i PowerShell, liczona w znakach po przycięciu białych znaków na krańcach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Dłuższe polecenie kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_ENV_ALLOWED",
+    kind: "list",
+    fallback: ["DANACO_SESSION", "TMPDIR"],
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw zmiennych środowiska, które polecenia Bash i PowerShell mogą otrzymać z pola env wywołania oraz ze środowiska procesu. Zmienne, których nazwa wskazuje poświadczenie, są odrzucane niezależnie od tej listy.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Przekazanie w polu env zmiennej spoza listy kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_FILTER_CONTEXT_MAX",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy otoczenia, jaką wywołanie może zażądać w polu filter_context przy filtrowaniu wyjścia wyrażeniem regularnym. Pole oznacza liczbę wierszy przed i po każdym trafieniu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość pola większa od sufitu kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_FILTER_MATCH_MAX",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba trafień wyrażenia regularnego uwzględnianych przy filtrowaniu wyjścia polecenia. Trafienia ponad ten limit nie są dołączane do wyniku wraz z otoczeniem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_FOLLOW",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Włącza śledzenie polecenia, które przeszło do pracy w tle: wywołanie Bash albo PowerShell zwraca wynik dopiero po zakończeniu zadania zamiast natychmiast po przekazaniu go do tła. Wyłączenie przywraca natychmiastowy zwrot z identyfikatorem zadania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_FOREGROUND",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Włącza uruchamianie poleceń Bash i PowerShell na pierwszym planie. Polecenie, które nie zakończy się w ciągu trzech sekund, jest przekazywane do pracy w tle. Po wyłączeniu każde polecenie musi być uruchamiane z background=true.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wywołanie na pierwszym planie przy wyłączonej zmiennej kończy się błędem disabled.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_GRACE_MAX_S",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość w sekundach pola grace_s akcji stop narzędzia Jobs, czyli czasu oczekiwania na zakończenie grupy procesów po wysłaniu sygnału, zanim zostanie użyty sygnał KILL.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole grace_s większe od sufitu kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_HANDOFF_TAIL_CHARS",
+    kind: "number",
+    fallback: 1500,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków dotychczasowego wyjścia dołączanego do wyniku polecenia, które przekroczyło trzy sekundy pierwszego planu i zostało przekazane do pracy w tle. Dołączany jest koniec wyjścia, a limit nie przekracza limitu znaków wyniku danego wywołania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_JOBS_DIR",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, w którym narzędzia Bash i PowerShell przechowują zadania w tle wraz z plikami wyjścia i stanu. Pusta wartość oznacza podkatalog danaco-tools/shell-jobs w katalogu tymczasowym wskazanym przez TMPDIR, TEMP albo TMP, a gdy żadna z tych zmiennych nie jest ustawiona, w katalogu /tmp.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Zadania zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_JOBS_KEEP_DAYS",
+    kind: "number",
+    fallback: 2,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Liczba dni, przez które zakończone zadania w tle pozostają w katalogu zadań. Zadania starsze są usuwane podczas sprzątania. Wartość 0 albo ujemna wyłącza sprzątanie, więc zakończone zadania nie są usuwane automatycznie.",
+    effect:
+      "Zmiana obowiązuje od pierwszego wywołania narzędzia w nowej sesji dla danego katalogu zadań, ponieważ wtedy wykonywane jest sprzątanie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_JOBS_MAX",
+    kind: "number",
+    fallback: 8,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba jednocześnie działających zadań w tle. Po osiągnięciu limitu uruchomienie kolejnego zadania z background=true jest odrzucane, dopóki któreś zadanie się nie zakończy albo nie zostanie zatrzymane. Wartość mniejsza od 1 jest traktowana jak 1.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Zadania już uruchomione nie są przerywane.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_JOBS_NOTIFY",
+    kind: "string",
+    fallback: "exit",
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny tryb powiadomienia o zakończeniu zadania w tle, stosowany, gdy wywołanie nie podaje pola notify. Wartość exit powiadamia o każdym zakończeniu, error tylko o zakończeniu z niezerowym kodem wyjścia, a none wyłącza powiadomienia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością exit.",
+    execution: "brak",
+    allowed: ["none", "exit", "error"],
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_JOBS_STALL_S",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach bez nowego wyjścia, po którego przekroczeniu działające zadanie w tle otrzymuje stan STALL. Zadanie nie jest przerywane, a stan służy wyłącznie do wskazania bezczynności. Wartość 0 wyłącza wykrywanie bezczynności.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_JOBS_WAIT_MAX_S",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy czas w sekundach, przez jaki jedno wywołanie narzędzi Jobs i Monitor czeka na zakończenie zadania albo na nowe wyjście. Wartość może wyłącznie skrócić stały limit trzech sekund, więc wartości większe od 3 nie mają skutku. Wartość 0 albo ujemna wyłącza czekanie, a wynik jest zwracany od razu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_LIMIT_CPU_S",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Sufit czasu procesora w sekundach dla pojedynczego polecenia. Pole max_cpu_s podane w wywołaniu nie może go przekroczyć, a gdy wywołanie nie podaje limitu, stosowany jest ten sufit. Wartość 0 oznacza brak sufitu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_LIMIT_MEM_MB",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Sufit pamięci w megabajtach dla pojedynczego polecenia. Pole max_mem_mb podane w wywołaniu nie może go przekroczyć, a gdy wywołanie nie podaje limitu, stosowany jest ten sufit. Wartość 0 oznacza brak sufitu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_MONITOR_LINES_CEILING",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy, jaką wywołanie narzędzia Monitor może zażądać w polu max_lines.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole max_lines większe od sufitu kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_MONITOR_LINE_MAX_CHARS",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków jednego wiersza zwracanego przez narzędzie Monitor. Dłuższe wiersze są obcinane do tej długości po zamaskowaniu poświadczeń.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_MONITOR_MAX_LINES",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba wierszy zwracanych w jednym wyniku narzędzia Monitor, stosowana, gdy wywołanie nie podaje pola max_lines. Wynik zawiera najnowsze wiersze.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość poza przedziałem od 1 do DANACO_TOOLS_SHELL_MONITOR_LINES_CEILING kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_NICE_MAX",
+    kind: "number",
+    fallback: 19,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość pola nice, którą wywołanie może podać w celu obniżenia priorytetu polecenia. Wartość 0 oznacza brak obniżenia priorytetu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole nice większe od sufitu kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_OUTPUT_HEAD_RATIO",
+    kind: "number",
+    fallback: 0.375,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Udział początku wyjścia w ciętym wyniku, gdy wyjście przekracza limit znaków. Pozostała część limitu przypada na koniec wyjścia. Wartość jest ograniczana do przedziału od 0,05 do 0,95. Tryby head i tail narzucają własny udział.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza przedziału jest zastępowana najbliższą granicą przedziału.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_OUTPUT_MAX_CHARS",
+    kind: "number",
+    fallback: 4000,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna największa liczba znaków wyjścia polecenia zwracana w wyniku narzędzia. Dłuższe wyjście jest skracane do początku i końca z jednym znacznikiem pominięcia. Wartość nie przekracza DANACO_TOOLS_SHELL_RESULT_MAX_CHARS, a wartość ujemna jest traktowana jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_OUTPUT_MODE",
+    kind: "string",
+    fallback: "auto",
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny tryb wyboru wyjścia polecenia w wyniku narzędzia, stosowany, gdy wywołanie nie podaje pola output. Tryby head i tail pokazują wyłącznie początek albo koniec, stderr i errors ograniczają wynik do błędów, summary zwraca kilka ostatnich wierszy, a none pomija wyjście.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza listy jest zastępowana wartością auto.",
+    execution: "brak",
+    allowed: ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"],
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_POWERSHELL_FALLBACK",
+    kind: "string",
+    fallback: "/danaco-nexus/danaco-programs/bin/pwsh",
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka programu PowerShell stosowana jako ostatnia możliwość, gdy DANACO_TOOLS_SHELL_POWERSHELL_PATH jest pusta, a w katalogach z PATH nie znaleziono programu pwsh ani powershell. Ścieżka jest używana tylko wtedy, gdy wskazuje plik wykonywalny.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_POWERSHELL_PATH",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka programu PowerShell używanego przez narzędzie PowerShell. Niepusta wartość ma pierwszeństwo przed wyszukiwaniem programów pwsh i powershell w katalogach z PATH. Pusta wartość oznacza wyszukiwanie w PATH, a następnie ścieżkę DANACO_TOOLS_SHELL_POWERSHELL_FALLBACK.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_PROGRESS_REGEX",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Domyślne wyrażenie regularne, z którego grupy numer 1 odczytywany jest postęp zadania w procentach z końca plików wyjścia. Jest stosowane, gdy wywołanie nie podaje pola progress_regex. Pusta wartość oznacza brak wskazania postępu w procentach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wyrażenie niepoprawne albo dłuższe niż dopuszczalna długość jest ignorowane, a postęp nie jest wskazywany.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_PROTECTED_PATHS",
+    kind: "list",
+    fallback: ["/etc/danaco/secrets"],
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Lista katalogów chronionych. Narzędzia Bash i PowerShell odrzucają użycie ścieżki leżącej w którymkolwiek z tych katalogów albo będącej nim jako katalog roboczy cwd oraz jako plik stdin_file. Ścieżki są sprawdzane po rozwinięciu katalogu domowego i rozwiązaniu dowiązań symbolicznych.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Użycie ścieżki chronionej kończy się błędem protected_path.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_PROTECTED_SEGMENTS",
+    kind: "list",
+    fallback: [".sekrety", ".ssh", ".gnupg"],
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw segmentów ścieżki chronionych. Narzędzia Bash i PowerShell odrzucają użycie ścieżki zawierającej którykolwiek z tych segmentów jako katalog roboczy cwd oraz jako plik stdin_file, niezależnie od położenia ścieżki w systemie plików.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Użycie ścieżki chronionej kończy się błędem protected_path.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_QUIET_ON_SUCCESS",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Domyślnie włącza pomijanie wyjścia polecenia, które zakończyło się powodzeniem, stosowane, gdy wywołanie nie podaje pola quiet_on_success.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_READY_TIMEOUT_S",
+    kind: "number",
+    fallback: 15,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach oczekiwania na gotowość nowo uruchamianej powłoki sesji Bash. Po jego upływie uruchomienie powłoki jest uznawane za nieudane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Nieudane uruchomienie powłoki kończy się błędem unavailable z zaleceniem ponowienia wywołania z restart=true.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_RESULT_MAX_CHARS",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Bezwzględny sufit liczby znaków wyjścia polecenia w jednym wyniku narzędzia. Ogranicza zarówno wartość domyślną DANACO_TOOLS_SHELL_OUTPUT_MAX_CHARS, jak i pole max_output_chars podawane w wywołaniu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole max_output_chars większe od sufitu kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_STDIN_MAX_CHARS",
+    kind: "number",
+    fallback: 1000000,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Największa dopuszczalna długość pola stdin w wywołaniu Bash i PowerShell, liczona w znakach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Dłuższe wejście kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_STRIP_ANSI",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Włącza usuwanie sekwencji sterujących ANSI z wyjścia polecenia przed jego zwróceniem. Wyłączenie zachowuje te sekwencje w tekście wyniku.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_SUMMARY_LINES",
+    kind: "number",
+    fallback: 8,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnich wierszy wyjścia zwracanych w trybie summary.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_TERM_GRACE_S",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny czas w sekundach oczekiwania na zakończenie grupy procesów po sygnale zatrzymania, zanim zostanie użyty sygnał KILL. Dotyczy akcji stop narzędzia Jobs, gdy wywołanie nie podaje pola grace_s.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_TIMEOUT_MAX_S",
+    kind: "number",
+    fallback: 86400,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość w sekundach, jaką wywołanie może podać w polu timeout_s jako limit czasu całego polecenia. Wartość mniejsza od 1 jest traktowana jak 1.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pole timeout_s większe od sufitu kończy się błędem argumentu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_SHELL_USAGE",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia powłoki",
+    program: "danaco-code-cli",
+    description:
+      "Włącza dołączanie do danych wyniku polecenia pierwszego planu informacji o zużyciu zasobów, o ile zostały zmierzone. Wyłączenie pomija te informacje.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_AUTO_UNBLOCK",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik raportowania odblokowanych zadań. Gdy jest włączony, odpowiedź na aktualizację zadania zawiera identyfikatory zadań, które przestały być blokowane przez zmianę. Po wyłączeniu odpowiedź nie zawiera tej informacji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_BATCH_MAX",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba zadań, które można utworzyć jednym wywołaniem. Wywołanie z większą liczbą zadań jest odrzucane jako niepoprawne.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_BOARD_SYNC",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik zapisu tablicy zadań. Gdy jest włączony, po każdej zmianie zadań narzędzie zapisuje plik tasks.md w katalogu sesji oraz jego kopię w katalogu wskazanym przez zmienną DANACO_SESSION. Po wyłączeniu plik tablicy nie jest zapisywany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Błąd zapisu pliku nie przerywa operacji i jest zgłaszany jako ostrzeżenie.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_CURSOR_PAGE",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Liczba zadań zwracanych na jednej stronie listy przy stronicowaniu kursorem, gdy wywołanie nie podaje własnego limitu. Kolejne strony pobiera się, przekazując kursor z poprzedniej odpowiedzi.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_DEDUPE",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Domyślne zachowanie przy tworzeniu zadania o temacie identycznym z istniejącym otwartym zadaniem. Gdy jest włączone, zamiast kopii zwracane jest istniejące zadanie. Argument dedupe w wywołaniu ma pierwszeństwo przed tą zmienną.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_DESCRIPTION_MAX",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa dopuszczalna liczba znaków opisu zadania. Jest to także górna granica argumentu description_max_chars przy pobieraniu zadania. Wywołanie z dłuższym opisem jest odrzucane jako niepoprawne.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Zadania już zapisane nie są zmieniane.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog plików stanu zadań. Każda sesja zapisuje w nim plik <identyfikator sesji>.json. Brak wartości oznacza podkatalog tasks w katalogu sesji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Zadania zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_HISTORY_KEEP",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnich wpisów historii zmian przechowywanych przy każdym zadaniu. Gdy historia zadania przekracza tę liczbę, najstarsze wpisy są odrzucane. Wartości mniejsze niż 1 są traktowane jak 1.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Historia jest skracana przy kolejnej zmianie danego zadania.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_LIST_DONE_DAYS",
+    kind: "number",
+    fallback: 7,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Liczba dni, po upływie których zadania zamknięte są domyślnie pomijane na liście zadań. Pominięte zadania są zliczane, a lista zawiera o nich wskazówkę. Wartość 0 albo ujemna wyłącza pomijanie zadań zamkniętych.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_LIST_FORMAT",
+    kind: "string",
+    fallback: "compact",
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna postać tekstowa listy zadań, używana wtedy, gdy wywołanie nie wskazuje formatu. Wartość text oznacza zapis opisowy, compact zapis zwięzły, a markdown zapis w języku Markdown.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Wartość spoza dozwolonych jest zastępowana wartością compact.",
+    execution: "brak",
+    allowed: ["text", "compact", "markdown"],
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_LIST_LIMIT_MAX",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa wartość argumentu limit, czyli liczby zadań zwracanych przez jedno wywołanie listy zadań. Wartość limit większa od tej zmiennej jest odrzucana jako niepoprawna.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_LOCK_TIMEOUT_MS",
+    kind: "number",
+    fallback: 5000,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy czas w milisekundach, przez jaki narzędzie zadań oczekuje na zwolnienie blokady pliku stanu zajętego przez inny proces. Po jego upływie operacja kończy się błędem informującym, że plik jest zablokowany, i można ją powtórzyć.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_MAX",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba zadań, jaką może zawierać lista zadań jednej sesji. Po jej osiągnięciu narzędzie odrzuca tworzenie kolejnych zadań i zwraca błąd z informacją o limicie. Wartości mniejsze niż 1 są traktowane jak 1.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Istniejące zadania nie są usuwane, gdy nowy limit jest niższy od ich liczby.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_NATIVE_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog bazowy kopii zadań zapisywanej dla Code CLI. Kopia trafia do podkatalogu nazwanego identyfikatorem sesji. Brak wartości oznacza podkatalog tasks katalogu wskazanego zmienną DANACO_CONFIG_DIR; gdy i ta zmienna jest pusta, kopia nie jest zapisywana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Zmienna działa tylko przy włączonej zmiennej DANACO_TOOLS_TASKS_NATIVE_SYNC.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_NATIVE_SYNC",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik zapisu kopii zadań w katalogu Code CLI. Gdy jest włączony i znany jest katalog bazowy, narzędzie zapisuje kopię zadań w podkatalogu nazwanym identyfikatorem sesji. Po wyłączeniu kopia nie jest zapisywana.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Bez identyfikatora sesji kopia nie jest zapisywana niezależnie od wartości zmiennej.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_PROGRESS_BAR",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik paska postępu przy zadaniach. Gdy jest włączony, lista zadań i plik tablicy tasks.md zawierają pasek postępu zadania. Po wyłączeniu pasek jest pomijany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_SUBJECT_MAX",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa dopuszczalna liczba znaków tematu zadania. Wywołanie z dłuższym tematem jest odrzucane jako niepoprawne.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań. Zadania już zapisane nie są zmieniane.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_TASKS_TAGS_MAX",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Zadania sesji",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba etykiet przypisanych do jednego zadania. Wywołanie przekraczające tę liczbę jest odrzucane jako niepoprawne.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia zadań.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_ACTIONS_MAX",
+    kind: "number",
+    fallback: 50,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba akcji wejścia (ruchów myszy, kliknięć, wpisywania tekstu, klawiszy, dotyku i pauz) przekazywanych w jednym wywołaniu operacji wejścia. Lista pusta albo dłuższa niż limit zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_CATALOG_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog z wykazem maszyn (plik vms.json) i skillami maszyn. Gdy zmienna jest ustawiona i niepusta, ma pierwszeństwo przed katalogiem wyznaczanym na podstawie trybu katalogu; gdy jest pusta albo nieustawiona, program używa katalogu serwera nexus (tryb lokalny) albo kopii w katalogu pamięci podręcznej konta.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny. Gdy w wybranym katalogu nie da się odczytać pliku vms.json, wykaz maszyn jest pusty.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_CATALOG_MODE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Tryb odczytu katalogu maszyn. Wartość „local” (wielkość liter nie ma znaczenia) oznacza odczyt katalogu bezpośrednio z serwera nexus. Każda inna niepusta wartość oznacza tryb zdalny, w którym program korzysta z kopii w pamięci podręcznej konta. Gdy zmienna jest pusta albo nieustawiona, tryb wynika z porównania nazwy hosta z wartością zmiennej DANACO_TOOLS_VM_NEXUS_HOST.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_CLIENT",
+    kind: "string",
+    fallback: "danaco-vm",
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa programu klienta maszyn wirtualnych, który narzędzia maszyn wirtualnych wyszukują w zmiennej PATH i uruchamiają przy każdej operacji. Gdy program nie zostanie znaleziony, operacja kończy się błędem z kodem wyjścia 127 i komunikatem o braku polecenia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia maszyn wirtualnych.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_COMMAND_MAX_CHARS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa dopuszczalna liczba znaków polecenia przekazywanego do maszyny w operacji wykonania polecenia. Dłuższe polecenie zostaje odrzucone.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_EXEC_TIMEOUT_DEFAULT_S",
+    kind: "number",
+    fallback: 1800,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach wykonywania polecenia wewnątrz maszyny, gdy wywołanie nie podaje pola timeout_s. Do tego czasu program dolicza stały zapas, który wyznacza limit czasu procesu klienta.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_EXEC_TIMEOUT_MAX_S",
+    kind: "number",
+    fallback: 7200,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy dopuszczalny czas w sekundach wykonywania polecenia wewnątrz maszyny (pole timeout_s). Wartość pola większa od limitu zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_FPS_MAX",
+    kind: "number",
+    fallback: 240,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba klatek na sekundę (pole fps) dopuszczalna w operacji renderowania końcowego. Wartość pola większa od limitu zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_GROUP_LIMIT",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków opisu maszyny w jednym wierszu wykazu maszyn. Dłuższy opis zostaje skrócony na granicy słowa i zakończony wielokropkiem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_IMAGE_LIMIT_BYTES",
+    kind: "number",
+    fallback: 3000000,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar w bajtach zrzutu ekranu maszyny, który zostaje dołączony do wyniku jako obraz PNG. Zrzut większy niż limit jest nadal zapisany w pliku, ale nie jest dołączany do wyniku.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_INSTALL_TIMEOUT_S",
+    kind: "number",
+    fallback: 900,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji instalacji pakietu APK lub AAB. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_LOGCAT_LINES_MAX",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wierszy dziennika logcat, którą można zażądać w jednym wywołaniu operacji odczytu dziennika (pole lines). Wartość pola większa od limitu zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_NEXUS_CATALOG",
+    kind: "string",
+    fallback: "/danaco-nexus/danaco-programs/catalog",
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka katalogu programów na serwerze nexus, zawierającego plik vms.json i skille maszyn. Jest odczytywana bezpośrednio w trybie lokalnym i stanowi źródło synchronizacji kopii w trybie zdalnym.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_NEXUS_HOST",
+    kind: "string",
+    fallback: "danaco-nexus",
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa hosta serwera nexus. Porównanie z nazwą bieżącego hosta rozstrzyga o trybie lokalnym katalogu maszyn, gdy tryb nie jest podany wprost. Ta sama nazwa jest adresem źródła przy synchronizacji kopii katalogu programem rsync.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia wykazu maszyn lub narzędzia maszyny.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_PATHS_MAX",
+    kind: "number",
+    fallback: 100,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba ścieżek, które można podać w jednym wywołaniu operacji pobrania wyników z maszyny. Lista pusta albo dłuższa niż limit zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_PREVIEW_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik panelu maszyn wirtualnych. Wartość prawdziwa powoduje, że każda operacja na maszynie wysyła zdarzenie z celem, stanem, skrótem wyniku oraz ścieżką zrzutu, adresem podglądu lub plikiem arkusza. Wartość fałszywa wyłącza wysyłanie tych zdarzeń; sama operacja przebiega bez zmian.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia maszyny. Rozpoznawane wartości to 1, true, yes, on oraz 0, false, no, off; inna wartość daje wartość domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_RENDER_TIMEOUT_S",
+    kind: "number",
+    fallback: 600,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji renderowania końcowego (zlecenie, lista, anulowanie i pobranie). Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_RESULT_LIMIT",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków wyniku zwracanego przez narzędzia maszyn wirtualnych i narzędzie wykazu maszyn. Dłuższy wynik zostaje ucięty, a jego pełny tekst zapisany w pliku tymczasowym, którego ścieżkę podaje dopisek na końcu wyniku. Ta sama wartość wyznacza także miejsce dla skilla maszyny w wyniku wykazu.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_RUN_TIMEOUT_S",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji uruchomienia aplikacji, odczytu dziennika logcat, wysłania wejścia i zmiany profilu. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SAMPLES_MAX",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba próbek renderowania (pole samples) dopuszczalna w operacji renderowania końcowego. Wartość pola większa od limitu zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SHEET_WAIT_DEFAULT_S",
+    kind: "number",
+    fallback: 90,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach oczekiwania na zbudowanie arkusza podglądu, gdy wywołanie operacji arkusza nie podaje pola wait_s. Do tego czasu program dolicza stały zapas, który wyznacza limit czasu całej operacji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SHEET_WAIT_MAX_S",
+    kind: "number",
+    fallback: 3600,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy dopuszczalny czas w sekundach oczekiwania na zbudowanie arkusza podglądu (pole wait_s operacji arkusza). Wartość pola większa od limitu zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SHORT_TIMEOUT_S",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla krótkich operacji: zrzutu ekranu, odczytu drzewa interfejsu i adresu podglądu. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_START_TIMEOUT_S",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji uruchomienia sesji, liczony po doliczeniu czasu oczekiwania w kolejce podanego w polu wait_s. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_STATUS_TIMEOUT_S",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji sprawdzenia stanu puli maszyn. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_STOP_TIMEOUT_S",
+    kind: "number",
+    fallback: 120,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji zakończenia sesji. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SUMMARY_CHARS",
+    kind: "number",
+    fallback: 160,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków skrótu wyniku operacji wyświetlanego w panelu maszyn wirtualnych. Dłuższy skrót zostaje skrócony na granicy słowa i zakończony wielokropkiem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SYNC_INTERVAL_S",
+    kind: "number",
+    fallback: 600,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach, przez który kopia katalogu maszyn po udanej synchronizacji jest uznawana za aktualną. Po jego upływie następne wywołanie uruchamia synchronizację w tle. Synchronizacja dotyczy wyłącznie trybu zdalnego, gdy program Programs jest wyłączony, i wymaga zgody bramki uprawnień.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SYNC_RETRY_S",
+    kind: "number",
+    fallback: 180,
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach, który musi upłynąć po nieudanej synchronizacji albo po braku zgody bramki uprawnień, zanim program podejmie kolejną próbę. Synchronizacja dotyczy wyłącznie trybu zdalnego, gdy program Programs jest wyłączony, i wymaga zgody bramki uprawnień.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_SYNC_TIMEOUT_S",
+    kind: "number",
+    fallback: 300,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach pojedynczej synchronizacji kopii katalogu maszyn programem rsync. Po jego przekroczeniu proces zostaje zatrzymany, a synchronizacja jest liczona jako nieudana. Synchronizacja dotyczy wyłącznie trybu zdalnego, gdy program Programs jest wyłączony, i wymaga zgody bramki uprawnień.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_TOUCH_TIMEOUT_S",
+    kind: "number",
+    fallback: 60,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla pojedynczej akcji dotyku (stuknięcie, przeciągnięcie, wpisanie tekstu, klawisz) w operacji wejścia na maszynie z systemem Android. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_TRANSFER_TIMEOUT_S",
+    kind: "number",
+    fallback: 1800,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu w sekundach procesu klienta maszyn wirtualnych dla operacji przesłania plików do maszyny i pobrania wyników z maszyny. Po przekroczeniu limitu proces klienta zostaje zatrzymany, a operacja kończy się błędem z kodem wyjścia 124 i częściowym wyjściem.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_VM_WAIT_MAX_S",
+    kind: "number",
+    fallback: 86400,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Największy dopuszczalny czas w sekundach, przez jaki operacja może czekać w kolejce na wolne miejsce albo na zakończenie renderowania (pole wait_s). Wartość pola większa od limitu zostaje odrzucona.",
+    effect:
+      "Kontrola wartości przy wywołaniu obowiązuje od następnego wywołania narzędzia, a zakres zapisany w opisie schematu narzędzia od następnej sesji. Wartość spoza zakresu powoduje błąd argumentu. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_BATCH",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik włączający pobieranie wielu adresów jednym wywołaniem narzędzia Fetch. Wartość 1 udostępnia argument urls z dodatkowymi adresami pobieranymi równolegle. Przy wartości 0 użycie tego argumentu kończy się błędem informującym o wyłączeniu pobierania wsadowego.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ definicja narzędzia jest budowana przy jego rejestracji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_BATCH_MAX",
+    kind: "number",
+    fallback: 8,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba adresów w jednym wywołaniu pobierania wsadowego. Przekroczenie limitu kończy wywołanie błędem. Zmienna działa tylko przy włączonym pobieraniu wsadowym.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_CACHE_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog pamięci podręcznej odpowiedzi narzędzia Fetch. Brak wartości oznacza podkatalog web w katalogu pamięci podręcznej rdzenia narzędzi.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wpisy zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_CACHE_MAX_BYTES",
+    kind: "number",
+    fallback: 67108864,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa łączna wielkość pamięci podręcznej pobierania na dysku, wyrażona w bajtach. Po jej przekroczeniu najstarsze pliki są usuwane.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_CACHE_TTL_S",
+    kind: "number",
+    fallback: 900,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny czas ważności odpowiedzi zapisanej w pamięci podręcznej pobierania, wyrażony w sekundach. Odpowiedź zawierająca własne wskazówki w nagłówku Cache-Control jest oceniana na ich podstawie. Wartość 0 albo ujemna wyłącza pamięć podręczną pobierania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_COMPRESSION",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik zezwalający serwerowi na przesyłanie odpowiedzi w postaci skompresowanej (gzip lub deflate). Wartość 0 powoduje żądanie treści bez kompresji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_IMAGES",
+    kind: "string",
+    fallback: "alt",
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny sposób przedstawiania obrazów w wyniku narzędzia Fetch. Wartość alt zastępuje obraz jego tekstem alternatywnym, a wartość drop pomija obrazy.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wywołujący może zastąpić tę wartość argumentem images.",
+    execution: "brak",
+    allowed: ["drop", "alt"],
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_LINKS",
+    kind: "string",
+    fallback: "inline",
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny sposób przedstawiania odnośników w wyniku narzędzia Fetch. Wartość inline umieszcza odnośniki w tekście, wartość list zbiera je w postaci przypisów, a wartość none je usuwa.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wywołujący może zastąpić tę wartość argumentem links.",
+    execution: "brak",
+    allowed: ["inline", "list", "none"],
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_MAIN_ONLY",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Domyślne ustawienie argumentu main_only narzędzia Fetch. Wartość 1 ogranicza wynik do treści głównej strony, bez nawigacji, stopek i skryptów, a wartość 0 zwraca całą treść.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wywołujący może zastąpić tę wartość argumentem main_only.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_MAX_BYTES",
+    kind: "number",
+    fallback: 2097152,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba bajtów treści odpowiedzi, którą narzędzie Fetch pobiera z jednego adresu. Po przekroczeniu limitu pobieranie zostaje przerwane, a wynik zawiera ostrzeżenie, że pobrano tylko początek treści.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_MAX_REDIRECTS",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba przekierowań, które narzędzie Fetch śledzi w jednym żądaniu. Po jej przekroczeniu żądanie kończy się błędem przekroczenia limitu przekierowań. Wartość 0 wyłącza śledzenie przekierowań.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_OUTLINE_THRESHOLD",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Próg długości przetworzonego tekstu strony HTML, wyrażony w znakach, powyżej którego narzędzie Fetch zwraca zamiast pełnej treści zarys strony. Wartość 0 wyłącza zarys. Zarys nie jest zwracany, gdy wywołanie wskazuje sekcję albo szukaną frazę.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_PAGE_BYTES",
+    kind: "number",
+    fallback: 9500,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny rozmiar jednej strony wyniku narzędzia Fetch w bajtach UTF-8. Pozostała część wyniku jest zwracana kolejnymi wywołaniami z argumentem offset. Rozmiar nie przekracza największej dopuszczalnej strony wynikającej ze zmiennych DANACO_TOOLS_WEB_FETCH_PAGE_MAX_BYTES i DANACO_TOOLS_WEB_RESULT_MAX_CHARS.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wywołujący może zastąpić tę wartość argumentem max_bytes. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_PAGE_MAX_BYTES",
+    kind: "number",
+    fallback: 9700,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar jednej strony wyniku narzędzia Fetch w bajtach UTF-8, jaki może wskazać wywołujący argumentem max_bytes. Faktyczny limit jest mniejszą z wartości tej zmiennej oraz limitu wyniku DANACO_TOOLS_WEB_RESULT_MAX_CHARS pomniejszonego o stały zapas na linię sterującą, i nie spada poniżej najmniejszego rozmiaru strony.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_RETRIES",
+    kind: "number",
+    fallback: 1,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Liczba dodatkowych prób pobrania adresu po niepowodzeniu przejściowym. Wartość 0 oznacza pojedynczą próbę bez ponowień; wartość ujemna jest traktowana jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_REVALIDATE",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik określający, czy po upływie czasu ważności wpisu pamięci podręcznej narzędzie Fetch sprawdza u serwera, czy treść uległa zmianie. Wartość 1 włącza ponowną weryfikację, a wartość 0 powoduje ponowne pobranie treści bez weryfikacji.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_TIMEOUT_S",
+    kind: "number",
+    fallback: 30,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny limit czasu pobierania adresu przez narzędzie Fetch, wyrażony w sekundach. Wywołujący narzędzie może zastąpić tę wartość argumentem timeout_s o wartości od 1 do 300 sekund.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_FETCH_USER_AGENT",
+    kind: "string",
+    fallback: "Danaco Code CLI",
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Wartość nagłówka User-Agent wysyłanego w żądaniach narzędzia Fetch. Wartość domyślna nie zawiera adresów poczty elektronicznej ani danych konta.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_HOSTS_DENIED",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Lista hostów i sieci, z którymi narzędzie Fetch nie łączy się, rozdzielona przecinkami lub białymi znakami. Wpis w postaci nazwy odrzuca ten host i jego poddomeny, a wpis w postaci sieci w notacji CIDR odrzuca adresy należące do tej sieci. Wielkość liter nie ma znaczenia, a puste wpisy są pomijane. Pusta wartość oznacza brak listy.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Odrzucone żądanie kończy się błędem polityki sieci.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_LOCAL_ALLOWED",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik zezwalający narzędziu Fetch na łączenie się z adresami lokalnymi i niepublicznymi, a także z nazwą localhost i nazwami usług metadanych chmury. Przy wartości 0 takie adresy są odrzucane przez politykę sieci.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_OVERFLOW_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog, w którym narzędzie Fetch zapisuje pełny tekst wyniku przekraczającego rozmiar jednej strony. Brak wartości oznacza podkatalog danaco-tools-results w katalogu wskazanym przez zmienną TMPDIR, a gdy ta jest pusta, w katalogu .cache w katalogu domowym.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Pliki zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_PREVIEW_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik zapisu zdarzeń podglądu operatora dla narzędzi sieci. Zamaskowane zdarzenia trafiają do pliku preview/events.jsonl w katalogu sesji oraz do stanu web.json z ostatnimi zdarzeniami. Wartość 0 wyłącza ten zapis. Błąd zapisu nie zmienia wyniku narzędzia.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_PREVIEW_MAX_BYTES",
+    kind: "number",
+    fallback: 8388608,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pliku zdarzeń podglądu narzędzi sieci, wyrażony w bajtach. Po przekroczeniu rozmiaru plik jest zastępowany nowym, a poprzedni zostaje zachowany pod nazwą z przyrostkiem .1.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_RESULT_MAX_CHARS",
+    kind: "number",
+    fallback: 10000,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Limit rozmiaru wyniku narzędzi sieci, wyrażony w znakach, z którego wyznaczany jest największy rozmiar strony wyniku narzędzia Fetch. Od tego limitu odejmowany jest zapas na linię sterującą stronicowania.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_SEARCH_DEFAULT_LIMIT",
+    kind: "number",
+    fallback: 8,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Domyślna liczba wyników zwracanych przez narzędzie SearchWeb, gdy wywołanie nie wskazuje argumentu limit. Wartość mieści się w zakresie od 1 do wartości DANACO_TOOLS_WEB_SEARCH_MAX_LIMIT.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ wartość jest zapisana w definicji narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_SEARCH_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik udostępniający narzędzie SearchWeb. Wartość 0 usuwa to narzędzie z listy narzędzi.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ lista narzędzi jest ustalana przy rejestracji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_SEARCH_MAX_LIMIT",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wyników, którą wywołujący może zażądać od narzędzia SearchWeb argumentem limit. Najmniejsza dopuszczalna liczba wyników wynosi 1.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ wartość jest zapisana w definicji narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_SEARCH_MAX_QUERY",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa długość zapytania przekazywanego narzędziu SearchWeb, wyrażona w znakach. Dłuższe zapytanie jest odrzucane jako błędny argument.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ wartość jest zapisana w definicji narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_SEARCH_MAX_SNIPPET",
+    kind: "number",
+    fallback: 400,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa długość fragmentu opisu przy jednym wyniku wyszukiwania, wyrażona w znakach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_SEARCH_URL",
+    kind: "string",
+    fallback: "https://html.duckduckgo.com/html/",
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Adres dostawcy wyszukiwania używanego przez narzędzie SearchWeb. Do adresu dołączane są parametry zapytania, a dostawca musi zwracać wyniki w formacie strony HTML zgodnym z analizatorem narzędzia. Pusta wartość oznacza adres domyślny.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_TLS_CA_FILE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku z dodatkowym certyfikatem urzędu certyfikacji, którym narzędzie Fetch weryfikuje połączenia TLS. Brak wartości oznacza użycie wyłącznie magazynu systemowego.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_WEB_URL_MAX_LENGTH",
+    kind: "number",
+    fallback: 8192,
+    tab: "Code CLI / Narzędzia sieci",
+    program: "danaco-code-cli",
+    description:
+      "Największa dopuszczalna długość adresu w żądaniu narzędzia Fetch, wyrażona w znakach. Limit dotyczy również adresów wskazanych w przekierowaniach.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość nieliczbowa jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_TOO_SERVICE_ENABLED",
     kind: "boolean",
     fallback: false,
@@ -2417,6 +6529,162 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Limit czasu odczytu wersji Code CLI opcją `--version` po pobraniu.",
     effect:
       "Zmiana obowiązuje od następnej kontroli wersji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_ANALYSIS_LIMIT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Próg długości analizowanego polecenia powłoki w trybie pracy, wyrażony liczbą całkowitą. Brak wartości lub wartość pusta oznacza 262144, czyli 256 kB. Wartość mniejsza niż 4096 jest podnoszona do 4096.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość niebędąca liczbą całkowitą powoduje błąd analizy polecenia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_CONTINUOUS",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik trybu pracy ciągłej, który hook kończący turę uwzględnia przy ocenie ukończenia pracy. Tryb jest włączony dla wartości 1, on, true lub tak, bez względu na wielkość liter i białe znaki. Każda inna wartość oraz brak wartości pozostawiają tryb wyłączony, o ile zdarzenie samo go nie wskazuje.",
+    effect:
+      "Zmiana obowiązuje od następnego zdarzenia zakończenia tury.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_DEBUG",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Plik dziennika diagnostycznego trybu pracy. Wiersze są dopisywane do pliku wyłącznie wtedy, gdy wartość jest ścieżką bezwzględną, to znaczy zaczyna się od znaku ukośnika. Brak wartości lub ścieżka względna wyłączają zapis.",
+    effect:
+      "Zmiana obowiązuje od następnego zdarzenia trybu pracy. Błąd zapisu do pliku jest pomijany.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_DEFAULT_LOCKS",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw blokad włączanych na starcie nowej sesji, rozdzielonych przecinkami. Brak wartości oznacza blokady z ustawień konta, a gdy ich nie ma, standardowy zestaw blokad startowych. Nazwy niebędące znanymi blokadami są pomijane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_DELAY",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach, jaki obserwator odczekuje od pojawienia się wiadomości w kolejce do przerwania pracy klienta. Brak wartości oznacza 1 sekundę. Wartość 0 oznacza przerwanie bez zwłoki. Wartość ujemna jest podnoszona do 0.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_IDLE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach bez zmian w transkrypcie, po którym obserwator kończy pracę. Brak wartości lub wartość pusta oznacza 43200 sekund, czyli 12 godzin. Wartość mniejsza niż 1 jest podnoszona do 1.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą całkowitą powoduje błąd odczytu ustawień.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_INTERRUPT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik przerywania pracy klienta przez obserwatora transkryptu po pojawieniu się nowej wiadomości w kolejce. Wartość 0 wyłącza przerywanie, każda inna wartość oraz brak wartości pozostawiają je włączone.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia obserwatora.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_MOUNTINFO",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Plik tablicy montowań, z którego strażnik dysku odczytuje punkty montowania. Brak wartości oznacza plik /proc/self/mountinfo.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_OBSERVER",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik obserwatora transkryptu sesji. Wartość 0 wyłącza obserwatora, a każda inna wartość oraz brak wartości pozostawiają go włączonego.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia obserwatora.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_RESUME",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach bez zmian w transkrypcie po przerwaniu pracy, po którym obserwator wznawia pracę klienta. Brak wartości oznacza 5 sekund. Wartość 0 wyłącza wznawianie.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_STATE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Katalog stanu trybu pracy. Brak wartości oznacza podkatalog określony zmiennymi DANACO_PLUGIN_DATA i DANACO_WORK_STATE_SUBDIRECTORY, a gdy i ten nie jest ustawiony, katalog zapasowy przekazany przez wywołującego. Ścieżka jest sprowadzana do postaci kanonicznej.",
+    effect:
+      "Zmiana obowiązuje od następnego odczytu stanu trybu pracy. Stan zapisany w poprzednim katalogu nie jest przenoszony.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_STATE_SUBDIRECTORY",
+    kind: "string",
+    fallback: "stan",
+    tab: "Code CLI / Miejsca",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa podkatalogu katalogu danych pluginu, w którym przechowywany jest stan trybu pracy. Zmienna jest używana tylko wtedy, gdy nie ustawiono zmiennej DANACO_WORK_STATE, a ustawiono katalog danych pluginu.",
+    effect:
+      "Zmiana obowiązuje od następnego odczytu stanu trybu pracy. Stan zapisany w poprzednim podkatalogu nie jest przenoszony.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_TRANSCRIPT_WAIT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas w sekundach, przez jaki obserwator oczekuje na powstanie pliku transkryptu sesji. Brak wartości oznacza 30 sekund. Po upływie tego czasu bez pliku obserwator kończy pracę.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
     execution: "brak",
   },
 ];
