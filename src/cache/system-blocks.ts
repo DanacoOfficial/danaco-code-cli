@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Moduł bloków promptu systemowego. Odpowiada za podział tekstu systemu na bloki
-// z zasięgiem cache według pierwowzoru: nagłówek rozliczeniowy, blok CLAUDE.md,
+// z zasięgiem cache według pierwowzoru: nagłówek rozliczeniowy, blok pliku projektu,
 // blok wyników, część statyczna przed markerem granicy (zasięg global) i dynamiczna
 // po nim (zasięg org), oraz za zamianę bloków na parametry z cache_control.
 
