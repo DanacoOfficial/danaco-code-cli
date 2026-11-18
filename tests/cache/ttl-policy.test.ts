@@ -3,7 +3,7 @@
 // Version: 1.1.0
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
-import { matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl } from "../../src/cache/ttl-policy.ts";
+import { cachingDisabledForModel, matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl } from "../../src/cache/ttl-policy.ts";
 
 const keys = resolveCacheKeys({});
 const base = { querySource: "repl_main_thread", subscriber: true, usingOverage: false };
@@ -52,4 +52,12 @@ test("ttl-policy: transcript marker ttl, source matching with wildcard and the o
   expect(matchesSource("sdk2", ["sdk"])).toBe(false);
   expect(requiresOneHourBeta("1h")).toBe(true);
   expect(requiresOneHourBeta("5m")).toBe(false);
+});
+
+test("ttl-policy: model families listed as disabled turn caching off regardless of letter case", () => {
+  const disabled = resolveCacheKeys({ DANACO_CACHE_DISABLED_MODEL_FAMILIES: "fable,mythos" });
+  expect(cachingDisabledForModel("provider-fable-5-1", disabled)).toBe(true);
+  expect(cachingDisabledForModel("Provider-MYTHOS-5-2", disabled)).toBe(true);
+  expect(cachingDisabledForModel("provider-opus-4-8", disabled)).toBe(false);
+  expect(cachingDisabledForModel("provider-fable-5-1", keys)).toBe(false);
 });
