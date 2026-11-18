@@ -533,3 +533,21 @@ test("a /STOP message interrupts the running turn and passes its text to the mod
   await done;
   expect(seen).toEqual(["long", "check the build"]);
 });
+
+test("a tool call emits a summary row and compaction emits a boundary row", async () => {
+  const behavior: Behavior = async (text, events, signal, hooks) => {
+    events.toolStart?.({ id: "tu1", name: "Bash", input: { command: "ls -la" } });
+    events.toolEnd?.({ id: "tu1", name: "Bash", input: {} }, { content: "ok", isError: false });
+    events.compacted?.(900000);
+    return replyOk(text, events, signal, hooks);
+  };
+  const { input, rows, done } = harness(behavior);
+  input.push(user("go"));
+  input.close();
+  await done;
+  const summary = rows.find((row) => row.type === "tool_use_summary") as Row;
+  expect(summary.summary).toBe("Bash(ls -la)");
+  expect(summary.preceding_tool_use_ids).toEqual(["tu1"]);
+  const boundary = rows.find((row) => row.subtype === "compact_boundary") as Row;
+  expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000 });
+});
