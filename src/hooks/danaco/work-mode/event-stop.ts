@@ -15,8 +15,8 @@ import { disableWorksAfterEvidence, reading, route, unreadAnswersSupervisor } fr
 import { HOOK_LABEL, emit, messageReading } from "./event-prompt.ts";
 import type { StopContext } from "./event-stop-ports.ts";
 import { pythonIntOrNull } from "./python-digits.ts";
-import { isOsError } from "./python-io.ts";
-import { dictStrict, isValueError, pyStrOf, pythonBasename, subscript } from "./python-string-ops.ts";
+import { isOsError, osErrorName } from "./python-io.ts";
+import { dictStrict, isValueError, pyRepr, pyStrOf, pythonBasename, subscript } from "./python-string-ops.ts";
 import { deepCopy, pyFloat, pyNumber, pyStr, pythonDumps, pyTruthy } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 import { agentState, safeSession } from "./state.ts";
@@ -69,6 +69,11 @@ function pop(container: PyDict, key: string): PyValue | undefined {
   const value = container[key];
   delete container[key];
   return value;
+}
+
+/** Odpowiednik `repr(wyjątek)` dla błędów systemu plików: nazwa klasy i komunikat w cudzysłowie. */
+function exceptionRepr(failure: unknown): string {
+  return `${osErrorName(failure)}(${pyRepr((failure as Error).message)})`;
 }
 
 function joinParts(parts: readonly (string | undefined | null | false)[], separator: string): string {
@@ -301,7 +306,7 @@ function armVerifier(ctx: StopContext, event: PyDict, session: string, store: St
     ctx.stop.process.arm(event, session, store, "weryfikator", ctx.stop.verifier.processVerifier());
   } catch (failure) {
     if (!isOsError(failure)) throw failure;
-    ctx.deps.diagnostics(`${description}: ${(failure as Error).message}`);
+    ctx.deps.diagnostics(`${description}: ${exceptionRepr(failure)}`);
   }
 }
 
@@ -622,7 +627,7 @@ function handleStop(ctx: StopContext, event: PyDict): number {
     [commandContext, commandMessage] = stop.commandsWithQueue(event, session, store);
   } catch (failure) {
     if (!isOsError(failure)) throw failure;
-    deps.diagnostics(`polecenia z kolejki niedostepne: ${(failure as Error).message}`);
+    deps.diagnostics(`polecenia z kolejki niedostepne: ${exceptionRepr(failure)}`);
   }
   const [, fromLimit] = stop.limitMeasurement(event, session, store, store.load(session));
   if (pyTruthy(fromLimit["komunikat"])) commandMessage = joinParts([commandMessage, tagged("GUARD", pyStr(fromLimit["komunikat"]))], "\n\n");
@@ -636,7 +641,7 @@ function handleStop(ctx: StopContext, event: PyDict): number {
       fromChat = stop.chatOnStop(event, store, session);
     } catch (failure) {
       if (!isOsError(failure)) throw failure;
-      deps.diagnostics(`czat: stan niedostepny: ${(failure as Error).message}`);
+      deps.diagnostics(`czat: stan niedostepny: ${exceptionRepr(failure)}`);
     }
     if (fromChat) {
       if (commandContext) fromChat["reason"] = commandContext + "\n\n" + pyStr(fromChat["reason"]);
@@ -658,7 +663,7 @@ function handleStop(ctx: StopContext, event: PyDict): number {
     notes = stop.receiveQueue(event, session, store);
   } catch (failure) {
     if (!isOsError(failure)) throw failure;
-    deps.diagnostics(`kolejka niedostepna: ${(failure as Error).message}`);
+    deps.diagnostics(`kolejka niedostepna: ${exceptionRepr(failure)}`);
   }
   stop.armObserverSafely(event, session, store);
   let returns = 0;

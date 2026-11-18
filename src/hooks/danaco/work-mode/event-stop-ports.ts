@@ -85,6 +85,7 @@ interface StopPorts {
   limitMeasurement(event: PyDict, session: string, store: Store, state: PyDict): [PyDict, PyDict];
   loopAtEvent(event: PyDict, session: string, store: Store, state: PyDict, stop: boolean): [PyDict, PyDict];
   chatOnStop(event: PyDict, store: Store, session: string): PyDict | null;
+  chatSessionStart(store: Store, session: string, source: string): string;
   armObserverSafely(event: PyDict, session: string, store: Store): void;
   receiveQueue(event: PyDict, session: string, store: Store): string[];
   extraText(key: string, session: string): string;
