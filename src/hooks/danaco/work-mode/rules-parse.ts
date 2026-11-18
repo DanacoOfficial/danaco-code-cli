@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rozbiór poleceń powłoki dla reguł blokad trybów pracy: słowa, przedrostki, pętle, dokumenty „here”,
-// kod podany interpreterowi wprost, pliki skryptów i zbiory plików. Port części rozbioru z rules.py.
+// Rozbiór poleceń powłoki dla reguł blokad trybów pracy: słowa, przedrostki, pętle, dokumenty
+// „here”, kod podany interpreterowi wprost, pliki skryptów i zbiory plików. Port części rozbioru
+// z rules.py.
 
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
@@ -108,7 +109,10 @@ const TRUSTED_ROOTS: readonly string[] = [
   "/usr/local/sbin", "/usr/local/bin", "/danaco-nexus/danaco-services/danaco-code-cli/bin", "/danaco-server/danaco-config", "/danaco-nexus/danaco-config",
 ];
 
-/** Pary `ścieżka` → skrót treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`, rozdzielone przecinkami). */
+/**
+ * Pary `ścieżka` → skrót treści z konfiguracji (`DANACO_RULES_TRUSTED_CONTENT`: `ścieżka=skrót`,
+ * rozdzielone przecinkami).
+ */
 function trustedContentFromEnv(env: EnvSource): Record<string, string> {
   const result: Record<string, string> = {};
   for (const item of readGroup(RULES, env).TRUSTED_CONTENT) {
@@ -118,7 +122,9 @@ function trustedContentFromEnv(env: EnvSource): Record<string, string> {
   return result;
 }
 
-/** Próg długości polecenia: `DANACO_WORK_ANALYSIS_LIMIT` (domyślnie 256 kB), nie mniej niż 4096. */
+/**
+ * Próg długości polecenia: `DANACO_WORK_ANALYSIS_LIMIT` (domyślnie 256 kB), nie mniej niż 4096.
+ */
 function analysisLimit(env: EnvSource): number {
   const raw = readGroup(WORK_ANALYSIS, env).ANALYSIS_LIMIT;
   const text = raw === undefined || raw === "" ? String(ANALYSIS_LIMIT_DEFAULT) : raw;
@@ -165,7 +171,6 @@ function core(words: readonly string[]): [string[], string[]] {
   return [words.slice(index), prefixes];
 }
 
-/** Usuwa zdublowania deskryptorów, które rozbiór czytałby jako operator `&`. */
 function normalize(text: string): string {
   return text.replace(DESCRIPTOR_DUPLICATE, " ").replace(REDIRECT_BOTH_APPEND, " >>").replace(REDIRECT_BOTH, " >");
 }
@@ -197,7 +202,10 @@ function subcommands(words: readonly string[]): string[][] {
   return result.filter((part) => part.length > 0);
 }
 
-/** Rdzeń, przedrostki i surowe słowa każdego polecenia, także z `bash -c`, `ssh`, `$(…)`, `find -exec`, `xargs`. */
+/**
+ * Rdzeń, przedrostki i surowe słowa każdego polecenia, także z `bash -c`, `ssh`, `$(…)`, `find
+ * -exec`, `xargs`.
+ */
 function commands(text: string): ParsedCommand[] {
   const result: ParsedCommand[] = [];
   for (const fragment of fragments(normalize(withoutHeredoc(text)))) {
@@ -369,7 +377,10 @@ function contentDigest(path: string): string | null {
   }
 }
 
-/** Czy plik jest narzędziem Danaco Official (korzeń zaufany, konto root, brak zapisu grupy i innych) albo ma zaufany skrót treści. */
+/**
+ * Czy plik jest narzędziem Danaco Official (korzeń zaufany, konto root, brak zapisu grupy i
+ * innych) albo ma zaufany skrót treści.
+ */
 function trustedTool(path: string, deps: ParseDeps): boolean {
   try {
     const real = realPath(path);
@@ -441,14 +452,20 @@ function loopVariables(text: string): Set<string> {
   return names;
 }
 
-/** Wartość zmiennej przypisanej w poleceniu albo samo wystąpienie, gdy wartość nie jest prostym słowem. */
+/**
+ * Wartość zmiennej przypisanej w poleceniu albo samo wystąpienie, gdy wartość nie jest prostym
+ * słowem.
+ */
 function assignedValue(variables: ReadonlyMap<string, string> | null, whole: string, first: string | undefined, second: string | undefined): string {
   const value = variables?.get((first || second) as string);
   if (value && !VALUE_COMPLEX.test(value)) return value;
   return whole;
 }
 
-/** Ścieżka po rozwinięciu zmiennych, gdy słowo wskazuje jeden plik, albo null, gdy plików może być więcej. */
+/**
+ * Ścieżka po rozwinięciu zmiennych, gdy słowo wskazuje jeden plik, albo null, gdy plików może być
+ * więcej.
+ */
 function onePathFromVariable(raw: string, path: string, dynamic: ReadonlySet<string>, variables: ReadonlyMap<string, string> | null, env: EnvSource): string | null {
   const assigned = new Map([...(variables ?? new Map<string, string>())].filter(([key]) => !dynamic.has(key)));
   let current = path;
@@ -521,7 +538,9 @@ function assignments(text: string): Map<string, string> {
   return result;
 }
 
-/** Cel zapisu po rozwinięciu `~` i zmiennych (z przypisań polecenia, potem ze środowiska hooka). */
+/**
+ * Cel zapisu po rozwinięciu `~` i zmiennych (z przypisań polecenia, potem ze środowiska hooka).
+ */
 function expandTarget(target: string, variables: ReadonlyMap<string, string> | null, env: EnvSource): string {
   const home = env["HOME"];
   let current = expandUser(pythonStripChars(target, "'\""), home);

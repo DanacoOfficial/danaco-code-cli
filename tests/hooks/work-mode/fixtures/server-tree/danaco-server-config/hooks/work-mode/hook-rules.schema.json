@@ -1,0 +1,492 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://danaco-group.pl/schemas/hook-rules-1.json",
+  "$comment": "Schemat pliku reguł hooków (hook-rules.json) dla modułu oceny scripts/hook_rules.py i edytora w panelu Danaco Diagnostic (PB §B1.3). Lista zdarzeń w $defs.event jest znacznikiem: moduł oceny i panel podstawiają nazwy z danaco-code-cli-config/code-cli/config-validator/indexes/hook-events.tsv. Kopia w repozytorium panelu (diagnostic-config/hook-rules.schema.json) musi być identyczna poza tym polem.",
+  "title": "Danaco hook rules",
+  "type": "object",
+  "required": [
+    "format",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 48
+    },
+    "event": {
+      "enum": [
+        "__GENERATED_FROM_hook-events.tsv__"
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "label",
+        "event",
+        "action",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "event": {
+          "$ref": "#/$defs/event"
+        },
+        "tool": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "pattern": {
+          "$ref": "#/$defs/pattern"
+        },
+        "release": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/release"
+          }
+        },
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "state": {
+          "enum": [
+            "enabled",
+            "log_only",
+            "disabled"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "default": 100
+        },
+        "auto_disable": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "errors": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 5
+            },
+            "timeouts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 3
+            },
+            "window_min": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440,
+              "default": 60
+            }
+          }
+        },
+        "criticality": {
+          "enum": [
+            "normal",
+            "guard"
+          ],
+          "default": "normal"
+        }
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "program",
+            "program_subcommand",
+            "redirect_to",
+            "target_path",
+            "regex_text",
+            "mcp_url",
+            "input_field"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "regex": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "field": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "negate": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "release": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "command"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "command"
+            },
+            "command": {
+              "type": "string",
+              "pattern": "^/[a-z0-9-]{1,40}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "password"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "time"
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10080
+            },
+            "until": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "conditions"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "condition"
+            },
+            "conditions": {
+              "$ref": "#/$defs/conditions"
+            }
+          }
+        }
+      ]
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "join": {
+          "enum": [
+            "and",
+            "or"
+          ],
+          "default": "and"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^(tool|command|path|cwd|account|server|place|project|agent|subagent_type|hour|weekday|order|role|mode:[a-z]+|input_field\\.[A-Za-z0-9_]{1,40})$"
+              },
+              "operator": {
+                "enum": [
+                  "equals",
+                  "not_equals",
+                  "contains",
+                  "starts_with",
+                  "ends_with",
+                  "regex",
+                  "in_list",
+                  "greater",
+                  "less"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "array"
+                ],
+                "maxLength": 300,
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 64
+              }
+            }
+          }
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "servers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "danaco-server",
+              "danaco-nexus"
+            ]
+          }
+        },
+        "places": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"
+          }
+        },
+        "accounts": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          }
+        },
+        "projects": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          }
+        },
+        "agents": {
+          "enum": [
+            "all",
+            "main",
+            "subagents"
+          ],
+          "default": "all"
+        },
+        "subagent_types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ogolny",
+              "rozpoznanie",
+              "wykonawca",
+              "planowanie",
+              "weryfikator"
+            ]
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "block",
+            "allow",
+            "ask",
+            "add_context",
+            "run",
+            "notify",
+            "log",
+            "set_input"
+          ]
+        },
+        "set": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run_in_background": {
+              "type": "boolean"
+            }
+          }
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 5
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "command": {
+          "type": "string",
+          "pattern": "^/usr/local/sbin/[a-z0-9][a-z0-9-]*$"
+        },
+        "args": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:=/@,+-]{1,120}$"
+          }
+        },
+        "background": {
+          "type": "boolean",
+          "default": false
+        },
+        "result_as_context": {
+          "type": "boolean",
+          "default": false
+        },
+        "level": {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ],
+          "default": "warning"
+        },
+        "min_interval_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "default": 60
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "run"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "command"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "add_context"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "set_input"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "set"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Ocena reguł własnych hooków przy zdarzeniu oraz stan wykonania zapisywany w katalogu stanu serwera.
-// Przekroczenie budżetu czasu sprawdzane jest tylko między regułami, bo ocena jednej reguły nie jest przerywana.
+// Ocena reguł własnych hooków przy zdarzeniu oraz stan wykonania zapisywany w katalogu stanu
+// serwera. Przekroczenie budżetu czasu sprawdzane jest tylko między regułami, bo ocena jednej
+// reguły nie jest przerywana.
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, chmodSync, closeSync, mkdirSync, openSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -26,7 +27,10 @@ import {
 import type { HookRulesDeps } from "./hook-rules-core.ts";
 import { readGroup } from "../../../config/index.ts";
 
-/** Wynik uruchomienia programu: kod wyjścia, wyjście standardowe i znacznik przekroczenia czasu albo błędu systemu. */
+/**
+ * Wynik uruchomienia programu: kod wyjścia, wyjście standardowe i znacznik przekroczenia czasu
+ * albo błędu systemu.
+ */
 interface RunOutcome {
   status: number | null;
   stdout: Buffer;
@@ -117,7 +121,10 @@ function isValueError(failure: unknown): boolean {
   return ["JSONDecodeError", "ValueError", "UnicodeDecodeError", "PythonDecodeError"].includes(name);
 }
 
-/** Stan wykonania reguł: dziennik trafień, liczniki, autowyłączenia, powiadomienia i zwolnienia sesji. */
+/**
+ * Stan wykonania reguł: dziennik trafień, liczniki, autowyłączenia, powiadomienia i zwolnienia
+ * sesji.
+ */
 class RuleState {
   readonly deps: HookRulesDeps;
   readonly directory: string;
@@ -140,7 +147,10 @@ class RuleState {
     }
   }
 
-  /** Wyłącznik awaryjny jest wiążący tylko wtedy, gdy plik należy do roota, bo konto sesji nie może nim wyłączać reguł. */
+  /**
+   * Wyłącznik awaryjny jest wiążący tylko wtedy, gdy plik należy do roota, bo konto sesji nie
+   * może nim wyłączać reguł.
+   */
   killSwitch(): boolean {
     try {
       if (statSync(this.path("kill-switch.json")).uid !== 0 && !readGroup(HOOK_RULES, this.deps.rules.env).TRUST_STATE) return false;
@@ -193,7 +203,6 @@ class RuleState {
     this.append("notifications.jsonl", { id: `${formatFixed(nowSeconds(this.deps), 6)}-${this.deps.pid}`, time: nowIso(this.deps), server: serverName(this.deps), ...entry });
   }
 
-  /** Zapisuje dziennik trafień konta i liczniki; błędy i przekroczenia czasu prowadzą do autowyłączenia reguły. */
   writeHits(entries: PyDict[], errors: Record<string, string>, rules: Record<string, PyDict>, sessionAccount: string): void {
     for (const entry of entries) this.append(`journal-${sessionAccount}.jsonl`, entry);
     if (entries.length === 0 && Object.keys(errors).length === 0) return;
@@ -292,7 +301,10 @@ const STRERROR: Record<string, string> = {
   EPERM: "Operation not permitted",
 };
 
-/** Plik reguł: brak pliku oznacza brak reguł, a plik uszkodzony albo w złym formacie zgłasza ErrorDocument. */
+/**
+ * Plik reguł: brak pliku oznacza brak reguł, a plik uszkodzony albo w złym formacie zgłasza
+ * ErrorDocument.
+ */
 function loadDocument(deps: HookRulesDeps, path?: string): PyDict {
   let text: string;
   try {
@@ -353,7 +365,10 @@ function released(deps: HookRulesDeps, rule: PyDict, facts: Facts, sessionState:
   return [false, "", uncertain];
 }
 
-/** Akcja `run`: program bez powłoki, dane zdarzenia tylko w zmiennych środowiska; wynik to wyjście i rodzaj błędu. */
+/**
+ * Akcja `run`: program bez powłoki, dane zdarzenia tylko w zmiennych środowiska; wynik to wyjście
+ * i rodzaj błędu.
+ */
 function runAction(deps: HookRulesDeps, runner: ProcessRunner, action: PyDict, rule: PyDict, facts: Facts, limitSeconds: number): [string | null, string | null] {
   const paths = facts.paths();
   const environment: Record<string, string> = {
@@ -376,7 +391,10 @@ function runAction(deps: HookRulesDeps, runner: ProcessRunner, action: PyDict, r
   return [output, outcome.status === 0 ? null : "error"];
 }
 
-/** Pola, które `set_input` rzeczywiście zmienia: tylko dozwolone dla narzędzia, o właściwym typie i różne od obecnych. */
+/**
+ * Pola, które `set_input` rzeczywiście zmienia: tylko dozwolone dla narzędzia, o właściwym typie
+ * i różne od obecnych.
+ */
 function inputChanges(action: PyDict, facts: Facts): PyDict {
   const allowed = Object.hasOwn(SET_INPUT_ALLOWED, facts.tool) ? (SET_INPUT_ALLOWED[facts.tool] as Record<string, string>) : {};
   const settings = isDict(action["set"]) ? (action["set"] as PyDict) : {};
@@ -405,7 +423,9 @@ function errorRepr(failure: unknown): string {
   return String(failure);
 }
 
-/** Ocena reguł dla zdarzenia hooka; błąd oceny daje pusty wynik z polem `error` i powiadomieniem. */
+/**
+ * Ocena reguł dla zdarzenia hooka; błąd oceny daje pusty wynik z polem `error` i powiadomieniem.
+ */
 function evaluateRules(deps: HookRulesDeps, event: PyDict, options: EvaluateOptions = {}): RuleResult {
   let result = new RuleResult();
   const state = options.state ?? new RuleState(deps);
@@ -586,7 +606,10 @@ function compareText(left: string, right: string): number {
   return a.length - b.length;
 }
 
-/** Zapamiętuje polecenia Danaco Official z listy zwolnień `command` i początek sesji; zwraca zapamiętane polecenia. */
+/**
+ * Zapamiętuje polecenia Danaco Official z listy zwolnień `command` i początek sesji; zwraca
+ * zapamiętane polecenia.
+ */
 function rememberCommands(deps: HookRulesDeps, event: PyDict, document?: PyDict | null, stateArgument?: RuleState | null): string[] {
   try {
     const state = stateArgument ?? new RuleState(deps);
@@ -657,7 +680,10 @@ function combine(event: PyDict, data: PyDict, result: RuleResult): PyDict {
   return output;
 }
 
-/** Tekst wyjścia hooka po regułach; każdy błąd zwraca niezmienione wyjście, więc odmowa stałych zasad nie ginie. */
+/**
+ * Tekst wyjścia hooka po regułach; każdy błąd zwraca niezmienione wyjście, więc odmowa stałych
+ * zasad nie ginie.
+ */
 function afterHook(deps: HookRulesDeps, event: PyDict, output: string, options: { unlocked?: (() => boolean) | null; modes?: Record<string, boolean> | null; runner?: ProcessRunner } = {}): string {
   try {
     const name = pyTruthy(event["hook_event_name"]) ? pyStr(event["hook_event_name"]) : "";

@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rozpoznanie zapisu w poleceniach powłoki: edycja w miejscu, polecenia zmieniające pliki i cele zapisu.
+// Rozpoznanie zapisu w poleceniach powłoki: edycja w miejscu, polecenia zmieniające pliki i cele
+// zapisu.
 
 import { pythonStripChars } from "../python-format.ts";
 import { pythonRegex } from "../python-regex.ts";

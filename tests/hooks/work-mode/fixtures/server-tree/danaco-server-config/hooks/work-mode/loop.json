@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "history": 50,
+  "s1_repeat": {"warn": 3, "stop": 6},
+  "s1b_cycle": {"warn": 4, "stop": 6, "lengths": [2, 3]},
+  "s2_calls_without_write": {"warn": 40, "stop": 100},
+  "s3_usd_without_result": {"warn": 3.0, "stop": 8.0},
+  "s4_minutes_since_point": {"warn": 20, "case": 45},
+  "s5_stop_blocks": {"warn": 5, "stop": 10},
+  "s6_context_tokens": {"warn": 400000, "compact": 600000},
+  "exempt_tools": ["Monitor", "TaskOutput"]
+}

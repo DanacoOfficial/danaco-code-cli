@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "defaults": {"usd": 15, "turns": 300, "minutes": 240, "tokens_m": null},
+  "team": {"usd": 1000},
+  "warn_at": 0.8
+}

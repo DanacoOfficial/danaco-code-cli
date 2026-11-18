@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Próba reguły na zdarzeniu przykładowym, odtworzenie transkryptów z ostatnich godzin oraz polecenia
-// wiersza poleceń używane przez panel (`validate`, `trial`, `replay`, `hook`).
+// Próba reguły na zdarzeniu przykładowym, odtworzenie transkryptów z ostatnich godzin oraz
+// polecenia wiersza poleceń używane przez panel (`validate`, `trial`, `replay`, `hook`).
 
 import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { readGroup } from "../../../config/index.ts";
@@ -26,7 +26,10 @@ const READ_CHUNK_BYTES = 1024 * 1024;
 
 const reasonDict = (reason: Reason): PyDict => ({ condition: reason.condition, matched: reason.matched, detail: reason.detail });
 
-/** Próba reguły na zdarzeniu przykładowym: dopasowanie z powodami, decyzja, etykieta i kontekst, bez zapisu stanu. */
+/**
+ * Próba reguły na zdarzeniu przykładowym: dopasowanie z powodami, decyzja, etykieta i kontekst,
+ * bez zapisu stanu.
+ */
 function attempt(deps: HookRulesDeps, data: PyDict): PyDict {
   let document = isDict(data["document"]) ? (data["document"] as PyDict) : null;
   let rule = isDict(data["rule"]) ? (data["rule"] as PyDict) : null;
@@ -101,12 +104,18 @@ function transcriptPatterns(deps: HookRulesDeps): string[] {
   ];
 }
 
-/** Otwiera plik od razu, żeby błąd systemu plików wystąpił przy otwarciu, a nie przy pierwszym odczycie wiersza. */
+/**
+ * Otwiera plik od razu, żeby błąd systemu plików wystąpił przy otwarciu, a nie przy pierwszym
+ * odczycie wiersza.
+ */
 function lineReader(path: string): Generator<string> {
   return readLines(openSync(path, "r"));
 }
 
-/** Wiersze pliku z zachowaniem znaków końca wiersza i zastąpieniem błędnych bajtów; odczyt porcjami. */
+/**
+ * Wiersze pliku z zachowaniem znaków końca wiersza i zastąpieniem błędnych bajtów; odczyt
+ * porcjami.
+ */
 function* readLines(descriptor: number): Generator<string> {
   try {
     const decoder = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true });
@@ -147,7 +156,10 @@ function eventsWithRecord(record: PyDict, name: PyValue): PyDict[] {
   return [];
 }
 
-/** Próba reguły na wywołaniach narzędzi i promptach z transkryptów ostatnich `hours` godzin, z limitami. */
+/**
+ * Próba reguły na wywołaniach narzędzi i promptach z transkryptów ostatnich `hours` godzin, z
+ * limitami.
+ */
 function replay(deps: HookRulesDeps, data: PyDict): PyDict {
   const rule = data["rule"];
   if (!isDict(rule)) throw new TypeError(route(deps, "work_mode.hook_rules.no_rule_to_try"));
@@ -285,7 +297,10 @@ function errorMessage(failure: unknown): string {
   return (failure as Error).message;
 }
 
-/** Punkt wejścia wiersza poleceń: `argv` zawiera nazwę programu na pozycji 0, a `stdin` jest odczytywany tylko w trybie `hook`. */
+/**
+ * Punkt wejścia wiersza poleceń: `argv` zawiera nazwę programu na pozycji 0, a `stdin` jest
+ * odczytywany tylko w trybie `hook`.
+ */
 function main(deps: HookRulesDeps, argv: readonly string[], stdin = ""): CommandLineResult {
   const mode = argv.length > 1 ? (argv[1] as string) : "";
   if (mode === "hook") return hookMode(deps, stdin);

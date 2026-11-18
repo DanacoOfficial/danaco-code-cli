@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Budżet pracy (`danaco-work-limit-on`) i zakres zapisu (`danaco-work-scope-on`): polecenia, pomiar i skutek przekroczenia.
+// Budżet pracy (`danaco-work-limit-on`) i zakres zapisu (`danaco-work-scope-on`): polecenia,
+// pomiar i skutek przekroczenia.
 
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -134,7 +135,10 @@ function parseNumber(deps: LimitsDeps, raw: string, unitName: string): number {
   return parsed;
 }
 
-/** `[USD]+[tury]+[minuty]+[tokeny mln]`; część pusta to wartość domyślna, `0` to brak limitu wymiaru. */
+/**
+ * `[USD]+[tury]+[minuty]+[tokeny mln]`; część pusta to wartość domyślna, `0` to brak limitu
+ * wymiaru.
+ */
 function parseArgument(deps: LimitsDeps, argument: string, config?: PyDict): PyDict {
   const settings = config ?? configuration(deps);
   const result = deepCopy(settings["defaults"] as PyDict);
@@ -450,7 +454,10 @@ function isLimitIssue(state: PyDict, argument: string): boolean {
   return isDict(issue) && (issue as PyDict)["status"] === "pending" && ISSUE_PREFIX.test(argument || "");
 }
 
-/** `akceptuj l1` przedłuża budżet o wartość początkową i wznawia pracę; `odrzuc l1` kończy pracę z raportem. */
+/**
+ * `akceptuj l1` przedłuża budżet o wartość początkową i wznawia pracę; `odrzuc l1` kończy pracę z
+ * raportem.
+ */
 function resolve(deps: LimitsDeps, state: PyDict, accept: boolean, argument: string, now?: number): string {
   const limit = dictOf(state["limit"]);
   const issue = limit["case"] as PyDict;
@@ -491,7 +498,10 @@ function resolve(deps: LimitsDeps, state: PyDict, accept: boolean, argument: str
   return text(deps, pyTruthy(resume["bylo_wlaczone"]) ? "work_mode.limit.case_accepted_resumed" : "work_mode.limit.case_accepted", { case: ID_ISSUES, limit: limitDescription(deps, limit) });
 }
 
-/** Reguły modułu `rules` związane z kontekstem wywołania, w postaci używanej po wyczerpaniu budżetu. */
+/**
+ * Reguły modułu `rules` związane z kontekstem wywołania, w postaci używanej po wyczerpaniu
+ * budżetu.
+ */
 function limitRulesFor(rules: RulesDeps): LimitRules {
   return {
     denySubagentTool: (tool, input) => denySubagentTool(rules, tool, input),

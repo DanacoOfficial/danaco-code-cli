@@ -2,14 +2,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł podziału polecenia na słowa jak `shlex.split(tekst, comments=True)` Pythona w trybie POSIX.
-// Odpowiada za cudzysłowy, ucieczki ukośnikiem, komentarze od znaku `#` do końca wiersza oraz błędy
-// niezamkniętego cudzysłowu i ucieczki na końcu tekstu, zgłaszane jak ValueError.
+// Podział polecenia na słowa jak `shlex.split(tekst, comments=True)` Pythona w trybie POSIX:
+// cudzysłowy, ucieczki ukośnikiem i komentarze od `#`. Niezamknięty cudzysłów i ucieczka na końcu
+// zgłaszają błąd jak ValueError.
 
 import { PyValueError } from "./python.ts";
 
-// --- Klasy znaków ---
 /** Znaki białe rozdzielające słowa. */
 const WHITESPACE = " \t\r\n";
 
@@ -25,7 +23,6 @@ const ESCAPE = "\\";
 /** Znak początku komentarza. */
 const COMMENT = "#";
 
-// --- Podział ---
 interface Reader {
   text: string;
   index: number;

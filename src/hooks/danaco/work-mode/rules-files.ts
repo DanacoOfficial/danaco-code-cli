@@ -170,7 +170,10 @@ function downloadedText(deps: RulesDeps, downloaded: string): string {
   return downloaded;
 }
 
-/** Plik, który zapisze program pobierający albo pakujący (`curl -o`, `wget`, `tar -x/-c`), albo null. */
+/**
+ * Plik, który zapisze program pobierający albo pakujący (`curl -o`, `wget`, `tar -x/-c`), albo
+ * null.
+ */
 function writeDownload(words: readonly string[]): string | null {
   const program = name(words);
   if (program === "curl") {
@@ -455,7 +458,9 @@ function fullPath(deps: RulesDeps, path: string, cwd: string): string {
   return expanded.startsWith("/") || !cwd ? expanded : joinPath(cwd, expanded);
 }
 
-/** Czy zapis pod ścieżką jest kopią istniejącego pliku lub katalogu, a nie zwykłym nowym plikiem. */
+/**
+ * Czy zapis pod ścieżką jest kopią istniejącego pliku lub katalogu, a nie zwykłym nowym plikiem.
+ */
 function backupExisting(deps: RulesDeps, path: string, cwd = "", otherWords: readonly string[] | null = null, content: string | null = null): boolean {
   const trimmed = pythonStripChars(path, "'\"").replace(/\/+$/, "");
   if (trimmed === "" || !BACKUP_NAME.test(trimmed)) return false;

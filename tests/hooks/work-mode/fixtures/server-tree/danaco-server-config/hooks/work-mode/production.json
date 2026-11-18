@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "note": "Zbiór blokady-produkcja: polecenia wdrożeniowe i restartujące. 'subcommands' = pierwsze argumenty pozycyjne (kilka słów = kolejne słowa, np. 'compose down'); 'allow_args' = opcje, przy których polecenie niczego nie zmienia (próba bez skutku); bez 'subcommands' blokowane jest samo wywołanie. 'paths' = wzorce katalogów wdrożeniowych (znak * zastępuje dowolny ciąg znaków), zapis w nich jest wdrożeniem i też jest blokowany.",
+  "paths": [
+    "/danaco-server/danaco-projects/*/releases/",
+    "/danaco-nexus/danaco-projects/*/releases/",
+    "/danaco-server/danaco-projects/*/environments/production/",
+    "/danaco-nexus/danaco-projects/*/environments/production/",
+    "/danaco-server/danaco-projects/*/environments/staging/releases/",
+    "/danaco-nexus/danaco-projects/*/environments/staging/releases/",
+    "/danaco-server/danaco-projects/*/environments/rollback/",
+    "/danaco-nexus/danaco-projects/*/environments/rollback/",
+    "/etc/systemd/system/",
+    "/etc/caddy/",
+    "/usr/local/sbin/",
+    "/usr/local/bin/"
+  ],
+  "commands": [
+    {"name": "danaco-config-deploy", "allow_args": ["--check", "--dry-run", "--status", "--help"]},
+    {"name": "danaco-managed-deploy", "allow_args": ["--check", "--dry-run", "--status", "--help"]},
+    {"name": "danaco-diagnostic-release", "subcommands": ["wydaj"], "allow_args": ["--check", "--dry-run"]},
+    {"name": "danaco-code-cli", "subcommands": ["render"], "allow_args": ["--check", "--dry-run"]},
+    {"name": "systemctl", "subcommands": ["restart", "stop", "start", "reload", "reload-or-restart", "try-restart", "try-reload-or-restart", "disable", "mask", "kill", "daemon-reload", "reboot", "poweroff", "halt"], "allow_args": ["--dry-run"]},
+    {"name": "docker", "subcommands": ["restart", "rm", "stop", "kill", "container restart", "container rm", "container stop", "container kill", "compose down", "compose restart", "compose rm", "compose stop", "compose kill"], "allow_args": ["--dry-run"]},
+    {"name": "docker-compose", "subcommands": ["down", "restart", "rm", "stop", "kill"], "allow_args": ["--dry-run"]},
+    {"name": "podman", "subcommands": ["restart", "rm", "stop", "kill", "container restart", "container rm"], "allow_args": ["--dry-run"]},
+    {"name": "tofu", "subcommands": ["apply", "destroy"], "allow_args": []},
+    {"name": "ansible-playbook", "allow_args": ["--check", "-C", "--syntax-check", "--list-tasks", "--list-hosts"]},
+    {"name": "reboot", "allow_args": []},
+    {"name": "shutdown", "allow_args": ["-c"]},
+    {"name": "poweroff", "allow_args": []},
+    {"name": "halt", "allow_args": []}
+  ]
+}

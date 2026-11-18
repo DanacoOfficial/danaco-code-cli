@@ -1,0 +1,6 @@
+{
+  "_opis": "Limity czekania na pierwszym planie (wait_limits.py), obowiązujące ZAWSZE dla agenta głównego i dla podagentów, niezależnie od /sleep-off. Żaden agent nie uruchamia akcji i nie czeka/śpi na wynik — wyjątkiem są czekania zadeklarowane poniżej 5 s (sleep, timeout, danaco_agent_result wait_s); dłuższe idzie w tło (run_in_background), bo relay sesji przerywa turę na wiadomość Danaco Official i gubiłby pracę na pierwszym planie.",
+  "bash_timeout_ms": 5000,
+  "agent_result_wait_s": 5,
+  "sleep_s": 5
+}

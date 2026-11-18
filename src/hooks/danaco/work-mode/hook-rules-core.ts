@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólna część oceny reguł własnych hooków: stałe, walidacja dokumentu reguł, fakty o zdarzeniu i dopasowanie.
-// Zachowanie odpowiada hook_rules.py, a każda różnica opisana jest przy odpowiednim miejscu.
+// Wspólna część oceny reguł własnych hooków: stałe, walidacja dokumentu reguł, fakty o zdarzeniu
+// i dopasowanie. Zachowanie odpowiada hook_rules.py, a każda różnica opisana jest przy
+// odpowiednim miejscu.
 
 import { readFileSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -37,7 +38,10 @@ const HOOK_RULES = defineGroup("HOOK_RULES", {
   TRANSCRIPTS: { kind: "optional" },
 });
 
-/** Zależności oceny reguł: komunikaty i środowisko reguł powłoki, zegar, proces, blokada pliku i konta systemu. */
+/**
+ * Zależności oceny reguł: komunikaty i środowisko reguł powłoki, zegar, proces, blokada pliku i
+ * konta systemu.
+ */
 interface HookRulesDeps {
   readonly rules: RulesDeps;
   readonly clock: Clock;
@@ -98,7 +102,10 @@ const EVENTS_PROTECTED: readonly PyDict[] = [
   { hook_event_name: "UserPromptSubmit", prompt: "/auth" },
 ];
 
-/** Wzór bez rozróżniania wielkości liter zapisany klasami znaków, bo wzorzec ma jeden fragment wrażliwy na wielkość liter. */
+/**
+ * Wzór bez rozróżniania wielkości liter zapisany klasami znaków, bo wzorzec ma jeden fragment
+ * wrażliwy na wielkość liter.
+ */
 function anyCase(word: string): string {
   const extra: Record<string, string> = { k: "\\u212a", s: "\\u017f", i: "\\u0131\\u0130" };
   return Array.from(word)
@@ -157,7 +164,10 @@ function isRealNumber(value: V): boolean {
   return (typeof value === "number" || value instanceof PythonFloat) && typeof value !== "boolean";
 }
 
-/** Wyrażenie pasujące do całego tekstu jak `re.fullmatch`; flagi wpisane na początku wzorca zostają na początku. */
+/**
+ * Wyrażenie pasujące do całego tekstu jak `re.fullmatch`; flagi wpisane na początku wzorca
+ * zostają na początku.
+ */
 function fullMatch(pattern: string, text: string): boolean {
   const flags = /^\(\?[a-zA-Z]+\)/.exec(pattern);
   const head = flags ? flags[0] : "";
@@ -401,7 +411,10 @@ function programsManifest(deps: HookRulesDeps): Set<string> {
   return result;
 }
 
-/** Zdarzenia z hookiem `danaco-work-hook` w polityce zarządzanej serwera i ich najkrótszy limit; null, gdy pliku brak. */
+/**
+ * Zdarzenia z hookiem `danaco-work-hook` w polityce zarządzanej serwera i ich najkrótszy limit;
+ * null, gdy pliku brak.
+ */
 function registrations(deps: HookRulesDeps): Record<string, number> | null {
   const file = joinPath(rootRepository(deps), `danaco-code-cli-config/managed/${serverName(deps)}/managed-settings.json`);
   let hooks: PyValue;
@@ -674,7 +687,10 @@ class Facts {
     return match ? (match[1] as string) : null;
   }
 
-  /** Wartości pola warunku i informacja, czy są pewne; pole nieznane w zdarzeniu daje `[null, false]`. */
+  /**
+   * Wartości pola warunku i informacja, czy są pewne; pole nieznane w zdarzeniu daje `[null,
+   * false]`.
+   */
   field(name: string): [PyValue[] | null, boolean] {
     const local = new Date(this.deps.clock.now());
     if (name === "tool") return [this.tool ? [this.tool] : null, Boolean(this.tool)];
@@ -799,7 +815,10 @@ interface Reason {
   detail: string;
 }
 
-/** Spełnienie warunków, powody i lista niepewnych pól; pole nieznane w zdarzeniu jest niepewne i niespełnione. */
+/**
+ * Spełnienie warunków, powody i lista niepewnych pól; pole nieznane w zdarzeniu jest niepewne i
+ * niespełnione.
+ */
 function evaluateConditions(deps: HookRulesDeps, conditions: PyDict, facts: Facts): [boolean, Reason[], string[]] {
   const rows = (pyTruthy(conditions["rows"]) ? listOf(conditions["rows"]) : []).filter((row) => isDict(row)) as PyDict[];
   if (rows.length === 0) return [true, [], []];
@@ -850,7 +869,10 @@ function evaluateScope(deps: HookRulesDeps, scope: PyDict, facts: Facts): [boole
   return [true, "w zakresie", uncertain];
 }
 
-/** Dopasowanie reguły do zdarzenia: zdarzenie, narzędzie, zakres, wzorzec i warunki (bez zwolnień i trybu). */
+/**
+ * Dopasowanie reguły do zdarzenia: zdarzenie, narzędzie, zakres, wzorzec i warunki (bez zwolnień
+ * i trybu).
+ */
 function matchRule(deps: HookRulesDeps, rule: PyDict, facts: Facts, options: { explain?: boolean; skipNarrowing?: boolean } = {}): [boolean, Reason[], string[]] {
   const explain = options.explain === true;
   const skip = options.skipNarrowing === true;
