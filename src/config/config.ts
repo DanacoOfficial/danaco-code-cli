@@ -1,60 +1,75 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-import { envBoolean, envList, envNumber, envOptional, envString } from "./env.ts";
+import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-export type GatewayRole = "main" | "background";
+const API_GATEWAY = defineGroup("API_GATEWAY", {
+  ADDRESS: { kind: "string", fallback: "127.0.0.1" },
+  PORT: { kind: "number", fallback: 18480 },
+});
 
-export interface GatewayConfig {
-  url: string;
-  role: GatewayRole;
-  session: string | undefined;
-}
+const SDK = defineGroup("SDK", {
+  API_VERSION: { kind: "string", fallback: "2023-06-01" },
+  MAX_RETRIES: { kind: "number", fallback: 2 },
+  STREAM_RETRIES: { kind: "number", fallback: 0 },
+  RETRY_BACKOFF_BASE_SECONDS: { kind: "number", fallback: 0.5 },
+  RETRY_BACKOFF_CAP_SECONDS: { kind: "number", fallback: 8 },
+  RETRY_JITTER_MIN: { kind: "number", fallback: 0.75 },
+  RETRY_JITTER_MAX: { kind: "number", fallback: 1 },
+});
 
-export interface RetryConfig {
-  maxRetries: number;
-  backoffCapSeconds: number;
-  jitterMin: number;
-  jitterMax: number;
-}
+const CACHE = defineGroup("CACHE", {
+  MAX_BREAKPOINTS: { kind: "number", fallback: 4 },
+  TTL_SHORT: { kind: "string", fallback: "5m" },
+  TTL_LONG: { kind: "string", fallback: "1h" },
+  SEGMENTS: { kind: "list", fallback: ["T0", "T1", "T2"] },
+});
 
-export interface CacheConfig {
-  maxBreakpoints: number;
-  ttlShort: string;
-  ttlLong: string;
-  segments: string[];
-}
+const AUTH = defineGroup("AUTH", {
+  REDACT_LOGS: { kind: "boolean", fallback: true },
+});
 
-export interface Config {
+interface Config {
   apiVersion: string;
-  gateway: GatewayConfig;
-  retry: RetryConfig;
-  cache: CacheConfig;
-  redactToken: boolean;
+  gateway: { address: string; port: number; url: string };
+  retry: {
+    maxRetries: number;
+    streamRetries: number;
+    backoffBaseSeconds: number;
+    backoffCapSeconds: number;
+    jitterMin: number;
+    jitterMax: number;
+  };
+  cache: { maxBreakpoints: number; ttlShort: string; ttlLong: string; segments: string[] };
+  redactLogs: boolean;
 }
 
-export function resolveConfig(env: EnvSource = process.env): Config {
-  const role = envString(env, "DANACO_GATEWAY_ROLE", "main");
+function resolveConfig(env: EnvSource = process.env): Config {
+  const gateway = readGroup(API_GATEWAY, env);
+  const sdk = readGroup(SDK, env);
+  const cache = readGroup(CACHE, env);
+  const auth = readGroup(AUTH, env);
   return {
-    apiVersion: envString(env, "DANACO_API_VERSION", "2023-06-01"),
-    gateway: {
-      url: envString(env, "DANACO_GATEWAY_URL", "http://127.0.0.1:18480"),
-      role: role === "background" ? "background" : "main",
-      session: envOptional(env, "DANACO_GATEWAY_SESSION"),
-    },
+    apiVersion: sdk.API_VERSION,
+    gateway: { address: gateway.ADDRESS, port: gateway.PORT, url: "http://" + gateway.ADDRESS + ":" + gateway.PORT },
     retry: {
-      maxRetries: envNumber(env, "DANACO_MAX_RETRIES", 2),
-      backoffCapSeconds: envNumber(env, "DANACO_RETRY_BACKOFF_CAP_S", 8),
-      jitterMin: envNumber(env, "DANACO_RETRY_JITTER_MIN", 0.75),
-      jitterMax: envNumber(env, "DANACO_RETRY_JITTER_MAX", 1),
+      maxRetries: sdk.MAX_RETRIES,
+      streamRetries: sdk.STREAM_RETRIES,
+      backoffBaseSeconds: sdk.RETRY_BACKOFF_BASE_SECONDS,
+      backoffCapSeconds: sdk.RETRY_BACKOFF_CAP_SECONDS,
+      jitterMin: sdk.RETRY_JITTER_MIN,
+      jitterMax: sdk.RETRY_JITTER_MAX,
     },
     cache: {
-      maxBreakpoints: envNumber(env, "DANACO_CACHE_MAX_BREAKPOINTS", 4),
-      ttlShort: envString(env, "DANACO_CACHE_TTL_SHORT", "5m"),
-      ttlLong: envString(env, "DANACO_CACHE_TTL_LONG", "1h"),
-      segments: envList(env, "DANACO_CACHE_SEGMENTS", ["T0", "T1", "T2"]),
+      maxBreakpoints: cache.MAX_BREAKPOINTS,
+      ttlShort: cache.TTL_SHORT,
+      ttlLong: cache.TTL_LONG,
+      segments: cache.SEGMENTS,
     },
-    redactToken: envBoolean(env, "DANACO_LOG_REDACT_TOKEN", true),
+    redactLogs: auth.REDACT_LOGS,
   };
 }
+
+export { API_GATEWAY, SDK, CACHE, AUTH, resolveConfig };
+export type { Config };

@@ -2,30 +2,54 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { resolveConfig } from "./config.ts";
+import { API_GATEWAY, CACHE, defineGroup, envOptional, groupNames, readGroup, resolveConfig } from "./index.ts";
 
 test("resolveConfig zwraca wartosci domyslne dla pustego srodowiska", () => {
   const config = resolveConfig({});
   expect(config.apiVersion).toBe("2023-06-01");
   expect(config.gateway.url).toBe("http://127.0.0.1:18480");
-  expect(config.gateway.role).toBe("main");
-  expect(config.gateway.session).toBeUndefined();
   expect(config.retry.maxRetries).toBe(2);
+  expect(config.retry.streamRetries).toBe(0);
   expect(config.retry.backoffCapSeconds).toBe(8);
   expect(config.cache.maxBreakpoints).toBe(4);
   expect(config.cache.segments).toEqual(["T0", "T1", "T2"]);
-  expect(config.redactToken).toBe(true);
+  expect(config.redactLogs).toBe(true);
 });
 
-test("resolveConfig nadpisuje wartosci ze zmiennych DANACO_*", () => {
+test("resolveConfig nadpisuje wartosci ze zmiennych skroconych grupy", () => {
   const config = resolveConfig({
-    DANACO_GATEWAY_ROLE: "background",
-    DANACO_MAX_RETRIES: "5",
+    DANACO_API_GATEWAY_PORT: "19000",
+    DANACO_SDK_MAX_RETRIES: "5",
     DANACO_CACHE_SEGMENTS: "T0, T1",
-    DANACO_LOG_REDACT_TOKEN: "off",
+    DANACO_AUTH_REDACT_LOGS: "off",
   });
-  expect(config.gateway.role).toBe("background");
+  expect(config.gateway.port).toBe(19000);
+  expect(config.gateway.url).toBe("http://127.0.0.1:19000");
   expect(config.retry.maxRetries).toBe(5);
   expect(config.cache.segments).toEqual(["T0", "T1"]);
-  expect(config.redactToken).toBe(false);
+  expect(config.redactLogs).toBe(false);
+});
+
+test("grupa: zmienna glowna ma pelna nazwe, zmienne pod nia skrocone", () => {
+  expect(API_GATEWAY.head).toBe("DANACO_CODE_CLI_API_GATEWAY");
+  expect(groupNames(API_GATEWAY)).toEqual([
+    "DANACO_CODE_CLI_API_GATEWAY",
+    "DANACO_API_GATEWAY_ADDRESS",
+    "DANACO_API_GATEWAY_PORT",
+  ]);
+  expect(groupNames(CACHE)[0]).toBe("DANACO_CODE_CLI_CACHE");
+});
+
+test("grupa: wszystkie rodzaje zmiennych i wartosci bledne", () => {
+  const group = defineGroup("TEST", {
+    FLAG: { kind: "boolean", fallback: false },
+    COUNT: { kind: "number", fallback: 3 },
+    NAME: { kind: "optional" },
+  });
+  expect(readGroup(group, {})).toEqual({ FLAG: false, COUNT: 3, NAME: undefined });
+  const values = readGroup(group, { DANACO_TEST_FLAG: "Yes", DANACO_TEST_COUNT: "abc", DANACO_TEST_NAME: "x" });
+  expect(values).toEqual({ FLAG: true, COUNT: 3, NAME: "x" });
+  expect(readGroup(group, { DANACO_TEST_FLAG: "moze" }).FLAG).toBe(false);
+  expect(envOptional({ A: "" }, "A")).toBeUndefined();
+  expect(readGroup(group).COUNT).toBe(3);
 });
