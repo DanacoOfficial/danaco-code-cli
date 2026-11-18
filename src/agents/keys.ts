@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Moduł kluczy konfiguracji sektora agentów. Odpowiada za definicje grup zmiennych DANACO_AGENT,
-// DANACO_AGENTS i DANACO_WORKFLOW oraz za odczyt ich wartości ze środowiska.
+// DANACO_AGENTS, DANACO_WORKFLOW i DANACO_SESSION oraz za odczyt ich wartości jednym mechanizmem.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -42,20 +42,39 @@ const WORKFLOW = defineGroup("WORKFLOW", {
   CAS_PATH: { kind: "optional" },
 });
 
-// --- Odczyt wartości grup ze środowiska ---
-/** Odczytuje wartości grupy pojedynczego agenta z podanego środowiska. */
-function readAgentConfig(env: EnvSource = process.env) {
+/** Grupa sesji: rodzaj bieżącej sesji odczytywany ze zmiennej skróconej DANACO_SESSION_KIND. */
+const SESSION = defineGroup("SESSION", {
+  KIND: { kind: "string", fallback: "interactive" },
+});
+
+// --- Odczyt wartości grup ---
+/** Odczytuje wartości grupy pojedynczego agenta; bez środowiska używa domyślnego z src/config. */
+function readAgentConfig(env?: EnvSource) {
   return readGroup(AGENT, env);
 }
 
-/** Odczytuje wartości grupy floty agentów z podanego środowiska. */
-function readAgentsConfig(env: EnvSource = process.env) {
+/** Odczytuje wartości grupy floty agentów. */
+function readAgentsConfig(env?: EnvSource) {
   return readGroup(AGENTS, env);
 }
 
-/** Odczytuje wartości grupy workflow z podanego środowiska. */
-function readWorkflowConfig(env: EnvSource = process.env) {
+/** Odczytuje wartości grupy workflow. */
+function readWorkflowConfig(env?: EnvSource) {
   return readGroup(WORKFLOW, env);
 }
 
-export { AGENT, AGENTS, WORKFLOW, readAgentConfig, readAgentsConfig, readWorkflowConfig };
+/** Odczytuje wartości grupy sesji. */
+function readSessionConfig(env?: EnvSource) {
+  return readGroup(SESSION, env);
+}
+
+export {
+  AGENT,
+  AGENTS,
+  WORKFLOW,
+  SESSION,
+  readAgentConfig,
+  readAgentsConfig,
+  readWorkflowConfig,
+  readSessionConfig,
+};
