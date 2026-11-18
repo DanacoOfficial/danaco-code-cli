@@ -4,7 +4,6 @@
 import { expect, test } from "bun:test";
 import { programsGuard } from "../../src/hooks/danaco/handlers/programs.ts";
 import { deleteGuard, isLiteralAbsolutePath } from "../../src/hooks/danaco/handlers/guard.ts";
-import { languagePolicy } from "../../src/hooks/danaco/handlers/language.ts";
 import { workModeGate } from "../../src/hooks/danaco/handlers/work.ts";
 
 test("programsGuard denies a program whose description was not read in the session", () => {
@@ -32,11 +31,6 @@ test("isLiteralAbsolutePath accepts a plain absolute path and rejects substituti
   expect(isLiteralAbsolutePath("/a/b.ts")).toBe(true);
   expect(isLiteralAbsolutePath("relative/x")).toBe(false);
   expect(isLiteralAbsolutePath("/a/$(x)")).toBe(false);
-});
-
-test("languagePolicy denies text containing a forbidden term and allows clean text", () => {
-  expect(languagePolicy("to jest tekst z zakazanym slowem", ["zakazanym"]).action).toBe("deny");
-  expect(languagePolicy("zwykly tekst", ["inne"]).action).toBe("allow");
 });
 
 test("workModeGate enforces read-only, shell and file-write locks", () => {

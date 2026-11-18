@@ -105,3 +105,14 @@ test("the file lock runs the action, returns its result and releases the lock af
     expect(typeof fileLockAvailable()).toBe("boolean");
   });
 });
+
+test("tryExclusive refuses at once while the lock is held and succeeds after it is released", () => {
+  withDirectory((directory) => {
+    const lock = join(directory, "state.lock");
+    const inner = flockFileLock.exclusive(lock, () => flockFileLock.tryExclusive(lock, () => "ran"));
+    expect(inner).toEqual(fileLockAvailable() ? { ok: false } : { ok: true, value: "ran" });
+    expect(flockFileLock.tryExclusive(lock, () => "ran")).toEqual({ ok: true, value: "ran" });
+    expect(() => flockFileLock.tryExclusive(lock, () => { throw new Error("boom"); })).toThrow("boom");
+    expect(flockFileLock.tryExclusive(lock, () => 1)).toEqual({ ok: true, value: 1 });
+  });
+});

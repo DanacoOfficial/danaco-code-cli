@@ -33,23 +33,32 @@ function pythonNumber(value: number): string {
   return mantissa + "e" + (power < 0 ? "-" : "+") + String(Math.abs(power)).padStart(2, "0");
 }
 
-// --- Zapis wartości ---
+// --- Zapis napisu i wartości ---
+/** Zapisuje napis; przy `ensureAscii` znaki spoza ASCII jako `\uXXXX`, jak domyślnie w Pythonie. */
+function pythonString(text: string, ensureAscii: boolean): string {
+  const quoted = JSON.stringify(text);
+  if (!ensureAscii) return quoted;
+  return quoted.replace(/[\u0080-\uffff]/g, (unit) => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
 /**
- * Zapisuje wartość w formacie `json.dumps(wartość, ensure_ascii=False)`. Przy `sortKeys` klucze
- * obiektów są sortowane; wartość nieserializowalna jest zapisywana jako jej postać tekstowa.
+ * Zapisuje wartość w formacie `json.dumps`. Przy `sortKeys` klucze obiektów są sortowane, przy
+ * `ensureAscii` znaki spoza ASCII dostają ucieczkę; wartość nieserializowalna jest zapisywana
+ * jako jej postać tekstowa.
  */
-function pythonJson(value: unknown, sortKeys = false): string {
+function pythonJson(value: unknown, sortKeys = false, ensureAscii = false): string {
   if (value === null || value === undefined) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "number") return pythonNumber(value);
-  if (typeof value === "string") return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map((item) => pythonJson(item, sortKeys)).join(", ") + "]";
+  if (typeof value === "string") return pythonString(value, ensureAscii);
+  if (Array.isArray(value)) return "[" + value.map((item) => pythonJson(item, sortKeys, ensureAscii)).join(", ") + "]";
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>);
     if (sortKeys) entries.sort(([left], [right]) => compareCodePoints(left, right));
-    return "{" + entries.map(([key, item]) => JSON.stringify(key) + ": " + pythonJson(item, sortKeys)).join(", ") + "}";
+    const members = entries.map(([key, item]) => pythonString(key, ensureAscii) + ": " + pythonJson(item, sortKeys, ensureAscii));
+    return "{" + members.join(", ") + "}";
   }
-  return JSON.stringify(String(value));
+  return pythonString(String(value), ensureAscii);
 }
 
 export { compareCodePoints, pythonJson };
