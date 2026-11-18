@@ -1,0 +1,88 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { systemClock } from "../shared/index.ts";
+import { VirtualClock } from "./clock.ts";
+import { AppendOnlyJournal } from "./journal.ts";
+import { EventBus } from "./event-bus.ts";
+import { byType } from "./event.ts";
+
+function bus(policy: "drop-oldest" | "block" | "sample" = "drop-oldest", queueMax = 100): EventBus {
+  return new EventBus(new AppendOnlyJournal(), new VirtualClock("virtual", systemClock, 5000), policy, queueMax);
+}
+
+test("publish numeruje, stempluje i zapisuje w dzienniku", async () => {
+  const b = bus();
+  const seen: string[] = [];
+  b.subscribe(byType("x"), (event) => {
+    seen.push(event.type);
+  });
+  const first = b.publish({ sessionId: "s", type: "x", payload: 1 });
+  const second = b.publish({ sessionId: "s", type: "y", payload: 2 });
+  await b.idle();
+  expect(first.seq).toBe(1);
+  expect(second.seq).toBe(2);
+  expect(first.logicalTs).toBe(1);
+  expect(first.wallTs).toBe(5000);
+  expect(b.journal.size).toBe(2);
+  expect(seen).toEqual(["x"]);
+  expect(b.stats().delivered).toBe(1);
+});
+
+test("drop-oldest przy przepelnieniu zachowuje najnowsze", async () => {
+  const b = bus("drop-oldest", 2);
+  const seen: number[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  b.subscribe(
+    () => true,
+    async (event) => {
+      seen.push(event.payload as number);
+      if (seen.length === 1) await gate;
+    },
+  );
+  for (let i = 1; i <= 5; i++) b.publish({ sessionId: "s", type: "n", payload: i });
+  release();
+  await b.idle();
+  expect(seen[0]).toBe(1);
+  expect(seen.at(-1)).toBe(5);
+  expect(b.stats().dropped).toBeGreaterThan(0);
+});
+
+test("sample odrzuca nowe przy pelnej kolejce", async () => {
+  const b = bus("sample", 1);
+  const seen: number[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  b.subscribe(
+    () => true,
+    async (event) => {
+      seen.push(event.payload as number);
+      if (seen.length === 1) await gate;
+    },
+  );
+  for (let i = 1; i <= 4; i++) b.publish({ sessionId: "s", type: "n", payload: i });
+  release();
+  await b.idle();
+  expect(seen).toEqual([1, 2]);
+  expect(b.stats().dropped).toBe(2);
+});
+
+test("odsubskrybowanie zatrzymuje dostawy", async () => {
+  const b = bus();
+  let count = 0;
+  const off = b.subscribe(() => true, () => {
+    count++;
+  });
+  b.publish({ sessionId: "s", type: "a", payload: null });
+  off();
+  b.publish({ sessionId: "s", type: "a", payload: null });
+  await b.idle();
+  expect(count).toBe(1);
+  expect(b.stats().subscribers).toBe(0);
+});
