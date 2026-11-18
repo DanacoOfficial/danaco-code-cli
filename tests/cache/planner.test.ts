@@ -50,3 +50,10 @@ test("planner: api_system entries are reported by index and not converted into m
   expect(plan.messages.length).toBe(3);
   expect(plan.placement.lastMarkerIndex).toBe(3);
 });
+
+test("planner: simulating a proxy strips every marker and every beta even for a subscriber", () => {
+  const plan = planRequest(input, resolveCacheKeys({ DANACO_CACHE_SIMULATE_PROXY: "1" }));
+  expect(plan.system.every((b) => b.cache_control === undefined)).toBe(true);
+  expect(plan.tools.every((t) => t.cache_control === undefined)).toBe(true);
+  expect(plan.requiredBetas).toEqual([]);
+});

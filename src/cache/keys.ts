@@ -60,6 +60,8 @@ const CACHE_POLICY = defineGroup("CACHE", {
   API_SYSTEM_MIN_INPUT_TOKENS: { kind: "number", fallback: 1024 },
   HASH_LONG_TEXT_CHARS: { kind: "number", fallback: 65536 },
   HASH_SAMPLE_CHARS: { kind: "number", fallback: 4096 },
+  DISABLED_MODEL_FAMILIES: { kind: "list", fallback: [] },
+  SIMULATE_PROXY: { kind: "boolean", fallback: false },
 });
 
 // --- Typowany zestaw kluczy sektora ---
@@ -105,6 +107,8 @@ interface CacheKeys {
   apiSystemMinInputTokens: number;
   hashLongTextChars: number;
   hashSampleChars: number;
+  disabledModelFamilies: string[];
+  simulateProxy: boolean;
 }
 
 // --- Walidacja wartości wyliczeniowych z domyślnymi ---
@@ -174,6 +178,8 @@ function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
     apiSystemMinInputTokens: policy.API_SYSTEM_MIN_INPUT_TOKENS,
     hashLongTextChars: policy.HASH_LONG_TEXT_CHARS,
     hashSampleChars: policy.HASH_SAMPLE_CHARS,
+    disabledModelFamilies: policy.DISABLED_MODEL_FAMILIES,
+    simulateProxy: policy.SIMULATE_PROXY,
   };
 }
 

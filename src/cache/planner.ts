@@ -58,11 +58,12 @@ const ONE_HOUR_BETA = "extended-cache-ttl-2025-04-11";
  * Planuje żądanie: liczy TTL systemu i wiadomości, dzieli system na bloki z zasięgiem, stawia
  * znacznik na ostatnim narzędziu, wybiera indeksy znaczników transkryptu, nakłada znaczniki na
  * treść użytkownika i asystenta (api_system zwraca jako indeksy do osobnego ułożenia przez sdk),
- * audytuje ogon i wylicza bety wymagane przez TTL. Caching wyłączony oznacza brak znaczników.
+ * audytuje ogon i wylicza bety wymagane przez TTL. Caching wyłączony albo symulacja proxy
+ * oznaczają brak znaczników i brak bet.
  */
 function planRequest(input: PlanRequestInput, keys: CacheKeys, oneHourBeta: string = ONE_HOUR_BETA): PlannedRequest {
   const systemTtl = resolveTtl(keys, input.ttl);
-  const caching = input.placement.cachingEnabled && systemTtl.reason !== "caching_disabled";
+  const caching = input.placement.cachingEnabled && systemTtl.reason !== "caching_disabled" && !keys.simulateProxy;
   const messagesTtl = resolveMessagesTtl(keys, systemTtl.ttl, caching && !input.tailTerms.skipMessageCacheMarkers);
   const split = splitSystemBlocks(input.systemParts, { ...input.system, boundaryMarker: keys.boundaryMarker, billingHeaderPrefix: keys.billingHeaderPrefix });
   const system = systemBlocksToParams(split.blocks, { caching, ttl: systemTtl.ttl, ...(input.scopeRefused !== undefined ? { scopeRefused: input.scopeRefused } : {}) });
