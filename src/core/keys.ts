@@ -59,6 +59,15 @@ const MODEL = defineGroup("MODEL", {
   PRICING_REFRESH_S: { kind: "number", fallback: 3600 },
   CACHE_DISABLED_FAMILIES: { kind: "list", fallback: [] },
   CACHE_DISABLED_MODELS: { kind: "list", fallback: [] },
+  UNKNOWN_WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
+  STANDARD_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
+  OUTPUT_DEFAULT_TOKENS: { kind: "number", fallback: 32000 },
+  OUTPUT_UPPER_TOKENS: { kind: "number", fallback: 128000 },
+  OUTPUT_FLOOR_TOKENS: { kind: "number", fallback: 4096 },
+  LEGACY_SMALL_OUTPUT_MODELS: { kind: "list", fallback: ["claude-3-opus", "claude-3-haiku"] },
+  LEGACY_SMALL_OUTPUT_TOKENS: { kind: "number", fallback: 4096 },
+  LEGACY_MEDIUM_OUTPUT_MODELS: { kind: "list", fallback: ["claude-3-sonnet"] },
+  LEGACY_MEDIUM_OUTPUT_TOKENS: { kind: "number", fallback: 8192 },
 });
 
 /**
@@ -83,6 +92,17 @@ const CONTEXT = defineGroup("CONTEXT", {
   THRASH_TRIPS: { kind: "number", fallback: 3 },
   MICROCOMPACT_KEEP_RECENT: { kind: "number", fallback: 5 },
   MICROCOMPACT_MIN_SAVED_TOKENS: { kind: "number", fallback: 20000 },
+  MICROCOMPACT_IMAGE_TOKENS: { kind: "number", fallback: 2000 },
+  BLOCKING_LIMIT_OVERRIDE: { kind: "optional" },
+  DISABLE_1M_CONTEXT: { kind: "boolean", fallback: false },
+  DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT: { kind: "boolean", fallback: false },
+  STANDARD_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
+  DISABLED_1M_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
+  LONG_WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
+  BARE_THOUSANDS_MIN: { kind: "number", fallback: 100 },
+  BARE_THOUSANDS_MAX: { kind: "number", fallback: 1000 },
+  WINDOW_ENV_PREVIEW_CHARS: { kind: "number", fallback: 32 },
+  PRECOMPUTE_ARM_TOKENS: { kind: "optional" },
 });
 
 /**
@@ -149,6 +169,15 @@ interface CoreConfig {
   modelPricingRefreshS: number;
   modelCacheDisabledFamilies: string[];
   modelCacheDisabledModels: string[];
+  modelUnknownWindowTokens: number;
+  modelStandardWindowTokens: number;
+  modelOutputDefaultTokens: number;
+  modelOutputUpperTokens: number;
+  modelOutputFloorTokens: number;
+  modelLegacySmallOutputModels: string[];
+  modelLegacySmallOutputTokens: number;
+  modelLegacyMediumOutputModels: string[];
+  modelLegacyMediumOutputTokens: number;
   contextWindowTokens: number;
   contextCompactTriggerRatio: number;
   contextPinMax: number;
@@ -166,6 +195,17 @@ interface CoreConfig {
   thrashTrips: number;
   microcompactKeepRecent: number;
   microcompactMinSavedTokens: number;
+  microcompactImageTokens: number;
+  blockingLimitOverride: string | undefined;
+  disable1mContext: boolean;
+  disableUnknownModelWindowEnforcement: boolean;
+  standardWindowTokens: number;
+  disabled1mWindowTokens: number;
+  longWindowTokens: number;
+  bareThousandsMin: number;
+  bareThousandsMax: number;
+  windowEnvPreviewChars: number;
+  precomputeArmTokens: string | undefined;
   historyRetentionTurns: number;
   recorderRetention: number;
   sagaTimeoutMs: number;
@@ -211,6 +251,15 @@ function resolveCoreConfig(env: EnvSource): CoreConfig {
     modelPricingRefreshS: model.PRICING_REFRESH_S,
     modelCacheDisabledFamilies: model.CACHE_DISABLED_FAMILIES,
     modelCacheDisabledModels: model.CACHE_DISABLED_MODELS,
+    modelUnknownWindowTokens: model.UNKNOWN_WINDOW_TOKENS,
+    modelStandardWindowTokens: model.STANDARD_WINDOW_TOKENS,
+    modelOutputDefaultTokens: model.OUTPUT_DEFAULT_TOKENS,
+    modelOutputUpperTokens: model.OUTPUT_UPPER_TOKENS,
+    modelOutputFloorTokens: model.OUTPUT_FLOOR_TOKENS,
+    modelLegacySmallOutputModels: model.LEGACY_SMALL_OUTPUT_MODELS,
+    modelLegacySmallOutputTokens: model.LEGACY_SMALL_OUTPUT_TOKENS,
+    modelLegacyMediumOutputModels: model.LEGACY_MEDIUM_OUTPUT_MODELS,
+    modelLegacyMediumOutputTokens: model.LEGACY_MEDIUM_OUTPUT_TOKENS,
     contextWindowTokens: context.WINDOW_TOKENS,
     contextCompactTriggerRatio: context.COMPACT_TRIGGER_RATIO,
     contextPinMax: context.PIN_MAX,
@@ -228,6 +277,17 @@ function resolveCoreConfig(env: EnvSource): CoreConfig {
     thrashTrips: context.THRASH_TRIPS,
     microcompactKeepRecent: context.MICROCOMPACT_KEEP_RECENT,
     microcompactMinSavedTokens: context.MICROCOMPACT_MIN_SAVED_TOKENS,
+    microcompactImageTokens: context.MICROCOMPACT_IMAGE_TOKENS,
+    blockingLimitOverride: context.BLOCKING_LIMIT_OVERRIDE,
+    disable1mContext: context.DISABLE_1M_CONTEXT,
+    disableUnknownModelWindowEnforcement: context.DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT,
+    standardWindowTokens: context.STANDARD_WINDOW_TOKENS,
+    disabled1mWindowTokens: context.DISABLED_1M_WINDOW_TOKENS,
+    longWindowTokens: context.LONG_WINDOW_TOKENS,
+    bareThousandsMin: context.BARE_THOUSANDS_MIN,
+    bareThousandsMax: context.BARE_THOUSANDS_MAX,
+    windowEnvPreviewChars: context.WINDOW_ENV_PREVIEW_CHARS,
+    precomputeArmTokens: context.PRECOMPUTE_ARM_TOKENS,
     historyRetentionTurns: history.RETENTION_TURNS,
     recorderRetention: recorder.RETENTION,
     sagaTimeoutMs: core.SAGA_TIMEOUT_MS,

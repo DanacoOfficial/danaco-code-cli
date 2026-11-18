@@ -58,22 +58,35 @@ test("per-model usage accumulates thinking tokens, cache windows and web searche
   expect(model?.webSearchRequests).toBe(2);
   expect(model?.contextWindow).toBe(200000);
   expect(model?.maxOutputTokens).toBe(32000);
-  expect(model?.costBasis).toBe("catalog");
+  expect(model?.costBasis).toBe("list");
+  expect(model?.canonicalModel).toBe("m");
+  expect(model?.provider).toBe("firstParty");
   expect(k.view<CostView>("cost").cacheReadShare).toBeCloseTo(500 / 1800, 9);
 });
 
-test("pricing loaded later reprices earlier entries and clears the unknown-model flag", () => {
+test("an unknown model is billed at the default rate and flagged, and the flag stays set after pricing is loaded", () => {
   const { k } = kernel();
   settle(k, "r1", 1, usage());
-  expect(k.view<CostView>("cost").unpricedModels).toEqual(["m"]);
+  const before = k.view<CostView>("cost");
+  expect(before.unpricedModels).toEqual(["m"]);
+  expect(before.totalUsd).toBeCloseTo((1000 * 5 + 100 * 25) * 1e-6, 9);
+  expect(before.perModel[0]?.costBasis).toBe("unknown");
   expect(k.state<CostState>("cost").hasUnknownModelCost).toBe(true);
   expect(k.health().level).toBe("degraded");
   k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "operator" });
   const view = k.view<CostView>("cost");
   expect(view.unpricedModels).toEqual([]);
   expect(view.totalUsd).toBeCloseTo(0.015, 9);
-  expect(k.state<CostState>("cost").hasUnknownModelCost).toBe(false);
+  expect(k.state<CostState>("cost").hasUnknownModelCost).toBe(true);
   expect(k.health().level).toBe("ok");
+});
+
+test("an unknown model is billed with the pricing of the configured default model when one is set", () => {
+  const { k } = kernel();
+  k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { base: pricing }, defaultModel: "base" }, actor: "system" });
+  settle(k, "r1", 1, usage());
+  expect(k.view<CostView>("cost").totalUsd).toBeCloseTo(0.015, 9);
+  expect(k.view<CostView>("cost").perModel[0]?.costBasis).toBe("unknown");
 });
 
 test("organization pricing with a multiplier overrides catalog pricing for all entries", () => {
@@ -82,7 +95,7 @@ test("organization pricing with a multiplier overrides catalog pricing for all e
   settle(k, "r1", 1, usage({ input_tokens: 1_000_000, output_tokens: 0 }));
   k.dispatch("cost", { type: "cost.setOrgPricing", payload: { org: { multiplier: 3, exact: new Map(), builtin: new Map() } }, actor: "operator" });
   expect(k.view<CostView>("cost").totalUsd).toBeCloseTo(30, 9);
-  expect(k.view<CostView>("cost").perModel[0]?.costBasis).toBe("configured");
+  expect(k.view<CostView>("cost").perModel[0]?.costBasis).toBe("managed");
   k.dispatch("cost", { type: "cost.setOrgPricing", payload: { org: undefined }, actor: "operator" });
   expect(k.view<CostView>("cost").totalUsd).toBeCloseTo(10, 9);
 });
@@ -194,4 +207,25 @@ test("scoping, resetting and owner tracking follow the session identity", () => 
   expect(state.pricing.m).toBeDefined();
   expect(costLedgerStore.restore(costLedgerStore.snapshot(state))).toEqual(state);
   expect(costLedgerStore.invariants(state).ok).toBe(true);
+});
+
+test("a restore keeps per-model usage from the snapshot, merges new usage into it and leaves safety stops untouched", () => {
+  const first = kernel();
+  first.k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  settle(first.k, "r1", 1, usage());
+  const snapshot = toSnapshot(first.k.state<CostState>("cost"), first.clock.now());
+  const second = kernel({}, 90000);
+  second.k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  second.k.dispatch("cost", { type: "cost.recordSafetyStop", payload: null, actor: "system" });
+  second.k.dispatch("cost", { type: "cost.restore", payload: { snapshot: { ...snapshot, safetyStops: 9, startTime: 80000 }, sessionId: "s2", lastDurationMs: 5000 }, actor: "system" });
+  const state = second.k.state<CostState>("cost");
+  expect(state.safetyStops).toBe(1);
+  expect(state.startedAt).toBe(85000);
+  expect(state.logicalStartAt).toBe(80000);
+  expect(second.k.view<CostView>("cost").perModel[0]?.inputTokens).toBe(1000);
+  settle(second.k, "r2", 1, usage());
+  const merged = second.k.view<CostView>("cost").perModel[0];
+  expect(merged?.inputTokens).toBe(2000);
+  expect(merged?.costUSD).toBeCloseTo(0.03, 9);
+  expect(toSnapshot(second.k.state<CostState>("cost"), 0).modelUsage.m?.inputTokens).toBe(2000);
 });

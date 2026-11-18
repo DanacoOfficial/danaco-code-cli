@@ -167,27 +167,39 @@ function thrashMessage(config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">):
   return (
     `Autocompact is thrashing: the context refilled to the limit within ${config.thrashTurns} turns of the previous compact, ` +
     `${config.thrashTrips} times in a row. A file being read or a tool output is likely too large for the context window. ` +
-    "Try reading in smaller chunks, or clear the session to start fresh."
+    "Try reading in smaller chunks, or use /clear to start fresh."
   );
 }
 
 // --- Mikrokompaktacja czasowa: czyszczenie starych wyników narzędzi ---
-/** Tekst zastępujący wyczyszczony wynik narzędzia. */
+/** Tekst zastępujący wyczyszczony wynik narzędzia (brzmienie pierwowzoru). */
 const CLEARED_PLACEHOLDER = "[Old tool result content cleared]";
 
 /** Prefiks odwołania do wyniku zapisanego poza kontekstem. */
 const PERSISTED_PREFIX = "<persisted-output>";
 
-/** Szacunek tokenów z liczby znaków, wstrzykiwany do planu mikrokompaktacji. */
+/** Domyślna liczba tokenów doliczana za obraz w wyniku narzędzia (wartość pierwowzoru). */
+const DEFAULT_IMAGE_TOKENS = 2000;
+
+/** Szacunek tokenów całej treści wyniku; gdy podany, zastępuje szacunek blokowy. */
 type TokenEstimator = (content: string | readonly ContentBlock[]) => number;
 
-/** Domyślny szacunek: jeden token na cztery znaki, zaokrąglony w górę. */
+/** Domyślny szacunek tekstu: jeden token na cztery znaki, zaokrąglony w górę. */
 const estimateTokensByChars: TokenEstimator = (content) => Math.ceil(textOf(content).length / 4);
 
-/** Opcje planu: ile ostatnich wyników zostawić, minimalna oszczędność, szacunek tokenów. */
+/**
+ * Opcje planu: ile ostatnich wywołań zostawić (co najmniej jedno), minimalna oszczędność, filtr
+ * narzędzi podlegających czyszczeniu (domyślnie wszystkie), znaczniki tekstu zachowywanego jako
+ * prefiks, szacunek tekstu, tokeny obrazu, szacunek dokumentu oraz opcjonalny szacunek całości.
+ */
 interface MicrocompactOptions {
   readonly keepRecent: number;
   readonly minSavedTokens: number;
+  readonly isCompactable?: (toolName: string, toolUseId: string) => boolean;
+  readonly preservedMarkers?: readonly string[];
+  readonly estimateTextTokens?: (text: string) => number;
+  readonly imageTokens?: number;
+  readonly estimateDocumentTokens?: (block: ContentBlock) => number;
   readonly estimateTokens?: TokenEstimator;
 }
 
@@ -211,69 +223,106 @@ function textOf(content: string | readonly ContentBlock[]): string {
   return content.map((block) => (block.type === "text" ? block.text : "")).join("");
 }
 
-/** Sprawdza, czy wynik jest już placeholderem albo odwołaniem do zapisu. */
+/**
+ * Sprawdza, czy wynik jest już wyczyszczony: tekst (po przycięciu białych znaków) równy
+ * placeholderowi albo zaczynający się od odwołania do zapisu.
+ */
 function alreadyCleared(content: string | readonly ContentBlock[]): boolean {
   if (typeof content !== "string") return false;
-  return content === CLEARED_PLACEHOLDER || content.startsWith(PERSISTED_PREFIX);
+  const trimmed = content.trim();
+  return trimmed === CLEARED_PLACEHOLDER || content.startsWith(PERSISTED_PREFIX);
 }
 
-/** Sprawdza, czy wynik zawiera obraz albo dokument; takie wyniki nie są czyszczone. */
+/** Sprawdza, czy wynik zawiera obraz albo dokument. */
 function hasMedia(content: string | readonly ContentBlock[]): boolean {
   return typeof content !== "string" && content.some((block) => block.type === "image" || block.type === "document");
 }
 
-/** Zwraca identyfikatory wywołań narzędzi asystenta w kolejności występowania. */
-function toolUseIds(messages: readonly ConversationMessage[]): readonly string[] {
+/**
+ * Znaczniki zachowywane z treści wyniku: te z listy, które występują w tekście (dla napisu) albo
+ * w którymkolwiek bloku tekstowym (dla bloków).
+ */
+function preservedLines(content: string | readonly ContentBlock[], markers: readonly string[]): readonly string[] {
+  if (typeof content === "string") return markers.filter((marker) => content.includes(marker));
+  return markers.filter((marker) => content.some((block) => block.type === "text" && block.text.includes(marker)));
+}
+
+/**
+ * Szacunek tokenów wyniku jak w pierwowzorze: napis przez szacunek tekstu, bloki tekstowe tak samo,
+ * obraz stałą liczbą tokenów, dokument przez szacunek dokumentu; pusta treść daje 0.
+ */
+function resultTokens(content: string | readonly ContentBlock[], options: MicrocompactOptions): number {
+  if (options.estimateTokens) return options.estimateTokens(content);
+  const text = options.estimateTextTokens ?? ((value: string) => estimateTokensByChars(value));
+  if (typeof content === "string") return content === "" ? 0 : text(content);
+  let total = 0;
+  for (const block of content) {
+    if (block.type === "text") total += text(block.text);
+    else if (block.type === "image") total += options.imageTokens ?? DEFAULT_IMAGE_TOKENS;
+    else if (block.type === "document") total += options.estimateDocumentTokens?.(block) ?? 0;
+  }
+  return total;
+}
+
+/**
+ * Zwraca identyfikatory wywołań narzędzi asystenta w kolejności występowania, tylko dla narzędzi
+ * dopuszczonych filtrem.
+ */
+function toolUseIds(messages: readonly ConversationMessage[], isCompactable: (toolName: string, toolUseId: string) => boolean = () => true): readonly string[] {
   const ids: string[] = [];
   for (const message of messages) {
     if (message.type !== "assistant") continue;
-    for (const block of blocksOf(message)) if (block.type === "tool_use") ids.push(block.id);
+    for (const block of blocksOf(message)) if (block.type === "tool_use" && isCompactable(block.name, block.id)) ids.push(block.id);
   }
   return ids;
 }
 
 /**
- * Planuje mikrokompaktację: ostatnie `keepRecent` wywołań zostaje, starsze wyniki bez mediów i
- * jeszcze
- * niewyczyszczone są kandydatami. Zwraca `null`, gdy brak kandydatów albo oszczędność jest poniżej
- * progu.
+ * Planuje mikrokompaktację jak w pierwowzorze: ostatnie `keepRecent` wywołań (co najmniej jedno)
+ * zostaje, starsze wyniki są kandydatami, chyba że są już wyczyszczone albo zawierają media razem
+ * ze znacznikami do zachowania. Zwraca `null`, gdy oszczędność jest mniejsza niż próg.
  */
 function planMicrocompact(messages: readonly ConversationMessage[], options: MicrocompactOptions): MicrocompactPlan | null {
-  const estimate = options.estimateTokens ?? estimateTokensByChars;
-  const ids = toolUseIds(messages);
+  const ids = toolUseIds(messages, options.isCompactable);
   const keep = Math.max(1, options.keepRecent);
   const keptIds = new Set(ids.slice(-keep));
   const olderIds = new Set(ids.filter((id) => !keptIds.has(id)));
-  if (olderIds.size === 0) return null;
+  const markers = options.preservedMarkers ?? [];
   const clearedIds = new Set<string>();
   let tokensSaved = 0;
-  for (const message of messages) {
-    if (message.type !== "user") continue;
-    for (const block of blocksOf(message)) {
-      if (block.type !== "tool_result" || !olderIds.has(block.tool_use_id)) continue;
-      if (alreadyCleared(block.content) || hasMedia(block.content)) continue;
-      clearedIds.add(block.tool_use_id);
-      tokensSaved += estimate(block.content);
+  if (olderIds.size > 0) {
+    for (const message of messages) {
+      if (message.type !== "user") continue;
+      for (const block of blocksOf(message)) {
+        if (block.type !== "tool_result" || !olderIds.has(block.tool_use_id)) continue;
+        if (alreadyCleared(block.content)) continue;
+        if (hasMedia(block.content) && preservedLines(block.content, markers).length > 0) continue;
+        clearedIds.add(block.tool_use_id);
+        tokensSaved += resultTokens(block.content, options);
+      }
     }
   }
-  if (clearedIds.size === 0 || tokensSaved < options.minSavedTokens) return null;
+  if (tokensSaved < options.minSavedTokens || clearedIds.size === 0) return null;
   return { clearedIds, keptIds, tokensSaved };
 }
 
 /**
- * Zastępuje treść wyników z `clearedIds` placeholderem albo odwołaniem z `persistedRefs`.
- * Teksty poprzedzające zostają jako prefiks, wiadomości bez zmian są zwracane bez kopiowania.
+ * Zastępuje treść wyników z `clearedIds`. Wynik z mediami dostaje zawsze placeholder; pozostałe
+ * odwołanie z `persistedRefs` albo placeholder, poprzedzone zachowanymi znacznikami (każdy
+ * w osobnym wierszu), chyba że zastępstwo już się nimi zaczyna. Wiadomości bez zmian są zwracane
+ * bez kopiowania.
  */
-function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds: ReadonlySet<string>, persistedRefs: ReadonlyMap<string, string> = new Map()): readonly ConversationMessage[] {
+function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds: ReadonlySet<string>, persistedRefs: ReadonlyMap<string, string> = new Map(), preservedMarkers: readonly string[] = []): readonly ConversationMessage[] {
   if (clearedIds.size === 0) return [...messages];
   return messages.map((message) => {
     if (message.type !== "user" || !Array.isArray(message.message?.content)) return message;
     let changed = false;
     const content = (message.message.content as readonly ContentBlock[]).map((block) => {
       if (block.type !== "tool_result" || !clearedIds.has(block.tool_use_id)) return block;
-      const replacement = persistedRefs.get(block.tool_use_id) ?? CLEARED_PLACEHOLDER;
-      const prefix = typeof block.content === "string" ? "" : textOf(block.content);
-      const next = replacement.startsWith(prefix) ? replacement : `${prefix}\n${replacement}`;
+      const media = hasMedia(block.content);
+      const replacement = media ? CLEARED_PLACEHOLDER : (persistedRefs.get(block.tool_use_id) ?? CLEARED_PLACEHOLDER);
+      const prefix = media ? "" : preservedLines(block.content, preservedMarkers).map((line) => `${line}\n`).join("");
+      const next = replacement.startsWith(prefix) ? replacement : `${prefix}${replacement}`;
       if (block.content === next) return block;
       changed = true;
       return { ...block, content: next };
@@ -286,7 +335,7 @@ function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds:
 function microcompact(messages: readonly ConversationMessage[], options: MicrocompactOptions, persistedRefs?: ReadonlyMap<string, string>): MicrocompactResult | null {
   const plan = planMicrocompact(messages, options);
   if (plan === null) return null;
-  return { ...plan, messages: applyMicrocompact(messages, plan.clearedIds, persistedRefs) };
+  return { ...plan, messages: applyMicrocompact(messages, plan.clearedIds, persistedRefs, options.preservedMarkers) };
 }
 
 // --- Decyzja o kompaktacji na podstawie progów okna ---
@@ -301,7 +350,7 @@ interface CompactionDecisionOptions {
 /** Plan kompaktacji: decyzja, procent pozostałego miejsca i powód. */
 interface CompactionPlan {
   readonly decision: "none" | "warn" | "compact" | "block";
-  readonly pctLeft: number;
+  readonly pctLeft: number | undefined;
   readonly reason: string;
 }
 
@@ -333,7 +382,7 @@ function compactionPlan(usedTokens: number, thresholds: Thresholds, options: Com
     return { decision: "warn", pctLeft: report.pctLeft, reason: "compaction threshold reached but autocompact is disabled or the window is below the minimum" };
   }
   if (report.level === "warn") return { decision: "warn", pctLeft: report.pctLeft, reason: "used tokens reached the warning threshold" };
-  return { decision: "none", pctLeft: report.pctLeft, reason: "context has room" };
+  return { decision: "none", pctLeft: undefined, reason: "context has room" };
 }
 
 // --- Zdarzenie kompaktacji dla pozostałych store'ów ---
@@ -369,6 +418,8 @@ export {
   thrashMessage,
   CLEARED_PLACEHOLDER,
   PERSISTED_PREFIX,
+  DEFAULT_IMAGE_TOKENS,
+  preservedLines,
   estimateTokensByChars,
   planMicrocompact,
   applyMicrocompact,

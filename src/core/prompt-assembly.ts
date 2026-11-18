@@ -24,8 +24,11 @@ const SYSTEM_PROMPT_DYNAMIC_BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
 /** Segment cache, do którego należy sekcja: T0 niezmienne, T1 pół-stabilne, T2 zmienne. */
 type PromptSegment = "T0" | "T1" | "T2";
 
-/** Przyczyna unieważnienia złożonego promptu. */
-type InvalidationReason = "compaction" | "settings" | "tools" | "model" | "skills" | "other";
+/**
+ * Przyczyna unieważnienia złożonego promptu: dowolna nazwa jak w pierwowzorze (domyślnie `other`);
+ * typowe nazwy są w `REASONS`.
+ */
+type InvalidationReason = string;
 
 /** Jedna sekcja promptu: treść, szacunek tokenów, segment i czy jest stabilna między żądaniami. */
 interface PromptSection {
@@ -55,8 +58,8 @@ type PromptEvent =
 type PromptCommand =
   | (StoreCommand<{ name: string; section: PromptSection }> & { type: "prompt.recordSection" })
   | (StoreCommand<{ name: string }> & { type: "prompt.forgetSection" })
-  | (StoreCommand<null> & { type: "prompt.forgetAll" })
-  | (StoreCommand<{ reason: InvalidationReason }> & { type: "prompt.invalidate" });
+  | (StoreCommand<{ reason?: InvalidationReason } | null> & { type: "prompt.forgetAll" })
+  | (StoreCommand<{ reason?: InvalidationReason }> & { type: "prompt.invalidate" });
 
 /** Model widoku: lista sekcji z segmentami, epoka, hash części stabilnej i tokeny per segment. */
 interface PromptAssemblyView extends ViewModel {
@@ -78,6 +81,9 @@ interface AssembledPrompt {
 
 const SEGMENTS: readonly PromptSegment[] = ["T0", "T1", "T2"];
 const REASONS: readonly InvalidationReason[] = ["compaction", "settings", "tools", "model", "skills", "other"];
+
+/** Przyczyna przyjmowana, gdy unieważnienie jej nie podaje (wartość pierwowzoru). */
+const DEFAULT_INVALIDATION_REASON: InvalidationReason = "other";
 
 // --- Złożenie promptu ---
 /** Hash SHA-256 (hex) treści; identyczna treść daje identyczny hash. */
@@ -149,11 +155,16 @@ const promptAssemblyStore: StateStore<PromptAssemblyState, PromptEvent, PromptCo
       case "prompt.forgetSection":
         if (!(command.payload.name in state.sections)) return err(new Error(`unknown section: ${command.payload.name}`));
         return ok([{ type: "prompt.section.forgotten", payload: { name: command.payload.name } }]);
-      case "prompt.forgetAll":
-        return ok([{ type: "prompt.sections.cleared", payload: null }]);
+      case "prompt.forgetAll": {
+        const reason = command.payload?.reason;
+        if (reason === undefined) return ok([{ type: "prompt.sections.cleared", payload: null }]);
+        return ok([
+          { type: "prompt.sections.cleared", payload: null },
+          { type: "prompt.invalidated", payload: { reason } },
+        ]);
+      }
       case "prompt.invalidate":
-        if (!REASONS.includes(command.payload.reason)) return err(new Error("unknown invalidation reason"));
-        return ok([{ type: "prompt.invalidated", payload: { reason: command.payload.reason } }]);
+        return ok([{ type: "prompt.invalidated", payload: { reason: command.payload.reason ?? DEFAULT_INVALIDATION_REASON } }]);
     }
   },
 

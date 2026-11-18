@@ -7,6 +7,8 @@ import { thresholdsFor } from "../../src/core/context-window.ts";
 import {
   CLEARED_PLACEHOLDER,
   PERSISTED_PREFIX,
+  DEFAULT_IMAGE_TOKENS,
+  preservedLines,
   afterCompaction,
   applyMicrocompact,
   classifyMessage,
@@ -114,15 +116,33 @@ test("microcompaction returns null for an empty history, no older candidates, cl
   expect(microcompact(small, { keepRecent: 1, minSavedTokens: 100 })).toBeNull();
 });
 
-test("tool results holding images or documents are never cleared and text before them is preserved as a prefix", () => {
+test("media results are cleared and counted at the image token rate unless they also carry preserved markers", () => {
   const withImage: ConversationMessage = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text: "shot" }, { type: "image" }] }] } };
-  const messages = [assistant("a1", ["t1", "t2"]), withImage, result("t2", "x".repeat(400)), assistant("a2", ["t3"]), result("t3", "y")];
-  const plan = planMicrocompact(messages, { keepRecent: 1, minSavedTokens: 50 });
-  expect([...plan!.clearedIds]).toEqual(["t2"]);
-  const textOnly: ConversationMessage = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t2", content: [{ type: "text", text: "head" }] }] } };
-  const applied = applyMicrocompact([textOnly], new Set(["t2"]));
-  expect((applied[0]!.message!.content as readonly { content: string }[])[0]!.content).toBe(`head\n${CLEARED_PLACEHOLDER}`);
+  const marked: ConversationMessage = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t2", content: [{ type: "text", text: "KEEP-ME" }, { type: "image" }] }] } };
+  const messages = [assistant("a1", ["t1", "t2"]), withImage, marked, assistant("a2", ["t3"]), result("t3", "y")];
+  const plan = planMicrocompact(messages, { keepRecent: 1, minSavedTokens: 2000, preservedMarkers: ["KEEP-ME"] });
+  expect([...plan!.clearedIds]).toEqual(["t1"]);
+  expect(plan!.tokensSaved).toBe(DEFAULT_IMAGE_TOKENS + 1);
+  const applied = applyMicrocompact(messages, plan!.clearedIds, new Map([["t1", `${PERSISTED_PREFIX}/x`]]));
+  expect((applied[1]!.message!.content as readonly { content: string }[])[0]!.content).toBe(CLEARED_PLACEHOLDER);
   expect(applyMicrocompact(messages, new Set()).length).toBe(messages.length);
+});
+
+test("preserved markers found in a cleared text result are kept as leading lines before the replacement", () => {
+  const textOnly: ConversationMessage = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t2", content: [{ type: "text", text: "head MARK tail" }] }] } };
+  const applied = applyMicrocompact([textOnly], new Set(["t2"]), new Map(), ["MARK"]);
+  expect((applied[0]!.message!.content as readonly { content: string }[])[0]!.content).toBe(`MARK\n${CLEARED_PLACEHOLDER}`);
+  const plain = applyMicrocompact([textOnly], new Set(["t2"]));
+  expect((plain[0]!.message!.content as readonly { content: string }[])[0]!.content).toBe(CLEARED_PLACEHOLDER);
+  expect(preservedLines("a MARK b", ["MARK", "OTHER"])).toEqual(["MARK"]);
+});
+
+test("only tools accepted by the compactable filter count toward kept and cleared results", () => {
+  const messages = [assistant("a1", ["t1", "t2"]), result("t1", "x".repeat(400)), result("t2", "x".repeat(400))];
+  expect(toolUseIds(messages, (_name, id) => id !== "t2")).toEqual(["t1"]);
+  expect(planMicrocompact(messages, { keepRecent: 1, minSavedTokens: 1, isCompactable: (_name, id) => id !== "t2" })).toBeNull();
+  const padded = [{ type: "user", message: { content: [{ type: "tool_result" as const, tool_use_id: "t1", content: `  ${CLEARED_PLACEHOLDER}  ` }] } }, result("t2", "z")];
+  expect(planMicrocompact([assistant("a1", ["t1", "t2"]), ...padded], { keepRecent: 1, minSavedTokens: 0 })).toBeNull();
 });
 
 test("a custom token estimator drives the saving computed by the plan", () => {

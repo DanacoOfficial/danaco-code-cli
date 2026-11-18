@@ -76,14 +76,20 @@ test("an empty state assembles to empty parts without a boundary marker", () => 
   expect(assembled.tokensBySegment).toEqual({ T0: 0, T1: 0, T2: 0 });
 });
 
-test("invalidation increments the epoch, records the reason and rejects unknown reasons", () => {
+test("invalidation increments the epoch, records any reason and defaults to other, and forgetting all with a reason also invalidates", () => {
   const k = kernel();
   k.dispatch(ID, { type: "prompt.invalidate", payload: { reason: "compaction" }, actor: "system" });
   k.dispatch(ID, { type: "prompt.invalidate", payload: { reason: "tools" }, actor: "system" });
-  expect(k.dispatch(ID, { type: "prompt.invalidate", payload: { reason: "weather" as never }, actor: "system" }).ok).toBe(false);
   const view = k.view<PromptAssemblyView>(ID);
   expect(view.epoch).toBe(2);
   expect(view.lastInvalidationReason).toBe("tools");
+  k.dispatch(ID, { type: "prompt.invalidate", payload: {}, actor: "system" });
+  expect(k.view<PromptAssemblyView>(ID).lastInvalidationReason).toBe("other");
+  k.dispatch(ID, { type: "prompt.forgetAll", payload: { reason: "weather" }, actor: "system" });
+  expect(k.view<PromptAssemblyView>(ID).epoch).toBe(4);
+  expect(k.view<PromptAssemblyView>(ID).lastInvalidationReason).toBe("weather");
+  k.dispatch(ID, { type: "prompt.forgetAll", payload: null, actor: "system" });
+  expect(k.view<PromptAssemblyView>(ID).epoch).toBe(4);
   expect(view.sections).toEqual([]);
   expect(promptAssemblyStore.restore(promptAssemblyStore.snapshot(state(k)))).toEqual(state(k));
   expect(promptAssemblyStore.invariants(state(k)).ok).toBe(true);

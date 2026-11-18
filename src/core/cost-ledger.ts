@@ -11,7 +11,7 @@ import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";
-import type { ModelPricing, OrgPricing, Usage, CostBreakdown, PricingBasis } from "./pricing.ts";
+import type { ModelPricing, OrgPricing, Usage, CostBreakdown } from "./pricing.ts";
 import { UNPRICED, cacheWriteSplit, resolveCost } from "./pricing.ts";
 import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
@@ -19,8 +19,10 @@ import { HEALTH_OK, violations } from "./store.ts";
 // --- Zużycie jednego modelu narastające przez całą sesję ---
 /**
  * Zużycie jednego modelu narastające przez sesję: żądania, tokeny wejścia i wyjścia, myślenia,
- * odczytu i zapisu cache (z podziałem 5m/1h), wyszukiwania, koszt, podstawa cennika oraz ostatnio
- * widziane okno i limit wyjścia.
+ * odczytu i zapisu cache (z podziałem 5m/1h), wyszukiwania, koszt, podstawa kosztu w nazwach
+ * pierwowzoru (`managed`, `unknown`, `list`), nazwa kanoniczna, dostawca oraz ostatnio widziane
+ * okno
+ * i limit wyjścia.
  */
 interface ModelUsage {
   readonly model: string;
@@ -34,10 +36,23 @@ interface ModelUsage {
   readonly cacheCreationEphemeral1hInputTokens: number;
   readonly webSearchRequests: number;
   readonly costUSD: number;
-  readonly costBasis: PricingBasis | "unknown";
+  readonly costBasis: CostBasis;
   readonly contextWindow: number;
   readonly maxOutputTokens: number;
+  readonly canonicalModel: string;
+  readonly provider: string;
 }
+
+/**
+ * Podstawa kosztu w nazwach pierwowzoru: wiersz albo mnożnik organizacji, model nieznany wyceniony
+ * zastępczo, cennik katalogowy.
+ */
+type CostBasis = "managed" | "unknown" | "list";
+
+/**
+ * Dostawca przyjmowany, gdy rozliczenie go nie podaje (połączenie bezpośrednie).
+ */
+const DEFAULT_PROVIDER = "firstParty";
 
 /**
  * Sumy tokenów czterech rodzajów używane dla bazy przywróconej i widoku.
@@ -61,6 +76,8 @@ interface UsageSettled {
   readonly attempt: number;
   readonly usage: Usage;
   readonly contextWindow?: number;
+  readonly canonicalModel?: string;
+  readonly provider?: string;
   readonly maxOutputTokens?: number;
   readonly apiDurationMs?: number;
   readonly apiDurationWithoutRetriesMs?: number;
@@ -88,10 +105,11 @@ interface CostState {
   readonly pricing: Readonly<Record<string, ModelPricing>>;
   readonly aliases: Readonly<Record<string, string>>;
   readonly orgPricing: OrgPricing | undefined;
-  readonly fallbackToDefaultPricing: boolean;
+  readonly defaultModel: string | undefined;
   readonly entries: Readonly<Record<string, CostEntry>>;
   readonly restoredCostUSD: number;
   readonly restoredTokens: TokenTotals;
+  readonly restoredModelUsage: Readonly<Record<string, ModelUsage>>;
   readonly sideQueryCostUSD: number;
   readonly totalAPIDurationMs: number;
   readonly totalAPIDurationWithoutRetriesMs: number;
@@ -113,7 +131,7 @@ interface CostState {
  */
 type CostEvent =
   | (StoreEvent<UsageSettled> & { type: "usage.settled" })
-  | (StoreEvent<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string> }> & { type: "pricing.updated" })
+  | (StoreEvent<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "pricing.updated" })
   | (StoreEvent<{ org: OrgPricing | undefined }> & { type: "pricing.org.updated" })
   | (StoreEvent<{ budgetUsd: number; warnRatio: number }> & { type: "cost.budget.changed" })
   | (StoreEvent<{ usd: number }> & { type: "cost.side_query" })
@@ -133,7 +151,7 @@ type CostEvent =
  */
 type CostCommand =
   | (StoreCommand<{ budgetUsd: number; warnRatio?: number }> & { type: "cost.setBudget" })
-  | (StoreCommand<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string> }> & { type: "cost.loadPricing" })
+  | (StoreCommand<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "cost.loadPricing" })
   | (StoreCommand<{ org: OrgPricing | undefined }> & { type: "cost.setOrgPricing" })
   | (StoreCommand<{ usd: number }> & { type: "cost.recordSideQuery" })
   | (StoreCommand<{ ms: number }> & { type: "cost.recordToolDuration" })
@@ -230,9 +248,11 @@ function emptyUsage(model: string): ModelUsage {
     cacheCreationEphemeral1hInputTokens: 0,
     webSearchRequests: 0,
     costUSD: 0,
-    costBasis: "unknown",
+    costBasis: "list",
     contextWindow: 0,
     maxOutputTokens: 0,
+    canonicalModel: model,
+    provider: DEFAULT_PROVIDER,
   };
 }
 
@@ -254,17 +274,28 @@ function accumulate(previous: ModelUsage, entry: CostEntry): ModelUsage {
     cacheCreationEphemeral1hInputTokens: previous.cacheCreationEphemeral1hInputTokens + writes.oneHour,
     webSearchRequests: previous.webSearchRequests + (entry.usage.server_tool_use?.web_search_requests ?? 0),
     costUSD: previous.costUSD + entry.cost.totalUsd,
-    costBasis: entry.cost.priced ? entry.cost.basis : "unknown",
+    costBasis: costBasisOf(entry.cost),
     contextWindow: entry.contextWindow ?? previous.contextWindow,
     maxOutputTokens: entry.maxOutputTokens ?? previous.maxOutputTokens,
+    canonicalModel: entry.canonicalModel ?? previous.canonicalModel,
+    provider: entry.provider ?? previous.provider,
   };
+}
+
+/**
+ * Podstawa kosztu wpisu jak w pierwowzorze: model nieznany `unknown`, wiersz albo mnożnik
+ * organizacji `managed`, w pozostałych przypadkach `list`.
+ */
+function costBasisOf(cost: CostBreakdown): CostBasis {
+  if (cost.unknownModel) return "unknown";
+  return cost.basis === "configured" ? "managed" : "list";
 }
 
 /**
  * Buduje zużycie per model z wpisów w kolejności numerów zdarzeń.
  */
-function modelUsage(entries: Readonly<Record<string, CostEntry>>): Record<string, ModelUsage> {
-  const byModel: Record<string, ModelUsage> = {};
+function modelUsage(entries: Readonly<Record<string, CostEntry>>, base: Readonly<Record<string, ModelUsage>> = {}): Record<string, ModelUsage> {
+  const byModel: Record<string, ModelUsage> = { ...base };
   const ordered = Object.values(entries).sort((a, b) => a.seq - b.seq);
   for (const entry of ordered) byModel[entry.model] = accumulate(byModel[entry.model] ?? emptyUsage(entry.model), entry);
   return byModel;
@@ -293,6 +324,16 @@ function totalsOf(usages: Readonly<Record<string, ModelUsage>>): TokenTotals & {
 
 // --- Wycena wpisu w kontekście bieżącego stanu cennika ---
 /**
+ * Uzupełnia rekordy zużycia z zapisu brakującymi polami wartościami zerowymi (zapis z pierwowzoru
+ * nie zawiera liczby żądań, nazwy kanonicznej ani dostawcy).
+ */
+function normalizedUsage(records: Readonly<Record<string, ModelUsage>>): Record<string, ModelUsage> {
+  const out: Record<string, ModelUsage> = {};
+  for (const [model, record] of Object.entries(records)) out[model] = { ...emptyUsage(model), ...record, model };
+  return out;
+}
+
+/**
  * Wycenia rozliczenie w kontekście cenników, aliasów i nadpisań trzymanych w stanie.
  */
 function priceEntry(state: CostState, settled: UsageSettled): CostBreakdown {
@@ -301,7 +342,7 @@ function priceEntry(state: CostState, settled: UsageSettled): CostBreakdown {
       catalog: (model) => state.pricing[model],
       canonical: (model) => state.aliases[model] ?? (state.pricing[model] ? model : undefined),
       org: state.orgPricing,
-      fallbackToDefault: state.fallbackToDefaultPricing,
+      ...(state.defaultModel !== undefined && { defaultModel: state.defaultModel }),
     },
     settled.model,
     settled.usage,
@@ -371,10 +412,11 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
       pricing: {},
       aliases: {},
       orgPricing: undefined,
-      fallbackToDefaultPricing: false,
+      defaultModel: undefined,
       entries: {},
       restoredCostUSD: 0,
       restoredTokens: ZERO_TOTALS,
+      restoredModelUsage: {},
       sideQueryCostUSD: 0,
       totalAPIDurationMs: 0,
       totalAPIDurationWithoutRetriesMs: 0,
@@ -414,15 +456,15 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
           entries,
           totalAPIDurationMs: started.totalAPIDurationMs + apiMs - (previous?.apiDurationMs ?? 0),
           totalAPIDurationWithoutRetriesMs: started.totalAPIDurationWithoutRetriesMs + apiNoRetryMs - (previous?.apiDurationWithoutRetriesMs ?? previous?.apiDurationMs ?? 0),
-          hasUnknownModelCost: started.hasUnknownModelCost || !cost.priced,
+          hasUnknownModelCost: started.hasUnknownModelCost || cost.unknownModel,
           sinceLastResult,
         };
       }
       case "pricing.updated": {
-        const payload = event.payload as { pricing: Record<string, ModelPricing>; aliases?: Record<string, string> };
-        const next = { ...started, pricing: { ...started.pricing, ...payload.pricing }, aliases: { ...started.aliases, ...(payload.aliases ?? {}) } };
+        const payload = event.payload as { pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string };
+        const next = { ...started, pricing: { ...started.pricing, ...payload.pricing }, aliases: { ...started.aliases, ...(payload.aliases ?? {}) }, defaultModel: payload.defaultModel ?? started.defaultModel };
         const entries = repriced(next);
-        return { ...next, entries, hasUnknownModelCost: Object.values(entries).some((entry) => !entry.cost.priced) };
+        return { ...next, entries };
       }
       case "pricing.org.updated": {
         const next = { ...started, orgPricing: (event.payload as { org: OrgPricing | undefined }).org };
@@ -465,15 +507,15 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
           entries: {},
           restoredCostUSD: snapshot.totalCostUSD,
           restoredTokens: { inputTokens: totals.inputTokens, outputTokens: totals.outputTokens, cacheReadInputTokens: totals.cacheReadInputTokens, cacheCreationInputTokens: totals.cacheCreationInputTokens },
+          restoredModelUsage: normalizedUsage(snapshot.modelUsage),
           totalAPIDurationMs: snapshot.totalAPIDuration,
           totalAPIDurationWithoutRetriesMs: snapshot.totalAPIDurationWithoutRetries,
           totalToolDurationMs: snapshot.totalToolDuration,
           totalLinesAdded: snapshot.totalLinesAdded,
           totalLinesRemoved: snapshot.totalLinesRemoved,
-          safetyStops: snapshot.safetyStops,
-          hasUnknownModelCost: snapshot.hasUnknownModelCost,
+          hasUnknownModelCost: snapshot.hasUnknownModelCost ?? false,
           startedAt,
-          logicalStartAt: snapshot.sessionLogicalStartTime === undefined ? undefined : Math.min(snapshot.sessionLogicalStartTime, startedAt),
+          logicalStartAt: Math.min(snapshot.startTime, startedAt),
         };
       }
       case "cost.reset":
@@ -484,7 +526,7 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
           pricing: started.pricing,
           aliases: started.aliases,
           orgPricing: started.orgPricing,
-          fallbackToDefaultPricing: started.fallbackToDefaultPricing,
+          defaultModel: started.defaultModel,
         };
       default:
         return started;
@@ -505,7 +547,7 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
       }
       case "cost.loadPricing":
         for (const key of Object.keys(command.payload.pricing)) if (!MODEL_KEY.test(key)) return err(new Error(`model key contains control characters: ${JSON.stringify(key)}`));
-        return ok([{ type: "pricing.updated", payload: { pricing: command.payload.pricing, ...(command.payload.aliases && { aliases: command.payload.aliases }) } }]);
+        return ok([{ type: "pricing.updated", payload: { pricing: command.payload.pricing, ...(command.payload.aliases && { aliases: command.payload.aliases }), ...(command.payload.defaultModel !== undefined && { defaultModel: command.payload.defaultModel }) } }]);
       case "cost.setOrgPricing":
         return ok([{ type: "pricing.org.updated", payload: { org: command.payload.org } }]);
       case "cost.recordSideQuery":
@@ -546,13 +588,13 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
    * koszcie, udział odczytu cache i modele bez cennika.
    */
   selectView(state: CostState, _config: CoreConfig, seq: number): CostView {
-    const usages = modelUsage(state.entries);
+    const usages = modelUsage(state.entries, state.restoredModelUsage);
     const totals = totalsOf(usages);
-    const total = state.restoredCostUSD + totals.costUSD;
+    const total = state.restoredCostUSD + liveCostUsd(state);
     const ratio = state.budgetUsd > 0 ? total / state.budgetUsd : null;
     const level = ratio === null ? "ok" : ratio >= 1 ? "over" : ratio >= state.warnRatio ? "warn" : "ok";
     const promptTokens = totals.inputTokens + totals.cacheReadInputTokens + totals.cacheCreationInputTokens;
-    const unpriced = [...new Set(Object.values(state.entries).filter((entry) => !entry.cost.priced).map((entry) => entry.model))].sort();
+    const unpriced = [...new Set(Object.values(state.entries).filter((entry) => entry.cost.unknownModel).map((entry) => entry.model))].sort();
     return {
       kind: "cost",
       title: "Session cost",
@@ -567,10 +609,10 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
       level,
       perModel: Object.values(usages).sort((a, b) => b.costUSD - a.costUSD),
       totals: {
-        inputTokens: state.restoredTokens.inputTokens + totals.inputTokens,
-        outputTokens: state.restoredTokens.outputTokens + totals.outputTokens,
-        cacheReadInputTokens: state.restoredTokens.cacheReadInputTokens + totals.cacheReadInputTokens,
-        cacheCreationInputTokens: state.restoredTokens.cacheCreationInputTokens + totals.cacheCreationInputTokens,
+        inputTokens: totals.inputTokens,
+        outputTokens: totals.outputTokens,
+        cacheReadInputTokens: totals.cacheReadInputTokens,
+        cacheCreationInputTokens: totals.cacheCreationInputTokens,
         webSearchRequests: totals.webSearchRequests,
       },
       cacheReadShare: promptTokens === 0 ? 0 : totals.cacheReadInputTokens / promptTokens,
@@ -607,10 +649,10 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
     const list: string[] = [];
     if (state.budgetUsd < 0) list.push("budgetUsd below zero");
     if (totalCostUsd(state) > MAX_COST_USD) list.push("total cost exceeds the schema ceiling");
-    const totals = totalsOf(modelUsage(state.entries));
+    const totals = totalsOf(modelUsage(state.entries, state.restoredModelUsage));
     for (const [field, value] of Object.entries(totals)) if (value < 0 || value > MAX_TOKENS) list.push(`${field} out of range`);
     for (const entry of Object.values(state.entries)) if (entry.cost.totalUsd < 0) list.push(`negative cost for request ${entry.requestId}`);
-    for (const model of Object.keys(modelUsage(state.entries))) if (!MODEL_KEY.test(model)) list.push(`model key contains control characters: ${JSON.stringify(model)}`);
+    for (const model of Object.keys(modelUsage(state.entries, state.restoredModelUsage))) if (!MODEL_KEY.test(model)) list.push(`model key contains control characters: ${JSON.stringify(model)}`);
     return violations(list);
   },
 
@@ -618,9 +660,9 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
    * `degraded`, gdy jakiś wpis nie ma cennika; inaczej `ok`.
    */
   healthProbe(state: CostState): HealthReport {
-    const unpriced = [...new Set(Object.values(state.entries).filter((entry) => !entry.cost.priced).map((entry) => entry.model))];
+    const unpriced = [...new Set(Object.values(state.entries).filter((entry) => entry.cost.unknownModel).map((entry) => entry.model))];
     if (unpriced.length === 0) return HEALTH_OK;
-    return { level: "degraded", details: unpriced.map((model) => `no pricing for model ${model}`) };
+    return { level: "degraded", details: unpriced.map((model) => `no pricing for model ${model}; billed at the default model rate`) };
   },
 };
 
@@ -643,7 +685,7 @@ function toSnapshot(state: CostState, now: number): CostSnapshot {
     restoredTokens: state.restoredTokens,
     hasUnknownModelCost: state.hasUnknownModelCost,
     safetyStops: state.safetyStops,
-    modelUsage: modelUsage(state.entries),
+    modelUsage: modelUsage(state.entries, state.restoredModelUsage),
   };
 }
 
@@ -661,5 +703,5 @@ function sessionStartTime(state: CostState): number {
   return state.logicalStartAt ?? state.startedAt;
 }
 
-export { costLedgerStore, modelUsage, totalsOf, totalCostUsd, liveCostUsd, toSnapshot, sessionDurationMs, sessionStartTime, MESSAGE_STOP, MAX_TOKENS, MAX_COST_USD, UNPRICED };
-export type { ModelUsage, TokenTotals, UsageSettled, CostEntry, CostState, CostEvent, CostCommand, CostSnapshot, CostView };
+export { DEFAULT_PROVIDER, costBasisOf, costLedgerStore, modelUsage, totalsOf, totalCostUsd, liveCostUsd, toSnapshot, sessionDurationMs, sessionStartTime, MESSAGE_STOP, MAX_TOKENS, MAX_COST_USD, UNPRICED };
+export type { CostBasis, ModelUsage, TokenTotals, UsageSettled, CostEntry, CostState, CostEvent, CostCommand, CostSnapshot, CostView };

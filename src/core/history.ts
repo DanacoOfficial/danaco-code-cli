@@ -105,7 +105,7 @@ type SessionIdentityEvent =
   | (StoreEvent<{ id: string; parentId: string | undefined }> & { type: "session.identified" })
   | (StoreEvent<{ project: Project | null }> & { type: "session.project.changed" })
   | (StoreEvent<{ isolationRoot: string | undefined }> & { type: "session.isolation.changed" })
-  | (StoreEvent<{ kind: TransitionKind; fromId: string; toId: string; earlierIdsLimit: number }> & {
+  | (StoreEvent<{ kind: TransitionKind; fromId: string; toId: string; earlierIdsLimit: number; setCurrentAsParent: boolean }> & {
       type: "session.transitioned";
     })
   | (StoreEvent<{ disabled: boolean }> & { type: "session.hand_on.changed" });
@@ -115,7 +115,7 @@ type SessionIdentityCommand =
   | (StoreCommand<{ id: string; parentId?: string }> & { type: "session.identify" })
   | (StoreCommand<ProjectPatch> & { type: "session.setProject" })
   | (StoreCommand<{ isolationRoot: string | undefined }> & { type: "session.setIsolationRoot" })
-  | (StoreCommand<{ kind: TransitionKind; nextId?: string; earlierIdsLimit?: number }> & {
+  | (StoreCommand<{ kind: TransitionKind; nextId?: string; earlierIdsLimit?: number; setCurrentAsParent?: boolean }> & {
       type: "session.transition";
     })
   | (StoreCommand<{ disabled: boolean }> & { type: "session.setHandOnDisabled" });
@@ -208,16 +208,20 @@ const sessionIdentityStore: StateStore<
       case "session.hand_on.changed":
         return { ...state, handOnDisabled: (event.payload as { disabled: boolean }).disabled };
       case "session.transitioned": {
-        const payload = event.payload as { kind: TransitionKind; fromId: string; toId: string; earlierIdsLimit: number };
+        const payload = event.payload as { kind: TransitionKind; fromId: string; toId: string; earlierIdsLimit: number; setCurrentAsParent?: boolean };
         const transition: Transition = { kind: payload.kind, fromId: payload.fromId, toId: payload.toId, at: event.wallTs };
         const changesId = payload.toId !== payload.fromId;
-        const earlier = changesId
-          ? appendEarlierIds(state.earlierSessionIds, handedOnSessionIds(state).filter((id) => id !== payload.toId), payload.earlierIdsLimit)
-          : state.earlierSessionIds;
+        const handsOn = payload.kind === "clear" || payload.kind === "fork";
+        const earlier = !changesId
+          ? state.earlierSessionIds
+          : handsOn
+            ? appendEarlierIds([], handedOnSessionIds(state).filter((id) => id !== payload.toId), payload.earlierIdsLimit)
+            : [];
+        const parentId = !changesId ? state.parentId : payload.kind === "clear" ? (payload.setCurrentAsParent === true ? payload.fromId : state.parentId) : undefined;
         return {
           ...state,
           id: payload.toId,
-          parentId: payload.kind === "fork" ? payload.fromId : changesId ? undefined : state.parentId,
+          parentId,
           rootId: state.kind === "root" && changesId ? payload.toId : state.rootId,
           earlierSessionIds: earlier,
           handOnDisabled: changesId ? false : state.handOnDisabled,
@@ -254,7 +258,7 @@ const sessionIdentityStore: StateStore<
         if (nextId === "") return err(new Error("nextId must not be empty"));
         if ((kind === "resume" || kind === "import") && nextId === undefined) return err(new Error(`${kind} requires nextId`));
         const toId = kind === "clear" || kind === "fork" ? (nextId ?? newId(SESSION_ID_PREFIX)) : (nextId ?? state.id);
-        return ok([{ type: "session.transitioned", payload: { kind, fromId: state.id, toId, earlierIdsLimit: limit } }]);
+        return ok([{ type: "session.transitioned", payload: { kind, fromId: state.id, toId, earlierIdsLimit: limit, setCurrentAsParent: command.payload.setCurrentAsParent === true } }]);
       }
     }
   },
