@@ -30,6 +30,7 @@ interface CliOptions {
   permissionMode: string | undefined;
   maxTurns: string | undefined;
   sessionId: string | undefined;
+  resume: string | undefined;
 }
 
 /** Flagi z wartością w osobnym argumencie albo po znaku równości. */
@@ -40,6 +41,8 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--permission-mode": "permissionMode",
   "--max-turns": "maxTurns",
   "--session-id": "sessionId",
+  "--resume": "resume",
+  "-r": "resume",
 };
 
 /** Flagi logiczne bez wartości. */
@@ -66,6 +69,7 @@ function emptyOptions(): CliOptions {
     permissionMode: undefined,
     maxTurns: undefined,
     sessionId: undefined,
+    resume: undefined,
   };
 }
 
@@ -196,6 +200,7 @@ function usesServiceFlags(options: CliOptions): boolean {
     options.permissionMode !== undefined ||
     options.maxTurns !== undefined ||
     options.sessionId !== undefined ||
+    options.resume !== undefined ||
     options.verbose
   );
 }
