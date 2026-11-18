@@ -13,7 +13,8 @@ import { route } from "./rules-deps.ts";
 import * as R from "./rules.ts";
 import { withoutHeredoc } from "../guards/secrets-guard.ts";
 import { active } from "./state.ts";
-import { isPyDict, pyStr, pyTruthy, pythonDumps } from "./python-value.ts";
+import { pyStrOf } from "./python-string-ops.ts";
+import { isPyDict, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
 /** Narzędzia MCP uruchamiające program bez pola z poleceniem powłoki; rozbiór poleceń ich nie obejmuje, więc poznajemy je po nazwie. */
@@ -60,7 +61,7 @@ function lastSegment(tool: string): string {
 }
 
 function textOf(value: PyValue | undefined): string {
-  return pyTruthy(value) ? pyStr(value) : "";
+  return pyTruthy(value) ? pyStrOf(value) : "";
 }
 
 /** Wszystkie łańcuchy w strukturze wejścia narzędzia, do wykrycia podrzuconego polecenia. */
@@ -109,7 +110,7 @@ function retiredMcpName(tool: string): string | null {
 function toolsWriteTargets(tool: string, input: PyDict): string[] {
   const targets: string[] = [];
   if (R.fileWriteTool(tool)) {
-    for (const field of PATHS_FILE) if (pyTruthy(input[field])) targets.push(pyStr(input[field]));
+    for (const field of PATHS_FILE) if (pyTruthy(input[field])) targets.push(pyStrOf(input[field]));
   } else if (tool.startsWith("mcp__")) {
     for (const field of ["results_dir", "output", "out"]) if (typeof input[field] === "string" && input[field] !== "") targets.push(input[field] as string);
   }
