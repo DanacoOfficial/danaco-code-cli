@@ -30,6 +30,7 @@ interface ControlContext {
   sessionCost(): Record<string, unknown>;
   settings(): Record<string, unknown>;
   mcpStatus(): Record<string, unknown>[];
+  rewind?(request: { target: string; allowSummarized: boolean; allowAssistant: boolean }): boolean;
 }
 
 function refuse(error: string, code?: string): ControlResult {
@@ -157,6 +158,40 @@ function interrupt(
  * Wykonuje żądanie sterujące klienta. Żądanie spoza obsługiwanych kończy się odmową z komunikatem
  * `Unsupported control request subtype: <podtyp>` i kodem `unsupported_request`.
  */
+// Nadpisanie trybu uprawnień MCP per serwer; mode null zdejmuje nadpisanie (tylko zacieśnia kanał).
+function setMcpOverride(
+  body: Extract<ControlRequestBody, { subtype: "set_mcp_permission_mode_override" }>,
+  context: ControlContext,
+): ControlResult {
+  if (typeof body.serverName !== "string" || body.serverName === "") {
+    return refuse("set_mcp_permission_mode_override: serverName must be a non-empty string");
+  }
+  if (body.mode !== null && !PERMISSION_MODES.includes(body.mode)) {
+    return refuse(INVALID_MODE, "invalid_mode");
+  }
+  context.state.mcpPermissionOverrides[body.serverName] = body.mode;
+  return accept();
+}
+
+// Cofnięcie samej rozmowy delegujemy do silnika; bez tej zdolności żądanie jest nieobsługiwane.
+function rewindConversation(
+  body: Extract<ControlRequestBody, { subtype: "rewind_conversation" }>,
+  context: ControlContext,
+): ControlResult {
+  if (typeof body.target_message_uuid !== "string") {
+    return refuse("rewind_conversation: target_message_uuid must be a string");
+  }
+  if (!context.rewind) {
+    return refuse("Unsupported control request subtype: rewind_conversation", "unsupported_request");
+  }
+  const done = context.rewind({
+    target: body.target_message_uuid,
+    allowSummarized: body.allow_summarized_target === true,
+    allowAssistant: body.allow_assistant_target === true,
+  });
+  return done ? accept() : refuse("rewind_conversation: the target message was not found");
+}
+
 function handleControlRequest(body: ControlRequestBody, context: ControlContext): ControlResult {
   switch (body.subtype) {
     case "initialize":
@@ -176,6 +211,10 @@ function handleControlRequest(body: ControlRequestBody, context: ControlContext)
       return accept();
     case "mcp_set_servers":
       return setSdkServers(context.state, body.servers);
+    case "set_mcp_permission_mode_override":
+      return setMcpOverride(body, context);
+    case "rewind_conversation":
+      return rewindConversation(body, context);
     case "mcp_status":
       return accept({ mcpServers: context.mcpStatus() });
     case "get_context_usage":

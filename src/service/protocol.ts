@@ -353,6 +353,22 @@ interface McpSetServersRequest {
   servers: Record<string, Record<string, unknown>>;
 }
 
+interface SetMcpPermissionModeOverrideRequest {
+  subtype: "set_mcp_permission_mode_override";
+  serverName: string;
+  mode: PermissionMode | null;
+  askForTools?: { name: string }[] | null;
+}
+
+interface RewindConversationRequest {
+  subtype: "rewind_conversation";
+  target_message_uuid: string;
+  last_seen_user_message_uuid?: string;
+  expires_at?: number;
+  allow_summarized_target?: boolean;
+  allow_assistant_target?: boolean;
+}
+
 interface RunToolRequest {
   subtype: "run_tool";
   name: string;
@@ -397,6 +413,8 @@ type ControlRequestBody =
   | HookCallbackRequest
   | McpMessageRequest
   | McpSetServersRequest
+  | SetMcpPermissionModeOverrideRequest
+  | RewindConversationRequest
   | RunToolRequest
   | QueryRequest;
 
@@ -486,6 +504,8 @@ export type {
   HookCallbackRequest,
   McpMessageRequest,
   McpSetServersRequest,
+  SetMcpPermissionModeOverrideRequest,
+  RewindConversationRequest,
   RunToolRequest,
   RunToolResult,
   QueryRequest,

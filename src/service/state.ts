@@ -7,7 +7,6 @@
 
 import type { PermissionDenial, PermissionMode } from "./protocol.ts";
 
-/** Dopasowanie hooka zgłoszone przez klienta: wzorzec i identyfikatory wywołań zwrotnych. */
 interface HookMatcher {
   matcher?: string;
   hookCallbackIds: string[];
@@ -15,7 +14,6 @@ interface HookMatcher {
   onFailure?: "continue" | "block";
 }
 
-/** Stan sesji usługi zmieniany żądaniami sterującymi klienta. */
 interface SessionState {
   permissionMode: PermissionMode;
   model: string;
@@ -30,6 +28,7 @@ interface SessionState {
   systemPrompt: string[] | undefined;
   appendSystemPrompt: string | undefined;
   denials: PermissionDenial[];
+  mcpPermissionOverrides: Record<string, PermissionMode | null>;
   endRequested: boolean;
 }
 
@@ -48,11 +47,11 @@ function createSessionState(model: string, permissionMode: PermissionMode): Sess
     systemPrompt: undefined,
     appendSystemPrompt: undefined,
     denials: [],
+    mcpPermissionOverrides: {},
     endRequested: false,
   };
 }
 
-/** Zwraca odmowy zebrane w turze i czyści ich listę przed kolejną turą. */
 function takeDenials(state: SessionState): PermissionDenial[] {
   const denials = state.denials;
   state.denials = [];
