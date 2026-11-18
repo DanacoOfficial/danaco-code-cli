@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenie lokalne nie uruchamia tury modelu, a polecenie promptu staje się treścią tury.
+// Polecenie lokalne nie uruchamia tury modelu, a nieznane polecenie trafia do modelu bez zmian.
 
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 
@@ -15,7 +15,6 @@ type CommandOutcome =
   | { kind: "output"; text: string; effect: CommandEffect | undefined }
   | { kind: "prompt"; text: string };
 
-// Nieznane polecenie trafia do modelu bez zmian, jak w oryginale.
 async function runCommand(
   registry: CommandRegistry,
   text: string,
