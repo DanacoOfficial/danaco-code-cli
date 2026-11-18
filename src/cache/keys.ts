@@ -137,7 +137,7 @@ function asHash(value: string): HashName {
  * Czyta bazową grupę CACHE i grupę polityki z podanego środowiska i składa je w jeden obiekt
  * kluczy.
  */
-function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
+function resolveCacheKeys(env: EnvSource): CacheKeys {
   const base = readGroup(CACHE, env);
   const policy = readGroup(CACHE_POLICY, env);
   return {
