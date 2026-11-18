@@ -3,7 +3,8 @@
 // Version: 1.1.0
 //
 // Punkt wejścia Danaco Code CLI. Odpowiada za odczyt argumentów i środowiska procesu, złożenie
-// silnika oraz rozmowę w terminalu: jedna wiadomość w trybie wydruku albo sesja interaktywna.
+// silnika oraz rozmowę w terminalu: jedna wiadomość w trybie wydruku albo sesja interaktywna, a
+// z flagami formatu wejścia i wyjścia — tryb usługi z protokołem wierszy JSON.
 
 import { createInterface } from "node:readline/promises";
 import type { Interface } from "node:readline/promises";
@@ -16,7 +17,11 @@ import type { EnvSource } from "./config/index.ts";
 import { readFileSync } from "node:fs";
 import { createEngineHooks } from "./hooks/engine-hooks.ts";
 import type { HookedPermissionDecision } from "./hooks/engine-hooks.ts";
+import type { ViewModel } from "./view/index.ts";
 import { homedir } from "node:os";
+import { readEngineKeys } from "./engine/keys.ts";
+import { checkStreamOptions, parseCliArguments, usesServiceFlags } from "./service/cli-args.ts";
+import { startPrintMode } from "./service/start.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -81,6 +86,20 @@ function summary(result: LoopResult): string {
   const usage = result.last?.usage;
   const tokens = usage ? `, tokens in ${usage.input_tokens} out ${usage.output_tokens}, cache read ${usage.cache_read_input_tokens ?? 0}` : "";
   return `[${result.end}, ${result.turns} turn(s)${tokens}]`;
+}
+
+// --- Komunikaty hooków w terminalu ---
+/**
+ * Zwraca odbiorcę widoków silnika, który wypisuje przyciemniony tekst komunikatów hooków (banery
+ * dla Danaco Official) na wyjście błędów, bo standardowe wyjście niesie odpowiedź modelu; pozostałe
+ * widoki, np. postęp narzędzi, są pomijane.
+ */
+function hookNotices(tty: boolean): (view: ViewModel) => void {
+  const color = palette(tty);
+  return (view) => {
+    if (view.meta?.source !== "hooks" || view.root.kind !== "markdown") return;
+    process.stderr.write(`${color.dim}${view.root.props.text}${color.reset}\n`);
+  };
 }
 
 // --- Bramka uprawnień w terminalu ---
@@ -165,9 +184,44 @@ function readSettingsFile(path: string): string | undefined {
   }
 }
 
+// --- Tryb usługi ---
+/**
+ * Uruchamia tryb wydruku nad pętlą usługi, gdy argumenty podają format wejścia albo wyjścia lub
+ * inne flagi trybu strumieniowego; zwraca `undefined`, gdy wywołanie zostaje w trybie terminala.
+ */
+async function serviceMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  const options = parseCliArguments(argv);
+  if (options.version || !usesServiceFlags(options)) return undefined;
+  const checked = checkStreamOptions(options);
+  if (!checked.ok) {
+    process.stderr.write(`${checked.error}\n`);
+    return 1;
+  }
+  const cwd = process.cwd();
+  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, homedir());
+  const profile = effectiveEnv["DANACO_PROFILE"] ?? "";
+  return startPrintMode({
+    env: effectiveEnv,
+    cwd,
+    version: VERSION,
+    settings: checked.settings,
+    prompt: options.prompt,
+    model: options.model,
+    sessionId: options.sessionId,
+    defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
+    stdin: process.stdin,
+    stdout: (text) => process.stdout.write(text),
+    stderr: (text) => process.stderr.write(text),
+    baseGate: permissionFromEnv(effectiveEnv),
+    hooks: createEngineHooks({ env: effectiveEnv, cwd, profile }),
+  });
+}
+
 // --- Wejście programu ---
 /** Uruchamia CLI: wersja, tryb wydruku albo sesja interaktywna; zwraca kod wyjścia. */
 async function main(argv: string[], env: EnvSource): Promise<number> {
+  const service = await serviceMode(argv, env);
+  if (service !== undefined) return service;
   const args = parseArguments(argv);
   if (args.version) {
     process.stdout.write(`${PRODUCT} ${VERSION}\n`);
@@ -179,9 +233,10 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
   try {
-    const hooks = createEngineHooks({ env: effectiveEnv, cwd });
+    const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile: effectiveEnv["DANACO_PROFILE"] ?? "" });
     const beforeAsk = (request: PermissionRequest) => hooks.permissionRequest({ tool: request.tool, input: request.input });
-    const options = { env: effectiveEnv, cwd, permission: terminalPermission(effectiveEnv, ask, beforeAsk), hooks };
+    const permission = terminalPermission(effectiveEnv, ask, beforeAsk);
+    const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true) };
     const engine = await createEngine(args.model === undefined ? options : { ...options, model: args.model });
     if (reader) return await interactiveMode(engine, reader);
     const text = args.print ?? (await readPipedInput());
