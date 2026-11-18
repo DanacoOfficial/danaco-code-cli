@@ -23,6 +23,7 @@ interface ModelCaps {
   readonly structuredOutputs: boolean;
   readonly effort: boolean;
   readonly cache1h: boolean;
+  readonly promptCache?: boolean;
 }
 
 /**
@@ -150,11 +151,33 @@ function validateRecord(value: unknown, index: number): Result<ModelRecord, Erro
   if (value.maxOutput.default > value.maxOutput.upper) return err(new Error(`${id}: maxOutput.default exceeds maxOutput.upper`));
   if (!isRecord(value.caps)) return err(new Error(`${id}: caps required`));
   for (const field of CAP_FIELDS) if (typeof value.caps[field] !== "boolean") return err(new Error(`${id}: caps.${field} required`));
+  if (value.caps.promptCache !== undefined && typeof value.caps.promptCache !== "boolean") return err(new Error(`${id}: caps.promptCache must be a boolean`));
   const pricing = validatePricing(id, value.pricing);
   if (!pricing.ok) return pricing;
   if (!STATUSES.includes(value.status as ModelStatus)) return err(new Error(`${id}: status must be one of ${STATUSES.join(", ")}`));
   if (value.aliases !== undefined && (!Array.isArray(value.aliases) || !value.aliases.every((alias) => typeof alias === "string"))) return err(new Error(`${id}: aliases must be an array of strings`));
   return ok(value as unknown as ModelRecord);
+}
+
+// --- Polityka cache per model i rodzina (dla allocatora cache) ---
+/**
+ * Decyzja, czy prompt cache jest dozwolony dla modelu. Wyłączenie następuje, gdy rekord ma
+ * `caps.promptCache === false`, gdy rodzina modelu jest na liście wyłączonych rodzin albo gdy
+ * identyfikator lub alias jest na liście wyłączonych modeli. Nieznany model bez wpisów na listach
+ * jest traktowany jako dozwolony; porównania nazw są niewrażliwe na wielkość liter.
+ */
+interface CachePolicy {
+  readonly disabledFamilies: readonly string[];
+  readonly disabledModels: readonly string[];
+}
+
+/**
+ * Wynik oceny polityki cache: czy cache dozwolony, czy wolno użyć TTL 1h i powód wyłączenia.
+ */
+interface CacheDecision {
+  readonly enabled: boolean;
+  readonly allow1h: boolean;
+  readonly reason: "record" | "family" | "model" | undefined;
 }
 
 // --- Katalog: rejestr rekordów, aliasy, nazwa kanoniczna, okno i limity wyjścia ---
@@ -250,6 +273,20 @@ class ModelCatalog {
   /**
    * Wszystkie rekordy, opcjonalnie tylko o danym statusie.
    */
+  /**
+   * Ocena polityki cache dla modelu według rekordu i list wyłączeń z konfiguracji; alias jest
+   * sprawdzany razem z nazwą kanoniczną.
+   */
+  cacheDecision(idOrAlias: string, policy: CachePolicy): CacheDecision {
+    const record = this.resolve(idOrAlias);
+    const lower = (value: string) => value.toLowerCase();
+    const names = new Set([lower(idOrAlias), ...(record ? [lower(record.id), ...(record.aliases ?? []).map(lower)] : [])]);
+    if (record && record.caps.promptCache === false) return { enabled: false, allow1h: false, reason: "record" };
+    if (record && policy.disabledFamilies.map(lower).includes(lower(record.family))) return { enabled: false, allow1h: false, reason: "family" };
+    if (policy.disabledModels.map(lower).some((name) => names.has(name))) return { enabled: false, allow1h: false, reason: "model" };
+    return { enabled: true, allow1h: record ? record.caps.cache1h : false, reason: undefined };
+  }
+
   list(status?: ModelStatus): readonly ModelRecord[] {
     const all = [...this.#records.values()];
     return status ? all.filter((record) => record.status === status) : all;
@@ -337,4 +374,4 @@ class ModelCatalog {
 }
 
 export { ModelCatalog, validateRecord, validatePricing, WINDOW_STANDARD, WINDOW_LONG, OUTPUT_DEFAULT, OUTPUT_UPPER, OUTPUT_FLOOR };
-export type { ModelCaps, ModelWindow, MaxOutput, ModelStatus, ModelRecord, WindowOptions, OutputOptions };
+export type { ModelCaps, ModelWindow, MaxOutput, ModelStatus, ModelRecord, WindowOptions, OutputOptions, CachePolicy, CacheDecision };

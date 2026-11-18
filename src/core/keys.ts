@@ -57,6 +57,8 @@ const COST = defineGroup("COST", {
 const MODEL = defineGroup("MODEL", {
   CATALOG_PATH: { kind: "string", fallback: "" },
   PRICING_REFRESH_S: { kind: "number", fallback: 3600 },
+  CACHE_DISABLED_FAMILIES: { kind: "list", fallback: [] },
+  CACHE_DISABLED_MODELS: { kind: "list", fallback: [] },
 });
 
 /**
@@ -145,6 +147,8 @@ interface CoreConfig {
   costWarnRatio: number;
   modelCatalogPath: string;
   modelPricingRefreshS: number;
+  modelCacheDisabledFamilies: string[];
+  modelCacheDisabledModels: string[];
   contextWindowTokens: number;
   contextCompactTriggerRatio: number;
   contextPinMax: number;
@@ -205,6 +209,8 @@ function resolveCoreConfig(env: EnvSource = process.env): CoreConfig {
     costWarnRatio: cost.WARN_RATIO,
     modelCatalogPath: model.CATALOG_PATH,
     modelPricingRefreshS: model.PRICING_REFRESH_S,
+    modelCacheDisabledFamilies: model.CACHE_DISABLED_FAMILIES,
+    modelCacheDisabledModels: model.CACHE_DISABLED_MODELS,
     contextWindowTokens: context.WINDOW_TOKENS,
     contextCompactTriggerRatio: context.COMPACT_TRIGGER_RATIO,
     contextPinMax: context.PIN_MAX,
