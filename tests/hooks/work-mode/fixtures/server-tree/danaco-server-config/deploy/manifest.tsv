@@ -1,0 +1,3 @@
+source	kind	target
+a	file	/usr/local/sbin/danaco-example-tool
+b	file	/danaco-nexus/danaco-services/danaco-code-cli/bin/danaco-example-session

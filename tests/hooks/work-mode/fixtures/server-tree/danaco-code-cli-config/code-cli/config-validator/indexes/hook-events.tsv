@@ -1,0 +1,34 @@
+event	when	matcher_filters	blocks_on_exit2	decision_pattern	notes
+SessionStart	Start albo wznowienie sesji.	źródło: startup, resume, clear, compact, fork	nie	additionalContext, initialUserMessage, sessionTitle, watchPaths, reloadSkills. Zwykłe wyjście stdout trafia do kontekstu.	Plik CLAUDE_ENV_FILE przechowuje trwałe zmienne narzędzia Bash. Code CLI pomija hooki mcp_tool przy starcie i wznowieniu sesji.
+Setup	Wywołanie z opcją --init-only albo z opcją --init lub --maintenance w trybie -p.	init, maintenance	nie	brak	Zdarzenie służy do jednorazowego przygotowania środowiska CI. Code CLI pomija hooki mcp_tool.
+InstructionsLoaded	Wczytanie pliku CLAUDE.md albo plików .claude/rules/*.md.	powód: session_start, nested_traversal, path_glob_match, include, compact	nie	brak	Zdarzenie służy do diagnostyki pamięci.
+UserPromptSubmit	Wysłanie promptu przed przekazaniem go do modelu.	brak	tak, kod 2 odrzuca prompt	decision: block, reason, additionalContext. Zwykłe wyjście stdout trafia do kontekstu.	Domyślny limit czasu wynosi 30 s. Hook nie zmienia treści promptu.
+UserPromptExpansion	Rozwinięcie polecenia /skill w prompt.	nazwa polecenia	tak, kod 2 blokuje rozwinięcie	decision: block, additionalContext	Polecenie /skill wpisane przez użytkownika nie przechodzi przez PreToolUse, dlatego kontrolę wykonuje to zdarzenie.
+MessageDisplay	Wyświetlenie tekstu odpowiedzi.	brak	nie	hookSpecificOutput.displayContent zmienia wyłącznie treść wyświetlaną na ekranie.	Domyślny limit czasu wynosi 10 s. Hook nie zmienia transkryptu.
+PreToolUse	Przed wywołaniem narzędzia.	nazwa narzędzia	tak, kod 2 blokuje wywołanie	hookSpecificOutput.permissionDecision allow, deny, ask albo defer, permissionDecisionReason, updatedInput, additionalContext	Kolejność pierwszeństwa decyzji: deny, defer, ask, allow. Przekroczenie limitu czasu hooka typu command, http albo mcp_tool nie blokuje wywołania.
+PermissionRequest	Code CLI wymaga decyzji w sprawie uprawnień.	nazwa narzędzia	nie, Code CLI pomija kod 2	hookSpecificOutput.decision.behavior allow albo deny, updatedInput, updatedPermissions	Odmowę wyraża wyłącznie obiekt decision.
+PermissionDenied	Odmowa w trybie auto.	nazwa narzędzia	nie	hookSpecificOutput.retry: true	Zdarzenie służy do rejestrowania odmów.
+PostToolUse	Po udanym wywołaniu narzędzia.	nazwa narzędzia	nie, wyjście stderr trafia do modelu	decision: block, reason, additionalContext, updatedToolOutput	Narzędzie jest już wykonane.
+PostToolUseFailure	Po nieudanym wywołaniu narzędzia.	nazwa narzędzia	nie, wyjście stderr trafia do modelu	decision: block, additionalContext	—
+PostToolBatch	Po partii równoległych wywołań narzędzi.	brak	tak, kod 2 zatrzymuje pętlę	decision: block, additionalContext	Zdarzenie występuje przed kolejnym żądaniem do modelu.
+Notification	Powiadomienie Code CLI.	typ: permission_prompt, idle_prompt, auth_success, elicitation_*, agent_needs_input, agent_completed, quota_auto_resume_*	nie	brak, pole terminalSequence działa	Hook wykonuje wyłącznie działania dodatkowe.
+SubagentStart	Start podagenta.	typ agenta	nie	additionalContext	Podagenci nie dziedziczą hooków SessionStart.
+SubagentStop	Zakończenie pracy podagenta.	typ agenta	tak, kod 2 wznawia pracę podagenta	decision: block, reason, additionalContext. Wejście zawiera pole last_assistant_message.	Hook Stop zdefiniowany we frontmatterze agenta działa jako SubagentStop.
+TaskCreated	Utworzenie zadania narzędziem TaskCreate.	brak	tak, kod 2 cofa utworzenie zadania	decision: block	—
+TaskCompleted	Oznaczenie zadania jako ukończonego.	brak	tak, kod 2 zapobiega oznaczeniu zadania	kod 2 albo continue: false	—
+Stop	Zakończenie odpowiedzi modelu.	brak	tak, kod 2 wznawia pracę modelu	decision: block, reason, hookSpecificOutput.additionalContext. Wejście zawiera pole stop_hook_active.	Liczbę kolejnych wznowień ogranicza do 8 zmienna CLAUDE_CODE_STOP_HOOK_BLOCK_CAP. Hook nie działa po przerwaniu odpowiedzi przez użytkownika.
+StopFailure	Tura zakończona błędem API.	typ błędu: rate_limit, overloaded, authentication_failed, billing_error, server_error, max_output_tokens…	nie	brak, Code CLI pomija wyjście hooka	Zdarzenie służy wyłącznie do rejestrowania błędów.
+TeammateIdle	Członek zespołu agentów kończy pracę.	brak	tak	kod 2 albo continue: false	Zdarzenie dotyczy zespołów agentów.
+ConfigChange	Zmiana pliku konfiguracji w trakcie sesji.	źródło: user_settings, project_settings, local_settings, policy_settings, skills	tak, z wyjątkiem źródła policy_settings	decision: block	Zdarzenie służy do audytu zmian ustawień.
+CwdChanged	Zmiana katalogu roboczego.	brak	nie	watchPaths	Zdarzenie obsługuje programy ustawiające środowisko według katalogu, takie jak direnv.
+DirectoryAdded	Dodanie katalogu poleceniem /add-dir albo funkcją register_repo_root.	slash_command, register_repo_root	nie	brak	—
+FileChanged	Zmiana obserwowanego pliku.	dosłowne nazwy plików, na przykład .envrc|.env	nie	watchPaths	Pole matcher określa listę obserwowanych plików.
+WorktreeCreate	Utworzenie worktree.	brak	tak, każdy kod różny od 0	ścieżka na wyjściu stdout dla typu command albo hookSpecificOutput.worktreePath dla typu http	Hook zastępuje domyślne polecenie git worktree.
+WorktreeRemove	Usunięcie worktree.	brak	tak, każdy kod różny od 0	wyłącznie kod wyjścia	—
+PreCompact	Przed kompakcją kontekstu.	manual, auto	tak, kod 2 blokuje kompakcję	decision: block	—
+PostCompact	Po kompakcji kontekstu.	manual, auto	nie	brak	Zdarzenie służy do diagnostyki pamięci podręcznej.
+PreModelSwitch	Przed zmianą modelu zleconą przez użytkownika albo klienta.	kanoniczna nazwa modelu docelowego	tak, kod 2 blokuje zmianę	permissionDecision allow, deny albo ask, alternatywnie decision: block	Przekroczenie limitu czasu blokuje zmianę. Decyzja ask poza poleceniem /model oznacza odmowę. Zdarzenie obsługuje wyłącznie hooki typu command, http i mcp_tool.
+PostModelSwitch	Po zmianie modelu, także automatycznej.	kanoniczna nazwa modelu docelowego	nie	additionalContext. Zwykłe wyjście stdout trafia do kontekstu.	Zdarzenie służy do rejestrowania przełączeń na model zapasowy.
+SessionEnd	Zakończenie sesji.	powód: clear, resume, logout, prompt_input_exit, other	nie	brak	Limit czasu określa zmienna CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS.
+Elicitation	Serwer MCP żąda danych od użytkownika.	nazwa serwera MCP	tak, kod 2 odrzuca żądanie	hookSpecificOutput.action accept, decline albo cancel, content	Przy opcji --permission-prompts none Code CLI anuluje żądanie.
+ElicitationResult	Po odpowiedzi na żądanie danych serwera MCP.	nazwa serwera MCP	tak, kod 2 oznacza odpowiedź decline	hookSpecificOutput.action, content	—

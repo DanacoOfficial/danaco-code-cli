@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykrywacz pętli w pracy ciągłej agenta głównego. Sygnały S1–S6 liczy bez udziału modelu, z samych
-// wywołań narzędzi i odbić hooka Stop, a próg zgłoszenia nie przerywa trybu pracy ciągłej.
+// Wykrywacz pętli w pracy ciągłej agenta głównego. Sygnały S1–S6 liczy bez udziału modelu, z
+// samych wywołań narzędzi i odbić hooka Stop, a próg zgłoszenia nie przerywa trybu pracy ciągłej.
 
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readSync, renameSync, writeFileSync } from "node:fs";
@@ -110,7 +110,8 @@ function configuration(deps: LoopDeps): PyDict {
   return result;
 }
 
-// Typy porównujemy tak jak `type(a) is type(b)`: wartość logiczna nie jest liczbą całkowitą, a liczba zmiennoprzecinkowa nie jest całkowitą.
+// Typy porównujemy tak jak `type(a) is type(b)`: wartość logiczna nie jest liczbą całkowitą, a
+// liczba zmiennoprzecinkowa nie jest całkowitą.
 function sameType(left: PyValue, right: PyValue | undefined): boolean {
   const kind = (value: PyValue | undefined): string => {
     if (value === null || value === undefined) return "none";
@@ -147,7 +148,10 @@ function loopState(state: PyDict): PyDict {
   return result;
 }
 
-/** Sygnały liczą się przy pracy ciągłej, także po zgłoszeniu, gdy odmawiana jest powtórka wywołania. */
+/**
+ * Sygnały liczą się przy pracy ciągłej, także po zgłoszeniu, gdy odmawiana jest powtórka
+ * wywołania.
+ */
 function active(state: PyDict): boolean {
   return pyTruthy(dictOf(state["praca"])["wlaczona"]) || pyTruthy(dictOf(state["loop"])["stopped"]);
 }
@@ -167,7 +171,10 @@ function digest(name: string, input: PyValue | undefined): string {
   return createHash("sha1").update(`${name}\n${canonical}`, "utf8").digest("hex").slice(0, 16);
 }
 
-/** Czy wywołanie zmienia pliki projektu; zapisy w `work/` i w plikach tymczasowych liczników nie zerują. */
+/**
+ * Czy wywołanie zmienia pliki projektu; zapisy w `work/` i w plikach tymczasowych liczników nie
+ * zerują.
+ */
 function writesProject(rawName: string, input: PyDict): boolean {
   const name = nativeToolName(rawName);
   if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(name)) {
@@ -195,7 +202,10 @@ function planActive(state: PyDict): boolean {
   return isDict(evidence) && pyTruthy((evidence as PyDict)["aktywny"]) && (evidence as PyDict)["etap"] !== "plan";
 }
 
-/** Największa liczba kolejnych powtórzeń wzorca o podanej długości na końcu historii; wzorce jednorodne pomija sygnał S1. */
+/**
+ * Największa liczba kolejnych powtórzeń wzorca o podanej długości na końcu historii; wzorce
+ * jednorodne pomija sygnał S1.
+ */
 function cycle(history: readonly string[], lengths: readonly PyValue[]): number {
   let longestRun = 0;
   for (const raw of lengths) {
@@ -325,7 +335,10 @@ function report(deps: LoopDeps, state: PyDict, sessionId: string, signal: string
   });
 }
 
-/** Zgłoszenie pętli: raport, sprawa `k1` i kontekst dla modelu; tryb pracy ciągłej trwa, a `stop` w wyniku jest tylko sygnałem zgłoszenia. */
+/**
+ * Zgłoszenie pętli: raport, sprawa `k1` i kontekst dla modelu; tryb pracy ciągłej trwa, a `stop`
+ * w wyniku jest tylko sygnałem zgłoszenia.
+ */
 function stopLoop(deps: LoopDeps, state: PyDict, result: LoopResult, sessionId: string, signal: string, description: string, callDigest = ""): void {
   const loop = loopState(state);
   const work = dictOf(state["praca"]);
@@ -355,7 +368,10 @@ function stopLoop(deps: LoopDeps, state: PyDict, result: LoopResult, sessionId: 
   result.kontekst = route(deps, "work_mode.loop.alert_model", { signal: signal.toUpperCase(), detail: description });
 }
 
-/** Sygnały S3, S4 i S6 oraz wyzerowanie liczników po zaliczonym punkcie; wspólne dla narzędzia i hooka Stop. */
+/**
+ * Sygnały S3, S4 i S6 oraz wyzerowanie liczników po zaliczonym punkcie; wspólne dla narzędzia i
+ * hooka Stop.
+ */
 function common(deps: LoopDeps, state: PyDict, transcript: string, result: LoopResult, sessionId: string, config: PyDict, now: number): void {
   const loop = loopState(state);
   const completed = completedPoints(state);
@@ -410,7 +426,10 @@ function common(deps: LoopDeps, state: PyDict, transcript: string, result: LoopR
   }
 }
 
-/** Zdarzenie PreToolUse agenta głównego; stan modyfikowany w miejscu, a jego zapis należy do wywołującego. */
+/**
+ * Zdarzenie PreToolUse agenta głównego; stan modyfikowany w miejscu, a jego zapis należy do
+ * wywołującego.
+ */
 function atTool(deps: LoopDeps, state: PyDict, rawName: string, input: PyValue, transcript: string, sessionId: string, now?: number): LoopResult {
   const result = emptyResult();
   if (!active(state)) return result;
@@ -479,8 +498,11 @@ function atStage(deps: LoopDeps, state: PyDict, transcript: string, sessionId: s
   return result;
 }
 
-/** Zwykła wiadomość Danaco Official zeruje liczniki bez zamykania sprawy; zwraca, czy coś zmieniono. */
-function messageFromOfficial(deps: LoopDeps, state: PyDict): boolean {
+/**
+ * Zwykła wiadomość Danaco Official zeruje liczniki bez zamykania sprawy; zwraca, czy coś
+ * zmieniono.
+ */
+function messageDanacoOfficial(deps: LoopDeps, state: PyDict): boolean {
   const loop = state["loop"];
   if (!pyTruthy(loop)) return false;
   const data = loop as PyDict;
@@ -502,8 +524,11 @@ function isIssue(state: PyDict, argument: string): boolean {
   return pendingIssue(state) !== null && ISSUE_PREFIX.test(argument || "");
 }
 
-/** `supervision-accept k1` zeruje liczniki i zamyka sprawę; `supervision-reject k1` wyłącza tryb pracy ciągłej decyzją Danaco Official. */
-function resolve(deps: LoopDeps, state: PyDict, accept: boolean): string {
+/**
+ * `supervision-accept k1` zeruje liczniki i zamyka sprawę; `supervision-reject k1` wyłącza tryb
+ * pracy ciągłej decyzją Danaco Official.
+ */
+function resolve(deps: LoopDeps, state: PyDict, accept: boolean, _argument = ""): string {
   const loop = loopState(state);
   for (const key of ["case", "case_s4"]) {
     const item = loop[key];
@@ -527,6 +552,6 @@ function resolve(deps: LoopDeps, state: PyDict, accept: boolean): string {
 
 export {
   LOOP, ID_ISSUES, REPORT_NAME, S6_STEP_TOKENS, DEFAULT, configuration, empty, loopState, active, reset, digest, writesProject, contextSize, report, atTool,
-  atStage, messageFromOfficial, pendingIssue, isIssue, resolve,
+  atStage, messageDanacoOfficial, pendingIssue, isIssue, resolve,
 };
 export type { LoopDeps, LoopResult };

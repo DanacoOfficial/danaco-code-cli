@@ -3,8 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Reguły blokad trybów pracy dla powłoki, część pierwsza: uprawnienia, Python, czekanie, praca masowa,
-// ręczne pisanie, podagenci, klient Code CLI i sieć. Każda funkcja zwraca powód odmowy albo null.
+// Reguły blokad trybów pracy dla powłoki, część pierwsza: uprawnienia, Python, czekanie, praca
+// masowa, ręczne pisanie, podagenci, klient Code CLI i sieć. Każda funkcja zwraca powód odmowy
+// albo null.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
@@ -84,7 +85,9 @@ const MCP_WAIT_DEFAULT_S = 120;
 /** Domyślny próg krótkiego czekania na pierwszym planie (sekundy). */
 const INLINE_THRESHOLD_DEFAULT = 5;
 
-/** Znacznik uruchomienia w pliku jednostki (złożony z dwóch części, bo jest wzorcem wykrywania). */
+/**
+ * Znacznik uruchomienia w pliku jednostki (złożony z dwóch części, bo jest wzorcem wykrywania).
+ */
 const UNIT_LAUNCH_MARKER = "Exec" + "Start";
 
 const LAUNCHERS_PACKAGES: ReadonlySet<string> = new Set(["npx", "bunx", "pnpx", "uvx"]);
@@ -193,7 +196,10 @@ const PROGRAMS_TEXT: ReadonlySet<string> = new Set([
   "read", "sort", "uniq", "wc", "head", "tail", "tr", "cut", "column", "true", ":", "basename", "dirname", "realpath", "tee",
 ]);
 
-/** Tekst polecenia narzędzia wykonującego powłokę (`Bash`, `PowerShell`, `Monitor`, narzędzia MCP) albo null. */
+/**
+ * Tekst polecenia narzędzia wykonującego powłokę (`Bash`, `PowerShell`, `Monitor`, narzędzia MCP)
+ * albo null.
+ */
 function commandShell(tool: string, input: PyDict): string | null {
   if (tool === "Bash" || tool === "PowerShell" || tool === "Monitor") return textOf(input, "command");
   if (tool.startsWith("mcp__")) {
@@ -276,7 +282,9 @@ function monitoring(text: string, input: PyDict): boolean {
   return loops(text).some(([, , body]) => body.includes(">>") || DONE_APPEND.test(text));
 }
 
-/** Czas `sleep` z argumentów; `infinity` i nieczytelne argumenty liczą się jako nieskończoność. */
+/**
+ * Czas `sleep` z argumentów; `infinity` i nieczytelne argumenty liczą się jako nieskończoność.
+ */
 function sleepSeconds(args: readonly string[]): number {
   let total = 0;
   for (const argument of args) {
@@ -288,7 +296,10 @@ function sleepSeconds(args: readonly string[]): number {
   return total;
 }
 
-/** Próg krótkiego czekania dopuszczanego na pierwszym planie: `sleep_s` z `wait-limits.json`, domyślnie 5. */
+/**
+ * Próg krótkiego czekania dopuszczanego na pierwszym planie: `sleep_s` z `wait-limits.json`,
+ * domyślnie 5.
+ */
 function inlineThresholdSeconds(deps: RulesDeps): number {
   try {
     const data = parsePythonJson(readTextReplacing(joinPath(deps.codeDirectory, "wait-limits.json")));
@@ -365,7 +376,10 @@ function waitingLock(deps: RulesDeps, text: string, input: PyDict, strict = true
   return null;
 }
 
-/** Czas czekania z parametrów narzędzia MCP i jego zapis do komunikatu; niepoprawna wartość to czekanie bez końca. */
+/**
+ * Czas czekania z parametrów narzędzia MCP i jego zapis do komunikatu; niepoprawna wartość to
+ * czekanie bez końca.
+ */
 function mcpWaitSeconds(input: PyDict): [number, string] {
   const raw = field(input, "wait_s");
   let waited: number;
@@ -527,7 +541,9 @@ function allowedManualTarget(target: string, env: EnvSource): boolean {
   return starts.some((start) => target.startsWith(start)) || [".log", ".out", ".err"].some((end) => target.endsWith(end));
 }
 
-/** Plik, do którego zapisuje program awk albo sed podany w poleceniu (poza `/dev/`), albo null. */
+/**
+ * Plik, do którego zapisuje program awk albo sed podany w poleceniu (poza `/dev/`), albo null.
+ */
 function writeProgramText(words: readonly string[]): string | null {
   const program = name(words);
   const args = words.slice(1);
@@ -687,7 +703,10 @@ function fileWriteTool(tool: string): boolean {
   return FILE_WRITE_TOOLS.has(tool) || (tool.startsWith("mcp__") && MCP_FILE_WRITE_TOOLS.has(tool.split("__").at(-1) as string));
 }
 
-/** Zasada bezwzględna: agent nie powołuje agentów (narzędzia, powłoka, MCP, jednostki i harmonogramy). */
+/**
+ * Zasada bezwzględna: agent nie powołuje agentów (narzędzia, powłoka, MCP, jednostki i
+ * harmonogramy).
+ */
 function banAgentAbsolute(deps: RulesDeps, tool: string, input: PyDict | null, shell: string | null): string | null {
   const data = input ?? {};
   const tail = tool.split("__").at(-1) as string;

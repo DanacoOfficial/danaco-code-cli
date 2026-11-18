@@ -2,14 +2,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł porównania tekstów jak `difflib` Pythona 3.14. Odpowiada za SequenceMatcher (śmieci,
-// elementy popularne, najdłuższe dopasowanie, bloki i operacje, miary podobieństwa) oraz za liczbę
-// wierszy oznaczonych `+ ` i `- ` w wyniku `difflib.ndiff` z oknem dopasowania wierszy podobnych.
+// Porównanie tekstów zgodne z `difflib` Pythona 3.14: SequenceMatcher oraz liczba wierszy `+ ` i
+// `- ` w wyniku `difflib.ndiff`. Zachowanie Pythona odtwarzamy dokładnie, aby wyniki były zgodne
+// z serwerem.
 
 import { pythonSplitLines } from "../python-format.ts";
 
-// --- SequenceMatcher ---
 /** Blok dopasowania: początek w a, początek w b i długość. */
 type MatchBlock = [number, number, number];
 
@@ -26,7 +24,6 @@ class SequenceMatcher {
   readonly #isJunk: ((element: string) => boolean) | null;
   readonly #autojunk: boolean;
 
-  /** Tworzy porównanie z funkcją śmieci (albo bez niej), ciągami a oraz b i opcją `autojunk`. */
   constructor(isJunk: ((element: string) => boolean) | null, a: string[] = [], b: string[] = [], autojunk = true) {
     this.#isJunk = isJunk;
     this.#autojunk = autojunk;
@@ -188,14 +185,14 @@ function calculatedRatio(matches: number, length: number): number {
   return length ? (2.0 * matches) / length : 1.0;
 }
 
-// --- ndiff ---
 /** Znak śmieci przy porównaniu znaków wierszy (spacja i tabulator). */
 function isCharacterJunk(character: string): boolean {
   return character === " " || character === "\t";
 }
 
 /**
- * Liczba wierszy `+ ` i `- ` w zastąpieniu zakresów wierszy podobnych (Differ._fancy_replace 3.14).
+ * Liczba wierszy `+ ` i `- ` w zastąpieniu zakresów wierszy podobnych (Differ._fancy_replace
+ * 3.14).
  */
 function fancyReplaceCount(a: string[], alo: number, ahi: number, b: string[], blo: number, bhi: number): number {
   const cutoff = 0.74999;

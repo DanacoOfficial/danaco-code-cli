@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Operacje tekstowe i plikowe w semantyce Pythona dla reguł trybów pracy: lstrip, rsplit, float(), format `:.Nf`, glob.glob.
+// Operacje tekstowe i plikowe w semantyce Pythona dla reguł trybów pracy: lstrip, rsplit,
+// float(), format `:.Nf`, glob.glob.
 
 import { lstatSync, readdirSync, statSync } from "node:fs";
 import { fnmatch } from "../gate/python.ts";
