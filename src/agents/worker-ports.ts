@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł portów uchwytu workera. Odpowiada za kontrakty, przez które uchwyt sięga do świata
-// zewnętrznego: terminal workera, kanał rendezvous, sondy procesu, magazyn stanu zadania i
-// przygotowanie uruchomienia, oraz za systemowe sondy procesu i terminal uruchamiany wprost.
+// Interfejsy, przez które uchwyt procesu roboczego korzysta z otoczenia (pseudoterminal, kanał
+// rendezvous, sondy procesu, magazyn stanu zadania). Dzięki nim logikę uchwytu można testować bez
+// systemu. Moduł zawiera też implementacje oparte na systemie plików `/proc` i sygnałach.
 
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -12,20 +12,16 @@ import type { JobState } from "./job-state.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 import type { InteractiveMark } from "./roster.ts";
 
-// --- Terminal workera ---
-/** Subskrypcja, którą można zwolnić. */
 interface Disposable {
   dispose(): void;
 }
 
-/** Zdarzenie zakończenia procesu terminala: kod, sygnał i błędy wypisane przez host terminala. */
 interface TerminalExit {
   exitCode: number | null;
   signal?: string;
   hostStderr?: string;
 }
 
-/** Terminal workera: wejście, rozmiar, sygnały i strumień wyjścia. */
 interface TerminalPort {
   pid: number;
   write(data: string): void;
@@ -36,7 +32,6 @@ interface TerminalPort {
   onExit(listener: (exit: TerminalExit) => void): Disposable;
 }
 
-/** Parametry uruchomienia terminala: rozmiar, katalog, środowisko i gniazdo terminala. */
 interface TerminalOptions {
   cols: number;
   rows: number;
@@ -47,10 +42,8 @@ interface TerminalOptions {
   ptyAuth: string;
 }
 
-/** Uruchamia proces workera w terminalu; błąd uruchomienia rzuca z kodem systemowym. */
 type SpawnTerminal = (command: string, args: string[], options: TerminalOptions) => TerminalPort;
 
-/** Parametry dołączenia do terminala działającego workera. */
 interface AttachOptions {
   short: string;
   procStart?: string;
@@ -58,11 +51,8 @@ interface AttachOptions {
   onAuthRequired?: () => void;
 }
 
-/** Dołącza do terminala workera, który już działa pod wskazanym gniazdem. */
 type AttachTerminal = (ptySock: string, pid: number, options: AttachOptions) => TerminalPort;
 
-// --- Kanał rendezvous ---
-/** Komunikat workera odbierany kanałem rendezvous. */
 type RendezvousMessage =
   | { type: "heartbeat" | "auth-rejected" | "reply-rejected" | "repaint-done" }
   | { type: "done"; outcome: string }
@@ -70,37 +60,30 @@ type RendezvousMessage =
   | { type: "detach-request"; msg: string; broadcast?: boolean }
   | { type: "interactive-mark"; mark: InteractiveMark | undefined };
 
-/** Polecenie nadzorcy wysyłane do workera kanałem rendezvous. */
 type RendezvousCommand =
   | { type: "shutdown" | "repaint" }
   | { type: "reply"; text: string; nextTurn?: boolean }
   | { type: "attacher-caps"; caps: unknown };
 
-/** Klient rendezvous: wysyłka polecenia i zamknięcie połączenia. */
 interface RendezvousPort {
   send(command: RendezvousCommand): boolean;
   close(): void;
 }
 
-/** Obsługa zdarzeń rendezvous: komunikat, zerwanie połączenia i nawiązanie połączenia. */
 interface RendezvousHandlers {
   onMessage(message: RendezvousMessage): void;
   onDisconnect(): void;
   onConnect(): void;
 }
 
-/** Łączy się z gniazdem rendezvous workera, uwierzytelniając się podanym znacznikiem. */
 type ConnectRendezvous = (
   sockPath: string,
   handlers: RendezvousHandlers,
   auth: string | undefined,
 ) => RendezvousPort;
 
-// --- Sondy procesu ---
-/** Wynik sondy procesu: żyje, zniknął albo nie da się ustalić. */
 type ProcessProbe = "alive" | "gone" | "unknown";
 
-/** Sondy i sygnały procesu workera. */
 interface ProcessPort {
   probe(pid: number): ProcessProbe;
   startTime(pid: number): Promise<string | undefined>;
@@ -110,24 +93,22 @@ interface ProcessPort {
   exitedUnreaped(pid: number): Promise<boolean>;
 }
 
-/** Zwraca kod błędu systemowego albo `undefined`, gdy błąd go nie niesie. */
 function errorCode(failure: unknown): string | undefined {
   if (typeof failure !== "object" || failure === null || !("code" in failure)) return undefined;
   return typeof failure.code === "string" ? failure.code : undefined;
 }
 
-/** Rozkłada wiersz `/proc/<pid>/stat` na pola po nazwie procesu; błędny wiersz daje listę pustą. */
+/** Nazwa procesu w `/proc/<pid>/stat` może zawierać spacje, więc pola liczymy po niej. */
 function statFields(text: string): string[] {
   const end = text.lastIndexOf(")");
   return end === -1 ? [] : text.slice(end + 2).trim().split(" ");
 }
 
-/** Odczytuje czas startu procesu z wiersza stanu: pole dwudzieste drugie w tyknięciach zegara. */
+/** Czas startu to dwudzieste drugie pole wiersza stanu, w jednostkach zegara systemowego. */
 function startTimeFromStat(text: string): string | undefined {
   return statFields(text)[19] || undefined;
 }
 
-/** Wysyła sygnał; zwraca, czy system przyjął wywołanie. */
 function sendSignal(target: number, signal: string): boolean {
   try {
     process.kill(target, signal);
@@ -137,7 +118,6 @@ function sendSignal(target: number, signal: string): boolean {
   }
 }
 
-/** Sondy procesu oparte na systemie plików `/proc` i sygnałach systemowych. */
 const systemProcessPort: ProcessPort = {
   probe(pid) {
     try {
@@ -174,11 +154,8 @@ const systemProcessPort: ProcessPort = {
   },
 };
 
-// --- Magazyn stanu zadania ---
-/** Tryb przygotowania katalogu zadania: utworzyć albo wymagać, żeby już istniał. */
 type DirectoryMode = "create" | "mustExist";
 
-/** Magazyn stanu zadania widziany przez uchwyt workera. */
 interface JobStore {
   read(short: string): Promise<JobState | null>;
   readStrict(short: string): Promise<JobState | null>;
@@ -190,27 +167,22 @@ interface JobStore {
   pinned(): Promise<ReadonlySet<string>>;
 }
 
-// --- Przygotowanie uruchomienia ---
-/** Polecenie uruchamiające worker: plik wykonywalny i argumenty poprzedzające. */
 interface LaunchCommand {
   command: string;
   prefixArgs: string[];
 }
 
-/** Ścieżki workera: katalog zadania, gniazdo rendezvous i gniazdo terminala. */
 interface WorkerPaths {
   jobDirectory: string;
   rendezvousSock: string;
   ptySock: string;
 }
 
-/** Znaczniki uwierzytelniające gniazda workera: rendezvous i terminal. */
 interface SocketAuth {
   rvAuth: string;
   ptyAuth: string;
 }
 
-/** Dane wejściowe środowiska workera: zlecenie, ścieżki, uwierzytelnienie i cechy wznowienia. */
 interface EnvironmentInput {
   dispatch: Dispatch;
   paths: WorkerPaths;
@@ -222,13 +194,11 @@ interface EnvironmentInput {
   settledRow: boolean;
 }
 
-/** Wynik wyszukania transkryptu sesji: czy ma wiadomości i gdzie leży. */
 interface TranscriptLookup {
   hasMessages: boolean;
   path: string;
 }
 
-/** Przygotowanie uruchomienia: ścieżki, polecenie, środowisko i sprawdzenia przed startem. */
 interface LaunchPort {
   paths(short: string): WorkerPaths;
   wrapper(): string | undefined;
@@ -244,13 +214,11 @@ interface LaunchPort {
   secretNames(): readonly string[];
 }
 
-/** Sonda i sprzątanie gniazda terminala workera, którego pid nie da się potwierdzić. */
 interface SocketPort {
   alive(sock: string): Promise<boolean>;
   kill(sock: string): Promise<boolean>;
 }
 
-/** Wstrzymania ponownego uruchamiania wynikające z bramy i z profilu logowania. */
 interface HoldsPort {
   gateway(dispatch: Dispatch): boolean;
   signIn(dispatch: Dispatch, short: string): boolean;
@@ -259,8 +227,6 @@ interface HoldsPort {
   replWaiting(replPid: number, short: string): Promise<boolean>;
 }
 
-// --- Terminal uruchamiany wprost ---
-/** Proces z terminalem zwracany przez środowisko uruchomieniowe. */
 interface TerminalProcess {
   pid: number;
   exited: Promise<number>;
@@ -269,10 +235,7 @@ interface TerminalProcess {
   terminal?: { write(data: string): void; resize(cols: number, rows: number): void; close(): void };
 }
 
-/**
- * Uruchamia proces workera w terminalu należącym do nadzorcy. Wyjście terminala trafia do
- * słuchaczy jako tekst; zakończenie procesu zgłasza kod i sygnał, po czym zamyka terminal.
- */
+/** Wyjście pseudoterminala trafia do odbiorców jako tekst; po końcu procesu terminal się zamyka. */
 const spawnDirectTerminal: SpawnTerminal = (command, args, options) => {
   const dataListeners = new Set<(data: string) => void>();
   const exitListeners = new Set<(exit: TerminalExit) => void>();

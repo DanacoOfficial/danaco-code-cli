@@ -2,32 +2,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł flag ponownego uruchomienia zadania. Odpowiada za ustawianie i dopisywanie flag, z którymi
-// demon uruchomi workera ponownie, bez powielania flag już zapisanych.
+// Flagi, z którymi demon ponownie uruchamia proces roboczy zadania. Zmiany flag nie powielają
+// wpisów już zapisanych, a gdy lista się nie zmienia, funkcje zwracają `undefined`.
 
-// --- Zapis flagi z wartością ---
-/** Wzorzec wartości, której nie wolno podać osobnym argumentem: myślnik na początku albo adres. */
+/** Wartość zaczynająca się od myślnika lub będąca adresem mogłaby zostać odczytana jako flaga. */
 const NOT_STANDALONE = /^-|^[A-Za-z][A-Za-z0-9+.-]+:\/\//;
 
-/** Zwraca, czy wartość może stać jako osobny argument po fladze. */
 function standsAlone(value: string): boolean {
   return !NOT_STANDALONE.test(value) && !value.includes("\x00");
 }
 
-/**
- * Zwraca argumenty flagi z wartością. Pusta wartość daje listę pustą; wartość bezpieczna idzie
- * osobnym argumentem, pozostałe w postaci `flaga=wartość`.
- */
+/** Wartości, które mogłyby zostać odczytane jako flagi, przekazujemy w postaci `flaga=wartość`. */
 function flagArgs(flag: string, value: string | null | undefined): string[] {
   if (!value) return [];
   return standsAlone(value) ? [flag, value] : [flag + "=" + value];
 }
 
-// --- Usuwanie i ustawianie flagi ---
-/**
- * Usuwa z listy każde wystąpienie podanych flag. Postać `flaga=wartość` usuwa w całości, a po
- * fladze bez znaku równości usuwa także następny argument jako jej wartość.
- */
+/** Po fladze bez znaku równości usuwamy także następny argument, bo jest jej wartością. */
 function withoutFlags(flags: readonly string[], names: readonly string[]): string[] {
   const kept: string[] = [];
   for (let index = 0; index < flags.length; index++) {
@@ -41,15 +32,11 @@ function withoutFlags(flags: readonly string[], names: readonly string[]): strin
   return kept;
 }
 
-/** Zwraca, czy dwie listy flag mają te same pozycje w tej samej kolejności. */
 function sameFlags(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((flag, index) => flag === right[index]);
 }
 
-/**
- * Ustawia flagę: usuwa jej dotychczasowe wystąpienia oraz wystąpienia aliasów i dopisuje nową
- * wartość; wartość `null` tylko usuwa. Zwraca `undefined`, gdy lista się nie zmieniła.
- */
+/** Wartość `null` tylko usuwa flagę. Aliasy flagi są usuwane razem z nią. */
 function setRespawnFlag(
   flags: readonly string[],
   flag: string,
@@ -61,10 +48,7 @@ function setRespawnFlag(
   return sameFlags(next, flags) ? undefined : next;
 }
 
-/**
- * Dopisuje flagę z wartością na koniec listy. Zwraca `undefined`, gdy ten sam ciąg argumentów
- * już występuje w liście albo gdy nie ma czego dopisać.
- */
+/** Ten sam ciąg argumentów nie jest dopisywany po raz drugi. */
 function appendRespawnFlag(
   flags: readonly string[],
   flag: string,

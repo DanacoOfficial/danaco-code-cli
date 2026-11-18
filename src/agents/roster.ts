@@ -2,30 +2,24 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rejestru workerów w tle. Odpowiada za kształt rejestru prowadzonego przez nadzorcę, ocenę
-// żywotności workera, odczyt rejestru z leczeniem i odrzucaniem wadliwych zapisów oraz za adopcję
-// workerów, które nie mają jeszcze stanu zadania.
+// Rejestr procesów roboczych zadań w tle, prowadzony przez nadzorcę. Plik rejestru może być
+// uszkodzony, więc odczyt naprawia lub odrzuca wadliwe zapisy. Moduł ocenia też, czy proces
+// roboczy żyje, i przejmuje procesy, które nie mają jeszcze stanu zadania.
 
 import { AWAITING_PROMPT, ROSTER_ONLY_STATES, isTerminalState } from "./job-state.ts";
 import type { Tempo } from "./job-state.ts";
 import { PROTOCOL_VERSION, SHORT_ID, isRecord, parseDispatch } from "./daemon-protocol.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 
-// --- Żywotność workera ---
-/** Wynik oceny żywotności: żywy albo powód, dla którego worker nie żyje. */
 type Liveness = "live" | "dead_pid" | "procstart_mismatch" | "zombie";
 
-/** Sondy systemowe potrzebne do oceny żywotności procesu workera. */
 interface LivenessProbe {
   pidAlive(pid: number): boolean;
   procStartMatches(pid: number, procStart: string | undefined): Promise<boolean>;
   isZombie(pid: number): Promise<boolean>;
 }
 
-/**
- * Ocenia żywotność workera w ustalonej kolejności: martwy pid, potem niezgodny czas startu procesu
- * (pid przejęty przez inny proces), potem proces zombie; w pozostałych razach worker żyje.
- */
+/** Niezgodny czas startu oznacza, że identyfikator procesu przejął inny proces. */
 async function classifyLiveness(
   pid: number,
   procStart: string | undefined,
@@ -37,7 +31,6 @@ async function classifyLiveness(
   return "live";
 }
 
-/** Zwraca, czy worker żyje według pełnej oceny żywotności. */
 async function isLiveWorker(
   pid: number,
   procStart: string | undefined,
@@ -46,8 +39,6 @@ async function isLiveWorker(
   return (await classifyLiveness(pid, procStart, probe)) === "live";
 }
 
-// --- Rekord workera i rejestr ---
-/** Znacznik interaktywności workera: rodzaj i liczniki wiadomości przy pierwszym malowaniu. */
 interface InteractiveMark {
   kind: "content_paint" | "prompt_idle";
   msgsLoaded: number;
@@ -55,7 +46,6 @@ interface InteractiveMark {
   msgsRenderedAtFirstPaint: number;
 }
 
-/** Rekord workera w rejestrze: proces, sesja, gniazda, numer próby i zlecenie uruchomienia. */
 interface WorkerRecord {
   pid: number;
   procStart?: string;
@@ -79,7 +69,6 @@ interface WorkerRecord {
   extras?: Record<string, unknown>;
 }
 
-/** Rejestr workerów: wersja protokołu, pid nadzorcy, stempel czasu i workery według skrótu. */
 interface Roster {
   proto: number;
   supervisorPid: number;
@@ -88,7 +77,6 @@ interface Roster {
   parseFailed?: boolean;
 }
 
-/** Rejestr w postaci zapisu: stempel i spłaszczone rekordy workerów. */
 interface StampedRoster {
   proto: number;
   supervisorPid: number;
@@ -96,21 +84,16 @@ interface StampedRoster {
   workers: Record<string, Record<string, unknown>>;
 }
 
-/** Tworzy pusty rejestr z bieżącym pid nadzorcy i stemplem czasu. */
 function emptyRoster(supervisorPid: number, now: number): Roster {
   return { proto: PROTOCOL_VERSION, supervisorPid, updatedAt: now, workers: {} };
 }
 
-/** Spłaszcza rekord workera do zapisu: klucze nieznane tej wersji wracają na poziom rekordu. */
+/** Klucze nieznane tej wersji wracają na poziom rekordu, aby nowsza wersja mogła je odczytać. */
 function flattenWorker(worker: WorkerRecord): Record<string, unknown> {
   const { extras, ...known } = worker;
   return { ...extras, ...known };
 }
 
-/**
- * Przygotowuje rejestr do zapisu: zdejmuje znacznik błędu odczytu, stempluje pid oraz czas i
- * spłaszcza rekordy workerów razem z kluczami nieznanymi tej wersji.
- */
 function stampRoster(roster: Roster, supervisorPid: number, now: number): StampedRoster {
   const workers: Record<string, Record<string, unknown>> = {};
   for (const [short, worker] of Object.entries(roster.workers)) {
@@ -119,30 +102,25 @@ function stampRoster(roster: Roster, supervisorPid: number, now: number): Stampe
   return { proto: roster.proto, supervisorPid, updatedAt: now, workers };
 }
 
-// --- Kontrola pliku rejestru ---
-/** Decyzja o pliku rejestru: czytać, usunąć albo odłożyć do kwarantanny. */
 type FileVerdict = "proceed" | "remove" | "quarantine";
 
-/** Plik, który nie jest zwykłym plikiem, usuwa; zwykły plik ponad limit odkłada do kwarantanny. */
+/** Plik niebędący zwykłym plikiem usuwamy, a zwykły plik ponad limit odkładamy do kwarantanny. */
 function inspectRosterFile(isFile: boolean, size: number, maxBytes: number): FileVerdict {
   if (!isFile) return "remove";
   return size > maxBytes ? "quarantine" : "proceed";
 }
 
-// --- Odczyt rejestru ---
-/** Wynik odczytu rejestru: rejestr, wyleczone pola stempla i liczba osieroconych workerów. */
 interface RosterRead {
   roster: Roster;
   healed: string[];
   orphaned: number;
 }
 
-/** Zwraca napis z pola albo `undefined`, gdy pole nie jest napisem. */
 function optionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-/** Nazwy pól rekordu workera znane tej wersji; pozostałe klucze zapisu są przenoszone bez zmian. */
+/** Klucze spoza tej listy przenosimy do kolejnego zapisu bez zmian. */
 const KNOWN_WORKER_FIELDS: readonly string[] = [
   "pid",
   "procStart",
@@ -165,15 +143,12 @@ const KNOWN_WORKER_FIELDS: readonly string[] = [
   "replProcStart",
 ];
 
-/** Rodzaje znaczników interaktywności zgłaszanych przez workera. */
 const MARK_KINDS: readonly string[] = ["content_paint", "prompt_idle"];
 
-/** Zwraca, czy wartość jest nieujemną liczbą całkowitą. */
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-/** Odczytuje znacznik interaktywności; zwraca `undefined` przy błędnym rodzaju albo liczniku. */
 function parseInteractiveMark(raw: unknown): InteractiveMark | undefined {
   if (!isRecord(raw) || typeof raw.kind !== "string" || !MARK_KINDS.includes(raw.kind)) {
     return undefined;
@@ -188,7 +163,7 @@ function parseInteractiveMark(raw: unknown): InteractiveMark | undefined {
   };
 }
 
-/** Odczytuje listę znaczników: pomija błędne pozycje i zostawia najwyżej dwie pierwsze. */
+/** Błędne pozycje listy znaczników pomijamy, a z poprawnych zachowujemy najwyżej dwie pierwsze. */
 function parseMarks(raw: unknown): InteractiveMark[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const marks: InteractiveMark[] = [];
@@ -199,7 +174,6 @@ function parseMarks(raw: unknown): InteractiveMark[] | undefined {
   return marks.slice(0, 2);
 }
 
-/** Zbiera klucze zapisu nieznane tej wersji, żeby przenieść je do kolejnego zapisu rejestru. */
 function unknownWorkerFields(raw: Record<string, unknown>): Record<string, unknown> | undefined {
   const extras: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -208,10 +182,7 @@ function unknownWorkerFields(raw: Record<string, unknown>): Record<string, unkno
   return Object.keys(extras).length > 0 ? extras : undefined;
 }
 
-/**
- * Odczytuje pola dodatkowe rekordu workera: tryby terminala, znaczniki interaktywności,
- * uwierzytelnienie gniazd, proces sesji i klucze nieznane. Błędny typ pola daje `null`.
- */
+/** Błędny typ pola dodatkowego daje `null`, co unieważnia cały rekord procesu roboczego. */
 function parseWorkerExtras(raw: Record<string, unknown>): Partial<WorkerRecord> | null {
   const modes = raw.decModes;
   const modesValid =
@@ -235,7 +206,6 @@ function parseWorkerExtras(raw: Record<string, unknown>): Partial<WorkerRecord> 
   };
 }
 
-/** Odczytuje rekord workera; zwraca `undefined`, gdy brakuje pola wymaganego albo zlecenia. */
 function parseWorker(raw: unknown, maxCells: number): WorkerRecord | undefined {
   if (!isRecord(raw)) return undefined;
   const dispatch = parseDispatch(raw.dispatch, maxCells);
@@ -268,13 +238,11 @@ function parseWorker(raw: unknown, maxCells: number): WorkerRecord | undefined {
   };
 }
 
-/** Liczy workery w surowym zapisie rejestru; błędny kształt daje zero. */
 function countWorkers(raw: unknown): number {
   if (!isRecord(raw) || !isRecord(raw.workers)) return 0;
   return Object.keys(raw.workers).length;
 }
 
-/** Odczytuje workery rejestru; zwraca `undefined` przy błędnym skrócie albo błędnym rekordzie. */
 function parseWorkers(raw: unknown, maxCells: number): Record<string, WorkerRecord> | undefined {
   if (!isRecord(raw)) return undefined;
   const workers: Record<string, WorkerRecord> = {};
@@ -287,8 +255,8 @@ function parseWorkers(raw: unknown, maxCells: number): Record<string, WorkerReco
 }
 
 /**
- * Odczytuje rejestr z surowego zapisu. Błędny zapis zastępuje pustym rejestrem ze znacznikiem błędu
- * i liczbą osieroconych workerów; nieskończone pola stempla leczy do zera i zgłasza ich nazwy.
+ * Błędny zapis zastępujemy pustym rejestrem ze znacznikiem błędu i liczbą osieroconych procesów.
+ * Nieskończone pola stempla zerujemy i zgłaszamy ich nazwy.
  */
 function parseRoster(
   raw: unknown,
@@ -315,8 +283,6 @@ function parseRoster(
   return { roster, healed, orphaned: 0 };
 }
 
-// --- Adopcja workerów bez stanu zadania ---
-/** Wpis listy workerów zgłoszony przez demona, rozważany do adopcji. */
 interface RosterEntry {
   short: string;
   pid: number;
@@ -328,16 +294,12 @@ interface RosterEntry {
   routine?: string;
 }
 
-/** Worker usunięty z adopcji wraz z powodem, dla którego nie żyje. */
 interface PrunedWorker {
   short: string;
   reason: Liveness;
 }
 
-/**
- * Wybiera kandydatów do adopcji: poprawny skrót, brak stanu zadania, źródło inne niż zapasowy
- * worker i brak znacznika zamykania.
- */
+/** Przejmujemy tylko procesy bez stanu zadania, niezamykane i niebędące procesem zapasowym. */
 function adoptionCandidates(
   entries: readonly RosterEntry[],
   known: ReadonlySet<string>,
@@ -351,7 +313,6 @@ function adoptionCandidates(
   );
 }
 
-/** Dzieli kandydatów według żywotności: żywych do adopcji, pozostałych do usunięcia z powodem. */
 function partitionByLiveness(
   candidates: readonly RosterEntry[],
   liveness: readonly Liveness[],
@@ -367,9 +328,8 @@ function partitionByLiveness(
 }
 
 /**
- * Wyznacza tempo adoptowanego workera. Aktywny worker w pracy albo w stanie przejściowym staje się
- * bezczynny, gdy wykonuje rutynę, a w przeciwnym razie zablokowany w oczekiwaniu na prompt;
- * pozostałe zachowują swoje tempo i potrzebę.
+ * Aktywny proces w pracy lub stanie przejściowym staje się bezczynny, gdy wykonuje rutynę,
+ * a w innym razie zablokowany w oczekiwaniu na polecenie. Pozostałe zachowują swoje tempo.
  */
 function adoptedTempo(entry: RosterEntry): { tempo: Tempo; needs?: string } {
   const working = entry.state === "running" || ROSTER_ONLY_STATES.includes(entry.state);
@@ -380,12 +340,10 @@ function adoptedTempo(entry: RosterEntry): { tempo: Tempo; needs?: string } {
   return { tempo: entry.tempo, ...(entry.needs !== undefined ? { needs: entry.needs } : {}) };
 }
 
-/** Stan adoptowanego zadania: stany przejściowe rejestru zapisuje jako pracę, inne bez zmian. */
 function adoptedState(state: string): string {
   return ROSTER_ONLY_STATES.includes(state) ? "working" : state;
 }
 
-/** Zwraca, czy adoptowane zadanie dostaje pustą pracę w toku, czyli czy jego stan jest końcowy. */
 function adoptedHasEmptyInFlight(state: string): boolean {
   return isTerminalState(state);
 }

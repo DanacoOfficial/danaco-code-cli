@@ -2,32 +2,25 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł decyzji uruchomienia subagenta (punkt rozszerzenia agent.spawn). Odpowiada za przejście
-// specyfikacji przez hooki, które mogą ją odmówić, przepisać albo przepuścić dalej.
+// Decyzja o uruchomieniu subagenta (punkt rozszerzenia agent.spawn). Specyfikacja przechodzi przez
+// hooki, z których każdy może odmówić uruchomienia, zmienić wybrane pola albo nie ingerować.
 
 import { DanacoError } from "../shared/index.ts";
 import type { AgentSpec } from "./types.ts";
 
-// --- Hook i jego wynik ---
-/** Wynik jednego hooka: odmowa z powodem, przepisanie wybranych pól albo przepuszczenie dalej. */
 type SpawnHookResult = { deny: string } | { rewrite: Partial<AgentSpec> } | { pass: true };
 
-/** Hook punktu agent.spawn: na podstawie bieżącej specyfikacji zwraca decyzję o uruchomieniu. */
 interface SpawnHook {
   apply(spec: AgentSpec): SpawnHookResult;
 }
 
-/**
- * Decyzja końcowa: uruchom z finalną specyfikacją i listą przepisanych pól albo odmów z powodem.
- */
 type SpawnDecision =
   | { type: "spawn"; spec: AgentSpec; rewritten: string[] }
   | { type: "deny"; reason: string };
 
-// --- Rozstrzygnięcie uruchomienia ---
 /**
- * Przeprowadza specyfikację przez kolejne hooki. Odmowa przy przerwanym sygnale rzuca błąd;
- * hook bez decyzji liczy się jak odmowa, a przepisania scalane są kolejno z zapisem zmian pól.
+ * Hook, który nie zwrócił decyzji, traktujemy jak odmowę. Zmiany pól z kolejnych hooków scalamy po
+ * kolei, a ich listę zachowujemy w decyzji końcowej.
  */
 function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): SpawnDecision {
   let current = spec;
@@ -54,8 +47,7 @@ function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): Sp
   return { type: "spawn", spec: current, rewritten };
 }
 
-// --- Rozróżnienie przerwania od interrupcji ---
-/** Zwraca true, gdy sygnał jest przerwany, a jego powód nie jest interrupcją użytkownika. */
+/** Przerwanie wywołane przez użytkownika nie jest traktowane jako odmowa hooka. */
 function isHardAbort(aborted: boolean, reason: string | undefined): boolean {
   return aborted && reason !== "interrupt";
 }

@@ -2,34 +2,27 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł porównań wersji silnika. Odpowiada za rozpoznanie kanału builda i stempla czasu zapisanych
-// w numerze wersji oraz za trzy porównania używane przez nadzorcę workerów: czy worker jest nowszy
-// od nadzorcy, czy pochodzi z innego kanału i czy jego wersja osiąga wskazany próg.
+// Porównywanie wersji silnika. Nadzorca używa go do oceny, czy proces roboczy jest nowszy od
+// niego, pochodzi z innego kanału budowania albo osiąga wskazany próg wersji. Kanał i czas
+// budowania odczytujemy z numeru wersji.
 
-// --- Kanał i stempel builda ---
-/** Kanały builda rozpoznawane w numerze wersji po przyrostku `-<kanał>.`. */
 const BUILD_CHANNELS: readonly string[] = ["dev", "engine", "aot"];
 
-/** Wzorzec stempla builda: kanał, data w ośmiu cyfrach i czas w sześciu cyfrach po literze `t`. */
+/** Stempel budowania: kanał, data (osiem cyfr) i czas (sześć cyfr) po literze `t`. */
 const BUILD_STAMP = new RegExp(
   "-(?:" + BUILD_CHANNELS.join("|") + ")\\.(\\d{8})\\.t(\\d{6})(?:\\.|$)",
   "g",
 );
 
-/** Zwraca kanał builda zapisany w wersji albo `null`, gdy wersja jest wydaniem bez kanału. */
 function buildChannel(version: string): string | null {
   return BUILD_CHANNELS.find((channel) => version.includes("-" + channel + ".")) ?? null;
 }
 
-/** Zwraca, czy wersja pochodzi z kanału builda, a nie z wydania. */
 function isChannelBuild(version: string): boolean {
   return buildChannel(version) !== null;
 }
 
-/**
- * Zwraca czas builda w milisekundach odczytany z ostatniego stempla w wersji. Stempel, który nie
- * jest poprawną datą kalendarzową, daje `null`, tak samo jak brak stempla.
- */
+/** Czas budowania jest w milisekundach. Stempel niebędący poprawną datą daje `null`. */
 function buildStampMs(version: string): number | null {
   let last: RegExpMatchArray | undefined;
   for (const match of version.matchAll(BUILD_STAMP)) last = match;
@@ -48,17 +41,13 @@ function buildStampMs(version: string): number | null {
   return rendered.replace("T", "t") === date + "t" + time ? stamp : null;
 }
 
-// --- Wersja semantyczna ---
-/** Wzorzec wersji semantycznej: trzy liczby, opcjonalny człon przedpremierowy i metadane. */
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
-/** Rozłożona wersja semantyczna: trzy liczby i identyfikatory członu przedpremierowego. */
 interface Semver {
   core: [number, number, number];
   pre: string[];
 }
 
-/** Rozkłada wersję semantyczną; zwraca `null`, gdy napis nie jest poprawną wersją. */
 function parseSemver(version: string): Semver | null {
   const match = SEMVER.exec(version.trim());
   if (!match) return null;
@@ -66,7 +55,7 @@ function parseSemver(version: string): Semver | null {
   return { core, pre: match[4] ? match[4].split(".") : [] };
 }
 
-/** Porównuje dwa identyfikatory przedpremierowe: liczbowe liczbowo i przed tekstowymi. */
+/** Zgodnie ze specyfikacją SemVer identyfikatory liczbowe poprzedzają tekstowe. */
 function comparePreId(left: string, right: string): number {
   const leftNumeric = /^\d+$/.test(left);
   const rightNumeric = /^\d+$/.test(right);
@@ -75,7 +64,7 @@ function comparePreId(left: string, right: string): number {
   return left === right ? 0 : left < right ? -1 : 1;
 }
 
-/** Porównuje człony przedpremierowe; wersja bez członu jest wyższa od wersji z członem. */
+/** Wersja bez członu przedpremierowego jest wyższa od wersji z członem. */
 function comparePre(left: string[], right: string[]): number {
   if (left.length === 0 || right.length === 0) return Math.sign(right.length - left.length);
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
@@ -85,7 +74,6 @@ function comparePre(left: string[], right: string[]): number {
   return Math.sign(left.length - right.length);
 }
 
-/** Porównuje dwie rozłożone wersje semantyczne; wynik ujemny, zero albo dodatni. */
 function compareSemver(left: Semver, right: Semver): number {
   for (let index = 0; index < 3; index++) {
     const order = Math.sign((left.core[index] ?? 0) - (right.core[index] ?? 0));
@@ -94,11 +82,7 @@ function compareSemver(left: Semver, right: Semver): number {
   return comparePre(left.pre, right.pre);
 }
 
-// --- Porównania używane przez nadzorcę ---
-/**
- * Zwraca, czy wersja workera pochodzi z innego kanału builda niż wersja nadzorcy. Brak wersji
- * workera albo wydanie bez kanału po którejkolwiek stronie daje `false`.
- */
+/** Brak wersji procesu roboczego lub wydanie bez kanału po którejkolwiek stronie daje `false`. */
 function isOtherChannel(worker: string | undefined, daemon: string): boolean {
   if (!worker) return false;
   const workerChannel = buildChannel(worker);
@@ -107,9 +91,8 @@ function isOtherChannel(worker: string | undefined, daemon: string): boolean {
 }
 
 /**
- * Zwraca, czy wersja workera jest nowsza od wersji nadzorcy. Dwa buildy ze stemplem porównuje
- * czasem builda w obrębie jednego kanału; build z kanału bez stempla nigdy nie jest nowszy;
- * wydania porównuje jako wersje semantyczne.
+ * Dwa budowania ze stemplem porównujemy czasem budowania w obrębie jednego kanału. Budowanie bez
+ * stempla nigdy nie jest nowsze, a wydania porównujemy jako wersje semantyczne.
  */
 function isNewerVersion(worker: string, daemon: string): boolean {
   const workerStamp = buildStampMs(worker);
@@ -123,16 +106,15 @@ function isNewerVersion(worker: string, daemon: string): boolean {
   return left !== null && right !== null && compareSemver(left, right) > 0;
 }
 
-/** Próg wersji: numer wydania i czas zatwierdzenia zmiany, od której działa dana zdolność. */
+/** Próg określa wydanie i czas zatwierdzenia zmiany, od której działa dana zdolność. */
 interface VersionGate {
   release: string;
   commitMs: number;
 }
 
 /**
- * Zwraca, czy wersja workera osiąga próg. Wersja równa wersji nadzorcy zawsze go osiąga; build ze
- * stemplem porównuje czasem zatwierdzenia; build z kanału bez stempla nie osiąga; wydanie porównuje
- * jako wersję semantyczną z numerem wydania progu.
+ * Wersja równa wersji nadzorcy zawsze osiąga próg. Budowanie ze stemplem porównujemy czasem
+ * zatwierdzenia, a wydanie numerem wydania progu; budowanie bez stempla progu nie osiąga.
  */
 function versionAtLeast(worker: string | undefined, gate: VersionGate, daemon: string): boolean {
   if (!worker) return false;

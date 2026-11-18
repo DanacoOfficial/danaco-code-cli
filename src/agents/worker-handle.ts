@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł uchwytu workera w tle. Odpowiada za pełny cykl życia jednego workera prowadzonego przez
-// nadzorcę: cztery drogi powstania uchwytu, uruchomienie procesu w terminalu, strumień wyjścia,
-// reakcję na wyjście procesu, ponowne uruchamianie z odstępem, wycofanie, zabicie, odpowiedzi
-// użytkownika, sondy żywotności oraz wpis workera do rejestru.
+// Uchwyt jednego procesu roboczego zadania w tle, prowadzonego przez nadzorcę. Uchwyt łączy
+// uruchomienie procesu w pseudoterminalu, obsługę jego wyjścia i awarii, ponowne uruchamianie,
+// wycofanie, przekazywanie odpowiedzi użytkownika oraz wpis procesu do rejestru. Decyzje należą
+// do modułów worker-*, a uchwyt wykonuje je i pilnuje spójności stanu.
 
 import { createSignal } from "../shared/index.ts";
 import type { Clock, Signal } from "../shared/index.ts";
@@ -78,14 +78,10 @@ import type {
 import { isParkedIdleFork, retireAfterRead, retirePrecheck } from "./worker-retire.ts";
 import type { RetireDecision, RetireFacts, RetireWindows } from "./worker-retire.ts";
 
-// --- Typy uchwytu ---
-/** Wartości grupy zadań w tle używane przez uchwyt jako progi i przełączniki. */
 type JobConfig = ReturnType<typeof readJobConfig>;
 
-/** Droga, którą powstał uchwyt: zimny start, worker zapasowy albo adopcja z rejestru. */
 type WorkerVia = "cold" | "spare" | "adopted";
 
-/** Rekord workera widoczny dla serwera sterującego i subskrybentów zmian stanu. */
 interface WorkerView extends HandleRecord {
   sessionId: string;
   attempt: number;
@@ -103,7 +99,6 @@ interface WorkerView extends HandleRecord {
   settledAt?: number;
 }
 
-/** Zależności uchwytu: zegar, progi, wersja nadzorcy, porty i źródło znaczników gniazd. */
 interface WorkerDeps {
   clock: Clock;
   config: JobConfig;
@@ -120,261 +115,183 @@ interface WorkerDeps {
   log?(line: string): void;
 }
 
-/** Worker zapasowy przejmowany przez zlecenie: proces, gniazdo terminala i jego znacznik. */
 interface SpareWorker {
   pid: number;
   ptySockPath: string;
   ptyAuth?: string;
 }
 
-/** Rozliczony wiersz stanu, mimo którego worker startuje ponownie, z powodem tego startu. */
 interface SettledRow {
   row: JobState;
   neededBy: RestartNeed;
 }
 
-/** Wynik próby ponownego uruchomienia przestarzałej wersji workera. */
 type StaleRespawnResult = { respawned: true } | { respawned: false; reason: string };
 
-/** Źródło wykrycia niezgodności znaczników gniazd, po której worker jest ponownie kluczowany. */
 type RekeySource =
   | "pty-auth-required"
   | "rv-auth-rejected"
   | "rv-reply-rejected"
   | "missing-at-adopt";
 
-/** Wersja, od której worker przyjmuje odpowiedzi wyłącznie kolejką rendezvous. */
+/** Od tej wersji proces roboczy przyjmuje odpowiedzi wyłącznie kolejką rendezvous. */
 const REPLY_QUEUE_SINCE: VersionGate = { release: "1.1.0", commitMs: 0 };
 
-/** Wersja, od której worker zgłasza zaparkowanie bezczynnego forka. */
+/** Od tej wersji proces roboczy zgłasza zaparkowanie bezczynnej kopii sesji. */
 const PARKING_SINCE: VersionGate = { release: "1.1.0", commitMs: 0 };
 
-/** Szczegół stanu workera adoptowanego po poprzednim nadzorcy. */
 const ADOPTED_DETAIL = "adopted from previous supervisor";
 
-/** Szczegół stanu workera adoptowanego bez możliwości potwierdzenia jego pid. */
 const UNVERIFIED_DETAIL = "adopted (pid unverifiable; tracking via pty.sock)";
 
-/** Kod błędu katalogu gniazd, który nie należy do użytkownika nadzorcy. */
+/** Kod ENOTOWNED oznacza katalog gniazd, który nie należy do użytkownika nadzorcy. */
 const SOCKET_DIRECTORY_NOT_OWNED = "ENOTOWNED";
 
-/** Zwraca opis błędu jako tekst. */
 function describeFailure(failure: unknown): string {
   return failure instanceof Error ? failure.message : String(failure);
 }
 
-// --- Uchwyt workera ---
-/**
- * Uchwyt jednego workera w tle. Prowadzi fazę życia, rekord widoczny dla klientów, terminal i
- * kanał rendezvous; wszystkie decyzje bierze z modułów decyzyjnych, a świat zewnętrzny widzi
- * wyłącznie przez porty.
- */
+/** Uchwyt korzysta z otoczenia wyłącznie przez interfejsy z worker-ports. */
 class JobWorker implements WorkerHandle {
-  /** Zlecenie, z którego powstał worker. */
   readonly dispatch: Dispatch;
 
-  /** Droga powstania uchwytu. */
   readonly via: WorkerVia;
 
-  /** Rekord workera widoczny na zewnątrz. */
   readonly record: WorkerView;
 
-  /** Klienci dołączeni do terminala workera. */
   readonly attachers = new Map<string, Attacher>();
 
-  /** Sygnał kolejnych fragmentów strumienia terminala. */
   readonly onStream: Signal<[string]> = createSignal<[string]>();
 
-  /** Sygnał zmian rekordu workera. */
   readonly onState: Signal<[Partial<WorkerView>]> = createSignal<[Partial<WorkerView>]>();
 
-  /** Sygnał rozliczenia workera z wynikiem. */
   readonly onSettle: Signal<[string]> = createSignal<[string]>();
 
-  /** Sygnał zakończenia odmalowania zgłoszonego przez workera. */
   readonly onRepaintDone: Signal<[]> = createSignal<[]>();
 
-  /** Sygnał prośby workera o odłączenie klientów: treść i znacznik rozgłoszenia. */
   readonly onDetachRequest: Signal<[string, boolean]> = createSignal<[string, boolean]>();
 
-  /** Sygnał znacznika interaktywności zgłoszonego przez workera. */
   readonly onInteractiveMark: Signal<[InteractiveMark]> = createSignal<[InteractiveMark]>();
 
-  /** Zależności uchwytu. */
   private readonly deps: WorkerDeps;
 
-  /** Ścieżki workera: katalog zadania i domyślne gniazda. */
   private readonly paths: WorkerPaths;
 
-  /** Faza życia workera. */
   private phase: WorkerPhase = { kind: "spawning" };
 
-  /** Terminal workera; brak oznacza, że proces nie jest podłączony. */
   private pty: TerminalPort | undefined;
 
-  /** Subskrypcja strumienia terminala. */
   private offData: Disposable | undefined;
 
-  /** Subskrypcja wyjścia procesu terminala. */
   private offExit: Disposable | undefined;
 
-  /** Klient rendezvous workera. */
   private rv: RendezvousPort | undefined;
 
-  /** Znacznik odrzucenia uwierzytelnienia przez rendezvous. */
   private rvRejected = false;
 
-  /** Ścieżka gniazda rendezvous, gdy różni się od domyślnej. */
   private rvSockPath: string | undefined;
 
-  /** Ścieżka gniazda terminala, gdy różni się od domyślnej. */
   private ptySockPath: string | undefined;
 
-  /** Znacznik uwierzytelniający rendezvous. */
   private rvAuth: string | undefined;
 
-  /** Znacznik uwierzytelniający terminal. */
   private ptyAuth: string | undefined;
 
-  /** Czas startu procesu workera, którym potwierdza się, że pid nie został przejęty. */
+  /** Czas startu potwierdza, że identyfikator procesu nie został przejęty przez inny proces. */
   private procStart: string | undefined;
 
-  /** Pid procesu sesji działającego wewnątrz terminala. */
   private replPid = 0;
 
-  /** Czas startu procesu sesji. */
   private replProcStart: string | undefined;
 
-  /** Szerokość terminala w komórkach. */
   private ptyCols: number;
 
-  /** Wysokość terminala w komórkach. */
   private ptyRows: number;
 
-  /** Tryby terminala przenoszone między nadzorcami przez rejestr. */
+  /** Tryby pseudoterminala przekazywane następnemu nadzorcy przez rejestr. */
   private decModes: number[] = [];
 
-  /** Śledzenie ostatniego wiersza polecenia. */
   private execTracker: ExecTracker | undefined;
 
-  /** Ostatni wiersz polecenia zapamiętany w chwili wyjścia. */
   private execLastLine: string | undefined;
 
-  /** Bufor strumienia terminala. */
   private ring: string[] = [];
 
-  /** Łączna długość bufora strumienia w znakach. */
   private ringChars = 0;
 
-  /** Pozycja w buforze, od której zaczyna się wyjście bieżącej próby. */
   private ringSpawnMark = 0;
 
-  /** Numer próby uruchomienia. */
   private attempt = 0;
 
-  /** Czas ostatniego uruchomienia procesu. */
   private lastSpawnAt = 0;
 
-  /** Znacznik, że katalog zadania został już przygotowany. */
   private jobFolderMade = false;
 
-  /** Seria szybkich awarii z rzędu. */
   private fastCrashStreak = 0;
 
-  /** Znacznik, że ostatnie wyjście było własną awarią workera. */
   private lastExitOwnCrash = false;
 
-  /** Przyczyna ostatniej szybkiej awarii. */
   private lastExitCause: string | undefined;
 
-  /** Znacznik, że ostatnie wyjście wywołał sygnał z zewnątrz. */
   private lastExitExternalStop = false;
 
-  /** Katalog roboczy użyty przy ostatnim uruchomieniu. */
   private effectiveCwd: string | undefined;
 
-  /** Czas, w którym wykryto wybudzenie hosta. */
   private hostWokeAt: number | undefined;
 
-  /** Odwołanie odliczania do ponownego uruchomienia. */
   private backoffCancel: (() => void) | undefined;
 
-  /** Kolejny numer odliczania; pozwala rozpoznać, że odliczanie zostało zastąpione. */
+  /** Numer odliczania pozwala rozpoznać, że odliczanie zastąpiono nowszym. */
   private backoffSerial = 0;
 
-  /** Ostatni komunikat następczy wpisany do strumienia po awarii. */
   private crashFollowUp: string | undefined;
 
-  /** Odwołanie okresowej sondy procesu. */
   private pidPollCancel: (() => void) | undefined;
 
-  /** Licznik taktów sondy procesu. */
   private pidPollTick = 0;
 
-  /** Czas ostatniej sondy procesu. */
   private lastCheckPidAt: number;
 
-  /** Czas ostatniego pulsu rendezvous. */
   private lastRvHeartbeat: number | undefined;
 
-  /** Znacznik, że zastój pulsu został już zgłoszony. */
   private stalledLogged = false;
 
-  /** Znacznik, że ponowne kluczowanie jest w toku. */
   private authRekeyFired = false;
 
-  /** Liczba wykonanych ponownych kluczowań. */
   private authRekeyCount = 0;
 
-  /** Źródło odroczonego ponownego kluczowania. */
   private pendingAuthRekey: RekeySource | undefined;
 
-  /** Klucze rekordu rejestru nieznane tej wersji, przenoszone do kolejnego zapisu. */
+  /** Klucze rekordu nieznane tej wersji przenosimy do kolejnego zapisu rejestru. */
   private rosterExtras: Record<string, unknown> = {};
 
-  /** Gniazdo terminala workera, którego pid nie dało się potwierdzić. */
+  /** Gniazdo pseudoterminala procesu, którego identyfikatora nie udało się potwierdzić. */
   private unverifiedSock: string | undefined;
 
-  /** Sonda i sprzątanie gniazda workera bez potwierdzonego pid. */
   private unverifiedSockets: SocketPort | undefined;
 
-  /** Znacznik gotowości workera zgłoszonej przez rendezvous. */
   private workerReady = false;
 
-  /** Zatrzask odrzucenia zajętego identyfikatora sesji. */
   private sessionIdTakenLatch = false;
 
-  /** Znaczniki interaktywności zgłoszone przez workera. */
   private firedInteractiveMarks: InteractiveMark[] = [];
 
-  /** Znacznik startu ze wznowieniem transkryptu. */
   private bootedViaResume = false;
 
-  /** Znacznik odroczonej zmiany rozmiaru terminala. */
   private resizeDeferred = false;
 
-  /** Czas ostatniego wejścia użytkownika. */
   private lastInputAt: number | undefined;
 
-  /** Czas adopcji workera po poprzednim nadzorcy. */
   private adoptedAt: number | undefined;
 
-  /** Znacznik usunięcia katalogu zadania po rozliczeniu. */
   private deleteJobDirOnSettle = false;
 
-  /** Kolejka odpowiedzi wklejanych do terminala jedna po drugiej. */
   private replyChain: Promise<void> = Promise.resolve();
 
-  /** Wynik zapisywany po zabiciu workera. */
   private killOutcome: "failed" | "killed" = "killed";
 
-  /** Zatrzask zabicia w ramach przekazania sesji. */
   private handoffKill = false;
 
-  /**
-   * Tworzy uchwyt z rekordem początkowym: bez pid, bez prób, w stanie startu i z intencją
-   * zalążka; nadpisania pochodzą z drogi powstania uchwytu.
-   */
   constructor(dispatch: Dispatch, via: WorkerVia, deps: WorkerDeps, seed?: Partial<WorkerView>) {
     this.dispatch = dispatch;
     this.via = via;
@@ -407,11 +324,6 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  // --- Drogi powstania uchwytu ---
-  /**
-   * Zimny start: tworzy uchwyt i uruchamia proces. Start po aktualizacji liczy się jako pierwsza
-   * próba i bierze wartości ponownego dołączenia ze stanu zadania.
-   */
   static spawn(dispatch: Dispatch, deps: WorkerDeps, afterUpgrade = false): JobWorker {
     const worker = new JobWorker(dispatch, "cold", deps);
     worker.rvAuth = deps.randomToken();
@@ -428,10 +340,6 @@ class JobWorker implements WorkerHandle {
     return worker;
   }
 
-  /**
-   * Przejęcie workera zapasowego: uchwyt dostaje jego pid i terminal, liczy pierwszą próbę i od
-   * razu pracuje; pid jest potwierdzany czasem startu procesu.
-   */
   static claim(dispatch: Dispatch, spare: SpareWorker, deps: WorkerDeps): JobWorker {
     const seed = { pid: spare.pid, attempt: 1, state: "running", cliVersion: deps.daemonVersion };
     const worker = new JobWorker(dispatch, "spare", deps, seed);
@@ -457,10 +365,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Adopcja workera z rejestru poprzedniego nadzorcy. Zwraca `null`, gdy proces nie żyje albo jego
-   * czas startu nie zgadza się z rejestrem. Worker bez gniazda terminala jest oznaczany jako
-   * starszego typu; zapisana aktualizacja w toku jest dokańczana, a brak znaczników gniazd
-   * prowadzi do ponownego kluczowania.
+   * Przejmuje proces z rejestru poprzedniego nadzorcy. Zwraca `null`, gdy proces nie żyje albo jego
+   * czas startu nie zgadza się z rejestrem, co oznacza przejęty identyfikator.
    */
   static async adopt(entry: WorkerRecord, deps: WorkerDeps): Promise<JobWorker | null> {
     const dispatch = entry.dispatch;
@@ -500,8 +406,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Adopcja workera, którego pid nie da się potwierdzić. Uchwyt śledzi go wyłącznie przez gniazdo
-   * terminala: gdy gniazdo zniknie, a uchwyt nadal jest w fazie startu, rozlicza się jako awaria.
+   * Proces bez możliwego do potwierdzenia identyfikatora śledzimy wyłącznie przez gniazdo
+   * pseudoterminala. Zniknięcie gniazda w fazie startu rozlicza go jako awarię.
    */
   static unverified(entry: WorkerRecord, deps: WorkerDeps, sockets: SocketPort): JobWorker {
     const seed: Partial<WorkerView> = {
@@ -528,7 +434,6 @@ class JobWorker implements WorkerHandle {
     return worker;
   }
 
-  /** Przenosi do uchwytu pola rekordu rejestru: próbę, proces, gniazda, znaczniki i tryby. */
   private restoreFromRoster(entry: WorkerRecord): void {
     this.attempt = entry.attempt;
     this.procStart = entry.procStart;
@@ -547,7 +452,6 @@ class JobWorker implements WorkerHandle {
     else delete this.record.cliVersion;
   }
 
-  /** Podłącza terminal adoptowanego workera; niezgodność znacznika zgłasza do kluczowania. */
   private attachAdoptedTerminal(ptySock: string, pid: number): void {
     const terminal = this.deps.attachTerminal?.(ptySock, pid, {
       short: this.dispatch.short,
@@ -560,7 +464,7 @@ class JobWorker implements WorkerHandle {
     this.ptyCols = 0;
   }
 
-  /** Zwraca, czy zapisaną aktualizację wolno dokończyć: wersja nie nowsza, ten sam kanał. */
+  /** Zapisaną aktualizację wolno dokończyć, gdy wersja nie jest nowsza i kanał jest ten sam. */
   private canFinishUpgrade(workerVersion: string | undefined): boolean {
     const daemon = this.deps.daemonVersion;
     if (workerVersion && isNewerVersion(workerVersion, daemon)) return false;
@@ -568,100 +472,79 @@ class JobWorker implements WorkerHandle {
     return !this.heldOnGateway && !this.heldOnSignIn;
   }
 
-  // --- Cechy wyprowadzane ze stanu uchwytu ---
-  /** Worker jest zabijany. */
   get isKilling(): boolean {
     return isKillingPhase(this.phase);
   }
 
-  /** Worker został zabity w ramach przekazania sesji. */
   get isHandoffKill(): boolean {
     return this.handoffKill;
   }
 
-  /** Worker jest łagodnie wycofywany. */
   get isRetiring(): boolean {
     return isRetiringPhase(this.phase);
   }
 
-  /** Worker jest w trakcie aktualizacji wersji. */
   get isUpgrading(): boolean {
     return this.phase.kind === "upgrading";
   }
 
-  /** Worker jeszcze startuje: nie ma wyniku i albo się aktualizuje, albo nie zgłosił gotowości. */
   get isBooting(): boolean {
     return isBootingWorker(this.phase, !!this.record.outcome, this.workerReady);
   }
 
-  /** Worker czeka na uruchomienie procesu. */
   get isSpawnPending(): boolean {
     return this.phase.kind === "spawning";
   }
 
-  /** Worker został odłączony przy zatrzymaniu nadzorcy. */
   get isDetached(): boolean {
     return isDetachedPhase(this.phase);
   }
 
-  /** Worker jest śledzony bez potwierdzonego pid. */
   get isUnverified(): boolean {
     return this.unverifiedSock !== undefined;
   }
 
-  /** Worker jest w trakcie zmiany: nie pracuje, nie ma terminala albo nie ma pid. */
   get isTransitioning(): boolean {
     return isTransitioningWorker(this.phase, this.pty !== undefined, this.record.pid);
   }
 
-  /** Worker przyjmuje odpowiedzi wyłącznie kolejką rendezvous. */
   get isReplyQueueOnly(): boolean {
     if (this.dispatch.launch.mode === "exec" || !this.deps.config.REPLY_QUEUE_ONLY) return false;
     return versionAtLeast(this.record.cliVersion, REPLY_QUEUE_SINCE, this.deps.daemonVersion);
   }
 
-  /** Wersja workera różni się od wersji nadzorcy. */
   get isVersionStale(): boolean {
     return !!this.record.cliVersion && this.record.cliVersion !== this.deps.daemonVersion;
   }
 
-  /** Ponowne uruchomienie jest wstrzymane przez bramę. */
   get heldOnGateway(): boolean {
     return this.deps.holds?.gateway(this.dispatch) ?? false;
   }
 
-  /** Ponowne uruchomienie jest wstrzymane, bo mogłoby zmienić profil logowania. */
   get heldOnSignIn(): boolean {
     return this.deps.holds?.signIn(this.dispatch, this.dispatch.short) ?? false;
   }
 
-  /** Identyfikator sesji workera został odrzucony jako zajęty. */
   get sessionIdTaken(): boolean {
     return this.sessionIdTakenLatch;
   }
 
-  /** Katalog zadania ma zostać usunięty po rozliczeniu workera. */
   get shouldDeleteJobDir(): boolean {
     return this.deleteJobDirOnSettle;
   }
 
-  /** Worker wystartował ze wznowieniem transkryptu. */
   get resumedTranscript(): boolean {
     return this.bootedViaResume;
   }
 
-  /** Zwraca bieżącą fazę życia workera. */
   getPhase(): WorkerPhase {
     return this.phase;
   }
 
-  /** Wpisuje wiersz do dziennika nadzorcy, o ile dziennik jest podłączony. */
   private log(line: string): void {
     this.deps.log?.(line);
   }
 
-  // --- Przejścia między fazami ---
-  /** Zmienia fazę, o ile przejście jest dozwolone; niedozwolone zgłasza i pomija. */
   private transitionTo(next: WorkerPhase): boolean {
     if (!canEnterPhase(this.phase, next)) {
       const from = describePhase(this.phase);
@@ -673,12 +556,10 @@ class JobWorker implements WorkerHandle {
     return true;
   }
 
-  /** Skrót workera. */
   private get short(): string {
     return this.dispatch.short;
   }
 
-  /** Wysyła workerowi SIGTERM przez terminal. */
   private sigtermWorker(): void {
     try {
       this.pty?.kill("SIGTERM");
@@ -687,14 +568,13 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /** Wysyła SIGTERM workerowi, który po okresie łaski nadal się aktualizuje albo wycofuje. */
   private sigtermIfStillLeaving(): void {
     if (needsSigtermAfterGrace(this.phase, !!this.record.outcome)) this.sigtermWorker();
   }
 
   /**
-   * Prosi workera o zakończenie pracy. Prośba idzie kanałem rendezvous; bez niego worker dostaje
-   * SIGTERM od razu, a z nim dopiero po okresie łaski, jeśli nadal nie odszedł.
+   * Prośba idzie kanałem rendezvous. Bez kanału proces dostaje SIGTERM od razu, a z kanałem dopiero
+   * po okresie łaski.
    */
   private shutdownWorker(): boolean {
     const sent = this.rv?.send({ type: "shutdown" }) ?? false;
@@ -707,8 +587,6 @@ class JobWorker implements WorkerHandle {
     return true;
   }
 
-  // --- Ponowne uruchomienie przestarzałej wersji ---
-  /** Zbiera fakty o workerze potrzebne do decyzji o wymianie przestarzałej wersji. */
   private staleFacts(): StaleFacts {
     const version = this.record.cliVersion;
     const daemon = this.deps.daemonVersion;
@@ -728,11 +606,7 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /**
-   * Wymienia worker działający w przestarzałej wersji, o ile jest bezczynny. Odmowy następują w
-   * kolejności pierwowzoru, przed odczytem stanu i po nim; przy zgodzie worker przechodzi do
-   * aktualizacji i jest proszony o zakończenie pracy.
-   */
+  /** Wymieniamy tylko proces bezczynny; kolejność odmów jest zgodna z oryginałem. */
   async respawnIfIdleStale(
     pinned?: ReadonlySet<string>,
     trigger: StaleTrigger = "sweep",
@@ -760,14 +634,11 @@ class JobWorker implements WorkerHandle {
     return { respawned: true };
   }
 
-  /** Zwraca, czy zadanie jest zaparkowanym bezczynnym forkiem w rozumieniu tej wersji workera. */
   private isParkedIdleFork(job: JobState): boolean {
     const daemon = this.deps.daemonVersion;
     return isParkedIdleFork(job, versionAtLeast(this.record.cliVersion, PARKING_SINCE, daemon));
   }
 
-  // --- Łagodne wycofanie ---
-  /** Zbiera fakty o workerze potrzebne do decyzji o wycofaniu. */
   private retireFacts(pinned: ReadonlySet<string> | undefined): RetireFacts {
     return {
       transitioning: this.isTransitioning,
@@ -781,7 +652,6 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /** Zwraca, czy przestarzałą wersję workera wolno wymienić: nie nowsza i z tego samego kanału. */
   private get staleEligible(): boolean {
     const version = this.record.cliVersion;
     const daemon = this.deps.daemonVersion;
@@ -789,11 +659,7 @@ class JobWorker implements WorkerHandle {
     return !(version && isNewerVersion(version, daemon)) && !isOtherChannel(version, daemon);
   }
 
-  /**
-   * Wycofuje worker, którego zadanie jest rozliczone albo bezczynne dłużej niż próg. Odmowy
-   * następują w kolejności pierwowzoru; przy zgodzie worker przechodzi do łagodnego wycofywania i
-   * jest proszony o zakończenie pracy, a pusta sesja traci także katalog zadania.
-   */
+  /** Pusta sesja traci przy wycofaniu także katalog zadania; kolejność odmów zgodna z oryginałem. */
   async retireIfSettled(
     idleMs: number,
     pinned?: ReadonlySet<string>,
@@ -835,8 +701,7 @@ class JobWorker implements WorkerHandle {
     return decision;
   }
 
-  // --- Ponowne kluczowanie gniazd ---
-  /** Reaguje na odrzucenie znacznika przez terminal: polecenie zostaje, sesja jest kluczowana. */
+  /** Polecenie po odrzuceniu znacznika pozostaje bez zmian, a w sesji zmieniamy klucze gniazd. */
   private onPtyAuthRequired(): void {
     if (this.dispatch.launch.mode === "exec") {
       this.log(
@@ -850,9 +715,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Rozpoczyna ponowne kluczowanie po niezgodności znaczników gniazd. Odmawia, gdy kluczowanie już
-   * trwa, wyczerpano limit, worker nie pracuje, ma wynik albo jest poleceniem. Rozliczonego
-   * workera zostawia do wycofania, pracującego odracza, a pozostałe uruchamia ponownie.
+   * Zmiana kluczy gniazd po niezgodności znaczników. Proces rozliczony zostawiamy do wycofania,
+   * pracujący odraczamy, a pozostałe uruchamiamy ponownie.
    */
   rekeyForAuthMismatch(source: RekeySource): void {
     const exhausted = this.authRekeyCount >= this.deps.config.AUTH_REKEY_LIMIT;
@@ -876,7 +740,6 @@ class JobWorker implements WorkerHandle {
     });
   }
 
-  /** Wykonuje ponowne kluczowanie: worker przechodzi do aktualizacji i dostaje SIGTERM. */
   private fireAuthRekey(): void {
     this.pendingAuthRekey = undefined;
     if (this.phase.kind !== "running" || this.record.outcome) return;
@@ -886,7 +749,6 @@ class JobWorker implements WorkerHandle {
     this.sigtermWorker();
   }
 
-  /** Ponawia odroczone kluczowanie, gdy tempo workera przestało być aktywne. */
   private retryDeferredRekey(source: RekeySource): void {
     void this.deps.store.read(this.short).then((job) => {
       if (this.pendingAuthRekey !== source) return;
@@ -900,34 +762,29 @@ class JobWorker implements WorkerHandle {
     });
   }
 
-  // --- Strumień, wejście i rozmiar terminala ---
-  /** Zwraca ostatnie fragmenty strumienia terminala; liczba niedodatnia daje listę pustą. */
+  /** Liczba niedodatnia daje pustą listę fragmentów strumienia. */
   tail(lines: number): string[] {
     return lines > 0 ? this.ring.slice(-lines) : [];
   }
 
-  /** Zwraca cały bufor strumienia terminala. */
   ringSnapshot(): readonly string[] {
     return this.ring;
   }
 
-  /** Zwraca tryby terminala przenoszone przez rejestr. */
   decModeSnapshot(): number[] {
     return [...this.decModes];
   }
 
-  /** Pisze do terminala workera i odnotowuje wejście użytkownika. */
   write(data: string): void {
     this.lastInputAt = this.deps.clock.now();
     this.pty?.write(data);
   }
 
-  /** Odnotowuje aktywność użytkownika bez pisania do terminala. */
   noteActivity(): void {
     this.lastInputAt = this.deps.clock.now();
   }
 
-  /** Przesuwa zegary łaski o czas uśpienia hosta, żeby sen nie liczył się jako bezczynność. */
+  /** Czas uśpienia hosta nie powinien liczyć się jako bezczynność, więc przesuwamy zegary łaski. */
   shiftGraceClocksForward(ms: number): void {
     if (ms <= 0) return;
     this.hostWokeAt = this.deps.clock.now();
@@ -935,7 +792,7 @@ class JobWorker implements WorkerHandle {
     if (this.lastInputAt !== undefined) this.lastInputAt += ms;
   }
 
-  /** Zmienia rozmiar terminala; w systemie Windows przed gotowością workera odracza zmianę. */
+  /** W systemie Windows zmianę rozmiaru odraczamy do czasu zgłoszenia gotowości procesu. */
   resize(cols: number, rows: number): void {
     this.ptyCols = cols;
     this.ptyRows = rows;
@@ -950,7 +807,6 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /** Zwraca ogon wyjścia bieżącej próby sprzed gotowości workera, oczyszczony i skrócony. */
   private preInitErrorTail(): string | undefined {
     const text = cleanText(this.ring.slice(this.ringSpawnMark).join(""));
     if (!text) return undefined;
@@ -958,18 +814,13 @@ class JobWorker implements WorkerHandle {
     return text.length > max ? "…" + text.slice(-max) : text;
   }
 
-  // --- Wpis do rejestru ---
-  /** Zwraca znaczniki uwierzytelniające gniazda, tworząc brakujące. */
   socketAuth(): SocketAuth {
     this.rvAuth ??= this.deps.randomToken();
     this.ptyAuth ??= this.deps.randomToken();
     return { rvAuth: this.rvAuth, ptyAuth: this.ptyAuth };
   }
 
-  /**
-   * Buduje rekord workera do rejestru. Worker starszego typu nie ma gniazda terminala, aktualizacja
-   * w toku jest zapisywana jako zamiar, a pid sesji tylko wtedy, gdy jest znany.
-   */
+  /** Aktualizację w toku zapisujemy jako zamiar, a pid procesu sesji tylko gdy jest znany. */
   rosterEntry(): WorkerRecord {
     const config = this.deps.config;
     const marks = this.firedInteractiveMarks.slice(0, config.MARKS_KEPT);
@@ -1001,8 +852,6 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  // --- Odpowiedź użytkownika ---
-  /** Wysyła odpowiedź kanałem rendezvous; zwraca, czy worker ją przyjął do kolejki. */
   private sendReply(text: string, nextTurn: boolean): boolean {
     const command: RendezvousCommand = nextTurn
       ? { type: "reply", text, nextTurn }
@@ -1010,7 +859,7 @@ class JobWorker implements WorkerHandle {
     return this.rv?.send(command) ?? false;
   }
 
-  /** Zwraca, czy sesja w terminalu czeka na wejście; błąd sondy liczy się jak oczekiwanie. */
+  /** Błąd sondy traktujemy jak oczekiwanie na wejście. */
   private async isReplWaiting(): Promise<boolean> {
     if (this.replPid <= 1 || this.dispatch.launch.mode === "exec") return false;
     const probe = this.deps.holds;
@@ -1018,7 +867,7 @@ class JobWorker implements WorkerHandle {
     return probe.replWaiting(this.replPid, this.short).catch(() => true);
   }
 
-  /** Wkleja odpowiedź do terminala i po krótkiej zwłoce zatwierdza ją klawiszem Enter. */
+  /** Wklejoną odpowiedź zatwierdzamy klawiszem Enter po krótkiej zwłoce. */
   private pasteReply(text: string, exec: boolean): void {
     const delay = this.deps.config.REPLY_ENTER_DELAY_MS;
     this.replyChain = this.replyChain.then(
@@ -1034,9 +883,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Przekazuje odpowiedź użytkownika workerowi. Worker przyjmujący tylko kolejkę dostaje ją
-   * kanałem rendezvous albo odmawia z powodem; pozostałe idą kolejno drogami wyznaczonymi przez
-   * stan zadania: rendezvous, wklejenie do terminala albo odmowa.
+   * Proces przyjmujący tylko kolejkę dostaje odpowiedź kanałem rendezvous. Drogę dla pozostałych
+   * wyznacza stan zadania.
    */
   async reply(text: string, options: { nextTurn?: boolean } = {}): Promise<boolean> {
     const nextTurn = options.nextTurn ?? false;
@@ -1069,15 +917,13 @@ class JobWorker implements WorkerHandle {
     return false;
   }
 
-  // --- Zabicie i zatrzymanie ---
-  /** Zwraca, czy pid workera należy już do innego procesu. */
+  /** Niezgodny czas startu oznacza, że identyfikator procesu przejął inny proces. */
   private pidRecycled(): boolean {
     if (!this.procStart || !this.record.pid) return false;
     const current = this.deps.process.startTimeNow(this.record.pid);
     return current !== undefined && current !== this.procStart;
   }
 
-  /** Odwołuje odliczanie do ponownego uruchomienia. */
   private cancelBackoff(): void {
     this.backoffCancel?.();
     this.backoffCancel = undefined;
@@ -1085,9 +931,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Zabija worker. Zapisuje wynik zabicia i opcjonalny szczegół, przechodzi do zbierania i
-   * odwołuje ponowne uruchomienie. Sygnał idzie do terminala, a bez terminala do grupy procesów;
-   * worker bez terminala rozlicza się od razu, a niezweryfikowany po posprzątaniu gniazda.
+   * Sygnał trafia do pseudoterminala, a bez niego do grupy procesów. Proces bez terminala jest
+   * rozliczany od razu, a niezweryfikowany po sprzątnięciu gniazda.
    */
   kill(signal: KillSignal = "SIGTERM", reason = "killed", detail?: string): void {
     const facts = {
@@ -1127,11 +972,7 @@ class JobWorker implements WorkerHandle {
     if (plan.settleNow) this.settle(this.killOutcome);
   }
 
-  /**
-   * Zatrzymuje uchwyt przy zatrzymaniu nadzorcy. Zbierany worker rozlicza się wynikiem zabicia,
-   * wycofywany jako ukończony, a żywy zostaje odłączony; uchwyt zwalnia sondy, subskrypcje i
-   * terminal, nie zabijając procesu workera.
-   */
+  /** Zatrzymanie nadzorcy zwalnia zasoby uchwytu, ale nie kończy procesu roboczego. */
   stop(): void {
     const plan = planStop(this.phase, this.killOutcome);
     if ("settle" in plan) this.settle(plan.settle);
@@ -1146,8 +987,6 @@ class JobWorker implements WorkerHandle {
     this.pty = undefined;
   }
 
-  // --- Komunikaty w strumieniu i zmiany rekordu ---
-  /** Dopisuje fragment do bufora strumienia; ponad limit z zapasem przycina bufor do limitu. */
   private pushRing(chunk: string): void {
     const limit = this.deps.config.STREAM_BUFFER_CHARS;
     this.ring.push(chunk);
@@ -1164,24 +1003,20 @@ class JobWorker implements WorkerHandle {
     this.ringSpawnMark = Math.max(0, this.ringSpawnMark - dropped);
   }
 
-  /** Wpisuje komunikat nadzorcy do bufora i do strumienia terminala. */
   private notice(text: string): void {
     const line = dimNotice(text);
     this.pushRing(line);
     this.onStream.emit(line);
   }
 
-  /** Wpisuje komunikat następczy po awarii; ten sam komunikat nie pojawia się dwa razy z rzędu. */
+  /** Ten sam komunikat następczy nie pojawia się dwa razy z rzędu. */
   private followUpCrashNotice(text: string): void {
     if (this.crashFollowUp === text) return;
     this.crashFollowUp = text;
     this.notice(text);
   }
 
-  /**
-   * Scala zmianę z rekordem workera i ogłasza ją subskrybentom. Gdy tempo przestaje być aktywne,
-   * ponawia odroczone kluczowanie gniazd.
-   */
+  /** Gdy tempo przestaje być aktywne, wykonujemy odroczoną zmianę kluczy gniazd. */
   private patch(delta: Partial<WorkerView>): void {
     Object.assign(this.record, delta);
     this.onState.emit(delta);
@@ -1191,17 +1026,13 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /** Rozlicza worker jako awarię ze szczegółem; komunikat trafia też do strumienia, gdy podany. */
   private crashWith(detail: string, notice?: string): void {
     this.patch({ state: "crashed", detail });
     if (notice !== undefined) this.notice(notice);
     this.settle("crashed");
   }
 
-  /**
-   * Rozlicza worker: raz i ostatecznie. Przechodzi do fazy wycofanej, zatrzymuje sondy, zapisuje
-   * wynik z czasem rozliczenia i tempem bezczynnym, po czym ogłasza rozliczenie.
-   */
+  /** Rozliczenie jest jednorazowe i ostateczne; kolejne wywołania nie zmieniają stanu. */
   private settle(outcome: string): void {
     if (this.record.outcome) return;
     this.transitionTo({ kind: "retired", outcome });
@@ -1210,12 +1041,11 @@ class JobWorker implements WorkerHandle {
     this.onSettle.emit(outcome);
   }
 
-  /** Rozlicza worker wynikiem odpowiadającym stanowi zapisanemu na dysku. */
   private settleAsOnDisk(job: JobState): void {
     this.settle(outcomeFromDisk(job));
   }
 
-  /** Rozlicza worker, którego katalog roboczy zniknął; takiego zadania nie da się wznowić. */
+  /** Zadania, którego katalog roboczy zniknął, nie można wznowić. */
   private settleCwdGone(cwd: string = this.dispatch.cwd): void {
     const detail = cwdGoneDetail(cwd);
     this.patch({ state: "crashed", detail });
@@ -1223,14 +1053,11 @@ class JobWorker implements WorkerHandle {
     this.settle("crashed");
   }
 
-  // --- Uruchomienie procesu ---
-  /** Odczytuje ze stanu zadania wartości ponownego dołączenia do mostu sesji. */
   private async reattachEnvFromState(): Promise<Record<string, string> | undefined> {
     const job = await this.deps.store.read(this.short).catch(() => null);
     return job ? this.deps.holds?.reattachEnv(job) : undefined;
   }
 
-  /** Uruchamia śledzenie polecenia; polecenie jest gotowe od chwili startu. */
   private startExecTracker(): void {
     const config = this.deps.config;
     const limits = { trackMs: config.EXEC_TRACK_MS, lineChars: config.EXEC_LINE_CHARS };
@@ -1239,7 +1066,6 @@ class JobWorker implements WorkerHandle {
     this.workerReady = true;
   }
 
-  /** Otwiera kolejną próbę: podnosi licznik i zeruje znaczniki poprzedniej próby. */
   private beginAttempt(): void {
     this.attempt++;
     this.authRekeyFired = false;
@@ -1253,7 +1079,6 @@ class JobWorker implements WorkerHandle {
     this.lastExitOwnCrash = false;
   }
 
-  /** Przygotowuje gniazda workera; błąd rozlicza worker albo prowadzi do ponowienia. */
   private async socketsReady(): Promise<boolean> {
     try {
       await this.deps.launch.prepareSockets(this.short);
@@ -1271,10 +1096,7 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /**
-   * Ustala dane wznowienia. Pierwsza próba startuje ze zlecenia; kolejne biorą sesję, flagi i
-   * katalog ze stanu zadania, szukają transkryptu i sprawdzają, czy sesja źródłowa nadal istnieje.
-   */
+  /** Pierwsza próba korzysta ze zlecenia, a kolejne ze stanu zadania. */
   private async resolveResume(settled: SettledRow | undefined): Promise<ResumeState> {
     const dispatch = this.dispatch;
     const first: ResumePlan = {
@@ -1319,11 +1141,7 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /**
-   * Uruchamia proces workera. Otwiera próbę, przygotowuje katalog zadania i gniazda, ustala dane
-   * wznowienia, buduje argumenty i środowisko, po czym startuje terminal. Każda przeszkoda kończy
-   * się rozliczeniem ze szczegółem albo zaplanowaniem ponownej próby.
-   */
+  /** Przeszkoda przy uruchomieniu kończy się rozliczeniem ze szczegółem albo ponowną próbą. */
   private async doSpawn(
     reattachEnv?: Record<string, string>,
     afterUpgrade = false,
@@ -1370,7 +1188,6 @@ class JobWorker implements WorkerHandle {
     if (terminal) this.afterLaunch(terminal);
   }
 
-  /** Startuje terminal z procesem workera; błąd uruchomienia przekazuje do rozpoznania. */
   private async launchTerminal(
     spawn: SpawnTerminal,
     args: string[],
@@ -1400,10 +1217,7 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /**
-   * Rozpoznaje błąd uruchomienia procesu: zniknięcie katalogu roboczego, brak pliku wykonywalnego
-   * albo launchera i brak praw kończą się rozliczeniem, a każdy inny błąd ponowną próbą.
-   */
+  /** Brak katalogu, pliku wykonywalnego lub praw kończy się rozliczeniem; inne błędy ponawiamy. */
   private async onSpawnFailure(failure: unknown, cwd: string): Promise<void> {
     const launchPort = this.deps.launch;
     const launch = this.dispatch.launch;
@@ -1429,10 +1243,7 @@ class JobWorker implements WorkerHandle {
     this.crashWith(action.detail, action.detail);
   }
 
-  /**
-   * Domyka udany start: podłącza terminal, otwiera nowy kanał rendezvous, zapisuje pid, numer
-   * próby i stan, a pid potwierdza czasem startu procesu.
-   */
+  /** Identyfikator procesu potwierdzamy jego czasem startu. */
   private afterLaunch(terminal: TerminalPort): void {
     if (this.dispatch.launch.mode === "exec") this.startExecTracker();
     this.wirePty(terminal);
@@ -1456,10 +1267,7 @@ class JobWorker implements WorkerHandle {
     });
   }
 
-  /**
-   * Podłącza terminal do uchwytu: worker przechodzi do pracy, wyjście trafia do bufora i do
-   * subskrybentów, a wyjście procesu jest obsługiwane dokładnie raz.
-   */
+  /** Zakończenie procesu obsługujemy dokładnie raz. */
   private wirePty(terminal: TerminalPort): void {
     this.pty = terminal;
     this.transitionTo({ kind: "running" });
@@ -1482,8 +1290,6 @@ class JobWorker implements WorkerHandle {
     });
   }
 
-  // --- Wyjście procesu ---
-  /** Zwraca progi rachunku awarii z konfiguracji zadań w tle. */
   private exitThresholds(): ExitThresholds {
     const config = this.deps.config;
     return {
@@ -1496,7 +1302,6 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /** Zbiera fakty o wyjściu procesu: czasy, przyczynę zapisaną przez workera i stan katalogów. */
   private exitFacts(exit: TerminalExit): ExitFacts {
     const config = this.deps.config;
     const now = this.deps.clock.now();
@@ -1533,10 +1338,7 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /**
-   * Obsługuje wyjście procesu workera. Odłączony i wycofany uchwyt je pomija; w pozostałych razach
-   * prowadzi rachunek awarii i wykonuje reakcję wybraną przez moduł decyzji.
-   */
+  /** Odłączony i wycofany uchwyt pomija zakończenie procesu, bo nie odpowiada już za jego wynik. */
   private onExit(exit: TerminalExit): void {
     if (this.isDetached || this.phase.kind === "retired") return;
     const thresholds = this.exitThresholds();
@@ -1549,7 +1351,6 @@ class JobWorker implements WorkerHandle {
     this.applyExit(decideExit(facts, accounting, thresholds));
   }
 
-  /** Wykonuje reakcję na wyjście procesu. */
   private applyExit(action: ExitAction): void {
     if (action.kind === "upgrade-respawn") return this.respawnAfterUpgrade();
     if (action.kind === "cwd-gone") {
@@ -1562,7 +1363,6 @@ class JobWorker implements WorkerHandle {
     this.applySettle(action);
   }
 
-  /** Wykonuje rozliczenie po wyjściu: zatrzask, zmiana rekordu, komunikat i wynik. */
   private applySettle(action: SettleAction): void {
     if (action.sessionIdTaken) this.sessionIdTakenLatch = true;
     if (action.patch) this.patch(action.patch);
@@ -1570,7 +1370,6 @@ class JobWorker implements WorkerHandle {
     this.settle(action.outcome);
   }
 
-  /** Startuje worker ponownie po aktualizacji: od pierwszej próby i z czystym rachunkiem awarii. */
   private respawnAfterUpgrade(): void {
     this.transitionTo({ kind: "spawning" });
     this.attempt = 1;
@@ -1583,12 +1382,7 @@ class JobWorker implements WorkerHandle {
       .catch(() => undefined);
   }
 
-  // --- Ponowne uruchamianie po awarii ---
-  /**
-   * Planuje ponowne uruchomienie po awarii. Po wyczerpaniu prób rozlicza worker jako awarię; w
-   * przeciwnym razie wraca do fazy startu, zapisuje stan awarii z dopiskiem o ponownym starcie,
-   * uzbraja odliczanie i od razu sonduje, czy start w ogóle ma sens.
-   */
+  /** Po wyczerpaniu prób proces jest rozliczany jako awaria; wcześniej sprawdzamy sens startu. */
   private scheduleRespawn(detail: string, notice: string = detail): void {
     const config = this.deps.config;
     if (this.attempt >= config.RESPAWN_ATTEMPT_LIMIT) {
@@ -1604,7 +1398,7 @@ class JobWorker implements WorkerHandle {
     void this.doSpawnUnlessSettledOnDisk(true).catch(() => undefined);
   }
 
-  /** Uzbraja odliczanie do ponownego startu; poprzednie odliczanie zostaje zastąpione. */
+  /** Nowe odliczenie do ponownego startu zastępuje poprzednie. */
   private armBackoff(ms: number): void {
     this.backoffCancel?.();
     this.backoffSerial++;
@@ -1620,11 +1414,7 @@ class JobWorker implements WorkerHandle {
     );
   }
 
-  /**
-   * Startuje worker ponownie, chyba że stan na dysku mówi, że nie należy. Sonda tylko zapowiada
-   * decyzję komunikatem; właściwe wywołanie rozlicza worker albo go uruchamia. Wynik jest
-   * porzucany, gdy w trakcie odczytu worker został rozliczony albo odliczanie zastąpiono.
-   */
+  /** Wynik odrzucamy, gdy w trakcie odczytu stanu proces rozliczono lub zastąpiono odliczanie. */
   private async doSpawnUnlessSettledOnDisk(probeOnly = false): Promise<void> {
     const serial = this.backoffSerial;
     const config = this.deps.config;
@@ -1664,7 +1454,6 @@ class JobWorker implements WorkerHandle {
     return this.applyRespawnStep(step);
   }
 
-  /** Wykonuje krok wybrany przez bramkę ponownego uruchomienia. */
   private applyRespawnStep(step: RespawnStep): Promise<void> | void {
     if (step.kind === "none") return;
     if (step.kind === "notice") {
@@ -1685,11 +1474,7 @@ class JobWorker implements WorkerHandle {
     return this.doSpawn(undefined, false, step.settled);
   }
 
-  // --- Kanał rendezvous ---
-  /**
-   * Łączy się z kanałem rendezvous workera i uruchamia sondę procesu. Polecenie nie ma kanału
-   * rendezvous, więc dostaje samą sondę; odłączony albo rozliczony uchwyt nie łączy się wcale.
-   */
+  /** Polecenie nie ma kanału rendezvous, więc dostaje samą sondę procesu. */
   private connectRv(): void {
     if (this.rv || this.isDetached || this.record.outcome) return;
     const connect = this.deps.connectRendezvous;
@@ -1707,7 +1492,6 @@ class JobWorker implements WorkerHandle {
     this.startPidPoll();
   }
 
-  /** Obsługuje komunikat workera: puls, odrzucenie znacznika, wynik, stan i zdarzenia terminala. */
   private onRendezvousMessage(message: RendezvousMessage): void {
     switch (message.type) {
       case "heartbeat":
@@ -1733,7 +1517,7 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /** Zapamiętuje znacznik interaktywności: najwyżej dwa i najwyżej jeden każdego rodzaju. */
+  /** Zapamiętujemy najwyżej dwa znaczniki, po jednym każdego rodzaju. */
   private noteInteractiveMark(mark: InteractiveMark | undefined): void {
     if (!mark) {
       this.log("[bg " + this.short + "] dropped malformed rv interactive-mark frame");
@@ -1748,7 +1532,7 @@ class JobWorker implements WorkerHandle {
     this.onInteractiveMark.emit(mark);
   }
 
-  /** Po połączeniu rendezvous worker jest gotowy: znika odroczenie rozmiaru i idą możliwości. */
+  /** Po połączeniu rendezvous proces jest gotowy, więc wykonujemy odroczoną zmianę rozmiaru. */
   private onRendezvousConnect(): void {
     this.workerReady = true;
     this.rvRejected = false;
@@ -1760,8 +1544,6 @@ class JobWorker implements WorkerHandle {
     this.rv?.send({ type: "attacher-caps", caps: last?.caps ?? null });
   }
 
-  // --- Sondy żywotności ---
-  /** Uruchamia okresową sondę procesu workera, o ile jeszcze nie działa. */
   private startPidPoll(): void {
     if (this.pidPollCancel) return;
     this.lastCheckPidAt = this.deps.clock.now();
@@ -1769,7 +1551,6 @@ class JobWorker implements WorkerHandle {
     this.pidPollCancel = repeatEvery(this.deps.clock, every, () => void this.checkPid(true));
   }
 
-  /** Zatrzymuje sondy i zamyka kanał rendezvous. */
   private clearLiveness(): void {
     this.pidPollCancel?.();
     this.pidPollCancel = undefined;
@@ -1779,10 +1560,7 @@ class JobWorker implements WorkerHandle {
     this.stalledLogged = false;
   }
 
-  /**
-   * Sprawdza, czy proces terminala workera zakończył się bez zebrania. Taki worker jest zabijany
-   * z wynikiem porażki i szczegółem o śmierci procesu terminala.
-   */
+  /** Proces terminala, który zakończył się bez zebrania, kończy proces roboczy wynikiem porażki. */
   async failIfHostExited(context: string): Promise<boolean> {
     const pid = this.record.pid;
     const applies = (): boolean =>
@@ -1795,7 +1573,7 @@ class JobWorker implements WorkerHandle {
     return true;
   }
 
-  /** Odnotowuje zastój pulsu rendezvous workera, który według stanu nadal pracuje. */
+  /** Zastój pulsu zgłaszamy tylko dla procesu, który według stanu nadal pracuje. */
   private async noteStall(woke: boolean): Promise<void> {
     const beat = this.lastRvHeartbeat;
     const limit = this.deps.config.HEARTBEAT_STALL_MS;
@@ -1807,11 +1585,7 @@ class JobWorker implements WorkerHandle {
     this.log("[bg] worker " + this.short + ": rendezvous heartbeat stalled");
   }
 
-  /**
-   * Sonduje proces workera. Długa przerwa między sondami oznacza wybudzenie hosta. Worker bez
-   * terminala, którego pid zniknął albo został przejęty, rozlicza się jako zabity albo awaria;
-   * worker z terminalem jest sprawdzany pod kątem śmierci procesu terminala.
-   */
+  /** Długa przerwa między sondami oznacza wybudzenie hosta, a nie awarię procesu. */
   private async checkPid(fromPoll = false): Promise<void> {
     const config = this.deps.config;
     const now = this.deps.clock.now();
@@ -1840,7 +1614,6 @@ class JobWorker implements WorkerHandle {
   }
 }
 
-/** Dane wznowienia ustalone przed startem: plan argumentów, katalog i cechy sesji. */
 interface ResumeState {
   plan: ResumePlan;
   cwd: string;

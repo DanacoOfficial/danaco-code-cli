@@ -2,19 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł faz i decyzji uchwytu workera. Odpowiada za fazy życia workera i dozwolone przejścia między
-// nimi oraz za decyzje uchwytu: zabicie, zatrzymanie, ponowne uruchomienie przestarzałej wersji,
-// drogę przekazania odpowiedzi i reakcję na śmierć procesu terminala.
+// Fazy życia procesu roboczego i decyzje jego uchwytu: kończenie procesu, zatrzymanie, ponowne
+// uruchomienie przestarzałej wersji, wybór drogi przekazania odpowiedzi oraz reakcja na zakończenie
+// procesu pseudoterminala. Dozwolone przejścia między fazami są wymienione w jednym miejscu.
 
 import { SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import type { KillSignal } from "./daemon-protocol.ts";
 
-// --- Fazy workera ---
-/** Powód wycofywania workera: zebranie po zabiciu, łagodne wycofanie albo zatrzymanie nadzorcy. */
 type RetireReason = "reap" | "grace" | "stop";
 
-/** Faza życia workera prowadzona przez uchwyt. */
 type WorkerPhase =
   | { kind: "spawning" }
   | { kind: "running" }
@@ -22,18 +19,13 @@ type WorkerPhase =
   | { kind: "retiring"; reason: RetireReason }
   | { kind: "retired"; outcome: string };
 
-/** Opisuje fazę do dziennika: wycofywanie z powodem, wycofany z wynikiem, pozostałe nazwą fazy. */
 function describePhase(phase: WorkerPhase): string {
   if (phase.kind === "retiring") return "retiring:" + phase.reason;
   if (phase.kind === "retired") return "retired:" + phase.outcome;
   return phase.kind;
 }
 
-/**
- * Zwraca, czy przejście między fazami jest dozwolone. Z fazy wycofanej nie ma wyjścia; start
- * następuje tylko po aktualizacji albo pracy, praca tylko po starcie, aktualizacja tylko z pracy,
- * a wycofywanie i wycofanie z każdej fazy żywej.
- */
+/** Z fazy wycofanej nie ma wyjścia, a wycofywanie jest możliwe z każdej fazy żywej. */
 function canEnterPhase(from: WorkerPhase, to: WorkerPhase): boolean {
   if (from.kind === "retired") return false;
   switch (to.kind) {
@@ -49,37 +41,28 @@ function canEnterPhase(from: WorkerPhase, to: WorkerPhase): boolean {
   }
 }
 
-// --- Cechy wyprowadzane z fazy ---
-/** Worker jest zabijany, gdy wycofuje się z powodu zebrania. */
 function isKillingPhase(phase: WorkerPhase): boolean {
   return phase.kind === "retiring" && phase.reason === "reap";
 }
 
-/** Worker jest wycofywany łagodnie, gdy wycofuje się z powodu łaski. */
 function isRetiringPhase(phase: WorkerPhase): boolean {
   return phase.kind === "retiring" && phase.reason === "grace";
 }
 
-/** Worker jest odłączony, gdy wycofuje się z powodu zatrzymania nadzorcy. */
 function isDetachedPhase(phase: WorkerPhase): boolean {
   return phase.kind === "retiring" && phase.reason === "stop";
 }
 
-/** Worker startuje, gdy nie ma wyniku i albo się aktualizuje, albo nie zgłosił gotowości. */
 function isBootingWorker(phase: WorkerPhase, hasOutcome: boolean, workerReady: boolean): boolean {
   return !hasOutcome && (phase.kind === "upgrading" || !workerReady);
 }
 
-/** Worker jest w trakcie zmiany, o ile nie pracuje z terminalem i niezerowym pid. */
 function isTransitioningWorker(phase: WorkerPhase, hasTerminal: boolean, pid: number): boolean {
   return phase.kind !== "running" || !hasTerminal || pid === 0;
 }
 
-// --- Zabicie i zatrzymanie ---
-/** Sposób dostarczenia sygnału przy zabiciu workera. */
 type KillDelivery = "cleanup-unverified" | "terminal" | "process-group" | "none";
 
-/** Plan zabicia: wynik do zapisania, zatrzask przekazania, sposób dostarczenia i rozliczenie. */
 interface KillPlan {
   outcome: "failed" | "killed";
   handoff: boolean;
@@ -89,7 +72,6 @@ interface KillPlan {
   settleNow: boolean;
 }
 
-/** Fakty o workerze potrzebne do zaplanowania zabicia. */
 interface KillFacts {
   phase: WorkerPhase;
   unverified: boolean;
@@ -100,10 +82,8 @@ interface KillFacts {
 }
 
 /**
- * Planuje zabicie workera. Dla wycofanego zwraca `undefined`. Powód `failed` daje wynik `failed`,
- * każdy inny `killed`; powód `handoff` zatrzaskuje przekazanie. Worker niezweryfikowany sprząta
- * gniazdo i dopiero wtedy się rozlicza; z terminalem sygnał idzie do terminala; bez terminala do
- * grupy procesów, o ile pid nie został przejęty, a rozliczenie następuje od razu.
+ * Sygnał trafia do pseudoterminala, a bez niego do grupy procesów, o ile identyfikator procesu nie
+ * został przejęty przez inny proces. Proces niezweryfikowany najpierw sprząta gniazdo.
  */
 function planKill(
   facts: KillFacts,
@@ -121,13 +101,9 @@ function planKill(
   return { ...base, delivery: reachable ? "process-group" : "none", settleNow: true };
 }
 
-/** Plan zatrzymania: rozliczenie z wynikiem albo przejście do wycofywania z powodu zatrzymania. */
 type StopPlan = { settle: string } | { nextPhase: WorkerPhase } | { nothing: true };
 
-/**
- * Planuje zatrzymanie workera przez nadzorcę. Zbierany worker rozlicza się wynikiem zabicia,
- * wycofywany łagodnie jako `done`, a żywy przechodzi do wycofywania z powodu zatrzymania.
- */
+/** Proces łagodnie wycofywany jest rozliczany jako `done`, a żywy przechodzi do wycofywania. */
 function planStop(phase: WorkerPhase, killOutcome: string): StopPlan {
   if (isKillingPhase(phase)) return { settle: killOutcome };
   if (isRetiringPhase(phase)) return { settle: "done" };
@@ -135,13 +111,11 @@ function planStop(phase: WorkerPhase, killOutcome: string): StopPlan {
   return { nothing: true };
 }
 
-/** Po okresie łaski worker dostaje SIGTERM, gdy nadal się aktualizuje albo wycofuje bez wyniku. */
+/** Po okresie łaski proces nadal aktualizowany lub wycofywany bez wyniku dostaje SIGTERM. */
 function needsSigtermAfterGrace(phase: WorkerPhase, hasOutcome: boolean): boolean {
   return (phase.kind === "upgrading" || isRetiringPhase(phase)) && !hasOutcome;
 }
 
-// --- Praca w toku ---
-/** Rodzaje pracy, które nie wstrzymują rozliczonego zadania. */
 const NON_BLOCKING_KINDS: readonly string[] = [
   "local_bash",
   "in_process_teammate",
@@ -151,14 +125,9 @@ const NON_BLOCKING_KINDS: readonly string[] = [
   "post_turn_memory",
 ];
 
-/** Rodzaj pracy pomijany, gdy zadanie ma obserwacje, które da się opróżnić. */
 const ARTIFACT_WATCH = "artifact_watch";
 
-/**
- * Zwraca, czy zadanie ma pracę w toku: kolejkę, harmonogram sesji albo pozostałe zadania, które
- * nie są wyłącznie niewstrzymującymi rodzajami pracy rozliczonego zadania. Obserwacje artefaktów
- * dające się opróżnić nie liczą się do zadań ani do rodzajów pracy.
- */
+/** Obserwacje artefaktów, które można opróżnić, nie liczą się jako praca w toku. */
 function hasInFlightWork(job: JobState): boolean {
   const drainable = job.inFlight?.drainableMonitors ?? 0;
   const kinds = (job.inFlight?.kinds ?? []).filter((kind) => kind !== ARTIFACT_WATCH || !drainable);
@@ -169,8 +138,6 @@ function hasInFlightWork(job: JobState): boolean {
   return queued || (remaining > 0 && !onlyNonBlocking) || kinds.includes(SESSION_CRON);
 }
 
-// --- Ponowne uruchomienie przestarzałej wersji ---
-/** Powód odmowy ponownego uruchomienia przestarzałego workera. */
 type StaleRefusal =
   | "not-stale"
   | "in-progress"
@@ -180,10 +147,8 @@ type StaleRefusal =
   | "settled"
   | "inflight";
 
-/** Co wywołało próbę ponownego uruchomienia: przegląd okresowy (także żądanie) albo dołączenie. */
 type StaleTrigger = "sweep" | "attach";
 
-/** Fakty o workerze sprawdzane przed odczytem stanu zadania. */
 interface StaleFacts {
   exec: boolean;
   transitioning: boolean;
@@ -199,16 +164,12 @@ interface StaleFacts {
   now: number;
 }
 
-/** Progi czasowe ponownego uruchomienia: okno świeżego wejścia i okno po adopcji. */
 interface StaleWindows {
   recentInputMs: number;
   adoptBusyMs: number;
 }
 
-/**
- * Sprawdza worker przed odczytem stanu, w kolejności pierwowzoru. Zwraca powód odmowy albo
- * `undefined`, gdy można czytać stan. Świeże wejście blokuje, o ile próby nie wywołało dołączenie.
- */
+/** Świeże wejście blokuje ponowne uruchomienie, chyba że próbę wywołało dołączenie. */
 function staleRespawnPrecheck(
   facts: StaleFacts,
   trigger: StaleTrigger,
@@ -228,7 +189,6 @@ function staleRespawnPrecheck(
   return undefined;
 }
 
-/** Fakty ustalone po odczycie stanu zadania. */
 interface StaleAfterRead {
   readStartedAt: number;
   job: JobState | null;
@@ -237,9 +197,8 @@ interface StaleAfterRead {
 }
 
 /**
- * Sprawdza worker po odczycie stanu, w kolejności pierwowzoru. Zwraca powód odmowy albo
- * `undefined`, gdy worker ma przejść do aktualizacji. Rozliczone zadanie bez przypięcia odpada przy
- * przeglądzie okresowym, a nierozliczone musi być bezczynne albo być zaparkowanym forkiem.
+ * Rozliczone zadanie bez przypięcia odpada przy przeglądzie okresowym. Nierozliczone musi być
+ * bezczynne albo być zaparkowaną kopią sesji.
  */
 function staleRespawnAfterRead(
   facts: StaleFacts,
@@ -264,11 +223,8 @@ function staleRespawnAfterRead(
   return undefined;
 }
 
-// --- Droga przekazania odpowiedzi ---
-/** Krok przekazania odpowiedzi: rendezvous, wklejenie do terminala albo odmowa. */
 type ReplyStep = "rendezvous" | "terminal-paste" | "terminal-raw" | "refuse";
 
-/** Fakty potrzebne do wyboru drogi odpowiedzi dla workera, który nie jest tylko kolejką. */
 interface ReplyFacts {
   hasState: boolean;
   blocked: boolean;
@@ -278,10 +234,8 @@ interface ReplyFacts {
 }
 
 /**
- * Wyznacza kolejne próby przekazania odpowiedzi. Bez zapisanego stanu, przy zablokowanym zadaniu
- * albo dla następnej tury najpierw idzie rendezvous; gdy to zawiedzie, następna tura i zablokowana
- * sesja kończą odmową. W pozostałych razach odpowiedź jest wklejana do terminala, a bez terminala
- * wraca na rendezvous.
+ * Odpowiedź przekazujemy najpierw kanałem rendezvous. Jeśli on zawiedzie, następna tura i sesja
+ * zablokowana kończą się odmową, a pozostałe odpowiedzi trafiają do pseudoterminala.
  */
 function replySteps(facts: ReplyFacts): ReplyStep[] {
   const steps: ReplyStep[] = [];
@@ -291,7 +245,6 @@ function replySteps(facts: ReplyFacts): ReplyStep[] {
   return [...steps, facts.exec ? "terminal-raw" : "terminal-paste"];
 }
 
-/** Powód odmowy odpowiedzi dla workera przyjmującego tylko kolejkę; `undefined` przy zgodzie. */
 function queueOnlyRefusal(
   tokenRejected: boolean,
   hasClient: boolean,
@@ -302,20 +255,16 @@ function queueOnlyRefusal(
   return sent ? undefined : "the rendezvous is not connected";
 }
 
-/** Treść wklejana do terminala: sesja dostaje wklejenie w nawiasach, polecenie tekst wprost. */
+/** Sesja dostaje tekst jako wklejenie w nawiasach, a polecenie tekst bez opakowania. */
 function terminalPayload(text: string, exec: boolean): string {
   return exec ? text : "\x1B[200~" + text + "\x1B[201~";
 }
 
-// --- Śmierć procesu terminala ---
-/** Opis zapisywany sesji, której proces terminala umarł. */
 const SESSION_HOST_DIED = "terminal host process died — press Enter to restart";
 
-/** Opis zapisywany poleceniu, którego proces terminala umarł. */
 const COMMAND_HOST_DIED =
   "terminal host process died — its output is gone; the command was not run again";
 
-/** Kontrola terminala dotyczy workera z pid i terminalem, bez wyniku i poza zabijaniem. */
 function hostCheckApplies(
   pid: number,
   hasOutcome: boolean,
@@ -325,7 +274,6 @@ function hostCheckApplies(
   return pid !== 0 && !hasOutcome && !killing && hasTerminal;
 }
 
-/** Opis nieudanego zadania po śmierci procesu terminala, inny dla polecenia i dla sesji. */
 function hostDeathDetail(exec: boolean): string {
   return exec ? COMMAND_HOST_DIED : SESSION_HOST_DIED;
 }

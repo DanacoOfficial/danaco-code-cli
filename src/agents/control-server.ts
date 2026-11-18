@@ -2,60 +2,48 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł serwera sterującego demona zadań w tle. Odpowiada za decyzje podejmowane dla każdego
-// żądania: kolejność bramek (gotowość, wersja protokołu, poprawność), uwierzytelnienie kluczem
-// sterującym oraz odpowiedzi na żądania dotyczące workerów, bez obsługi gniazd i terminala.
+// Logika decyzyjna serwera sterującego demona zadań w tle. Każde żądanie przechodzi kolejno przez
+// sprawdzenie gotowości, wersji protokołu i poprawności, a operacje wymagające uwierzytelnienia
+// przez klucz sterujący. Obsługa gniazd i terminala należy do innych modułów.
 
 import { PROTOCOL_VERSION, parseDaemonOp, parseLeaseClient } from "./daemon-protocol.ts";
 import type { DaemonOp, Dispatch, KillSignal, LeaseClient } from "./daemon-protocol.ts";
 import type { Clock } from "../shared/index.ts";
 
-// --- Odpowiedź i komunikaty ---
-/** Odpowiedź serwera sterującego: znacznik powodzenia i pola zależne od żądania. */
 interface ControlResponse {
   ok: boolean;
   [field: string]: unknown;
 }
 
-/** Komunikat dla zadania, którego serwer nie zna albo które już się zakończyło. */
 const JOB_NOT_FOUND = "job not found — it may have already exited";
 
-/** Określenie workera wstrzymanego w zastoju, używane w komunikatach o ponownym uruchomieniu. */
 const STALLED_LABEL = "stalled";
 
-/** Określenie zadania starego typu, które demon uruchamia ponownie z własnym terminalem. */
 const LEGACY_LABEL = "legacy";
 
-/** Określenie nowej wersji programu, na której zadanie jest uruchamiane ponownie. */
 const UPDATED_BUILD_LABEL = "updated Danaco Code";
 
-/** Komunikat po śmierci procesu terminala sesji. */
 const SESSION_HOST_DEAD =
   "This session's terminal host process died (the conversation is saved)";
 
-/** Komunikat po śmierci procesu terminala polecenia `exec`. */
 const COMMAND_HOST_DEAD =
   "This command's terminal host process died — " +
   "its output is gone and the command was not run again";
 
-/** Powód zapisywany przy zabiciu sesji, która wciąż wpada w zastój podczas startu. */
+/** Powód zakończenia sesji, która wielokrotnie zawiesza się podczas uruchamiania. */
 const STALL_GIVE_UP_DETAIL = "session keeps stalling at startup";
 
-/** Flaga wznowienia, która każe workerowi odpowiedzieć zaraz po wznowieniu rozmowy. */
+/** Flaga wznowienia, po której proces roboczy odpowiada od razu po wznowieniu rozmowy. */
 const REPLY_ON_RESUME = "--reply-on-resume";
 
-/** Buduje odpowiedź odmowną z kodem błędu, komunikatem i polami dodatkowymi. */
 function refuse(code: string, error: string, extra: Record<string, unknown> = {}): ControlResponse {
   return { ok: false, error, code, ...extra };
 }
 
-/** Buduje odpowiedź pozytywną dla żądania z polami dodatkowymi. */
 function accept(op: string, extra: Record<string, unknown> = {}): ControlResponse {
   return { ok: true, op, ...extra };
 }
 
-// --- Uchwyt workera i kontekst serwera ---
-/** Rekord workera widziany przez serwer: skrót, proces, wersja, stan i ewentualny wynik. */
 interface HandleRecord {
   short: string;
   pid: number;
@@ -68,7 +56,6 @@ interface HandleRecord {
   legacy?: boolean;
 }
 
-/** Klient dołączony do terminala workera: rozmiar okna i opcjonalne odmalowanie. */
 interface Attacher {
   cols: number;
   rows: number;
@@ -76,7 +63,7 @@ interface Attacher {
   caps?: unknown;
 }
 
-/** Uchwyt workera prowadzony przez nadzorcę; serwer sterujący korzysta z niego przy żądaniach. */
+/** Stan procesu roboczego prowadzony przez nadzorcę; serwer sterujący tylko go odczytuje. */
 interface WorkerHandle {
   record: HandleRecord;
   dispatch: Dispatch;
@@ -98,13 +85,11 @@ interface WorkerHandle {
   tail(lines: number): string[];
 }
 
-/** Zapamiętane rozstrzygnięcie zlecenia: identyfikator jednorazowy i ewentualna odmowa. */
 interface SettledDispatch {
   nonce?: string;
   refusal?: string;
 }
 
-/** Kontekst serwera sterującego: workery, znaczniki, wersja i operacje zależne od otoczenia. */
 interface ServerContext {
   handles: Map<string, WorkerHandle>;
   stallRespawnPending: Set<string>;
@@ -117,15 +102,14 @@ interface ServerContext {
   holdsCredential(pin: string, fromSettings: string[] | undefined): Promise<boolean>;
 }
 
-/** Worker jest żywy dla serwera, gdy nie ma wyniku i nie jest wycofywany ani zabijany. */
+/** Proces roboczy działa, dopóki nie ma wyniku i nie jest wycofywany ani kończony. */
 function isLiveHandle(handle: WorkerHandle): boolean {
   return !handle.record.outcome && !handle.isRetiring && !handle.isKilling;
 }
 
-// --- Klucz sterujący ---
 /**
- * Porównuje przedstawiony klucz z kluczem sterującym. Pasuje tylko niepusty napis o tej samej
- * długości w bajtach; bajty porównuje bez wcześniejszego wyjścia, w stałym czasie.
+ * Porównanie klucza trwa tyle samo bez względu na miejsce pierwszej różnicy, aby czas odpowiedzi
+ * nie ujawniał jego treści. Pusty klucz nigdy nie pasuje.
  */
 function controlKeyMatches(presented: unknown, key: string | undefined): boolean {
   if (typeof presented !== "string" || !key || presented.length === 0) return false;
@@ -139,13 +123,10 @@ function controlKeyMatches(presented: unknown, key: string | undefined): boolean
   return difference === 0;
 }
 
-// --- Ramka żądania ---
-/** Wynik odczytu wiersza żądania: obiekt żądania albo gotowa odpowiedź odmowna. */
 type ParsedLine =
   | { ok: true; request: Record<string, unknown> }
   | { ok: false; response: ControlResponse };
 
-/** Odczytuje wiersz żądania; tekst, który nie jest obiektem JSON, odrzuca jako `bad json`. */
 function parseRequestLine(line: string): ParsedLine {
   let value: unknown;
   try {
@@ -159,7 +140,7 @@ function parseRequestLine(line: string): ParsedLine {
   return { ok: true, request: value as Record<string, unknown> };
 }
 
-/** Odmawia żądaniu dłuższemu niż limit, w którym nie nadszedł jeszcze znak końca wiersza. */
+/** Żądanie dłuższe niż limit, bez końca wiersza, odrzucamy bez czekania na resztę danych. */
 function oversizeRequest(bufferedBytes: number, maxBytes: number): ControlResponse | undefined {
   if (bufferedBytes <= maxBytes) return undefined;
   const megabytes = maxBytes >> 20;
@@ -167,8 +148,6 @@ function oversizeRequest(bufferedBytes: number, maxBytes: number): ControlRespon
   return refuse("ETOOLARGE", error);
 }
 
-// --- Żądania obsługiwane przed bramkami ---
-/** Operacje otoczenia potrzebne żądaniom obsługiwanym przed sprawdzeniem gotowości i protokołu. */
 interface EarlyHooks {
   onNudge(): Promise<{ restarting: boolean; upgradePending: boolean }>;
   onYield(): boolean;
@@ -179,16 +158,14 @@ interface EarlyHooks {
   signInPinFormat: number;
 }
 
-/** Wynik wczesnej obsługi: odpowiedź, dzierżawa do zarejestrowania albo brak wczesnej obsługi. */
 type EarlyResult =
   | { kind: "response"; response: ControlResponse }
   | { kind: "lease"; client: LeaseClient | null; response: ControlResponse }
   | { kind: "none" };
 
 /**
- * Obsługuje żądania `ping`, `nudge`, `yield`, `lease`, `leases` i `shutdown`, które działają bez
- * względu na gotowość demona i wersję protokołu. Dzierżawa z błędnym klientem rejestruje `null`,
- * a `shutdown` zbiera workery, o ile `reapWorkers` nie jest jawnie fałszem.
+ * Żądania `ping`, `nudge`, `yield`, `lease`, `leases` i `shutdown` działają niezależnie od
+ * gotowości demona i wersji protokołu. Dzierżawa z błędnym klientem jest rejestrowana jako `null`.
  */
 async function earlyOp(
   request: Record<string, unknown>,
@@ -227,14 +204,9 @@ async function earlyOp(
   return { kind: "none" };
 }
 
-// --- Bramki: gotowość, protokół, poprawność ---
-/** Wynik bramek: poprawne żądanie albo odpowiedź odmowna. */
 type GateResult = { ok: true; op: DaemonOp } | { ok: false; response: ControlResponse };
 
-/**
- * Przeprowadza żądanie przez bramki w kolejności: gotowość demona (`ESTARTING`), wersja protokołu
- * (`EPROTO` z wersją serwera) i poprawność żądania (`EUNKNOWN` z opisem błędu).
- */
+/** Kolejność sprawdzeń: gotowość (`ESTARTING`), protokół (`EPROTO`), poprawność (`EUNKNOWN`). */
 function gateOp(
   request: Record<string, unknown>,
   context: ServerContext,
@@ -267,8 +239,7 @@ function gateOp(
   return { ok: true, op: parsed.value };
 }
 
-// --- Żądania o stanie i sterowaniu workerem ---
-/** Odpowiada na `list`: rekordy wszystkich workerów; zabijany albo wycofywany dostaje `dying`. */
+/** Proces roboczy kończony lub wycofywany jest w odpowiedzi `list` oznaczony jako `dying`. */
 function listOp(context: ServerContext): ControlResponse {
   const jobs = Array.from(context.handles.values()).map((handle) =>
     handle.isKilling || handle.isRetiring ? { ...handle.record, dying: true } : handle.record,
@@ -277,8 +248,8 @@ function listOp(context: ServerContext): ControlResponse {
 }
 
 /**
- * Odpowiada na `has`: worker żyje, gdy żyje jego uchwyt albo czeka ponowne uruchomienie po
- * zastoju; jest obecny, gdy istnieje uchwyt albo takie oczekiwanie; jest gotowy, gdy nie startuje.
+ * Proces roboczy oczekujący na ponowne uruchomienie po zawieszeniu liczy się jako obecny
+ * i działający, choć jego uchwyt już nie istnieje.
  */
 function hasOp(short: string, context: ServerContext): ControlResponse {
   const handle = context.handles.get(short);
@@ -291,8 +262,7 @@ function hasOp(short: string, context: ServerContext): ControlResponse {
 }
 
 /**
- * Obsługuje `kill`. Zawsze zdejmuje znacznik oczekującego ponownego uruchomienia, a przy `evict`
- * usuwa workera z rejestru. Zadanie `exec` z wynikiem tylko zapomina; pozostałe zabija sygnałem
+ * Zadanie `exec` z zapisanym wynikiem jedynie usuwamy z rejestru. Pozostałe kończymy sygnałem
  * (domyślnie `SIGTERM`) z powodem `handoff` albo `killed`.
  */
 function killOp(op: Extract<DaemonOp, { op: "kill" }>, context: ServerContext): ControlResponse {
@@ -308,7 +278,6 @@ function killOp(op: Extract<DaemonOp, { op: "kill" }>, context: ServerContext): 
   return accept("kill");
 }
 
-/** Obsługuje `respawn-stale`: bez workera odmawia, inaczej zwraca wynik próby ponownego startu. */
 async function respawnStaleOp(short: string, context: ServerContext): Promise<ControlResponse> {
   const handle = context.handles.get(short);
   if (!handle) return refuse("ENOJOB", JOB_NOT_FOUND);
@@ -316,9 +285,8 @@ async function respawnStaleOp(short: string, context: ServerContext): Promise<Co
 }
 
 /**
- * Obsługuje `resize`. Dla nieznanego identyfikatora dołączenia odpowiada bez zmiany rozmiaru;
- * znanemu klientowi zapisuje rozmiar i odmalowuje go, jeśli potrafi; w pozostałych razach zmienia
- * rozmiar terminala workera.
+ * Nieznany identyfikator dołączenia nie zmienia rozmiaru. Klient potrafiący odrysować okno zapisuje
+ * nowy rozmiar, a pozostali zmieniają rozmiar pseudoterminala procesu roboczego.
  */
 function resizeOp(
   op: Extract<DaemonOp, { op: "resize" }>,
@@ -340,22 +308,19 @@ function resizeOp(
   return accept("resize");
 }
 
-// --- Żądanie reply ---
-/** Fakty o zadaniu potrzebne do oceny, czy tekst da się zakolejkować: tempo i liczba pytań. */
 interface PromptState {
   tempo: string;
   questions: number;
 }
 
-/** Operacje otoczenia potrzebne żądaniu `reply`: rodzaj wejścia i odczyt stanu zadania. */
 interface ReplyPorts {
   inputKind(text: string): string;
   readState(short: string): Promise<PromptState | "absent" | null>;
 }
 
 /**
- * Tekstu nie da się zakolejkować jako promptu, gdy nie jest zwykłym promptem, zaczyna się od
- * ukośnika albo zadanie jest zablokowane i czeka na odpowiedzi na pytania.
+ * Tekst nie trafia do kolejki, gdy nie jest zwykłym poleceniem, zaczyna się od ukośnika albo
+ * zadanie czeka na odpowiedź.
  */
 function notQueueable(text: string, state: PromptState | null, ports: ReplyPorts): boolean {
   const trimmed = text.trimStart();
@@ -363,7 +328,6 @@ function notQueueable(text: string, state: PromptState | null, ports: ReplyPorts
   return state !== null && state.tempo === "blocked" && state.questions > 0;
 }
 
-/** Odmowa `reply` z powodu klucza: inny komunikat dla braku klucza, inny dla błędnego klucza. */
 function replyAuthRefusal(auth: string | undefined): ControlResponse {
   const missing =
     "reply rejected: this window didn't present the daemon control key — it is likely running " +
@@ -375,7 +339,6 @@ function replyAuthRefusal(auth: string | undefined): ControlResponse {
   return refuse("EAUTH", auth === undefined ? missing : mismatch);
 }
 
-/** Wybiera kod odmowy dla odpowiedzi, której worker nie przyjął podczas startu sesji. */
 async function startingReplyCode(
   op: Extract<DaemonOp, { op: "reply" }>,
   handle: WorkerHandle,
@@ -392,9 +355,8 @@ async function startingReplyCode(
 }
 
 /**
- * Obsługuje `reply`. Wymaga klucza sterującego; odmawia przy oczekującym ponownym uruchomieniu,
- * braku żywego workera, trwającej aktualizacji i niezgodnej wersji przy `nextTurn`. Odpowiedź
- * nieprzyjętą przez workera odrzuca kodem zależnym od tego, czy sesja dopiero startuje.
+ * Żądanie `reply` wymaga klucza sterującego. Kod odmowy zależy od tego, czy sesja dopiero się
+ * uruchamia, bo wtedy proces roboczy może jeszcze przyjąć odpowiedź po ponownej próbie.
  */
 async function replyOp(
   op: Extract<DaemonOp, { op: "reply" }>,
@@ -427,30 +389,24 @@ async function replyOp(
   return refuse("ENOREPLY", error);
 }
 
-// --- Żądanie attach ---
-/** Wynik bramek `attach`: odmowa, zadanie starego typu do ponownego uruchomienia albo zgoda. */
 type AttachGate =
   | { kind: "refuse"; response: ControlResponse }
   | { kind: "legacy"; handle: WorkerHandle; response: ControlResponse }
   | { kind: "proceed"; handle: WorkerHandle; opening: ControlResponse };
 
-/** Zwraca, czy zadania nie da się już dołączyć: brak uchwytu, zabijanie albo wynik poza `exec`. */
 function unattachable(handle: WorkerHandle | undefined): boolean {
   if (!handle || handle.isKilling) return true;
   return Boolean(handle.record.outcome) && handle.dispatch.launch.mode !== "exec";
 }
 
-/** Odmowa z powodu workera w zastoju, który demon właśnie uruchamia ponownie. */
 function stalledRefusal(action: string): ControlResponse {
   const error = "worker " + STALLED_LABEL + " — restarting it; retry " + action;
   return refuse("ERESPAWNING", error);
 }
 
 /**
- * Przeprowadza `attach` przez bramki w kolejności pierwowzoru: klucz (brak klucza dopuszcza
- * klienta starego typu), oczekujące ponowne uruchomienie, brak zadania, niezweryfikowana
- * tożsamość, wycofywanie, zadanie starego typu, aktualizacja i śmierć procesu terminala; po
- * sprawdzeniu terminala ponawia kontrolę oczekiwania i tożsamości uchwytu.
+ * Kolejność sprawdzeń zachowujemy zgodnie z oryginałem. Brak klucza dopuszcza klienta starego typu.
+ * Po sprawdzeniu terminala ponawiamy kontrolę oczekiwania i tożsamości, bo stan mógł się zmienić.
  */
 async function attachGate(
   op: Extract<DaemonOp, { op: "attach" }>,
@@ -511,16 +467,11 @@ async function attachGate(
   return { kind: "proceed", handle, opening };
 }
 
-// --- Żądanie subscribe ---
-/** Otwarcie subskrypcji: odmowa albo ramki początkowe z informacją, czy strumień się kończy. */
 type SubscribeOpening =
   | { ok: false; response: ControlResponse }
   | { ok: true; handle: WorkerHandle; frames: Record<string, unknown>[]; end: boolean };
 
-/**
- * Otwiera `subscribe`. Bez workera odmawia; inaczej wysyła migawkę z końcówką strumienia, a dla
- * zakończonego zadania dokłada ramkę rozliczenia i kończy strumień.
- */
+/** Dla zakończonego zadania po migawce wysyłamy ramkę rozliczenia i zamykamy strumień. */
 function subscribeOpening(
   op: Extract<DaemonOp, { op: "subscribe" }>,
   context: ServerContext,
@@ -537,12 +488,7 @@ function subscribeOpening(
   return { ok: true, handle, frames, end: Boolean(outcome) };
 }
 
-// --- Rozdzielenie pozostałych żądań ---
-/**
- * Obsługuje żądania bez strumienia: `list`, `check-credential`, `has`, `kill`, `respawn-stale`,
- * `resize`, `ensure-spare` i `permission-response`. Dla żądań obsługiwanych gdzie indziej
- * (wczesnych, `reply`, `attach`, `subscribe`, `dispatch`, `await-ack`) zwraca `undefined`.
- */
+/** Dla żądań obsługiwanych gdzie indziej (strumieniowych, wczesnych) zwraca `undefined`. */
 async function handleOp(
   op: DaemonOp,
   context: ServerContext,
@@ -580,30 +526,24 @@ async function handleOp(
   }
 }
 
-/** Odmowa `dispatch` klientowi, który nie przedstawił klucza sterującego. */
 function dispatchAuthRefusal(): ControlResponse {
   const error = "dispatch rejected: this client didn't present the daemon control key";
   return refuse("EAUTH", error);
 }
 
-// --- Oczekiwanie na potwierdzenie zlecenia ---
-/** Zależności oczekiwania na potwierdzenie: zegar, usypianie i stan gniazda klienta. */
 interface AckDeps {
   now(): number;
   sleep(ms: number): Promise<void>;
   destroyed(): boolean;
 }
 
-/** Limity oczekiwania na potwierdzenie: górna granica czasu i odstęp sprawdzania. */
 interface AckLimits {
   maxWaitMs: number;
   pollMs: number;
 }
 
-/** Rozstrzygnięcia zlecenia, po których dalsze czekanie na potwierdzenie nie ma sensu. */
 const FINAL_SETTLEMENTS: readonly string[] = ["dup-live", "dropped", "refused", "closed"];
 
-/** Buduje potwierdzenie z danymi workera: skrót, pid, gniazdo wiadomości i droga uruchomienia. */
 function acknowledgement(op: string, short: string, handle: WorkerHandle): ControlResponse {
   const record = handle.record;
   const messagingSock = record.messagingSock ?? "";
@@ -611,10 +551,9 @@ function acknowledgement(op: string, short: string, handle: WorkerHandle): Contr
 }
 
 /**
- * Czeka na potwierdzenie zlecenia. Odpowiada z pamięci rozstrzygnięć, gdy zgadza się identyfikator
- * jednorazowy (odmowa daje `ECWDGONE`, inaczej potwierdzenie „na zimno”); potwierdza, gdy pojawi
- * się worker z tym identyfikatorem. Uchwyt poprzedniego zlecenia o tym samym skrócie wydłuża
- * czekanie jeden raz; po terminie daje `ESTALE`, a brak jakiegokolwiek workera `ETIMEOUT`.
+ * Gdy identyfikator jednorazowy zgadza się z zapamiętanym rozstrzygnięciem, odpowiadamy z pamięci.
+ * Poprzednie zlecenie o tym samym skrócie wydłuża czekanie jednorazowo; po upływie czasu wynikiem
+ * jest `ESTALE`, a przy braku jakiegokolwiek procesu roboczego `ETIMEOUT`.
  */
 async function awaitAck(
   context: ServerContext,
@@ -680,11 +619,7 @@ async function awaitAck(
   return refuse("ETIMEOUT", context.serviceName + " didn't acknowledge in time — retry");
 }
 
-// --- Pamięć rozstrzygniętych zleceń ---
-/**
- * Zapamiętuje rozstrzygnięcie zlecenia pod skrótem workera i zapomina je po podanym czasie, o ile
- * w międzyczasie nie zostało zastąpione rozstrzygnięciem z innym identyfikatorem jednorazowym.
- */
+/** Wpis wygasa po podanym czasie, chyba że zastąpiło go rozstrzygnięcie z innym identyfikatorem. */
 function noteSettledDispatch(
   context: ServerContext,
   short: string,
@@ -701,8 +636,6 @@ function noteSettledDispatch(
   clock.setTimeout(forget, ttlMs, { unref: true });
 }
 
-// --- Ponowne uruchomienie workera ---
-/** Fakty ustalone przed ponownym uruchomieniem: sesja, katalog, transkrypt, flagi i tempo. */
 interface RespawnFacts {
   sessionId: string;
   cwd: string;
@@ -713,16 +646,15 @@ interface RespawnFacts {
   countStall: boolean;
 }
 
-/** Flagi wznowienia: po tempie aktywnym dokłada flagę odpowiedzi po wznowieniu, inaczej usuwa. */
+/** Flagę odpowiedzi po wznowieniu dodajemy tylko dla zadania w tempie aktywnym. */
 function resumeFlags(flags: readonly string[], wasActive: boolean): string[] {
   if (!wasActive) return flags.filter((flag) => flag !== REPLY_ON_RESUME);
   return flags.includes(REPLY_ON_RESUME) ? [...flags] : [...flags, REPLY_ON_RESUME];
 }
 
 /**
- * Buduje zlecenie ponownego uruchomienia workera ze źródłem `respawn`. Transkrypt z wiadomościami
- * wznawia; zmieniony identyfikator sesji uruchamia prompt z tym identyfikatorem; w pozostałych
- * razach powtarza pierwotny sposób uruchomienia. Restart po zastoju zwiększa licznik zastojów.
+ * Zlecenie ma źródło `respawn`. Istniejący transkrypt z wiadomościami wznawia rozmowę, a w innym
+ * razie powtarzamy pierwotny sposób uruchomienia. Restart po zawieszeniu zwiększa jego licznik.
  */
 function respawnDispatch(dispatch: Dispatch, facts: RespawnFacts): Dispatch {
   const launch: Dispatch["launch"] = facts.hasMessages
@@ -742,8 +674,7 @@ function respawnDispatch(dispatch: Dispatch, facts: RespawnFacts): Dispatch {
   return { ...dispatch, cwd: facts.cwd, source: "respawn", launch, ...stalls };
 }
 
-// --- Zastój podczas dołączania ---
-/** Próg zastoju dołączania: zero wyłącza, inaczej nie mniej niż minimum zależne od opakowania. */
+/** Wartość zero wyłącza wykrywanie zawieszenia; inaczej próg nie jest niższy od minimum. */
 function attachStallThresholdMs(
   configuredMs: number,
   wrapped: boolean,
@@ -755,8 +686,8 @@ function attachStallThresholdMs(
 }
 
 /**
- * Zwraca, czy zastój dołączania wymaga reakcji: licznik osiągnął próg, a worker nie jest zabijany,
- * wycofywany, w trakcie startu, wstrzymany na logowaniu ani nie wykonuje polecenia `exec`.
+ * Reakcja jest potrzebna po osiągnięciu progu, o ile proces roboczy nie jest kończony, wycofywany,
+ * uruchamiany ani wstrzymany na logowaniu i nie wykonuje polecenia `exec`.
  */
 function stallActionable(handle: WorkerHandle, ticks: number, thresholdTicks: number): boolean {
   if (thresholdTicks <= 0 || ticks < thresholdTicks) return false;
@@ -764,7 +695,7 @@ function stallActionable(handle: WorkerHandle, ticks: number, thresholdTicks: nu
   return handle.heldOnSignIn !== true && handle.dispatch.launch.mode !== "exec";
 }
 
-/** Decyzja po zastoju: po osiągnięciu limitu restartów rezygnuje, wcześniej uruchamia ponownie. */
+/** Po wyczerpaniu limitu restartów rezygnujemy z dalszych prób, wcześniej uruchamiamy ponownie. */
 function stallDecision(handle: WorkerHandle, respawnLimit: number): "give-up" | "respawn" {
   return (handle.dispatch.attachStallRespawns ?? 0) >= respawnLimit ? "give-up" : "respawn";
 }

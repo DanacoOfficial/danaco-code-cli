@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł decyzji o wycofaniu workera. Odpowiada za ocenę, czy nadzorca może łagodnie wycofać worker:
-// kolejność odmów przed odczytem i po odczycie stanu zadania, rozpoznanie pustej bezczynnej sesji,
-// zaparkowanego forka i porzuconej przestarzałej wersji oraz za nazwę przyczyny wycofania.
+// Decyzja, czy nadzorca może łagodnie wycofać proces roboczy. Wycofanie wymaga, aby proces nie
+// miał pracy w toku i aby zadanie było rozliczone albo bezczynne. Moduł rozpoznaje też pustą sesję,
+// zaparkowaną kopię sesji i porzuconą przestarzałą wersję oraz nazywa przyczynę wycofania.
 
 import { AWAITING_PROMPT, SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import { NON_BLOCKING_KINDS } from "./worker-phase.ts";
 
-// --- Wynik decyzji ---
-/** Powód odmowy wycofania workera. */
 type RetireRefusal =
   | "in-progress"
   | "no-state"
@@ -27,21 +25,16 @@ type RetireRefusal =
   | "routine"
   | "grace";
 
-/** Przyczyna wycofania workera zapisywana przy zdarzeniu wycofania. */
 type RetireCause = "stale-spare" | "empty-idle" | "abandoned-stale" | "settled" | "idle-prompt";
 
-/** Decyzja o wycofaniu: odmowa z powodem albo zgoda z przyczyną i czasem bezczynności. */
 type RetireDecision =
   | { retired: false; reason: RetireRefusal }
   | { retired: true; cause: RetireCause; idleMs: number; deleteJobDirectory?: true };
 
-/** Tworzy odmowę wycofania z podanym powodem. */
 function refuse(reason: RetireRefusal): RetireDecision {
   return { retired: false, reason };
 }
 
-// --- Fakty o workerze ---
-/** Fakty o workerze sprawdzane przy wycofaniu, znane bez odczytu stanu zadania. */
 interface RetireFacts {
   transitioning: boolean;
   hasOutcome: boolean;
@@ -53,7 +46,6 @@ interface RetireFacts {
   now: number;
 }
 
-/** Progi czasowe wycofania: bezczynność, most, okno po adopcji, pusta sesja i martwa epoka. */
 interface RetireWindows {
   idleMs: number;
   bridgedMs: number;
@@ -62,15 +54,11 @@ interface RetireWindows {
   deadEpochMs: number;
 }
 
-/** Zwraca, czy od ostatniego wejścia minęło mniej niż próg bezczynności. */
 function hasRecentInput(facts: RetireFacts, idleMs: number): boolean {
   return facts.lastInputAt !== undefined && facts.now - facts.lastInputAt < idleMs;
 }
 
-/**
- * Sprawdza worker przed odczytem stanu, w kolejności pierwowzoru. Zwraca odmowę albo `undefined`,
- * gdy można czytać stan zadania.
- */
+/** Kolejność odmów jest zgodna z oryginałem. Wynik `undefined` pozwala odczytać stan zadania. */
 function retirePrecheck(facts: RetireFacts, windows: RetireWindows): RetireDecision | undefined {
   if (facts.transitioning) return refuse("in-progress");
   if (facts.hasOutcome) return refuse("no-state");
@@ -83,11 +71,9 @@ function retirePrecheck(facts: RetireFacts, windows: RetireWindows): RetireDecis
   return undefined;
 }
 
-// --- Zaparkowany fork ---
 /**
- * Zwraca, czy zadanie jest zaparkowanym bezczynnym forkiem: pracuje, jest zablokowane, czeka na
- * pierwszy prompt i pochodzi z sesji interaktywnej. Wymaga wersji workera znającej parkowanie albo
- * zapisanej liczby obserwacji dających się opróżnić.
+ * Zaparkowana kopia sesji pracuje, jest zablokowana, czeka na pierwsze polecenie i pochodzi z sesji
+ * interaktywnej. Wymaga wersji procesu znającej parkowanie albo zapisanej liczby obserwacji.
  */
 function isParkedIdleFork(job: JobState, versionKnowsParking: boolean): boolean {
   const known = versionKnowsParking || job.inFlight?.drainableMonitors !== undefined;
@@ -100,8 +86,6 @@ function isParkedIdleFork(job: JobState, versionKnowsParking: boolean): boolean 
   );
 }
 
-// --- Decyzja po odczycie stanu ---
-/** Fakty ustalone po odczycie stanu zadania i z samego zlecenia workera. */
 interface RetireRead {
   job: JobState | null;
   source: string;
@@ -113,12 +97,10 @@ interface RetireRead {
   shedMonitoringOnly: boolean;
 }
 
-/** Zwraca czas z napisu daty w milisekundach; błędny napis daje wartość nieliczbową. */
 function parseTime(text: string | undefined): number {
   return text === undefined ? Number.NaN : Date.parse(text);
 }
 
-/** Decyzja dla workera bez stanu zadania: stary worker zapasowy odchodzi, pozostałe czekają. */
 function retireWithoutState(facts: RetireFacts, read: RetireRead, idleMs: number): RetireDecision {
   const age = facts.now - read.createdAt;
   if (read.source === "spare" && age > idleMs) {
@@ -127,7 +109,6 @@ function retireWithoutState(facts: RetireFacts, read: RetireRead, idleMs: number
   return refuse("no-state");
 }
 
-/** Zwraca, czy zadanie jest pustą sesją w tle, której nikt jeszcze nie użył. */
 function isEmptyIdleSession(job: JobState, read: RetireRead): boolean {
   return (
     read.source !== "shell" &&
@@ -142,7 +123,6 @@ function isEmptyIdleSession(job: JobState, read: RetireRead): boolean {
   );
 }
 
-/** Decyzja dla pustej sesji: w okresie łaski czeka, potem odchodzi razem z katalogiem zadania. */
 function retireEmptySession(job: JobState, now: number, graceMs: number): RetireDecision {
   const created = parseTime(job.createdAt);
   const updated = parseTime(job.updatedAt);
@@ -151,7 +131,6 @@ function retireEmptySession(job: JobState, now: number, graceMs: number): Retire
   return { retired: true, cause: "empty-idle", idleMs, deleteJobDirectory: true };
 }
 
-/** Zwraca, czy zadanie uznaje się za rozliczone albo bezczynne na potrzeby wycofania. */
 function isRetirable(job: JobState, read: RetireRead): boolean {
   if (isSettled(job)) return true;
   if (read.exec) return false;
@@ -160,9 +139,8 @@ function isRetirable(job: JobState, read: RetireRead): boolean {
 }
 
 /**
- * Zwraca, czy zadanie jest porzucone przez przestarzałą wersję workera: wersja kwalifikuje się do
- * wymiany, zadanie nie pracuje, nie czeka na użytkownika z własną potrzebą, nie jest rutyną, nie ma
- * pracy w toku ani harmonogramu sesji, a ostatnia zmiana jest starsza niż martwa epoka.
+ * Zadanie jest porzucone, gdy jego wersja kwalifikuje się do wymiany, zadanie nie pracuje, nie jest
+ * rutyną, nie ma pracy w toku, a ostatnia zmiana jest starsza niż martwa epoka.
  */
 function isAbandonedStale(job: JobState, read: RetireRead, now: number, epochMs: number): boolean {
   const waitsOnUser =
@@ -184,13 +162,11 @@ function isAbandonedStale(job: JobState, read: RetireRead, now: number, epochMs:
   );
 }
 
-/** Praca w toku policzona na potrzeby wycofania: opróżnione obserwacje i pozostałe rodzaje. */
 interface InFlightView {
   drained: number;
   kinds: string[];
 }
 
-/** Liczy pracę w toku: obserwacje opróżnia przy zrzucaniu monitorów albo porzuconej wersji. */
 function inFlightView(job: JobState, read: RetireRead, abandoned: boolean): InFlightView {
   const shed = read.shedMonitoringOnly || abandoned;
   const drained = shed ? (job.inFlight?.drainableMonitors ?? 0) : 0;
@@ -199,9 +175,8 @@ function inFlightView(job: JobState, read: RetireRead, abandoned: boolean): InFl
 }
 
 /**
- * Zwraca odmowę wynikającą z pracy w toku: kolejka albo zadania inne niż niewstrzymujące, potem
- * harmonogram sesji, potem rutyna. Brak liczników liczy się jak praca w toku, o ile zadanie nie
- * jest porzucone przez wersję bez rodowodu interaktywnego.
+ * Brak liczników liczymy jak pracę w toku, chyba że zadanie porzuciła wersja bez rodowodu
+ * interaktywnego.
  */
 function inFlightRefusal(
   job: JobState,
@@ -221,7 +196,6 @@ function inFlightRefusal(
   return job.routine ? "routine" : undefined;
 }
 
-/** Nazywa przyczynę wycofania: porzucona wersja, rozliczone zadanie albo bezczynny prompt. */
 function retireCause(
   job: JobState,
   read: RetireRead,
@@ -234,10 +208,6 @@ function retireCause(
   return isSettled(job) ? "settled" : "idle-prompt";
 }
 
-/**
- * Ocenia zadanie ze stanem: odmawia, gdy nie jest rozliczone, ma pracę w toku, harmonogram sesji,
- * rutynę albo nie minął okres łaski; w przeciwnym razie zwraca przyczynę wycofania.
- */
 function retireWithState(
   job: JobState,
   read: RetireRead,
@@ -257,10 +227,7 @@ function retireWithState(
   return { retired: true, cause: retireCause(job, read, view, retirable), idleMs };
 }
 
-/**
- * Ocenia worker po odczycie stanu, w kolejności pierwowzoru: zmiana w toku, świeże wejście, brak
- * stanu, pusta bezczynna sesja, a na końcu ocena zadania ze stanem.
- */
+/** Kolejność sprawdzeń jest zgodna z oryginałem; ocena zadania ze stanem następuje na końcu. */
 function retireAfterRead(
   facts: RetireFacts,
   read: RetireRead,

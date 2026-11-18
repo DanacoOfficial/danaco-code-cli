@@ -2,16 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wbudowanych typów agentów. Odpowiada za definicje agentów wbudowanych (Explore, Plan)
-// oraz za rozwiązanie modelu dziedziczonego z pułapem rodziny, zgodnie z zachowaniem pierwowzoru.
+// Agenci wbudowani (Explore i Plan) oraz reguła wyboru ich modelu. Model dziedziczony po rodzicu
+// ma pułap rodziny modeli, zgodnie z zachowaniem oryginału.
 
 import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 
-// --- Definicja wbudowanego typu agenta ---
-/**
- * Szablon wbudowanego typu agenta: nazwa, kiedy użyć, odebrane grupy narzędzi, model (często
- * "inherit"), pułap rodziny modelu, pominięcie DANACO.md oraz flaga trybu tylko do odczytu.
- */
+/** Szablon agenta wbudowanego; model "inherit" oznacza model rodzica z pułapem rodziny. */
 interface BuiltinAgentType {
   agentType: string;
   whenToUse: string;
@@ -23,7 +19,7 @@ interface BuiltinAgentType {
   readOnly: boolean;
 }
 
-/** Grupy narzędzi odbierane agentom tylko do odczytu: wszystko, co tworzy lub zmienia stan. */
+/** Agentom tylko do odczytu odbieramy każde narzędzie, które tworzy lub zmienia stan. */
 const READ_ONLY_DISALLOWED: string[] = [
   "write",
   "edit",
@@ -34,7 +30,7 @@ const READ_ONLY_DISALLOWED: string[] = [
   "shell_write",
 ];
 
-/** Wbudowany agent wyszukiwania: szybki, tylko do odczytu, model dziedziczony z pułapem do opus. */
+/** Agent wyszukiwania pracuje tylko do odczytu, a jego model dziedziczony ma pułap opus. */
 const EXPLORE: BuiltinAgentType = {
   agentType: "Explore",
   whenToUse: "Fast read-only search agent for locating files and references.",
@@ -46,7 +42,7 @@ const EXPLORE: BuiltinAgentType = {
   readOnly: true,
 };
 
-/** Wbudowany agent planowania: architekt tylko do odczytu, bez jakichkolwiek zmian w plikach. */
+/** Agent planowania projektuje rozwiązanie i nie zmienia żadnych plików. */
 const PLAN: BuiltinAgentType = {
   agentType: "Plan",
   whenToUse: "Read-only architect that explores the codebase and designs a plan.",
@@ -57,13 +53,11 @@ const PLAN: BuiltinAgentType = {
   readOnly: true,
 };
 
-/** Wszystkie wbudowane typy agentów. */
 const BUILTIN_AGENTS: BuiltinAgentType[] = [EXPLORE, PLAN];
 
-// --- Rozwiązanie modelu dziedziczonego ---
 /**
- * Rozwiązuje model agenta. Dla "inherit" przyjmuje model rodzica, lecz gdy ustawiono pułap i rodzic
- * jest wyższy niż pułap, obniża do rodziny-pułapu; dla modelu wprost zwraca go bez zmian.
+ * Dla "inherit" bierzemy model rodzica, ale nie wyższy niż pułap rodziny, gdy go ustawiono.
+ * Model podany wprost zwracamy bez zmian.
  */
 function resolveInheritedModel(
   modelCode: string,
@@ -76,10 +70,6 @@ function resolveInheritedModel(
   return parentModelCode;
 }
 
-// --- Budowa specyfikacji z wbudowanego typu ---
-/**
- * Buduje specyfikację agenta z wbudowanego typu, dokładając rolę, prompt i kontekst uruchomienia.
- */
 function specFromBuiltin(
   builtin: BuiltinAgentType,
   prompt: string,

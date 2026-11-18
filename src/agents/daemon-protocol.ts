@@ -2,29 +2,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł protokołu demona zadań w tle. Odpowiada za kształt żądań wysyłanych do demona, kształt
-// zlecenia uruchomienia workera, powody zamknięcia dzierżawy oraz klasyfikację błędów demona.
+// Protokół komunikacji z demonem zadań w tle. Żądania i zlecenia pochodzą z zewnątrz, więc każdy
+// odczyt waliduje kształt danych i zwraca `undefined` albo błąd zamiast przyjmować dane wprost.
 
 import { DanacoError, err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 
-// --- Stałe protokołu ---
-/** Wersja protokołu demona i rejestru workerów; inne wersje są odrzucane. */
+/** Wersja protokołu demona i rejestru procesów roboczych; żądania w innej wersji są odrzucane. */
 const PROTOCOL_VERSION = 1;
 
-/** Wzorzec skrótu workera: osiem małych znaków szesnastkowych. */
 const SHORT_ID = /^[a-f0-9]{8}$/;
 
-/** Wzorzec identyfikatora sesji chmurowej albo zdalnej. */
 const CLOUD_SESSION_ID = /^(?:cse|session)_[A-Za-z0-9_-]{1,128}$/;
 
-/** Sygnał przyjmowany przez żądanie `kill`. */
 type KillSignal = "SIGTERM" | "SIGKILL";
 
-/** Dozwolone wartości sygnału żądania `kill`. */
 const KILL_SIGNALS: readonly string[] = ["SIGTERM", "SIGKILL"];
 
-/** Powody, z których demon zamyka dzierżawę klienta. */
 const LEASE_CLOSING_REASONS = [
   "upgrade",
   "service_recall",
@@ -37,11 +31,8 @@ const LEASE_CLOSING_REASONS = [
   "unknown",
 ] as const;
 
-/** Powód zamknięcia dzierżawy klienta przez demona. */
 type LeaseClosingReason = (typeof LEASE_CLOSING_REASONS)[number];
 
-// --- Zlecenie uruchomienia workera ---
-/** Sposób uruchomienia workera: nowy prompt, wznowienie sesji albo wykonanie polecenia. */
 type DispatchLaunch =
   | { mode: "prompt"; args: string[]; restoresTranscript?: boolean }
   | {
@@ -54,19 +45,16 @@ type DispatchLaunch =
     }
   | { mode: "exec"; cmd: string; args: string[] };
 
-/** Zalążek zadania przekazywany przy uruchomieniu: intencja i opcjonalna nazwa. */
 interface DispatchSeed {
   intent: string;
   name?: string;
 }
 
-/** Drzewo robocze przydzielone workerowi: ścieżka i znacznik własności. */
 interface DispatchWorktree {
   path: string;
   ownershipToken: string;
 }
 
-/** Zlecenie uruchomienia workera wysyłane do demona i zapisywane w rejestrze. */
 interface Dispatch {
   proto: number;
   short: string;
@@ -94,7 +82,6 @@ interface Dispatch {
   fromRoster?: boolean;
 }
 
-/** Klient dzierżawy: etykieta, katalog roboczy, pid i opcjonalna sesja chmurowa. */
 interface LeaseClient {
   label: string;
   cwd: string;
@@ -102,8 +89,6 @@ interface LeaseClient {
   cloudSessionId?: string;
 }
 
-// --- Żądania demona ---
-/** Żądanie do demona rozróżniane polem `op`. */
 type DaemonOp =
   | { proto: number; op: "ping" | "nudge" | "yield" | "leases" | "list" }
   | { proto: number; op: "lease"; client?: LeaseClient }
@@ -144,30 +129,23 @@ type DaemonOp =
     }
   | { proto: number; op: "shutdown"; reapWorkers?: boolean };
 
-// --- Proste sprawdzenia wartości ---
-/** Zwraca, czy wartość jest zwykłym obiektem z polami. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Zwraca, czy wartość jest poprawnym skrótem workera. */
 function isShort(value: unknown): value is string {
   return typeof value === "string" && SHORT_ID.test(value);
 }
 
-/** Zwraca, czy wartość jest liczbą komórek terminala: całkowitą, od jednej do podanego limitu. */
 function isCells(value: unknown, maxCells: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= maxCells;
 }
 
-/** Zwraca listę napisów albo `undefined`, gdy wartość nie jest listą samych napisów. */
 function stringList(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   return value.every((item) => typeof item === "string") ? (value as string[]) : undefined;
 }
 
-// --- Odczyt zlecenia uruchomienia ---
-/** Odczytuje sposób uruchomienia; zwraca `undefined` przy nieznanym trybie albo brakach pól. */
 function parseLaunch(raw: unknown): DispatchLaunch | undefined {
   if (!isRecord(raw)) return undefined;
   const restores =
@@ -195,7 +173,7 @@ function parseLaunch(raw: unknown): DispatchLaunch | undefined {
   return undefined;
 }
 
-/** Odczytuje zmienne środowiska zlecenia; brak pola daje pusty zbiór, zły kształt `undefined`. */
+/** Brak pola oznacza puste środowisko, a niepoprawny kształt pola daje `undefined`. */
 function parseEnv(raw: unknown): Record<string, string> | undefined {
   if (raw === undefined) return {};
   if (!isRecord(raw)) return undefined;
@@ -207,29 +185,22 @@ function parseEnv(raw: unknown): Record<string, string> | undefined {
   return env;
 }
 
-/** Odczytuje zalążek zadania; zwraca `undefined`, gdy brakuje intencji. */
 function parseSeed(raw: unknown): DispatchSeed | undefined {
   if (!isRecord(raw) || typeof raw.intent !== "string") return undefined;
   return { intent: raw.intent, ...(typeof raw.name === "string" ? { name: raw.name } : {}) };
 }
 
-/** Odczytuje drzewo robocze zlecenia; zwraca `undefined`, gdy brakuje ścieżki albo znacznika. */
 function parseWorktree(raw: unknown): DispatchWorktree | undefined {
   if (!isRecord(raw)) return undefined;
   if (typeof raw.path !== "string" || typeof raw.ownershipToken !== "string") return undefined;
   return { path: raw.path, ownershipToken: raw.ownershipToken };
 }
 
-/** Zwraca, czy pole opcjonalne jest nieobecne albo ma wskazany typ prosty. */
 function optionalOf(value: unknown, type: "boolean" | "string"): boolean {
   return value === undefined || typeof value === type;
 }
 
-/**
- * Odczytuje pola dodatkowe zlecenia: wartości ponownego dołączenia, drzewo robocze, znaczniki
- * bramy, budzenie i pochodzenie z rejestru. Błędny typ pola daje `undefined`; nieznany punkt
- * wejścia jest pomijany bez odrzucania zlecenia.
- */
+/** Błędny typ pola dodatkowego unieważnia zlecenie, ale nieznany punkt wejścia jest pomijany. */
 function parseDispatchExtras(raw: Record<string, unknown>): Partial<Dispatch> | undefined {
   const reattachEnv = raw.reattachEnv === undefined ? undefined : parseEnv(raw.reattachEnv);
   const worktree = raw.worktree === undefined ? undefined : parseWorktree(raw.worktree);
@@ -253,11 +224,7 @@ function parseDispatchExtras(raw: Record<string, unknown>): Partial<Dispatch> | 
   };
 }
 
-/**
- * Odczytuje zlecenie uruchomienia workera. Wymaga wersji protokołu, skrótu, sesji, czasu
- * utworzenia, katalogu i trybu uruchomienia; źródło domyślnie `fleet`, izolacja domyślnie `none`,
- * flagi ponownego uruchomienia domyślnie puste. Błędny kształt daje `undefined`.
- */
+/** Pominięte pola opcjonalne mają wartości domyślne: źródło `fleet`, izolacja `none`, brak flag. */
 function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
   if (!isRecord(raw) || raw.proto !== PROTOCOL_VERSION || !isShort(raw.short)) return undefined;
   if (typeof raw.sessionId !== "string" || typeof raw.createdAt !== "number") return undefined;
@@ -302,8 +269,8 @@ function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
 }
 
 /**
- * Odczytuje klienta dzierżawy. Etykieta musi być napisem do 64 znaków; błędny katalog staje się
- * napisem zastępczym, błędny pid zerem, a błędny identyfikator sesji chmurowej jest pomijany.
+ * Etykieta klienta może mieć najwyżej 64 znaki. Błędny katalog i identyfikator procesu zastępujemy
+ * wartościami neutralnymi, aby niepełne dane klienta nie blokowały dzierżawy.
  */
 function parseLeaseClient(raw: unknown): LeaseClient | undefined {
   if (!isRecord(raw) || typeof raw.label !== "string" || raw.label.length > 64) return undefined;
@@ -318,11 +285,8 @@ function parseLeaseClient(raw: unknown): LeaseClient | undefined {
   };
 }
 
-// --- Odczyt żądania demona ---
-/** Rodzaj pola żądania sprawdzany przy odczycie. */
 type FieldKind = "short" | "string" | "number" | "boolean" | "cells" | "signal" | "strings";
 
-/** Opis jednego pola żądania: nazwa, rodzaj, opcjonalność oraz limity długości i liczby pozycji. */
 interface FieldSpec {
   name: string;
   kind: FieldKind;
@@ -331,13 +295,11 @@ interface FieldSpec {
   maxItems?: number;
 }
 
-/** Pole skrótu workera wymagane przez większość żądań. */
 const SHORT_FIELD: FieldSpec = { name: "short", kind: "short" };
 
-/** Opcjonalne pole poświadczenia żądania. */
 const AUTH_FIELD: FieldSpec = { name: "auth", kind: "string", optional: true };
 
-/** Pola wymagane i opcjonalne każdego żądania demona, poza polami złożonymi. */
+/** Pola złożone (`d`, `client`, `caps`) są odczytywane osobno. */
 const OP_FIELDS: Record<string, readonly FieldSpec[]> = {
   ping: [],
   nudge: [],
@@ -395,7 +357,6 @@ const OP_FIELDS: Record<string, readonly FieldSpec[]> = {
   shutdown: [{ name: "reapWorkers", kind: "boolean", optional: true }],
 };
 
-/** Sprawdza wartość pola względem jego opisu i limitu komórek terminala. */
 function fieldValid(spec: FieldSpec, value: unknown, maxCells: number): boolean {
   switch (spec.kind) {
     case "short":
@@ -418,15 +379,10 @@ function fieldValid(spec: FieldSpec, value: unknown, maxCells: number): boolean 
   }
 }
 
-/** Buduje błąd odczytu żądania demona z kodem i komunikatem. */
 function opError(code: string, message: string): Result<never, DanacoError> {
   return err(new DanacoError(code, message));
 }
 
-/**
- * Odczytuje żądanie demona. Odrzuca brak pola `op`, nieobsługiwaną wersję protokołu, nieznane
- * żądanie oraz brakujące albo błędne pola; pola złożone (`d`, `client`, `caps`) czyta osobno.
- */
 function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoError> {
   if (!isRecord(raw) || typeof raw.op !== "string") {
     return opError("daemon_op_invalid", "The daemon request has no op.");
@@ -461,32 +417,22 @@ function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoE
   return ok(out as unknown as DaemonOp);
 }
 
-// --- Klasyfikacja błędów demona ---
-/** Klasa błędu demona: ponowne uruchamianie, brak łączności, zastój, wyparcie albo inny. */
 type DaemonErrorClass = "respawning" | "unreachable" | "stalled" | "kicked" | "other";
 
-/** Komunikat pokazywany, gdy sesję otwarto w innym oknie. */
 const SESSION_OPENED_ELSEWHERE = "Session opened in another window";
 
-/** Wzorzec błędu ponownego uruchamiania albo startu workera. */
 const RESPAWNING_ERROR = /ERESPAWNING|ESTARTING/;
 
-/** Wzorzec błędu braku łączności z demonem. */
 const UNREACHABLE_ERROR = /\bE(?:NOENT|CONNREFUSED|CONNRESET)\b|control socket closed/;
 
-/** Wzorzec błędu zastoju, braku weryfikacji albo martwego procesu terminala. */
 const STALLED_ERROR = /ESTALLED|EUNVERIFIED|EHOSTDEAD/;
 
-/** Wzorzec przedrostka błędu wyparcia przez inne okno. */
 const KICKED_ERROR = /^EKICKED:\s*/;
 
-/** Wzorzec przedrostka kodu błędu demona. */
 const ERROR_CODE_PREFIX = /^E[A-Z]+:/;
 
-/** Wzorzec identyfikatora kart sesji: trzydzieści dwa małe znaki szesnastkowe. */
 const SESSION_TABS_ID = /^[a-f0-9]{32}$/;
 
-/** Klasyfikuje komunikat błędu demona według kodu zawartego w komunikacie. */
 function classifyDaemonError(message: string): DaemonErrorClass {
   if (KICKED_ERROR.test(message)) return "kicked";
   if (RESPAWNING_ERROR.test(message)) return "respawning";
@@ -495,12 +441,10 @@ function classifyDaemonError(message: string): DaemonErrorClass {
   return "other";
 }
 
-/** Zwraca, czy komunikat zaczyna się od kodu błędu demona. */
 function hasErrorCode(message: string): boolean {
   return ERROR_CODE_PREFIX.test(message);
 }
 
-/** Składa komunikat błędu z kodem; poprawny identyfikator kart sesji dokleja po kodzie. */
 function formatDaemonError(code: string, tabs: string | undefined, message: string): string {
   const withTabs = tabs !== undefined && SESSION_TABS_ID.test(tabs);
   return withTabs ? code + ":" + tabs + ": " + message : code + ": " + message;

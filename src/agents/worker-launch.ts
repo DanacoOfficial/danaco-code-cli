@@ -2,25 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł uruchamiania i ponownego uruchamiania workera. Odpowiada za argumenty wiersza poleceń
-// workera, za zlecenie zapisywane w rejestrze, za komunikaty wpisywane do strumienia terminala,
-// za rozpoznanie błędów uruchomienia oraz za bramkę decydującą, czy po awarii worker startuje
-// ponownie.
+// Uruchamianie i ponowne uruchamianie procesu roboczego. Moduł buduje argumenty uruchomienia,
+// przygotowuje zlecenie do zapisu w rejestrze, rozpoznaje błędy uruchomienia i decyduje, czy po
+// awarii proces ma wystartować ponownie. Komunikaty trafiają do strumienia pseudoterminala.
 
 import { SESSION_CRON, isSettled, outcomeOf } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 import { hasInFlightWork } from "./worker-phase.ts";
 
-// --- Argumenty workera ---
-/** Flagi rozmieszczenia, które nie przechodzą do ponownie uruchamianego workera. */
 const PLACEMENT_FLAGS: readonly string[] = ["--environment", "--pool"];
 
-/**
- * Usuwa flagi rozmieszczenia z argumentów. Postać `flaga=wartość` usuwa w całości; po fladze bez
- * znaku równości usuwa następny argument, o ile nie zaczyna się myślnikiem. Wszystko po `--`
- * przechodzi bez zmian.
- */
+/** Argumenty po `--` należą do uruchamianego polecenia, więc przekazujemy je bez zmian. */
 function stripPlacementFlags(args: readonly string[]): string[] {
   const kept: string[] = [];
   for (let index = 0; index < args.length; index++) {
@@ -37,7 +30,6 @@ function stripPlacementFlags(args: readonly string[]): string[] {
   return kept;
 }
 
-/** Dane o wznowieniu ustalone przed startem: transkrypt, sesja i flagi ponownego uruchomienia. */
 interface ResumePlan {
   attempt: number;
   hasMessages: boolean;
@@ -46,11 +38,7 @@ interface ResumePlan {
   respawnFlags: readonly string[];
 }
 
-/**
- * Buduje argumenty workera. Polecenie dostaje własne argumenty; kolejna próba z zapisanym
- * transkryptem wznawia go, a bez transkryptu z nową sesją podaje jej identyfikator; pierwsza próba
- * wznowienia przekazuje flagi wznowienia zlecenia, a nowy prompt swoje argumenty.
- */
+/** Kolejna próba z zapisanym transkryptem wznawia rozmowę, a bez transkryptu zaczyna ją od nowa. */
 function buildWorkerArgs(dispatch: Dispatch, plan: ResumePlan): string[] {
   const launch = dispatch.launch;
   if (launch.mode === "exec") return [...launch.args];
@@ -69,11 +57,7 @@ function buildWorkerArgs(dispatch: Dispatch, plan: ResumePlan): string[] {
   return stripPlacementFlags(launch.args);
 }
 
-/**
- * Zwraca, czy worker startuje ze wznowieniem transkryptu. Pierwsza próba promptu albo wznowienia
- * (także kolejna bez transkryptu w tej samej sesji) ufa deklaracji zlecenia, a przy jej braku
- * obecności flagi wznowienia; pozostałe razy rozstrzyga sama flaga.
- */
+/** Pierwsza próba opiera się na deklaracji zlecenia, a kolejne na obecności flagi wznowienia. */
 function bootsViaResume(dispatch: Dispatch, plan: ResumePlan, args: readonly string[]): boolean {
   const launch = dispatch.launch;
   const resumes = args.includes("--resume");
@@ -83,15 +67,12 @@ function bootsViaResume(dispatch: Dispatch, plan: ResumePlan, args: readonly str
   return resumes;
 }
 
-/** Zwraca deklarację wznowienia zapisaną w zleceniu, używaną przy przejęciu i adopcji workera. */
 function declaredResume(dispatch: Dispatch): boolean {
   const launch = dispatch.launch;
   if (launch.mode === "exec") return false;
   return launch.restoresTranscript ?? launch.mode === "resume";
 }
 
-// --- Zlecenie zapisywane w rejestrze ---
-/** Pola zlecenia, które nie trafiają do rejestru. */
 const UNSAVED_DISPATCH_FIELDS: readonly string[] = [
   "reattachEnv",
   "attachStallRespawns",
@@ -99,10 +80,7 @@ const UNSAVED_DISPATCH_FIELDS: readonly string[] = [
   "gatewayMarkUnreadable",
 ];
 
-/**
- * Przygotowuje zlecenie do zapisu w rejestrze: pomija pola ulotne i zmienne środowiska wskazane
- * jako poufne, a napisy dłuższe niż limit obcina do limitu.
- */
+/** Do rejestru nie trafiają pola ulotne ani zmienne środowiska uznane za poufne. */
 function cappedDispatch(
   dispatch: Dispatch,
   maxChars: number,
@@ -118,39 +96,29 @@ function cappedDispatch(
   return JSON.parse(text) as Dispatch;
 }
 
-// --- Komunikaty w strumieniu terminala ---
-/** Komunikat zapowiadający ponowne uruchomienie sesji po upływie odstępu. */
 function restartingSoonNotice(backoffMs: number): string {
   const seconds = backoffMs / 1000;
   return "restarting this session in " + seconds + " seconds — anything typed before then is lost";
 }
 
-/** Komunikat o natychmiastowym ponownym uruchomieniu sesji. */
 const RESTARTING_NOW_NOTICE = "restarting this session now";
 
-/** Komunikat o braku ponownego uruchomienia sesji bezczynnej. */
 const NOT_RESTARTED_IDLE = "not restarted — this session was idle (the conversation is saved)";
 
-/** Komunikat o braku ponownego uruchomienia sesji zatrzymanej. */
 const NOT_RESTARTED_STOPPED =
   "not restarted — this session was stopped (the conversation is saved)";
 
-/** Komunikat o braku ponownego uruchomienia sesji bez zapisanej rozmowy. */
 const NOT_RESTARTED_NO_TRANSCRIPT =
   "not restarted — this session has no saved conversation to resume";
 
-/** Szczegół stanu sesji zatrzymanej sygnałem z zewnątrz. */
 const EXTERNAL_STOP_DETAIL = "stopped by an external signal";
 
-/** Szczegół stanu sesji wstrzymanej, bo ponowny start mógłby zmienić jej profil. */
 const HELD_ON_SIGN_IN_DETAIL =
   "crashed and not restarted, because a restart could change its profile. To continue it, run " +
   "danaco-code --resume as you started it: same launcher, or same profile";
 
-/** Szczegół stanu, gdy silnik działa bez terminala wbudowanego w środowisko uruchomieniowe. */
 const TERMINAL_UNAVAILABLE_DETAIL = "Bun.Terminal unavailable (running under Node?)";
 
-/** Komunikat o braku ponownego uruchomienia po kolejnej awarii rozliczonej sesji. */
 function crashedAgainNotice(restarts: number): string {
   return (
     "not restarted — this session crashed again after " +
@@ -159,18 +127,14 @@ function crashedAgainNotice(restarts: number): string {
   );
 }
 
-/** Opisuje zniknięcie katalogu roboczego workera. */
 function cwdGoneDetail(cwd: string): string {
   return "working directory no longer exists or is not accessible: " + cwd;
 }
 
-/** Opakowuje komunikat nadzorcy w przygaszony wiersz terminala. */
 function dimNotice(text: string): string {
   return "\r\n\u001b[2m[" + text + "]\u001b[0m\r\n";
 }
 
-// --- Błędy uruchomienia ---
-/** Fakty o błędzie uruchomienia procesu workera. */
 interface SpawnFailure {
   code: string | undefined;
   message: string;
@@ -181,13 +145,11 @@ interface SpawnFailure {
   binaryGone: boolean;
 }
 
-/** Reakcja na błąd uruchomienia: zniknięcie katalogu, awaria ze szczegółem albo ponowienie. */
 type SpawnFailureAction =
   | { kind: "cwd-gone" }
   | { kind: "crashed"; detail: string }
   | { kind: "respawn"; detail: string };
 
-/** Szczegół awarii, gdy nie znaleziono pliku do uruchomienia, a katalog roboczy istnieje. */
 function missingFileDetail(failure: SpawnFailure): string {
   if (failure.launcher) {
     return (
@@ -213,9 +175,8 @@ function missingFileDetail(failure: SpawnFailure): string {
 }
 
 /**
- * Rozpoznaje błąd uruchomienia. Brak pliku przy nieistniejącym katalogu roboczym oznacza zniknięcie
- * katalogu, a przy istniejącym awarię z opisem brakującego pliku; brak praw do launchera jest
- * awarią; każdy inny błąd prowadzi do ponowienia.
+ * Brak pliku przy nieistniejącym katalogu roboczym oznacza, że katalog zniknął. Każdy błąd inny niż
+ * brak plików i praw uznajemy za przejściowy i ponawiamy uruchomienie.
  */
 function classifySpawnFailure(failure: SpawnFailure): SpawnFailureAction {
   if (failure.code === "ENOENT") {
@@ -230,19 +191,14 @@ function classifySpawnFailure(failure: SpawnFailure): SpawnFailureAction {
   return { kind: "respawn", detail: failure.message };
 }
 
-// --- Rozliczenie według stanu na dysku ---
-/** Zwraca wynik workera odpowiadający stanowi zapisanemu na dysku. */
 function outcomeFromDisk(job: Pick<JobState, "state">): "done" | "failed" | "killed" {
   const outcome = outcomeOf(job.state);
   if (outcome === "success") return "done";
   return outcome === "failure" ? "failed" : "killed";
 }
 
-// --- Bramka ponownego uruchomienia ---
-/** Powód, dla którego rozliczona sesja po własnej awarii mimo wszystko startuje ponownie. */
 type RestartNeed = "attached" | "session_cron" | "pinned";
 
-/** Fakty potrzebne bramce ponownego uruchomienia po awarii workera. */
 interface RespawnGateFacts {
   probeOnly: boolean;
   revivalGuard: boolean;
@@ -260,14 +216,12 @@ interface RespawnGateFacts {
   crashFollowUp: string | undefined;
 }
 
-/** Progi bramki: limit restartów rozliczonej sesji, odstęp sondy i odstęp ponownego startu. */
 interface RespawnLimits {
   settledRestartLimit: number;
   probeMs: number;
   backoffMs: number;
 }
 
-/** Krok wybrany przez bramkę ponownego uruchomienia. */
 type RespawnStep =
   | { kind: "none" }
   | { kind: "notice"; notice: string; probeAgainMs?: number }
@@ -275,12 +229,10 @@ type RespawnStep =
   | { kind: "settle"; outcome: string; state: string; detail: string; notice?: string }
   | { kind: "spawn"; notice?: string; settled?: { row: JobState; neededBy: RestartNeed } };
 
-/** Zwraca stan rozliczony na dysku bez czekającego promptu; inaczej `undefined`. */
 function settledOnDisk(job: JobState | null | undefined): JobState | undefined {
   return job && isSettled(job) && !job.queuedPrompt ? job : undefined;
 }
 
-/** Ustala, czy rozliczona sukcesem sesja po własnej awarii ma powód, by wystartować ponownie. */
 function restartNeed(
   facts: RespawnGateFacts,
   settled: JobState | undefined,
@@ -299,7 +251,6 @@ function restartNeed(
   return facts.pinned ? "pinned" : undefined;
 }
 
-/** Krok dla sesji rozliczonej na dysku: komunikat, a poza sondą rozliczenie według dysku. */
 function settledStep(
   facts: RespawnGateFacts,
   settled: JobState,
@@ -316,10 +267,8 @@ function settledStep(
 }
 
 /**
- * Wybiera krok po awarii workera w kolejności pierwowzoru: sesja rozliczona na dysku nie startuje
- * ponownie (poza własną awarią z powodem, do limitu prób), sesja interaktywna zatrzymana z zewnątrz
- * kończy się jako zatrzymana, wstrzymana na logowaniu jako awaria, sonda tylko zapowiada restart, a
- * w pozostałych razach worker startuje ponownie.
+ * Sesja rozliczona na dysku nie startuje ponownie, chyba że to własna awaria z powodem i limit
+ * prób nie został wyczerpany. Kolejność sprawdzeń jest zgodna z oryginałem.
  */
 function respawnGate(facts: RespawnGateFacts, limits: RespawnLimits): RespawnStep {
   const settled = settledOnDisk(facts.job);
@@ -348,15 +297,9 @@ function respawnGate(facts: RespawnGateFacts, limits: RespawnLimits): RespawnSte
   };
 }
 
-// --- Odroczenie ponownego kluczowania ---
-/** Powód wstrzymania ponownego kluczowania gniazd workera. */
 type RekeyHold = "settled" | "active" | "inflight";
 
-/**
- * Zwraca powód wstrzymania ponownego kluczowania albo `null`, gdy można je wykonać. Rozliczony
- * worker wstrzymuje tylko kluczowanie wykryte przy adopcji; w pozostałych razach liczy się praca w
- * toku. Worker w środku tury albo z pracą w toku odracza kluczowanie.
- */
+/** Proces w trakcie tury lub z pracą w toku odracza zmianę kluczy gniazd; `null` oznacza zgodę. */
 function rekeyHold(job: JobState | null | undefined, source: string): RekeyHold | null {
   if (!job) return null;
   if (isSettled(job)) {
