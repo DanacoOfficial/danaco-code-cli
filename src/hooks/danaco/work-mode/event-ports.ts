@@ -46,6 +46,7 @@ interface LoopGuardPort {
   readonly ID_ISSUES: string;
   isIssue(state: PyDict, argument: string): boolean;
   resolve(state: PyDict, accept: boolean, argument: string): string;
+  messageDanacoOfficial(state: PyDict): boolean;
 }
 
 /** Notatki o decyzjach (moduł decisions). */
@@ -112,6 +113,28 @@ interface SupervisorDefaultPort {
   resolve(state: PyDict, accept: boolean, argument: string): [string, string];
 }
 
+/** Widoki i skutki uboczne obsługi UserPromptSubmit zależne od modułów raportów, sesji i procesów. */
+interface PromptPort {
+  report(state: PyDict, sessionId: string, argument: string, transcript: string, cwd: string, store: unknown, unread: number, agentsDirectory: string): string | Promise<string>;
+  costText(transcript: string, agentsDirectory: string): string | Promise<string>;
+  accountsView(): string | Promise<string>;
+  billing(command: string, sessionId: string, transcript: string, agentsDirectory: string): string | Promise<string>;
+  sessionsHash(argument: string): string | Promise<string>;
+  adhocView(event: PyDict, session: string, store: unknown, task: PyDict | undefined): string | Promise<string>;
+  sessionInfo(sessionId: string, cwd: string): string | Promise<string>;
+  sessionsAll(): string | Promise<string>;
+  decisions(state: PyDict, unread: number): string;
+  agentsView(session: string, action: string, argument: string): string | Promise<string>;
+  execute(id: string, argument: string, event: PyDict, session: string, store: unknown, state: PyDict, command: string): string | Promise<string>;
+  journal(store: unknown, session: string): string[];
+  stateRows(state: PyDict, session: string): string;
+  writeCostReport(event: PyDict, session: string, reason: string): string | Promise<string>;
+  initQueue(event: PyDict, session: string, store: unknown): void;
+  armObserver(event: PyDict, session: string, store: unknown): void;
+  agentsDirectory(session: string): string;
+  addNotice(store: unknown, session: string, text: string): void;
+}
+
 /** Moduły zewnętrzne wobec obsługi zdarzeń. */
 interface EventPorts {
   readonly evidence: EvidencePort;
@@ -127,6 +150,7 @@ interface EventPorts {
   readonly resume: ResumePort;
   readonly supervisorDefault: SupervisorDefaultPort;
   readonly backgroundAgents: () => BackgroundAgents | null;
+  readonly prompt: PromptPort;
 }
 
 /** Zależności obsługi zdarzeń trybów pracy. */
@@ -156,5 +180,5 @@ interface EventContext {
 
 export type {
   EvidencePort, LimitsPort, LoopGuardPort, DecisionsPort, SupervisorPort, DebuggerPort, TeamPort, GoalPort, AutopilotPort, AdhocVerifyPort, ResumePort,
-  SupervisorDefaultPort, EventPorts, EventDeps, EventContext,
+  SupervisorDefaultPort, PromptPort, EventPorts, EventDeps, EventContext,
 };
