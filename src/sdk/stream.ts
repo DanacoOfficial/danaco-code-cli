@@ -79,7 +79,10 @@ class Stream<T> implements AsyncIterable<T> {
     return new Stream<T>(iterator, controller);
   }
 
-  /** Strumień elementów z NDJSON: każdy niepusty wiersz jest parsowany jako JSON; te same reguły zużycia i przerwania. */
+  /**
+   * Strumień elementów z NDJSON: każdy niepusty wiersz jest parsowany jako JSON; te same reguły
+   * zużycia i przerwania.
+   */
   static fromReadableStream<T>(body: ReadableStream<Uint8Array>, controller: AbortController): Stream<T> {
     let consumed = false;
     async function* iterator(): AsyncGenerator<T> {
@@ -118,7 +121,10 @@ class Stream<T> implements AsyncIterable<T> {
     return this.#factory();
   }
 
-  /** Rozdziela strumień na dwa niezależne, dzielące kontroler, przez dwie kolejki nad jednym iteratorem. */
+  /**
+   * Rozdziela strumień na dwa niezależne, dzielące kontroler, przez dwie kolejki nad jednym
+   * iteratorem.
+   */
   tee(): [Stream<T>, Stream<T>] {
     const left: Array<Promise<IteratorResult<T>>> = [];
     const right: Array<Promise<IteratorResult<T>>> = [];
@@ -136,7 +142,10 @@ class Stream<T> implements AsyncIterable<T> {
     return [new Stream(() => makeIterator(left, right), this.controller), new Stream(() => makeIterator(right, left), this.controller)];
   }
 
-  /** Zapisuje elementy jako NDJSON w UTF-8; błąd iteracji trafia do strumienia, anulowanie zamyka iterator. */
+  /**
+   * Zapisuje elementy jako NDJSON w UTF-8; błąd iteracji trafia do strumienia, anulowanie zamyka
+   * iterator.
+   */
   toReadableStream(): ReadableStream<Uint8Array> {
     const encoder = new TextEncoder();
     let iterator: AsyncIterator<T> | null = null;

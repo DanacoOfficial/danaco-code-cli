@@ -7,7 +7,9 @@
 // pomijanie komentarzy i pól nieznanych oraz zachowanie końca strumienia identyczne z pierwowzorem.
 
 // --- Zdarzenie serwera ---
-/** Zdarzenie serwera: nazwa, dane połączone znakiem nowej linii i surowe wiersze (z komentarzami). */
+/**
+ * Zdarzenie serwera: nazwa, dane połączone znakiem nowej linii i surowe wiersze (z komentarzami).
+ */
 interface ServerSentEvent {
   event: string | null;
   data: string;
@@ -129,7 +131,9 @@ async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSigna
   }
 }
 
-/** Iteruje po zdarzeniach odpowiedzi HTTP; odpowiedź bez ciała zgłasza błąd z dosłownym komunikatem. */
+/**
+ * Iteruje po zdarzeniach odpowiedzi HTTP; odpowiedź bez ciała zgłasza błąd z dosłownym komunikatem.
+ */
 function sseFromResponse(response: Response, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   if (!response.body) throw new Error(NO_BODY_MESSAGE);
   return iterateSse(response.body, signal);

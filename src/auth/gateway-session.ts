@@ -13,13 +13,18 @@ import type { TokenProvider } from "./token-provider.ts";
 import type { FetchLike } from "./oauth.ts";
 
 // --- Walidacja przedrostka i odczyt JWT ---
-/** Zwraca prawdę, gdy poświadczenie jest niepuste i ma wymagany przedrostek (brak przedrostka = brak wymogu). */
+/**
+ * Zwraca prawdę, gdy poświadczenie jest niepuste i ma wymagany przedrostek (brak przedrostka = brak
+ * wymogu).
+ */
 function isSessionCredential(credential: string, prefix: string | undefined): boolean {
   if (credential.length === 0) return false;
   return prefix === undefined || prefix === "" || credential.startsWith(prefix);
 }
 
-/** Dekoduje ładunek JWT (base64url, bez weryfikacji podpisu); błąd albo zła liczba części daje null. */
+/**
+ * Dekoduje ładunek JWT (base64url, bez weryfikacji podpisu); błąd albo zła liczba części daje null.
+ */
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -32,7 +37,10 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
-/** Chwila wygaśnięcia z pola exp (sekundy) jako milisekundy; brak pola daje największą bezpieczną liczbę. */
+/**
+ * Chwila wygaśnięcia z pola exp (sekundy) jako milisekundy; brak pola daje największą bezpieczną
+ * liczbę.
+ */
 function jwtExpiresAt(token: string): number {
   const exp = decodeJwtPayload(token)?.exp;
   return typeof exp === "number" ? exp * 1000 : Number.MAX_SAFE_INTEGER;
@@ -64,7 +72,9 @@ interface GatewayTokenResponse {
   refresh_token?: string | null;
 }
 
-/** Sprawdza odpowiedź bramy: access_token napis, expires_in liczba, refresh_token napis albo brak. */
+/**
+ * Sprawdza odpowiedź bramy: access_token napis, expires_in liczba, refresh_token napis albo brak.
+ */
 function isGatewayTokenResponse(value: unknown): value is GatewayTokenResponse {
   if (!value || typeof value !== "object") return false;
   const record = value as Partial<GatewayTokenResponse>;
