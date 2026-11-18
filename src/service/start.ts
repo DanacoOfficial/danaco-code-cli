@@ -1,0 +1,167 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł uruchomienia trybu wydruku nad pętlą usługi. Odpowiada za złożenie zależności pętli
+// (silnik z bramką ustawień, hookami Danaco i bramką klienta, wycena, zegar, identyfikatory) oraz
+// za trzy formaty wyjścia: strumień wierszy JSON, pojedynczy wynik JSON i sam tekst odpowiedzi.
+
+import { randomUUID } from "node:crypto";
+import { createEngine } from "../engine/index.ts";
+import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
+import type { EnvSource } from "../config/index.ts";
+import { systemClock } from "../shared/index.ts";
+import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
+import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
+import type { StreamSettings } from "./cli-args.ts";
+import { readServiceConfig } from "./keys.ts";
+import type { InputSource } from "./ndjson.ts";
+import { loadCostMeter } from "./pricing.ts";
+import type { PermissionMode } from "./protocol.ts";
+import { runService } from "./runner.ts";
+import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts";
+
+// --- Ustawienia uruchomienia ---
+/** Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz bramka ustawień. */
+interface StartOptions {
+  env: EnvSource;
+  cwd: string;
+  version: string;
+  settings: StreamSettings;
+  prompt: string | undefined;
+  model: string | undefined;
+  sessionId: string | undefined;
+  defaultMaxTurns: number;
+  stdin: InputSource;
+  stdout(text: string): void;
+  stderr(text: string): void;
+  baseGate(request: PermissionRequest): Promise<PermissionDecision>;
+  hooks?: DanacoHooks;
+}
+
+/**
+ * Tworzy wykonawcę narzędzi na żądanie klienta nad rejestrem narzędzi wbudowanych. Bramka
+ * uprawnień przechodzi tę samą kolejność co wywołania modelu: ustawienia, hook PermissionRequest,
+ * a na końcu pytanie do klienta.
+ */
+function toolRunner(options: StartOptions): (request: ToolRunRequest) => Promise<ToolRunOutcome> {
+  const registered = createBuiltinRegistry(options.env);
+  return async (request) => {
+    if (!registered.ok) return { ok: false, error: registered.error.message };
+    const danaco = options.hooks;
+    const permission = async (asked: PermissionRequest): Promise<PermissionDecision> => {
+      const decision = await options.baseGate(asked);
+      if (decision.behavior !== "ask") return decision;
+      const input = { tool: asked.tool, input: asked.input };
+      const hooked = danaco ? await danaco.permissionRequest(input) : undefined;
+      return hooked ?? request.permission(asked);
+    };
+    const context = createToolContext({
+      env: options.env,
+      cwd: options.cwd,
+      signal: request.signal,
+      session: request.session,
+      emit: request.emit,
+      permission,
+    });
+    const result = await runBuiltinTool(registered.value, request.name, request.input, context);
+    if (!result.ok) return { ok: false, error: `${result.error.code}: ${result.error.message}` };
+    const value = result.value;
+    return {
+      ok: true,
+      result: {
+        view: value.view,
+        ...(value.text !== undefined ? { text: value.text } : {}),
+        ...(value.data !== undefined ? { data: value.data } : {}),
+        ...(value.isError !== undefined ? { isError: value.isError } : {}),
+      },
+    };
+  };
+}
+
+/** Zwraca źródło wejścia z jedną wiadomością użytkownika w postaci wiersza strumienia. */
+async function* promptInput(prompt: string): AsyncGenerator<string> {
+  const message = { role: "user", content: prompt };
+  const row = { type: "user", message, parent_tool_use_id: null };
+  yield JSON.stringify(row) + "\n";
+}
+
+/** Ujście wierszy, które zachowuje tylko ostatni wiersz wyniku albo tekst odpowiedzi. */
+interface ResultCapture {
+  sink(text: string): void;
+  last(): Record<string, unknown> | undefined;
+}
+
+/** Tworzy ujście zapamiętujące ostatni wiersz wyniku tury. */
+function captureResult(): ResultCapture {
+  let result: Record<string, unknown> | undefined;
+  return {
+    sink(text) {
+      for (const line of text.split("\n")) {
+        if (!line) continue;
+        const row = JSON.parse(line) as Record<string, unknown>;
+        if (row.type === "result") result = row;
+      }
+    },
+    last: () => result,
+  };
+}
+
+/**
+ * Uruchamia tryb wydruku i zwraca kod wyjścia. Wejście strumieniowe czyta wiersze z wejścia
+ * procesu; wejście tekstowe zamienia treść wiadomości na jeden wiersz użytkownika. Wyjście
+ * strumieniowe pisze wszystkie wiersze, wyjście JSON tylko wynik, a tekstowe sam tekst odpowiedzi;
+ * wynik z błędem daje kod 1.
+ */
+async function startPrintMode(options: StartOptions): Promise<number> {
+  const settings = options.settings;
+  const stream = settings.outputFormat === "stream-json";
+  const capture = captureResult();
+  const meter = await loadCostMeter(options.env);
+  const prompt = options.prompt ?? "";
+  const input = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
+  const mode: PermissionMode = settings.permissionMode ?? "default";
+  const service: ServiceOptions = {
+    input,
+    write: stream ? options.stdout : capture.sink,
+    logError: options.stderr,
+    config: readServiceConfig(options.env),
+    clock: systemClock,
+    version: options.version,
+    apiKeySource: "none",
+    cwd: options.cwd,
+    permissionMode: mode,
+    includePartialMessages: settings.includePartialMessages,
+    replayUserMessages: settings.replayUserMessages,
+    maxTurns: settings.maxTurns ?? options.defaultMaxTurns,
+    limits: meter.limits,
+    cost: meter.cost,
+    newUuid: randomUUID,
+    runTool: toolRunner(options),
+    createEngine: (hooks) => {
+      const danaco = options.hooks;
+      const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
+        const decision = await options.baseGate(request);
+        if (decision.behavior !== "ask") return decision;
+        const input = { tool: request.tool, input: request.input };
+        const hooked = danaco ? await danaco.permissionRequest(input) : undefined;
+        return hooked ?? hooks.permission(request);
+      };
+      const shared = { env: options.env, cwd: options.cwd, permission, emit: hooks.emit };
+      const base = danaco ? { ...shared, hooks: danaco } : shared;
+      return createEngine(options.model === undefined ? base : { ...base, model: options.model });
+    },
+    ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
+  };
+  const code = await runService(service);
+  if (stream) return code;
+  const result = capture.last();
+  if (!result) return code === 0 ? 1 : code;
+  if (settings.outputFormat === "json") options.stdout(JSON.stringify(result) + "\n");
+  else if (typeof result.result === "string") options.stdout(result.result + "\n");
+  else options.stderr(`${((result.errors as string[] | undefined) ?? []).join("\n")}\n`);
+  return result.is_error === true ? 1 : code;
+}
+
+export { startPrintMode };
+export type { StartOptions };
