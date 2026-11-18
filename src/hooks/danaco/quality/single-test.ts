@@ -29,11 +29,9 @@ import { pythonRegex } from "../python-regex.ts";
 
 // --- Ustawienia hooka ---
 /**
- * Grupa zmiennych SINGLE_TEST. `DANACO_SINGLE_TEST_DIR` wskazuje katalog stanu wprost; bez niej
- * stan leży w podkatalogu `STATE_NAME` pierwszego istniejącego katalogu z `DATA_DIRECTORIES`.
- * Pozostałe zmienne: wiek usuwanych zapisów i odstęp sprzątania w sekundach, największa liczba
- * znaków zapisanego wyjścia, największa liczba plików nieśledzonych w odcisku, limit czasu
- * polecenia git w milisekundach, podstawa regulaminowa, plik regulaminu i narzędzia powłoki.
+ * Grupa zmiennych SINGLE_TEST. `DIR` wskazuje katalog stanu wprost; bez niej stan leży w
+ * podkatalogu `STATE_NAME` pierwszego istniejącego katalogu z `DATA_DIRECTORIES`. Pozostałe
+ * zmienne to progi sprzątania i wyjścia, limit czasu git, podstawa i plik regulaminu, narzędzia.
  */
 const SINGLE_TEST = defineGroup("SINGLE_TEST", {
   DIR: { kind: "optional" },

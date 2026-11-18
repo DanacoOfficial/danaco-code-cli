@@ -18,16 +18,19 @@ import type { DanacoHookEntry } from "./catalog.ts";
 import { languageHook } from "./session/language-hook.ts";
 import { directoryChange } from "./session/directory-change.ts";
 import { singleTest } from "./quality/single-test.ts";
+import { codeDefectsHook } from "./quality/code-defects/hook.ts";
+import { codeDefectsMessages } from "./quality/code-defects/messages-source.ts";
 import type { HookRun } from "./hook-run.ts";
 import type { HookMessages } from "./messages.ts";
-import { resolveDanacoHooks } from "./resolution.ts";
+import { removeSkipped, resolveDanacoHooks } from "./resolution.ts";
 import { skippedEntries } from "./skipped.ts";
 import type { HookState } from "./state.ts";
 
 // --- Zależności uruchomieniowe i port jednego programu ---
 /**
  * Zależności uruchomieniowe hooków Danaco: komunikaty, środowisko, zegar, konto procesu, nazwa
- * hosta, katalog roboczy, profil sesji, katalog sesji, katalog stanu hooków i obiekt stanu.
+ * hosta, katalog roboczy, profil sesji, katalog sesji, katalog stanu hooków, obiekt stanu i
+ * opcjonalnie własny katalog komunikatów wykrywacza wad kodowania.
  */
 interface DanacoHookRuntime {
   messages: HookMessages;
@@ -40,24 +43,58 @@ interface DanacoHookRuntime {
   sessionDirectory?: string;
   stateDirectory: string;
   state: HookState;
+  defectMessages?: HookMessages;
 }
 
 /** Port programu hooka: przyjmuje zdarzenie i wpis rejestracji, zwraca wynik uruchomienia. */
 type DanacoPort = (event: unknown, entry: DanacoHookEntry, runtime: DanacoHookRuntime) => HookRun;
 
-/** Programy katalogu, które mają port w silniku, według nazwy z katalogu rejestracji. */
+/** Nazwa programu wykrywacza wad kodowania, wbudowanego w silnik poza katalogiem serwera. */
+const CODE_DEFECTS_PROGRAM = "danaco_code_defects_hook";
+
+/** Katalog komunikatów wykrywacza używany, gdy zależności nie podają własnego. */
+let defaultDefectMessages: HookMessages | undefined;
+
+/** Rejestracje hooków wbudowanych w silnik, których serwer nie ma w swoim katalogu. */
+const ENGINE_ENTRIES: readonly DanacoHookEntry[] = [
+  {
+    event: "PreToolUse",
+    program: CODE_DEFECTS_PROGRAM,
+    matcher: "*",
+    timeoutMs: 10000,
+    protected: false,
+    purpose: "Rejects writes and commits whose added content has coding defects of the model.",
+  },
+];
+
+/** Programy hooków przeniesionych z serwera i wbudowanych w silnik, według nazwy z katalogu. */
 const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
   [
     "dcc_lang_policy_hook",
-    (event, _entry, runtime) =>
-      languageHook(event, {
+    (event, _entry, runtime) => {
+      defaultDefectMessages ??= codeDefectsMessages();
+      return languageHook(event, {
         messages: runtime.messages,
         env: runtime.env,
         stateDirectory: runtime.stateDirectory,
-        hostName: runtime.hostName,
-      }),
+        defectReminder: (runtime.defectMessages ?? defaultDefectMessages).notice("code_defects.reminder", {}, false),
+      });
+    },
   ],
   ["dcc_secrets_policy_hook", (event, _entry, runtime) => secretsHook(event, runtime.messages, runtime.env)],
+  [
+    CODE_DEFECTS_PROGRAM,
+    (event, _entry, runtime) => {
+      defaultDefectMessages ??= codeDefectsMessages();
+      return codeDefectsHook(event, {
+        messages: runtime.defectMessages ?? defaultDefectMessages,
+        env: runtime.env,
+        clock: runtime.clock,
+        stateDirectory: runtime.stateDirectory,
+        workingDirectory: runtime.workingDirectory,
+      });
+    },
+  ],
   [
     "dcc_permission_autogrant_hook",
     (event, _entry, runtime) =>
@@ -182,16 +219,19 @@ function handlerFor(entry: DanacoHookEntry, port: DanacoPort, runtime: DanacoHoo
 }
 
 /**
- * Zwraca rejestracje handlerów dla wpisów katalogu z przeniesionym programem, po rozwinięciu
- * aliasów, usunięciu powtórzeń i pominięciu programów wskazanych przez operatora. Porty
- * dodatkowe (np. straże i tryby pracy z innych sektorów) uzupełniają porty tego modułu.
+ * Zwraca rejestracje handlerów dla wpisów katalogu z przeniesionym programem i dla hooków
+ * wbudowanych w silnik, po rozwinięciu aliasów, usunięciu powtórzeń i pominięciu programów
+ * wskazanych przez operatora. Porty dodatkowe (np. straże i tryby pracy z innych sektorów)
+ * uzupełniają porty tego modułu.
  */
 function danacoHookRegistrations(
   runtime: DanacoHookRuntime,
   extraPorts: ReadonlyMap<string, DanacoPort> = new Map(),
 ): HookRegistration[] {
   const registrations: HookRegistration[] = [];
-  for (const entry of resolveDanacoHooks(skippedEntries(runtime.env))) {
+  const skipped = skippedEntries(runtime.env);
+  const entries = [...resolveDanacoHooks(skipped), ...removeSkipped([...ENGINE_ENTRIES], skipped)];
+  for (const entry of entries) {
     const port = extraPorts.get(entry.program) ?? PORTS.get(entry.program);
     if (port !== undefined) registrations.push({ target: entry.event, handler: handlerFor(entry, port, runtime) });
   }
