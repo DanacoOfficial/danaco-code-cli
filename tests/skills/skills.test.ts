@@ -1,0 +1,65 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { loadSkills, parseFrontmatter } from "../../src/skills/loader.ts";
+import { skillTool, skillsListing } from "../../src/skills/tool.ts";
+
+let workspace = "";
+
+// Zakłada katalog umiejętności z plikiem SKILL.md o podanej treści.
+function skill(root: string, name: string, text: string): void {
+  mkdirSync(join(root, name), { recursive: true });
+  writeFileSync(join(root, name, "SKILL.md"), text);
+}
+
+beforeAll(() => {
+  workspace = mkdtempSync(join(tmpdir(), "danaco-skills-"));
+  skill(join(workspace, "project"), "coding", "---\nname: coding\ndescription: >\n  Pisanie kodu\n  według standardu.\nallowed-tools:\n  - Read\n  - \"Bash(git:*)\"\n---\n# Kodowanie\nUżyj $ARGUMENTS.\n");
+  skill(join(workspace, "general"), "coding", "---\nname: coding\ndescription: ogólna\n---\nogólna\n");
+  skill(join(workspace, "general"), "review", "---\nname: review\ndescription: \"Przegląd: zmiany\"\nallowed-tools: [Read, Grep]\n---\r\nTreść przeglądu.\r\n");
+  skill(join(workspace, "general"), "plain", "Bez nagłówka.\n");
+  mkdirSync(join(workspace, "general", "empty"), { recursive: true });
+});
+
+afterAll(() => {
+  rmSync(workspace, { recursive: true, force: true });
+});
+
+test("skills are loaded from every directory and the earlier directory wins a repeated name", () => {
+  const skills = loadSkills([join(workspace, "project"), join(workspace, "general"), join(workspace, "missing")]);
+  expect(skills.map((item) => [item.name, item.description, item.allowedTools])).toEqual([
+    ["coding", "Pisanie kodu według standardu.", ["Read", "Bash(git:*)"]],
+    ["plain", "", []],
+    ["review", "Przegląd: zmiany", ["Read", "Grep"]],
+  ]);
+});
+
+test("the front matter reads folded and literal blocks, quoted values and lists", () => {
+  expect(parseFrontmatter("---\na: |\n  x\n  y\nb: 'q'\n---\nbody").fields).toEqual({ a: "x\ny", b: "q" });
+  expect(parseFrontmatter("no header").body).toBe("no header");
+});
+
+test("the Skill tool returns the skill text with its base directory and substituted arguments", async () => {
+  const skills = loadSkills([join(workspace, "project"), join(workspace, "general")]);
+  const tool = skillTool(skills);
+  const result = await tool.run({ skill: "coding", args: "Bun" }, {} as never);
+  expect(result.text).toBe(`Base directory for this skill: ${join(workspace, "project", "coding")}\n\n# Kodowanie\nUżyj Bun.`);
+  const review = await tool.run({ skill: "/review", args: "src" }, {} as never);
+  expect(review.text?.endsWith("Treść przeglądu.\n\nARGUMENTS: src")).toBe(true);
+  const unknown = await tool.run({ skill: "nope" }, {} as never);
+  expect(unknown.isError).toBe(true);
+  expect(tool.description).toContain("- review: Przegląd: zmiany");
+  expect(skillsListing([])).toBe("");
+});
+
+test("the Danaco plugin skills on this server load with names and descriptions", () => {
+  const skills = loadSkills(["/danaco-nexus/danaco-config/danaco-code-cli-config/plugin/skills"]);
+  if (skills.length === 0) return;
+  expect(skills.length).toBeGreaterThan(100);
+  expect(skills.every((item) => item.name !== "")).toBe(true);
+  expect(skills.find((item) => item.name === "coding")?.description).toContain("Pisanie, budowa i debugowanie kodu");
+});
