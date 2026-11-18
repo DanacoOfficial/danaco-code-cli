@@ -104,7 +104,10 @@ function rowsEnd(path: string): Buffer[] {
   return start > 0 && rows.length > 0 ? rows.slice(1) : rows;
 }
 
-/** Treść przekazana agentowi: wpis użytkownika, załącznik `queued_command` albo prompt odrzucony przez hook. */
+/**
+ * Treść przekazana agentowi: wpis użytkownika, załącznik `queued_command` albo prompt odrzucony
+ * przez hook.
+ */
 function textEntry(data: PyDict): string | null {
   if (data["type"] === "attachment") {
     const attachment = pyTruthy(data["attachment"]) ? data["attachment"] : {};
@@ -147,7 +150,10 @@ function matches(content: string, text: string): boolean {
   return false;
 }
 
-/** Wiadomość, od której klient zaczął turę, nie czeka już w kolejce, nawet bez pasującego `dequeue`. */
+/**
+ * Wiadomość, od której klient zaczął turę, nie czeka już w kolejce, nawet bez pasującego
+ * `dequeue`.
+ */
 function markStarted(entries: QueueEntry[], raw: Buffer, last: LastDelivery): void {
   let data;
   try {
@@ -168,7 +174,10 @@ function markStarted(entries: QueueEntry[], raw: Buffer, last: LastDelivery): vo
   }
 }
 
-/** Wpis ponownie wstawiony tuż po przekazaniu albo null; wpis po `dequeue` bez treści wraca do oczekujących. */
+/**
+ * Wpis ponownie wstawiony tuż po przekazaniu albo null; wpis po `dequeue` bez treści wraca do
+ * oczekujących.
+ */
 function repeatedEntry(entries: QueueEntry[], last: LastDelivery, content: string, moment: number | null): QueueEntry | null {
   if (!last || moment === null || last[1] === null || !(0 <= moment - last[1] && moment - last[1] <= REPEATED_ENTRY)) return null;
   const [delivered, , withoutContent] = last;
@@ -209,7 +218,10 @@ function parseRow(row: Buffer): ReturnType<typeof parseJsonBytes> | undefined {
   }
 }
 
-/** Znacznik czasu przerwania, gdy rozmowa agenta głównego kończy się wpisem „[Request interrupted by user”. */
+/**
+ * Znacznik czasu przerwania, gdy rozmowa agenta głównego kończy się wpisem „[Request interrupted
+ * by user”.
+ */
 function interruptedTurn(path: string | null | undefined): string | null {
   if (!path || !isFile(path)) return null;
   const rows = conversationRows(path);
@@ -226,7 +238,10 @@ function interruptedTurn(path: string | null | undefined): string | null {
   return null;
 }
 
-/** Czy agent główny czeka na wynik narzędzia na pierwszym planie (ostatni wpis to `tool_use` bez wyniku). */
+/**
+ * Czy agent główny czeka na wynik narzędzia na pierwszym planie (ostatni wpis to `tool_use` bez
+ * wyniku).
+ */
 function lastsTool(path: string | null | undefined): boolean {
   if (!path || !isFile(path)) return false;
   const rows = conversationRows(path);

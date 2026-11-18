@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Nadzór domyślny uruchamia się razem z pracą ciągłą, o ile ustawiono cykl w zmiennej środowiska
-// albo w pliku konta. Moduł obsługuje też eskalację: gdy nadzorca zgłosi zignorowane uwagi, hook wyłącza
-// pracę i zapisuje sprawę e1, którą rozstrzyga Danaco Official.
+// albo w pliku konta. Moduł obsługuje też eskalację: gdy nadzorca zgłosi zignorowane uwagi, hook
+// wyłącza pracę i zapisuje sprawę e1, którą rozstrzyga Danaco Official.
 
 import type { EnvSource } from "../../../config/index.ts";
 import type { HookMessages } from "../messages.ts";
@@ -28,7 +28,9 @@ const MINUTES_LIMIT = 1440;
 const WINDOW_MANUAL_DISABLING_S = 600;
 const ISSUE_PREFIX = `^[${PYTHON_SPACE_CLASS}]*${ID_ISSUES}(?![${PYTHON_WORD_CLASS}])`;
 
-/** Skrzynka nadzorcy z modułu `supervisor`: odczyt oraz zmiana zapisywana po wyjściu z funkcji. */
+/**
+ * Skrzynka nadzorcy z modułu `supervisor`: odczyt oraz zmiana zapisywana po wyjściu z funkcji.
+ */
 interface SupervisorMailbox {
   load(store: unknown, session: string): PyDict;
   change<T>(store: unknown, session: string, mutate: (data: PyDict) => T): T;
@@ -42,7 +44,10 @@ interface SupervisorDefaultDeps {
   readonly mailbox: SupervisorMailbox;
 }
 
-/** Cykl w minutach jako tekst; zmienna ma pierwszeństwo przed plikiem konta, a wartość spoza zakresu jest ignorowana. */
+/**
+ * Cykl w minutach jako tekst; zmienna ma pierwszeństwo przed plikiem konta, a wartość spoza
+ * zakresu jest ignorowana.
+ */
 function minutesDefault(env: EnvSource): string | null {
   const raw = pythonStrip(env[VARIABLE] || "").replaceAll(",", ".");
   const value = pythonFloatOrNull(raw);
@@ -50,7 +55,9 @@ function minutesDefault(env: EnvSource): string | null {
   return value > 0 && value <= MINUTES_LIMIT ? formatG(value) : minutesSupervisor(env);
 }
 
-/** Argument `[<minuty>]` dla włączenia nadzoru albo null, gdy nadzór domyślny nie powinien ruszyć. */
+/**
+ * Argument `[<minuty>]` dla włączenia nadzoru albo null, gdy nadzór domyślny nie powinien ruszyć.
+ */
 function shouldEnable(state: PyDict, deps: Pick<SupervisorDefaultDeps, "env" | "clock">, now?: number): string | null {
   const minutes = minutesDefault(deps.env);
   if (minutes === null || pyTruthy(dictOrEmpty(state["nadzor"])["wlaczony"])) return null;
@@ -66,7 +73,10 @@ function issue(state: PyDict): PyDict | null {
   return isPyDict(found) && found["status"] === "pending" ? found : null;
 }
 
-/** Przejmuje znacznik eskalacji ze skrzynki nadzorcy: wyłącza pracę i zapisuje sprawę e1; zmienia `state`. */
+/**
+ * Przejmuje znacznik eskalacji ze skrzynki nadzorcy: wyłącza pracę i zapisuje sprawę e1; zmienia
+ * `state`.
+ */
 function takeOver(store: unknown, session: string, state: PyDict, deps: SupervisorDefaultDeps): string {
   try {
     const preliminary = deps.mailbox.load(store, session);

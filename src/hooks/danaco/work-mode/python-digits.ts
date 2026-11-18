@@ -40,7 +40,10 @@ function pythonIsDigit(text: string): boolean {
   return true;
 }
 
-/** Odpowiednik `int(text)` po `isdigit()`; cyfry bez wartości dziesiętnej dają błąd jak `ValueError`. */
+/**
+ * Odpowiednik `int(text)` po `isdigit()`; cyfry bez wartości dziesiętnej dają błąd jak
+ * `ValueError`.
+ */
 function pythonIntFromDigits(text: string): bigint {
   let ascii = "";
   for (const char of text) {
@@ -66,7 +69,9 @@ function pythonFloatOrNull(text: string): number | null {
   return pattern.test(ascii) ? Number(ascii.replaceAll("_", "")) : null;
 }
 
-/** Odpowiednik `int(text)` dla napisu: liczba (BigInt) albo null, gdy `int` rzuciłby `ValueError`. */
+/**
+ * Odpowiednik `int(text)` dla napisu: liczba (BigInt) albo null, gdy `int` rzuciłby `ValueError`.
+ */
 function pythonIntOrNull(text: string): bigint | null {
   let ascii = "";
   for (const char of pythonStrip(text)) {
