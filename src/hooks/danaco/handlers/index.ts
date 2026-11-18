@@ -10,4 +10,3 @@ export * from "./guard.ts";
 export * from "./work.ts";
 export * from "./session.ts";
 export * from "./post-write.ts";
-export * from "./single-test.ts";
