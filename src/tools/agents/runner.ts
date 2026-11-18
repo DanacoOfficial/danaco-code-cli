@@ -1,0 +1,323 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł procesu w tle agenta. Odpowiada za uruchomienie procesu w nowej grupie ze środowiskiem
+// przekazanym z kontekstu narzędzia, pętlę pracy z Code CLI w trybie stream-json (skrzynka →
+// stdin, zdarzenia → stan), znacznik zatrzymania, czas pracy, zamknięcie po bezczynności oraz
+// wejście programu procesu w tle.
+
+import { spawn } from "node:child_process";
+import { appendFileSync, closeSync, openSync, readdirSync, renameSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { sleep, systemClock } from "../../shared/index.ts";
+import type { Clock } from "../../shared/index.ts";
+import type { EnvSource } from "../../config/index.ts";
+import { agentsVariableNames, readAgentsSettings } from "./config.ts";
+import type { AgentsSettings } from "./config.ts";
+import { AgentStore, FILES, isoNow, processAlive, readJson, systemAccount, truncate, writeJson } from "./store.ts";
+import type { AgentRecord } from "./store.ts";
+
+// --- Uruchomienie procesu w tle ---
+/** Zmienne hosta przekazywane procesowi w tle (lista dozwolona). */
+const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR"];
+
+/** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
+const RUNNER_MAIN = fileURLToPath(import.meta.url);
+
+/** Środowisko procesu w tle: lista dozwolona, zmienne grupy, konto i znacznik podagenta. */
+function runnerEnvironment(env: EnvSource): Record<string, string> {
+  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames()]);
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) if (value !== undefined && allowed.has(key)) out[key] = value;
+  out["USER"] = systemAccount(env);
+  out["DANACO_SUBAGENT"] = "1";
+  return out;
+}
+
+/** Czyta środowisko zapisane dla procesu w tle w katalogu agenta; brak pliku daje `null`. */
+function readRunnerEnvironment(directory: string): Record<string, string> | null {
+  const raw = readJson(join(directory, FILES.environment));
+  if (raw === null) return null;
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) if (typeof value === "string") out[key] = value;
+  return out;
+}
+
+/**
+ * Uruchamia proces w tle dla katalogu agenta: nowa grupa procesu, wejście z `/dev/null`, wyjścia
+ * do `runner.log`, środowisko zapisane w katalogu agenta; zwraca pid.
+ */
+function launchRunner(directory: string, env: EnvSource): number {
+  const childEnv = runnerEnvironment(env);
+  writeJson(join(directory, FILES.environment), childEnv);
+  const log = openSync(join(directory, FILES.runnerLog), "a", 0o600);
+  try {
+    const child = spawn(process.execPath, [RUNNER_MAIN, directory], { detached: true, stdio: ["ignore", log, log], env: childEnv });
+    child.unref();
+    if (child.pid === undefined) throw new Error("spawn returned no pid");
+    return child.pid;
+  } finally {
+    closeSync(log);
+  }
+}
+
+// --- Zatrzymanie ---
+/** SIGTERM grupy procesu w tle, który nie zakończył się po znaczniku w czasie łaski. */
+function terminateRunner(pid: number | null): void {
+  if (!processAlive(pid)) return;
+  try {
+    process.kill(-(pid as number), "SIGTERM");
+  } catch {
+    try {
+      process.kill(pid as number, "SIGTERM");
+    } catch {
+      return;
+    }
+  }
+}
+
+/**
+ * Zapisuje znacznik `zatrzymaj`, czeka do `STOP_WAIT_S` na koniec procesu; gdy proces żyje,
+ * SIGTERM grupy idzie po pozostałym czasie łaski z odliczania w tle.
+ */
+async function stopAgent(store: AgentStore, record: AgentRecord, settings: AgentsSettings, clock: Clock): Promise<void> {
+  store.writeMarker(record.number, FILES.stopMarker, isoNow(clock.now()));
+  const deadline = clock.monotonicNow() + settings.STOP_WAIT_S * 1000;
+  while (processAlive(record.runnerPid) && clock.monotonicNow() < deadline) await sleep(settings.STOP_POLL_MS, clock);
+  if (processAlive(record.runnerPid))
+    clock.setTimeout(() => terminateRunner(record.runnerPid), Math.max(settings.STOP_GRACE_S - settings.STOP_WAIT_S, 0) * 1000, { unref: true });
+}
+
+// --- Zdarzenia strumienia stream-json ---
+/** Jeden wiersz podglądu ze zdarzenia strumienia; `null` dla zdarzeń bez treści. */
+function eventDescription(event: Record<string, unknown>, limit: number): string | null {
+  const type = event["type"];
+  const message = event["message"];
+  const content = message !== null && typeof message === "object" ? (message as Record<string, unknown>)["content"] : undefined;
+  if (type === "assistant" && Array.isArray(content)) {
+    const parts: string[] = [];
+    for (const block of content as Record<string, unknown>[]) {
+      if (block["type"] === "text" && String(block["text"] ?? "").trim().length > 0) parts.push("writes: " + truncate(block["text"], limit));
+      else if (block["type"] === "tool_use") {
+        const input = (block["input"] ?? {}) as Record<string, unknown>;
+        const main = input["command"] ?? input["file_path"] ?? input["pattern"] ?? input["path"] ?? JSON.stringify(input);
+        parts.push("tool " + String(block["name"]) + ": " + truncate(main, limit));
+      }
+    }
+    return parts.length > 0 ? parts.join("; ") : null;
+  }
+  if (type === "result") return "end of turn (" + String(event["subtype"]) + "): " + truncate(event["result"], limit);
+  return null;
+}
+
+// --- Pętla pracy procesu w tle ---
+/**
+ * Jedno uruchomienie Code CLI z wiadomościami ze skrzynki. Zapisuje stan po każdym zdarzeniu,
+ * przekazuje nowe wiadomości na wejście, kończy po znaczniku zatrzymania, czasie pracy albo
+ * bezczynności po wyniku tury.
+ */
+class AgentRun {
+  readonly #store: AgentStore;
+  readonly #settings: AgentsSettings;
+  readonly #clock: Clock;
+  readonly #env: EnvSource;
+  readonly #directory: string;
+  record: AgentRecord;
+  lastEventAt: number;
+  hadResult = false;
+  turnResult: Record<string, unknown> | null = null;
+  stopped = false;
+  events = 0;
+  #baseCost: number;
+
+  /** Wiąże przebieg z magazynem, wpisem, ustawieniami, zegarem i środowiskiem procesu. */
+  constructor(store: AgentStore, record: AgentRecord, settings: AgentsSettings, clock: Clock, env: EnvSource) {
+    this.#store = store;
+    this.record = record;
+    this.#settings = settings;
+    this.#clock = clock;
+    this.#env = env;
+    this.#directory = store.agentDir(record.number);
+    this.lastEventAt = clock.monotonicNow();
+    this.#baseCost = record.totalCostUsd;
+  }
+
+  /** Nakłada zmiany na wpis i zapisuje go w magazynie. */
+  save(changes: Partial<AgentRecord>): void {
+    this.record = { ...this.record, ...changes };
+    this.#store.save(this.record);
+  }
+
+  /** Obsługuje jedno zdarzenie strumienia wyjściowego Code CLI. */
+  handleLine(line: string): void {
+    appendFileSync(join(this.#directory, FILES.stream), line.endsWith("\n") ? line : line + "\n");
+    this.lastEventAt = this.#clock.monotonicNow();
+    this.events += 1;
+    let event: Record<string, unknown>;
+    try {
+      event = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    const type = event["type"];
+    if (type === "system" && event["subtype"] === "init") this.save({ cliSession: String(event["session_id"] ?? this.record.id), cliSessionCreated: true });
+    else if (type === "assistant") {
+      const description = eventDescription(event, 200);
+      if (description !== null) this.save({ lastStep: truncate(description, this.#settings.STEP_LIMIT), state: "working" });
+    } else if (type === "result") {
+      this.turnResult = event;
+      this.hadResult = true;
+      const isError = event["is_error"] === true;
+      const text = String(event["result"] ?? "");
+      const cost = Number(event["total_cost_usd"] ?? 0);
+      this.save({ result: text, turns: this.record.turns + 1, state: isError ? "error" : "ready", error: isError ? text : "", totalCostUsd: Math.round((this.#baseCost + (Number.isFinite(cost) ? cost : 0)) * 1e6) / 1e6 });
+    }
+  }
+
+  /** Czy skrzynka ma nieodebrane wiadomości. */
+  mailboxPending(): boolean {
+    return this.#store.hasPendingMessage(this.record.number);
+  }
+
+  /** Przekazuje wiadomości ze skrzynki na wejście procesu; zwraca liczbę przekazanych. */
+  feedMailbox(write: (text: string) => void): number {
+    const mailbox = join(this.#directory, FILES.mailbox);
+    let passed = 0;
+    for (const name of readdirSync(mailbox).filter((entry) => entry.endsWith(".json")).sort()) {
+      const path = join(mailbox, name);
+      const data = readJson(path);
+      if (data === null) continue;
+      const text = String(data["tekst"] ?? "");
+      write(JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text }] } }) + "\n");
+      appendFileSync(join(this.#directory, FILES.stream), JSON.stringify({ type: "user", zrodlo: "skrzynka", message: { role: "user", content: [{ type: "text", text }] } }) + "\n");
+      renameSync(path, path.slice(0, -".json".length) + ".odebrane");
+      passed += 1;
+      this.turnResult = null;
+      this.lastEventAt = this.#clock.monotonicNow();
+    }
+    if (passed > 0) {
+      this.#store.removeMarker(this.record.number, FILES.notifiedMarker);
+      this.save({ state: "working", endedAt: null });
+    }
+    return passed;
+  }
+
+  /** Uruchamia Code CLI i pracuje do zamknięcia wejścia; zwraca kod wyjścia. */
+  async runProcess(args: string[]): Promise<number> {
+    const stderr = openSync(join(this.#directory, "stderr.log"), "w", 0o600);
+    const env = { ...runnerEnvironment(this.#env), DANACO_AGENT_NUMBER: String(this.record.number) };
+    const cwd = this.record.workingDirectory.length > 0 ? { cwd: this.record.workingDirectory } : {};
+    const child = Bun.spawn([this.#settings.CLI_COMMAND, ...args], { ...cwd, stdin: "pipe", stdout: "pipe", stderr, env });
+    this.save({ processPid: child.pid });
+    const reader = this.#consume(child.stdout);
+    let stdinClosed = false;
+    const deadline = this.#clock.monotonicNow() + this.#settings.WORK_TIME_S * 1000;
+    const write = (text: string): void => {
+      child.stdin.write(text);
+      child.stdin.flush();
+    };
+    while (child.exitCode === null && !child.killed) {
+      const stopRequested = this.#store.hasMarker(this.record.number, FILES.stopMarker);
+      if (stopRequested || this.#clock.monotonicNow() > deadline) {
+        this.stopped = stopRequested;
+        child.kill("SIGTERM");
+        break;
+      }
+      if (!stdinClosed) {
+        try {
+          this.feedMailbox(write);
+        } catch {
+          break;
+        }
+        const idle = this.#clock.monotonicNow() - this.lastEventAt > this.#settings.IDLE_CLOSE_S * 1000;
+        if (this.hadResult && this.turnResult !== null && idle && !this.mailboxPending()) {
+          stdinClosed = true;
+          await child.stdin.end();
+        }
+      }
+      await sleep(this.#settings.IDLE_POLL_MS, this.#clock);
+    }
+    const code = await child.exited;
+    await reader;
+    closeSync(stderr);
+    return code;
+  }
+
+  /** Czyta strumień wyjściowy Code CLI wiersz po wierszu i obsługuje każde zdarzenie. */
+  async #consume(stream: ReadableStream<Uint8Array>): Promise<void> {
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for await (const chunk of stream) {
+      buffer += decoder.decode(chunk, { stream: true });
+      let index = buffer.indexOf("\n");
+      while (index >= 0) {
+        const line = buffer.slice(0, index);
+        buffer = buffer.slice(index + 1);
+        if (line.trim().length > 0) this.handleLine(line);
+        index = buffer.indexOf("\n");
+      }
+    }
+    if (buffer.trim().length > 0) this.handleLine(buffer);
+  }
+}
+
+/**
+ * Główna pętla procesu w tle: dopóki skrzynka ma wiadomości, uruchamia Code CLI (pierwszy raz z
+ * `--session-id`, potem z `--resume`), a po wyjątku zapisuje stan błędu. Zwraca kod wyjścia.
+ */
+async function runAgent(directory: string, env: EnvSource, clock: Clock = systemClock): Promise<number> {
+  const settings = readAgentsSettings(env);
+  const raw = readJson(join(directory, FILES.record));
+  if (raw === null) return 2;
+  const session = String(raw["sesja"] ?? "");
+  const store = new AgentStore(settings, session, systemAccount(env));
+  const initial = store.peek(Number(raw["nr"]));
+  if (initial === null) return 2;
+  const run = new AgentRun(store, { ...initial, runnerPid: process.pid }, settings, clock, env);
+  run.save({ state: "starting", endedAt: null, error: "" });
+  try {
+    while (run.mailboxPending()) {
+      if (run.record.maxTurns > 0 && run.record.turns >= run.record.maxTurns) {
+        run.save({ state: "finished", endedAt: isoNow(clock.now()) });
+        return 0;
+      }
+      const resume = run.record.cliSessionCreated && run.record.cliSession.length > 0;
+      const args = [...settings.CLI_ARGS, ...(resume ? ["--resume", run.record.cliSession] : ["--session-id", run.record.id])];
+      run.save({ modelAccount: "gateway", state: "working" });
+      run.hadResult = false;
+      run.turnResult = null;
+      const code = await run.runProcess(args);
+      if (run.stopped) {
+        run.save({ state: "stopped", endedAt: isoNow(clock.now()) });
+        return 0;
+      }
+      if (code !== 0 && !run.hadResult) throw new Error("Code CLI exited with code " + String(code) + " without a turn result");
+      if (!run.mailboxPending()) {
+        run.save({ endedAt: isoNow(clock.now()) });
+        await sleep(settings.MAILBOX_RECHECK_MS, clock);
+      }
+    }
+    return 0;
+  } catch (failure) {
+    const message = failure instanceof Error ? failure.name + ": " + failure.message : String(failure);
+    run.save({ state: "error", error: truncate(message, settings.ERROR_LIMIT), endedAt: isoNow(clock.now()) });
+    return 1;
+  }
+}
+
+// --- Wejście procesu w tle ---
+/** Uruchamia pętlę dla katalogu z wiersza poleceń; brak katalogu albo środowiska daje kod 2. */
+async function main(argv: string[]): Promise<number> {
+  const directory = argv[2];
+  if (directory === undefined || directory.length === 0) return 2;
+  const env = readRunnerEnvironment(directory);
+  if (env === null) return 2;
+  return runAgent(directory, env);
+}
+
+if (import.meta.main) process.exitCode = await main(process.argv);
+
+export { AgentRun, RUNNER_MAIN, eventDescription, launchRunner, main, readRunnerEnvironment, runAgent, runnerEnvironment, stopAgent, terminateRunner };
