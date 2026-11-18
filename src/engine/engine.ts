@@ -1,0 +1,154 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł złożenia silnika. Odpowiada za połączenie gotowych sektorów w jeden przepływ: ustawienia,
+// logowanie i klient API, wbudowane narzędzia z bramką uprawnień, plan cache żądania oraz
+// historia rozmowy prowadzona przez kolejne wiadomości operatora.
+
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import type { EnvSource } from "../config/index.ts";
+import { newId } from "../shared/index.ts";
+import { readSectorKeys } from "../sdk/keys.ts";
+import { resolveAuth } from "../auth/sources.ts";
+import { createClient } from "../sdk/client.ts";
+import type { Client } from "../sdk/client.ts";
+import type { MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
+import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
+import type { CacheKeys } from "../cache/index.ts";
+import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
+import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
+import type { ViewModel } from "../view/index.ts";
+import { DanacoError } from "../shared/index.ts";
+import { readEngineKeys } from "./keys.ts";
+import type { EngineKeys } from "./keys.ts";
+import { runLoop } from "./loop.ts";
+import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
+
+// --- Zależności z zewnątrz ---
+/** Funkcja bramki uprawnień przekazywana narzędziom. */
+type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
+
+/**
+ * Ustawienia utworzenia silnika. `permission` rozstrzyga wywołania wymagające zgody (w terminalu
+ * pyta operatora), `emit` odbiera widoki postępu narzędzi, `model` nadpisuje model z ustawień.
+ */
+interface EngineOptions {
+  env: EnvSource;
+  cwd: string;
+  permission: PermissionFn;
+  emit?(view: ViewModel): void;
+  model?: string;
+}
+
+/** Uruchomiony silnik: model, sesja, nazwy narzędzi i przyjęcie kolejnej wiadomości operatora. */
+interface Engine {
+  model: string;
+  session: { id: string; dir: string };
+  toolNames: string[];
+  send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
+}
+
+// --- Sesja ---
+/** Ustala katalog sesji z ustawień albo katalogu tymczasowego systemu i tworzy go. */
+function prepareSession(keys: EngineKeys): { id: string; dir: string } {
+  const id = newId("session-");
+  const dir = keys.sessionDir ?? join(tmpdir(), "danaco-code", id);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return { id, dir };
+}
+
+// --- Wykonanie narzędzia dla pętli ---
+/** Przycina wynik narzędzia do limitu z ustawień i zaznacza, ile znaków pominięto. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return text.slice(0, max) + `\n[output truncated: ${text.length - max} more characters]`;
+}
+
+/**
+ * Tworzy funkcję wykonującą narzędzie z rejestru. Wynik tekstowy narzędzia trafia do modelu, a w
+ * jego braku dane w postaci JSON; błąd narzędzia wraca do modelu jako wynik z oznaczeniem błędu.
+ */
+function toolExecutor(
+  registry: ToolRegistry,
+  options: EngineOptions,
+  session: { id: string; dir: string },
+  keys: EngineKeys,
+): (call: ToolCall, signal: AbortSignal) => Promise<ToolOutcome> {
+  return async (call, signal) => {
+    const context = createToolContext({
+      env: options.env,
+      cwd: options.cwd,
+      signal,
+      session,
+      emit: options.emit ?? (() => {}),
+      permission: options.permission,
+    });
+    const result = await runBuiltinTool(registry, call.name, call.input, context);
+    if (!result.ok) {
+      const hint = result.error.hint ? `\n${result.error.hint}` : "";
+      return { content: clip(`${result.error.code}: ${result.error.message}${hint}`, keys.toolResultMaxChars), isError: true };
+    }
+    const value = result.value;
+    const text = value.text ?? (value.data === undefined ? "(no output)" : JSON.stringify(value.data));
+    return { content: clip(text, keys.toolResultMaxChars), isError: value.isError === true };
+  };
+}
+
+// --- Złożenie ---
+/** Zamienia definicje narzędzi z rejestru na postać pola `tools` żądania. */
+function wireTools(registry: ToolRegistry): WireToolDefinition[] {
+  return registry.wire().map((tool) => ({ name: tool.name, description: tool.description, input_schema: { ...tool.input_schema } }));
+}
+
+/** Buduje prompt systemowy z promptu bazowego i opisu środowiska pracy. */
+function systemPrompt(keys: EngineKeys, cwd: string): string {
+  return `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+}
+
+/**
+ * Składa silnik: ustawienia, logowanie, klienta API, rejestr narzędzi i plan cache. Brak
+ * jakiejkolwiek ścieżki logowania kończy się błędem z kodem `ERR_ENGINE_NO_AUTH`.
+ */
+async function createEngine(options: EngineOptions): Promise<Engine> {
+  const keys = readEngineKeys(options.env);
+  const sectorKeys = readSectorKeys(options.env);
+  const auth = resolveAuth(sectorKeys);
+  if (auth === null)
+    throw new DanacoError("ERR_ENGINE_NO_AUTH", "No authentication is configured: set an API key or a token for the API URL.");
+  const client: Client = await createClient({ keys: sectorKeys, auth });
+  const registered = createBuiltinRegistry(options.env);
+  if (!registered.ok) throw registered.error;
+  const registry = registered.value;
+  const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const session = prepareSession(keys);
+  const model = options.model ?? keys.model;
+  const history: MessageParam[] = [];
+  const execute = toolExecutor(registry, options, session, keys);
+  return {
+    model,
+    session,
+    toolNames: registry.names(),
+    send(text, events, signal) {
+      history.push({ role: "user", content: text });
+      return runLoop({
+        model,
+        maxTokens: keys.maxTokens,
+        maxTurns: keys.maxTurns,
+        system: systemPrompt(keys, options.cwd),
+        tools: wireTools(registry),
+        history,
+        send: (params, abort) => client.messages.stream(params, { signal: abort }),
+        execute,
+        prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+        events,
+        signal,
+      });
+    },
+  };
+}
+
+export { createEngine, systemPrompt };
+export type { Engine, EngineOptions, PermissionFn };

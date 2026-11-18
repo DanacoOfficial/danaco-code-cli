@@ -1,16 +1,175 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Punkt wejścia Danaco Code CLI. Odpowiada za odczyt argumentów i środowiska procesu, złożenie
+// silnika oraz rozmowę w terminalu: jedna wiadomość w trybie wydruku albo sesja interaktywna.
+
+import { createInterface } from "node:readline/promises";
+import type { Interface } from "node:readline/promises";
+import { createEngine } from "./engine/index.ts";
+import type { Engine, LoopEvents, LoopResult, PermissionFn, ToolCall, ToolOutcome } from "./engine/index.ts";
+import type { PermissionDecision, PermissionRequest } from "./tools/tool.ts";
+import { permissionFromEnv } from "./tools/permission-adapter.ts";
+import type { EnvSource } from "./config/index.ts";
+
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
 
-function main(argv: string[]): number {
-  if (argv.includes("--version") || argv.includes("-v")) {
+// --- Argumenty ---
+/** Odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
+interface CliArguments {
+  version: boolean;
+  print: string | undefined;
+  model: string | undefined;
+}
+
+/** Czyta argumenty `--version`, `-p`/`--print <tekst>` i `--model <nazwa>`; reszta to treść. */
+function parseArguments(argv: string[]): CliArguments {
+  const result: CliArguments = { version: false, print: undefined, model: undefined };
+  const rest: string[] = [];
+  for (let index = 0; index < argv.length; index++) {
+    const value = argv[index] ?? "";
+    if (value === "--version" || value === "-v") result.version = true;
+    else if (value === "--model") result.model = argv[++index];
+    else if (value === "-p" || value === "--print") result.print = argv[++index] ?? "";
+    else rest.push(value);
+  }
+  if (result.print === undefined && rest.length > 0) result.print = rest.join(" ");
+  return result;
+}
+
+// --- Wydruk w terminalu ---
+/** Kolory terminala; puste napisy, gdy wyjście nie jest terminalem. */
+function palette(tty: boolean): { dim: string; red: string; reset: string } {
+  return tty ? { dim: "\x1b[2m", red: "\x1b[31m", reset: "\x1b[0m" } : { dim: "", red: "", reset: "" };
+}
+
+/** Krótki opis wejścia narzędzia w jednym wierszu: pierwsze pole tekstowe albo JSON. */
+function describeInput(input: Record<string, unknown>): string {
+  const first = Object.values(input).find((value) => typeof value === "string");
+  const text = typeof first === "string" ? first : JSON.stringify(input);
+  const line = text.split("\n")[0] ?? "";
+  return line.length > 100 ? line.slice(0, 100) + "…" : line;
+}
+
+/** Pierwszy wiersz wyniku narzędzia, przycięty do szerokości wiersza. */
+function describeOutcome(outcome: ToolOutcome): string {
+  const line = outcome.content.split("\n").find((part) => part.trim() !== "") ?? "";
+  return line.length > 100 ? line.slice(0, 100) + "…" : line;
+}
+
+/** Zdarzenia pętli wypisywane w terminalu: tekst modelu i wywołania narzędzi. */
+function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents {
+  const color = palette(tty);
+  return {
+    text: (delta) => write(delta),
+    toolStart: (call: ToolCall) => write(`\n${color.dim}● ${call.name}(${describeInput(call.input)})${color.reset}\n`),
+    toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
+      write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
+  };
+}
+
+/** Podsumowanie przebiegu wypisywane po odpowiedzi: powód zakończenia, tury i tokeny. */
+function summary(result: LoopResult): string {
+  const usage = result.last?.usage;
+  const tokens = usage ? `, tokens in ${usage.input_tokens} out ${usage.output_tokens}, cache read ${usage.cache_read_input_tokens ?? 0}` : "";
+  return `[${result.end}, ${result.turns} turn(s)${tokens}]`;
+}
+
+// --- Bramka uprawnień w terminalu ---
+/**
+ * Bramka uprawnień z ustawień; decyzję „ask” rozstrzyga operator pytaniem tak/nie, a bez
+ * terminala (tryb wydruku) wywołanie jest odrzucane z podaniem przyczyny.
+ */
+function terminalPermission(env: EnvSource, ask: ((question: string) => Promise<string>) | undefined): PermissionFn {
+  const gate = permissionFromEnv(env);
+  return async (request: PermissionRequest): Promise<PermissionDecision> => {
+    const decision = await gate(request);
+    if (decision.behavior !== "ask") return decision;
+    if (!ask) return { behavior: "deny", reason: "No operator is available to approve this call in print mode." };
+    const target = request.target ? ` on ${request.target}` : "";
+    const answer = await ask(`Allow ${request.tool}${target}? [y/N] `);
+    return answer.trim().toLowerCase().startsWith("y")
+      ? { behavior: "allow", reason: "Approved by the operator." }
+      : { behavior: "deny", reason: "Declined by the operator." };
+  };
+}
+
+// --- Tryby pracy ---
+/** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia. */
+async function printMode(engine: Engine, text: string, tty: boolean): Promise<number> {
+  const controller = new AbortController();
+  process.once("SIGINT", () => controller.abort());
+  const result = await engine.send(text, terminalEvents((chunk) => process.stdout.write(chunk), tty), controller.signal);
+  process.stdout.write("\n");
+  process.stderr.write(summary(result) + "\n");
+  return result.end === "completed" ? 0 : 1;
+}
+
+/** Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. */
+async function interactiveMode(engine: Engine, reader: Interface): Promise<number> {
+  const color = palette(true);
+  process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
+  process.stdout.write(`${color.dim}Type a message, /exit to quit.${color.reset}\n`);
+  for (;;) {
+    let line: string;
+    try {
+      line = await reader.question("\n> ");
+    } catch {
+      return 0;
+    }
+    const text = line.trim();
+    if (text === "") continue;
+    if (text === "/exit" || text === "/quit") return 0;
+    const controller = new AbortController();
+    const onInterrupt = (): void => controller.abort();
+    reader.once("SIGINT", onInterrupt);
+    try {
+      const result = await engine.send(text, terminalEvents((chunk) => process.stdout.write(chunk), true), controller.signal);
+      process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
+    } catch (failure) {
+      process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);
+    } finally {
+      reader.off("SIGINT", onInterrupt);
+    }
+  }
+}
+
+/** Czyta całe standardowe wejście, gdy nie jest terminalem (wiadomość przekazana potokiem). */
+async function readPipedInput(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+// --- Wejście programu ---
+/** Uruchamia CLI: wersja, tryb wydruku albo sesja interaktywna; zwraca kod wyjścia. */
+async function main(argv: string[], env: EnvSource): Promise<number> {
+  const args = parseArguments(argv);
+  if (args.version) {
     process.stdout.write(`${PRODUCT} ${VERSION}\n`);
     return 0;
   }
-  process.stdout.write(`${PRODUCT} ${VERSION}\n`);
-  return 0;
+  const interactive = args.print === undefined && process.stdin.isTTY === true;
+  const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
+  const ask = reader ? (question: string) => reader.question(question) : undefined;
+  try {
+    const options = { env, cwd: process.cwd(), permission: terminalPermission(env, ask) };
+    const engine = await createEngine(args.model === undefined ? options : { ...options, model: args.model });
+    if (reader) return await interactiveMode(engine, reader);
+    const text = args.print ?? (await readPipedInput());
+    if (text.trim() === "") {
+      process.stderr.write("No message given: pass it with -p, as arguments or on standard input.\n");
+      return 2;
+    }
+    return await printMode(engine, text, process.stdout.isTTY === true);
+  } catch (failure) {
+    process.stderr.write(`${failure instanceof Error ? failure.message : String(failure)}\n`);
+    return 1;
+  } finally {
+    reader?.close();
+  }
 }
 
-process.exit(main(process.argv.slice(2)));
+process.exit(await main(process.argv.slice(2), process.env));
