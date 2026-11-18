@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { mapDecision, mapRequest, permissionFromGate } from "../../src/tools/permission-adapter.ts";
+import { mapDecision, mapRequest, permissionFromEnv, permissionFromGate } from "../../src/tools/permission-adapter.ts";
 import type { GateContext } from "../../src/permissions/gate.ts";
 
 const context = { mode: "default", isBypassAvailable: false, forRemoteExecution: false, rules: [], alwaysAllow: [], editTools: new Set<string>(), classifier: { classify: async () => ({ behavior: "allow" }) } } as unknown as GateContext;
@@ -29,4 +29,15 @@ test("permission-adapter: the built permission function routes through the injec
   const decision = await permission({ tool: "Write", sideEffects: "write", input: { file_path: "/x" }, target: "/x" });
   expect(seen).toEqual(["Write"]);
   expect(decision).toEqual({ behavior: "ask", reason: "needs confirmation" });
+});
+
+test("permission-adapter: permissionFromEnv builds the gate context from the environment and honours overrides", async () => {
+  const seen: Array<{ mode: string; remote: boolean }> = [];
+  const permission = permissionFromEnv({}, { mode: "acceptEdits", forRemoteExecution: true }, async (_request, gate) => {
+    seen.push({ mode: gate.mode, remote: gate.forRemoteExecution });
+    return { behavior: "allow", reason: { type: "mode", detail: "acceptEdits" } };
+  });
+  const decision = await permission({ tool: "Edit", sideEffects: "write", input: {} });
+  expect(seen).toEqual([{ mode: "acceptEdits", remote: true }]);
+  expect(decision).toEqual({ behavior: "allow", reason: "acceptEdits" });
 });

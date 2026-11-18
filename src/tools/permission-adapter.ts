@@ -8,6 +8,8 @@
 // do operatora) i buduje funkcję zgody wstrzykiwaną do kontekstu narzędzia.
 
 import { evaluate } from "../permissions/gate.ts";
+import { gateContextFromConfig } from "../permissions/context.ts";
+import type { EnvSource } from "../config/index.ts";
 import type { GateContext, PermissionRequest as GateRequest } from "../permissions/gate.ts";
 import type { PermissionDecision as GateDecision } from "../permissions/decision.ts";
 import type { PermissionDecision, PermissionRequest } from "./tool.ts";
@@ -43,5 +45,13 @@ function permissionFromGate(context: GateContext, evaluateFn: Evaluate = evaluat
   return async (request) => mapDecision(await evaluateFn(mapRequest(request), context));
 }
 
-export { mapDecision, mapRequest, permissionFromGate };
+/**
+ * Buduje ctx.permission z konfiguracji środowiska: kontekst bramki powstaje z grupy PERMISSION
+ * z nadpisaniami (np. tryb, wykonanie zdalne), a każda prośba przechodzi przez bramkę.
+ */
+function permissionFromEnv(env: EnvSource, overrides?: Partial<GateContext>, evaluateFn: Evaluate = evaluate): (request: PermissionRequest) => Promise<PermissionDecision> {
+  return permissionFromGate(gateContextFromConfig(env, overrides), evaluateFn);
+}
+
+export { mapDecision, mapRequest, permissionFromEnv, permissionFromGate };
 export type { Evaluate };
