@@ -2,14 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł patchy strumieniowych widoku. Odpowiada za przyrostowe zmiany ViewModel
-// (dołożenie, zastąpienie, zmianę props, usunięcie) oraz za ich koalescencję przed wysyłką.
+// Moduł poprawek strumieniowych widoku. Odpowiada za przyrostowe zmiany `ViewModel`
+// (dołożenie, zastąpienie, zmianę właściwości, usunięcie) oraz za ich łączenie przed wysyłką.
 
-// --- Konstruktory patchy ---
+// --- Konstruktory poprawek ---
 import type { ViewNode, ViewPatch } from "./view-model.ts";
 
 /**
- * Tworzy patch dołączający węzeł do kanału. Bez `targetId` dokłada na końcu korzenia kanału,
+ * Tworzy poprawkę dołączającą węzeł do kanału. Bez `targetId` dokłada na końcu korzenia,
  * z `targetId` dokłada jako dziecko wskazanego węzła.
  */
 function appendPatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
@@ -19,8 +19,8 @@ function appendPatch(channel: string, node: ViewNode, targetId?: string): ViewPa
 }
 
 /**
- * Tworzy patch zastępujący węzeł nowym. Bez `targetId` zastępuje korzeń kanału, z `targetId`
- * zastępuje wskazany węzeł.
+ * Tworzy poprawkę zastępującą węzeł nowym. Bez `targetId` zastępuje korzeń kanału,
+ * z `targetId` zastępuje wskazany węzeł.
  */
 function replacePatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
   return targetId === undefined
@@ -29,23 +29,23 @@ function replacePatch(channel: string, node: ViewNode, targetId?: string): ViewP
 }
 
 /**
- * Tworzy patch zmieniający same właściwości wskazanego węzła, bez wymiany jego poddrzewa.
+ * Tworzy poprawkę zmieniającą same właściwości wskazanego węzła, bez wymiany jego poddrzewa.
  */
 function propsPatch(channel: string, targetId: string, props: Record<string, unknown>): ViewPatch {
   return { channel, op: "props", targetId, props };
 }
 
 /**
- * Tworzy patch usuwający wskazany węzeł z kanału.
+ * Tworzy poprawkę usuwającą wskazany węzeł z kanału.
  */
 function removePatch(channel: string, targetId: string): ViewPatch {
   return { channel, op: "remove", targetId };
 }
 
-// --- Koalescencja kolejnych patchy props na tym samym celu ---
+// --- Łączenie kolejnych poprawek właściwości na tym samym celu ---
 /**
- * Scala następujące po sobie patche typu props o tym samym kanale i celu w jeden, łącząc ich
- * właściwości. Patche innych typów i na innych celach zostają nienaruszone i w kolejności.
+ * Scala następujące po sobie poprawki właściwości o tym samym kanale i celu w jedną, łącząc ich
+ * właściwości. Poprawki innych typów i na innych celach zostają nienaruszone i w kolejności.
  */
 function coalescePatches(patches: ViewPatch[]): ViewPatch[] {
   const out: ViewPatch[] = [];

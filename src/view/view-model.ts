@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kontraktu ViewModel. Odpowiada za zamrożony w wersji 1 model widoku: typy węzłów
-// (osiemnaście rodzajów) z propsami, model nadrzędny i patche. Wspólny dla sektorów.
+// Moduł kontraktu `ViewModel`. Odpowiada za zamrożony w wersji 1 model widoku: typy węzłów
+// (osiemnaście rodzajów) z właściwościami, model nadrzędny i poprawki. Wspólny dla sektorów.
 
 // --- Wspólne typy, akcje i strumień węzła ---
 /** Numer wersji kontraktu widoku; zamrożony na 1, zmiana wersji oznacza nowy kontrakt. */
@@ -12,7 +12,7 @@ type ViewVersion = 1;
 /** Waga komunikatu węzła, sterująca kolorem i priorytetem w interfejsie. */
 type Severity = "info" | "notice" | "warning" | "error" | "success";
 
-/** Rodzaj węzła widoku; wybiera typ propsów i sposób renderowania. */
+/** Rodzaj węzła widoku; wybiera typ właściwościów i sposób renderowania. */
 type ViewKind =
   | "panel"
   | "table"
@@ -45,10 +45,10 @@ interface ViewAction {
   args?: Record<string, unknown>;
 }
 
-/** Tryb strumienia patchy dla węzła: dołączanie, zastępowanie albo zmiana właściwości. */
+/** Tryb strumienia poprawek dla węzła: dołączanie, zastępowanie albo zmiana właściwości. */
 type StreamMode = "append" | "replace" | "patch";
 
-/** Powiązanie węzła ze strumieniem patchy po nazwie kanału. */
+/** Powiązanie węzła ze strumieniem poprawek strumieniowych po nazwie kanału. */
 interface ViewStream {
   channel: string;
   mode: StreamMode;
@@ -106,12 +106,12 @@ interface TableSort {
   direction: "asc" | "desc";
 }
 
-/** Props panelu: opcjonalna treść tekstowa pod tytułem. */
+/** Właściwości panelu: opcjonalna treść tekstowa pod tytułem. */
 interface PanelProps {
   body?: string;
 }
 
-/** Props tabeli: kolumny, wiersze oraz opcjonalne stronicowanie i sortowanie. */
+/** Właściwości tabeli: kolumny, wiersze oraz opcjonalne stronicowanie i sortowanie. */
 interface TableProps {
   columns: TableColumn[];
   rows: TableCell[][];
@@ -129,7 +129,7 @@ interface TreeItem {
   children?: TreeItem[];
 }
 
-/** Props drzewa: pozycje i opcjonalny limit głębokości renderowania. */
+/** Właściwości drzewa: pozycje i opcjonalny limit głębokości renderowania. */
 interface TreeProps {
   nodes: TreeItem[];
   maxDepth?: number;
@@ -145,7 +145,7 @@ interface Card {
   actions?: ViewAction[];
 }
 
-/** Props zbioru kart. */
+/** Właściwości zbioru kart. */
 interface CardsProps {
   cards: Card[];
 }
@@ -165,7 +165,7 @@ interface DiffHunk {
   lines: DiffLine[];
 }
 
-/** Props diffu: sekcje zmian, opcjonalna ścieżka pliku i tryb prezentacji. */
+/** Właściwości diffu: sekcje zmian, opcjonalna ścieżka pliku i tryb prezentacji. */
 interface DiffProps {
   hunks: DiffHunk[];
   path?: string;
@@ -175,7 +175,7 @@ interface DiffProps {
 /** Rodzaj podglądu: obraz, PDF, HTML, dźwięk, wideo albo tekst. */
 type PreviewKind = "image" | "pdf" | "html" | "audio" | "video" | "text";
 
-/** Props podglądu: rodzaj oraz źródło jako URI albo tekst, z opcjonalnym rozmiarem. */
+/** Właściwości podglądu: rodzaj oraz źródło jako URI albo tekst, z opcjonalnym rozmiarem. */
 interface PreviewProps {
   previewKind: PreviewKind;
   uri?: string;
@@ -190,7 +190,7 @@ interface ChartSeries {
   points: number[];
 }
 
-/** Props wykresu: rodzaj, serie i opcjonalne etykiety osi X. */
+/** Właściwości wykresu: rodzaj, serie i opcjonalne etykiety osi X. */
 interface ChartProps {
   chartKind: "line" | "bar" | "area";
   series: ChartSeries[];
@@ -205,7 +205,7 @@ interface TimelineEntry {
   detail?: string;
 }
 
-/** Props osi czasu: lista zdarzeń. */
+/** Właściwości osi czasu: lista zdarzeń. */
 interface TimelineProps {
   entries: TimelineEntry[];
 }
@@ -224,13 +224,13 @@ interface GraphEdge {
   label?: string;
 }
 
-/** Props grafu: węzły i krawędzie. */
+/** Właściwości grafu: węzły i krawędzie. */
 interface GraphProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
 }
 
-/** Props logu: wiersze i opcjonalne podążanie za końcem strumienia. */
+/** Właściwości logu: wiersze i opcjonalne podążanie za końcem strumienia. */
 interface LogProps {
   lines: string[];
   follow?: boolean;
@@ -249,30 +249,30 @@ interface FormField {
   readOnly?: boolean;
 }
 
-/** Props formularza: pola i opcjonalna akcja zatwierdzenia. */
+/** Właściwości formularza: pola i opcjonalna akcja zatwierdzenia. */
 interface FormProps {
   fields: FormField[];
   submit?: ViewAction;
 }
 
-/** Props postępu: wartość bieżąca, opcjonalna całość i etykieta. */
+/** Właściwości postępu: wartość bieżąca, opcjonalna całość i etykieta. */
 interface ProgressProps {
   value: number;
   total?: number;
   label?: string;
 }
 
-/** Props treści markdown. */
+/** Właściwości treści markdown. */
 interface MarkdownProps {
   text: string;
 }
 
-/** Props listy par klucz–wartość. */
+/** Właściwości listy par klucz–wartość. */
 interface KeyValueProps {
   entries: KeyValueEntry[];
 }
 
-/** Props podziału: kierunek, panele i opcjonalne proporcje rozmiarów. */
+/** Właściwości podziału: kierunek, panele i opcjonalne proporcje rozmiarów. */
 interface SplitProps {
   direction: "horizontal" | "vertical";
   panes: ViewNode[];
@@ -286,13 +286,13 @@ interface Tab {
   body: ViewNode;
 }
 
-/** Props zakładek: lista zakładek i opcjonalna aktywna. */
+/** Właściwości zakładek: lista zakładek i opcjonalna aktywna. */
 interface TabsProps {
   tabs: Tab[];
   active?: string;
 }
 
-/** Props mapy cieplnej: etykiety wierszy i kolumn, wartości oraz opcjonalna paleta. */
+/** Właściwości mapy cieplnej: etykiety wierszy i kolumn, wartości oraz opcjonalna paleta. */
 interface HeatmapProps {
   rows: string[];
   columns: string[];
@@ -300,7 +300,7 @@ interface HeatmapProps {
   palette?: string;
 }
 
-/** Props wykresu iskrowego: punkty i opcjonalna etykieta. */
+/** Właściwości wykresu iskrowego: punkty i opcjonalna etykieta. */
 interface SparklineProps {
   points: number[];
   label?: string;
@@ -398,7 +398,7 @@ interface SparklineNode extends ViewNodeBase {
   props: SparklineProps;
 }
 
-/** Dyskryminowana unia wszystkich węzłów; pole kind wybiera typ propsów. */
+/** Dyskryminowana unia wszystkich węzłów; pole kind wybiera typ właściwościów. */
 type ViewNode =
   | PanelNode
   | TableNode
@@ -433,8 +433,8 @@ interface ViewModel {
   meta?: ViewModelMeta;
 }
 
-// --- Patche strumieniowe ---
-/** Rodzaj patcha: dołożenie, zastąpienie, zmiana właściwości albo usunięcie węzła. */
+// --- Poprawki strumieniowe ---
+/** Rodzaj poprawki: dołożenie, zastąpienie, zmiana właściwości albo usunięcie węzła. */
 type ViewPatchOp = "append" | "replace" | "props" | "remove";
 
 /** Patch strumienia: kanał, operacja, cel oraz węzeł albo właściwości zależnie od operacji. */

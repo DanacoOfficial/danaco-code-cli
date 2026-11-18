@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł konstruktorów widoku. Odpowiada za wygodne tworzenie węzłów ViewModel i modelu
+// Moduł konstruktorów widoku. Odpowiada za wygodne tworzenie węzłów `ViewModel` i modelu
 // nadrzędnego oraz za typowy widok błędu API; pól opcjonalnych nie ustawia na undefined.
 
 // --- Typ błędu pomocniczego i model nadrzędny ---
@@ -54,7 +54,7 @@ function viewModel(root: ViewNode, meta?: ViewModelMeta): ViewModel {
 
 // --- Konstruktory węzłów widoku ---
 /**
- * Tworzy węzeł panelu z tytułem i opcjonalną treścią; bez treści props pozostaje pusty.
+ * Tworzy węzeł panelu z tytułem i opcjonalną treścią; bez treści właściwości pozostaje pusty.
  */
 function panel(title: string, body?: string): PanelNode {
   const props: PanelProps = body === undefined ? {} : { body };
