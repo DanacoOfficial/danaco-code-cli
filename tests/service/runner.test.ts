@@ -346,3 +346,68 @@ test("environment updates apply accepted names and answer with the applied list"
   expect(((rows[0] as Row).response as Row).response).toEqual({ applied: ["DANACO_OK"] });
   expect(errors[0]).toContain("OTHER");
 });
+
+test("run_tool executes through the tool runner and answers with the tool result", async () => {
+  const seen: string[] = [];
+  const { input, rows, done } = harness(replyOk, {
+    runTool: async (request) => {
+      seen.push(request.name);
+      const decision = await request.permission({ tool: "Write", sideEffects: "write", input: {} });
+      return {
+        ok: true,
+        result: { view: { version: 1, root: { kind: "text" } } as never, text: decision.behavior },
+      };
+    },
+    permissionMode: "acceptEdits",
+  });
+  input.push(control("t1", { subtype: "run_tool", name: "Write", input: { path: "a" } }));
+  input.close();
+  await done;
+  expect(seen).toEqual(["Write"]);
+  const answer = (rows[0] as Row).response as Row;
+  expect(answer.subtype).toBe("success");
+  expect(((answer.response as Row).result as Row).text).toBe("allow");
+});
+
+test("run_tool refuses a missing name and is unsupported without a tool runner", async () => {
+  const first = harness(replyOk, { runTool: async () => ({ ok: false, error: "never" }) });
+  first.input.push(control("t1", { subtype: "run_tool", input: {} }));
+  first.input.close();
+  await first.done;
+  expect(((first.rows[0] as Row).response as Row).error).toBe(
+    "run_tool: name must be a string and input an object",
+  );
+  const second = harness(replyOk);
+  second.input.push(control("t2", { subtype: "run_tool", name: "Read", input: {} }));
+  second.input.close();
+  await second.done;
+  expect(((second.rows[0] as Row).response as Row).error).toBe(
+    "Unsupported control request subtype: run_tool",
+  );
+});
+
+test("account requests are answered through the accounts port", async () => {
+  const { input, rows, done } = harness(replyOk, {
+    accounts: {
+      list: () => [
+        {
+          id: "a",
+          label: "A",
+          kind: "apiKey",
+          active: true,
+          token_valid_until: "",
+          excluded_until: "",
+          usage_window: "",
+        },
+      ],
+      switchTo: async () => {},
+      login: async () => {},
+      logout: async () => {},
+    },
+  });
+  input.push(control("a1", { subtype: "accounts_list" }));
+  input.close();
+  await done;
+  const answer = ((rows[0] as Row).response as Row).response as Row;
+  expect((answer.accounts as Row[])[0]?.id).toBe("a");
+});

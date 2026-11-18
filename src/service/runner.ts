@@ -10,8 +10,11 @@
 import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
+import type { Usage } from "../sdk/types.ts";
 import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { ViewModel } from "../view/index.ts";
+import { ACCOUNT_SUBTYPES, handleAccountRequest } from "./accounts.ts";
+import type { AccountsPort } from "./accounts.ts";
 import { handleControlRequest } from "./control.ts";
 import type { ControlContext, ControlResult } from "./control.ts";
 import type { ServiceConfig } from "./keys.ts";
@@ -22,6 +25,7 @@ import type {
   ControlRequestBody,
   ControlRequestRow,
   PermissionMode,
+  RunToolResult,
   UserInputRow,
 } from "./protocol.ts";
 import { createControlRequests } from "./requests.ts";
@@ -49,6 +53,19 @@ interface EngineHooks {
   emit(view: ViewModel): void;
 }
 
+/** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, bramka i kanał widoków. */
+interface ToolRunRequest {
+  name: string;
+  input: Record<string, unknown>;
+  signal: AbortSignal;
+  permission(request: PermissionRequest): Promise<PermissionDecision>;
+  emit(view: ViewModel): void;
+  session: { id: string; dir: string };
+}
+
+/** Wynik wywołania narzędzia na żądanie klienta: wynik narzędzia albo błąd rejestru. */
+type ToolRunOutcome = { ok: true; result: RunToolResult } | { ok: false; error: string };
+
 /** Źródło zmiennych środowiska dopuszczonych do aktualizacji przez klienta. */
 interface ServiceEnvironment {
   accepts(name: string): boolean;
@@ -71,12 +88,18 @@ interface ServiceOptions {
   maxTurns: number;
   sessionId?: string;
   limits(model: string): ModelLimits;
+  cost?(model: string, usage: Usage): number;
   newUuid(): string;
   createEngine(hooks: EngineHooks): Promise<ServiceEngine>;
   environment?: ServiceEnvironment;
+  runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
+  accounts?: AccountsPort;
 }
 
 // --- Pomocnicze ---
+/** Komunikat odmowy `run_tool` z błędną nazwą albo wejściem. */
+const RUN_TOOL_INVALID = "run_tool: name must be a string and input an object";
+
 /** Tura użytkownika czekająca w kolejce. */
 interface QueuedTurn {
   uuid: string;
@@ -152,6 +175,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   sessionId = engine.session.id;
   state.model = engine.model;
   const queue: QueuedTurn[] = [];
+  const pendingTools = new Set<Promise<void>>();
   let drain: Promise<void> = Promise.resolve();
 
   /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
@@ -205,8 +229,9 @@ async function runService(options: ServiceOptions): Promise<number> {
         });
       },
       message(message) {
-        addUsage(usage, message.model, message.usage, limits);
-        addUsage(sessionUsage, message.model, message.usage, limits);
+        const spent = options.cost?.(message.model, message.usage) ?? 0;
+        addUsage(usage, message.model, message.usage, limits, spent);
+        addUsage(sessionUsage, message.model, message.usage, limits, spent);
         lastContextTokens =
           message.usage.input_tokens +
           (message.usage.cache_read_input_tokens ?? 0) +
@@ -286,7 +311,7 @@ async function runService(options: ServiceOptions): Promise<number> {
       model: state.model,
     }),
     sessionCost: () => ({
-      total_cost_usd: 0,
+      total_cost_usd: sessionUsage.costUsd,
       input_tokens: sessionUsage.input,
       output_tokens: sessionUsage.output,
       modelUsage: sessionUsage.byModel,
@@ -312,8 +337,57 @@ async function runService(options: ServiceOptions): Promise<number> {
     });
   };
 
+  /**
+   * Wykonuje narzędzie na żądanie klienta, nie wstrzymując czytania wejścia. Bramka uprawnień pyta
+   * klienta z identyfikatorem żądania w miejscu identyfikatora wywołania narzędzia.
+   */
+  const onRunTool = async (requestId: string, body: Record<string, unknown>): Promise<void> => {
+    if (!options.runTool) {
+      respond(requestId, { ok: false, error: "Unsupported control request subtype: run_tool" });
+      return;
+    }
+    const input = body.input ?? {};
+    if (typeof body.name !== "string" || typeof input !== "object" || Array.isArray(input)) {
+      respond(requestId, { ok: false, error: RUN_TOOL_INVALID });
+      return;
+    }
+    const controller = new AbortController();
+    const toolGate = createPermissionGate({
+      state,
+      requests,
+      currentToolUseId: () => requestId,
+      signal: () => controller.signal,
+    });
+    const outcome = await options.runTool({
+      name: body.name,
+      input: input as Record<string, unknown>,
+      signal: controller.signal,
+      permission: toolGate,
+      emit: () => {},
+      session: engine.session,
+    });
+    if (outcome.ok) respond(requestId, { ok: true, response: { result: outcome.result } });
+    else respond(requestId, { ok: false, error: outcome.error });
+  };
+
   /** Obsługuje żądanie sterujące klienta. */
   const onControlRequest = (row: ControlRequestRow<Record<string, unknown>>): void => {
+    const subtype = String(row.request.subtype);
+    if (ACCOUNT_SUBTYPES.includes(subtype)) {
+      const request = row.request;
+      const running = handleAccountRequest(request, options.accounts)
+        .then((result) => respond(row.request_id, result))
+        .finally(() => pendingTools.delete(running));
+      pendingTools.add(running);
+      return;
+    }
+    if (subtype === "run_tool") {
+      const running = onRunTool(row.request_id, row.request).finally(() => {
+        pendingTools.delete(running);
+      });
+      pendingTools.add(running);
+      return;
+    }
     const body = row.request as unknown as ControlRequestBody;
     respond(row.request_id, handleControlRequest(body, context));
   };
@@ -393,9 +467,18 @@ async function runService(options: ServiceOptions): Promise<number> {
     options.logError(`${fatal}\n`);
   }
   await drain;
+  await Promise.all(pendingTools);
   keepAlive?.();
   return fatal === undefined ? 0 : 1;
 }
 
 export { runService };
-export type { ServiceTurnEvents, ServiceEngine, EngineHooks, ServiceEnvironment, ServiceOptions };
+export type {
+  ServiceTurnEvents,
+  ServiceEngine,
+  EngineHooks,
+  ToolRunRequest,
+  ToolRunOutcome,
+  ServiceEnvironment,
+  ServiceOptions,
+};

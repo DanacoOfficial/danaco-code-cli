@@ -26,6 +26,7 @@ interface UsageTotals {
   cacheRead: number;
   cacheCreation: number;
   webSearch: number;
+  costUsd: number;
   byModel: Record<string, ModelUsage>;
 }
 
@@ -37,7 +38,15 @@ interface ModelLimits {
 
 /** Tworzy puste sumy zużycia. */
 function emptyUsage(): UsageTotals {
-  return { input: 0, output: 0, cacheRead: 0, cacheCreation: 0, webSearch: 0, byModel: {} };
+  return {
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheCreation: 0,
+    webSearch: 0,
+    costUsd: 0,
+    byModel: {},
+  };
 }
 
 /** Zwraca model ze zużyciem zapisanym w sumach; brakujący wpis tworzy z granicami modelu. */
@@ -58,8 +67,14 @@ function modelEntry(totals: UsageTotals, model: string, limits: ModelLimits): Mo
   return created;
 }
 
-/** Dolicza zużycie jednej odpowiedzi modelu do sum tury i do wpisu jej modelu. */
-function addUsage(totals: UsageTotals, model: string, usage: Usage, limits: ModelLimits): void {
+/** Dolicza zużycie i koszt jednej odpowiedzi modelu do sum tury i do wpisu jej modelu. */
+function addUsage(
+  totals: UsageTotals,
+  model: string,
+  usage: Usage,
+  limits: ModelLimits,
+  costUsd = 0,
+): void {
   const read = usage.cache_read_input_tokens ?? 0;
   const created = usage.cache_creation_input_tokens ?? 0;
   const searches = usage.server_tool_use?.web_search_requests ?? 0;
@@ -68,12 +83,14 @@ function addUsage(totals: UsageTotals, model: string, usage: Usage, limits: Mode
   totals.cacheRead += read;
   totals.cacheCreation += created;
   totals.webSearch += searches;
+  totals.costUsd += costUsd;
   const entry = modelEntry(totals, model, limits);
   entry.inputTokens += usage.input_tokens;
   entry.outputTokens += usage.output_tokens;
   entry.cacheReadInputTokens += read;
   entry.cacheCreationInputTokens += created;
   entry.webSearchRequests += searches;
+  entry.costUSD += costUsd;
 }
 
 /** Zamienia sumy zużycia na obiekt `usage` wiersza wyniku. */
@@ -146,7 +163,7 @@ function resultBase(summary: TurnSummary, isError: boolean) {
     is_error: isError,
     num_turns: summary.turns,
     stop_reason: summary.last?.stop_reason ?? null,
-    total_cost_usd: 0,
+    total_cost_usd: summary.usage.costUsd,
     usage: usageObject(summary.usage),
     modelUsage: summary.usage.byModel,
     permission_denials: summary.denials,

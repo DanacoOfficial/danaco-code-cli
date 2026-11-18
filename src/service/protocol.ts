@@ -381,6 +381,24 @@ interface McpSetServersRequest {
   servers: Record<string, Record<string, unknown>>;
 }
 
+/**
+ * Wykonanie narzędzia z rejestru na żądanie klienta (panele klienta okienkowego): rozszerzenie
+ * względem pierwowzoru. Narzędzie przechodzi tę samą bramkę uprawnień co wywołania modelu.
+ */
+interface RunToolRequest {
+  subtype: "run_tool";
+  name: string;
+  input: Record<string, unknown>;
+}
+
+/** Wynik `run_tool` w odpowiedzi pozytywnej: widok, tekst, dane i znacznik błędu narzędzia. */
+interface RunToolResult {
+  view: ViewModel;
+  text?: string;
+  data?: unknown;
+  isError?: boolean;
+}
+
 /** Żądanie bez parametrów albo z parametrami zapytania o stan. */
 interface QueryRequest {
   subtype:
@@ -414,6 +432,7 @@ type ControlRequestBody =
   | HookCallbackRequest
   | McpMessageRequest
   | McpSetServersRequest
+  | RunToolRequest
   | QueryRequest;
 
 // --- Treść żądań sterujących silnika do klienta ---
@@ -505,6 +524,8 @@ export type {
   HookCallbackRequest,
   McpMessageRequest,
   McpSetServersRequest,
+  RunToolRequest,
+  RunToolResult,
   QueryRequest,
   ControlRequestBody,
   CanUseToolRequest,
