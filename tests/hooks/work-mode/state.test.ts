@@ -27,7 +27,7 @@ import {
 import { PythonFloat } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 
 const FIXED_MS = 1763467200000; // 2025-11-18T12:00:00Z (strefa bez wpływu: podpis liczony z treści)
-const clock = { now: () => FIXED_MS, monotonicNow: () => 0 };
+const clock = { now: () => FIXED_MS, monotonicNow: () => 0, setTimeout: () => () => {} };
 const randomBytes = (n: number): Uint8Array => new Uint8Array(n).fill(0xab);
 const messages = { text: (k: string) => k } as never;
 const chatSilence = { publishGate: () => {}, statusLine: () => "LINIA-CZATU" };
