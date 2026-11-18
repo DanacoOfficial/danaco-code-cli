@@ -2,13 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł uruchomienia trybu wydruku nad pętlą usługi. Odpowiada za złożenie zależności pętli
-// (silnik z bramką ustawień, hookami Danaco i bramką klienta, wycena, zegar, identyfikatory) oraz
-// za trzy formaty wyjścia: strumień wierszy JSON, pojedynczy wynik JSON i sam tekst odpowiedzi.
+// Uruchomienie trybu wydruku nad pętlą usługi: składa zależności pętli (silnik z bramką ustawień,
+// hookami Danaco i bramką klienta, wycena, zegar, identyfikatory) i obsługuje trzy formaty
+// wyjścia: strumień wierszy JSON, pojedynczy wynik JSON i sam tekst odpowiedzi.
 
 import { randomUUID } from "node:crypto";
 import { createEngine } from "../engine/index.ts";
 import { handleAccountControl } from "../gateway/account-control.ts";
+import { createBuiltinRegistry as createBuiltinCommands } from "../commands/index.ts";
 import type { AgentRegistry } from "../agents/registry.ts";
 import { watchAgents } from "./agents.ts";
 import type { AgentsPort } from "./agents.ts";
@@ -28,8 +29,9 @@ import { runService } from "./runner.ts";
 import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts";
 import type { AccountsPort } from "./accounts.ts";
 
-// --- Ustawienia uruchomienia ---
-/** Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz bramka ustawień. */
+/**
+ * Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz bramka ustawień.
+ */
 interface StartOptions {
   env: EnvSource;
   cwd: string;
@@ -100,7 +102,6 @@ interface ResultCapture {
   last(): Record<string, unknown> | undefined;
 }
 
-/** Tworzy ujście zapamiętujące ostatni wiersz wyniku tury. */
 function captureResult(): ResultCapture {
   let result: Record<string, unknown> | undefined;
   return {
@@ -118,8 +119,8 @@ function captureResult(): ResultCapture {
 /**
  * Uruchamia tryb wydruku i zwraca kod wyjścia. Wejście strumieniowe czyta wiersze z wejścia
  * procesu; wejście tekstowe zamienia treść wiadomości na jeden wiersz użytkownika. Wyjście
- * strumieniowe pisze wszystkie wiersze, wyjście JSON tylko wynik, a tekstowe sam tekst odpowiedzi;
- * wynik z błędem daje kod 1.
+ * strumieniowe pisze wszystkie wiersze, wyjście JSON tylko wynik, a tekstowe sam tekst
+ * odpowiedzi; wynik z błędem daje kod 1.
  */
 async function startPrintMode(options: StartOptions): Promise<number> {
   const settings = options.settings;
@@ -129,7 +130,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const prompt = options.prompt ?? "";
   const input = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
   const mode: PermissionMode = settings.permissionMode ?? "default";
-  // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces usługi.
+  // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces
+  // usługi.
   const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   let agents: AgentsPort | undefined;
   const service: ServiceOptions = {
@@ -150,6 +152,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     newUuid: randomUUID,
     runTool: toolRunner(options),
     announceAtStart: settings.inputFormat === "stream-json",
+    commands: createBuiltinCommands(),
     createEngine: async (hooks) => {
       const danaco = options.hooks;
       const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
@@ -176,7 +179,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const registry = { registry: engine.accounts, group: engine.group };
       const context = oauth ? { ...registry, oauth } : registry;
       const accountControl: AccountsPort = (request) => handleAccountControl(request, context);
-      // Pole `agents` silnika pojawia się z łatką rejestru agentów; bez niej lista pozostaje pusta.
+      // Pole `agents` silnika pojawia się z łatką rejestru agentów; bez niej lista pozostaje
+      // pusta.
       const agentRegistry = (engine as { agents?: AgentRegistry }).agents;
       const limit = readServiceConfig(options.env).AGENT_RUN_LIMIT;
       if (agentRegistry) agents = watchAgents(agentRegistry, Date.now, limit);

@@ -2,20 +2,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pętli trybu usługi. Odpowiada za prowadzenie sesji nad pętlą rozmowy silnika: czytanie
-// wierszy wejścia, kolejkę tur użytkownika, zapis wierszy wyjścia (inicjalizacja, zdarzenia
-// strumienia, wiadomości, wyniki narzędzi i wynik tury), obsługę żądań sterujących klienta i
-// aktualizacji środowiska oraz zakończenie po zamknięciu wejścia, końcu sesji albo błędzie.
+// Pętla trybu usługi prowadzi sesję nad pętlą rozmowy silnika: czyta wiersze wejścia, kolejkuje
+// tury użytkownika, zapisuje wiersze wyjścia, obsługuje żądania sterujące i aktualizacje
+// środowiska oraz kończy się po zamknięciu wejścia, końcu sesji albo błędzie.
 
 import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
+import type { CommandEffect } from "../commands/index.ts";
 import type { Usage } from "../sdk/types.ts";
 import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { ViewModel } from "../view/index.ts";
 import type { HookRegistry } from "../hooks/registry.ts";
 import { registerClientHooks } from "./client-hooks.ts";
 import { filterApplicationRequest } from "./app-filter.ts";
+import { runCommand } from "./commands.ts";
+import type { CommandRegistry } from "./commands.ts";
 import { createSdkMcpClient } from "./sdk-mcp.ts";
 import { registerSdkMcpTools } from "./sdk-mcp-tools.ts";
 import type { ToolRegistry } from "../tools/tool.ts";
@@ -42,11 +44,14 @@ import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
 import { createSessionState, takeDenials } from "./state.ts";
 import type { SessionState } from "./state.ts";
 
-// --- Porty silnika ---
-/** Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych. */
+/**
+ * Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
+ */
 type ServiceTurnEvents = LoopEvents & { streamEvent?(event: StreamEvent): void };
 
-/** Silnik widziany przez tryb usługi; spełnia go `Engine` z src/engine rozszerzony o zdarzenia. */
+/**
+ * Silnik widziany przez tryb usługi; spełnia go `Engine` z src/engine rozszerzony o zdarzenia.
+ */
 interface ServiceEngine {
   readonly model: string;
   readonly session: { id: string; dir: string };
@@ -107,10 +112,10 @@ interface ServiceOptions {
   announceAtStart?: boolean;
   agents?: AgentsPort;
   applicationServers?: readonly string[] | null;
+  commands?: CommandRegistry;
   accounts?: AccountsPort;
 }
 
-// --- Pomocnicze ---
 /** Komunikat odmowy `run_tool` z błędną nazwą albo wejściem. */
 const RUN_TOOL_INVALID = "run_tool: name must be a string and input an object";
 
@@ -143,7 +148,6 @@ function endOf(result: LoopResult, maxTurns: number): TurnEnd {
   return result.end === "aborted" ? { kind: "aborted" } : { kind: "completed" };
 }
 
-// --- Pętla trybu usługi ---
 /**
  * Prowadzi sesję trybu usługi do zamknięcia wejścia, żądania końca sesji albo błędu krytycznego i
  * zwraca kod wyjścia procesu. Błąd uruchomienia silnika zapisuje zerowy wynik błędu i kończy się
@@ -204,14 +208,98 @@ async function runService(options: ServiceOptions): Promise<number> {
         permissionMode: state.permissionMode,
         mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
         skills: state.skills,
+        slashCommands: options.commands?.list().map((command) => command.name) ?? [],
         uuid: options.newUuid(),
         sessionId,
       }),
     );
   };
 
+  const commandContext = () => ({
+    model: state.model,
+    permissionMode: state.permissionMode,
+    cwd: options.cwd,
+    sessionId,
+    danacoVersion: options.version,
+    protocolVersion: options.config.PROTOCOL_VERSION,
+    tools: engine.toolNames,
+    skills: state.skills,
+    slashCommands: options.commands?.list().map((command) => command.name) ?? [],
+    mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
+    memoryFiles: [],
+    hooks: Object.keys(state.hooks),
+    models: [{ code: state.model, label: state.model }],
+    costUsd: sessionUsage.costUsd,
+    turns: 0,
+    contextTokens: lastContextTokens,
+    contextLimit: options.limits(state.model).contextWindow,
+  });
+
+  // Efekty, których usługa nie umie wykonać, są pomijane; tekst polecenia i tak trafia do
+  // klienta.
+  const applyEffect = (effect: CommandEffect | undefined): QueuedTurn | undefined => {
+    if (!effect) return undefined;
+    if (effect.kind === "setModel") {
+      engine.setModel?.(effect.model);
+      state.model = effect.model;
+    } else if (effect.kind === "setPermissionMode") {
+      const result = handleControlRequest(
+        { subtype: "set_permission_mode", mode: effect.mode as PermissionMode },
+        context,
+      );
+      if (!result.ok) options.logError(`[service] ${result.error}\n`);
+    } else if (effect.kind === "quit") {
+      context.endSession();
+    } else if (effect.kind === "sendPrompt") {
+      const row: UserInputRow = {
+        type: "user",
+        message: { role: "user", content: effect.prompt },
+        parent_tool_use_id: null,
+      };
+      return { uuid: options.newUuid(), text: effect.prompt, row };
+    }
+    return undefined;
+  };
+
+  /**
+   * Polecenie lokalne kończy się wierszem wyniku jak tura, żeby klient wiedział, że skończyło.
+   */
+  const runLocalCommand = async (turn: QueuedTurn): Promise<boolean> => {
+    if (!options.commands) return false;
+    const outcome = await runCommand(options.commands, turn.text, commandContext());
+    if (!outcome) return false;
+    if (outcome.kind === "prompt") {
+      turn.text = outcome.text;
+      return false;
+    }
+    writer.write({
+      type: "system",
+      subtype: "local_command_output",
+      content: outcome.text,
+      uuid: options.newUuid(),
+      session_id: sessionId,
+    });
+    writer.write(
+      buildResult({
+        end: { kind: "completed" },
+        last: undefined,
+        turns: 0,
+        durationMs: 0,
+        apiMs: 0,
+        usage: emptyUsage(),
+        denials: [],
+        uuid: options.newUuid(),
+        sessionId,
+      }),
+    );
+    const follow = applyEffect(outcome.effect);
+    if (follow) await runTurn(follow);
+    return true;
+  };
+
   /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
   const runTurn = async (turn: QueuedTurn): Promise<void> => {
+    if (await runLocalCommand(turn)) return;
     const limits = options.limits(state.model);
     writeInit();
     if (options.replayUserMessages) writer.write({ ...turn.row, isReplay: true });
@@ -303,7 +391,7 @@ async function runService(options: ServiceOptions): Promise<number> {
 
   /** Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. */
   // Priorytet `now` przerywa trwającą turę i staje na czele kolejki, `next` staje przed resztą
-  // czekających, a `later` i brak priorytetu na końcu, jak w kolejce wiadomości pierwowzoru.
+  // czekających, a `later` i brak priorytetu na końcu, jak w kolejce wiadomości oryginału.
   const schedule = (turn: QueuedTurn): void => {
     const priority = turn.row.priority;
     if (priority === "now") {
@@ -349,7 +437,6 @@ async function runService(options: ServiceOptions): Promise<number> {
     mcpStatus: () => state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
   };
 
-  /** Zapisuje odpowiedź sterującą na żądanie klienta. */
   const respond = (requestId: string, result: ControlResult): void => {
     if (result.ok) {
       const response = result.response === undefined ? {} : { response: result.response };
@@ -367,8 +454,8 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   /**
-   * Wykonuje narzędzie na żądanie klienta, nie wstrzymując czytania wejścia. Bramka uprawnień pyta
-   * klienta z identyfikatorem żądania w miejscu identyfikatora wywołania narzędzia.
+   * Wykonuje narzędzie na żądanie klienta, nie wstrzymując czytania wejścia. Bramka uprawnień
+   * pyta klienta z identyfikatorem żądania w miejscu identyfikatora wywołania narzędzia.
    */
   const onRunTool = async (requestId: string, body: Record<string, unknown>): Promise<void> => {
     if (!options.runTool) {
@@ -463,7 +550,9 @@ async function runService(options: ServiceOptions): Promise<number> {
     detachClientHooks = registerClientHooks(registry, state.hooks, requests, timeout);
   };
 
-  /** Obsługuje aktualizację środowiska: stosuje dopuszczone zmienne i odpowiada, gdy podano id. */
+  /**
+   * Obsługuje aktualizację środowiska: stosuje dopuszczone zmienne i odpowiada, gdy podano id.
+   */
   const onEnvironment = (
     variables: Record<string, string>,
     requestId: string | undefined,
@@ -485,7 +574,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     if (requestId) respond(requestId, { ok: true, response: { applied } });
   };
 
-  // Rozszerzenie względem pierwowzoru: klient okienkowy rozpoznaje gotowość usługi po wierszu
+  // Rozszerzenie względem oryginału: klient okienkowy rozpoznaje gotowość usługi po wierszu
   // inicjalizacji, zanim użytkownik wyśle pierwszą wiadomość.
   if (options.announceAtStart) writeInit();
 
