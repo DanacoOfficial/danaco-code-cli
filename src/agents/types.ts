@@ -2,14 +2,26 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów fabryki agentów. Odpowiada za wspólne pojęcia agenta: identyfikator,
-// tryb uruchomienia i izolację, stan cyklu życia, budżet, zużycie oraz specyfikację i status agenta.
+// Moduł typów fabryki agentów. Odpowiada za wspólne pojęcia agenta: identyfikator, pochodzenie,
+// tryb uruchomienia i izolację, model, budżet, zużycie oraz specyfikację i status agenta.
 
 // --- Identyfikatory i wyliczenia opisujące agenta ---
+/** Identyfikator agenta w postaci "agent-" i 16 znaków szesnastkowych. */
 type AgentId = string;
+
+/** Pochodzenie definicji agenta: wbudowany, od użytkownika, z wtyczki albo z projektu. */
+type AgentSource = "built-in" | "user" | "plugin" | "project";
+
+/** Tryb uruchomienia agenta: osobna sesja, sesja zagnieżdżona, fork sesji lub sąsiedni tor. */
 type LaunchMode = "session" | "nested" | "fork" | "neighbor";
+
+/** Stopień izolacji wykonania agenta: osobny proces, wątek albo dziedziczenie po sesji. */
 type IsolationMode = "process" | "thread" | "inherit";
+
+/** Poziom wysiłku modelu przekazywany na bramę przy wywołaniu. */
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
+/** Stan agenta w cyklu życia, od utworzenia do zakończenia lub błędu. */
 type AgentState =
   | "created"
   | "queued"
@@ -20,7 +32,8 @@ type AgentState =
   | "failed"
   | "done";
 
-// --- Budżet agenta (wszystkie pola opcjonalne, brak pola oznacza brak limitu) ---
+// --- Budżet i zużycie ---
+/** Budżet agenta; każde pole jest opcjonalne, a brak pola oznacza brak limitu dla tej miary. */
 interface Budget {
   tokens?: number;
   costUsd?: number;
@@ -28,7 +41,7 @@ interface Budget {
   wallclockSeconds?: number;
 }
 
-// --- Zużycie agenta liczone narastająco ---
+/** Zużycie agenta liczone narastająco dla każdej miary budżetu. */
 interface Spent {
   tokens: number;
   costUsd: number;
@@ -36,21 +49,30 @@ interface Spent {
   wallclockSeconds: number;
 }
 
-// --- Specyfikacja agenta podawana przy tworzeniu ---
+// --- Specyfikacja i status agenta ---
+/**
+ * Specyfikacja agenta podawana przy tworzeniu. Pole modelCode to skrot na bramie albo "inherit";
+ * modelInheritCap ogranicza odziedziczony model do rodziny-pulapu. tools zaweza, disallowedTools odbiera.
+ */
 interface AgentSpec {
   role: string;
   modelCode: string;
+  modelInheritCap?: string;
   effort?: Effort;
   thinking?: number;
   launchMode: LaunchMode;
   isolation: IsolationMode;
+  source?: AgentSource;
   tools?: string[];
+  disallowedTools?: string[];
+  omitClaudeMd?: boolean;
+  whenToUse?: string;
   prompt: string;
   parentId?: AgentId;
   budget?: Budget;
 }
 
-// --- Bieżący status agenta w rejestrze ---
+/** Bieżący status agenta w rejestrze wraz z zużyciem i znacznikami czasu. */
 interface AgentStatus {
   id: AgentId;
   state: AgentState;
@@ -63,4 +85,4 @@ interface AgentStatus {
   error?: string;
 }
 
-export type { AgentId, LaunchMode, IsolationMode, Effort, AgentState, Budget, Spent, AgentSpec, AgentStatus };
+export type { AgentId, AgentSource, LaunchMode, IsolationMode, Effort, AgentState, Budget, Spent, AgentSpec, AgentStatus };
