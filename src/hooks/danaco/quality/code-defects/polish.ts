@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Morfologia polska klasyfikatora wad kodowania. Rozpoznanie orzeczenia w komentarzu i odmienionych
-// słów-obrazów wymaga wiedzy, od jakiego słowa pochodzi dana forma, a silnik nie może wołać programu
-// Hunspell, dlatego odtwarzamy tu jego rozbiór końcówek na danych słownika pl_PL wbudowanych w silnik.
+// Silnik nie może wołać programu Hunspell, dlatego jego rozbiór końcówek odtwarzamy na danych
+// słownika pl_PL wbudowanych w silnik; klasyfikator rozpoznaje dzięki temu orzeczenie i odmianę.
 
 import morphologyText from "./polish-morphology.txt" with { type: "text" };
 
@@ -21,7 +20,6 @@ interface Morphology {
   flagsByWord: Map<string, string>;
 }
 
-/** Wynik rozbioru jednej formy: słowo słownikowe i flaga reguły, która ją utworzyła (pusta dla formy podstawowej). */
 interface Analysis {
   stem: string;
   flag: string;
@@ -34,8 +32,6 @@ const FINITE_FLAGS = new Set(["I", "J", "h", "H", "F", "e", "d", "k", "B"]);
 
 let loaded: Morphology | undefined;
 
-// Warunek reguły Hunspella to ciąg znaków i klas w nawiasach dopasowywany do końca słowa przed
-// odcięciem końcówki; kropka oznacza dowolny znak.
 function conditionPattern(condition: string): RegExp {
   if (condition === ".") return /(?:)/;
   return new RegExp("(?:" + condition.replace(/\[\^/g, "[^") + ")$", "u");
@@ -66,11 +62,6 @@ function load(): Morphology {
   return loaded;
 }
 
-/**
- * Zwraca wszystkie rozbiory formy, tak jak `hunspell -m`: formę podstawową, gdy słowo jest w słowniku,
- * oraz słowa, z których forma powstaje jedną regułą końcówki. Wielka litera na początku jest
- * sprowadzana do małej, bo słownik zapisuje słowa pospolite małymi literami.
- */
 function analyze(word: string): Analysis[] {
   const morphology = load();
   const found: Analysis[] = [];
@@ -91,16 +82,14 @@ function analyze(word: string): Analysis[] {
   return found;
 }
 
-/**
- * Czy słowo jest osobową formą czasownika. Słowa zapisane w słowniku bez odmiany, takie jak „jest”
- * czy „trzeba”, rozpoznaje lista z konfiguracji, bo słownik nie przypisuje im reguł czasownika.
- */
+// Słowa zapisane w słowniku bez odmiany, takie jak „jest” czy „trzeba”, rozpoznaje lista
+// z konfiguracji, bo słownik nie przypisuje im reguł czasownika.
 function isFiniteVerb(word: string, verbWords: ReadonlySet<string>): boolean {
   if (verbWords.has(word.toLowerCase())) return true;
   return analyze(word).some((item) => FINITE_FLAGS.has(item.flag) && /[ćc]$/.test(item.stem));
 }
 
-/** Czy forma pochodzi od podanego słowa słownikowego; słowa spoza słownika porównujemy z drobną końcówką. */
+// Słowa spoza słownika, np. angielskie hybrydy, porównujemy z krótką polską końcówką.
 function formOf(word: string, base: string): boolean {
   const lower = word.toLowerCase();
   if (lower === base) return true;
@@ -108,7 +97,6 @@ function formOf(word: string, base: string): boolean {
   return !load().flagsByWord.has(base) && lower.startsWith(base) && lower.length - base.length <= 3;
 }
 
-/** Czy słowo występuje w słowniku w jakiejkolwiek formie; służy do odróżnienia tekstu polskiego. */
 function isPolishWord(word: string): boolean {
   return analyze(word).length > 0;
 }

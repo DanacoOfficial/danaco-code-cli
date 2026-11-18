@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Skrypt przygotowuje dane morfologii polskiej dla klasyfikatora wad kodowania. Silnik nie może
-// zależeć od zewnętrznego programu Hunspell, dlatego reguły końcówek i wykaz słów słownika pl_PL
-// przenosimy do jednego pliku tekstowego w UTF-8, który silnik wczytuje u siebie.
+// Silnik nie może zależeć od programu Hunspell, dlatego reguły końcówek i słowa słownika pl_PL
+// przenosimy do jednego pliku w UTF-8, który klasyfikator wad kodowania wczytuje u siebie.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
