@@ -1,0 +1,128 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
+import type { EnvSource } from "../config/index.ts";
+
+const SDK_WIRE = defineGroup("SDK", {
+  API_BETAS: { kind: "list", fallback: [] },
+  REQUEST_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
+  WIRE_HEADER_ORDER_LOCKED: { kind: "boolean", fallback: true },
+});
+
+const REQUEST = defineGroup("REQUEST", {
+  AGENT: { kind: "string", fallback: "Danaco Code/1.1.0" },
+});
+
+const GATEWAY_CLIENT = defineGroup("API_GATEWAY", {
+  MODEL_ALIAS_CLIENT_PREFIX: { kind: "string", fallback: "danaco-" },
+  MODEL_ALIAS_UPSTREAM_PREFIX: { kind: "string", fallback: "claude-" },
+  UPSTREAM_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
+  SESSION_CREDENTIAL: { kind: "optional" },
+  SESSION_CREDENTIAL_PREFIX: { kind: "optional" },
+  SESSION_CREDENTIAL_TTL_HOURS: { kind: "number", fallback: 24 },
+});
+
+const AUTH_PATHS = defineGroup("AUTH", {
+  API_KEY: { kind: "optional" },
+  API_URL: { kind: "optional" },
+  TOKEN: { kind: "optional" },
+  TOKEN_FD: { kind: "optional" },
+  CREDENTIALS_PATH: { kind: "optional" },
+  REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
+});
+
+const ACCOUNT = defineGroup("ACCOUNT", {
+  CONFIG_DIR: { kind: "optional" },
+});
+
+const OAUTH = defineGroup("OAUTH", {
+  TOKEN_URL: { kind: "optional" },
+  CLIENT_ID: { kind: "optional" },
+  SCOPES: { kind: "list", fallback: [] },
+  TIMEOUT_SECONDS: { kind: "number", fallback: 30 },
+});
+
+interface SectorKeys {
+  apiVersion: string;
+  apiBetas: string[];
+  gatewayUrl: string;
+  requestTimeoutSeconds: number;
+  upstreamTimeoutSeconds: number;
+  headerOrderLocked: boolean;
+  requestAgent: string;
+  maxRetries: number;
+  streamRetries: number;
+  backoffBaseSeconds: number;
+  backoffCapSeconds: number;
+  jitterMin: number;
+  jitterMax: number;
+  modelAliasClientPrefix: string;
+  modelAliasUpstreamPrefix: string;
+  sessionCredential: string | undefined;
+  sessionCredentialPrefix: string | undefined;
+  sessionCredentialTtlHours: number;
+  apiKey: string | undefined;
+  apiUrl: string | undefined;
+  token: string | undefined;
+  tokenFd: string | undefined;
+  credentialsPath: string | undefined;
+  accountConfigDir: string | undefined;
+  refreshMarginSeconds: number;
+  redactLogs: boolean;
+  oauthTokenUrl: string | undefined;
+  oauthClientId: string | undefined;
+  oauthScopes: string[];
+  oauthTimeoutSeconds: number;
+}
+
+function readSectorKeys(env: EnvSource = process.env): SectorKeys {
+  const config = resolveConfig(env);
+  const wire = readGroup(SDK_WIRE, env);
+  const request = readGroup(REQUEST, env);
+  const gateway = readGroup(GATEWAY_CLIENT, env);
+  const auth = readGroup(AUTH_PATHS, env);
+  const account = readGroup(ACCOUNT, env);
+  const oauth = readGroup(OAUTH, env);
+  return {
+    apiVersion: config.apiVersion,
+    apiBetas: wire.API_BETAS,
+    gatewayUrl: config.gateway.url,
+    requestTimeoutSeconds: wire.REQUEST_TIMEOUT_SECONDS,
+    upstreamTimeoutSeconds: gateway.UPSTREAM_TIMEOUT_SECONDS,
+    headerOrderLocked: wire.WIRE_HEADER_ORDER_LOCKED,
+    requestAgent: request.AGENT,
+    maxRetries: config.retry.maxRetries,
+    streamRetries: config.retry.streamRetries,
+    backoffBaseSeconds: config.retry.backoffBaseSeconds,
+    backoffCapSeconds: config.retry.backoffCapSeconds,
+    jitterMin: config.retry.jitterMin,
+    jitterMax: config.retry.jitterMax,
+    modelAliasClientPrefix: gateway.MODEL_ALIAS_CLIENT_PREFIX,
+    modelAliasUpstreamPrefix: gateway.MODEL_ALIAS_UPSTREAM_PREFIX,
+    sessionCredential: gateway.SESSION_CREDENTIAL,
+    sessionCredentialPrefix: gateway.SESSION_CREDENTIAL_PREFIX,
+    sessionCredentialTtlHours: gateway.SESSION_CREDENTIAL_TTL_HOURS,
+    apiKey: auth.API_KEY,
+    apiUrl: auth.API_URL,
+    token: auth.TOKEN,
+    tokenFd: auth.TOKEN_FD,
+    credentialsPath: auth.CREDENTIALS_PATH,
+    accountConfigDir: account.CONFIG_DIR,
+    refreshMarginSeconds: auth.REFRESH_MARGIN_SECONDS,
+    redactLogs: config.redactLogs,
+    oauthTokenUrl: oauth.TOKEN_URL,
+    oauthClientId: oauth.CLIENT_ID,
+    oauthScopes: oauth.SCOPES,
+    oauthTimeoutSeconds: oauth.TIMEOUT_SECONDS,
+  };
+}
+
+function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPrefix" | "modelAliasUpstreamPrefix">): string {
+  return model.startsWith(keys.modelAliasClientPrefix)
+    ? keys.modelAliasUpstreamPrefix + model.slice(keys.modelAliasClientPrefix.length)
+    : model;
+}
+
+export type { SectorKeys };
+export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, ACCOUNT, OAUTH, readSectorKeys, upstreamModel };
