@@ -11,3 +11,4 @@ export * from "./registry.ts";
 export * from "./dispatcher.ts";
 export * from "./keys.ts";
 export * from "./danaco/catalog.ts";
+export * from "./danaco/resolution.ts";

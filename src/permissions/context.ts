@@ -16,8 +16,8 @@ import { toPermissionMode } from "./modes.ts";
 /** Domyślne narzędzia edycji automatycznie przyjmowane w trybie acceptEdits. */
 const DEFAULT_EDIT_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 
-/** Składa kontekst bramki z grupy PERMISSION i nadpisań; brakujące pola wypełnia domyślnymi. */
-function gateContextFromConfig(env: EnvSource = process.env, overrides: Partial<GateContext> = {}): GateContext {
+/** Składa kontekst bramki z grupy PERMISSION i nadpisań; braki wypełnia domyślnymi. */
+function gateContextFromConfig(env: EnvSource, overrides: Partial<GateContext> = {}): GateContext {
   const values = readGroup(PERMISSION, env);
   return {
     mode: overrides.mode ?? toPermissionMode(values.MODE_DEFAULT),
