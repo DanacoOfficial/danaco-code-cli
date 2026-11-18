@@ -17,6 +17,7 @@ import type { HookRegistry } from "../hooks/registry.ts";
 import { registerClientHooks } from "./client-hooks.ts";
 import { filterApplicationRequest } from "./app-filter.ts";
 import { runCommand } from "./commands.ts";
+import { stopText } from "./stop-command.ts";
 import type { CommandRegistry } from "./commands.ts";
 import { createSdkMcpClient } from "./sdk-mcp.ts";
 import { registerSdkMcpTools } from "./sdk-mcp-tools.ts";
@@ -613,7 +614,10 @@ async function runService(options: ServiceOptions): Promise<number> {
       } else if (parsed.kind === "row") {
         const row = parsed.row;
         if (row.type === "user") {
-          schedule({ uuid: row.uuid ?? options.newUuid(), text: userText(row), row });
+          const text = userText(row);
+          const stop = stopText(text);
+          const queued = stop === undefined ? row : { ...row, priority: "now" as const };
+          schedule({ uuid: row.uuid ?? options.newUuid(), text: stop ?? text, row: queued });
         }
         else if (row.type === "control_request") onControlRequest(row);
         else if (row.type === "control_response") requests.receive(row);
