@@ -22,6 +22,19 @@ import { appHeaders } from "./app-headers.ts";
 import type { AppHeaderContext } from "./app-headers.ts";
 
 // --- Ścieżka logowania jako źródło dla transportu ---
+/**
+ * Uwierzytelnienie przez rejestr kont: źródło transportu czyta aktywne konto grupy przy każdej
+ * próbie, więc przełączenie konta nie wymaga odtwarzania klienta.
+ */
+interface AccountsAuth {
+  kind: "accounts";
+  source: AuthSource;
+  url: string;
+}
+
+/** Uwierzytelnienie klienta: pojedyncza ścieżka logowania albo rejestr kont. */
+type ClientAuth = ResolvedAuth | AccountsAuth;
+
 /** Źródło tokenu, którego źródłem jest magazyn z odświeżaniem (włącza regułę 401). */
 const CACHED_TOKEN_SOURCES: ReadonlySet<string> = new Set(["credentials-store"]);
 
@@ -30,7 +43,8 @@ const CACHED_TOKEN_SOURCES: ReadonlySet<string> = new Set(["credentials-store"])
  * `x-api-key`; dostawca tokenu daje `Bearer` z bieżącym tokenem, a unieważnienie przechodzi do
  * dostawcy. Regułę jednorazowego odświeżenia po 401 włącza tylko token z magazynu.
  */
-function authSourceFor(auth: ResolvedAuth): AuthSource {
+function authSourceFor(auth: ClientAuth): AuthSource {
+  if (auth.kind === "accounts") return auth.source;
   if (auth.kind === "apiKey") {
     const path: AuthPath = { kind: "apiKey", apiKey: auth.apiKey };
     return { usesTokenCache: false, path: async () => path, invalidate() {} };
@@ -45,7 +59,7 @@ function authSourceFor(auth: ResolvedAuth): AuthSource {
 // --- Tożsamość uwierzytelnienia do odtwarzania klienta ---
 /** Migawka tożsamości klienta: rodzaj ścieżki, źródło i odcisk tokenu (nigdy sam token). */
 interface AuthIdentity {
-  kind: ResolvedAuth["kind"];
+  kind: ClientAuth["kind"];
   source: string;
   fingerprint: string;
   url: string;
@@ -59,7 +73,8 @@ function fingerprint(secret: string): string {
 }
 
 /** Buduje migawkę tożsamości dla rozstrzygniętego uwierzytelnienia i bieżącego tokenu. */
-async function authIdentity(auth: ResolvedAuth): Promise<AuthIdentity> {
+async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
+  if (auth.kind === "accounts") return { kind: "accounts", source: "account-registry", fingerprint: "", url: auth.url };
   if (auth.kind === "apiKey") return { kind: "apiKey", source: "api-key", fingerprint: fingerprint(auth.apiKey), url: auth.url };
   return { kind: "token", source: auth.provider.source, fingerprint: fingerprint(await auth.provider.getToken()), url: auth.url };
 }
@@ -77,7 +92,7 @@ function needsRecreate(previous: AuthIdentity | undefined, next: AuthIdentity): 
 /** Zależności klienta; wszystkie poza ustawieniami i uwierzytelnieniem są opcjonalne. */
 interface ClientOptions {
   keys: SectorKeys;
-  auth: ResolvedAuth;
+  auth: ClientAuth;
   fetch?: FetchFunction;
   clock?: Clock;
   logger?: Logger;
@@ -132,5 +147,5 @@ async function createClient(options: ClientOptions): Promise<Client> {
   return { transport, messages: new Messages(transport, options.keys, logger), logger, identity: await authIdentity(options.auth), baseUrl };
 }
 
-export type { AuthIdentity, ClientOptions, Client };
+export type { AccountsAuth, AuthIdentity, ClientAuth, ClientOptions, Client };
 export { authSourceFor, authIdentity, needsRecreate, fingerprint, defaultHeadersFor, createClient, CACHED_TOKEN_SOURCES };

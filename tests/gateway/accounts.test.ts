@@ -139,7 +139,7 @@ describe("multiple user accounts", () => {
     expect(registry.switchTo("g", "missing")).rejects.toThrow("unknown account: missing");
     const view = registry.view();
     expect(view).toEqual([
-      { name: "b", kind: "oauth", label: null, loaded: true, activeIn: ["default"], tokenExpiresAt: 1_900_000_000_000, inflight: 0, exclusions: [] },
+      { name: "b", kind: "oauth", label: null, loaded: true, transient: false, activeIn: ["default"], tokenExpiresAt: 1_900_000_000_000, inflight: 0, exclusions: [] },
     ]);
   });
 
