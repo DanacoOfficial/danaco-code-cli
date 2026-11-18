@@ -81,3 +81,16 @@ test("load reads a catalog file, treats an empty path as an empty catalog and re
   expect((await ModelCatalog.load(join(dir, "none.json"))).ok).toBe(false);
   await rm(dir, { recursive: true, force: true });
 });
+
+test("prompt cache is disabled by the record flag, by a disabled family or by a disabled model name or alias", () => {
+  const catalog = new ModelCatalog([opus, { ...opus, id: "claude-haiku-4-5", family: "haiku", aliases: ["h1"], caps: { ...opus.caps, cache1h: false } }, { ...opus, id: "nocache", family: "x", aliases: [], caps: { ...opus.caps, promptCache: false } }]);
+  const none = { disabledFamilies: [], disabledModels: [] };
+  expect(catalog.cacheDecision("o1", none)).toEqual({ enabled: true, allow1h: true, reason: undefined });
+  expect(catalog.cacheDecision("h1", none)).toEqual({ enabled: true, allow1h: false, reason: undefined });
+  expect(catalog.cacheDecision("nocache", none).reason).toBe("record");
+  expect(catalog.cacheDecision("o1", { disabledFamilies: ["OPUS"], disabledModels: [] }).reason).toBe("family");
+  expect(catalog.cacheDecision("claude-opus-4-8", { disabledFamilies: [], disabledModels: ["o1"] }).reason).toBe("model");
+  expect(catalog.cacheDecision("unknown-model", { disabledFamilies: [], disabledModels: ["unknown-model"] }).reason).toBe("model");
+  expect(catalog.cacheDecision("unknown-model", none)).toEqual({ enabled: true, allow1h: false, reason: undefined });
+  expect(ModelCatalog.parse(JSON.stringify([{ ...opus, caps: { ...opus.caps, promptCache: "no" } }])).ok).toBe(false);
+});
