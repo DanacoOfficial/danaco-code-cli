@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { ModelPricing } from "./pricing.ts";
+import type { CoreConfig } from "./keys.ts";
 
 // --- Rekord modelu: zdolności, okno, limity wyjścia, cennik, status ---
 /**
@@ -63,35 +64,46 @@ interface ModelRecord {
   readonly aliases?: readonly string[];
 }
 
-// --- Stałe okna i wyjścia przeniesione z pierwowzoru ---
+// --- Wartości domyślne katalogu z konfiguracji grupy MODEL ---
 /**
- * Okno standardowe (200k) używane dla modeli spoza katalogu.
+ * Grupa dawnych modeli z jednym limitem wyjścia (domyślnym i górnym), dopasowywana po dokładnej
+ * nazwie kanonicznej jak w pierwowzorze.
  */
-const WINDOW_STANDARD = 200000;
+interface LegacyOutputGroup {
+  readonly models: readonly string[];
+  readonly tokens: number;
+}
+
 /**
- * Okno długie (1M) dostępne po opt-in.
+ * Wartości domyślne katalogu: okno modelu spoza katalogu (zwykłe i przy wyłączonym 1M), limity
+ * wyjścia domyślny, górny i najmniejsza honorowana granica żądana oraz grupy dawnych modeli
+ * trzeciej generacji dostawcy z własnymi limitami.
  */
-const WINDOW_LONG = 1000000;
+interface CatalogDefaults {
+  readonly unknownWindow: number;
+  readonly standardWindow: number;
+  readonly outputDefault: number;
+  readonly outputUpper: number;
+  readonly outputFloor: number;
+  readonly legacyOutputs: readonly LegacyOutputGroup[];
+}
+
 /**
- * Domyślny limit wyjścia dla modeli spoza katalogu.
+ * Buduje wartości domyślne katalogu z konfiguracji rdzenia (grupa MODEL).
  */
-const OUTPUT_DEFAULT = 32000;
-/**
- * Górny limit wyjścia dla modeli spoza katalogu.
- */
-const OUTPUT_UPPER = 128000;
-/**
- * Limit wyjścia dawnych modeli claude-3 opus i haiku.
- */
-const OUTPUT_LEGACY_SMALL = 4096;
-/**
- * Limit wyjścia dawnego modelu claude-3 sonnet.
- */
-const OUTPUT_LEGACY_MEDIUM = 8192;
-/**
- * Najmniejsza honorowana górna granica żądana przez wywołującego.
- */
-const OUTPUT_FLOOR = 4096;
+function catalogDefaults(config: CoreConfig): CatalogDefaults {
+  return {
+    unknownWindow: config.modelUnknownWindowTokens,
+    standardWindow: config.modelStandardWindowTokens,
+    outputDefault: config.modelOutputDefaultTokens,
+    outputUpper: config.modelOutputUpperTokens,
+    outputFloor: config.modelOutputFloorTokens,
+    legacyOutputs: [
+      { models: config.modelLegacySmallOutputModels, tokens: config.modelLegacySmallOutputTokens },
+      { models: config.modelLegacyMediumOutputModels, tokens: config.modelLegacyMediumOutputTokens },
+    ],
+  };
+}
 
 // --- Walidacja rekordu wczytanego z JSON ---
 /**
@@ -187,6 +199,7 @@ interface CacheDecision {
 interface WindowOptions {
   readonly optIn1m?: boolean;
   readonly forcedWindow?: number;
+  readonly disable1m?: boolean;
 }
 
 /**
@@ -204,12 +217,14 @@ interface OutputOptions {
 class ModelCatalog {
   readonly #records = new Map<string, ModelRecord>();
   readonly #aliases = new Map<string, string>();
+  readonly #defaults: CatalogDefaults;
 
   /**
-   * Buduje katalog z listy rekordów; późniejszy rekord o tym samym identyfikatorze zastępuje
-   * wcześniejszy.
+   * Buduje katalog z listy rekordów i wartości domyślnych z konfiguracji; późniejszy rekord o tym
+   * samym identyfikatorze zastępuje wcześniejszy.
    */
-  constructor(records: readonly ModelRecord[] = []) {
+  constructor(records: readonly ModelRecord[], defaults: CatalogDefaults) {
+    this.#defaults = defaults;
     for (const record of records) this.upsert(record);
   }
 
@@ -271,9 +286,6 @@ class ModelCatalog {
   }
 
   /**
-   * Wszystkie rekordy, opcjonalnie tylko o danym statusie.
-   */
-  /**
    * Ocena polityki cache dla modelu według rekordu i list wyłączeń z konfiguracji; alias jest
    * sprawdzany razem z nazwą kanoniczną.
    */
@@ -287,6 +299,9 @@ class ModelCatalog {
     return { enabled: true, allow1h: record ? record.caps.cache1h : false, reason: undefined };
   }
 
+  /**
+   * Wszystkie rekordy, opcjonalnie tylko o danym statusie.
+   */
   list(status?: ModelStatus): readonly ModelRecord[] {
     const all = [...this.#records.values()];
     return status ? all.filter((record) => record.status === status) : all;
@@ -302,14 +317,16 @@ class ModelCatalog {
   }
 
   /**
-   * Okno kontekstu: wymuszone okno ma pierwszeństwo; model nieznany dostaje okno standardowe; okno
+   * Okno kontekstu: wymuszone okno ma pierwszeństwo; model spoza katalogu dostaje okno długie, a
+   * przy
+   * wyłączonym 1M okno standardowe (jak model własny w pierwowzorze); okno
    * maksymalne tylko po opt-in i gdy model wspiera 1M; flaga klamrowania zatrzymuje na oknie
    * podstawowym.
    */
   contextWindowOf(idOrAlias: string, options: WindowOptions = {}): number {
     if (options.forcedWindow !== undefined && options.forcedWindow > 0) return options.forcedWindow;
     const record = this.resolve(idOrAlias);
-    if (!record) return WINDOW_STANDARD;
+    if (!record) return options.disable1m ? this.#defaults.standardWindow : this.#defaults.unknownWindow;
     const { window, maximumWindow, clampLongContextWithoutBeta } = record.contextWindow;
     if (maximumWindow === undefined) return window;
     if (options.optIn1m && record.caps.context1m) return maximumWindow;
@@ -317,17 +334,18 @@ class ModelCatalog {
   }
 
   /**
-   * Limit wyjścia: z rekordu albo wartości dawne dla claude-3 i domyślne dla nieznanych; żądana
-   * górna granica honorowana od progu, żądana wartość klamrowana do górnej.
+   * Limit wyjścia jak w pierwowzorze: z rekordu; dla modelu spoza katalogu limit grupy dawnych
+   * modeli trzeciej generacji dostawcy (dokładne dopasowanie nazwy) albo limity domyślne. Żądana
+   * górna granica jest honorowana od najmniejszej granicy z konfiguracji, żądana wartość jest
+   * klamrowana do górnej.
    */
   maxOutputOf(idOrAlias: string, options: OutputOptions = {}): MaxOutput {
     const record = this.resolve(idOrAlias);
-    let fallback: MaxOutput = { default: OUTPUT_DEFAULT, upper: OUTPUT_UPPER };
-    if (!record && idOrAlias.includes("claude-3-")) {
-      fallback = idOrAlias.includes("sonnet") ? { default: OUTPUT_LEGACY_MEDIUM, upper: OUTPUT_LEGACY_MEDIUM } : { default: OUTPUT_LEGACY_SMALL, upper: OUTPUT_LEGACY_SMALL };
-    }
+    const name = this.canonical(idOrAlias) ?? idOrAlias;
+    const legacy = this.#defaults.legacyOutputs.find((group) => group.models.includes(name));
+    const fallback: MaxOutput = legacy ? { default: legacy.tokens, upper: legacy.tokens } : { default: this.#defaults.outputDefault, upper: this.#defaults.outputUpper };
     let { default: value, upper } = record ? record.maxOutput : fallback;
-    if (options.requestedUpper !== undefined && options.requestedUpper >= OUTPUT_FLOOR) {
+    if (options.requestedUpper !== undefined && options.requestedUpper >= this.#defaults.outputFloor) {
       upper = options.requestedUpper;
       value = Math.min(value, upper);
     }
@@ -339,7 +357,7 @@ class ModelCatalog {
    * Parsuje JSON (tablica albo obiekt z polem `models`), waliduje rekordy i odrzuca powtórzone
    * identyfikatory.
    */
-  static parse(text: string): Result<ModelCatalog, Error> {
+  static parse(text: string, defaults: CatalogDefaults): Result<ModelCatalog, Error> {
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
@@ -357,21 +375,21 @@ class ModelCatalog {
       seen.add(result.value.id);
       records.push(result.value);
     }
-    return ok(new ModelCatalog(records));
+    return ok(new ModelCatalog(records, defaults));
   }
 
   /**
    * Wczytuje katalog z pliku; pusta ścieżka daje pusty katalog, brak pliku zwraca błąd.
    */
-  static async load(path: string): Promise<Result<ModelCatalog, Error>> {
-    if (path === "") return ok(new ModelCatalog());
+  static async load(path: string, defaults: CatalogDefaults): Promise<Result<ModelCatalog, Error>> {
+    if (path === "") return ok(new ModelCatalog([], defaults));
     try {
-      return ModelCatalog.parse(await readFile(path, "utf8"));
+      return ModelCatalog.parse(await readFile(path, "utf8"), defaults);
     } catch (failure) {
       return err(new Error(`Model catalog: cannot read ${path}`, { cause: failure }));
     }
   }
 }
 
-export { ModelCatalog, validateRecord, validatePricing, WINDOW_STANDARD, WINDOW_LONG, OUTPUT_DEFAULT, OUTPUT_UPPER, OUTPUT_FLOOR };
-export type { ModelCaps, ModelWindow, MaxOutput, ModelStatus, ModelRecord, WindowOptions, OutputOptions, CachePolicy, CacheDecision };
+export { ModelCatalog, catalogDefaults, validateRecord, validatePricing };
+export type { LegacyOutputGroup, CatalogDefaults, ModelCaps, ModelWindow, MaxOutput, ModelStatus, ModelRecord, WindowOptions, OutputOptions, CachePolicy, CacheDecision };

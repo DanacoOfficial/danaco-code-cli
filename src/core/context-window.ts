@@ -13,155 +13,49 @@ import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
+import { compactThreshold, precomputeThreshold, resolveAutoCompactWindow, thresholdOptions, windowVariableNotice } from "./autocompact.ts";
+import type { ContextLevelReport, ModelWindowInfo, WindowResolution, WindowSetting } from "./autocompact.ts";
 
-// --- Źródła okna i wynik rozwiązania ---
+// --- Wejścia rozwiązania okna przechowywane w stanie ---
 /**
- * Źródło rozwiązanego okna autokompaktacji w porządku pierwszeństwa.
+ * Dane rozwiązania okna trzymane w stanie: wszystkie pola opisu modelu poza oknem, limitem wyjścia
+ * i kluczem ustawień (te są osobno) oraz ustawienie okna operatora. Brak pola oznacza brak źródła.
  */
-type WindowSource = "ceiling" | "env" | "settings" | "clientdata" | "experiment" | "model-default" | "unknown-model" | "auto";
+type WindowInputs = Partial<Omit<ModelWindowInfo, "contextWindow" | "maxOutputTokens" | "settingsKey">> & { readonly settings?: WindowSetting };
 
 /**
- * Rozwiązane okno: wartość po klamrze do okna modelu, wartość skonfigurowana i źródło.
+ * Składa pełny opis modelu z okna, limitu wyjścia, klucza ustawień i wejść stanu. Brakujące okno
+ * API bez opcji 1M przyjmuje okno modelu, brakujący długi kontekst wartość 0, model uznaje się za
+ * rozpoznany, a opcję 1M za nieuhonorowaną.
  */
-interface WindowResolution {
-  readonly window: number;
-  readonly configured: number;
-  readonly source: WindowSource;
+function modelWindowInfo(contextWindow: number, maxOutputTokens: number, settingsKey: string, inputs: WindowInputs): ModelWindowInfo {
+  const { settings: _settings, ...rest } = inputs;
+  return {
+    apiContextWindowWithoutOptIn: contextWindow,
+    longContextWindowWithoutOptIn: 0,
+    recognized: true,
+    optIn1mHonored: false,
+    ...rest,
+    contextWindow,
+    maxOutputTokens,
+    settingsKey,
+  };
 }
 
-/**
- * Ustawienie okna: liczba, `auto`, mapa per model z domyślną albo brak.
- */
-type WindowSetting = number | "auto" | { readonly byModel: Readonly<Record<string, number | "auto">>; readonly default?: number | "auto" } | undefined;
-
-/**
- * Wejścia rozwiązania okna: okno modelu, klucz ustawień, ustawienia, sufit, dane klienta,
- * eksperyment, opt-in długiego kontekstu i czy model jest rozpoznany.
- */
-interface WindowInputs {
-  readonly contextWindow: number;
-  readonly settingsKey: string;
-  readonly settings?: WindowSetting;
-  readonly ceiling?: number;
-  readonly clientDataWindow?: number | null;
-  readonly experimentWindow?: number;
-  readonly longContextOptedIn?: boolean;
-  readonly recognizedModel?: boolean;
-}
-
-// --- Odczyt zmiennej okna z komunikatem diagnostycznym ---
-/**
- * Wynik odczytu zmiennej okna: nieustawiona, w zakresie, poniżej minimum, powyżej maksimum albo
- * nieużyteczna.
- */
-type WindowEnvParse =
-  | { readonly kind: "unset" }
-  | { readonly kind: "in_range"; readonly tokens: number }
-  | { readonly kind: "below_minimum"; readonly tokens: number }
-  | { readonly kind: "above_maximum"; readonly tokens: number }
-  | { readonly kind: "unusable" };
-
-/**
- * Czyta zmienną okna: liczby z przyrostkiem k/M, separatorami i spacjami; klasyfikuje względem
- * minimum i maksimum.
- */
-function parseWindowEnv(raw: string | undefined, min: number, max: number): WindowEnvParse {
-  if (raw === undefined || raw.trim() === "") return { kind: "unset" };
-  const text = raw.trim().toLowerCase().replace(/[_,\s]/g, "");
-  const match = /^(\d+(?:\.\d+)?)([km]?)$/.exec(text);
-  if (!match) return { kind: "unusable" };
-  const factor = match[2] === "k" ? 1000 : match[2] === "m" ? 1000000 : 1;
-  const tokens = Math.floor(Number(match[1]) * factor);
-  if (!Number.isFinite(tokens) || tokens <= 0) return { kind: "unusable" };
-  if (tokens < min) return { kind: "below_minimum", tokens };
-  if (tokens > max) return { kind: "above_maximum", tokens };
-  return { kind: "in_range", tokens };
-}
-
-/**
- * Komunikat dla operatora o niepoprawnej zmiennej okna; `undefined`, gdy wartość jest poprawna albo
- * nieustawiona.
- */
-function describeWindowEnv(parse: WindowEnvParse, min: number, max: number): string | undefined {
-  const bounds = `Set it to a size from ${min / 1000}k to ${max / 1000000}M, such as 200k or 200000, or unset it.`;
-  switch (parse.kind) {
-    case "below_minimum":
-      return `The auto-compact window reads as ${parse.tokens} tokens, so the ${min / 1000}k minimum is used. ${bounds}`;
-    case "above_maximum":
-      return `The auto-compact window is too large, so the ${max / 1000000}M maximum is used. ${bounds}`;
-    case "unusable":
-      return `The auto-compact window is not a usable size, so it is ignored. ${bounds}`;
-    default:
-      return undefined;
-  }
-}
-
-/**
- * Okno z odczytu zmiennej: w zakresie bez zmian, poniżej minimum daje minimum, powyżej maksimum
- * daje maksimum, nieużyteczna daje `undefined`.
- */
-function windowFromEnv(parse: WindowEnvParse, min: number, max: number): number | undefined {
-  switch (parse.kind) {
-    case "in_range":
-      return parse.tokens;
-    case "below_minimum":
-      return min;
-    case "above_maximum":
-      return max;
-    default:
-      return undefined;
-  }
-}
-
-// --- Rozwiązanie okna autokompaktacji w porządku pierwowzoru ---
-/**
- * Wartość ustawienia okna dla klucza modelu z mapy albo wartość domyślna.
- */
-function settingFor(setting: WindowSetting, key: string): number | "auto" | undefined {
-  if (setting === undefined || typeof setting !== "object") return setting;
-  return Object.hasOwn(setting.byModel, key) ? setting.byModel[key] : setting.default;
-}
-
-/**
- * Rozwiązuje okno i nakłada sufit, gdy wynik go przekracza.
- */
-function resolveWindow(inputs: WindowInputs, config: CoreConfig): WindowResolution {
-  const cap = (value: number, source: WindowSource): WindowResolution => ({ window: Math.min(inputs.contextWindow, value), configured: value, source });
-  const base = resolveWithoutCeiling(inputs, config);
-  if (inputs.ceiling !== undefined && base.window > inputs.ceiling) return cap(inputs.ceiling, "ceiling");
-  return base;
-}
-
-/**
- * Porządek rozwiązania bez sufitu: zmienna, ustawienia, dane klienta, eksperyment, domyślne modelu
- * bez opt-in, model nierozpoznany, auto; każda wartość klamrowana do okna modelu.
- */
-function resolveWithoutCeiling(inputs: WindowInputs, config: CoreConfig): WindowResolution {
-  const cap = (value: number, source: WindowSource): WindowResolution => ({ window: Math.min(inputs.contextWindow, value), configured: value, source });
-  const fromEnv = windowFromEnv(parseWindowEnv(config.autoCompactWindow, config.windowMinTokens, config.windowMaxTokens), config.windowMinTokens, config.windowMaxTokens);
-  if (fromEnv !== undefined) return cap(fromEnv, "env");
-  const fromSettings = settingFor(inputs.settings, inputs.settingsKey);
-  if (fromSettings !== undefined && fromSettings !== "auto") return cap(fromSettings, "settings");
-  if (inputs.clientDataWindow !== undefined && inputs.clientDataWindow !== null) return cap(inputs.clientDataWindow, "clientdata");
-  if (inputs.experimentWindow !== undefined) return cap(inputs.experimentWindow, "experiment");
-  if (!inputs.longContextOptedIn && inputs.contextWindow > config.windowMinTokens * 2) return cap(config.windowMinTokens * 2, "model-default");
-  if (inputs.recognizedModel === false) return cap(inputs.contextWindow, "unknown-model");
-  return cap(inputs.contextWindow, "auto");
-}
-
-// --- Progi okna i poziom zapełnienia ---
+// --- Progi okna i poziom zapełnienia w kształcie pierwowzoru ---
 /**
  * Poziom zapełnienia okna.
  */
 type ContextLevel = "ok" | "warn" | "compact" | "blocked";
 
 /**
- * Progi okna: efektywne po rezerwie wyjścia, próg kompaktacji, ostrzeżenia, blokady i bufora
- * precompute.
+ * Progi okna: okno autokompaktacji, okno efektywne (okno minus zapas na odpowiedź), okno efektywne
+ * modelu (podstawa blokady), próg kompaktacji, ostrzeżenia, blokady, próg precompute i włączenie.
  */
 interface Thresholds {
   readonly window: number;
   readonly effective: number;
+  readonly modelEffective: number;
   readonly compactAt: number;
   readonly warnAt: number;
   readonly blockedAt: number;
@@ -170,46 +64,39 @@ interface Thresholds {
 }
 
 /**
- * Czyta procent z zakresu (0, 100] albo zwraca `undefined`.
+ * Wylicza progi dla okna autokompaktacji `window` i pełnego okna modelu `modelContextWindow`
+ * (domyślnie równe), z nadpisaniami procentowym i blokady z konfiguracji. Ostrzeżenie leży o zapas
+ * ostrzeżenia przed progiem kompaktacji (albo przed oknem, gdy autokompaktacja jest wyłączona),
+ * blokada o zapas blokady przed oknem efektywnym modelu, chyba że nadpisano ją wprost.
  */
-function parsePercent(raw: string | undefined): number | undefined {
-  if (raw === undefined || raw.trim() === "") return undefined;
-  const value = Number.parseFloat(raw);
-  return Number.isFinite(value) && value > 0 && value <= 100 ? value : undefined;
-}
-
-/**
- * Wylicza progi z okna, limitu wyjścia i konfiguracji; procentowe nadpisanie nie podnosi progu
- * kompaktacji powyżej zapasu.
- */
-function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConfig): Thresholds {
-  const effective = window - Math.min(maxOutputTokens, config.outputReserveTokens);
-  const headroom = effective - config.compactHeadroomTokens;
-  const pct = parsePercent(config.autoCompactPct);
-  const compactAt = pct === undefined ? headroom : Math.min(Math.floor(effective * (pct / 100)), headroom);
-  const bufferAt = effective - Math.round(effective * config.precomputeBufferFraction);
+function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConfig, modelContextWindow: number = window): Thresholds {
+  const options = thresholdOptions(config);
+  const reserve = Math.min(maxOutputTokens, config.outputReserveTokens);
+  const effective = window - reserve;
+  const modelEffective = modelContextWindow - reserve;
+  const compactAt = compactThreshold(effective, options, config);
+  const override = options.testBlockingOverride;
   return {
     window,
     effective,
+    modelEffective,
     compactAt,
-    warnAt: (config.autoCompactEnabled ? compactAt : effective) - config.warnGapTokens,
-    blockedAt: effective - config.blockedGapTokens,
-    precomputeAt: Math.min(bufferAt, compactAt),
-    enabled: config.autoCompactEnabled,
+    warnAt: (options.enabled ? compactAt : effective) - config.warnGapTokens,
+    blockedAt: override !== undefined && !Number.isNaN(override) && override > 0 ? override : modelEffective - config.blockedGapTokens,
+    precomputeAt: precomputeThreshold(effective, options, config),
+    enabled: options.enabled,
   };
 }
 
 /**
- * Poziom zapełnienia z procentem pozostałego miejsca względem progu.
+ * Raport poziomu: `pctLeft` tylko dla poziomów innych niż `ok`.
  */
-interface LevelReport {
-  readonly level: ContextLevel;
-  readonly pctLeft: number;
-}
+type LevelReport = ContextLevelReport;
 
 /**
- * Poziom dla zużycia: `blocked` od progu blokady, `compact` od progu kompaktacji (gdy włączona),
- * `warn` od progu ostrzeżenia, inaczej `ok`.
+ * Poziom dla zużytych tokenów według progów: blokada, kompaktacja (tylko przy włączonej
+ * autokompaktacji), ostrzeżenie albo `ok`; procent miejsca liczony do progu kompaktacji albo do
+ * okna efektywnego, gdy autokompaktacja jest wyłączona.
  */
 function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
   const limit = thresholds.enabled ? thresholds.compactAt : thresholds.effective;
@@ -217,7 +104,7 @@ function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
   if (usedTokens >= thresholds.blockedAt) return { level: "blocked", pctLeft };
   if (thresholds.enabled && usedTokens >= thresholds.compactAt) return { level: "compact", pctLeft };
   if (usedTokens >= thresholds.warnAt) return { level: "warn", pctLeft };
-  return { level: "ok", pctLeft };
+  return { level: "ok" };
 }
 
 // --- Zużycie okna liczone z odpowiedzi API ---
@@ -282,7 +169,7 @@ interface ContextState {
   readonly contextWindow: number;
   readonly maxOutputTokens: number;
   readonly settingsKey: string;
-  readonly windowInputs: Omit<WindowInputs, "contextWindow" | "settingsKey">;
+  readonly windowInputs: WindowInputs;
   readonly lastUsage: ApiUsageTokens | null;
   readonly lastUsageSeq: number;
 }
@@ -296,7 +183,7 @@ type ContextEvent =
   | (StoreEvent<{ id: string }> & { type: "context.block.removed" })
   | (StoreEvent<{ id: string; pinned: boolean }> & { type: "context.block.pinned" })
   | (StoreEvent<{ contextWindow: number; maxOutputTokens: number; settingsKey: string }> & { type: "context.model.changed" })
-  | (StoreEvent<Partial<Omit<WindowInputs, "contextWindow" | "settingsKey">>> & { type: "context.window.inputs" })
+  | (StoreEvent<WindowInputs> & { type: "context.window.inputs" })
   | (StoreEvent<{ usage: ApiUsageTokens | null }> & { type: "context.usage.observed" })
   | (StoreEvent<{ keepPinned: boolean; summaryTokens: number; summaryId: string }> & { type: "context.compacted" });
 
@@ -309,7 +196,7 @@ type ContextCommand =
   | (StoreCommand<{ id: string }> & { type: "context.removeBlock" })
   | (StoreCommand<{ id: string; pinned: boolean }> & { type: "context.pinBlock" })
   | (StoreCommand<{ contextWindow: number; maxOutputTokens: number; settingsKey: string }> & { type: "context.setModel" })
-  | (StoreCommand<Partial<Omit<WindowInputs, "contextWindow" | "settingsKey">>> & { type: "context.setWindowInputs" })
+  | (StoreCommand<WindowInputs> & { type: "context.setWindowInputs" })
   | (StoreCommand<{ usage: ApiUsageTokens | null }> & { type: "context.observeUsage" })
   | (StoreCommand<{ keepPinned?: boolean; summaryTokens: number; summaryId: string }> & { type: "context.compact" });
 
@@ -347,10 +234,10 @@ function blockTokens(blocks: readonly ContextBlock[]): number {
 }
 
 /**
- * Składa wejścia rozwiązania okna ze stanu.
+ * Rozwiązane okno autokompaktacji dla stanu: opis modelu ze stanu i ustawienie okna operatora.
  */
-function windowInputsOf(state: ContextState): WindowInputs {
-  return { ...state.windowInputs, contextWindow: state.contextWindow, settingsKey: state.settingsKey };
+function windowOf(state: ContextState, config: CoreConfig): WindowResolution {
+  return resolveAutoCompactWindow(modelWindowInfo(state.contextWindow, state.maxOutputTokens, state.settingsKey, state.windowInputs), state.windowInputs.settings, config);
 }
 
 /**
@@ -465,15 +352,14 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
    * komunikat o zmiennej okna.
    */
   selectView(state: ContextState, config: CoreConfig, seq: number): ContextView {
-    const window = resolveWindow(windowInputsOf(state), config);
-    const thresholds = thresholdsFor(window.window, state.maxOutputTokens, config);
+    const window = windowOf(state, config);
+    const thresholds = thresholdsFor(window.window, state.maxOutputTokens, config, state.contextWindow);
     const used = state.lastUsage === null ? blockTokens(state.blocks) : usedTokensOf(state.lastUsage);
     const segments = { T0: { blocks: 0, tokens: 0 }, T1: { blocks: 0, tokens: 0 }, T2: { blocks: 0, tokens: 0 } };
     for (const block of state.blocks) {
       segments[block.segment].blocks++;
       segments[block.segment].tokens += block.tokens;
     }
-    const parse = parseWindowEnv(config.autoCompactWindow, config.windowMinTokens, config.windowMaxTokens);
     return {
       kind: "context",
       title: "Context window",
@@ -488,7 +374,7 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
       pinned: state.blocks.filter((block) => block.pinned).length,
       pinMax: config.contextPinMax,
       blocks: state.blocks,
-      envNotice: describeWindowEnv(parse, config.windowMinTokens, config.windowMaxTokens),
+      envNotice: windowVariableNotice(config.autoCompactWindow, config) ?? undefined,
     };
   },
 
@@ -530,5 +416,5 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
   },
 };
 
-export { contextWindowStore, parseWindowEnv, describeWindowEnv, windowFromEnv, resolveWindow, thresholdsFor, levelFor, usedTokensOf, usagePercent, blockTokens, SEGMENTS };
-export type { WindowSource, WindowResolution, WindowSetting, WindowInputs, WindowEnvParse, ContextLevel, Thresholds, LevelReport, ApiUsageTokens, Segment, BlockKind, ContextBlock, ContextState, ContextEvent, ContextCommand, ContextView };
+export { contextWindowStore, modelWindowInfo, windowOf, thresholdsFor, levelFor, usedTokensOf, usagePercent, blockTokens, SEGMENTS };
+export type { WindowInputs, ContextLevel, Thresholds, LevelReport, ApiUsageTokens, Segment, BlockKind, ContextBlock, ContextState, ContextEvent, ContextCommand, ContextView };

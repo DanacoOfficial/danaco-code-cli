@@ -19,6 +19,7 @@ export * from "./model-catalog.ts";
 export * from "./cost-ledger.ts";
 export * from "./request-journal.ts";
 export * from "./context-window.ts";
+export * from "./autocompact.ts";
 export * from "./compaction.ts";
 export * from "./history.ts";
 export * from "./presence.ts";

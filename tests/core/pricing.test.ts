@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { DEFAULT_PRICING, cacheWriteSplit, compileOrgPricing, estimateCacheWriteUsd, priceUsage, resolveCost, tierFor } from "../../src/core/pricing.ts";
+import { DEFAULT_PRICING, cacheWriteSplit, compileOrgPricing, estimateCacheWriteUsd, estimateCost, priceUsage, pricingFor, resolveCost, tierFor } from "../../src/core/pricing.ts";
 import type { ModelPricing, Usage } from "../../src/core/pricing.ts";
 
 const opus: ModelPricing = { inputPerM: 10, outputPerM: 50, cacheWrite5mPerM: 12.5, cacheWrite1hPerM: 20, cacheReadPerM: 1, webSearchPerRequest: 0.01 };
@@ -52,7 +52,7 @@ test("the us inference geo multiplies token cost but not web search cost", () =>
 test("organization pricing wins over the catalog and applies its multiplier to catalog rows", () => {
   const org = compileOrgPricing({ multiplier: 2, overrides: { "my-alias": { input: 1, output: 2, cacheRead: 0.1, cacheWrite: 0.5 } } }, (model) => (model === "my-alias" ? "claude-opus-4-8" : undefined));
   expect(org?.builtin.get("claude-opus-4-8")?.inputPerM).toBe(1);
-  const resolver = { catalog: (model: string) => (model === "claude-opus-4-8" ? opus : undefined), canonical: (model: string) => (model === "my-alias" ? "claude-opus-4-8" : undefined), org, fallbackToDefault: true };
+  const resolver = { catalog: (model: string) => (model === "claude-opus-4-8" ? opus : undefined), canonical: (model: string) => (model === "my-alias" ? "claude-opus-4-8" : undefined), org };
   const configured = resolveCost(resolver, "claude-opus-4-8", usage({ input_tokens: 1_000_000, output_tokens: 0, inference_geo: "us" }));
   expect(configured.basis).toBe("configured");
   expect(configured.totalUsd).toBeCloseTo(2, 9);
@@ -62,19 +62,40 @@ test("organization pricing wins over the catalog and applies its multiplier to c
   expect(other.totalUsd).toBeCloseTo(20, 9);
 });
 
-test("unknown models fall back to the default pricing only when the resolver allows it", () => {
-  const resolver = { catalog: () => undefined, canonical: () => undefined, fallbackToDefault: true };
-  const priced = resolveCost(resolver, "mystery", usage({ input_tokens: 1_000_000, output_tokens: 0 }));
-  expect(priced.basis).toBe("default");
-  expect(priced.totalUsd).toBeCloseTo(DEFAULT_PRICING.inputPerM, 9);
-  const strict = resolveCost({ ...resolver, fallbackToDefault: false }, "mystery", usage());
-  expect(strict.priced).toBe(false);
-  expect(strict.totalUsd).toBe(0);
+test("unknown models are always priced, first at the default model rate and otherwise at the default pricing, and flagged", () => {
+  const resolver = { catalog: (model: string) => (model === "claude-opus-4-8" ? opus : undefined), canonical: () => undefined };
+  const fallback = resolveCost(resolver, "mystery", usage({ input_tokens: 1_000_000, output_tokens: 0 }));
+  expect(fallback.unknownModel).toBe(true);
+  expect(fallback.basis).toBe("default");
+  expect(fallback.totalUsd).toBeCloseTo(DEFAULT_PRICING.inputPerM, 9);
+  const viaDefaultModel = resolveCost({ ...resolver, defaultModel: "claude-opus-4-8" }, "mystery", usage({ input_tokens: 1_000_000, output_tokens: 0 }));
+  expect(viaDefaultModel.unknownModel).toBe(true);
+  expect(viaDefaultModel.totalUsd).toBeCloseTo(10, 9);
+  expect(resolveCost(resolver, "claude-opus-4-8", usage()).unknownModel).toBe(false);
+});
+
+test("price lookup follows the original order: flag override, extra costs for aliases, fast tiers, catalog, extra costs", () => {
+  const flag = { ...opus, inputPerM: 1 };
+  const extra = { ...opus, inputPerM: 2 };
+  const fast = { ...opus, inputPerM: 3 };
+  const base = { catalog: (m: string) => (m === "claude-opus-4-8" ? opus : undefined), canonical: (m: string) => (m === "o1" ? "claude-opus-4-8" : undefined) };
+  expect(pricingFor({ ...base, flagOverride: () => flag }, "o1").pricing.inputPerM).toBe(1);
+  expect(pricingFor({ ...base, flagOverride: () => flag, fastMode: true, fastPricing: () => fast }, "o1").pricing.inputPerM).toBe(3);
+  expect(pricingFor({ ...base, additionalCosts: (m: string) => (m === "o1" ? extra : undefined) }, "o1").pricing.inputPerM).toBe(2);
+  expect(pricingFor({ ...base, additionalCosts: (m: string) => (m === "o1" ? extra : undefined) }, "claude-opus-4-8").pricing.inputPerM).toBe(10);
+  expect(pricingFor({ catalog: () => undefined, canonical: () => undefined, additionalCosts: () => extra }, "custom").pricing.inputPerM).toBe(2);
+});
+
+test("the estimate path uses catalog or default pricing without flagging unknown models", () => {
+  const resolver = { catalog: () => undefined, canonical: () => undefined };
+  const estimate = estimateCost(resolver, "mystery", usage({ input_tokens: 1_000_000, output_tokens: 0 }));
+  expect(estimate.unknownModel).toBe(false);
+  expect(estimate.basis).toBe("default");
 });
 
 test("the cache write estimate for a ttl choice is rounded to four decimals", () => {
-  const resolver = { catalog: () => opus, canonical: () => undefined, fallbackToDefault: false };
-  expect(estimateCacheWriteUsd(resolver, "claude-opus-4-8", 100000, "5m")).toBe(0.00125 * 1000 === 1.25 ? 1.25 : 1.25);
+  const resolver = { catalog: () => opus, canonical: () => undefined };
+  expect(estimateCacheWriteUsd(resolver, "claude-opus-4-8", 100000, "5m")).toBe(1.25);
   expect(estimateCacheWriteUsd(resolver, "claude-opus-4-8", 100000, "1h")).toBe(2);
   expect(estimateCacheWriteUsd(resolver, "claude-opus-4-8", 33, "5m")).toBe(0.0004);
 });

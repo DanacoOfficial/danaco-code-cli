@@ -94,12 +94,13 @@ test("clear assigns a new id, records the previous one as earlier and keeps the 
   expect(sessionIdentityStore.invariants(session(k)).ok).toBe(true);
 });
 
-test("fork keeps the previous id as parent, resume and import require an explicit id and other kinds only record the transition", () => {
+test("fork hands earlier ids on and clears the parent, resume and import require an explicit id and other kinds only record the transition", () => {
   const k = kernel();
   const original = session(k).id;
   k.dispatch("session", { type: "session.transition", payload: { kind: "fork", nextId: "session-forked" }, actor: "operator" });
   expect(session(k).id).toBe("session-forked");
-  expect(session(k).parentId).toBe(original);
+  expect(session(k).parentId).toBeUndefined();
+  expect(session(k).earlierSessionIds).toEqual([original]);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "resume" }, actor: "operator" }).ok).toBe(false);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "import" }, actor: "operator" }).ok).toBe(false);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "resume", nextId: "" }, actor: "operator" }).ok).toBe(false);
@@ -107,6 +108,7 @@ test("fork keeps the previous id as parent, resume and import require an explici
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "teleportation" as never }, actor: "operator" }).ok).toBe(false);
   k.dispatch("session", { type: "session.transition", payload: { kind: "resume", nextId: "session-resumed" }, actor: "operator" });
   expect(session(k).id).toBe("session-resumed");
+  expect(session(k).earlierSessionIds).toEqual([]);
   const before = session(k);
   k.dispatch("session", { type: "session.transition", payload: { kind: "compact" }, actor: "system" });
   expect(session(k).id).toBe(before.id);
@@ -216,4 +218,18 @@ test("retention from the HISTORY group trims ended turns and zero means no limit
   expect(history(unlimited).turns.length).toBe(4);
   expect(historyStore.invariants(history(unlimited)).ok).toBe(true);
   expect(historyStore.restore(historyStore.snapshot(history(unlimited)))).toEqual(history(unlimited));
+});
+
+test("clear keeps the existing parent unless asked to set the current session as parent and ignores old ids when handing on is disabled", () => {
+  const k = kernel();
+  k.dispatch("session", { type: "session.identify", payload: { id: "session-a", parentId: "session-root" }, actor: "system" });
+  k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-b" }, actor: "operator" });
+  expect(session(k).parentId).toBe("session-root");
+  expect(session(k).earlierSessionIds).toEqual(["session-a"]);
+  k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-c", setCurrentAsParent: true }, actor: "operator" });
+  expect(session(k).parentId).toBe("session-b");
+  expect(session(k).earlierSessionIds).toEqual(["session-a", "session-b"]);
+  k.dispatch("session", { type: "session.setHandOnDisabled", payload: { disabled: true }, actor: "operator" });
+  k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-d" }, actor: "operator" });
+  expect(session(k).earlierSessionIds).toEqual([]);
 });

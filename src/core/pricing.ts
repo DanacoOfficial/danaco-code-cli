@@ -66,6 +66,7 @@ interface CostBreakdown {
   readonly totalUsd: number;
   readonly basis: PricingBasis;
   readonly priced: boolean;
+  readonly unknownModel: boolean;
 }
 
 // --- Cennik domyślny i stałe wyceny przeniesione z pierwowzoru ---
@@ -216,11 +217,14 @@ function priceUsage(pricing: ModelPricing, usage: Usage, basis: PricingBasis, or
     totalUsd: (tokensUsd + webSearchUsd) * orgMultiplier,
     basis,
     priced: true,
+    unknownModel: false,
   };
 }
 
 /**
- * Rozbicie zerowe z `priced: false` zwracane, gdy modelu nie dało się wycenić.
+ * Rozbicie zerowe zwracane wyłącznie przy braku jakiegokolwiek cennika; rozliczenie zgodne
+ * z pierwowzorem zawsze wycenia (w ostateczności cennikiem domyślnym), więc służy tylko jako
+ * wartość początkowa.
  */
 const UNPRICED: CostBreakdown = {
   inputUsd: 0,
@@ -234,33 +238,82 @@ const UNPRICED: CostBreakdown = {
   totalUsd: 0,
   basis: "default",
   priced: false,
+  unknownModel: false,
 };
 
-// --- Rezolwer wyceny: cennik organizacji, potem katalog, potem cennik domyślny ---
+// --- Rezolwer wyceny w kolejności pierwowzoru ---
 /**
- * Źródła wyceny: cennik katalogu po nazwie, nazwa kanoniczna, opcjonalne nadpisania organizacji i
- * zgoda na cennik domyślny dla nieznanych modeli.
+ * Źródła cennika rezolwera: katalog (cenniki wbudowane i z katalogu modeli), nazwa kanoniczna,
+ * nadpisanie cennika z flag (czasowe przypisanie modelu do innego cennika), dodatkowe koszty
+ * modeli spoza katalogu, cenniki trybu fast, tryb fast żądania, model domyślny do wyceny modeli
+ * nieznanych oraz cennik organizacji. Pola opcjonalne nieobecne oznaczają brak danego źródła.
  */
 interface PricingResolver {
   readonly catalog: (model: string) => ModelPricing | undefined;
   readonly canonical: (model: string) => string | undefined;
   readonly org?: OrgPricing | undefined;
-  readonly fallbackToDefault: boolean;
+  readonly flagOverride?: (model: string) => ModelPricing | undefined;
+  readonly additionalCosts?: (model: string) => ModelPricing | undefined;
+  readonly fastPricing?: (canonicalModel: string) => ModelPricing | undefined;
+  readonly fastMode?: boolean;
+  readonly defaultModel?: string;
 }
 
 /**
- * Rozwiązuje wycenę w porządku: nadpisanie organizacji (bez mnożnika geo), katalog po nazwie lub
- * nazwie kanonicznej (podstawa `configured`, gdy mnożnik organizacji różny od 1), cennik domyślny
- * albo wynik niewyceniony.
+ * Cennik dla modelu w kolejności pierwowzoru: nadpisanie z flag (poza trybem fast), dodatkowe
+ * koszty
+ * dla nazwy różnej od kanonicznej, cennik trybu fast, katalog dla nazwy kanonicznej, katalog dla
+ * nazwy podanej, dodatkowe koszty; model nieznany jest oznaczany i wyceniany cennikiem modelu
+ * domyślnego albo cennikiem domyślnym.
+ */
+function pricingFor(resolver: PricingResolver, model: string): { pricing: ModelPricing; unknownModel: boolean } {
+  const canonical = resolver.canonical(model) ?? model;
+  if (resolver.fastMode !== true) {
+    const flagged = resolver.flagOverride?.(model);
+    if (flagged) return { pricing: flagged, unknownModel: false };
+  }
+  if (canonical !== model) {
+    const extra = resolver.additionalCosts?.(model);
+    if (extra) return { pricing: extra, unknownModel: false };
+  }
+  if (resolver.fastMode === true) {
+    const fast = resolver.fastPricing?.(canonical);
+    if (fast) return { pricing: fast, unknownModel: false };
+  }
+  const known = resolver.catalog(canonical) ?? resolver.catalog(model) ?? resolver.additionalCosts?.(model) ?? resolver.additionalCosts?.(canonical);
+  if (known) return { pricing: known, unknownModel: false };
+  const fallbackModel = resolver.defaultModel;
+  const fallback = fallbackModel === undefined ? undefined : (resolver.catalog(resolver.canonical(fallbackModel) ?? fallbackModel) ?? resolver.catalog(fallbackModel));
+  return { pricing: fallback ?? DEFAULT_PRICING, unknownModel: true };
+}
+
+/**
+ * Koszt rozliczany jak w pierwowzorze: wiersz organizacji (bez mnożnika geograficznego, podstawa
+ * `configured`) albo cennik modelu; mnożnik organizacji mnoży oba warianty. Model nieznany jest
+ * wyceniany cennikiem zastępczym z flagą `unknownModel`.
  */
 function resolveCost(resolver: PricingResolver, model: string, usage: Usage): CostBreakdown {
   const org = resolver.org;
   const multiplier = org?.multiplier ?? 1;
   const configured = org ? orgPricingFor(org, model, resolver.canonical) : undefined;
   if (configured) return priceUsage(configured, usage, "configured", multiplier, false);
-  const fromCatalog = resolver.catalog(model) ?? resolver.catalog(resolver.canonical(model) ?? model);
-  if (fromCatalog) return priceUsage(fromCatalog, usage, multiplier !== 1 ? "configured" : "catalog", multiplier);
-  if (!resolver.fallbackToDefault) return UNPRICED;
+  const { pricing, unknownModel } = pricingFor(resolver, model);
+  const basis: PricingBasis = unknownModel ? "default" : org && multiplier !== 1 ? "configured" : "catalog";
+  return { ...priceUsage(pricing, usage, basis, multiplier), unknownModel };
+}
+
+/**
+ * Szacunek kosztu jak w pierwowzorze (wybór TTL): wiersz organizacji, cennik z katalogu albo cennik
+ * domyślny z podstawą `default`; bez oznaczania modelu jako nieznanego.
+ */
+function estimateCost(resolver: PricingResolver, model: string, usage: Usage): CostBreakdown {
+  const org = resolver.org;
+  const multiplier = org?.multiplier ?? 1;
+  const configured = org ? orgPricingFor(org, model, resolver.canonical) : undefined;
+  if (configured) return priceUsage(configured, usage, "configured", multiplier, false);
+  const canonical = resolver.canonical(model) ?? model;
+  const known = (resolver.fastMode !== true ? resolver.flagOverride?.(model) : undefined) ?? resolver.catalog(canonical) ?? resolver.catalog(model) ?? resolver.additionalCosts?.(model) ?? resolver.additionalCosts?.(canonical);
+  if (known) return priceUsage(known, usage, multiplier !== 1 ? "configured" : "catalog", multiplier);
   return priceUsage(DEFAULT_PRICING, usage, "default", multiplier);
 }
 
@@ -277,8 +330,8 @@ function estimateCacheWriteUsd(resolver: PricingResolver, model: string, tokens:
     cache_creation_input_tokens: tokens,
     cache_creation: { ephemeral_5m_input_tokens: ttl === "5m" ? tokens : 0, ephemeral_1h_input_tokens: ttl === "1h" ? tokens : 0 },
   };
-  return Math.round(resolveCost(resolver, model, usage).totalUsd * 1e4) / 1e4;
+  return Math.round(estimateCost(resolver, model, usage).totalUsd * 1e4) / 1e4;
 }
 
-export { DEFAULT_PRICING, US_GEO_MULTIPLIER, UNPRICED, compileOrgPricing, orgPricingFor, cacheWriteSplit, tierFor, priceUsage, resolveCost, estimateCacheWriteUsd };
+export { DEFAULT_PRICING, US_GEO_MULTIPLIER, UNPRICED, compileOrgPricing, orgPricingFor, cacheWriteSplit, tierFor, priceUsage, pricingFor, resolveCost, estimateCost, estimateCacheWriteUsd };
 export type { PricingTier, ModelPricing, Usage, PricingBasis, CostBreakdown, OrgPricing, OrgPricingInput, PricingResolver };
