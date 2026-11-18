@@ -73,7 +73,10 @@ function isUnder(path: string, root: string): boolean {
 /** Korzenie chronione z ustawień w postaci leksykalnej i rozwiązanej. */
 function protectedRoots(settings: FilesSettings, cwd: string, env: EnvSource): string[] {
   const roots: string[] = [];
-  for (const entry of settings.PATHS_PROTECTED) {
+  // Lista jest rozdzielana dwukropkami jak w pozostałych narzędziach i w oryginale (mcp_guard.py);
+  // inny separator sprawiał, że kilka ścieżek podanych razem nie było chronionych przy odczycie.
+  const entries = settings.PATHS_PROTECTED.split(":").filter((item) => item.trim().length > 0);
+  for (const entry of entries) {
     const expanded = entry.startsWith("~") ? join(homeDir(env), entry.slice(1)) : entry;
     const absolute = normalize(isAbsolute(expanded) ? expanded : join(cwd, expanded));
     for (const item of [absolute, realpathLenient(absolute)]) if (!roots.includes(item)) roots.push(item);

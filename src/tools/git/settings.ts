@@ -35,7 +35,7 @@ const TOOLS_GIT = defineGroup("TOOLS_GIT", {
 
 /** Dodatkowe ścieżki chronione kontroli ścieżek (lista rozdzielona dwukropkami). */
 const TOOLS_FILES_PATHS = defineGroup("TOOLS_FILES", {
-  PATHS_PROTECTED: { kind: "optional" },
+  PATHS_PROTECTED: { kind: "string", fallback: "" },
 });
 
 // --- Odczytane ustawienia ---
