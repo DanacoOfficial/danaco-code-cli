@@ -21,8 +21,8 @@ test("classifyId returns undefined and isKnownId is false for an unrecognised id
   expect(isKnownId("agent-a0123456789abcdef")).toBe(true);
 });
 
-test("detectSessionKind reads bg from the environment and defaults to interactive", () => {
+test("detectSessionKind reads the short DANACO_SESSION_KIND and defaults to interactive", () => {
   expect(detectSessionKind({ DANACO_SESSION_KIND: "bg" })).toBe("bg");
-  expect(detectSessionKind({ DANACO_CODE_CLI_SESSION_KIND: "bridge" })).toBe("bridge");
+  expect(detectSessionKind({ DANACO_SESSION_KIND: "bridge" })).toBe("bridge");
   expect(detectSessionKind({})).toBe("interactive");
 });

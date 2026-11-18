@@ -3,9 +3,9 @@
 // Version: 1.1.0
 //
 // Moduł rodzajów sesji i schematów identyfikatorów. Odpowiada za rozpoznanie typu bytu sesyjnego po
-// identyfikatorze oraz za wykrycie rodzaju bieżącej sesji na podstawie środowiska.
+// identyfikatorze oraz za wykrycie rodzaju bieżącej sesji przez grupę DANACO_SESSION.
 
-import { readKeyPair } from "./env-keys.ts";
+import { readSessionConfig } from "./keys.ts";
 import type { EnvSource } from "../config/index.ts";
 
 // --- Rodzaje sesji ---
@@ -40,9 +40,9 @@ function isKnownId(id: string): boolean {
 }
 
 // --- Wykrycie rodzaju sesji ---
-/** Wykrywa rodzaj bieżącej sesji; rozpoznaną wartość SESSION_KIND zwraca jako rodzaj. */
-function detectSessionKind(env: EnvSource = process.env): SessionKind {
-  const kind = readKeyPair(env, "SESSION", "KIND", "interactive");
+/** Wykrywa rodzaj bieżącej sesji z grupy DANACO_SESSION; nieznaną wartość daje interaktywną. */
+function detectSessionKind(env?: EnvSource): SessionKind {
+  const kind = readSessionConfig(env).KIND;
   const known = ["bg", "bridge", "job", "nested", "neighbor"];
   return known.includes(kind) ? (kind as SessionKind) : "interactive";
 }
