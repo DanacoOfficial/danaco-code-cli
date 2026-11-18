@@ -20,6 +20,7 @@ import type { Logger } from "./log.ts";
 import { baseUrlFor, parseCustomHeaders, splitAuthorization } from "./gateway.ts";
 import { appHeaders } from "./app-headers.ts";
 import type { AppHeaderContext } from "./app-headers.ts";
+import { DanacoError } from "../shared/index.ts";
 
 // --- Ścieżka logowania jako źródło dla transportu ---
 /**
@@ -45,6 +46,18 @@ const CACHED_TOKEN_SOURCES: ReadonlySet<string> = new Set(["credentials-store"])
  */
 function authSourceFor(auth: ClientAuth): AuthSource {
   if (auth.kind === "accounts") return auth.source;
+  if (auth.kind === "apiKeyHelper") {
+    const helper = auth.helper;
+    return {
+      usesTokenCache: false,
+      path: async () => {
+        const apiKey = await helper.getKey();
+        if (!apiKey) throw new DanacoError("AUTH_API_KEY_HELPER_FAILED", "apiKeyHelper did not return a usable API key");
+        return { kind: "apiKey", apiKey };
+      },
+      invalidate: () => helper.invalidate(),
+    };
+  }
   if (auth.kind === "apiKey") {
     const path: AuthPath = { kind: "apiKey", apiKey: auth.apiKey };
     return { usesTokenCache: false, path: async () => path, invalidate() {} };
@@ -75,6 +88,7 @@ function fingerprint(secret: string): string {
 /** Buduje migawkę tożsamości dla rozstrzygniętego uwierzytelnienia i bieżącego tokenu. */
 async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
   if (auth.kind === "accounts") return { kind: "accounts", source: "account-registry", fingerprint: "", url: auth.url };
+  if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", source: "api-key-helper", fingerprint: "", url: auth.url };
   if (auth.kind === "apiKey") return { kind: "apiKey", source: "api-key", fingerprint: fingerprint(auth.apiKey), url: auth.url };
   return { kind: "token", source: auth.provider.source, fingerprint: fingerprint(await auth.provider.getToken()), url: auth.url };
 }

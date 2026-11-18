@@ -82,7 +82,9 @@ function oauthCredentialFactory(keys: SectorKeys, directory: string): Credential
 
 /** Zamienia pojedynczą ścieżkę logowania na poświadczenie konta. */
 function credentialFromAuth(auth: ResolvedAuth): AccountCredential {
-  return auth.kind === "apiKey" ? { kind: "apiKey", apiKey: auth.apiKey } : { kind: "token", provider: auth.provider };
+  if (auth.kind === "apiKey") return { kind: "apiKey", apiKey: auth.apiKey };
+  if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", helper: auth.helper };
+  return { kind: "token", provider: auth.provider };
 }
 
 // --- Złożenie ---
@@ -110,7 +112,7 @@ async function createAccountRegistry(options: AccountSetupOptions): Promise<Acco
   });
   await registry.load();
   if (options.auth) {
-    const kind = options.auth.kind === "apiKey" ? "apiKey" : "token";
+    const kind = options.auth.kind === "token" ? "token" : "apiKey";
     registry.attachTransient({ name: ENVIRONMENT_ACCOUNT, kind, label: "environment" }, credentialFromAuth(options.auth));
   }
   return registry;
