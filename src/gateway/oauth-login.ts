@@ -7,6 +7,7 @@
 // autoryzacji, a klient po powrocie z przeglądarki odsyła kod i stan.
 
 import { homedir } from "node:os";
+import { dirname } from "node:path";
 import type { EnvSource } from "../config/index.ts";
 import { resolveOAuthEndpoints } from "../auth/endpoints.ts";
 import type { OAuthEndpoints } from "../auth/endpoints.ts";
@@ -121,7 +122,12 @@ class OAuthLoginFlow {
     const credentialsPath = accountCredentialsPath(this.#directory, pending.name);
     const store = new FileCredentialStore(credentialsPath);
     await store.write({ danacoOauth: { ...credentials, clientId: this.#keys.oauthClientId ?? "" } });
-    const provider = new OAuthTokenProvider({ store, oauth: this.#client, marginMs: this.#keys.refreshMarginSeconds * 1000 });
+    const provider = new OAuthTokenProvider({
+      store,
+      oauth: this.#client,
+      marginMs: this.#keys.refreshMarginSeconds * 1000,
+      lockDirectory: dirname(credentialsPath),
+    });
     return {
       name: pending.name,
       credential: { kind: "token", provider },

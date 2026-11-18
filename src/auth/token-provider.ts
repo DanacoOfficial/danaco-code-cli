@@ -14,6 +14,8 @@ import type { OAuthCredentials } from "./credentials.ts";
 import type { CredentialStore } from "./store.ts";
 import { OAuthClient, OAuthResponseError } from "./oauth.ts";
 import { isRefreshTokenExpired } from "./revocation.ts";
+import { acquireRefreshLock } from "./refresh-lock.ts";
+import type { RefreshLockOptions } from "./refresh-lock.ts";
 
 // --- Kontrakt dostawcy i token stały ---
 /** Dostawca tokenu: bieżący token, unieważnienie i chwila wygaśnięcia (gdy znana). */
@@ -45,7 +47,15 @@ class StaticTokenProvider implements TokenProvider {
 
 // --- Dostawca OAuth z odświeżaniem ---
 /** Wynik próby odświeżenia. */
-type RefreshOutcome = "refreshed" | "not_needed" | "no_refresh_token" | "known_dead_refresh_token" | "account_on_hold" | "refresh_failed";
+type RefreshOutcome =
+  | "refreshed"
+  | "not_needed"
+  | "no_refresh_token"
+  | "known_dead_refresh_token"
+  | "account_on_hold"
+  | "refresh_failed"
+  | "lock_busy"
+  | "lock_error";
 
 /** Zależności dostawcy OAuth. */
 interface OAuthTokenProviderOptions {
@@ -54,6 +64,9 @@ interface OAuthTokenProviderOptions {
   marginMs: number;
   clock?: Clock;
   logger?: { warn(message: string): void; debug(message: string): void };
+  /** Katalog blokady międzyprocesowej; bez niego odświeżanie chroni tylko blokada w procesie. */
+  lockDirectory?: string;
+  lockOptions?: RefreshLockOptions;
 }
 
 /**
@@ -73,7 +86,11 @@ class OAuthTokenProvider implements TokenProvider {
   #forceRefresh = false;
   #inflight: Promise<RefreshOutcome> | null = null;
   #lastExpiresAt: number | null = null;
+  readonly #lockDirectory: string | undefined;
+  readonly #lockOptions: RefreshLockOptions | undefined;
   constructor(options: OAuthTokenProviderOptions) {
+    this.#lockDirectory = options.lockDirectory;
+    this.#lockOptions = options.lockOptions;
     this.#store = options.store;
     this.#oauth = options.oauth;
     this.#marginMs = options.marginMs;
@@ -124,7 +141,49 @@ class OAuthTokenProvider implements TokenProvider {
     if (!current.refreshToken) return "no_refresh_token";
     if (this.deadRefreshTokens.has(current.refreshToken)) return "known_dead_refresh_token";
     if (this.onHoldRefreshTokens.has(current.refreshToken)) return "account_on_hold";
-    const sent = current.refreshToken;
+    if (this.#lockDirectory === undefined) return this.#exchange(current, now);
+    return this.#refreshLocked(current, force, this.#lockDirectory);
+  }
+
+  /**
+   * Pod blokadą magazyn jest czytany ponownie, bo inny proces mógł odświeżyć token w czasie
+   * oczekiwania; wtedy wynik to `refreshed` bez żądania. Gdy blokady nie udało się zdobyć, nowy
+   * token innego procesu też jest przyjmowany.
+   */
+  async #refreshLocked(entry: OAuthCredentials, force: boolean, directory: string): Promise<RefreshOutcome> {
+    const lock = await acquireRefreshLock(directory, this.#lockOptions);
+    if (!lock.acquired) {
+      const latest = (await this.#store.read())?.danacoOauth;
+      if (latest && latest.accessToken !== entry.accessToken && !isDeadLogin(latest)) {
+        this.#forceRefresh = false;
+        return "refreshed";
+      }
+      return lock.reason;
+    }
+    try {
+      let locked: OAuthCredentials | undefined;
+      try {
+        locked = (await this.#store.readStrict())?.danacoOauth;
+      } catch {
+        return "lock_error";
+      }
+      if (!locked?.refreshToken) return "no_refresh_token";
+      if (locked.accessToken !== entry.accessToken) {
+        this.#forceRefresh = false;
+        return "refreshed";
+      }
+      const now = this.#clock.now();
+      if (!force && !isExpiring(locked, now, this.#marginMs)) return "not_needed";
+      if (this.deadRefreshTokens.has(locked.refreshToken)) return "known_dead_refresh_token";
+      if (this.onHoldRefreshTokens.has(locked.refreshToken)) return "account_on_hold";
+      return await this.#exchange(locked, now);
+    } finally {
+      await lock.release();
+    }
+  }
+
+  async #exchange(current: OAuthCredentials, now: number): Promise<RefreshOutcome> {
+    const sent = current.refreshToken ?? "";
     try {
       const next = await this.#oauth.refresh(sent, { scopes: current.scopes });
       const merged = mergeCredentials(current, next, "refresh", now);

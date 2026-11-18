@@ -7,7 +7,7 @@
 // tymczasowe, aby dotychczasowy przepływ (jeden token albo klucz) działał bez zmian.
 
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import type { ResolvedAuth } from "../auth/sources.ts";
@@ -62,8 +62,10 @@ function oauthCredentialFactory(keys: SectorKeys, directory: string): Credential
   return (descriptor: AccountDescriptor): AccountCredential | undefined => {
     if (descriptor.kind !== "oauth" || !keys.oauthClientId || !validAccountName(descriptor.name)) return undefined;
     const endpoints = resolveOAuthEndpoints(keys);
+    const path = descriptor.credentialsPath ?? accountCredentialsPath(directory, descriptor.name);
     const provider = new OAuthTokenProvider({
-      store: new FileCredentialStore(descriptor.credentialsPath ?? accountCredentialsPath(directory, descriptor.name)),
+      store: new FileCredentialStore(path),
+      lockDirectory: dirname(path),
       oauth: new OAuthClient({
         tokenUrl: endpoints.tokenUrl,
         revokeUrl: endpoints.revokeUrl,
