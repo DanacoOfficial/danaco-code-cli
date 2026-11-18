@@ -82,3 +82,41 @@ test("the resume flag routes the call to the service loop and keeps the session 
   expect(options.resume).toBe("abc");
   expect(usesServiceFlags(parseCliArguments(["-r", "abc"]))).toBe(true);
 });
+
+test("shell flags are accepted without becoming the prompt", () => {
+  const argv = [
+    "-p",
+    "--managed-settings",
+    "/m.json",
+    "--append-system-prompt",
+    "extra",
+    "--mcp-config",
+    "/mcp.json",
+    "--tools",
+    "Read,Bash",
+    "--style",
+    "concise",
+    "--effort",
+    "high",
+    "--betas=a,b",
+    "--strict-mcp-config",
+    "--add-dir",
+    "/x",
+    "hello world",
+  ];
+  const options = parseCliArguments(argv);
+  expect(options.managedSettings).toBe("/m.json");
+  expect(options.appendSystemPrompt).toBe("extra");
+  expect(options.mcpConfig).toBe("/mcp.json");
+  expect(options.tools).toBe("Read,Bash");
+  expect(options.style).toBe("concise");
+  expect(options.prompt).toBe("hello world");
+});
+
+test("session id is separate from resume and attach-serve routes to the service", () => {
+  const withId = parseCliArguments(["-p", "x", "--session-id", "s1"]);
+  expect(withId.sessionId).toBe("s1");
+  expect(withId.resume).toBeUndefined();
+  expect(usesServiceFlags(parseCliArguments(["--attach-serve", "--socket", "/s.sock"]))).toBe(true);
+  expect(parseCliArguments(["--attach-serve", "--socket", "/s.sock"]).socket).toBe("/s.sock");
+});
