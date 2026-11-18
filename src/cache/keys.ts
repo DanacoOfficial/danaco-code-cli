@@ -64,7 +64,8 @@ const CACHE_POLICY = defineGroup("CACHE", {
 
 // --- Typowany zestaw kluczy sektora ---
 /**
- * Typowany zestaw wszystkich kluczy sektora cache po odczycie z konfiguracji; brak stałych w logice.
+ * Typowany zestaw wszystkich kluczy sektora cache po odczycie z konfiguracji; brak stałych w
+ * logice.
  */
 interface CacheKeys {
   maxBreakpoints: number;
@@ -129,7 +130,8 @@ function asHash(value: string): HashName {
 
 // --- Odczyt obu grup i złożenie kluczy ---
 /**
- * Czyta bazową grupę CACHE i grupę polityki z podanego środowiska i składa je w jeden obiekt kluczy.
+ * Czyta bazową grupę CACHE i grupę polityki z podanego środowiska i składa je w jeden obiekt
+ * kluczy.
  */
 function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
   const base = readGroup(CACHE, env);

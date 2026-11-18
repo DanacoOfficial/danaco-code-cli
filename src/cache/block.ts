@@ -7,7 +7,8 @@
 
 // --- Segmenty i rodzaje bloków ---
 /**
- * Segment prefiksu: T0 (narzędzia i system), T1 (pół-stabilny kontekst), T2 (zmienne ostatnie tury).
+ * Segment prefiksu: T0 (narzędzia i system), T1 (pół-stabilny kontekst), T2 (zmienne ostatnie
+ * tury).
  */
 type Segment = "T0" | "T1" | "T2";
 /** Rodzaj bloku promptu decydujący o wstępnej klasyfikacji do segmentu. */

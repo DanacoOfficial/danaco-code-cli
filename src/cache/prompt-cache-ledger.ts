@@ -63,7 +63,8 @@ interface LedgerRecord extends RequestSample {
 }
 
 /**
- * Podsumowanie toru czytane przez rdzeń: liczniki, udział odczytu, ostatnie chybienie, ciepło cache.
+ * Podsumowanie toru czytane przez rdzeń: liczniki, udział odczytu, ostatnie chybienie, ciepło
+ * cache.
  */
 interface PromptCacheSummary {
   requests: number;

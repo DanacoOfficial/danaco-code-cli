@@ -14,7 +14,8 @@ import type { CacheControl, ContentBlockParam, TextBlockParam } from "../sdk/typ
 type EntryType = "user" | "assistant" | "api_system";
 
 /**
- * Wpis transkryptu z polami potrzebnymi do rozmieszczenia: efemeryczność, sufiks, id, zmiany narzędzi.
+ * Wpis transkryptu z polami potrzebnymi do rozmieszczenia: efemeryczność, sufiks, id, zmiany
+ * narzędzi.
  */
 interface TranscriptEntry {
   type: EntryType;
@@ -168,7 +169,8 @@ function markLast(blocks: ContentBlockParam[], control: CacheControl | undefined
 }
 
 /**
- * Treść użytkownika: napis staje się blokiem tekstu, bloki tracą puste ogony, ostatni dostaje znacznik.
+ * Treść użytkownika: napis staje się blokiem tekstu, bloki tracą puste ogony, ostatni dostaje
+ * znacznik.
  */
 function applyUserMarker(content: string | ContentBlockParam[], control: CacheControl | undefined): ContentBlockParam[] {
   if (typeof content === "string") return markLast([{ type: "text", text: content }], control);
