@@ -3,7 +3,7 @@
 // Version: 1.1.0
 import { expect, test } from "bun:test";
 import { readSectorKeys, upstreamModel } from "../../src/sdk/keys.ts";
-import { buildHeaders, headerNames, headersToObject } from "../../src/sdk/headers.ts";
+import { buildHeaders, headerNames, headersToObject, normalizeArch, normalizeOs, platformHeaders } from "../../src/sdk/headers.ts";
 import { serializeBody } from "../../src/sdk/wire.ts";
 import type { MessageCreateParams } from "../../src/sdk/types.ts";
 
@@ -38,24 +38,43 @@ test("readSectorKeys returns documented defaults for an empty environment, honou
   expect(upstreamModel("other-x", defaults)).toBe("other-x");
 });
 
-test("buildHeaders emits the token path as an authorization bearer header or the key path as x-api-key, always in a fixed order", () => {
-  const token = buildHeaders({ auth: { kind: "token", token: "T" }, apiVersion: "2023-06-01", userAgent: "Danaco Code/1.1.0" });
-  expect(headerNames(token)).toEqual(["accept", "content-type", "authorization", "anthropic-version", "user-agent"]);
-  expect(headersToObject(token).authorization).toBe("Bearer T");
-  const apiKey = buildHeaders({ auth: { kind: "apiKey", apiKey: "K" }, apiVersion: "2023-06-01", userAgent: "UA" });
-  expect(headerNames(apiKey)).toEqual(["accept", "content-type", "x-api-key", "anthropic-version", "user-agent"]);
-  expect(headersToObject(apiKey)["x-api-key"]).toBe("K");
-  expect(headersToObject(apiKey).authorization).toBeUndefined();
-  const full = buildHeaders({
-    auth: { kind: "token", token: "T" },
-    apiVersion: "2023-06-01",
-    betas: ["context-1m", "", "effort"],
-    userAgent: "UA",
-    parentSession: "p",
-    requestId: "r",
-  });
-  expect(headersToObject(full)["anthropic-beta"]).toBe("context-1m,effort");
-  expect(headerNames(full).slice(-2)).toEqual(["x-danaco-parent-session", "x-danaco-request-id"]);
+test("buildHeaders emits the base layer in the prototype order with the retry count, an optional timeout, platform headers and the chosen auth path", () => {
+  const platform = platformHeaders({ platform: "linux", arch: "x64", version: "v24.0.0" }, "1.1.0");
+  const token = buildHeaders({ auth: { kind: "token", token: "T" }, apiVersion: "2023-06-01", userAgent: "Danaco Code/1.1.0", retryCount: 0, platform });
+  expect(headerNames(token)).toEqual([
+    "accept",
+    "user-agent",
+    "x-stainless-retry-count",
+    "x-stainless-lang",
+    "x-stainless-package-version",
+    "x-stainless-os",
+    "x-stainless-arch",
+    "x-stainless-runtime",
+    "x-stainless-runtime-version",
+    "anthropic-version",
+    "authorization",
+  ]);
+  const values = headersToObject(token);
+  expect(values.authorization).toBe("Bearer T");
+  expect(values["x-stainless-retry-count"]).toBe("0");
+  expect(values["x-stainless-os"]).toBe("Linux");
+  expect(values["x-stainless-arch"]).toBe("x64");
+  expect(values["x-stainless-runtime"]).toBe("node");
+  const keyed = buildHeaders({ auth: { kind: "apiKey", apiKey: "K" }, apiVersion: "2023-06-01", userAgent: "UA", retryCount: 2, timeoutMs: 600999, platform });
+  const keyedValues = headersToObject(keyed);
+  expect(headerNames(keyed)[3]).toBe("x-stainless-timeout");
+  expect(keyedValues["x-stainless-timeout"]).toBe("600");
+  expect(keyedValues["x-stainless-retry-count"]).toBe("2");
+  expect(keyedValues["x-api-key"]).toBe("K");
+  expect(keyedValues.authorization).toBeUndefined();
+  expect(headerNames(buildHeaders({ auth: { kind: "token", token: "T" }, apiVersion: "v", userAgent: "UA", retryCount: 0, timeoutMs: 0, platform })).includes("x-stainless-timeout")).toBe(false);
+  expect(normalizeOs("darwin")).toBe("MacOS");
+  expect(normalizeOs("win32")).toBe("Windows");
+  expect(normalizeOs("sunos")).toBe("Other:sunos");
+  expect(normalizeOs("")).toBe("Unknown");
+  expect(normalizeArch("aarch64")).toBe("arm64");
+  expect(normalizeArch("riscv64")).toBe("other:riscv64");
+  expect(normalizeArch("")).toBe("unknown");
 });
 
 test("serializeBody produces byte-identical output for equal parameters regardless of object key order and never emits betas in the body", () => {

@@ -2,16 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy sektora SDK i auth. Odpowiada za definicje grup zmiennych tego sektora (SDK, REQUEST,
-// API_GATEWAY, AUTH, ACCOUNT, OAUTH) na wspólnym mechanizmie grup oraz za jeden typowany odczyt wszystkich
+// Moduł kluczy sektora SDK i auth. Odpowiada za definicje grup zmiennych tego sektora (SDK,
+// REQUEST,
+// API_GATEWAY, AUTH, ACCOUNT, OAUTH) na wspólnym mechanizmie grup oraz za jeden typowany odczyt
+// wszystkich
 // ustawień potoku i uwierzytelniania wraz z tłumaczeniem aliasu modelu na nazwę dostawcy.
 
 import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupy zmiennych sektora: rozszerzenia SDK, agent żądań, klient bramy, ścieżki logowania, konto, OAuth ---
+// --- Grupy zmiennych sektora ---
+/** Rozszerzenie grupy SDK: flagi beta, limity czasu, nagłówki własne, watchdog strumienia. */
 const SDK_WIRE = defineGroup("SDK", {
   API_BETAS: { kind: "list", fallback: [] },
+  PACKAGE_VERSION: { kind: "string", fallback: "1.1.0" },
   REQUEST_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
   TIMEOUT_MIN_SECONDS: { kind: "number", fallback: 10 },
   WIRE_HEADER_ORDER_LOCKED: { kind: "boolean", fallback: true },
@@ -27,10 +31,12 @@ const SDK_WIRE = defineGroup("SDK", {
   STALL_WARNING_STEPS_SECONDS: { kind: "list", fallback: ["15", "30", "60", "120"] },
 });
 
+/** Grupa REQUEST: agent żądań wysyłany w nagłówku user-agent. */
 const REQUEST = defineGroup("REQUEST", {
   AGENT: { kind: "string", fallback: "Danaco Code/1.1.0" },
 });
 
+/** Rozszerzenie grupy API_GATEWAY po stronie klienta: alias modeli i poświadczenie sesji. */
 const GATEWAY_CLIENT = defineGroup("API_GATEWAY", {
   MODEL_ALIAS_CLIENT_PREFIX: { kind: "string", fallback: "danaco-" },
   MODEL_ALIAS_UPSTREAM_PREFIX: { kind: "string", fallback: "claude-" },
@@ -44,6 +50,7 @@ const GATEWAY_CLIENT = defineGroup("API_GATEWAY", {
   SESSION_REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
 });
 
+/** Rozszerzenie grupy AUTH: dwie ścieżki logowania, deskryptor tokenu i magazyn poświadczeń. */
 const AUTH_PATHS = defineGroup("AUTH", {
   API_KEY: { kind: "optional" },
   API_URL: { kind: "optional" },
@@ -53,10 +60,12 @@ const AUTH_PATHS = defineGroup("AUTH", {
   REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
 });
 
+/** Grupa ACCOUNT: katalog konfiguracji konta, baza ścieżki magazynu poświadczeń. */
 const ACCOUNT = defineGroup("ACCOUNT", {
   CONFIG_DIR: { kind: "optional" },
 });
 
+/** Grupa OAUTH: adresy, identyfikator klienta, zakresy i limity czasu. */
 const OAUTH = defineGroup("OAUTH", {
   BASE_URL: { kind: "optional" },
   AUTHORIZE_URL: { kind: "optional" },
@@ -71,9 +80,14 @@ const OAUTH = defineGroup("OAUTH", {
 });
 
 // --- Pełny zestaw ustawień sektora po odczycie ---
+/**
+ * Wszystkie ustawienia sektora po odczycie: potok API, ponowienia, limity czasu, watchdog,
+ * alias modeli, ścieżki logowania i OAuth. Wartości opcjonalne są `undefined`, gdy nieustawione.
+ */
 interface SectorKeys {
   apiVersion: string;
   apiBetas: string[];
+  packageVersion: string;
   gatewayUrl: string;
   requestTimeoutSeconds: number;
   upstreamTimeoutSeconds: number;
@@ -126,6 +140,10 @@ interface SectorKeys {
 }
 
 // --- Odczyt ustawień ze środowiska z wartościami domyślnymi ---
+/**
+ * Odczytuje ustawienia z przekazanego środowiska (zawsze wstrzykiwanego) przez wspólny
+ * mechanizm grup; wartości nieustawione dostają wartości domyślne grup.
+ */
 function readSectorKeys(env: EnvSource): SectorKeys {
   const config = resolveConfig(env);
   const wire = readGroup(SDK_WIRE, env);
@@ -137,6 +155,7 @@ function readSectorKeys(env: EnvSource): SectorKeys {
   return {
     apiVersion: config.apiVersion,
     apiBetas: wire.API_BETAS,
+    packageVersion: wire.PACKAGE_VERSION,
     gatewayUrl: config.gateway.url,
     requestTimeoutSeconds: wire.REQUEST_TIMEOUT_SECONDS,
     upstreamTimeoutSeconds: gateway.UPSTREAM_TIMEOUT_SECONDS,
@@ -190,6 +209,10 @@ function readSectorKeys(env: EnvSource): SectorKeys {
 }
 
 // --- Tłumaczenie aliasu modelu klienta na nazwę po stronie dostawcy ---
+/**
+ * Zamienia przedrostek klienta w nazwie modelu na przedrostek dostawcy; nazwa bez przedrostka
+ * klienta wraca bez zmian.
+ */
 function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPrefix" | "modelAliasUpstreamPrefix">): string {
   return model.startsWith(keys.modelAliasClientPrefix)
     ? keys.modelAliasUpstreamPrefix + model.slice(keys.modelAliasClientPrefix.length)

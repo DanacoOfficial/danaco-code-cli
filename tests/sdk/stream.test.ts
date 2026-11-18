@@ -48,6 +48,9 @@ test("retryAfterMs reads retry-after-ms, then retry-after in seconds or as an HT
   expect(retryAfterMs(new Headers({ "retry-after": "Thu, 01 Jan 2026 00:00:05 GMT" }), now)).toBe(5000);
   expect(retryAfterMs(new Headers({ "retry-after": "-3" }), now)).toBeUndefined();
   expect(retryAfterMs(new Headers(), now)).toBeUndefined();
+  expect(retryAfterMs(new Headers({ "retry-after-ms": "0", "retry-after": "3" }), now)).toBe(3000);
+  expect(retryAfterMs(new Headers({ "retry-after-ms": "9999999999999", "retry-after": "3" }), now)).toBeUndefined();
+  expect(retryAfterMs(new Headers({ "retry-after": "21 Oct 2015 07:28:00 GMT" }), now)).toBe(21000);
 });
 
 test("retryDelayMs doubles the base delay per attempt up to the cap and scales it by a jitter factor between 0.75 and 1.0", () => {

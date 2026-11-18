@@ -6,6 +6,10 @@
 // i rozrzut losowy między dolnym a górnym mnożnikiem, w milisekundach.
 
 // --- Parametry wyliczenia i samo wyliczenie opóźnienia ---
+/**
+ * Parametry opóźnienia: liczba pozostałych i wszystkich ponowień, baza i sufit w sekundach,
+ * granice mnożnika rozrzutu oraz źródło losowości (domyślnie systemowe).
+ */
 interface RetryDelayInput {
   retriesRemaining: number;
   maxRetries: number;
@@ -16,6 +20,11 @@ interface RetryDelayInput {
   random?: () => number;
 }
 
+/**
+ * Wylicza opóźnienie: numer ponowienia to różnica wszystkich i pozostałych prób; sekundy to
+ * mniejsza z wartości `baza * 2^numer` i sufitu; mnożnik rozrzutu maleje od górnej do dolnej
+ * granicy wraz z wylosowaną liczbą.
+ */
 function retryDelayMs(input: RetryDelayInput): number {
   const attempt = input.maxRetries - input.retriesRemaining;
   const seconds = Math.min(input.baseSeconds * Math.pow(2, attempt), input.capSeconds);

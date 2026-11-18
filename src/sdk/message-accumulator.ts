@@ -257,7 +257,10 @@ class MessageStream {
     if (!last) throw new DanacoError("STREAM_EMPTY", NO_MESSAGE_MESSAGE);
     return last;
   }
-  /** Finalny tekst: bloki tekstowe ostatniej wiadomości połączone spacją; brak bloków zgłasza błąd dosłowny. */
+  /**
+   * Finalny tekst: bloki tekstowe ostatniej wiadomości połączone spacją; brak bloków zgłasza błąd
+   * dosłowny.
+   */
   async finalText(): Promise<string> {
     await this.done();
     const last = this.receivedMessages.at(-1);
@@ -328,7 +331,9 @@ class MessageStream {
     this.#emit("end");
   }
 
-  /** Finalizuje migawkę jak pierwowzór: po zakończeniu albo bez fragmentów zgłasza błędy dosłowne. */
+  /**
+   * Finalizuje migawkę jak pierwowzór: po zakończeniu albo bez fragmentów zgłasza błędy dosłowne.
+   */
   finalizeSnapshot(): Snapshot {
     if (this.#ended) throw new DanacoError("STREAM_ENDED", ENDED_MESSAGE);
     const snapshot = this.#snapshot;
@@ -337,7 +342,10 @@ class MessageStream {
     return snapshot;
   }
 
-  /** Zgłasza błąd strumienia: przerwanie staje się `abort`, inne błędy `error`; obie ścieżki kończą strumień. */
+  /**
+   * Zgłasza błąd strumienia: przerwanie staje się `abort`, inne błędy `error`; obie ścieżki kończą
+   * strumień.
+   */
   fail(error: unknown): void {
     if (this.#ended) return;
     if (isAbortLike(error) || error instanceof AbortError) {
@@ -357,7 +365,10 @@ class MessageStream {
     this.#emit("end");
   }
 
-  /** Iterator zdarzeń: kolejka zdarzeń i oczekujących; koniec zamyka, błąd lub przerwanie odrzuca oczekujących. */
+  /**
+   * Iterator zdarzeń: kolejka zdarzeń i oczekujących; koniec zamyka, błąd lub przerwanie odrzuca
+   * oczekujących.
+   */
   [Symbol.asyncIterator](): AsyncIterator<StreamEvent> {
     const queue: StreamEvent[] = [];
     const waiting: Array<{ resolve: (result: IteratorResult<StreamEvent>) => void; reject: (error: unknown) => void }> = [];
@@ -404,7 +415,10 @@ class MessageStream {
     if ((name === "error" || name === "abort") && current.length === 0 && !this.#consumed) this.#unhandled = true;
   }
   #unhandled = false;
-  /** Prawda, gdy błąd albo przerwanie nie miały słuchacza ani konsumenta (pierwowzór odrzuca wtedy obietnicę). */
+  /**
+   * Prawda, gdy błąd albo przerwanie nie miały słuchacza ani konsumenta (pierwowzór odrzuca wtedy
+   * obietnicę).
+   */
   get unhandled(): boolean {
     return this.#unhandled;
   }

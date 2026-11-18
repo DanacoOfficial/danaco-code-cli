@@ -9,8 +9,8 @@
 
 import { sleep, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
-import { buildHeaders, headersToObject } from "./headers.ts";
-import type { AuthPath } from "./headers.ts";
+import { buildHeaders, headersToObject, platformHeaders } from "./headers.ts";
+import type { AuthPath, HeaderEntries, RuntimeInfo } from "./headers.ts";
 import { AbortError, ConnectionError, TimeoutError, generateError, isAbortLike } from "./errors.ts";
 import { normalizeError } from "./error-normalize.ts";
 import { newAuthFlags, shouldRetry } from "./retry.ts";
@@ -74,6 +74,7 @@ interface TransportOptions {
   middleware?: readonly Middleware[];
   random?: () => number;
   defaultHeaders?: Record<string, string | null>;
+  runtime?: RuntimeInfo;
 }
 
 /** Wynik żądania po parsowaniu: wartość i surowy rezultat próby. */
@@ -169,6 +170,7 @@ class Transport {
   readonly #middleware: readonly Middleware[];
   readonly #random: () => number;
   readonly #defaultHeaders: Record<string, string | null>;
+  readonly #platform: HeaderEntries;
   readonly #flags = new WeakMap<RequestOptions, AuthFlags>();
   constructor(options: TransportOptions) {
     this.#keys = options.keys;
@@ -180,6 +182,8 @@ class Transport {
     this.#middleware = options.middleware ?? [];
     this.#random = options.random ?? Math.random;
     this.#defaultHeaders = options.defaultHeaders ?? {};
+    const runtime = options.runtime ?? { platform: globalThis.process?.platform ?? "", arch: globalThis.process?.arch ?? "", version: globalThis.process?.version ?? "" };
+    this.#platform = platformHeaders(runtime, options.keys.packageVersion);
   }
 
   /** Domyślny limit czasu żądania w milisekundach, z ustawień sektora. */
@@ -218,7 +222,7 @@ class Transport {
     }
     const flags = this.#flags.get(options) ?? newAuthFlags();
     const maxRetries = isStreamBody(options.body) ? 0 : (options.maxRetries ?? this.#maxRetriesFor(options));
-    const { url, init, headers } = await this.#buildRequest(options, flags);
+    const { url, init, headers } = await this.#buildRequest(options, flags, maxRetries - retriesRemaining);
     const requestLogId_ = requestLogId(this.#random);
     const startTime = this.#clock.now();
     const method = options.method;
@@ -303,31 +307,37 @@ class Transport {
     };
   }
 
-  /** Liczba ponowień z ustawień: osobna dla odpowiedzi strumieniowej i zwykłej. */
-  #maxRetriesFor(options: RequestOptions): number {
-    return options.stream ? this.#keys.streamRetries : this.#keys.maxRetries;
+  /** Liczba ponowień z ustawień klienta; żądanie może ją nadpisać własną opcją. */
+  #maxRetriesFor(_options: RequestOptions): number {
+    return this.#keys.maxRetries;
   }
 
   /**
-   * Buduje adres, nagłówki i parametry fetch jednej próby. Warstwy nagłówków: bazowe z ścieżką
-   * logowania, domyślne transportu, typ treści dla napisu, nagłówki żądania (ostatnie wygrywają).
-   * Treść strumieniowa dostaje `duplex: "half"`; pusta treść nie trafia do żądania.
+   * Buduje adres, nagłówki i parametry fetch jednej próby. Warstwy nagłówków w kolejności
+   * pierwowzoru: bazowa ze ścieżką logowania, domyślne klienta, typ treści, flagi beta i nagłówki
+   * żądania, na końcu metadane sesji; późniejsza warstwa wygrywa. Nagłówek limitu czasu pojawia
+   * się tylko, gdy żądanie niesie własny limit. Treść strumieniowa dostaje `duplex: "half"`.
    */
-  async #buildRequest(options: RequestOptions, flags: AuthFlags): Promise<{ url: string; init: RequestInit; headers: Record<string, string> }> {
+  async #buildRequest(options: RequestOptions, flags: AuthFlags, retryCount: number): Promise<{ url: string; init: RequestInit; headers: Record<string, string> }> {
     const auth = await this.#auth.path();
     if (this.#auth.usesTokenCache && auth.kind === "token") flags.usedTokenCache = true;
     const base = headersToObject(
       buildHeaders({
         auth,
         apiVersion: this.#keys.apiVersion,
-        betas: options.betas ?? this.#keys.apiBetas,
         userAgent: this.#keys.requestAgent,
-        ...(options.parentSession !== undefined && { parentSession: options.parentSession }),
-        ...(options.requestId !== undefined && { requestId: options.requestId }),
+        retryCount,
+        ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
+        platform: this.#platform,
       }),
     );
     const bodyHeaders = typeof options.body === "string" ? { "content-type": options.bodyContentType ?? "application/json" } : undefined;
-    const headers = mergeHeaderLayers(base, this.#defaultHeaders, bodyHeaders, options.headers);
+    const betas = (options.betas ?? this.#keys.apiBetas).filter((beta) => beta.length > 0);
+    const betaHeaders = betas.length > 0 ? { "anthropic-beta": betas.join(",") } : undefined;
+    const sessionHeaders: Record<string, string> = {};
+    if (options.parentSession) sessionHeaders["x-danaco-parent-session"] = options.parentSession;
+    if (options.requestId) sessionHeaders["x-danaco-request-id"] = options.requestId;
+    const headers = mergeHeaderLayers(base, this.#defaultHeaders, bodyHeaders, betaHeaders, options.headers, sessionHeaders);
     const init: RequestInit = { method: options.method.toUpperCase(), headers };
     if (options.body) init.body = options.body;
     if (isStreamBody(options.body)) (init as RequestInit & { duplex: "half" }).duplex = "half";

@@ -141,32 +141,49 @@ test("Transport throws AbortError without calling fetch when the caller signal i
   expect(calls.length).toBe(0);
 });
 
-test("Transport builds wire headers in a fixed order without stainless or client headers and lets request headers win", async () => {
-  const { calls, fetchFunction } = sequence([() => new Response("ok")]);
+test("Transport layers headers in the prototype order, counts retries in the header, and lets later layers override earlier ones", async () => {
+  const { calls, fetchFunction } = sequence([() => new Response("", { status: 500 }), () => new Response("ok")]);
   const transport = new Transport({
     keys: readSectorKeys({ DANACO_SDK_API_BETAS: "context-1m" }),
     auth: tokenAuth(),
     fetch: fetchFunction,
     clock: immediateClock(),
+    random: () => 0,
     defaultHeaders: { "x-default": "1", accept: null },
+    runtime: { platform: "linux", arch: "arm64", version: "v24.0.0" },
   });
   await transport.request({ ...post, requestId: "r1", parentSession: "p1", headers: { "x-default": "2" } });
   const headers = calls[0]?.init.headers as Record<string, string>;
   expect(Object.keys(headers)).toEqual([
-    "content-type",
-    "authorization",
-    "anthropic-version",
-    "anthropic-beta",
     "user-agent",
+    "x-stainless-retry-count",
+    "x-stainless-lang",
+    "x-stainless-package-version",
+    "x-stainless-os",
+    "x-stainless-arch",
+    "x-stainless-runtime",
+    "x-stainless-runtime-version",
+    "anthropic-version",
+    "authorization",
+    "x-default",
+    "content-type",
+    "anthropic-beta",
     "x-danaco-parent-session",
     "x-danaco-request-id",
-    "x-default",
   ]);
   expect(headers.authorization).toBe("Bearer T");
   expect(headers["anthropic-beta"]).toBe("context-1m");
   expect(headers["x-default"]).toBe("2");
+  expect(headers["x-stainless-retry-count"]).toBe("0");
+  expect(headers["x-stainless-arch"]).toBe("arm64");
+  expect(headers["x-stainless-package-version"]).toBe("1.1.0");
+  expect((calls[1]?.init.headers as Record<string, string>)["x-stainless-retry-count"]).toBe("1");
   expect(calls[0]?.init.method).toBe("POST");
   expect(calls[0]?.url).toBe("http://127.0.0.1:18480/v1/messages");
+  const timed = sequence([() => new Response("ok")]);
+  const timedTransport = new Transport({ keys, auth: tokenAuth(), fetch: timed.fetchFunction, clock: immediateClock() });
+  await timedTransport.request({ ...post, timeoutMs: 600000 });
+  expect((timed.calls[0]?.init.headers as Record<string, string>)["x-stainless-timeout"]).toBe("600");
 });
 
 test("joinUrl and applyQuery follow the prototype rules for slashes, absolute paths and bracketed arrays", () => {

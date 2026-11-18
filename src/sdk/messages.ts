@@ -115,6 +115,7 @@ class Messages {
     const transport = this.#transport;
     const request = this.#requestFor({ ...params, stream: true }, { ...options, requestId }, options.timeoutMs ?? keys.requestTimeoutSeconds * 1000, MESSAGES_PATH);
     request.stream = true;
+    if (options.maxRetries === undefined) request.maxRetries = keys.streamRetries;
     const accumulator = new MessageAccumulator((model) => upstreamModelFor(model, keys));
     let finished: Promise<Message> | null = null;
     const iterate = async function* (): AsyncGenerator<EnvelopedEvent> {
