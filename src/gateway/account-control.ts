@@ -11,13 +11,23 @@ import { AccountError } from "./accounts.ts";
 import type { AccountRegistry, AccountView } from "./accounts.ts";
 import { validAccountName } from "./account-setup.ts";
 import type { LoginResult } from "./account-command.ts";
+import type { AuthorizationStart, OAuthLoginFlow } from "./oauth-login.ts";
 
 // --- Kształty żądań i odpowiedzi ---
 /** Żądanie sterujące kont. */
 type AccountControlRequest =
   | { type: "accounts_list" }
   | { type: "account_switch"; account_id: string }
-  | { type: "account_login"; method: "apiKey" | "token"; account_id?: string; label?: string; api_key?: string; token?: string }
+  | {
+      type: "account_login";
+      method: "apiKey" | "token" | "oauth";
+      account_id?: string;
+      label?: string;
+      api_key?: string;
+      token?: string;
+      code?: string;
+      state?: string;
+    }
   | { type: "account_logout"; account_id: string };
 
 /** Zużycie okien limitu konta (0–1) albo `null`, gdy brak pomiaru. */
@@ -47,6 +57,7 @@ interface AccountControlResponse {
   error?: { code: string; message: string };
   accounts: AccountListEntry[];
   active: string | null;
+  authorization?: AuthorizationStart;
 }
 
 /** Zależności obsługi: rejestr, grupa sesji, logowanie OAuth, unieważnienie, odczyt zużycia. */
@@ -54,6 +65,7 @@ interface AccountControlContext {
   registry: AccountRegistry;
   group: string;
   login?: (name: string) => Promise<LoginResult>;
+  oauth?: OAuthLoginFlow;
   revoke?: (name: string) => Promise<void>;
   usage?: (account: string) => UsageWindow;
   now?: () => number;
@@ -94,10 +106,15 @@ function toEntry(account: AccountView, active: string | undefined, context: Acco
 }
 
 /** Składa odpowiedź z bieżącego stanu rejestru. */
-function respond(context: AccountControlContext, error?: { code: string; message: string }): AccountControlResponse {
+function respond(
+  context: AccountControlContext,
+  error?: { code: string; message: string },
+  authorization?: AuthorizationStart,
+): AccountControlResponse {
   const active = context.registry.activeFor(context.group);
   const accounts = context.registry.view().map((account) => toEntry(account, active, context));
-  const base = { ok: error === undefined, accounts, active: active ?? null };
+  const base: AccountControlResponse = { ok: error === undefined, accounts, active: active ?? null };
+  if (authorization) base.authorization = authorization;
   return error === undefined ? base : { ...base, error };
 }
 
@@ -112,6 +129,34 @@ function newAccountName(registry: AccountRegistry, requested: string | undefined
 }
 
 /** Dodaje konto z klucza API, tokenu stałego albo logowania OAuth (token bez wartości). */
+/**
+ * Logowanie OAuth wymaga dwóch żądań: pierwsze (bez kodu) zwraca adres autoryzacji, drugie
+ * (z kodem i stanem) dodaje konto. Konto o nazwie zajętej przez inne konto nie jest nadpisywane
+ * przy pierwszym żądaniu, tylko przy udanej wymianie kodu, aby nieudane logowanie nic nie psuło.
+ */
+async function oauthLogin(
+  request: Extract<AccountControlRequest, { type: "account_login" }>,
+  context: AccountControlContext,
+): Promise<AuthorizationStart | undefined> {
+  if (!context.oauth) throw new AccountError("ACCOUNT_LOGIN_UNAVAILABLE", "OAuth login is not configured");
+  if (request.code === undefined) {
+    const name = newAccountName(context.registry, request.account_id);
+    if (!validAccountName(name)) throw new AccountError("ACCOUNT_NAME_INVALID", `invalid account name: ${name}`);
+    return context.oauth.begin(name, request.label);
+  }
+  const done = await context.oauth.complete(request.code, request.state);
+  await context.registry.add(
+    {
+      name: done.name,
+      kind: "oauth",
+      credentialsPath: done.credentialsPath,
+      ...(done.label !== undefined && { label: done.label }),
+    },
+    done.credential,
+  );
+  return undefined;
+}
+
 async function login(request: Extract<AccountControlRequest, { type: "account_login" }>, context: AccountControlContext): Promise<void> {
   const name = newAccountName(context.registry, request.account_id);
   if (!validAccountName(name)) throw new AccountError("ACCOUNT_NAME_INVALID", `invalid account name: ${name}`);
@@ -146,6 +191,7 @@ async function login(request: Extract<AccountControlRequest, { type: "account_lo
  */
 async function handleAccountControl(request: AccountControlRequest, context: AccountControlContext): Promise<AccountControlResponse> {
   try {
+    let authorization: AuthorizationStart | undefined;
     switch (request.type) {
       case "accounts_list":
         break;
@@ -153,7 +199,8 @@ async function handleAccountControl(request: AccountControlRequest, context: Acc
         await context.registry.switchTo(context.group, request.account_id);
         break;
       case "account_login":
-        await login(request, context);
+        if (request.method === "oauth") authorization = await oauthLogin(request, context);
+        else await login(request, context);
         break;
       case "account_logout":
         if (context.registry.isTransient(request.account_id))
@@ -164,7 +211,7 @@ async function handleAccountControl(request: AccountControlRequest, context: Acc
         await context.registry.remove(request.account_id);
         break;
     }
-    return respond(context);
+    return respond(context, undefined, authorization);
   } catch (error) {
     if (error instanceof AccountError) return respond(context, { code: error.code, message: error.message });
     return respond(context, { code: "ACCOUNT_CONTROL_FAILED", message: (error as Error).message });

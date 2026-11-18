@@ -12,5 +12,6 @@ export * from "./accounts.ts";
 export * from "./exclusion.ts";
 export * from "./headers.ts";
 export * from "./keys.ts";
+export * from "./oauth-login.ts";
 export * from "./pool.ts";
 export * from "./request-info.ts";
