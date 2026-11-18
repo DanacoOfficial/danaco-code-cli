@@ -25,3 +25,6 @@ export * from "./presence.ts";
 export * from "./prompt-assembly.ts";
 export * from "./diagnostics.ts";
 export * from "./flight-recorder.ts";
+export * from "./content-store.ts";
+export * from "./snapshot.ts";
+export * from "./derivation.ts";

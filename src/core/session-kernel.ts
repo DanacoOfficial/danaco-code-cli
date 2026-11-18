@@ -11,7 +11,11 @@ import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent, EventInput } from "./event.ts";
 import type { EventBus } from "./event-bus.ts";
 import type { HealthReport, InvariantReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
-import { InvariantViolation, UnknownStore } from "./errors.ts";
+import { InvariantViolation, RestoreMismatch, UnknownStore } from "./errors.ts";
+import type { ContentBlob } from "./store.ts";
+import type { ContentStore } from "./content-store.ts";
+import type { SessionImage } from "./snapshot.ts";
+import { buildImage, restoreImage } from "./snapshot.ts";
 
 // --- Typy pomocnicze rdzenia ---
 /**
@@ -24,6 +28,21 @@ type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
  */
 interface DispatchResult {
   readonly events: readonly EnvelopedEvent[];
+}
+
+/**
+ * Opcje migawki: hash obrazu-rodzica; bez niego rodzicem jest ostatni obraz zbudowany przez
+ * rdzeń albo null.
+ */
+interface SnapshotOptions {
+  readonly parentImageHash?: string | null;
+}
+
+/**
+ * Opcje odtwarzania: migracje blobów per store dla stanów zapisanych w starszej wersji schematu.
+ */
+interface RestoreOptions {
+  readonly migrations?: Readonly<Record<string, (blob: ContentBlob) => ContentBlob>>;
 }
 
 /**
@@ -73,7 +92,9 @@ class SessionKernel {
   readonly #stores = new Map<string, AnyStore>();
   readonly #states = new Map<string, unknown>();
   #ordered: readonly AnyStore[] = [];
+  #graph: DerivationGraph = buildDerivationGraph([]);
   #lastSeq = 0;
+  readonly #images: string[] = [];
 
   /**
    * Tworzy rdzeń dla sesji nad magistralą i konfiguracją sektora.
@@ -114,6 +135,7 @@ class SessionKernel {
     this.#stores.set(store.id, erased);
     this.#states.set(store.id, erased.init(this.#config));
     this.#ordered = orderByDependencies([...this.#stores.values()]);
+    this.#graph = buildDerivationGraph(this.#ordered);
   }
 
   /**
@@ -217,6 +239,71 @@ class SessionKernel {
   }
 
   /**
+   * Migawka barierowa: zbiera `snapshot()` każdego store'a synchronicznie przy bieżącym `lastSeq`
+   * (żadne zdarzenie nie wchodzi między store'ami), wkłada bloby do magazynu i zapamiętuje hash
+   * obrazu w historii rdzenia. Rodzicem jest wskazany hash, a domyślnie poprzedni obraz rdzenia.
+   */
+  snapshot(contentStore: ContentStore, options: SnapshotOptions = {}): SessionImage {
+    const blobs: Record<string, ContentBlob> = {};
+    for (const store of this.#ordered) blobs[store.id] = store.snapshot(this.#states.get(store.id));
+    const parentImageHash = options.parentImageHash !== undefined ? options.parentImageHash : (this.#images.at(-1) ?? null);
+    const image = buildImage(
+      { sessionId: this.sessionId, seq: this.#lastSeq, wallTs: this.#bus.clock.now(), logicalTs: this.#bus.clock.logicalTs, blobs },
+      contentStore,
+      { parentImageHash },
+    );
+    if (this.#images.at(-1) !== image.imageHash) this.#images.push(image.imageHash);
+    return image;
+  }
+
+  /**
+   * Odtwarza stany store'ów z obrazu. Każdy zarejestrowany store musi mieć wpis w obrazie, a
+   * wersja schematu bloba musi zgadzać się z wersją store'a — inaczej blob przechodzi przez
+   * migrację z `options.migrations`, a bez niej wywołanie kończy się `RestoreMismatch`. Po
+   * odtworzeniu `lastSeq` rośnie do numeru obrazu, nigdy nie maleje.
+   */
+  restore(image: SessionImage, contentStore: ContentStore, options: RestoreOptions = {}): void {
+    const blobs = restoreImage(image, contentStore);
+    const next = new Map<string, unknown>();
+    for (const store of this.#ordered) {
+      const blob = blobs[store.id];
+      if (blob === undefined) throw new RestoreMismatch(`image has no entry for store ${store.id}`);
+      let usable = blob;
+      if (blob.schemaVersion !== store.schemaVersion) {
+        const migrate = options.migrations?.[store.id];
+        if (!migrate) throw new RestoreMismatch(`schema version mismatch for store ${store.id}: image has ${blob.schemaVersion}, store expects ${store.schemaVersion}`);
+        usable = migrate(blob);
+        if (usable.schemaVersion !== store.schemaVersion) throw new RestoreMismatch(`migration for store ${store.id} produced schema version ${usable.schemaVersion}, expected ${store.schemaVersion}`);
+      }
+      next.set(store.id, store.restore(usable));
+    }
+    for (const [storeId, state] of next) this.#states.set(storeId, state);
+    this.#lastSeq = Math.max(this.#lastSeq, image.seq);
+    if (this.#images.at(-1) !== image.imageHash) this.#images.push(image.imageHash);
+  }
+
+  /**
+   * Rozgałęzia sesję: buduje obraz bieżącego rdzenia i tworzy nowy rdzeń o podanym
+   * identyfikatorze, z tymi samymi store'ami i stanami odtworzonymi z obrazu. Bloby są
+   * współdzielone przez magazyn, więc fork nie kopiuje stanu; dalsze zdarzenia rozjeżdżają obie
+   * sesje niezależnie.
+   */
+  fork(newSessionId: string, bus: EventBus, contentStore: ContentStore): SessionKernel {
+    const image = this.snapshot(contentStore);
+    const child = new SessionKernel(newSessionId, bus, this.#config);
+    for (const store of this.#ordered) child.register(store);
+    child.restore(image, contentStore);
+    return child;
+  }
+
+  /**
+   * Hashe obrazów zbudowanych albo odtworzonych przez ten rdzeń, w kolejności.
+   */
+  imageHistory(): readonly string[] {
+    return [...this.#images];
+  }
+
+  /**
    * Nadaje zdarzenie na magistralę i od razu redukuje je we wszystkich store'ach.
    */
   #publishAndReduce<P>(input: EventInput<P>): EnvelopedEvent<P> {
@@ -226,18 +313,33 @@ class SessionKernel {
   }
 
   /**
-   * Redukuje zdarzenie w każdym store, uruchamia derywacje i zapisuje numer zdarzenia.
+   * Objaśnia łańcuchy zależności wskazanego store'a do korzeni grafu derywacji (dla panelu
+   * operatora „dlaczego ten store się przeliczył”); nieznany store zgłasza UnknownStore.
+   */
+  explain(storeId: string): readonly (readonly string[])[] {
+    return explainDerivation(this.#graph, this.#ordered, storeId);
+  }
+
+  /**
+   * Redukuje zdarzenie w każdym store w porządku zależności, a potem w jednym takcie przelicza
+   * derywacje store'ów, których zależności zmieniły się przez redukcję lub wcześniejszą derywację.
+   * Zapisuje numer zdarzenia jako ostatni przetworzony.
    */
   #reduceAll(event: EnvelopedEvent): void {
+    const changed: string[] = [];
     for (const store of this.#ordered) {
       const current = this.#states.get(store.id);
-      let next = store.reduce(current, event);
-      if (store.derive) next = store.derive(next, { states: this.#states, event });
-      if (next !== current) this.#states.set(store.id, next);
+      const next = store.reduce(current, event);
+      if (next !== current) {
+        this.#states.set(store.id, next);
+        changed.push(store.id);
+      }
     }
+    const derived = runDerivations(this.#graph, this.#ordered, this.#states, event, changed);
+    for (const id of derived.touched) this.#states.set(id, derived.states.get(id));
     this.#lastSeq = event.seq;
   }
 }
 
 export { SessionKernel, orderByDependencies };
-export type { AnyStore, DispatchResult, KernelHealth };
+export type { AnyStore, DispatchResult, KernelHealth, SnapshotOptions, RestoreOptions };
