@@ -6,10 +6,11 @@
 // wywołania narzędzia oraz odczyt i zapis stanu guarda sesji pod blokadą. Port `hook_state.py`.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
+import { writeFileAtomicSync } from "../../shared/atomic-write.ts";
 import { flockFileLock } from "../../shared/file-lock.ts";
 import type { FileLock } from "../../shared/file-lock.ts";
 import { pythonJson } from "../../shared/python-json.ts";
@@ -117,9 +118,7 @@ class HookState {
     return this.#lock.exclusive(path + ".lock", () => {
       const state = this.readGuardState(sessionId);
       mutate(state);
-      const temporary = path + "." + process.pid;
-      writeFileSync(temporary, pythonJson(state), "utf8");
-      renameSync(temporary, path);
+      writeFileAtomicSync(path, pythonJson(state), { temporary: path + "." + process.pid });
       return state;
     });
   }

@@ -7,9 +7,10 @@
 // jednorazowe w sesji przypomnienie po użyciu narzędzia. Port `session/danaco-language-hook`
 // serwera; katalog stanu hooków i nazwę hosta podaje wywołujący.
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../../config/index.ts";
+import { writeFileAtomicSync } from "../../../shared/atomic-write.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
@@ -90,9 +91,7 @@ function reminderDue(sessionId: string, stateDirectory: string): boolean {
   }
   const issued = Boolean(state["reminded"]);
   state["reminded"] = true;
-  const temporary = stateFile + "." + process.pid;
-  writeFileSync(temporary, pythonJson(state, false, true), "utf8");
-  renameSync(temporary, stateFile);
+  writeFileAtomicSync(stateFile, pythonJson(state, false, true), { temporary: stateFile + "." + process.pid });
   return !issued;
 }
 
