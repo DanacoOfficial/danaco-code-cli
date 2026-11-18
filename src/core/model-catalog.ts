@@ -12,6 +12,10 @@ import type { Result } from "../shared/index.ts";
 import type { ModelPricing } from "./pricing.ts";
 
 // --- Rekord modelu: zdolności, okno, limity wyjścia, cennik, status ---
+/**
+ * Zdolności modelu: myślenie, myślenie przeplatane, okno 1M, wyjścia strukturalne, poziom wysiłku i
+ * cache 1h.
+ */
 interface ModelCaps {
   readonly thinking: boolean;
   readonly interleavedThinking: boolean;
@@ -21,19 +25,32 @@ interface ModelCaps {
   readonly cache1h: boolean;
 }
 
+/**
+ * Okno kontekstu: podstawowe, opcjonalne maksymalne (po opt-in) i flaga klamrowania do podstawowego
+ * bez bety.
+ */
 interface ModelWindow {
   readonly window: number;
   readonly maximumWindow?: number;
   readonly clampLongContextWithoutBeta?: boolean;
 }
 
+/**
+ * Limit tokenów wyjścia: wartość domyślna i górna granica.
+ */
 interface MaxOutput {
   readonly default: number;
   readonly upper: number;
 }
 
+/**
+ * Status modelu w katalogu: aktywny, wycofywany albo zapowiedź.
+ */
 type ModelStatus = "active" | "deprecated" | "preview";
 
+/**
+ * Rekord modelu: identyfikator, rodzina, okno, limity wyjścia, zdolności, cennik, status i aliasy.
+ */
 interface ModelRecord {
   readonly id: string;
   readonly family: string;
@@ -46,27 +63,67 @@ interface ModelRecord {
 }
 
 // --- Stałe okna i wyjścia przeniesione z pierwowzoru ---
+/**
+ * Okno standardowe (200k) używane dla modeli spoza katalogu.
+ */
 const WINDOW_STANDARD = 200000;
+/**
+ * Okno długie (1M) dostępne po opt-in.
+ */
 const WINDOW_LONG = 1000000;
+/**
+ * Domyślny limit wyjścia dla modeli spoza katalogu.
+ */
 const OUTPUT_DEFAULT = 32000;
+/**
+ * Górny limit wyjścia dla modeli spoza katalogu.
+ */
 const OUTPUT_UPPER = 128000;
+/**
+ * Limit wyjścia dawnych modeli claude-3 opus i haiku.
+ */
 const OUTPUT_LEGACY_SMALL = 4096;
+/**
+ * Limit wyjścia dawnego modelu claude-3 sonnet.
+ */
 const OUTPUT_LEGACY_MEDIUM = 8192;
+/**
+ * Najmniejsza honorowana górna granica żądana przez wywołującego.
+ */
 const OUTPUT_FLOOR = 4096;
 
 // --- Walidacja rekordu wczytanego z JSON ---
+/**
+ * Pola cennika wymagane w każdej taryfie.
+ */
 const PRICING_FIELDS: readonly (keyof ModelPricing)[] = ["inputPerM", "outputPerM", "cacheWrite5mPerM", "cacheReadPerM", "webSearchPerRequest"];
+/**
+ * Pola zdolności wymagane w rekordzie.
+ */
 const CAP_FIELDS: readonly (keyof ModelCaps)[] = ["thinking", "interleavedThinking", "context1m", "structuredOutputs", "effort", "cache1h"];
+/**
+ * Dozwolone statusy modelu.
+ */
 const STATUSES: readonly ModelStatus[] = ["active", "deprecated", "preview"];
 
+/**
+ * Sprawdza, czy wartość jest zwykłym obiektem (nie tablicą, nie `null`).
+ */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Sprawdza, czy wartość jest skończoną liczbą nieujemną.
+ */
 function isNonNegativeNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+/**
+ * Waliduje cennik rekordu: taryfa podstawowa z wymaganymi polami, opcjonalna stawka 1h i opcjonalna
+ * taryfa long-prompt z progiem.
+ */
 function validatePricing(id: string, value: unknown): Result<ModelPricing, Error> {
   if (!isRecord(value)) return err(new Error(`${id}: pricing required`));
   for (const field of PRICING_FIELDS) if (!isNonNegativeNumber(value[field])) return err(new Error(`${id}: pricing.${field} must be a non-negative number`));
@@ -78,6 +135,10 @@ function validatePricing(id: string, value: unknown): Result<ModelPricing, Error
   return ok(value as unknown as ModelPricing);
 }
 
+/**
+ * Waliduje pojedynczy rekord z JSON pole po polu i zwraca go jako `ModelRecord` albo błąd z nazwą
+ * brakującego lub błędnego pola.
+ */
 function validateRecord(value: unknown, index: number): Result<ModelRecord, Error> {
   if (!isRecord(value)) return err(new Error(`models[${index}]: expected object`));
   if (typeof value.id !== "string" || value.id === "") return err(new Error(`models[${index}]: id required`));
@@ -97,28 +158,48 @@ function validateRecord(value: unknown, index: number): Result<ModelRecord, Erro
 }
 
 // --- Katalog: rejestr rekordów, aliasy, nazwa kanoniczna, okno i limity wyjścia ---
+/**
+ * Opcje rozwiązania okna: opt-in 1M i wymuszone okno z konfiguracji.
+ */
 interface WindowOptions {
   readonly optIn1m?: boolean;
   readonly forcedWindow?: number;
 }
 
+/**
+ * Opcje limitu wyjścia: żądana wartość i żądana górna granica.
+ */
 interface OutputOptions {
   readonly requested?: number;
   readonly requestedUpper?: number;
 }
 
+/**
+ * Katalog modeli: rejestr rekordów po identyfikatorze z aliasami, rozwiązanie nazwy kanonicznej,
+ * cennik, okno kontekstu i limity wyjścia; wczytywany z JSON albo pliku.
+ */
 class ModelCatalog {
   readonly #records = new Map<string, ModelRecord>();
   readonly #aliases = new Map<string, string>();
 
+  /**
+   * Buduje katalog z listy rekordów; późniejszy rekord o tym samym identyfikatorze zastępuje
+   * wcześniejszy.
+   */
   constructor(records: readonly ModelRecord[] = []) {
     for (const record of records) this.upsert(record);
   }
 
+  /**
+   * Liczba rekordów.
+   */
   get size(): number {
     return this.#records.size;
   }
 
+  /**
+   * Dodaje albo zastępuje rekord; aliasy poprzedniego rekordu są usuwane, aliasy nowego dodawane.
+   */
   upsert(record: ModelRecord): void {
     const previous = this.#records.get(record.id);
     if (previous?.aliases) for (const alias of previous.aliases) this.#aliases.delete(alias);
@@ -126,6 +207,9 @@ class ModelCatalog {
     if (record.aliases) for (const alias of record.aliases) this.#aliases.set(alias, record.id);
   }
 
+  /**
+   * Usuwa rekord i jego aliasy; zwraca fałsz, gdy rekordu nie było.
+   */
   remove(id: string): boolean {
     const record = this.#records.get(id);
     if (!record) return false;
@@ -133,35 +217,58 @@ class ModelCatalog {
     return this.#records.delete(id);
   }
 
+  /**
+   * Rekord po dokładnym identyfikatorze.
+   */
   get(id: string): ModelRecord | undefined {
     return this.#records.get(id);
   }
 
+  /**
+   * Identyfikator kanoniczny dla identyfikatora albo aliasu; `undefined` dla nieznanej nazwy.
+   */
   canonical(idOrAlias: string): string | undefined {
     if (this.#records.has(idOrAlias)) return idOrAlias;
     return this.#aliases.get(idOrAlias);
   }
 
+  /**
+   * Rekord po identyfikatorze albo aliasie.
+   */
   resolve(idOrAlias: string): ModelRecord | undefined {
     const id = this.canonical(idOrAlias);
     return id === undefined ? undefined : this.#records.get(id);
   }
 
+  /**
+   * Cennik rozwiązanego rekordu albo `undefined`.
+   */
   pricingOf(idOrAlias: string): ModelPricing | undefined {
     return this.resolve(idOrAlias)?.pricing;
   }
 
+  /**
+   * Wszystkie rekordy, opcjonalnie tylko o danym statusie.
+   */
   list(status?: ModelStatus): readonly ModelRecord[] {
     const all = [...this.#records.values()];
     return status ? all.filter((record) => record.status === status) : all;
   }
 
+  /**
+   * Mapa identyfikator → cennik dla księgi kosztów.
+   */
   pricingTable(): Record<string, ModelPricing> {
     const table: Record<string, ModelPricing> = {};
     for (const record of this.#records.values()) table[record.id] = record.pricing;
     return table;
   }
 
+  /**
+   * Okno kontekstu: wymuszone okno ma pierwszeństwo; model nieznany dostaje okno standardowe; okno
+   * maksymalne tylko po opt-in i gdy model wspiera 1M; flaga klamrowania zatrzymuje na oknie
+   * podstawowym.
+   */
   contextWindowOf(idOrAlias: string, options: WindowOptions = {}): number {
     if (options.forcedWindow !== undefined && options.forcedWindow > 0) return options.forcedWindow;
     const record = this.resolve(idOrAlias);
@@ -172,6 +279,10 @@ class ModelCatalog {
     return clampLongContextWithoutBeta ? window : Math.min(window, maximumWindow);
   }
 
+  /**
+   * Limit wyjścia: z rekordu albo wartości dawne dla claude-3 i domyślne dla nieznanych; żądana
+   * górna granica honorowana od progu, żądana wartość klamrowana do górnej.
+   */
   maxOutputOf(idOrAlias: string, options: OutputOptions = {}): MaxOutput {
     const record = this.resolve(idOrAlias);
     let fallback: MaxOutput = { default: OUTPUT_DEFAULT, upper: OUTPUT_UPPER };
@@ -187,6 +298,10 @@ class ModelCatalog {
     return { default: value, upper };
   }
 
+  /**
+   * Parsuje JSON (tablica albo obiekt z polem `models`), waliduje rekordy i odrzuca powtórzone
+   * identyfikatory.
+   */
   static parse(text: string): Result<ModelCatalog, Error> {
     let parsed: unknown;
     try {
@@ -208,6 +323,9 @@ class ModelCatalog {
     return ok(new ModelCatalog(records));
   }
 
+  /**
+   * Wczytuje katalog z pliku; pusta ścieżka daje pusty katalog, brak pliku zwraca błąd.
+   */
   static async load(path: string): Promise<Result<ModelCatalog, Error>> {
     if (path === "") return ok(new ModelCatalog());
     try {

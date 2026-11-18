@@ -14,18 +14,30 @@ import type { HealthReport, InvariantReport, StateStore, StoreCommand, StoreEven
 import { InvariantViolation, UnknownStore } from "./errors.ts";
 
 // --- Typy pomocnicze rdzenia ---
+/**
+ * Store o wymazanych parametrach typów, trzymany w rejestrze rdzenia.
+ */
 type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
+/**
+ * Wynik komendy: zdarzenia nadane na magistralę w jej następstwie.
+ */
 interface DispatchResult {
   readonly events: readonly EnvelopedEvent[];
 }
 
+/**
+ * Zdrowie rdzenia: najgorszy poziom spośród store'ów i raporty per store.
+ */
 interface KernelHealth {
   readonly level: "ok" | "degraded" | "failing";
   readonly stores: Readonly<Record<string, HealthReport>>;
 }
 
 // --- Porządek store'ów według zależności ---
+/**
+ * Sortuje store'y topologicznie po `dependsOn`. Cykl albo nieznana zależność kończą się błędem.
+ */
 function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   const byId = new Map(stores.map((store) => [store.id, store]));
   const visited = new Set<string>();
@@ -49,6 +61,11 @@ function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
 }
 
 // --- Rdzeń sesji ---
+/**
+ * Rdzeń sesji. Rejestruje store'y, wykonuje komendy (komenda → zdarzenia → redukcja wszystkich
+ * store'ów w porządku zależności), przyjmuje zdarzenia zewnętrzne, odtwarza dziennik i udostępnia
+ * stany, widoki, inwarianty oraz zdrowie.
+ */
 class SessionKernel {
   readonly sessionId: string;
   readonly #bus: EventBus;
@@ -58,24 +75,39 @@ class SessionKernel {
   #ordered: readonly AnyStore[] = [];
   #lastSeq = 0;
 
+  /**
+   * Tworzy rdzeń dla sesji nad magistralą i konfiguracją sektora.
+   */
   constructor(sessionId: string, bus: EventBus, config: CoreConfig) {
     this.sessionId = sessionId;
     this.#bus = bus;
     this.#config = config;
   }
 
+  /**
+   * Magistrala zdarzeń rdzenia.
+   */
   get bus(): EventBus {
     return this.#bus;
   }
 
+  /**
+   * Konfiguracja sektora przekazywana store'om.
+   */
   get config(): CoreConfig {
     return this.#config;
   }
 
+  /**
+   * Numer ostatniego zredukowanego zdarzenia.
+   */
   get lastSeq(): number {
     return this.#lastSeq;
   }
 
+  /**
+   * Rejestruje store, inicjuje jego stan i przelicza porządek zależności; duplikat rzuca błąd.
+   */
   register<S, E extends StoreEvent, C extends StoreCommand, V extends ViewModel>(store: StateStore<S, E, C, V>): void {
     if (this.#stores.has(store.id)) throw new Error(`Store already registered: ${store.id}`);
     const erased = store as unknown as AnyStore;
@@ -84,27 +116,43 @@ class SessionKernel {
     this.#ordered = orderByDependencies([...this.#stores.values()]);
   }
 
+  /**
+   * Identyfikatory store'ów w porządku redukcji.
+   */
   storeIds(): readonly string[] {
     return this.#ordered.map((store) => store.id);
   }
 
+  /**
+   * Bieżący stan store'a; nieznany identyfikator rzuca `UnknownStore`.
+   */
   state<S>(storeId: string): S {
     if (!this.#stores.has(storeId)) throw new UnknownStore(storeId);
     return this.#states.get(storeId) as S;
   }
 
+  /**
+   * Model widoku store'a wyliczony z bieżącego stanu.
+   */
   view<V extends ViewModel>(storeId: string): V {
     const store = this.#stores.get(storeId);
     if (!store) throw new UnknownStore(storeId);
     return store.selectView(this.#states.get(storeId), this.#config, this.#lastSeq) as V;
   }
 
+  /**
+   * Modele widoku wszystkich store'ów w porządku redukcji.
+   */
   views(): Readonly<Record<string, ViewModel>> {
     const out: Record<string, ViewModel> = {};
     for (const store of this.#ordered) out[store.id] = this.view(store.id);
     return out;
   }
 
+  /**
+   * Wykonuje komendę: `apply` store'a, nadanie zdarzeń, redukcja, kontrola inwariantów. Błąd
+   * `apply` albo naruszenie inwariantu wraca jako `Result` z błędem.
+   */
   dispatch<C extends StoreCommand>(storeId: string, command: C, options: { causedBy?: number; correlationId?: string } = {}): Result<DispatchResult, Error> {
     const store = this.#stores.get(storeId);
     if (!store) return err(new UnknownStore(storeId));
@@ -127,14 +175,23 @@ class SessionKernel {
     return ok({ events });
   }
 
+  /**
+   * Przyjmuje zdarzenie zewnętrzne (np. z SDK), nadaje je i redukuje we wszystkich store'ach.
+   */
   ingest<P>(input: EventInput<P>): EnvelopedEvent<P> {
     return this.#publishAndReduce(input);
   }
 
+  /**
+   * Odtwarza zdarzenia z dziennika bez ponownego nadawania.
+   */
   replay(events: readonly EnvelopedEvent[]): void {
     for (const event of events) this.#reduceAll(event);
   }
 
+  /**
+   * Zbiera naruszenia inwariantów wszystkich store'ów z prefiksem identyfikatora store'a.
+   */
   invariants(): InvariantReport {
     const list: string[] = [];
     for (const store of this.#ordered) {
@@ -144,6 +201,9 @@ class SessionKernel {
     return list.length === 0 ? { ok: true, violations: [] } : { ok: false, violations: list };
   }
 
+  /**
+   * Agreguje sondy zdrowia: `failing` wygrywa z `degraded`, `degraded` z `ok`.
+   */
   health(): KernelHealth {
     const stores: Record<string, HealthReport> = {};
     let level: KernelHealth["level"] = "ok";
@@ -156,12 +216,18 @@ class SessionKernel {
     return { level, stores };
   }
 
+  /**
+   * Nadaje zdarzenie na magistralę i od razu redukuje je we wszystkich store'ach.
+   */
   #publishAndReduce<P>(input: EventInput<P>): EnvelopedEvent<P> {
     const event = this.#bus.publish(input);
     this.#reduceAll(event);
     return event;
   }
 
+  /**
+   * Redukuje zdarzenie w każdym store, uruchamia derywacje i zapisuje numer zdarzenia.
+   */
   #reduceAll(event: EnvelopedEvent): void {
     for (const store of this.#ordered) {
       const current = this.#states.get(store.id);
