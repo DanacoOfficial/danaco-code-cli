@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wierszy wyniku i inicjalizacji trybu usługi. Odpowiada za sumowanie zużycia tokenów w
-// turze, za zbudowanie wiersza wyniku dla każdego zakończenia tury (sukces, limit tur, przerwanie,
-// błąd wykonania, błąd uruchomienia) oraz za wiersz `system/init` zapowiadający turę.
+// Wiersze wyniku i inicjalizacji trybu usługi: sumowanie zużycia tokenów w turze, wiersz wyniku
+// dla każdego zakończenia tury (sukces, limit tur, przerwanie, błąd wykonania, błąd uruchomienia)
+// oraz wiersz `system/init` zapowiadający turę.
 
 import type { ContentBlock, Message, Usage } from "../sdk/types.ts";
 import type {
@@ -18,7 +18,6 @@ import type {
   TerminalReason,
 } from "./protocol.ts";
 
-// --- Zużycie tokenów ---
 /** Sumy tokenów jednej tury w podziale na model. */
 interface UsageTotals {
   input: number;
@@ -36,7 +35,6 @@ interface ModelLimits {
   maxOutputTokens: number;
 }
 
-/** Tworzy puste sumy zużycia. */
 function emptyUsage(): UsageTotals {
   return {
     input: 0,
@@ -93,7 +91,6 @@ function addUsage(
   entry.costUSD += costUsd;
 }
 
-/** Zamienia sumy zużycia na obiekt `usage` wiersza wyniku. */
 function usageObject(totals: UsageTotals): Record<string, unknown> {
   return {
     input_tokens: totals.input,
@@ -104,7 +101,6 @@ function usageObject(totals: UsageTotals): Record<string, unknown> {
   };
 }
 
-// --- Wiersz wyniku ---
 /** Sposób zakończenia tury podawany budowniczemu wiersza wyniku. */
 type TurnEnd =
   | { kind: "completed" }
@@ -147,14 +143,12 @@ function interruptDiagnostic(message: Message | undefined): string {
   return `[ede_diagnostic] result_type=${type} last_content_type=${last} stop_reason=${reason}`;
 }
 
-/** Zwraca przyczynę zakończenia pętli dla sposobu zakończenia tury. */
 function terminalReasonOf(end: TurnEnd): TerminalReason {
   if (end.kind === "completed") return "completed";
   if (end.kind === "max_turns") return "max_turns";
   return end.kind === "aborted" ? "aborted_streaming" : "api_error";
 }
 
-/** Składa pola wspólne wierszy wyniku. */
 function resultBase(summary: TurnSummary, isError: boolean) {
   return {
     type: "result" as const,
@@ -216,7 +210,6 @@ function startupFailureResult(message: string, sessionId: string, uuid: string):
   return buildResult(summary);
 }
 
-// --- Wiersz inicjalizacji ---
 /** Dane wiersza `system/init`. */
 interface InitInfo {
   protocolVersion: string;
@@ -228,11 +221,11 @@ interface InitInfo {
   permissionMode: PermissionMode;
   mcpServers: { name: string; status: string }[];
   skills: string[];
+  slashCommands?: string[];
   uuid: string;
   sessionId: string;
 }
 
-/** Buduje wiersz `system/init` zapowiadający turę. */
 function buildInit(info: InitInfo): InitRow {
   return {
     type: "system",
@@ -245,7 +238,7 @@ function buildInit(info: InitInfo): InitRow {
     mcp_servers: info.mcpServers,
     model: info.model,
     permissionMode: info.permissionMode,
-    slash_commands: [],
+    slash_commands: info.slashCommands ?? [],
     output_style: "default",
     skills: info.skills,
     plugins: [],

@@ -13,6 +13,7 @@ import type { LoopResult } from "../../src/engine/loop.ts";
 import type { Message } from "../../src/sdk/types.ts";
 import { systemClock } from "../../src/shared/index.ts";
 import { ToolRegistry } from "../../src/tools/tool.ts";
+import { createCommandRegistry } from "../../src/commands/index.ts";
 
 type Row = Record<string, unknown>;
 
@@ -465,4 +466,50 @@ test("a message with priority now interrupts the turn and runs before waiting on
   input.close();
   await done;
   expect(seen).toEqual(["long", "urgent", "later"]);
+});
+
+test("a local slash command answers without a model turn and applies its effect", async () => {
+  const models: string[] = [];
+  const turns: string[] = [];
+  const behavior: Behavior = async (text, events, signal, hooks) => {
+    turns.push(text);
+    return replyOk(text, events, signal, hooks);
+  };
+  const commands = createCommandRegistry([
+    {
+      name: "model",
+      aliases: [],
+      description: "",
+      argumentHint: "",
+      kind: "local",
+      run: (args) => ({ text: `model set to ${args}`, effect: { kind: "setModel", model: args } }),
+    },
+    {
+      name: "review",
+      aliases: [],
+      description: "",
+      argumentHint: "",
+      kind: "prompt",
+      run: (args) => ({ text: `Review ${args}` }),
+    },
+  ]);
+  const { input, rows, done } = harness(behavior, {
+    commands,
+    createEngine: async () => ({
+      model: "s1",
+      session: { id: "session-1", dir: "/tmp" },
+      toolNames: [],
+      send: (text, events, signal) => behavior(text, events, signal, {} as EngineHooks),
+      setModel: (model) => models.push(model),
+    }),
+  });
+  input.push(user("/model s2"));
+  input.push(user("/review src"));
+  input.push(user("/unknown thing"));
+  input.close();
+  await done;
+  const output = rows.find((row) => row.subtype === "local_command_output") as Row;
+  expect(output.content).toBe("model set to s2");
+  expect(models).toEqual(["s2"]);
+  expect(turns).toEqual(["Review src", "/unknown thing"]);
 });
