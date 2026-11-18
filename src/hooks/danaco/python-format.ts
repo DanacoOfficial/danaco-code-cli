@@ -51,6 +51,55 @@ function pythonSplitLines(text: string): string[] {
   return lines;
 }
 
+/** Dzieli tekst po ciągach białych znaków jak `str.split()` bez argumentu; puste człony pomija. */
+function pythonSplit(text: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  for (let index = 0; index < text.length; index++) {
+    if (PYTHON_WHITESPACE.has(text.charCodeAt(index))) {
+      if (current !== "") parts.push(current);
+      current = "";
+    } else {
+      current += text[index];
+    }
+  }
+  if (current !== "") parts.push(current);
+  return parts;
+}
+
+/** Obcina z obu końców tekstu znaki z podanego zbioru, jak `str.strip(znaki)` Pythona. */
+function pythonStripChars(text: string, characters: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && characters.includes(text[start] ?? "")) start++;
+  while (end > start && characters.includes(text[end - 1] ?? "")) end--;
+  return text.slice(start, end);
+}
+
+/**
+ * Zamienia wartość na tekst jak `str()` Pythona dla wartości z JSON: brak wartości to `None`,
+ * wartości logiczne to `True` i `False`, napis zostaje bez zmian.
+ */
+function pythonStr(value: unknown): string {
+  if (value === null || value === undefined) return "None";
+  if (value === true) return "True";
+  if (value === false) return "False";
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return JSON.stringify(value);
+}
+
+/** Zapisuje czas w postaci `RRRR-MM-DD GG:MM:SS UTC`, jak `time.strftime` z czasem uniwersalnym. */
+function utcStamp(milliseconds: number): string {
+  return new Date(milliseconds).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+}
+
+/** Klasa znaków białych Pythona do budowy wyrażeń regularnych (treść nawiasu kwadratowego). */
+const PYTHON_SPACE_CLASS = "\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+
+/** Klasa znaków słowa Pythona (`\\w`): litery, liczby i podkreślenie w dowolnym piśmie. */
+const PYTHON_WORD_CLASS = "\\p{L}\\p{N}_";
+
 // --- Rozbiór pola: nazwa, konwersja i specyfikacja ---
 /** Pole wzorca po rozbiorze oraz pozycja pierwszego znaku za polem. */
 interface ParsedField {
@@ -264,5 +313,17 @@ function render(template: string, values: MessageValues = {}): string {
   }
 }
 
-export { FormatError, pythonStrip, pythonRightStrip, pythonSplitLines, render };
+export {
+  FormatError,
+  PYTHON_SPACE_CLASS,
+  PYTHON_WORD_CLASS,
+  pythonStrip,
+  pythonRightStrip,
+  pythonSplitLines,
+  pythonSplit,
+  pythonStripChars,
+  pythonStr,
+  utcStamp,
+  render,
+};
 export type { MessageValue, MessageValues };

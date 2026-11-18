@@ -14,6 +14,7 @@ import type { Clock } from "../../../shared/index.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
+import { utcStamp } from "../python-format.ts";
 import { pythonJson } from "../../../shared/python-json.ts";
 
 // --- Rozpoznanie katalogu domowego konta ---
@@ -44,11 +45,6 @@ function inHome(path: string): boolean {
 /** Zwraca baner dla Danaco Official: zwykłą zmianę katalogu albo ostrzeżenie o katalogu domowym. */
 function directoryBanner(messages: HookMessages, path: string): string {
   return messages.official(inHome(path) ? "directory_change.banner_home" : "directory_change.banner", { path });
-}
-
-/** Zapisuje czas w postaci `RRRR-MM-DD GG:MM:SS UTC`. */
-function utcStamp(milliseconds: number): string {
-  return new Date(milliseconds).toISOString().slice(0, 19).replace("T", " ") + " UTC";
 }
 
 /** Czy ścieżka wskazuje istniejący katalog. */

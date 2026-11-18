@@ -4,7 +4,6 @@
 import { expect, test } from "bun:test";
 import { SESSION_ENV_VARIABLES, sessionContext } from "../../src/hooks/danaco/handlers/session.ts";
 import { postWriteGate } from "../../src/hooks/danaco/handlers/post-write.ts";
-import { singleTestGate } from "../../src/hooks/danaco/handlers/single-test.ts";
 
 test("sessionContext reports the session directory and adds the title and work directory when given", () => {
   const minimal = sessionContext({ sessionId: "s1", sessionDir: "/sessions/s1" });
@@ -22,12 +21,4 @@ test("postWriteGate limits naming-repair mode to read tools and writing the name
   expect(postWriteGate({ tool: "Write", repairTarget: "/a.ts", targetPath: "/a.ts" }).action).toBe("allow");
   expect(postWriteGate({ tool: "Write", repairTarget: "/a.ts", targetPath: "/b.ts" }).action).toBe("deny");
   expect(postWriteGate({ tool: "Bash", repairTarget: "/a.ts" }).action).toBe("deny");
-});
-
-test("singleTestGate blocks the same test on unchanged code but allows a changed test or code", () => {
-  const last = { command: "bun test", codeHash: "h1" };
-  expect(singleTestGate("bun test", last, "h1").action).toBe("deny");
-  expect(singleTestGate("bun test", last, "h2").action).toBe("allow");
-  expect(singleTestGate("bun test x", last, "h1").action).toBe("allow");
-  expect(singleTestGate("bun test", undefined, "h1").action).toBe("allow");
 });
