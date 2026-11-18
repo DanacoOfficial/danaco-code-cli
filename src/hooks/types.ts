@@ -26,12 +26,17 @@ interface HookContext {
   hardKillOnBudget: boolean;
 }
 
-/** Zwrot handlera: rozstrzygnięcie, zmienione wejście, powód i opcjonalny widok. */
+/**
+ * Zwrot handlera: rozstrzygnięcie, zmienione wejście, powód i opcjonalny widok. Pole `context`
+ * to tekst dołączany do kontekstu modelu, a `notice` to komunikat dla operatora.
+ */
 interface HookDecision {
   action?: HookAction;
   mutatedInput?: unknown;
   reason?: string;
   view?: ViewModel;
+  context?: string;
+  notice?: string;
 }
 
 // --- Handler, rejestracja i wynik łańcucha ---
@@ -49,12 +54,19 @@ interface HookRegistration {
   handler: HookHandler;
 }
 
-/** Wynik przebiegu łańcucha: rozstrzygnięcie, końcowe wejście, zebrane widoki i powód. */
+/**
+ * Wynik przebiegu łańcucha: rozstrzygnięcie, końcowe wejście, zebrane widoki, powód, teksty
+ * kontekstu dla modelu i komunikaty dla operatora. Pole `explicit` jest prawdziwe, gdy jakiś
+ * handler wydał jawne rozstrzygnięcie; bez niego `allow` oznacza tylko brak sprzeciwu.
+ */
 interface DispatchResult {
   action: HookAction;
   input: unknown;
   views: ViewModel[];
   reason?: string;
+  contexts: string[];
+  notices: string[];
+  explicit: boolean;
 }
 
 export type {
