@@ -66,7 +66,7 @@ interface AgentSpec {
   source?: AgentSource;
   tools?: string[];
   disallowedTools?: string[];
-  omitClaudeMd?: boolean;
+  omitDanacoMd?: boolean;
   whenToUse?: string;
   prompt: string;
   parentId?: AgentId;

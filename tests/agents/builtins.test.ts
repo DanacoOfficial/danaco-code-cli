@@ -32,7 +32,7 @@ test("the Explore and Plan built-ins are read-only and disallow write tools", ()
   expect(EXPLORE.readOnly).toBe(true);
   expect(PLAN.readOnly).toBe(true);
   expect(EXPLORE.disallowedTools).toContain("write");
-  expect(EXPLORE.omitClaudeMd).toBe(true);
+  expect(EXPLORE.omitDanacoMd).toBe(true);
 });
 
 test("specFromBuiltin carries the built-in source, read-only tools and inherit model", () => {

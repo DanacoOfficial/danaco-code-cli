@@ -3,10 +3,12 @@
 // Version: 1.1.0
 //
 // Moduł kluczy konfiguracji sektora agentów. Odpowiada za definicje grup zmiennych DANACO_AGENT,
-// DANACO_AGENTS, DANACO_WORKFLOW, DANACO_SESSION i DANACO_JOB oraz za odczyt ich wartości.
+// DANACO_AGENTS, DANACO_WORKFLOW i DANACO_JOB oraz za odczyt ich wartości; grupę DANACO_SESSION
+// bierze z rdzenia, gdzie jest jej jedyna definicja.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
+import { SESSION } from "../core/index.ts";
 
 // --- Definicje grup zmiennych ---
 /** Grupa pojedynczego agenta: model, wysiłek, tryb uruchomienia, izolacja, biblioteka ról, puls. */
@@ -42,11 +44,6 @@ const WORKFLOW = defineGroup("WORKFLOW", {
   CAS_PATH: { kind: "optional" },
 });
 
-/** Grupa sesji: rodzaj bieżącej sesji odczytywany ze zmiennej skróconej DANACO_SESSION_KIND. */
-const SESSION = defineGroup("SESSION", {
-  KIND: { kind: "string", fallback: "interactive" },
-});
-
 /**
  * Grupa zadań w tle: okres łaski sieroty, wiek martwej epoki, limity rozmiaru pliku stanu i
  * rejestru workerów oraz limit komórek terminala; wartości domyślne jak w pierwowzorze.
@@ -75,7 +72,7 @@ function readWorkflowConfig(env?: EnvSource) {
   return readGroup(WORKFLOW, env);
 }
 
-/** Odczytuje wartości grupy sesji. */
+/** Odczytuje wartości grupy sesji zdefiniowanej w rdzeniu. */
 function readSessionConfig(env?: EnvSource) {
   return readGroup(SESSION, env);
 }
@@ -89,7 +86,6 @@ export {
   AGENT,
   AGENTS,
   WORKFLOW,
-  SESSION,
   JOB,
   readAgentConfig,
   readAgentsConfig,

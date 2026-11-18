@@ -44,7 +44,7 @@ function isKnownId(id: string): boolean {
 // --- Wykrycie rodzaju sesji ---
 /** Wykrywa rodzaj bieżącej sesji z grupy DANACO_SESSION; nieznaną wartość daje interaktywną. */
 function detectSessionKind(env?: EnvSource): SessionKind {
-  const kind = readSessionConfig(env).KIND;
+  const kind = readSessionConfig(env).KIND.trim();
   const known = ["bg", "bridge", "job", "nested", "neighbor"];
   return known.includes(kind) ? (kind as SessionKind) : "interactive";
 }
