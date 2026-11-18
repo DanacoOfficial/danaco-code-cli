@@ -3,7 +3,8 @@
 // Version: 1.1.0
 //
 // Punkt zbiorczy sektora workflow. Odpowiada za ponowny eksport publicznych typów i funkcji
-// orkiestracji: typów, drzewa, fabryk węzłów, warunków stopu, pętli, wzorców jakości, wznawiania i orkiestratora.
+// orkiestracji: typów, drzewa, fabryk węzłów, warunków stopu, pętli, jakości,
+// wznawiania i orkiestratora.
 
 export * from "./types.ts";
 export * from "./tree.ts";
