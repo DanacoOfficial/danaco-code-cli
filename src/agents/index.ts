@@ -18,6 +18,7 @@ export * from "./spawn.ts";
 export * from "./addressing.ts";
 export * from "./sessions.ts";
 export * from "./control-server.ts";
+export * from "./worker-phase.ts";
 export * from "./job-state.ts";
 export * from "./daemon-protocol.ts";
 export * from "./roster.ts";
