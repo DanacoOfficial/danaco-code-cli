@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "danaco-code-cli-config/schema/launch.schema.json",
+  "title": "Plik uruchomienia profilu Danaco Code CLI",
+  "description": "Plik uruchomienia jest jedynym plikiem konfiguracji profilu. Zapisuje go `danaco-code-cli-admin render`, a odczytuje wyłącznie launcher Danaco Code CLI. Plik należy do roota i ma prawa 0600. Launcher zastępuje znaczniki `<session-dir>` i `<home>` przy starcie sesji.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile",
+    "account",
+    "mode",
+    "stage",
+    "program",
+    "arguments",
+    "environment",
+    "unset_environment",
+    "isolation",
+    "scope",
+    "sudo",
+    "application",
+    "settings",
+    "mcp_servers",
+    "system_prompt",
+    "managed_settings",
+    "documentation",
+    "unit",
+    "fingerprint"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "profile": {
+      "$ref": "#/$defs/profile_id"
+    },
+    "account": {
+      "$ref": "#/$defs/name"
+    },
+    "mode": {
+      "enum": [
+        "full",
+        "overlay"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "production",
+        "staging"
+      ]
+    },
+    "program": {
+      "type": "string",
+      "pattern": "^/.+/bin/danaco-code-cli-(production|staging)$"
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "environment": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/variable_name"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "unset_environment": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/variable_name"
+      }
+    },
+    "isolation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sandbox",
+        "hide_managed_settings"
+      ],
+      "properties": {
+        "sandbox": {
+          "type": "boolean"
+        },
+        "hide_managed_settings": {
+          "type": "boolean"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "write",
+        "read",
+        "hidden",
+        "read_only",
+        "network",
+        "computer",
+        "always_unlocked",
+        "start_directory"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "server",
+            "project"
+          ]
+        },
+        "write": {
+          "$ref": "#/$defs/paths"
+        },
+        "read": {
+          "$ref": "#/$defs/paths"
+        },
+        "hidden": {
+          "$ref": "#/$defs/paths"
+        },
+        "read_only": {
+          "$ref": "#/$defs/paths"
+        },
+        "network": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "computer": {
+          "type": "boolean"
+        },
+        "always_unlocked": {
+          "type": "boolean"
+        },
+        "start_directory": {
+          "enum": [
+            "caller",
+            "sessions"
+          ]
+        }
+      }
+    },
+    "sudo": {
+      "enum": [
+        "full",
+        "none"
+      ]
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enforced_flags",
+        "removed_flags",
+        "allowed_mcp_tools",
+        "application_servers"
+      ],
+      "properties": {
+        "enforced_flags": {
+          "$ref": "#/$defs/flag_map"
+        },
+        "removed_flags": {
+          "$ref": "#/$defs/flag_map"
+        },
+        "allowed_mcp_tools": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^mcp__"
+              }
+            }
+          ]
+        },
+        "application_servers": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "settings": {
+      "type": "object"
+    },
+    "mcp_servers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mcpServers",
+        "assignments"
+      ],
+      "properties": {
+        "mcpServers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "assignments": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "system_prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "managed_settings": {
+      "type": "object"
+    },
+    "documentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "elements",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "elements": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "type": "object"
+        }
+      }
+    },
+    "unit": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "names",
+            "install",
+            "properties"
+          ],
+          "properties": {
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.@-]*\\.service$"
+              }
+            },
+            "install": {
+              "type": "boolean"
+            },
+            "properties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z]+=.*$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "code_cli_version",
+        "commit",
+        "sources",
+        "sections",
+        "plugin"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "code_cli_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/sha256"
+          }
+        },
+        "sections": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/sha256"
+          }
+        },
+        "plugin": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "variable_name": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^/"
+      }
+    },
+    "flag_map": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^--?[A-Za-z0-9][A-Za-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "boolean"
+        ]
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
