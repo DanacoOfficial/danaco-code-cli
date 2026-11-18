@@ -2,12 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { readSectorKeys, upstreamModel } from "./keys.ts";
-import { buildHeaders, headerNames, headersToObject } from "./headers.ts";
-import { serializeBody } from "./wire.ts";
-import type { MessageCreateParams } from "./types.ts";
+import { readSectorKeys, upstreamModel } from "../../src/sdk/keys.ts";
+import { buildHeaders, headerNames, headersToObject } from "../../src/sdk/headers.ts";
+import { serializeBody } from "../../src/sdk/wire.ts";
+import type { MessageCreateParams } from "../../src/sdk/types.ts";
 
-test("keys: domyslne, nadpisanie skrocona nazwa, dwie sciezki logowania", () => {
+test("readSectorKeys returns documented defaults for an empty environment, honours the short variable names, and exposes both authentication paths", () => {
   const defaults = readSectorKeys({});
   expect(defaults.apiVersion).toBe("2023-06-01");
   expect(defaults.gatewayUrl).toBe("http://127.0.0.1:18480");
@@ -38,7 +38,7 @@ test("keys: domyslne, nadpisanie skrocona nazwa, dwie sciezki logowania", () => 
   expect(upstreamModel("other-x", defaults)).toBe("other-x");
 });
 
-test("headers: sciezka tokenu i sciezka klucza API, stala kolejnosc", () => {
+test("buildHeaders emits the token path as an authorization bearer header or the key path as x-api-key, always in a fixed order", () => {
   const token = buildHeaders({ auth: { kind: "token", token: "T" }, apiVersion: "2023-06-01", userAgent: "Danaco Code/1.1.0" });
   expect(headerNames(token)).toEqual(["accept", "content-type", "authorization", "anthropic-version", "user-agent"]);
   expect(headersToObject(token).authorization).toBe("Bearer T");
@@ -58,7 +58,7 @@ test("headers: sciezka tokenu i sciezka klucza API, stala kolejnosc", () => {
   expect(headerNames(full).slice(-2)).toEqual(["x-danaco-parent-session", "x-danaco-request-id"]);
 });
 
-test("wire: identyczne params daja identyczne bajty niezaleznie od kolejnosci kluczy", () => {
+test("serializeBody produces byte-identical output for equal parameters regardless of object key order and never emits betas in the body", () => {
   const a: MessageCreateParams = {
     messages: [{ content: [{ text: "hi", type: "text", cache_control: { ttl: "1h", type: "ephemeral" } }], role: "user" }],
     max_tokens: 8,

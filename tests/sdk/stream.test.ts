@@ -2,16 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { AuthenticationError, RateLimitError, generateError } from "./errors.ts";
-import { newAuthFlags, shouldRetry } from "./retry.ts";
-import { retryAfterMs } from "./retry-after.ts";
-import { retryDelayMs } from "./retry-delay.ts";
-import { iterateSse } from "./sse.ts";
-import { MessageAccumulator } from "./message-accumulator.ts";
-import { envelope } from "./envelope.ts";
-import type { StreamEvent } from "./stream-events.ts";
+import { AuthenticationError, RateLimitError, generateError } from "../../src/sdk/errors.ts";
+import { newAuthFlags, shouldRetry } from "../../src/sdk/retry.ts";
+import { retryAfterMs } from "../../src/sdk/retry-after.ts";
+import { retryDelayMs } from "../../src/sdk/retry-delay.ts";
+import { iterateSse } from "../../src/sdk/sse.ts";
+import { MessageAccumulator } from "../../src/sdk/message-accumulator.ts";
+import { envelope } from "../../src/sdk/envelope.ts";
+import type { StreamEvent } from "../../src/sdk/stream-events.ts";
 
-test("errors: klasa per kod, toJSON bez Headers, requestId z naglowka", () => {
+test("generateError maps each HTTP status to its error class, exposes requestId from the response headers, and serialises without the Headers object", () => {
   const headers = new Headers({ "request-id": "req_1" });
   const error = generateError(429, { error: { type: "rate_limit_error", message: "slow down" } }, headers);
   expect(error).toBeInstanceOf(RateLimitError);
@@ -22,7 +22,7 @@ test("errors: klasa per kod, toJSON bez Headers, requestId z naglowka", () => {
   expect(generateError(503, null, undefined).retryable).toBe(true);
 });
 
-test("retry: 401 z tokenCache odswieza raz, x-should-retry nadrzedny, 408/409/429/5xx", () => {
+test("shouldRetry refreshes once after a 401 on a cached token, obeys the x-should-retry header first, and retries on 408, 409, 429 and 5xx", () => {
   const flags = newAuthFlags();
   flags.usedTokenCache = true;
   expect(shouldRetry(401, new Headers(), flags)).toEqual({ retry: true, invalidateToken: true });
@@ -33,7 +33,7 @@ test("retry: 401 z tokenCache odswieza raz, x-should-retry nadrzedny, 408/409/42
   expect(shouldRetry(404, new Headers(), newAuthFlags()).retry).toBe(false);
 });
 
-test("retry-after: ms, sekundy, data HTTP, zakres", () => {
+test("retryAfterMs reads retry-after-ms, then retry-after in seconds or as an HTTP date, and rejects values outside the allowed range", () => {
   const now = Date.parse("2026-01-01T00:00:00Z");
   expect(retryAfterMs(new Headers({ "retry-after-ms": "1500" }), now)).toBe(1500);
   expect(retryAfterMs(new Headers({ "retry-after": "2" }), now)).toBe(2000);
@@ -42,7 +42,7 @@ test("retry-after: ms, sekundy, data HTTP, zakres", () => {
   expect(retryAfterMs(new Headers(), now)).toBeUndefined();
 });
 
-test("retry-delay: min(base*2^n, cap) * jitter 0.75..1.0", () => {
+test("retryDelayMs doubles the base delay per attempt up to the cap and scales it by a jitter factor between 0.75 and 1.0", () => {
   const base = { maxRetries: 2, baseSeconds: 0.5, capSeconds: 8, jitterMin: 0.75, jitterMax: 1 };
   expect(retryDelayMs({ ...base, retriesRemaining: 2, random: () => 0 })).toBe(500);
   expect(retryDelayMs({ ...base, retriesRemaining: 1, random: () => 0 })).toBe(1000);
@@ -74,7 +74,7 @@ const RAW = [
   "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
 ].join("");
 
-test("sse + accumulator: zdarzenia z fragmentowanego strumienia skladaja Message", async () => {
+test("iterateSse decodes a fragmented server-sent event stream and MessageAccumulator rebuilds the final message from the deltas", async () => {
   const acc = new MessageAccumulator((model) => model.replace("danaco-", "claude-"));
   const events: string[] = [];
   const texts: string[] = [];

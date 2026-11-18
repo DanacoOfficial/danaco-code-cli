@@ -5,14 +5,14 @@ import { expect, test } from "bun:test";
 import { mkdtemp, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { readSectorKeys } from "../sdk/keys.ts";
-import { TOKEN_FAMILY, redactHeaders, redactSecrets } from "./redact.ts";
-import { FileCredentialStore, MemoryCredentialStore, credentialsPath } from "./store.ts";
-import { OAuthClient } from "./oauth.ts";
-import { OAuthTokenProvider, StaticTokenProvider } from "./token-provider.ts";
-import { isSessionCredential } from "./gateway-session.ts";
-import { resolveAuth } from "./sources.ts";
-import type { Clock } from "../shared/index.ts";
+import { readSectorKeys } from "../../src/sdk/keys.ts";
+import { TOKEN_FAMILY, redactHeaders, redactSecrets } from "../../src/auth/redact.ts";
+import { FileCredentialStore, MemoryCredentialStore, credentialsPath } from "../../src/auth/store.ts";
+import { OAuthClient } from "../../src/auth/oauth.ts";
+import { OAuthTokenProvider, StaticTokenProvider } from "../../src/auth/token-provider.ts";
+import { isSessionCredential } from "../../src/auth/gateway-session.ts";
+import { resolveAuth } from "../../src/auth/sources.ts";
+import type { Clock } from "../../src/shared/index.ts";
 
 function fakeClock(start: number): Clock & { tick(ms: number): void } {
   let now = start;
@@ -29,10 +29,10 @@ function fakeClock(start: number): Clock & { tick(ms: number): void } {
   };
 }
 
-test("redact: Bearer, rodzina tokenow i naglowki sekretne", () => {
+test("redactSecrets masks bearer tokens and token-family strings while redactHeaders masks secret headers and leaves others intact", () => {
   const secret = TOKEN_FAMILY + "oat01-abcdefghijklmnop";
-  expect(redactSecrets(`authorization: Bearer ${secret} tail`)).toBe("authorization: Bearer [redacted:38] tail");
-  expect(redactSecrets(`token=${secret}`)).toBe("token=[redacted:38]");
+  expect(redactSecrets(`authorization: Bearer ${secret} tail`)).toBe("authorization: Bearer [redacted:29] tail");
+  expect(redactSecrets(`token=${secret}`)).toBe("token=[redacted:29]");
   expect(redactSecrets("nothing here")).toBe("nothing here");
   const headers = redactHeaders({ Authorization: "Bearer abcdefghij", "x-api-key": "k1234567", accept: "application/json" });
   expect(headers.Authorization).toBe("[redacted:17]");
@@ -40,7 +40,7 @@ test("redact: Bearer, rodzina tokenow i naglowki sekretne", () => {
   expect(headers.accept).toBe("application/json");
 });
 
-test("store: zapis atomowy z trybem 0600, odczyt z pamieci podrecznej po mtime", async () => {
+test("FileCredentialStore writes atomically with mode 0600 and serves cached content until the file modification time changes", async () => {
   const dir = await mkdtemp(join(tmpdir(), "danaco-auth-"));
   const path = join(dir, "nested", "credentials.json");
   const store = new FileCredentialStore(path);
@@ -55,7 +55,7 @@ test("store: zapis atomowy z trybem 0600, odczyt z pamieci podrecznej po mtime",
   expect(credentialsPath("/explicit.json", "/cfg", "/home/x")).toBe("/explicit.json");
 });
 
-test("oauth: refresh wysyla grant_type=refresh_token, expiresAt = now + expires_in*1000", async () => {
+test("OAuthClient.refresh posts a refresh_token grant and computes expiresAt as now plus expires_in seconds", async () => {
   const clock = fakeClock(1_000_000);
   const calls: Array<{ url: string; body: Record<string, string> }> = [];
   const client = new OAuthClient({
@@ -77,7 +77,7 @@ test("oauth: refresh wysyla grant_type=refresh_token, expiresAt = now + expires_
   await expect(failing.refresh("R")).rejects.toMatchObject({ code: "OAUTH_REFRESH_FAILED" });
 });
 
-test("token-provider: odswieza przed wygasnieciem w jednym locie, invalidate wymusza odswiezenie", async () => {
+test("OAuthTokenProvider refreshes once before expiry even under concurrent calls and refreshes again after invalidate", async () => {
   const clock = fakeClock(0);
   let refreshes = 0;
   const oauth = new OAuthClient({
@@ -106,7 +106,7 @@ test("token-provider: odswieza przed wygasnieciem w jednym locie, invalidate wym
   expect(await new StaticTokenProvider("S", "env").getToken()).toBe("S");
 });
 
-test("sources: kolejnosc apiKey -> token -> fd -> magazyn OAuth -> sesja bramy", () => {
+test("resolveAuth selects the api key first, then the environment token, the descriptor, the OAuth store, and finally the gateway session credential", () => {
   const base = { DANACO_API_GATEWAY_SESSION_CREDENTIAL: "pfx-main-s1", DANACO_API_GATEWAY_SESSION_CREDENTIAL_PREFIX: "pfx-" };
   const session = resolveAuth(readSectorKeys(base));
   expect(session?.kind).toBe("token");
