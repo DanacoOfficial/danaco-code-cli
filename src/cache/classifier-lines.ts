@@ -11,7 +11,7 @@ import type { Hasher } from "./prefix.ts";
 
 // --- Regiony prefiksu i wejście linii ---
 /** Region prefiksu klasyfikatora: system, plik projektu, transkrypt albo blok akcji. */
-type LineRegion = "system" | "claude_md" | "transcript" | "action" | "none";
+type LineRegion = "system" | "project_md" | "transcript" | "action" | "none";
 
 /** Jeden blok linii: tekst, region i czy niesie znacznik cache. */
 interface LineBlock {

@@ -9,7 +9,7 @@ import type { LineBlock } from "../../src/cache/classifier-lines.ts";
 const hasher = createHasher("sha256");
 const blocks: LineBlock[] = [
   { text: "SYS", region: "system", marked: true },
-  { text: "MD", region: "claude_md", marked: false },
+  { text: "MD", region: "project_md", marked: false },
   { text: "t1", region: "transcript", role: "user", marked: false },
   { text: "t2", region: "transcript", role: "assistant", marked: true },
 ];
