@@ -11,7 +11,10 @@ import { createEngine } from "./engine/index.ts";
 import type { Engine, LoopEvents, LoopResult, PermissionFn, ToolCall, ToolOutcome } from "./engine/index.ts";
 import type { PermissionDecision, PermissionRequest } from "./tools/tool.ts";
 import { permissionFromEnv } from "./tools/permission-adapter.ts";
+import { resolveSettings } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -144,6 +147,16 @@ async function readPipedInput(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+// --- Odczyt pliku ustawień z dysku ---
+/** Czyta plik ustawień z dysku; brak pliku albo błąd odczytu daje `undefined`. */
+function readSettingsFile(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf-8");
+  } catch {
+    return undefined;
+  }
+}
+
 // --- Wejście programu ---
 /** Uruchamia CLI: wersja, tryb wydruku albo sesja interaktywna; zwraca kod wyjścia. */
 async function main(argv: string[], env: EnvSource): Promise<number> {
@@ -152,11 +165,13 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
     process.stdout.write(`${PRODUCT} ${VERSION}\n`);
     return 0;
   }
+  const cwd = process.cwd();
+  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, homedir());
   const interactive = args.print === undefined && process.stdin.isTTY === true;
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
   try {
-    const options = { env, cwd: process.cwd(), permission: terminalPermission(env, ask) };
+    const options = { env: effectiveEnv, cwd, permission: terminalPermission(effectiveEnv, ask) };
     const engine = await createEngine(args.model === undefined ? options : { ...options, model: args.model });
     if (reader) return await interactiveMode(engine, reader);
     const text = args.print ?? (await readPipedInput());
