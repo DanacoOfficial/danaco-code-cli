@@ -13,7 +13,18 @@ import type { EnvSource } from "../config/index.ts";
 const SDK_WIRE = defineGroup("SDK", {
   API_BETAS: { kind: "list", fallback: [] },
   REQUEST_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
+  TIMEOUT_MIN_SECONDS: { kind: "number", fallback: 10 },
   WIRE_HEADER_ORDER_LOCKED: { kind: "boolean", fallback: true },
+  CUSTOM_HEADERS: { kind: "optional" },
+  LOG_LEVEL: { kind: "optional" },
+  NONSTREAMING_TOKENS_PER_HOUR: { kind: "number", fallback: 128000 },
+  STREAM_IDLE_TIMEOUT_SECONDS: { kind: "optional" },
+  STREAM_IDLE_FLOOR_SECONDS: { kind: "number", fallback: 300 },
+  STREAM_IDLE_DEFAULT_SECONDS: { kind: "number", fallback: 180 },
+  STREAM_IDLE_MAX_SECONDS: { kind: "number", fallback: 1800 },
+  STREAM_FIRST_BYTE_TIMEOUT_SECONDS: { kind: "optional" },
+  BYTE_WATCHDOG_ENABLED: { kind: "boolean", fallback: true },
+  STALL_WARNING_STEPS_SECONDS: { kind: "list", fallback: ["15", "30", "60", "120"] },
 });
 
 const REQUEST = defineGroup("REQUEST", {
@@ -56,7 +67,18 @@ interface SectorKeys {
   gatewayUrl: string;
   requestTimeoutSeconds: number;
   upstreamTimeoutSeconds: number;
+  timeoutMinSeconds: number;
   headerOrderLocked: boolean;
+  customHeaders: string | undefined;
+  logLevel: string | undefined;
+  nonstreamingTokensPerHour: number;
+  streamIdleTimeoutSeconds: string | undefined;
+  streamIdleFloorSeconds: number;
+  streamIdleDefaultSeconds: number;
+  streamIdleMaxSeconds: number;
+  streamFirstByteTimeoutSeconds: string | undefined;
+  byteWatchdogEnabled: boolean;
+  stallWarningStepsSeconds: number[];
   requestAgent: string;
   maxRetries: number;
   streamRetries: number;
@@ -98,7 +120,18 @@ function readSectorKeys(env: EnvSource = process.env): SectorKeys {
     gatewayUrl: config.gateway.url,
     requestTimeoutSeconds: wire.REQUEST_TIMEOUT_SECONDS,
     upstreamTimeoutSeconds: gateway.UPSTREAM_TIMEOUT_SECONDS,
+    timeoutMinSeconds: wire.TIMEOUT_MIN_SECONDS,
     headerOrderLocked: wire.WIRE_HEADER_ORDER_LOCKED,
+    customHeaders: wire.CUSTOM_HEADERS,
+    logLevel: wire.LOG_LEVEL,
+    nonstreamingTokensPerHour: wire.NONSTREAMING_TOKENS_PER_HOUR,
+    streamIdleTimeoutSeconds: wire.STREAM_IDLE_TIMEOUT_SECONDS,
+    streamIdleFloorSeconds: wire.STREAM_IDLE_FLOOR_SECONDS,
+    streamIdleDefaultSeconds: wire.STREAM_IDLE_DEFAULT_SECONDS,
+    streamIdleMaxSeconds: wire.STREAM_IDLE_MAX_SECONDS,
+    streamFirstByteTimeoutSeconds: wire.STREAM_FIRST_BYTE_TIMEOUT_SECONDS,
+    byteWatchdogEnabled: wire.BYTE_WATCHDOG_ENABLED,
+    stallWarningStepsSeconds: wire.STALL_WARNING_STEPS_SECONDS.map(Number).filter((value) => Number.isFinite(value) && value > 0),
     requestAgent: request.AGENT,
     maxRetries: config.retry.maxRetries,
     streamRetries: config.retry.streamRetries,

@@ -55,7 +55,10 @@ function leveledLogger(logger: Logger | undefined, level: LogLevel): Logger {
 /** Nazwy nagłówków, których wartości w dzienniku są zastępowane trzema gwiazdkami. */
 const SECRET_HEADER_NAMES: ReadonlySet<string> = new Set(["authorization", "api-key", "x-api-key", "cookie", "set-cookie"]);
 
-/** Zwraca kopię nagłówków z zamaskowanymi wartościami sekretnymi (porównanie bez wielkości liter). */
+/**
+ * Zwraca kopię nagłówków z zamaskowanymi wartościami sekretnymi; nazwy porównywane bez
+ * rozróżniania wielkości liter.
+ */
 function maskHeaders(headers: Record<string, string> | Headers | undefined): Record<string, string> {
   const result: Record<string, string> = {};
   if (!headers) return result;
