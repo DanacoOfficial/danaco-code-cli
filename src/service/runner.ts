@@ -302,8 +302,19 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   /** Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. */
+  // Priorytet `now` przerywa trwającą turę i staje na czele kolejki, `next` staje przed resztą
+  // czekających, a `later` i brak priorytetu na końcu, jak w kolejce wiadomości pierwowzoru.
   const schedule = (turn: QueuedTurn): void => {
-    queue.push(turn);
+    const priority = turn.row.priority;
+    if (priority === "now") {
+      current?.controller.abort(new DOMException("interrupted by a new message", "AbortError"));
+      queue.unshift(turn);
+    } else if (priority === "next") {
+      const firstLater = queue.findIndex((queued) => queued.row.priority === "later");
+      queue.splice(firstLater === -1 ? queue.length : firstLater, 0, turn);
+    } else {
+      queue.push(turn);
+    }
     drain = drain.then(async () => {
       const next = queue.shift();
       if (next && !state.endRequested) await runTurn(next);

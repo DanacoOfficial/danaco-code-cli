@@ -445,3 +445,24 @@ test("client MCP server tools are listed and registered for the model", async ()
   await done;
   expect(registry.names()).toEqual(["mcp__files__find"]);
 });
+
+test("a message with priority now interrupts the turn and runs before waiting ones", async () => {
+  const seen: string[] = [];
+  const behavior: Behavior = (text, events, signal) => {
+    seen.push(text);
+    if (text !== "long") return replyOk(text, events, signal, {} as EngineHooks);
+    return new Promise((resolve) =>
+      signal.addEventListener("abort", () =>
+        resolve({ end: "aborted", turns: 0, last: undefined }),
+      ),
+    );
+  };
+  const { input, done } = harness(behavior);
+  input.push(user("long"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  input.push(user("later"));
+  input.push({ ...user("urgent"), priority: "now" });
+  input.close();
+  await done;
+  expect(seen).toEqual(["long", "urgent", "later"]);
+});
