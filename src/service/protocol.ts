@@ -11,10 +11,8 @@ import type { Message, MessageParam } from "../sdk/types.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
 import type { ViewModel } from "../view/index.ts";
 
-/** Tryb uprawnień sesji: sposób traktowania wywołań narzędzi wymagających zgody. */
 type PermissionMode = "default" | "acceptEdits" | "bypassPermissions" | "plan" | "dontAsk" | "auto";
 
-/** Dozwolone tryby uprawnień w kolejności z oryginału. */
 const PERMISSION_MODES: readonly PermissionMode[] = [
   "default",
   "acceptEdits",
@@ -24,7 +22,6 @@ const PERMISSION_MODES: readonly PermissionMode[] = [
   "auto",
 ];
 
-/** Podtyp wiersza wyniku tury. */
 type ResultSubtype =
   | "success"
   | "error_during_execution"
@@ -32,7 +29,6 @@ type ResultSubtype =
   | "error_max_budget_usd"
   | "error_max_structured_output_retries";
 
-/** Dozwolone podtypy wyniku tury. */
 const RESULT_SUBTYPES: readonly ResultSubtype[] = [
   "success",
   "error_during_execution",
@@ -41,7 +37,6 @@ const RESULT_SUBTYPES: readonly ResultSubtype[] = [
   "error_max_structured_output_retries",
 ];
 
-/** Przyczyny zakończenia pętli zapytania podawane w polu `terminal_reason`. */
 const TERMINAL_REASONS = [
   "blocking_limit",
   "rapid_refill_breaker",
@@ -64,16 +59,12 @@ const TERMINAL_REASONS = [
   "turn_setup_failed",
 ] as const;
 
-/** Przyczyna zakończenia pętli zapytania. */
 type TerminalReason = (typeof TERMINAL_REASONS)[number];
 
-/** Pochodzenie wiadomości użytkownika; wartość nieznana jest przenoszona bez zmian. */
 type MessageOrigin = Record<string, unknown>;
 
-/** Priorytet wiadomości użytkownika w kolejce tury. */
 type MessagePriority = "now" | "next" | "later";
 
-/** Wiersz z wiadomością użytkownika; `priority` ustala kolejność względem trwającej tury. */
 interface UserInputRow {
   type: "user";
   message: MessageParam;
@@ -86,21 +77,18 @@ interface UserInputRow {
   [key: string]: unknown;
 }
 
-/** Koperta żądania sterującego wysyłanego przez dowolną ze stron. */
 interface ControlRequestRow<Body = ControlRequestBody> {
   type: "control_request";
   request_id: string;
   request: Body;
 }
 
-/** Odpowiedź pozytywna na żądanie sterujące. */
 interface ControlSuccess {
   subtype: "success";
   request_id: string;
   response?: Record<string, unknown>;
 }
 
-/** Odpowiedź odmowna na żądanie sterujące z opisem błędu dla człowieka. */
 interface ControlFailure {
   subtype: "error";
   request_id: string;
@@ -108,38 +96,32 @@ interface ControlFailure {
   error_code?: string;
 }
 
-/** Koperta odpowiedzi na żądanie sterujące. */
 interface ControlResponseRow {
   type: "control_response";
   response: ControlSuccess | ControlFailure;
   uuid?: string;
 }
 
-/** Wycofanie własnego żądania sterującego, na którego odpowiedź nadawca już nie czeka. */
 interface ControlCancelRow {
   type: "control_cancel_request";
   request_id: string;
 }
 
-/** Puls żywotności wysyłany przez dowolną ze stron; odbiorca go pomija. */
 interface KeepAliveRow {
   type: "keep_alive";
 }
 
-/** Aktualizacja zmiennych środowiska w trakcie sesji; wartości muszą być napisami. */
 interface UpdateEnvironmentRow {
   type: "update_environment_variables";
   variables: Record<string, string>;
   request_id?: string;
 }
 
-/** Wiersz wejścia o typie znanym protokołowi, lecz nieobsługiwanym przez rdzeń trybu usługi. */
 interface PassthroughInputRow {
   type: "assistant" | "system" | "bash_command" | "queued_notification" | "session_notice";
   [key: string]: unknown;
 }
 
-/** Wiersz wejścia, który czytnik zwraca pętli trybu usługi. */
 type InputRow =
   | UserInputRow
   | ControlRequestRow<Record<string, unknown>>
@@ -148,7 +130,6 @@ type InputRow =
   | UpdateEnvironmentRow
   | PassthroughInputRow;
 
-/** Tokeny jednej odpowiedzi modelu zapisywane w wyniku tury. */
 interface ModelUsage {
   inputTokens: number;
   outputTokens: number;
@@ -161,14 +142,12 @@ interface ModelUsage {
   thinkingTokens?: number;
 }
 
-/** Odmowa uprawnienia zapisywana w wyniku tury. */
 interface PermissionDenial {
   tool_name: string;
   tool_use_id: string;
   tool_input: Record<string, unknown>;
 }
 
-/** Pola wspólne wierszy wyniku tury. */
 interface ResultBase {
   type: "result";
   duration_ms: number;
@@ -185,30 +164,25 @@ interface ResultBase {
   session_id: string;
 }
 
-/** Wynik udanej tury z tekstem odpowiedzi. */
 interface SuccessResultRow extends ResultBase {
   subtype: "success";
   result: string;
   structured_output?: unknown;
 }
 
-/** Wynik tury zakończonej błędem; `errors` zawiera opisy błędów. */
 interface ErrorResultRow extends ResultBase {
   subtype: Exclude<ResultSubtype, "success">;
   errors: string[];
 }
 
-/** Wiersz wyniku tury. */
 type ResultRow = SuccessResultRow | ErrorResultRow;
 
-/** Serwer MCP w wierszu inicjalizacji: nazwa i stan połączenia. */
 interface InitMcpServer {
   name: string;
   status: string;
   source?: string;
 }
 
-/** Wtyczka w wierszu inicjalizacji. */
 interface InitPlugin {
   name: string;
   path: string;
@@ -216,10 +190,6 @@ interface InitPlugin {
   version?: string;
 }
 
-/**
- * Wiersz `system/init` zapowiadający sesję. Pole `protocol_version` jest rozszerzeniem względem
- * oryginału: klient porównuje je z własną wersją protokołu.
- */
 interface InitRow {
   type: "system";
   subtype: "init";
@@ -241,7 +211,6 @@ interface InitRow {
   session_id: string;
 }
 
-/** Zdarzenie strumienia API przekazywane klientowi w trakcie odpowiedzi modelu. */
 interface StreamEventRow {
   type: "stream_event";
   event: StreamEvent;
@@ -250,7 +219,6 @@ interface StreamEventRow {
   session_id: string;
 }
 
-/** Pełna wiadomość asystenta po zakończeniu odpowiedzi modelu. */
 interface AssistantRow {
   type: "assistant";
   message: Message;
@@ -259,7 +227,6 @@ interface AssistantRow {
   session_id: string;
 }
 
-/** Wiersz użytkownika zapisywany przez silnik: wyniki narzędzi albo powtórzona wiadomość. */
 interface UserOutputRow {
   type: "user";
   message: MessageParam;
@@ -270,10 +237,6 @@ interface UserOutputRow {
   tool_use_result?: unknown;
 }
 
-/**
- * Wiersz `system/tool_view` niosący widok narzędzia: rozszerzenie względem oryginału, którego
- * wiersz `assistant` pozostaje bez zmian. Klient łączy widok z wywołaniem po `tool_use_id`.
- */
 interface ToolViewRow {
   type: "system";
   subtype: "tool_view";
@@ -283,7 +246,29 @@ interface ToolViewRow {
   session_id: string;
 }
 
-/** Wiersz systemowy o podtypie nieopisanym osobno, np. `status` albo `compact_boundary`. */
+interface ToolUseSummaryRow {
+  type: "tool_use_summary";
+  summary: string;
+  preceding_tool_use_ids: string[];
+  uuid: string;
+  session_id: string;
+}
+
+interface CompactMetadata {
+  trigger: "manual" | "auto";
+  pre_tokens: number;
+  post_tokens?: number;
+  duration_ms?: number;
+}
+
+interface CompactBoundaryRow {
+  type: "system";
+  subtype: "compact_boundary";
+  compact_metadata: CompactMetadata;
+  uuid: string;
+  session_id: string;
+}
+
 interface SystemRow {
   type: "system";
   subtype: string;
@@ -292,10 +277,11 @@ interface SystemRow {
   [key: string]: unknown;
 }
 
-/** Wiersz wyjścia zapisywany przez silnik na standardowe wyjście. */
 type OutputRow =
   | InitRow
   | ToolViewRow
+  | ToolUseSummaryRow
+  | CompactBoundaryRow
   | SystemRow
   | StreamEventRow
   | AssistantRow
@@ -306,7 +292,6 @@ type OutputRow =
   | ControlCancelRow
   | KeepAliveRow;
 
-/** Inicjalizacja sesji: hooki, serwery MCP, schemat wyniku, prompty i agenci. */
 interface InitializeRequest {
   subtype: "initialize";
   hooks?: Record<string, { matcher?: string; hookCallbackIds: string[]; timeout?: number }[]>;
@@ -322,7 +307,6 @@ interface InitializeRequest {
   managedSettings?: Record<string, unknown>;
 }
 
-/** Przerwanie trwającej tury. */
 interface InterruptRequest {
   subtype: "interrupt";
   reason?: string;
@@ -331,31 +315,26 @@ interface InterruptRequest {
   message_uuid?: string;
 }
 
-/** Zakończenie sesji. */
 interface EndSessionRequest {
   subtype: "end_session";
 }
 
-/** Zmiana trybu uprawnień. */
 interface SetPermissionModeRequest {
   subtype: "set_permission_mode";
   mode: PermissionMode;
 }
 
-/** Zmiana modelu sesji. */
 interface SetModelRequest {
   subtype: "set_model";
   model?: string;
 }
 
-/** Zmiana budżetu myślenia. */
 interface SetMaxThinkingTokensRequest {
   subtype: "set_max_thinking_tokens";
   max_thinking_tokens?: number | null;
   thinking_display?: string | null;
 }
 
-/** Wynik wywołania zwrotnego hooka zwrócony przez klienta. */
 interface HookCallbackRequest {
   subtype: "hook_callback";
   callback_id: string;
@@ -363,30 +342,23 @@ interface HookCallbackRequest {
   tool_use_id?: string;
 }
 
-/** Wiadomość JSON-RPC serwera MCP hostowanego przez klienta; płynie w obu kierunkach. */
 interface McpMessageRequest {
   subtype: "mcp_message";
   server_name: string;
   message: Record<string, unknown>;
 }
 
-/** Zastąpienie zestawu serwerów MCP hostowanych przez klienta. */
 interface McpSetServersRequest {
   subtype: "mcp_set_servers";
   servers: Record<string, Record<string, unknown>>;
 }
 
-/**
- * Wykonanie narzędzia z rejestru na żądanie klienta (panele klienta okienkowego): rozszerzenie
- * względem oryginału. Narzędzie przechodzi tę samą bramkę uprawnień co wywołania modelu.
- */
 interface RunToolRequest {
   subtype: "run_tool";
   name: string;
   input: Record<string, unknown>;
 }
 
-/** Wynik `run_tool` w odpowiedzi pozytywnej: widok, tekst, dane i znacznik błędu narzędzia. */
 interface RunToolResult {
   view: ViewModel;
   text?: string;
@@ -394,7 +366,6 @@ interface RunToolResult {
   isError?: boolean;
 }
 
-/** Żądanie bez parametrów albo z parametrami zapytania o stan. */
 interface QueryRequest {
   subtype:
     | "mcp_status"
@@ -416,7 +387,6 @@ interface QueryRequest {
   [key: string]: unknown;
 }
 
-/** Treść żądania sterującego wysyłanego przez klienta do silnika. */
 type ControlRequestBody =
   | InitializeRequest
   | InterruptRequest
@@ -430,7 +400,6 @@ type ControlRequestBody =
   | RunToolRequest
   | QueryRequest;
 
-/** Prośba o decyzję w sprawie wywołania narzędzia; klient odpowiada `PermissionResult`. */
 interface CanUseToolRequest {
   subtype: "can_use_tool";
   tool_name: string;
@@ -446,7 +415,6 @@ interface CanUseToolRequest {
   view?: ViewModel;
 }
 
-/** Wywołanie hooka zarejestrowanego przez klienta w `initialize`. */
 interface HookCallbackOutbound {
   subtype: "hook_callback";
   callback_id: string;
@@ -454,13 +422,10 @@ interface HookCallbackOutbound {
   tool_use_id?: string;
 }
 
-/** Treść żądania sterującego silnika do klienta. */
 type OutboundRequestBody = CanUseToolRequest | HookCallbackOutbound | McpMessageRequest;
 
-/** Klasyfikacja decyzji o uprawnieniu przekazywana do telemetrii. */
 type DecisionClassification = "user_temporary" | "user_permanent" | "user_reject";
 
-/** Decyzja klienta o wywołaniu narzędzia: zgoda z ewentualnie zmienionym wejściem albo odmowa. */
 type PermissionResult =
   | {
       behavior: "allow";
@@ -507,6 +472,9 @@ export type {
   AssistantRow,
   UserOutputRow,
   ToolViewRow,
+  ToolUseSummaryRow,
+  CompactMetadata,
+  CompactBoundaryRow,
   SystemRow,
   OutputRow,
   InitializeRequest,

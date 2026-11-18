@@ -138,6 +138,15 @@ interface CurrentTurn {
   toolUseId: string;
 }
 
+// Nagłówek bloku narzędzia dostaje jedno pole wejścia albo skrót JSON, obcięty do jednego wiersza.
+function toolSummary(name: string, input: Record<string, unknown>): string {
+  const first = Object.values(input).find((value) => typeof value === "string");
+  const detail = typeof first === "string" ? first : JSON.stringify(input);
+  const line = detail.split("\n")[0] ?? "";
+  const clipped = line.length > 80 ? line.slice(0, 80) + "…" : line;
+  return clipped ? `${name}(${clipped})` : name;
+}
+
 /** Wyciąga tekst wiadomości użytkownika: napis albo sklejone bloki tekstowe. */
 function userText(row: UserInputRow): string {
   const content = row.message.content;
@@ -328,6 +337,13 @@ async function runService(options: ServiceOptions): Promise<number> {
       toolStart(call) {
         if (current) current.toolUseId = call.id;
         toolStarted = options.clock.monotonicNow();
+        writer.write({
+          type: "tool_use_summary",
+          summary: toolSummary(call.name, call.input),
+          preceding_tool_use_ids: [call.id],
+          uuid: options.newUuid(),
+          session_id: sessionId,
+        });
       },
       toolEnd(call, outcome) {
         toolMs += options.clock.monotonicNow() - toolStarted;
@@ -345,6 +361,15 @@ async function runService(options: ServiceOptions): Promise<number> {
             ],
           },
           parent_tool_use_id: null,
+          uuid: options.newUuid(),
+          session_id: sessionId,
+        });
+      },
+      compacted(beforeTokens) {
+        writer.write({
+          type: "system",
+          subtype: "compact_boundary",
+          compact_metadata: { trigger: "auto", pre_tokens: beforeTokens },
           uuid: options.newUuid(),
           session_id: sessionId,
         });
