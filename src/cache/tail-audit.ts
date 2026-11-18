@@ -31,7 +31,8 @@ const TAIL_REASON_RANK = {
 type TailReason = keyof typeof TAIL_REASON_RANK;
 
 /**
- * Okoliczności usprawiedliwiające ogon: degradacja proxy, wyłączone bety, symulacja, brak znaczników.
+ * Okoliczności usprawiedliwiające ogon: degradacja proxy, wyłączone bety, symulacja, brak
+ * znaczników.
  */
 interface TailTerms {
   proxyDemoted: boolean;

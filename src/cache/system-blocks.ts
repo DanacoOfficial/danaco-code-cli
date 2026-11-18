@@ -110,7 +110,8 @@ function cacheControlFor(scope: CacheScope, ttl: Ttl | undefined, scopeRefused: 
 }
 
 /**
- * Zamienia bloki na parametry systemu; znacznik dostają tylko bloki z zasięgiem przy włączonym cache.
+ * Zamienia bloki na parametry systemu; znacznik dostają tylko bloki z zasięgiem przy włączonym
+ * cache.
  */
 function systemBlocksToParams(blocks: readonly SystemBlock[], options: { caching: boolean; ttl?: Ttl; scopeRefused?: boolean }): TextBlockParam[] {
   return blocks.map((block) => {
