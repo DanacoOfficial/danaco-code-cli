@@ -6,6 +6,7 @@
 // na które mogą reagować hooki, oraz za rozpoznanie nazwy zdarzenia.
 
 // --- Zdarzenia cyklu pracy i ich rozpoznanie ---
+/** Zdarzenie cyklu pracy silnika, na które może zareagować hook. */
 type HookEvent =
   | "PreToolUse"
   | "PostToolUse"
@@ -24,6 +25,7 @@ type HookEvent =
   | "DirectoryAdded"
   | "MessageDisplay";
 
+/** Lista wszystkich zdarzeń hooków, do walidacji nazwy i iteracji po zdarzeniach. */
 const HOOK_EVENTS: readonly HookEvent[] = [
   "PreToolUse",
   "PostToolUse",
@@ -43,6 +45,7 @@ const HOOK_EVENTS: readonly HookEvent[] = [
   "MessageDisplay",
 ];
 
+/** Sprawdza, czy podany łańcuch jest nazwą znanego zdarzenia hooka. */
 function isHookEvent(value: string): value is HookEvent {
   return (HOOK_EVENTS as readonly string[]).includes(value);
 }

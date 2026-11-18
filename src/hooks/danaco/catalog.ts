@@ -7,6 +7,7 @@
 // limit czasu, status ochrony i cel. Na tym katalogu stoją wbudowane handlery sektora hooków.
 
 // --- Zdarzenia i opis jednego wpisu hooka ---
+/** Zdarzenie, pod którym serwer rejestruje hook. */
 type HookEventName =
   | "PreToolUse"
   | "PostToolUse"
@@ -19,6 +20,7 @@ type HookEventName =
   | "PreCompact"
   | "PermissionRequest";
 
+/** Wpis rejestracji hooka Danaco z dopasowaniem narzędzia, limitem czasu i celem. */
 interface DanacoHookEntry {
   event: HookEventName;
   program: string;
@@ -31,6 +33,7 @@ interface DanacoHookEntry {
 }
 
 // --- Programy chronione (panel nie pozwala ich usunąć ani zmienić) ---
+/** Programy hooków chronione niezależnie od zdarzenia; panel nie pozwala ich zmienić. */
 const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
   "dcc_guard_hook",
   "dcc_lang_policy_hook",
@@ -42,14 +45,19 @@ const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
   "dcc_work_hook",
 ]);
 
+/** Dopasowanie narzędzi dla hooka wymagającego opisu programu Danaco. */
 const TOOL_MATCHER_PROGRAMS = "^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__danaco-.*|mcp__Danaco__.*)$";
+/** Dopasowanie narzędzi dla obowiązkowego przeglądu. */
 const TOOL_MATCHER_REVIEW =
   "^(Bash|Monitor|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__start|mcp__Danaco__(Bash|PowerShell|ProgramsRun|VmDesignStudioStart))$";
+/** Dopasowanie narzędzi dla obowiązkowego kroku studia. */
 const TOOL_MATCHER_STUDIO =
   "^(Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__get|mcp__Danaco__(Bash|PowerShell|ProgramsRun|Write|Edit|NotebookEdit|VmDesignStudioGet))$";
+/** Dopasowanie poleceń powłoki dla reguły pojedynczego testu. */
 const TOOL_MATCHER_BASH = "^(Bash|mcp__Danaco__Bash)$";
 
 // --- Pełny katalog hooków Danaco (1:1 z rejestracją serwera) ---
+/** Pełny katalog rejestracji hooków Danaco, odwzorowany 1:1 z konfiguracji serwera. */
 const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "PreToolUse", program: "dcc_guard_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Guards deletion, config writes, secrets, system disk and the CronCreate gate." },
   { event: "PreToolUse", program: "dcc_work_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces the work modes and locks set by Danaco Official." },
@@ -99,14 +107,17 @@ const DANACO_HOOKS: readonly DanacoHookEntry[] = [
 ];
 
 // --- Zapytania po katalogu ---
+/** Zwraca wpisy zarejestrowane pod danym zdarzeniem, w kolejności wykonania. */
 function hooksForEvent(event: HookEventName): DanacoHookEntry[] {
   return DANACO_HOOKS.filter((entry) => entry.event === event);
 }
 
+/** Zwraca listę odrębnych programów hooków w katalogu. */
 function hookPrograms(): string[] {
   return [...new Set(DANACO_HOOKS.map((entry) => entry.program))];
 }
 
+/** Sprawdza, czy program hooka jest chroniony niezależnie od zdarzenia. */
 function isProtectedProgram(program: string): boolean {
   return PROTECTED_PROGRAMS.has(program);
 }

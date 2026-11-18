@@ -71,7 +71,7 @@ interface KeyValueEntry {
   severity?: Severity;
 }
 
-// --- Propsy poszczególnych rodzajów węzłów ---
+// --- Właściwości poszczególnych rodzajów węzłów ---
 /** Wyrównanie zawartości kolumny tabeli. */
 type TableAlign = "left" | "right" | "center";
 
