@@ -7,3 +7,5 @@
 export * from "./env.ts";
 export * from "./group.ts";
 export * from "./config.ts";
+export * from "./registry.ts";
+export { REGISTRY_ENTRIES } from "./registry-data.ts";
