@@ -44,30 +44,30 @@ test("buildHeaders emits the base layer in the prototype order with the retry co
   expect(headerNames(token)).toEqual([
     "accept",
     "user-agent",
-    "x-stainless-retry-count",
-    "x-stainless-lang",
-    "x-stainless-package-version",
-    "x-stainless-os",
-    "x-stainless-arch",
-    "x-stainless-runtime",
-    "x-stainless-runtime-version",
+    "x-danaco-sdk-retry-count",
+    "x-danaco-sdk-lang",
+    "x-danaco-sdk-package-version",
+    "x-danaco-sdk-os",
+    "x-danaco-sdk-arch",
+    "x-danaco-sdk-runtime",
+    "x-danaco-sdk-runtime-version",
     "anthropic-version",
     "authorization",
   ]);
   const values = headersToObject(token);
   expect(values.authorization).toBe("Bearer T");
-  expect(values["x-stainless-retry-count"]).toBe("0");
-  expect(values["x-stainless-os"]).toBe("Linux");
-  expect(values["x-stainless-arch"]).toBe("x64");
-  expect(values["x-stainless-runtime"]).toBe("node");
+  expect(values["x-danaco-sdk-retry-count"]).toBe("0");
+  expect(values["x-danaco-sdk-os"]).toBe("Linux");
+  expect(values["x-danaco-sdk-arch"]).toBe("x64");
+  expect(values["x-danaco-sdk-runtime"]).toBe("node");
   const keyed = buildHeaders({ auth: { kind: "apiKey", apiKey: "K" }, apiVersion: "2023-06-01", userAgent: "UA", retryCount: 2, timeoutMs: 600999, platform });
   const keyedValues = headersToObject(keyed);
-  expect(headerNames(keyed)[3]).toBe("x-stainless-timeout");
-  expect(keyedValues["x-stainless-timeout"]).toBe("600");
-  expect(keyedValues["x-stainless-retry-count"]).toBe("2");
+  expect(headerNames(keyed)[3]).toBe("x-danaco-sdk-timeout");
+  expect(keyedValues["x-danaco-sdk-timeout"]).toBe("600");
+  expect(keyedValues["x-danaco-sdk-retry-count"]).toBe("2");
   expect(keyedValues["x-api-key"]).toBe("K");
   expect(keyedValues.authorization).toBeUndefined();
-  expect(headerNames(buildHeaders({ auth: { kind: "token", token: "T" }, apiVersion: "v", userAgent: "UA", retryCount: 0, timeoutMs: 0, platform })).includes("x-stainless-timeout")).toBe(false);
+  expect(headerNames(buildHeaders({ auth: { kind: "token", token: "T" }, apiVersion: "v", userAgent: "UA", retryCount: 0, timeoutMs: 0, platform })).includes("x-danaco-sdk-timeout")).toBe(false);
   expect(normalizeOs("darwin")).toBe("MacOS");
   expect(normalizeOs("win32")).toBe("Windows");
   expect(normalizeOs("sunos")).toBe("Other:sunos");

@@ -46,7 +46,7 @@ const ADAPTIVE_THINKING_MODELS: ReadonlySet<string> = new Set(["claude-mythos-pr
 
 /** Komunikat błędu, gdy żądanie niestrumieniowe mogłoby trwać dłużej niż limit. */
 const STREAMING_REQUIRED_MESSAGE =
-  "Streaming is required for operations that may take longer than 10 minutes. See https://github.com/anthropics/anthropic-sdk-typescript#long-requests for more details";
+  "Streaming is required for operations that may take longer than 10 minutes.";
 
 // --- Limit czasu żądania niestrumieniowego ---
 /**
@@ -176,7 +176,7 @@ class Messages {
     const upstream = upstreamModelFor(params.model, this.#keys);
     if (ADAPTIVE_THINKING_MODELS.has(upstream) && params.thinking?.type === "enabled")
       this.#logger.warn(
-        `Using Claude with ${params.model} and 'thinking.type=enabled' is deprecated. Use 'thinking.type=adaptive' instead which results in better model performance in our testing: https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking`,
+        `Using ${params.model} with 'thinking.type=enabled' is deprecated. Use 'thinking.type=adaptive' instead.`,
       );
   }
 }
