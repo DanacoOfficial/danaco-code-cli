@@ -15,6 +15,8 @@ import { newId } from "../shared/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveAuth } from "../auth/sources.ts";
 import { createClient } from "../sdk/client.ts";
+import { createAccountRegistry } from "../gateway/account-setup.ts";
+import type { AccountRegistry } from "../gateway/accounts.ts";
 import type { Client } from "../sdk/client.ts";
 import type { MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
@@ -38,7 +40,8 @@ type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
 /**
  * Ustawienia utworzenia silnika. `permission` rozstrzyga wywołania wymagające zgody (w terminalu
  * pyta operatora), `emit` odbiera widoki postępu narzędzi i komunikaty hooków, `model` nadpisuje
- * model z ustawień, a `hooks` to hooki utworzone wcześniej (np. na potrzeby bramki w terminalu).
+ * model z ustawień, `hooks` to hooki utworzone wcześniej (np. na potrzeby bramki w terminalu),
+ * a `group` to identyfikator grupy sesji, której aktywne konto uwierzytelnia żądania.
  */
 interface EngineOptions {
   env: EnvSource;
@@ -47,17 +50,20 @@ interface EngineOptions {
   emit?(view: ViewModel): void;
   model?: string;
   hooks?: EngineHooks;
+  group?: string;
 }
 
 /**
- * Uruchomiony silnik: model, sesja, nazwy narzędzi, hooki, przyjęcie kolejnej wiadomości operatora
- * i zmiana modelu dla kolejnych tur (żądanie `set_model` trybu usługi).
+ * Uruchomiony silnik: model, sesja, nazwy narzędzi, hooki, rejestr kont z grupą sesji, przyjęcie
+ * kolejnej wiadomości operatora i zmiana modelu dla kolejnych tur (żądanie `set_model`).
  */
 interface Engine {
   model: string;
   session: { id: string; dir: string };
   toolNames: string[];
   hooks: EngineHooks;
+  accounts: AccountRegistry;
+  group: string;
   send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel(model: string): void;
 }
@@ -127,9 +133,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const keys = readEngineKeys(options.env);
   const sectorKeys = readSectorKeys(options.env);
   const auth = resolveAuth(sectorKeys);
-  if (auth === null)
+  const accounts = await createAccountRegistry({ env: options.env, keys: sectorKeys, auth });
+  const group = options.group ?? "default";
+  if (accounts.activeFor(group) === undefined)
     throw new DanacoError("ERR_ENGINE_NO_AUTH", "No authentication is configured: set an API key or a token for the API URL.");
-  const client: Client = await createClient({ keys: sectorKeys, auth });
+  const url = auth?.url ?? sectorKeys.apiUrl ?? sectorKeys.gatewayUrl;
+  const source = accounts.authSourceFor(group);
+  const client: Client = await createClient({ keys: sectorKeys, auth: { kind: "accounts", source, url } });
   const registered = createBuiltinRegistry(options.env);
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
@@ -152,6 +162,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     session,
     toolNames: registry.names(),
     hooks,
+    accounts,
+    group,
     setModel(next) {
       model = next;
     },

@@ -9,6 +9,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { TokenProvider } from "../auth/token-provider.ts";
+import { CACHED_TOKEN_SOURCES } from "../sdk/client.ts";
 import type { AuthSource } from "../sdk/transport.ts";
 import type { AccountPool, ExclusionView, RequestRole } from "./pool.ts";
 
@@ -51,6 +52,7 @@ interface AccountView {
   kind: AccountKind;
   label: string | null;
   loaded: boolean;
+  transient: boolean;
   activeIn: string[];
   tokenExpiresAt: number | null;
   inflight: number;
@@ -163,6 +165,9 @@ class AccountRegistry {
   readonly #defaultGroup: string;
   readonly #descriptors = new Map<string, AccountDescriptor>();
   readonly #credentials = new Map<string, AccountCredential>();
+  readonly #transient = new Set<string>();
+  #transientDefault: string | undefined;
+  readonly #switched = new Set<string>();
   #active: Record<string, string> = {};
   #saving: Promise<void> = Promise.resolve();
 
@@ -194,7 +199,10 @@ class AccountRegistry {
 
   /** Zapisuje stan w kolejności wywołań. */
   #persist(): Promise<void> {
-    const state: AccountsState = { accounts: this.list(), active: { ...this.#active } };
+    const accounts = this.list().filter((descriptor) => !this.#transient.has(descriptor.name));
+    const active: Record<string, string> = {};
+    for (const [group, name] of Object.entries(this.#active)) if (!this.#transient.has(name)) active[group] = name;
+    const state: AccountsState = { accounts, active };
     this.#saving = this.#saving.catch(() => undefined).then(() => this.#store.save(state));
     return this.#saving;
   }
@@ -216,9 +224,27 @@ class AccountRegistry {
   async add(descriptor: AccountDescriptor, credential?: AccountCredential): Promise<void> {
     const replaced = this.#descriptors.has(descriptor.name);
     this.#register(descriptor, credential);
+    this.#transient.delete(descriptor.name);
     if (!this.#active[this.#defaultGroup]) this.#active[this.#defaultGroup] = descriptor.name;
     if (replaced) this.#pool?.clear(descriptor.name);
     await this.#persist();
+  }
+
+  /**
+   * Dołącza konto tymczasowe (np. token albo klucz ze środowiska), które nie trafia do pliku
+   * stanu. Konto tymczasowe jest kontem domyślnym grup bez jawnie ustawionego konta, jak
+   * pojedyncza ścieżka logowania przed wprowadzeniem rejestru.
+   */
+  attachTransient(descriptor: AccountDescriptor, credential: AccountCredential): void {
+    this.#descriptors.set(descriptor.name, { ...descriptor });
+    this.#credentials.set(descriptor.name, credential);
+    this.#transient.add(descriptor.name);
+    this.#transientDefault = descriptor.name;
+  }
+
+  /** Zwraca true dla konta tymczasowego. */
+  isTransient(name: string): boolean {
+    return this.#transient.has(name);
   }
 
   /** Usuwa konto; grupy, w których było aktywne, wracają do konta domyślnego. */
@@ -226,6 +252,8 @@ class AccountRegistry {
     this.#require(name);
     this.#descriptors.delete(name);
     this.#credentials.delete(name);
+    this.#transient.delete(name);
+    if (this.#transientDefault === name) this.#transientDefault = undefined;
     for (const [group, active] of Object.entries(this.#active)) if (active === name) delete this.#active[group];
     const first = this.#descriptors.keys().next();
     if (!this.#active[this.#defaultGroup] && !first.done) this.#active[this.#defaultGroup] = first.value;
@@ -245,13 +273,19 @@ class AccountRegistry {
     this.#require(name);
     if (!this.#credentials.has(name)) throw new AccountError("ACCOUNT_NOT_LOADED", `account has no usable credential: ${name}`);
     this.#active[group] = name;
+    this.#switched.add(group);
     await this.#persist();
   }
 
-  /** Zwraca aktywne konto grupy: jawnie ustawione, inaczej konto grupy domyślnej. */
+  /**
+   * Zwraca aktywne konto grupy: jawnie przełączone, inaczej konto tymczasowe ze środowiska
+   * (pierwszeństwo przed zapisanym kontem grupy domyślnej), inaczej konto grupy domyślnej.
+   */
   activeFor(group: string): string | undefined {
     const explicit = this.#active[group];
-    if (explicit && this.#descriptors.has(explicit)) return explicit;
+    const envFirst = group === this.#defaultGroup && !this.#switched.has(group);
+    if (explicit && this.#descriptors.has(explicit) && !(envFirst && this.#transientDefault)) return explicit;
+    if (this.#transientDefault && this.#descriptors.has(this.#transientDefault)) return this.#transientDefault;
     const fallback = this.#active[this.#defaultGroup];
     return fallback && this.#descriptors.has(fallback) ? fallback : undefined;
   }
@@ -288,12 +322,19 @@ class AccountRegistry {
 
   /**
    * Zwraca źródło uwierzytelnienia grupy sesji dla transportu: każda próba czyta aktywne konto
-   * grupy na nowo, a unieważnienie trafia do dostawcy konta użytego w ostatniej próbie.
+   * grupy na nowo, a unieważnienie trafia do dostawcy konta użytego w ostatniej próbie. Reguła
+   * odświeżenia po 401 obowiązuje tylko konto z tokenem z magazynu, jak przy jednej ścieżce.
    */
   authSourceFor(group: string): AuthSource & { lastAccount(): string | undefined } {
     let last: string | undefined;
+    const credentials = this.#credentials;
+    const activeFor = (): string | undefined => this.activeFor(group);
     return {
-      usesTokenCache: true,
+      get usesTokenCache(): boolean {
+        const name = activeFor();
+        const credential = name ? credentials.get(name) : undefined;
+        return credential?.kind === "token" && CACHED_TOKEN_SOURCES.has(credential.provider.source);
+      },
       path: async () => {
         const name = this.activeFor(group);
         if (!name) throw new AccountError("ACCOUNT_NONE", "no account is logged in");
@@ -318,6 +359,7 @@ class AccountRegistry {
         kind: descriptor.kind,
         label: descriptor.label ?? null,
         loaded: credential !== undefined,
+        transient: this.#transient.has(descriptor.name),
         activeIn: Object.entries(this.#active)
           .filter(([, name]) => name === descriptor.name)
           .map(([group]) => group)
