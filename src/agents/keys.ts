@@ -46,7 +46,8 @@ const WORKFLOW = defineGroup("WORKFLOW", {
 
 /**
  * Grupa zadań w tle: okres łaski sieroty, wiek martwej epoki, limity rozmiaru plików i żądań,
- * limit komórek terminala oraz czasy serwera sterującego (potwierdzenia, dołączanie, zastój);
+ * limit komórek terminala, czasy serwera sterującego (potwierdzenia, dołączanie, zastój) oraz progi
+ * uchwytu workera (ponowne uruchamianie, szybkie awarie, sondy procesu, bufor strumienia);
  * wartości domyślne jak w pierwowzorze.
  */
 const JOB = defineGroup("JOB", {
@@ -76,6 +77,35 @@ const JOB = defineGroup("JOB", {
   TERMINAL_ROWS: { kind: "number", fallback: 50 },
   BIND_RETRY_MS: { kind: "number", fallback: 10000 },
   BIND_RETRY_STEP_MS: { kind: "number", fallback: 100 },
+  RESPAWN_BACKOFF_MS: { kind: "number", fallback: 10000 },
+  RESPAWN_PROBE_MS: { kind: "number", fallback: 3000 },
+  RESPAWN_ATTEMPT_LIMIT: { kind: "number", fallback: 20 },
+  SETTLED_RESTART_LIMIT: { kind: "number", fallback: 3 },
+  FAST_CRASH_MS: { kind: "number", fallback: 5000 },
+  FAST_CRASH_LIMIT: { kind: "number", fallback: 3 },
+  STABLE_UPTIME_MS: { kind: "number", fallback: 300000 },
+  HOST_WAKE_WINDOW_MS: { kind: "number", fallback: 60000 },
+  PID_POLL_MS: { kind: "number", fallback: 5000 },
+  PID_POLL_GAP_MS: { kind: "number", fallback: 15000 },
+  PID_RECYCLE_EVERY: { kind: "number", fallback: 12 },
+  STREAM_BUFFER_CHARS: { kind: "number", fallback: 262144 },
+  ERROR_TAIL_CHARS: { kind: "number", fallback: 200 },
+  CAUSE_DETAIL_CHARS: { kind: "number", fallback: 300 },
+  DISPATCH_STRING_MAX: { kind: "number", fallback: 4096 },
+  EMPTY_IDLE_GRACE_MS: { kind: "number", fallback: 300000 },
+  LAUNCHER_EXIT_MS: { kind: "number", fallback: 12000 },
+  PROC_START_WAIT_MS: { kind: "number", fallback: 1000 },
+  AUTH_REKEY_LIMIT: { kind: "number", fallback: 3 },
+  EXEC_LINE_CHARS: { kind: "number", fallback: 800 },
+  EXEC_TRACK_MS: { kind: "number", fallback: 2000 },
+  MARKS_KEPT: { kind: "number", fallback: 2 },
+  EXIT_FILE_MAX_BYTES: { kind: "number", fallback: 65536 },
+  EXIT_DETAIL_MAX_CHARS: { kind: "number", fallback: 20000 },
+  PROCESS_WRAPPER: { kind: "optional" },
+  REVIVAL_GUARD: { kind: "boolean", fallback: true },
+  SETTLED_CRASH_RESTART: { kind: "boolean", fallback: true },
+  REPLY_QUEUE_ONLY: { kind: "boolean", fallback: true },
+  KEEP_EMPTY_SESSIONS: { kind: "boolean", fallback: false },
 });
 
 // --- Odczyt wartości grup ---

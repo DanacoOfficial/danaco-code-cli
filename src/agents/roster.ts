@@ -47,6 +47,14 @@ async function isLiveWorker(
 }
 
 // --- Rekord workera i rejestr ---
+/** Znacznik interaktywności workera: rodzaj i liczniki wiadomości przy pierwszym malowaniu. */
+interface InteractiveMark {
+  kind: "content_paint" | "prompt_idle";
+  msgsLoaded: number;
+  msgsInJsonl: number;
+  msgsRenderedAtFirstPaint: number;
+}
+
 /** Rekord workera w rejestrze: proces, sesja, gniazda, numer próby i zlecenie uruchomienia. */
 interface WorkerRecord {
   pid: number;
@@ -62,6 +70,13 @@ interface WorkerRecord {
   worktreePath?: string;
   dispatch: Dispatch;
   pendingRespawn?: "upgrade";
+  decModes?: number[];
+  firedInteractiveMarks?: InteractiveMark[];
+  rvAuth?: string;
+  ptyAuth?: string;
+  replPid?: number;
+  replProcStart?: string;
+  extras?: Record<string, unknown>;
 }
 
 /** Rejestr workerów: wersja protokołu, pid nadzorcy, stempel czasu i workery według skrótu. */
@@ -73,14 +88,35 @@ interface Roster {
   parseFailed?: boolean;
 }
 
+/** Rejestr w postaci zapisu: stempel i spłaszczone rekordy workerów. */
+interface StampedRoster {
+  proto: number;
+  supervisorPid: number;
+  updatedAt: number;
+  workers: Record<string, Record<string, unknown>>;
+}
+
 /** Tworzy pusty rejestr z bieżącym pid nadzorcy i stemplem czasu. */
 function emptyRoster(supervisorPid: number, now: number): Roster {
   return { proto: PROTOCOL_VERSION, supervisorPid, updatedAt: now, workers: {} };
 }
 
-/** Przygotowuje rejestr do zapisu: zdejmuje znacznik błędu odczytu i stempluje pid oraz czas. */
-function stampRoster(roster: Roster, supervisorPid: number, now: number): Roster {
-  return { proto: roster.proto, supervisorPid, updatedAt: now, workers: roster.workers };
+/** Spłaszcza rekord workera do zapisu: klucze nieznane tej wersji wracają na poziom rekordu. */
+function flattenWorker(worker: WorkerRecord): Record<string, unknown> {
+  const { extras, ...known } = worker;
+  return { ...extras, ...known };
+}
+
+/**
+ * Przygotowuje rejestr do zapisu: zdejmuje znacznik błędu odczytu, stempluje pid oraz czas i
+ * spłaszcza rekordy workerów razem z kluczami nieznanymi tej wersji.
+ */
+function stampRoster(roster: Roster, supervisorPid: number, now: number): StampedRoster {
+  const workers: Record<string, Record<string, unknown>> = {};
+  for (const [short, worker] of Object.entries(roster.workers)) {
+    workers[short] = flattenWorker(worker);
+  }
+  return { proto: roster.proto, supervisorPid, updatedAt: now, workers };
 }
 
 // --- Kontrola pliku rejestru ---
@@ -106,6 +142,99 @@ function optionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** Nazwy pól rekordu workera znane tej wersji; pozostałe klucze zapisu są przenoszone bez zmian. */
+const KNOWN_WORKER_FIELDS: readonly string[] = [
+  "pid",
+  "procStart",
+  "sessionId",
+  "rendezvousSock",
+  "ptySock",
+  "messagingSock",
+  "cliVersion",
+  "startedAt",
+  "attempt",
+  "cwd",
+  "worktreePath",
+  "dispatch",
+  "pendingRespawn",
+  "decModes",
+  "firedInteractiveMarks",
+  "rvAuth",
+  "ptyAuth",
+  "replPid",
+  "replProcStart",
+];
+
+/** Rodzaje znaczników interaktywności zgłaszanych przez workera. */
+const MARK_KINDS: readonly string[] = ["content_paint", "prompt_idle"];
+
+/** Zwraca, czy wartość jest nieujemną liczbą całkowitą. */
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+/** Odczytuje znacznik interaktywności; zwraca `undefined` przy błędnym rodzaju albo liczniku. */
+function parseInteractiveMark(raw: unknown): InteractiveMark | undefined {
+  if (!isRecord(raw) || typeof raw.kind !== "string" || !MARK_KINDS.includes(raw.kind)) {
+    return undefined;
+  }
+  if (!isCount(raw.msgsLoaded) || !isCount(raw.msgsInJsonl)) return undefined;
+  if (!isCount(raw.msgsRenderedAtFirstPaint)) return undefined;
+  return {
+    kind: raw.kind as InteractiveMark["kind"],
+    msgsLoaded: raw.msgsLoaded,
+    msgsInJsonl: raw.msgsInJsonl,
+    msgsRenderedAtFirstPaint: raw.msgsRenderedAtFirstPaint,
+  };
+}
+
+/** Odczytuje listę znaczników: pomija błędne pozycje i zostawia najwyżej dwie pierwsze. */
+function parseMarks(raw: unknown): InteractiveMark[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const marks: InteractiveMark[] = [];
+  for (const item of raw) {
+    const mark = parseInteractiveMark(item);
+    if (mark) marks.push(mark);
+  }
+  return marks.slice(0, 2);
+}
+
+/** Zbiera klucze zapisu nieznane tej wersji, żeby przenieść je do kolejnego zapisu rejestru. */
+function unknownWorkerFields(raw: Record<string, unknown>): Record<string, unknown> | undefined {
+  const extras: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!KNOWN_WORKER_FIELDS.includes(key)) extras[key] = value;
+  }
+  return Object.keys(extras).length > 0 ? extras : undefined;
+}
+
+/**
+ * Odczytuje pola dodatkowe rekordu workera: tryby terminala, znaczniki interaktywności,
+ * uwierzytelnienie gniazd, proces sesji i klucze nieznane. Błędny typ pola daje `null`.
+ */
+function parseWorkerExtras(raw: Record<string, unknown>): Partial<WorkerRecord> | null {
+  const modes = raw.decModes;
+  const modesValid =
+    modes === undefined ||
+    (Array.isArray(modes) && modes.every((mode) => typeof mode === "number"));
+  if (!modesValid) return null;
+  if (raw.rvAuth !== undefined && typeof raw.rvAuth !== "string") return null;
+  if (raw.ptyAuth !== undefined && typeof raw.ptyAuth !== "string") return null;
+  if (raw.replPid !== undefined && typeof raw.replPid !== "number") return null;
+  if (raw.replProcStart !== undefined && typeof raw.replProcStart !== "string") return null;
+  const marks = parseMarks(raw.firedInteractiveMarks);
+  const extras = unknownWorkerFields(raw);
+  return {
+    ...(Array.isArray(modes) ? { decModes: modes as number[] } : {}),
+    ...(marks ? { firedInteractiveMarks: marks } : {}),
+    ...(typeof raw.rvAuth === "string" ? { rvAuth: raw.rvAuth } : {}),
+    ...(typeof raw.ptyAuth === "string" ? { ptyAuth: raw.ptyAuth } : {}),
+    ...(typeof raw.replPid === "number" ? { replPid: raw.replPid } : {}),
+    ...(typeof raw.replProcStart === "string" ? { replProcStart: raw.replProcStart } : {}),
+    ...(extras ? { extras } : {}),
+  };
+}
+
 /** Odczytuje rekord workera; zwraca `undefined`, gdy brakuje pola wymaganego albo zlecenia. */
 function parseWorker(raw: unknown, maxCells: number): WorkerRecord | undefined {
   if (!isRecord(raw)) return undefined;
@@ -119,6 +248,8 @@ function parseWorker(raw: unknown, maxCells: number): WorkerRecord | undefined {
   const messagingSock = optionalString(raw.messagingSock);
   const cliVersion = optionalString(raw.cliVersion);
   const worktreePath = optionalString(raw.worktreePath);
+  const extras = parseWorkerExtras(raw);
+  if (!extras) return undefined;
   return {
     pid: raw.pid,
     sessionId: raw.sessionId,
@@ -133,6 +264,7 @@ function parseWorker(raw: unknown, maxCells: number): WorkerRecord | undefined {
     ...(cliVersion !== undefined ? { cliVersion } : {}),
     ...(worktreePath !== undefined ? { worktreePath } : {}),
     ...(raw.pendingRespawn === "upgrade" ? { pendingRespawn: "upgrade" as const } : {}),
+    ...extras,
   };
 }
 
@@ -264,6 +396,7 @@ export {
   emptyRoster,
   stampRoster,
   inspectRosterFile,
+  parseInteractiveMark,
   parseWorker,
   parseRoster,
   adoptionCandidates,
@@ -275,8 +408,10 @@ export {
 export type {
   Liveness,
   LivenessProbe,
+  InteractiveMark,
   WorkerRecord,
   Roster,
+  StampedRoster,
   FileVerdict,
   RosterRead,
   RosterEntry,

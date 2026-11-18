@@ -73,6 +73,7 @@ interface Attacher {
   cols: number;
   rows: number;
   repaint?: () => void;
+  caps?: unknown;
 }
 
 /** Uchwyt workera prowadzony przez nadzorcę; serwer sterujący korzysta z niego przy żądaniach. */

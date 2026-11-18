@@ -120,7 +120,7 @@ test("stamping a roster sets the supervisor pid and time and drops the parse-fai
   const stamped = stampRoster(failed, 55, 7000);
   expect(stamped.supervisorPid).toBe(55);
   expect(stamped.updatedAt).toBe(7000);
-  expect(stamped.parseFailed).toBeUndefined();
+  expect("parseFailed" in stamped).toBe(false);
 });
 
 test("adoption considers only valid, unknown, non-spare and non-dying workers", () => {
