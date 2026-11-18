@@ -9,6 +9,7 @@ import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
 // --- Opcje i wynik wyboru ---
+/** Opcje wyboru TTL: oba TTL i oczekiwane odczyty w krótkim oraz długim oknie. */
 interface TtlOptions {
   ttlShort: Ttl;
   ttlLong: Ttl;
@@ -16,6 +17,7 @@ interface TtlOptions {
   readsInLong: number;
 }
 
+/** Wynik wyboru TTL z wartościami obu wariantów do wyjaśnienia decyzji. */
 interface TtlChoice {
   ttl: Ttl;
   shortValue: number;
@@ -23,6 +25,10 @@ interface TtlChoice {
 }
 
 // --- Wybór TTL dla jednego znacznika ---
+/**
+ * Wybiera TTL o większej wartości netto: odczyty razy oszczędność minus koszt zapisu; przy remisie
+ * zostaje tańszy krótki TTL.
+ */
 function chooseTtl(tokens: number, cost: CostModel, options: TtlOptions): TtlChoice {
   const saving = cost.savingPerRead(tokens);
   const shortValue = options.readsInShort * saving - cost.writeCost(tokens, options.ttlShort);

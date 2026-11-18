@@ -10,10 +10,17 @@ import { CACHE, defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
 // --- Typy wartości wyliczeniowych i grupa zmiennych sektora ---
+/** Czas życia znacznika cache: pięć minut albo godzina, zgodnie z kontraktem upstreamu. */
 type Ttl = "5m" | "1h";
+/** Tryb polityki allocatora: oszczędny (mniej znaczników), zbalansowany, agresywny (pełny limit). */
 type PolicyMode = "economical" | "balanced" | "aggressive";
+/** Algorytm hasha prefiksu dostępny w Bun bez dodatkowych zależności. */
 type HashName = "sha256" | "blake2b256";
 
+/**
+ * Grupa zmiennych sektora cache rozszerzająca bazową grupę CACHE z konfiguracji: mnożniki kosztu,
+ * polityka, stabilność segmentów, estymator, hash, polityka TTL, księga i detektor pokrycia.
+ */
 const CACHE_POLICY = defineGroup("CACHE", {
   READ_MULTIPLIER: { kind: "number", fallback: 0.1 },
   WRITE_5M_MULTIPLIER: { kind: "number", fallback: 1.25 },
@@ -54,6 +61,9 @@ const CACHE_POLICY = defineGroup("CACHE", {
 });
 
 // --- Typowany zestaw kluczy sektora ---
+/**
+ * Typowany zestaw wszystkich kluczy sektora cache po odczycie z konfiguracji; brak stałych w logice.
+ */
 interface CacheKeys {
   maxBreakpoints: number;
   ttlShort: Ttl;
@@ -95,23 +105,30 @@ interface CacheKeys {
 }
 
 // --- Walidacja wartości wyliczeniowych z domyślnymi ---
+/** Waliduje wartość TTL z konfiguracji; wartość spoza zbioru 5m/1h wraca do podanej domyślnej. */
 function asTtl(value: string, fallback: Ttl): Ttl {
   return value === "5m" || value === "1h" ? value : fallback;
 }
 
+/** Waliduje tryb polityki; nieznana wartość oznacza tryb zbalansowany. */
 function asPolicy(value: string): PolicyMode {
   return value === "economical" || value === "aggressive" ? value : "balanced";
 }
 
+/** Waliduje opcjonalny TTL; brak albo wartość nieznana daje undefined, czyli brak nadpisania. */
 function asOptionalTtl(value: string | undefined): Ttl | undefined {
   return value === "5m" || value === "1h" ? value : undefined;
 }
 
+/** Waliduje nazwę hasha; nieznana wartość oznacza sha256. */
 function asHash(value: string): HashName {
   return value === "blake2b256" ? "blake2b256" : "sha256";
 }
 
 // --- Odczyt obu grup i złożenie kluczy ---
+/**
+ * Czyta bazową grupę CACHE i grupę polityki z podanego środowiska i składa je w jeden obiekt kluczy.
+ */
 function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
   const base = readGroup(CACHE, env);
   const policy = readGroup(CACHE_POLICY, env);

@@ -6,12 +6,14 @@
 // z liczby znaków i za kalibrację współczynnika z rzeczywistego usage.
 
 // --- Kontrakt estymatora i jego parametry ---
+/** Kontrakt estymatora: szacowanie tokenów z tekstu, kalibracja z usage i odczyt współczynnika. */
 interface Estimator {
   estimate(text: string): number;
   calibrate(estimatedTokens: number, actualTokens: number): void;
   charsPerToken(): number;
 }
 
+/** Parametry estymatora: współczynnik znaków na token, krok kalibracji i jego granice. */
 interface EstimatorOptions {
   charsPerToken: number;
   alpha: number;
@@ -20,6 +22,10 @@ interface EstimatorOptions {
 }
 
 // --- Estymator znakowy z kalibracją EWMA ---
+/**
+ * Estymator znakowy: liczba znaków dzielona przez współczynnik, zaokrąglona w górę, co najmniej
+ * jeden token dla tekstu niepustego; kalibracja przesuwa współczynnik ku obserwacji w granicach.
+ */
 class CharEstimator implements Estimator {
   #ratio: number;
   readonly #alpha: number;
@@ -51,6 +57,7 @@ class CharEstimator implements Estimator {
 }
 
 // --- Fabryka z granicami współczynnika ---
+/** Tworzy estymator z granicami współczynnika od 1 do 16 znaków na token. */
 function createEstimator(charsPerToken: number, alpha: number): Estimator {
   return new CharEstimator({ charsPerToken, alpha, min: 1, max: 16 });
 }

@@ -8,22 +8,29 @@
 import type { Block, BlockInput, BlockKind, Segment } from "./block.ts";
 
 // --- Reguły segmentacji ---
+/** Reguły segmentacji: od ilu tur wieku blok rozmowy przechodzi z T2 do T1. */
 interface SegmentRules {
   t1MinAgeTurns: number;
 }
 
 // --- Klasyfikacja bloku do segmentu ---
+/**
+ * Przypisuje segment według rodzaju bloku i wieku: narzędzia i system T0, kontekst T1,
+ * tury starsze niż próg T1, świeże T2.
+ */
 function classifyKind(kind: BlockKind, age: number, rules: SegmentRules): Segment {
   if (kind === "tool" || kind === "system") return "T0";
   if (kind === "context") return "T1";
   return age >= rules.t1MinAgeTurns ? "T1" : "T2";
 }
 
+/** Klasyfikuje blok wejściowy; brak wieku traktuje jak zero tur. */
 function classify(input: BlockInput, rules: SegmentRules): Segment {
   return classifyKind(input.kind, input.age ?? 0, rules);
 }
 
 // --- Porządek i granice segmentów w liście bloków ---
+/** Czy lista bloków zachowuje porządek T0 → T1 → T2; porządek jest warunkiem stabilnego prefiksu. */
 function orderedBySegment(blocks: readonly Block[]): boolean {
   let rank = 0;
   for (const block of blocks) {
@@ -34,6 +41,7 @@ function orderedBySegment(blocks: readonly Block[]): boolean {
   return true;
 }
 
+/** Indeksy bloków, od których zaczyna się kolejny segment; kandydaci na znaczniki. */
 function segmentBoundaries(blocks: readonly Block[]): number[] {
   const boundaries: number[] = [];
   for (let i = 1; i < blocks.length; i++) {

@@ -12,6 +12,7 @@ import type { LedgerTotals } from "./ledger.ts";
 import type { Invalidation } from "./invalidation.ts";
 
 // --- Elementy modelu widoku ---
+/** Pasek jednego segmentu w panelu: tokeny, udział i liczba znaczników. */
 interface SegmentBar {
   segment: Segment;
   tokens: number;
@@ -19,6 +20,7 @@ interface SegmentBar {
   breakpoints: number;
 }
 
+/** Model widoku panelu cache dla operatora. */
 interface CachePanelView {
   kind: "cache-panel";
   title: string;
@@ -31,6 +33,10 @@ interface CachePanelView {
 }
 
 // --- Budowa modelu widoku panelu ---
+/**
+ * Buduje model widoku: paski segmentów, znaczniki, sumy księgi; utrata prefiksu podnosi
+ * ważność do ostrzeżenia.
+ */
 function cachePanelView(blocks: readonly Block[], plan: CachePlan, totals: LedgerTotals, invalidation: Invalidation | undefined): CachePanelView {
   const tokensBySegment: Record<Segment, number> = { T0: 0, T1: 0, T2: 0 };
   const marksBySegment: Record<Segment, number> = { T0: 0, T1: 0, T2: 0 };

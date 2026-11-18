@@ -10,8 +10,12 @@
 import type { CacheControl, ContentBlockParam, TextBlockParam } from "../sdk/types.ts";
 
 // --- Model wpisu transkryptu widziany przez rozmieszczanie ---
+/** Rodzaj wpisu transkryptu: użytkownik, asystent albo wiadomość systemowa api. */
 type EntryType = "user" | "assistant" | "api_system";
 
+/**
+ * Wpis transkryptu z polami potrzebnymi do rozmieszczenia: efemeryczność, sufiks, id, zmiany narzędzi.
+ */
 interface TranscriptEntry {
   type: EntryType;
   uuid?: string;
@@ -22,6 +26,10 @@ interface TranscriptEntry {
   toolRemovals?: string[];
 }
 
+/**
+ * Wejście rozmieszczania: wpisy, włączone cache, pominięcie zapisu, zgoda na api_system,
+ * przypięcie rozwidlenia, reguła białych znaków, znacznik żądania i identyfikatory rozwidleń.
+ */
 interface PlacementInput {
   entries: readonly TranscriptEntry[];
   cachingEnabled: boolean;
@@ -36,6 +44,7 @@ interface PlacementInput {
   parentReplyId?: string;
 }
 
+/** Wynik rozmieszczenia: zbiór indeksów znaczników, ostatni znacznik i flagi przypięć. */
 interface Placement {
   markerIndices: Set<number>;
   lastMarkerIndex: number;
@@ -43,9 +52,14 @@ interface Placement {
   parentPromptEndMarked: boolean;
 }
 
+/** Tekst zastępczy, gdy treść użytkownika po obcięciu pustych bloków jest pusta. */
 const EMPTY_TEXT_PLACEHOLDER = "(no content)";
 
 // --- Stemplowalność bloku i wpisu ---
+/**
+ * Czy blok może nieść znacznik: tekst niepusty (z opcjonalną regułą białych znaków),
+ * a bloki myślenia nigdy.
+ */
 function isStampableBlock(block: ContentBlockParam, whitespaceUnstampable: boolean): boolean {
   if (block.type === "text") {
     if (typeof block.text !== "string" || block.text === "") return false;
@@ -54,6 +68,7 @@ function isStampableBlock(block: ContentBlockParam, whitespaceUnstampable: boole
   return block.type !== "thinking" && block.type !== "redacted_thinking";
 }
 
+/** Czy wpis może nieść znacznik; dla asystenta decyduje ostatni blok treści. */
 function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean): boolean {
   if (entry.type !== "assistant") return true;
   const content = entry.message.content;
@@ -63,6 +78,11 @@ function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean
 }
 
 // --- Wybór indeksów znaczników (ostatni, drugi, przypięcie rozwidlenia) ---
+/**
+ * Port reguł pierwowzoru: ostatni znacznik na ostatnim stemplowalnym wpisie (cofnięty przy
+ * skipCacheWrite, przeniesiony na niepusty ogon api_system gdy wolno), drugi znacznik przed
+ * odpowiedzią rozwidlenia, przypięcie punktu rozwidlenia po uuid albo na przedostatnim wpisie.
+ */
 function selectMarkerIndices(input: PlacementInput): Placement {
   const entries = input.entries;
   const stampable = (entry: TranscriptEntry): boolean => isStampableEntry(entry, input.whitespaceUnstampable);
@@ -128,6 +148,7 @@ function selectMarkerIndices(input: PlacementInput): Placement {
 }
 
 // --- Nałożenie znacznika na treść użytkownika, asystenta i bloków zmian narzędzi ---
+/** Usuwa puste bloki tekstowe od pierwszego pustego; pusta lista dostaje tekst zastępczy. */
 function trimTrailingEmptyText(blocks: readonly ContentBlockParam[]): ContentBlockParam[] {
   let kept: ContentBlockParam[] | undefined;
   blocks.forEach((block, index) => {
@@ -138,6 +159,7 @@ function trimTrailingEmptyText(blocks: readonly ContentBlockParam[]): ContentBlo
   return kept.length > 0 ? kept : [{ type: "text", text: EMPTY_TEXT_PLACEHOLDER }];
 }
 
+/** Nakłada znacznik na ostatni blok listy, pomijając bloki myślenia. */
 function markLast(blocks: ContentBlockParam[], control: CacheControl | undefined): ContentBlockParam[] {
   if (control === undefined || blocks.length === 0) return blocks;
   const last = blocks[blocks.length - 1]!;
@@ -145,11 +167,15 @@ function markLast(blocks: ContentBlockParam[], control: CacheControl | undefined
   return [...blocks.slice(0, -1), { ...last, cache_control: control }];
 }
 
+/**
+ * Treść użytkownika: napis staje się blokiem tekstu, bloki tracą puste ogony, ostatni dostaje znacznik.
+ */
 function applyUserMarker(content: string | ContentBlockParam[], control: CacheControl | undefined): ContentBlockParam[] {
   if (typeof content === "string") return markLast([{ type: "text", text: content }], control);
   return markLast(trimTrailingEmptyText(content), control);
 }
 
+/** Treść asystenta: znacznik tylko gdy ostatni blok jest stemplowalny; inaczej kopia bez zmian. */
 function applyAssistantMarker(content: string | ContentBlockParam[], control: CacheControl | undefined, whitespaceUnstampable: boolean): ContentBlockParam[] {
   if (typeof content === "string") return markLast([{ type: "text", text: content }], control);
   const last = content.at(-1);
@@ -157,11 +183,16 @@ function applyAssistantMarker(content: string | ContentBlockParam[], control: Ca
   return markLast([...content], control);
 }
 
+/** Blok wiadomości systemowej z dodaniem albo usunięciem narzędzia lub tekstem. */
 type ToolDeltaBlock =
   | TextBlockParam
   | { type: "tool_removal"; tool: { type: "tool_reference"; name: string }; cache_control?: CacheControl }
   | { type: "tool_addition"; tool: { type: "tool_reference"; name: string }; cache_control?: CacheControl };
 
+/**
+ * Składa bloki zmian narzędzi w kolejności tekst, usunięcia, dodania (lub dodania najpierw)
+ * i stawia znacznik na ostatnim elemencie.
+ */
 function toolDeltaBlocks(text: string, additions: readonly string[], removals: readonly string[], control: CacheControl | undefined, additionsFirst = false): ToolDeltaBlock[] {
   const textBlocks: ToolDeltaBlock[] = text ? [{ type: "text", text }] : [];
   const deltas: ToolDeltaBlock[] = [
