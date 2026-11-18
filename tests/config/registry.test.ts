@@ -61,7 +61,9 @@ test("a text variable with allowed values rejects any other value", () => {
 
 test("switches and lists are parsed according to their kind", () => {
   const flag = REGISTRY_ENTRIES.find((entry) => entry.kind === "boolean");
-  const list = REGISTRY_ENTRIES.find((entry) => entry.kind === "list");
+  const list = REGISTRY_ENTRIES.find(
+    (entry) => entry.kind === "list" && Array.isArray(entry.fallback) && typeof entry.fallback[0] !== "number",
+  );
   expect(flag).toBeDefined();
   expect(list).toBeDefined();
   if (!flag || !list) return;
@@ -96,4 +98,13 @@ test("unknown DANACO variables are reported unless declared elsewhere", () => {
   const env = { DANACO_API_GATEWAY_PORT: "1", DANACO_MYSTERY: "x", DANACO_CACHE_TTL_SHORT: "5m", PATH: "/bin" };
   expect(unknownVariables(env)).toEqual(["DANACO_CACHE_TTL_SHORT", "DANACO_MYSTERY"]);
   expect(unknownVariables(env, ["DANACO_CACHE_TTL_SHORT"])).toEqual(["DANACO_MYSTERY"]);
+});
+
+test("a list whose default holds numbers accepts only numbers", () => {
+  const name = "DANACO_API_GATEWAY_EXCLUDING_STATUS_CODES";
+  expect(resolveVariable(name, {})?.value).toEqual([401, 403, 429]);
+  expect(resolveVariable(name, { [name]: "500, 502" })?.value).toEqual([500, 502]);
+  const rejected = resolveVariable(name, { [name]: "500, abc" });
+  expect(rejected?.valid).toBe(false);
+  expect(rejected?.problem).toBe("A list item is not a number.");
 });
