@@ -66,6 +66,15 @@ describe("path guard", () => {
     expect(globs).toContain("!**/.sekrety/**");
     expect(globs).toContain("!**/private/**");
   });
+
+  test("several protected roots separated by colons are all protected", () => {
+    const first = join(fixture.work, "private-one");
+    const second = join(fixture.work, "private-two");
+    fixture.setEnv("DANACO_TOOLS_FILES_PATHS_PROTECTED", `${first}:${second}`);
+    const settings = readFilesSettings(fixture.env);
+    expect(isProtected(join(first, "a.txt"), settings, fixture.work, fixture.env)).toBe(true);
+    expect(isProtected(join(second, "b.txt"), settings, fixture.work, fixture.env)).toBe(true);
+  });
 });
 
 describe("result masking", () => {
@@ -182,3 +191,4 @@ describe("read registry", () => {
     writeFileSync(join(fixture.work, "unused.txt"), "x");
   });
 });
+

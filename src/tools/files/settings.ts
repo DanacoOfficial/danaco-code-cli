@@ -71,7 +71,7 @@ const TOOLS_FILES = defineGroup("TOOLS_FILES", {
   BACKUP_DIR: { kind: "string", fallback: "" },
   MAX_BYTES: { kind: "number", fallback: 10 * 1024 * 1024 },
   ROOTS_ALLOWED: { kind: "list", fallback: [] },
-  PATHS_PROTECTED: { kind: "list", fallback: [] },
+  PATHS_PROTECTED: { kind: "string", fallback: "" },
   MASK_RESULTS: { kind: "boolean", fallback: true },
   EDIT_UNDO_KEEP: { kind: "number", fallback: 20 },
   EDIT_BATCH: { kind: "boolean", fallback: true },

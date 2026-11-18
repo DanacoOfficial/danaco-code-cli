@@ -70,7 +70,46 @@ function memberName(group: string, key: string): string {
  * sposób w całym silniku.
  */
 function defineGroup<M extends Members>(group: string, members: M): Group<M> {
-  return { group, head: headName(group), members };
+  const defined: Group<M> = { group, head: headName(group), members };
+  catalog.push(defined);
+  return defined;
+}
+
+// Wykaz zbiera grupy zdefiniowane w załadowanych modułach. Ta sama grupa bywa definiowana w kilku
+// sektorach, dlatego inspekcja musi wykryć zmienną opisaną w nich sprzecznie.
+const catalog: Group<Members>[] = [];
+
+/** Zwraca kopię wykazu grup zdefiniowanych dotąd w procesie. */
+function definedGroups(): Group<Members>[] {
+  return [...catalog];
+}
+
+/** Zmienna opisana w różnych definicjach grupy innym rodzajem albo inną wartością domyślną. */
+interface MemberConflict {
+  name: string;
+  definitions: Member[];
+}
+
+/**
+ * Wyszukuje zmienne, których definicje w różnych miejscach różnią się rodzajem albo wartością
+ * domyślną. Taka sprzeczność sprawia, że wynik odczytu zależy od tego, który sektor czyta zmienną.
+ */
+function findMemberConflicts(groups: Group<Members>[] = catalog): MemberConflict[] {
+  const seen = new Map<string, Member[]>();
+  for (const group of groups) {
+    for (const [key, member] of Object.entries(group.members)) {
+      const name = memberName(group.group, key);
+      const list = seen.get(name) ?? [];
+      list.push(member);
+      seen.set(name, list);
+    }
+  }
+  const conflicts: MemberConflict[] = [];
+  for (const [name, definitions] of seen) {
+    const shapes = new Set(definitions.map((member) => JSON.stringify(member)));
+    if (shapes.size > 1) conflicts.push({ name, definitions });
+  }
+  return conflicts;
 }
 
 // --- Odczyt wartości grupy ze środowiska z wartościami domyślnymi ---
@@ -126,5 +165,15 @@ function isGroupEnabled<M extends Members>(
   return envBoolean(env, group.head, fallback);
 }
 
-export { defineGroup, readGroup, groupNames, headName, memberName, readHead, isGroupEnabled };
-export type { Group, Member, Members, Values };
+export {
+  defineGroup,
+  definedGroups,
+  findMemberConflicts,
+  readGroup,
+  groupNames,
+  headName,
+  memberName,
+  readHead,
+  isGroupEnabled,
+};
+export type { Group, Member, MemberConflict, Members, Values };
