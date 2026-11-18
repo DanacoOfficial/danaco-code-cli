@@ -15,7 +15,7 @@ import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
 import { pythonSplitLines, pythonStrip } from "../python-format.ts";
-import { pythonJson } from "../python-json.ts";
+import { pythonJson } from "../../../shared/python-json.ts";
 import { ruleSkipped } from "../skipped.ts";
 import { safeName } from "../state.ts";
 
