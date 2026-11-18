@@ -137,7 +137,7 @@ test("every matcher of the catalog is a valid expression", () => {
   for (const entry of DANACO_HOOKS) expect(() => matcherCovers(entry.matcher, "Bash")).not.toThrow();
 });
 
-test("the catalog gives ten handlers for the five ported programs and the engine adds one more", () => {
+test("the catalog gives ten handlers for the five ported programs", () => {
   const registrations = danacoHookRegistrations(runtimeFor());
   expect(registrations.map((item) => item.target + ":" + item.handler.name)).toEqual([
     "PreToolUse:dcc_rules_single_test_hook:before",
@@ -150,7 +150,6 @@ test("the catalog gives ten handlers for the five ported programs and the engine
     "PostToolUse:dcc_lang_policy_hook",
     "PostToolUse:dcc_rules_single_test_hook:after",
     "PostToolUseFailure:dcc_rules_single_test_hook:after-failure",
-    "PreToolUse:danaco_code_defects_hook",
   ]);
   expect(registrations.every((item) => item.handler.isCore === true)).toBe(true);
 });

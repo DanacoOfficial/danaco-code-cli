@@ -19,6 +19,7 @@ import {
   truncatedComment,
 } from "./comment-rules.ts";
 import { labelHits, labelledFileName, numberedListStarts } from "./labels.ts";
+import { imageWordDefect, moduleTemplateDefect, verblessDefect } from "./prose-rules.ts";
 import type { Defect, DefectSettings } from "./types.ts";
 
 // --- Wejście sprawdzenia ---
@@ -80,9 +81,16 @@ function commentDefects(
   depthAt: (line: number) => number,
 ): Defect[] {
   const found = commentLabelDefects(block, settings);
+  const telegraphic = telegraphicComment(block, rows, settings, input.style === "hash");
+  const prose = isDirective(block) || commentedOutCode(block) !== undefined ? [] : [
+    telegraphic === undefined ? verblessDefect(block, settings) : undefined,
+    moduleTemplateDefect(block, block.startLine <= 6),
+    imageWordDefect(block, settings),
+  ];
   const optional = [
+    ...prose,
     truncatedComment(block),
-    telegraphicComment(block, rows, settings, input.style === "hash"),
+    telegraphic,
     commentTooLong(block, settings, input.style === "hash"),
     input.danacoStandard && input.style === "slash" ? commentInLogic(block, depthAt) : undefined,
     input.style === "slash" ? commentedOutCode(block) : undefined,
@@ -121,6 +129,16 @@ function testTitleDefects(masked: string, code: string, settings: DefectSettings
   return found;
 }
 
+// Udział liczymy jak walidator style_guard: znaki wszystkich komentarzy razem z nagłówkiem
+// i znakami nowego wiersza wewnątrz bloków, podzielone przez długość całego pliku.
+function commentShare(text: string, comments: readonly CommentBlock[]): number {
+  const size = comments.reduce((sum, block) => {
+    const rows = block.lines.reduce((total, row) => total + row.length, 0);
+    return sum + rows + (block.kind === "line" ? 0 : block.lines.length - 1);
+  }, 0);
+  return size / Math.max(text.length, 1);
+}
+
 // --- Sprawdzenie treści ---
 /** Usuwa powtórzenia (ta sama reguła w tym samym wierszu) i sortuje trafienia po wierszu. */
 function tidy(defects: Defect[]): Defect[] {
@@ -157,8 +175,12 @@ function detectDefects(input: DetectInput, settings: DefectSettings): Defect[] {
     if (token !== undefined)
       found.push({ rule: "label-in-file-name", severity: "deny", line: 1, excerpt: excerpt(input.path.split("/").pop() ?? "") });
   }
+  const share = commentShare(input.text, scan.comments);
+  if (input.text.length >= settings.commentShareMinChars && share > settings.commentShareMax)
+    found.push({ rule: "comment-share", severity: "deny", line: 1, excerpt: (share * 100).toFixed(1) + "%" });
+  const fileLevel = new Set(["label-in-file-name", "comment-share"]);
   const visible = found.filter(
-    (defect) => !settings.disabled.has(defect.rule) && (input.added === null || input.added.has(defect.line) || defect.rule === "label-in-file-name"),
+    (defect) => !settings.disabled.has(defect.rule) && (input.added === null || input.added.has(defect.line) || fileLevel.has(defect.rule)),
   );
   return tidy(visible);
 }

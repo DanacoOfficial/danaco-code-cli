@@ -22,7 +22,12 @@ type DefectRule =
   | "commented-out-code"
   | "debug-log"
   | "placeholder-marker"
-  | "generic-name";
+  | "generic-name"
+  | "verbless-comment"
+  | "enumeration-comment"
+  | "module-template"
+  | "image-word"
+  | "comment-share";
 
 /** Lista wszystkich reguł, do walidacji nazw wyłączonych reguł i do iteracji. */
 const DEFECT_RULES: readonly DefectRule[] = [
@@ -41,6 +46,11 @@ const DEFECT_RULES: readonly DefectRule[] = [
   "debug-log",
   "placeholder-marker",
   "generic-name",
+  "verbless-comment",
+  "enumeration-comment",
+  "module-template",
+  "image-word",
+  "comment-share",
 ];
 
 /** Waga trafienia: `deny` odrzuca zapis, `warn` tylko ostrzega. */
@@ -67,6 +77,11 @@ interface DefectSettings {
   commentLimit: number;
   lineLimit: number;
   numberedMin: number;
+  verbWords: ReadonlySet<string>;
+  imageWords: readonly string[];
+  verblessMinWords: number;
+  commentShareMax: number;
+  commentShareMinChars: number;
 }
 
 export { DEFECT_RULES };

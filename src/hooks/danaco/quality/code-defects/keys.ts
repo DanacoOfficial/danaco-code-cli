@@ -115,6 +115,22 @@ const CODE_DEFECTS = defineGroup("CODE_DEFECTS", {
   LINE_LIMIT: { kind: "number", fallback: 100 },
   /** Najmniejsza liczba kolejnych pozycji, od której lista numerowana jest wadą. */
   NUMBERED_LIST_MIN: { kind: "number", fallback: 2 },
+  /** Formy osobowe zapisane w słowniku bez odmiany oraz łącznik „to”; liczą się jako orzeczenie zdania. */
+  VERB_WORDS: {
+    kind: "list",
+    fallback: ["jest", "są", "był", "była", "było", "byli", "były", "będzie", "będą", "ma", "mają", "może", "mogą", "trzeba", "należy", "można", "wolno", "warto", "to"],
+  },
+  /** Słowa-obrazy i hybrydy językowe odrzucane w komentarzach, podane w formie podstawowej. */
+  IMAGE_WORDS: {
+    kind: "list",
+    fallback: ["odbicie", "most", "koperta", "lustro", "przepływ pionowy", "zabicie", "nasłuch", "worker", "teammate", "uchwyt kolegi", "start powłoki"],
+  },
+  /** Najmniejsza liczba słów zdania, od której brak orzeczenia jest wadą (krótsze ocenia reguła telegraficzna). */
+  VERBLESS_MIN_WORDS: { kind: "number", fallback: 3 },
+  /** Największy udział komentarzy w znakach pliku, jak w walidatorze style_guard. */
+  COMMENT_SHARE_MAX: { kind: "number", fallback: 0.2 },
+  /** Najmniejsza długość pliku w znakach, od której liczy się udział komentarzy. */
+  COMMENT_SHARE_MIN_CHARS: { kind: "number", fallback: 600 },
   /** Największa liczba pozycji w komunikacie odmowy. */
   MAX_REPORTED: { kind: "number", fallback: 10 },
   /** Narzędzia zapisu plików podlegające kontroli treści. */

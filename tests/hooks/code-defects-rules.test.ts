@@ -4,10 +4,14 @@
 import { expect, test } from "bun:test";
 import { detectCommitMessage, detectDefects } from "../../src/hooks/danaco/quality/code-defects/detect.ts";
 import type { DetectInput } from "../../src/hooks/danaco/quality/code-defects/detect.ts";
-import { defectSettings } from "../../src/hooks/danaco/quality/code-defects/hook.ts";
+import { defectSettings } from "../../src/hooks/danaco/quality/code-defects/settings.ts";
 import { addedLines } from "../../src/hooks/danaco/quality/code-defects/added.ts";
 
-const SETTINGS = defectSettings({});
+// Reguły treści zdań sprawdzają osobne testy niżej; tutaj wyłączamy je, żeby przypadki starszych reguł
+// nie dostawały dodatkowych trafień za styl komentarza.
+const PROSE_RULES = "verbless-comment,enumeration-comment,module-template,image-word,comment-share";
+
+const SETTINGS = defectSettings({ DANACO_CODE_DEFECTS_DISABLED_RULES: PROSE_RULES });
 
 /** Zwraca trafienia w postaci `reguła@wiersz`, a ostrzeżenia ze znakiem zapytania po regule. */
 function found(text: string, style: "slash" | "hash" = "hash", extra: Partial<DetectInput> = {}): string[] {
@@ -66,7 +70,7 @@ test("comments from the reference code, tool directives and quoted examples are 
 
 test("allowed designations from the configuration are not defects and the list can be changed", () => {
   expect(found("# Zapisuje wynik w UTF-8 (UTF-8).\n")).toEqual([]);
-  const settings = defectSettings({ DANACO_CODE_DEFECTS_ALLOW_LABELS: "XY-1" });
+  const settings = defectSettings({ DANACO_CODE_DEFECTS_ALLOW_LABELS: "XY-1", DANACO_CODE_DEFECTS_DISABLED_RULES: PROSE_RULES });
   const input: DetectInput = { text: "# Etykieta XY-1 i UTF-8.\n", path: "/p/a.py", style: "hash", newFile: false, danacoStandard: false, cliOutput: false, added: null };
   expect(detectDefects(input, settings).map((defect) => defect.excerpt)).toEqual(["Etykieta XY-1 i UTF-8."]);
 });
@@ -216,7 +220,7 @@ test("only lines added by the write are reported", () => {
 });
 
 test("rules named in the disabled list are skipped", () => {
-  const settings = defectSettings({ DANACO_CODE_DEFECTS_DISABLED_RULES: "noun-number,debug-log" });
+  const settings = defectSettings({ DANACO_CODE_DEFECTS_DISABLED_RULES: "noun-number,debug-log," + PROSE_RULES });
   const input: DetectInput = { text: "// krok 3\nconsole.log(1);\n", path: "/p/a.ts", style: "slash", newFile: false, danacoStandard: false, cliOutput: false, added: null };
   expect(detectDefects(input, settings)).toEqual([]);
 });
@@ -225,4 +229,33 @@ test("addedLines marks the lines that were not in the previous content and treat
   expect(addedLines(undefined, "a\nb")).toBeNull();
   expect([...(addedLines("a\nb\na", "a\nx\na\na\nb") ?? [])]).toEqual([2, 4]);
   expect([...(addedLines("a", "a") ?? [])]).toEqual([]);
+});
+
+const PROSE = defectSettings({});
+
+// Zwraca nazwy reguł treści, które trafiły w komentarz Pythona o podanej treści.
+function proseRules(comment: string): string[] {
+  const input: DetectInput = { text: "# " + comment + "\nx = 1\n", path: "/p/a.py", style: "hash", newFile: false, danacoStandard: false, cliOutput: false, added: null };
+  const names = new Set(["verbless-comment", "enumeration-comment", "module-template", "image-word"]);
+  return detectDefects(input, PROSE).map((defect) => defect.rule).filter((rule) => names.has(rule));
+}
+
+const PROSE_CASES: [string, string[]][] = [
+  ["Kontekst bramki: tryb, reguły, always-allow, narzędzia edycji i klasyfikator bezpieczeństwa.", ["enumeration-comment"]],
+  ["Wynik tworzenia albo przełączenia gałęzi.", ["verbless-comment"]],
+  ["Moduł sygnałów. Odpowiada za powiadamianie słuchaczy o zdarzeniach.", ["module-template"]],
+  ["Odbicie komend terminala przez kopertę zdarzeń.", ["image-word", "verbless-comment"]],
+  ["Polecenia przekazujemy do procesu powłoki, bo wyjście przychodzi jako zdarzenia.", []],
+  ["Skrót zadania to pierwsze osiem znaków identyfikatora sesji.", []],
+  ["Returns the sum of all items in the list.", []],
+];
+
+test("comments written as lists of keywords, the module template and figurative words are found, full sentences are not", () => {
+  for (const [comment, expected] of PROSE_CASES) expect(proseRules(comment)).toEqual(expected);
+});
+
+test("the comment share of a file above the limit is a defect of the whole file", () => {
+  const text = "// " + "a".repeat(300) + "\n" + "x = 1;\n".repeat(60);
+  const input: DetectInput = { text, path: "/p/a.ts", style: "slash", newFile: false, danacoStandard: false, cliOutput: false, added: new Set() };
+  expect(detectDefects(input, PROSE).map((defect) => defect.rule)).toEqual(["comment-share"]);
 });

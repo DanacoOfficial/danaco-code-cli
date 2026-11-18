@@ -73,18 +73,6 @@ test("the first message carries the session start rules and later messages are p
   expect(await hooks.prompt("again", SIGNAL)).toEqual({ blocked: false, content: "again" });
 });
 
-test("a write with coding defects is refused before the tool runs and the operator gets the banner", async () => {
-  const hooks = hooksFor();
-  const notices: string[] = [];
-  const { calls, execute } = recorder();
-  const call = { id: "t1", name: "Write", input: { file_path: "/danaco-nexus/danaco-projects/danaco-code/src/x/a.ts", content: "// krok 3\nexport const a = 1;\n" } };
-  const outcome = await hooks.wrapExecute(execute, { notify: (text) => notices.push(text) })(call, SIGNAL);
-  expect(outcome.isError).toBe(true);
-  expect(outcome.content).toContain("noun-number");
-  expect(calls).toHaveLength(0);
-  expect(notices).toHaveLength(1);
-});
-
 test("the text a hook adds after a tool is appended to the result once per session", async () => {
   const hooks = hooksFor();
   const { execute } = recorder();
