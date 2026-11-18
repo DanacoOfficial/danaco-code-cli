@@ -2,7 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { API_GATEWAY, CACHE, defineGroup, envOptional, groupNames, readGroup, resolveConfig } from "../../src/config/index.ts";
+import {
+  API_GATEWAY,
+  CACHE,
+  defineGroup,
+  envOptional,
+  groupNames,
+  isGroupEnabled,
+  readGroup,
+  readHead,
+  resolveConfig,
+} from "../../src/config/index.ts";
 
 test("resolveConfig returns defaults for an empty environment", () => {
   const config = resolveConfig({});
@@ -52,4 +62,14 @@ test("group: every member kind and invalid values", () => {
   expect(readGroup(group, { DANACO_TEST_FLAG: "maybe" }).FLAG).toBe(false);
   expect(envOptional({ A: "" }, "A")).toBeUndefined();
   expect(readGroup(group).COUNT).toBe(3);
+});
+
+test("the head variable of a group is readable and switches the whole group on or off", () => {
+  expect(readHead(CACHE, {})).toBeUndefined();
+  expect(readHead(CACHE, { DANACO_CODE_CLI_CACHE: "off" })).toBe("off");
+  expect(isGroupEnabled(CACHE, {})).toBe(true);
+  expect(isGroupEnabled(CACHE, {}, false)).toBe(false);
+  expect(isGroupEnabled(CACHE, { DANACO_CODE_CLI_CACHE: "off" })).toBe(false);
+  expect(isGroupEnabled(CACHE, { DANACO_CODE_CLI_CACHE: "ON" }, false)).toBe(true);
+  expect(isGroupEnabled(CACHE, { DANACO_CODE_CLI_CACHE: "whatever" })).toBe(true);
 });
