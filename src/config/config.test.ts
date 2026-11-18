@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 import { API_GATEWAY, CACHE, defineGroup, envOptional, groupNames, readGroup, resolveConfig } from "./index.ts";
 
-test("resolveConfig zwraca wartosci domyslne dla pustego srodowiska", () => {
+test("resolveConfig returns defaults for an empty environment", () => {
   const config = resolveConfig({});
   expect(config.apiVersion).toBe("2023-06-01");
   expect(config.gateway.url).toBe("http://127.0.0.1:18480");
@@ -16,7 +16,7 @@ test("resolveConfig zwraca wartosci domyslne dla pustego srodowiska", () => {
   expect(config.redactLogs).toBe(true);
 });
 
-test("resolveConfig nadpisuje wartosci ze zmiennych skroconych grupy", () => {
+test("resolveConfig applies short group variables", () => {
   const config = resolveConfig({
     DANACO_API_GATEWAY_PORT: "19000",
     DANACO_SDK_MAX_RETRIES: "5",
@@ -30,7 +30,7 @@ test("resolveConfig nadpisuje wartosci ze zmiennych skroconych grupy", () => {
   expect(config.redactLogs).toBe(false);
 });
 
-test("grupa: zmienna glowna ma pelna nazwe, zmienne pod nia skrocone", () => {
+test("group: head variable has the full name, members have short names", () => {
   expect(API_GATEWAY.head).toBe("DANACO_CODE_CLI_API_GATEWAY");
   expect(groupNames(API_GATEWAY)).toEqual([
     "DANACO_CODE_CLI_API_GATEWAY",
@@ -40,7 +40,7 @@ test("grupa: zmienna glowna ma pelna nazwe, zmienne pod nia skrocone", () => {
   expect(groupNames(CACHE)[0]).toBe("DANACO_CODE_CLI_CACHE");
 });
 
-test("grupa: wszystkie rodzaje zmiennych i wartosci bledne", () => {
+test("group: every member kind and invalid values", () => {
   const group = defineGroup("TEST", {
     FLAG: { kind: "boolean", fallback: false },
     COUNT: { kind: "number", fallback: 3 },
@@ -49,7 +49,7 @@ test("grupa: wszystkie rodzaje zmiennych i wartosci bledne", () => {
   expect(readGroup(group, {})).toEqual({ FLAG: false, COUNT: 3, NAME: undefined });
   const values = readGroup(group, { DANACO_TEST_FLAG: "Yes", DANACO_TEST_COUNT: "abc", DANACO_TEST_NAME: "x" });
   expect(values).toEqual({ FLAG: true, COUNT: 3, NAME: "x" });
-  expect(readGroup(group, { DANACO_TEST_FLAG: "moze" }).FLAG).toBe(false);
+  expect(readGroup(group, { DANACO_TEST_FLAG: "maybe" }).FLAG).toBe(false);
   expect(envOptional({ A: "" }, "A")).toBeUndefined();
   expect(readGroup(group).COUNT).toBe(3);
 });
