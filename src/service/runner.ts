@@ -475,6 +475,16 @@ async function runService(options: ServiceOptions): Promise<number> {
     }),
     settings: () => ({ permissionMode: state.permissionMode, model: state.model }),
     mcpStatus: () => state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
+    mcpReadResource: (server, uri) =>
+      sdkMcp.request(server, "resources/read", { uri }) as Promise<Record<string, unknown>>,
+    mcpCall: (tool, args, callOptions) => {
+      const match = /^mcp__([^_]+(?:_[^_]+)*)__(.+)$/.exec(tool);
+      const server = match?.[1] ?? "";
+      const name = match?.[2] ?? tool;
+      const params: Record<string, unknown> = { name, arguments: args };
+      if (callOptions.timeoutMs !== undefined) params.timeout_ms = callOptions.timeoutMs;
+      return sdkMcp.request(server, "tools/call", params) as Promise<Record<string, unknown>>;
+    },
   };
 
   const respond = (requestId: string, result: ControlResult): void => {
