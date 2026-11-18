@@ -1,6 +1,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł odczytu środowiska. Odpowiada za tolerancyjne czytanie pojedynczej zmiennej:
+// pusta wartość liczy się jak brak, a wartość błędna jest zastępowana domyślną.
+
+// --- Źródło zmiennych i odczyt surowej wartości ---
 type EnvSource = Record<string, string | undefined>;
 
 function raw(env: EnvSource, name: string): string | undefined {
@@ -8,6 +13,7 @@ function raw(env: EnvSource, name: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
+// --- Odczyt z konwersją na tekst, liczbę, przełącznik, listę i wartość opcjonalną ---
 function envString(env: EnvSource, name: string, fallback: string): string {
   return raw(env, name) ?? fallback;
 }

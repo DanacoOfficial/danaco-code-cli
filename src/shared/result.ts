@@ -1,8 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł wyniku operacji. Odpowiada za jednolity sposób zwracania powodzenia albo błędu
+// bez rzucania wyjątków; używają go wszystkie sektory silnika.
+
+// --- Typ wyniku: powodzenie z wartością albo niepowodzenie z błędem ---
 type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };
 
+// --- Błąd rzucany przy odpakowaniu wyniku, który był niepowodzeniem ---
 class ResultError extends Error {
   readonly error: unknown;
   constructor(error: unknown) {
@@ -12,6 +18,7 @@ class ResultError extends Error {
   }
 }
 
+// --- Konstruktory wyniku i odpakowanie wartości ---
 function ok<T>(value: T): Result<T, never> {
   return { ok: true, value };
 }

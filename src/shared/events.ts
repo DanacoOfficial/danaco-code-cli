@@ -1,12 +1,18 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł sygnałów. Odpowiada za powiadamianie słuchaczy o zdarzeniach wewnątrz procesu;
+// błąd jednego słuchacza nie przerywa powiadamiania pozostałych.
+
+// --- Kontrakt sygnału: subskrypcja zwracająca funkcję odpięcia, emisja, wyczyszczenie ---
 interface Signal<T extends unknown[]> {
   subscribe(listener: (...args: T) => void): () => void;
   emit(...args: T): void;
   clear(): void;
 }
 
+// --- Utworzenie sygnału; błędy słuchaczy są zbierane i zgłaszane po emisji ---
 function createSignal<T extends unknown[]>(): Signal<T> {
   const listeners = new Set<(...args: T) => void>();
   return {

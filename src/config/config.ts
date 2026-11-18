@@ -1,9 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł konfiguracji bazowej. Odpowiada za grupy zmiennych potrzebne każdemu sektorowi
+// (brama, potok API, cache, logowanie) i złożenie ich w jeden obiekt konfiguracji.
+
 import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
+// --- Grupy zmiennych: brama, potok API, cache, uwierzytelnianie ---
 const API_GATEWAY = defineGroup("API_GATEWAY", {
   ADDRESS: { kind: "string", fallback: "127.0.0.1" },
   PORT: { kind: "number", fallback: 18480 },
@@ -30,6 +35,7 @@ const AUTH = defineGroup("AUTH", {
   REDACT_LOGS: { kind: "boolean", fallback: true },
 });
 
+// --- Kształt złożonej konfiguracji ---
 interface Config {
   apiVersion: string;
   gateway: { address: string; port: number; url: string };
@@ -45,6 +51,7 @@ interface Config {
   redactLogs: boolean;
 }
 
+// --- Złożenie konfiguracji z podanego środowiska ---
 function resolveConfig(env: EnvSource = process.env): Config {
   const gateway = readGroup(API_GATEWAY, env);
   const sdk = readGroup(SDK, env);
