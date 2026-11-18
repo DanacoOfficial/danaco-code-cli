@@ -58,6 +58,8 @@ test("a profile launch writes the session files and returns the engine environme
   expect(prepared.environment.DANACO_CODE_SESSIONS_ID).toBe("da54c7de-98c4");
   expect(prepared.environment.DANACO_PROFILE).toBe(OVERLAY_PROFILE);
   expect(prepared.cwd).toBe("/work");
+  expect(prepared.environment.DANACO_ENGINE_SESSION_DIR).toBe(join(prepared.runtime, ".."));
+  expect(prepared.environment.DANACO_ENGINE_SYSTEM_PROMPT?.length).toBeGreaterThan(0);
 });
 
 test("an account without a default profile needs the profile option", () => {
