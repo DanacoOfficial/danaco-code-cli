@@ -5,14 +5,14 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { AppendOnlyJournal, JsonlFileSink, openJournal } from "./journal.ts";
-import type { EnvelopedEvent } from "./event.ts";
+import { AppendOnlyJournal, JsonlFileSink, openJournal } from "../../src/core/journal.ts";
+import type { EnvelopedEvent } from "../../src/core/event.ts";
 
 function event(seq: number, type = "t"): EnvelopedEvent {
   return { seq, logicalTs: seq, wallTs: seq * 10, sessionId: "s", type, payload: { seq } };
 }
 
-test("append wymaga rosnacego seq, replay filtruje zakres", () => {
+test("append requires an increasing seq and replay filters by range", () => {
   const journal = new AppendOnlyJournal();
   journal.append(event(1));
   journal.append(event(2));
@@ -24,7 +24,7 @@ test("append wymaga rosnacego seq, replay filtruje zakres", () => {
   expect(journal.at(2)?.seq).toBe(2);
 });
 
-test("jsonl: zapis i odczyt po ponownym otwarciu", async () => {
+test("jsonl sink persists events and reloads them after reopening", async () => {
   const dir = await mkdtemp(join(tmpdir(), "danaco-journal-"));
   const path = join(dir, "nested", "journal.jsonl");
   const first = new AppendOnlyJournal(new JsonlFileSink(path));
@@ -38,7 +38,7 @@ test("jsonl: zapis i odczyt po ponownym otwarciu", async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-test("openJournal bez sciezki daje pamiec", async () => {
+test("openJournal without a path falls back to the in-memory sink", async () => {
   const journal = openJournal("jsonl", "");
   journal.append(event(1));
   await journal.flush();
