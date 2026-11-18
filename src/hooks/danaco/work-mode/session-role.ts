@@ -243,7 +243,10 @@ class SessionRole {
     return "";
   }
 
-  /** Uwierzytelnienie `/auth`: plik odblokowania, sesja nadrzędna, rodzic forka albo znacznik zakresu. */
+  /**
+   * Uwierzytelnienie `/auth`: plik odblokowania, sesja nadrzędna, rodzic forka albo znacznik
+   * zakresu.
+   */
   passwordAuthenticated(sessionId: string, event?: PyDict | null): boolean {
     const { markers, password } = this.#deps;
     if (markers === null) return false;

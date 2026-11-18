@@ -39,7 +39,10 @@ const PATHS = pythonRegex("(?:/[\\w.\\-]+)+", { global: true });
 const DIGITS = pythonRegex("\\d+", { global: true });
 const SIMILARITY_THRESHOLD = 0.8;
 
-/** Czy narzędzie zmienia pliki projektu; notatki sesji, konfiguracja klienta, zależności i pliki luzem w katalogu tymczasowym nie są zmianą. */
+/**
+ * Czy narzędzie zmienia pliki projektu; notatki sesji, konfiguracja klienta, zależności i pliki
+ * luzem w katalogu tymczasowym nie są zmianą.
+ */
 function writeEvent(name: string, input: PyDict): boolean {
   const tool = nativeToolName(name);
   if (WRITES_TOOLS.includes(tool)) {
@@ -55,7 +58,10 @@ function writeEvent(name: string, input: PyDict): boolean {
   return false;
 }
 
-/** Znormalizowane polecenia testów w poleceniu powłoki; błąd klasyfikacji nie może zatrzymać hooka. */
+/**
+ * Znormalizowane polecenia testów w poleceniu powłoki; błąd klasyfikacji nie może zatrzymać
+ * hooka.
+ */
 function testsWithCommands(deps: SupervisorDeps, command: string, cwd: string): string[] {
   try {
     return deps.testsInCommand(command, cwd || "").map(([directory, text]) => `${directory}|${text}`);
@@ -64,7 +70,10 @@ function testsWithCommands(deps: SupervisorDeps, command: string, cwd: string): 
   }
 }
 
-/** Słowa zlecenia agenta, co najmniej czteroznakowe, bez znaków przestankowych na brzegach, posortowane i bez powtórzeń. */
+/**
+ * Słowa zlecenia agenta, co najmniej czteroznakowe, bez znaków przestankowych na brzegach,
+ * posortowane i bez powtórzeń.
+ */
 function wordsOrders(input: PyDict): string[] {
   const text = ["description", "prompt", "subagent_type"].map((key) => pyStr(pyTruthy(input[key]) ? input[key] : "")).join(" ");
   const words = new Set<string>();
@@ -94,7 +103,10 @@ function errorWithText(text: string): string {
   return "";
 }
 
-/** Cechy jednego wywołania narzędzia: zmiana, odcisk polecenia, testy, polecenie bezpieczeństwa, zlecenie agenta. */
+/**
+ * Cechy jednego wywołania narzędzia: zmiana, odcisk polecenia, testy, polecenie bezpieczeństwa,
+ * zlecenie agenta.
+ */
 function classify(deps: SupervisorDeps, name: string, input: PyDict, cwd: string): PyDict {
   const features: PyDict = { narz: name };
   const tool = nativeToolName(name);
@@ -111,7 +123,10 @@ function classify(deps: SupervisorDeps, name: string, input: PyDict, cwd: string
   return features;
 }
 
-/** Transkrypt agenta głównego i transkrypty jego podagentów, zapisane obok niego w katalogu `subagents`. */
+/**
+ * Transkrypt agenta głównego i transkrypty jego podagentów, zapisane obok niego w katalogu
+ * `subagents`.
+ */
 function transcriptsFiles(main: string): [string, string][] {
   if (!main) return [];
   const result: [string, string][] = [[main, "główny"]];

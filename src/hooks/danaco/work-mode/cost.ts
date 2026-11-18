@@ -4,8 +4,9 @@
 // Version: 1.1.0
 //
 // Koszt sesji z transkryptu: przyrost od zapisanego przesunięcia, bez podwójnego liczenia
-// odpowiedzi (jedna odpowiedź API ma w transkrypcie kilka wpisów o tym samym `message.id`; liczona
-// jest raz, z wpisu o największym `output_tokens`). Stawki USD za 1 mln tokenów: `cost-rates.json`.
+// odpowiedzi (jedna odpowiedź API ma w transkrypcie kilka wpisów o tym samym `message.id`;
+// liczona jest raz, z wpisu o największym `output_tokens`). Stawki USD za 1 mln tokenów:
+// `cost-rates.json`.
 
 import { closeSync, fstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -97,7 +98,10 @@ function loadRates(deps: CostDeps): PyDict {
   return result;
 }
 
-/** Etykieta cennika z identyfikatora modelu; `inny:<nazwa>` dla nieznanego, pusty napis dla syntetycznego. */
+/**
+ * Etykieta cennika z identyfikatora modelu; `inny:<nazwa>` dla nieznanego, pusty napis dla
+ * syntetycznego.
+ */
 function modelLabel(model: PyValue | undefined): string {
   const text = (pyTruthy(model) ? pyStr(model) : "").toLowerCase();
   for (const key of LABELS) if (text.includes(key)) return key;
@@ -207,7 +211,10 @@ function readFrom(path: string, offset: number): { bytes: Buffer; offset: number
   }
 }
 
-/** Dolicza do `cost` odpowiedzi dopisane od ostatniego odczytu; zwraca przyrost {usd, tokens, turns}. */
+/**
+ * Dolicza do `cost` odpowiedzi dopisane od ostatniego odczytu; zwraca przyrost {usd, tokens,
+ * turns}.
+ */
 function incrementCost(deps: CostDeps, transcript: string, cost: PyDict, rates?: PyDict): PyDict {
   const increase: PyDict = { usd: new PythonFloat(0), tokens: 0, turns: 0 };
   if (!transcript) return increase;

@@ -2,8 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł komunikatów trybów pracy: adapter katalogu komunikatów.
+// Adapter katalogu komunikatów trybów pracy.
 
 import { GROUPS, MODEL_NAME, compose, composeBanner, hasMarker, localize, tag, tagged } from "../messages.ts";
 import type { HookMessages } from "../messages.ts";

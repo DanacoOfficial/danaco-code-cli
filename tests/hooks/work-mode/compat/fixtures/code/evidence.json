@@ -1,0 +1,23 @@
+{
+  "rejestr_decyzji": "/danaco-nexus/danaco-projects/danaco-server-administration/repository/directory-migration/rejestr-decyzji.md",
+  "model_domyslny": "opus-5-5",
+  "modele": {
+    "opus-5-5": "claude-opus-5-5",
+    "opus-4-8": "claude-opus-4-8",
+    "sonnet-5-5": "claude-sonnet-5-5"
+  },
+  "miejsca": {
+    "danaco-official": "danaco-official/subagent-verifier-danaco-official"
+  },
+  "limit_odbic": 3,
+  "czas_dowodu_s": 120,
+  "czas_weryfikatora_s": 900,
+  "proby_weryfikatora": 3,
+  "limit_planu": 3,
+  "czas_oceny_planu_s": 600,
+  "czas_kroku_ms": 15000,
+  "przegladarka_skrypt": "browser.cjs",
+  "node": "/danaco-nexus/danaco-programs/bin/node",
+  "node_path": "/danaco-nexus/danaco-programs/kod/node/lib/node_modules",
+  "przegladarki": "/danaco-nexus/danaco-programs/web/playwright"
+}

@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Procesy Code CLI uruchamiane przez hooki wyłącznie przez launcher (nadzorca, weryfikator, debuger).
+// Procesy Code CLI uruchamiane przez hooki wyłącznie przez launcher (nadzorca, weryfikator,
+// debuger).
 
 import { createHash } from "node:crypto";
 import { accessSync, constants, statSync } from "node:fs";
@@ -65,7 +66,9 @@ interface RunOptions {
 /** Wywołanie runnera wstrzykiwane do modułów trybów pracy. */
 type GatewayRun = (profile: string, model: string | null, prompt: string, timeout: number, config: PyDict, options?: RunOptions) => GatewayResult;
 
-/** Ścieżka launchera z konfiguracji wywołującego albo magazynu serwera; brak programu to wyjątek. */
+/**
+ * Ścieżka launchera z konfiguracji wywołującego albo magazynu serwera; brak programu to wyjątek.
+ */
 function launcherProgram(deps: GatewayDeps, config: PyDict): string {
   const configured = config["launcher"];
   const server = deps.nodeName.split(".")[0] as string;
@@ -96,7 +99,10 @@ function backgroundOptions(environment: PyDict | null | undefined): string[] {
   return options;
 }
 
-/** Polecenie `<launcher> --profile … [--role background …] [--result-pipe …] -- [--model …] <argumenty>`. */
+/**
+ * Polecenie `<launcher> --profile … [--role background …] [--result-pipe …] -- [--model …]
+ * <argumenty>`.
+ */
 function profileCommand(deps: GatewayDeps, profile: string, config: PyDict, model: string | null, args: readonly string[] = [],
   scopeId: string | null = null, backgroundEnvironment: PyDict | null = null): string[] {
   if (!PROFILE_PATTERN.test(profile || "")) throw new PythonRuntimeError(`identyfikator profilu ma postać <project>/<profile>: ${pyRepr(profile)}`);
@@ -148,7 +154,10 @@ function launcherRefusal(stdout: Uint8Array | string, returncode: number, stderr
   return null;
 }
 
-/** Znacznik zakresu nadzorcy ze skrótem wyniku; ustawienia `marker_verification` tylko z konfiguracji prób. */
+/**
+ * Znacznik zakresu nadzorcy ze skrótem wyniku; ustawienia `marker_verification` tylko z
+ * konfiguracji prób.
+ */
 function markerResult(deps: GatewayDeps, scope: string, config: PyDict): PyDict | null {
   if (deps.marker === null) return null;
   const raw = config["marker_verification"];
@@ -165,7 +174,10 @@ function resultOrigin(deps: GatewayDeps, profile: string, scope: string, stdout:
   return { scope, profile, sha256: digest };
 }
 
-/** Proces profilu przez launcher z zadaniem na standardowym wejściu; odmowa launchera lub bramy to wyjątek. */
+/**
+ * Proces profilu przez launcher z zadaniem na standardowym wejściu; odmowa launchera lub bramy to
+ * wyjątek.
+ */
 function runLauncher(deps: GatewayDeps, profile: string, model: string | null, prompt: string, timeout: number, config: PyDict, options: RunOptions = {}): GatewayResult {
   const scopeId = options.supervisorScope === true ? Buffer.from(deps.randomBytes(4)).toString("hex") : null;
   const command = profileCommand(deps, profile, config, model, options.arguments ?? [], scopeId, options.backgroundEnvironment ?? null);

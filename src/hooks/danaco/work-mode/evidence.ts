@@ -23,7 +23,10 @@ import { ProcessTimeout, compactLocalStamp, decodeText, isDigits, makeDirectorie
 import { deepCopy, isPyDict, parsePythonJson, pyNumber, pyTruthy, pythonDumps, setKey } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-/** Zależności modułu: komunikaty, trasowanie komunikatów, środowisko, katalogi kodu, konto, zegar i runner. */
+/**
+ * Zależności modułu: komunikaty, trasowanie komunikatów, środowisko, katalogi kodu, konto, zegar
+ * i runner.
+ */
 interface EvidenceDeps {
   readonly messages: HookMessages;
   readonly route: (key: string, params?: MessageValues, group?: string | null) => string;
@@ -213,7 +216,10 @@ function parsePlan(deps: EvidenceDeps, plan: string): PyDict[] {
   return checkPlan(deps, result);
 }
 
-/** Odrzuca plan z powtórzonymi numerami albo punktem bez danych dowodu; zwraca punkty rosnąco po numerze. */
+/**
+ * Odrzuca plan z powtórzonymi numerami albo punktem bez danych dowodu; zwraca punkty rosnąco po
+ * numerze.
+ */
 function checkPlan(deps: EvidenceDeps, points: PyDict[]): PyDict[] {
   const numbers = points.map((point) => point["nr"] as number);
   if (new Set(numbers).size !== numbers.length) throw new PythonValueError(msg(deps, "work_mode.evidence.duplicate_number"));
@@ -413,7 +419,10 @@ function accept(deps: EvidenceDeps, container: PyDict, argument: string): Outcom
   return [true, msg(deps, "work_mode.evidence.points_accepted_official", { list }), deps.route("work_mode.evidence.points_accepted_model", { list })];
 }
 
-/** Dwie części tekstu po pierwszych białych znakach, jak `str.split(None, 1)` na tekście bez brzegów. */
+/**
+ * Dwie części tekstu po pierwszych białych znakach, jak `str.split(None, 1)` na tekście bez
+ * brzegów.
+ */
 function splitFirst(value: string): string[] {
   const stripped = pythonStrip(value);
   if (stripped === "") return [];
@@ -697,7 +706,10 @@ function promptVerifier(deps: EvidenceDeps, evidence: PyDict, points: PyDict[], 
   return parts.join("\n");
 }
 
-/** Obiekt JSON z odpowiedzi weryfikatora: koperta z `result` albo tekst między pierwszym `{` a ostatnim `}`. */
+/**
+ * Obiekt JSON z odpowiedzi weryfikatora: koperta z `result` albo tekst między pierwszym `{` a
+ * ostatnim `}`.
+ */
 function extractJson(deps: EvidenceDeps, text: string): PyDict {
   let body = text;
   try {
@@ -737,7 +749,6 @@ function callVerifier(deps: EvidenceDeps, prompt: string, model: string, setting
   return extractJson(deps, stdout);
 }
 
-/** Zapisuje werdykty w punktach; zwraca komunikaty o punktach przekazanych po limicie odbić. */
 function applyVerdicts(deps: EvidenceDeps, evidence: PyDict, points: PyDict[], answer: PyDict, config: PyDict): string[] {
   const verdicts = new Map<number, PyDict>();
   for (const entry of iterate("punkty" in answer ? answer["punkty"] : [])) {

@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Limity czekania na pierwszym planie (PreToolUse) dla agenta głównego i podagentów: Bash i
-// PowerShell bez `run_in_background` z `timeout` ponad próg, `danaco_agent_result` z `wait_s` ponad
-// próg i `sleep N` ponad próg są odrzucane. Progi: plik `wait-limits.json` i zmienne konta.
+// PowerShell bez `run_in_background` z `timeout` ponad próg, `danaco_agent_result` z `wait_s`
+// ponad próg i `sleep N` ponad próg są odrzucane. Progi: plik `wait-limits.json` i zmienne konta.
 
 import { readFileSync } from "node:fs";
 import { defineGroup, readGroup, readHead } from "../../../config/index.ts";

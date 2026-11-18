@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Widoki bez udziału modelu (`/report`, `/report-cost`, `/report-accounts`, `/session-active`) i raport kosztu sesji.
+// Widoki bez udziału modelu (`/report`, `/report-cost`, `/report-accounts`, `/session-active`) i
+// raport kosztu sesji.
 
 import { renameSync, statSync, writeFileSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
@@ -37,7 +38,10 @@ const TRANSCRIPT_TAIL_BYTES = 256 * 1024;
 const FINISHED_STATES: readonly string[] = ["zaliczony", "zaakceptowany"];
 const GOAL_SECTION = pythonRegex("^## Cel[ \\t]*\\n(.*?)(?=^## |\\Z)", { multiline: true, dotAll: true });
 
-/** Zależności widoków: komunikaty, koszt, cel, zegar, proces i widok kont bramy (asynchroniczny, bo idzie przez sieć). */
+/**
+ * Zależności widoków: komunikaty, koszt, cel, zegar, proces i widok kont bramy (asynchroniczny,
+ * bo idzie przez sieć).
+ */
 interface ReportsDeps {
   readonly messages: HookMessages;
   readonly env: EnvSource;
@@ -59,7 +63,10 @@ function dictOf(value: PyValue | undefined): PyDict {
   throw new PythonAttributeError(`'${pyTypeName(value)}' object has no attribute 'get'`);
 }
 
-/** Tekst skrócony do `limit` punktów kodowych po zwinięciu białych znaków; `…` liczy się do limitu. */
+/**
+ * Tekst skrócony do `limit` punktów kodowych po zwinięciu białych znaków; `…` liczy się do
+ * limitu.
+ */
 function shorten(value: unknown, limit: number): string {
   const text = pythonSplit(pyTruthy(value) ? pyStr(value) : "").join(" ");
   return Array.from(text).length <= limit ? text : headCodePoints(text, limit - 1) + "…";
@@ -262,7 +269,10 @@ async function accountsRow(deps: ReportsDeps, now?: number): Promise<string> {
   return msg(deps, "work_mode.reports.accounts_line", { items: parts.join("; ") }) + "\n" + monthlyLine(deps, view);
 }
 
-/** Widok `/report-cost` i treść `raport-koszt.md`: tabela, suma z podziałem okno/agenci i konta modelu. */
+/**
+ * Widok `/report-cost` i treść `raport-koszt.md`: tabela, suma z podziałem okno/agenci i konta
+ * modelu.
+ */
 async function costText(deps: ReportsDeps, transcript: string, agentsDirectory = "", now?: number): Promise<string> {
   const rows = costRows(deps, transcript, agentsDirectory);
   const sums = total(rows);
@@ -279,7 +289,10 @@ async function costText(deps: ReportsDeps, transcript: string, agentsDirectory =
   return lines.join("\n");
 }
 
-/** `raport-koszt.md` w katalogu sesji (zapis atomowy); pusty napis przy braku katalogu albo błędzie zapisu. */
+/**
+ * `raport-koszt.md` w katalogu sesji (zapis atomowy); pusty napis przy braku katalogu albo
+ * błędzie zapisu.
+ */
 async function writeCostReport(deps: ReportsDeps, sessionId: string, transcript: string, agentsDirectory = "", reason = ""): Promise<string> {
   const directory = deps.goal.sessionDir(sessionId);
   if (!directory) return "";
@@ -450,7 +463,10 @@ function reportView(deps: ReportsDeps, state: PyDict, sessionId: string, argumen
   return lines.slice(0, LIMIT_ROWS).join("\n");
 }
 
-/** Jeden wiersz na sesję z wyjścia `danaco-przejmij-sesje --all`; `filter`: `aktywne`, `limit` albo pusty. */
+/**
+ * Jeden wiersz na sesję z wyjścia `danaco-przejmij-sesje --all`; `filter`: `aktywne`, `limit`
+ * albo pusty.
+ */
 function sessionsHash(deps: ReportsDeps, allText: string, filterText = ""): string {
   const filter = pythonStrip(filterText || "").toLowerCase();
   let section = "";

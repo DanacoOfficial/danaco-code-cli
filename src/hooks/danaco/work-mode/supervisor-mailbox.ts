@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Skrzynka nadzorcy: plik JSON w katalogu stanu, poza zasięgiem modelu, i raport dla Danaco Official.
+// Skrzynka nadzorcy: plik JSON w katalogu stanu, poza zasięgiem modelu, i raport dla Danaco
+// Official.
 import { createHash } from "node:crypto";
 import { appendFileSync, chmodSync, existsSync, renameSync, writeFileSync } from "node:fs";
 import { joinPath } from "../python-path.ts";
@@ -18,7 +19,9 @@ import type { PyDict, PyValue } from "./python-value.ts";
 import { msg } from "./supervisor-config.ts";
 import type { SupervisorDeps } from "./supervisor-config.ts";
 
-/** Katalog skrzynek w katalogu stanu; oryginał tworzy go przy każdym odwołaniu, z prawami 0700. */
+/**
+ * Katalog skrzynek w katalogu stanu; oryginał tworzy go przy każdym odwołaniu, z prawami 0700.
+ */
 interface MailboxStore {
   readonly katalog: string;
 }
@@ -39,12 +42,18 @@ function mailboxDirectory(store: MailboxStore): string {
   return path;
 }
 
-/** Wykonuje czynność pod wyłączną blokadą pliku `<sesja>.lock`; blokada trzyma się także między procesami. */
+/**
+ * Wykonuje czynność pod wyłączną blokadą pliku `<sesja>.lock`; blokada trzyma się także między
+ * procesami.
+ */
 function withLock<T>(deps: SupervisorDeps, store: MailboxStore, session: string, action: () => T): T {
   return deps.lock.exclusive(joinPath(mailboxDirectory(store), `${session}.lock`), action);
 }
 
-/** Skrzynka sesji; brak pliku albo niepoprawny JSON daje skrzynkę pustą, a wartości z pliku nadpisują domyślne. */
+/**
+ * Skrzynka sesji; brak pliku albo niepoprawny JSON daje skrzynkę pustą, a wartości z pliku
+ * nadpisują domyślne.
+ */
 function load(store: MailboxStore, session: string): PyDict {
   const result = emptyMailbox();
   try {
@@ -56,7 +65,10 @@ function load(store: MailboxStore, session: string): PyDict {
   return result;
 }
 
-/** Zapis przez plik tymczasowy i podmianę, z prawami 0600, tak aby czytelnik nie widział połowy pliku. */
+/**
+ * Zapis przez plik tymczasowy i podmianę, z prawami 0600, tak aby czytelnik nie widział połowy
+ * pliku.
+ */
 function save(deps: SupervisorDeps, store: MailboxStore, session: string, data: PyDict): void {
   const path = joinPath(mailboxDirectory(store), `${session}.json`);
   const temporary = `${path}.${Buffer.from(deps.randomBytes(6)).toString("hex")}.nowy`;
@@ -65,7 +77,10 @@ function save(deps: SupervisorDeps, store: MailboxStore, session: string, data: 
   renameSync(temporary, path);
 }
 
-/** Zmiana skrzynki pod blokadą; zapis następuje po zakończeniu funkcji bez wyjątku, także gdy funkcja zwraca wartość. */
+/**
+ * Zmiana skrzynki pod blokadą; zapis następuje po zakończeniu funkcji bez wyjątku, także gdy
+ * funkcja zwraca wartość.
+ */
 function change<T>(deps: SupervisorDeps, store: MailboxStore, session: string, mutate: (data: PyDict) => T): T {
   return withLock(deps, store, session, () => {
     const data = load(store, session);
@@ -106,7 +121,9 @@ function reportFile(deps: SupervisorDeps, sessionId: string, store: MailboxStore
   return joinPath(matching.length > 0 ? (matching[0] as string) : mailboxDirectory(store), REPORT_FILE);
 }
 
-/** Dopisuje wiersz do raportu; błąd zapisu jest pomijany, bo raport nie może zatrzymać nadzoru. */
+/**
+ * Dopisuje wiersz do raportu; błąd zapisu jest pomijany, bo raport nie może zatrzymać nadzoru.
+ */
 function appendReport(deps: SupervisorDeps, sessionId: string, store: MailboxStore, line: string): void {
   const path = reportFile(deps, sessionId, store);
   const isNew = !existsSync(path);

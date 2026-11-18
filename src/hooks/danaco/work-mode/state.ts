@@ -2,9 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł stanu trybów pracy: podpisany HMAC-SHA256 plik sesji, dziennik z migawkami, odtwarzanie
-// i stan bezpieczny, ustawienia podagentów, zgoda na agentów w tle i tabele stanu. Port state.py.
+// Stan trybów pracy: podpisany HMAC-SHA256 plik sesji, dziennik z migawkami, odtwarzanie i stan
+// bezpieczny, ustawienia podagentów, zgoda na agentów w tle i tabele stanu. Port `state.py`.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
@@ -46,7 +45,6 @@ import {
 } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-// --- Zmienne środowiska stanu trybów pracy ---
 /** Grupa WORK: katalog stanu, dziennik diagnostyczny, blokady startowe i podkatalog stanu. */
 const WORK = defineGroup("WORK", {
   STATE: { kind: "optional" },
@@ -70,11 +68,12 @@ const STOP_HOOK = defineGroup("STOP_HOOK", {
   BLOCK_CAP: { kind: "optional" },
 });
 
-// --- Zależności wstrzykiwane ---
 /** Źródło losowych bajtów (klucz HMAC i nazwy plików tymczasowych). */
 type RandomBytes = (length: number) => Uint8Array;
 
-/** Ustawienia konta (opcjonalny `account_variables`): blokady startowe i nazwy blokad na klucze. */
+/**
+ * Ustawienia konta (opcjonalny `account_variables`): blokady startowe i nazwy blokad na klucze.
+ */
 interface AccountVariables {
   locksStartupAccounts(): readonly string[] | null;
   lockKeys(names: readonly string[]): readonly string[];
@@ -98,7 +97,6 @@ interface StateDeps {
   readonly lock?: FileLock;
 }
 
-// --- Blokady i nazwy poleceń ---
 /** Blokady przełączane parami poleceń: klucz stanu i opis techniczny. */
 const LOCKS: Readonly<Record<string, string>> = {
   bash: "Bash",
@@ -187,7 +185,6 @@ const ALWAYS_LOCKED: readonly string[] = [];
 /** Nazwa stanu sesji bez identyfikatora. */
 const NO_SESSION = "bez-sesji";
 
-// --- Czas i narzędzia tekstu ---
 /** Napis z pozycją liczoną w punktach kodowych, jak wycinek tekst[:n] Pythona. */
 function headCodePoints(text: string, count: number): string {
   return Array.from(text).slice(0, count).join("");
@@ -212,7 +209,9 @@ function teraz(clock: Clock): string {
 const ISO_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})(?:[\s\S](\d{2})(?::(\d{2})(?::(\d{2})(?:[.,](\d{1,6}))?)?)?(Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)?)?$/;
 
-/** Sekundy epoki z ISO (jak fromisoformat().timestamp()); bez strefy lokalnie; null, gdy nie data. */
+/**
+ * Sekundy epoki z ISO (jak fromisoformat().timestamp()); bez strefy lokalnie; null, gdy nie data.
+ */
 function timeIso(value: unknown): number | null {
   const match = ISO_PATTERN.exec(pyStr(value));
   if (!match) return null;
@@ -237,7 +236,6 @@ function timeIso(value: unknown): number | null {
   return utc / 1000 - offsetSeconds + micro / 1e6;
 }
 
-// --- Położenie katalogów i zmienne ---
 /** Katalog serwerów MCP: zmienna DANACO_MCP_DIRECTORY albo ścieżka liczona z nazwy hosta. */
 function agentsDirectory(env: EnvSource, hostname: string): string {
   return readGroup(MCP, env).DIRECTORY || `/${hostname.split(".")[0]}/danaco-programs/agents/danaco-mcp`;
@@ -254,7 +252,9 @@ function diagnostic(description: string, env: EnvSource, clock: Clock, pid: numb
   }
 }
 
-/** Liczba całkowita jak int() dla napisu (znak, podkreślenia między cyframi); null przy błędzie. */
+/**
+ * Liczba całkowita jak int() dla napisu (znak, podkreślenia między cyframi); null przy błędzie.
+ */
 function pythonInt(text: string): number | null {
   const stripped = pythonStrip(text);
   if (!/^[+-]?\d+(?:_\d+)*$/.test(stripped)) return null;
@@ -269,7 +269,9 @@ function clientLocksLimit(env: EnvSource): number | null {
   return limit > 0 ? limit : null;
 }
 
-/** Katalog stanu: DANACO_WORK_STATE, podkatalog danych pluginu albo katalog zapasowy; realpath. */
+/**
+ * Katalog stanu: DANACO_WORK_STATE, podkatalog danych pluginu albo katalog zapasowy; realpath.
+ */
 function stateDir(env: EnvSource, fallbackDirectory: string): string {
   const work = readGroup(WORK, env);
   if (work.STATE) return realPath(work.STATE);
@@ -278,7 +280,9 @@ function stateDir(env: EnvSource, fallbackDirectory: string): string {
   return realPath(fallbackDirectory);
 }
 
-/** Bezpieczna nazwa sesji: znaki spoza [A-Za-z0-9_.-] na `_`, do 120 znaków, bez kropek skrajnych. */
+/**
+ * Bezpieczna nazwa sesji: znaki spoza [A-Za-z0-9_.-] na `_`, do 120 znaków, bez kropek skrajnych.
+ */
 function safeSession(session: unknown): string {
   const text = session === null || session === undefined || session === false || session === "" ? "" : pyStr(session);
   const replaced = text.replace(/[^A-Za-z0-9_.-]/gu, "_");
@@ -286,7 +290,6 @@ function safeSession(session: unknown): string {
   return trimmed || NO_SESSION;
 }
 
-// --- Stany puste ---
 /** Słownik blokad z jedną wartością dla wszystkich kluczy. */
 function allLocks(value: boolean): PyDict {
   const result: PyDict = {};
@@ -370,7 +373,10 @@ function empty(session: string): PyDict {
   };
 }
 
-/** Dopisuje brakujące klucze wzoru rekurencyjnie; nie-słownik pod kluczem słownika zastępuje kopią. */
+/**
+ * Dopisuje brakujące klucze wzoru rekurencyjnie; nie-słownik pod kluczem słownika zastępuje
+ * kopią.
+ */
 function uzupelnijRekurencyjnie(state: PyDict, wzor: PyDict): void {
   for (const [key, value] of Object.entries(wzor)) {
     if (!Object.hasOwn(state, key) || (isPyDict(value) && !isPyDict(state[key]))) setKey(state, key, deepCopy(value));
@@ -380,7 +386,6 @@ function uzupelnijRekurencyjnie(state: PyDict, wzor: PyDict): void {
 
 /** Błąd odpowiadający AttributeError Pythona (wywołanie metody słownika na innym typie). */
 class AttributeFailure extends Error {
-  /** Tworzy błąd z opisem. */
   constructor(message: string) {
     super(message);
     this.name = "AttributeError";
@@ -400,13 +405,14 @@ function setDefault(target: unknown, key: string, value: PyValue): PyValue {
   return dict[key] as PyValue;
 }
 
-// --- Blokady startowe i stany początkowe ---
 /** Blokady wymuszone dla konta sesji (pusty zestaw dla kont spoza listy). */
 function alwaysLockedForAccount(account: string | undefined): readonly string[] {
   return ALWAYS_LOCKED_PER_ACCOUNT[account ?? ""] ?? ALWAYS_LOCKED;
 }
 
-/** Blokady startowe z ustawień konta, gdy DANACO_WORK_DEFAULT_LOCKS pusta; brak modułu daje null. */
+/**
+ * Blokady startowe z ustawień konta, gdy DANACO_WORK_DEFAULT_LOCKS pusta; brak modułu daje null.
+ */
 function locksStartupAccounts(deps: Pick<StateDeps, "env" | "accounts">): readonly string[] | null {
   if (readGroup(WORK, deps.env).DEFAULT_LOCKS !== undefined) return null;
   if (!deps.accounts) return null;
@@ -464,7 +470,6 @@ function bezpieczny(session: string, clock: Clock): PyDict {
   return state;
 }
 
-// --- Magazyn stanu jednej instalacji ---
 /** Wynik przeglądu dziennika: ostatnia zweryfikowana i ostatnia odczytywalna migawka sesji. */
 interface LogScan {
   readonly verified: PyDict | null;
@@ -478,7 +483,6 @@ class Store {
   readonly log: string;
   readonly #deps: StateDeps;
 
-  /** Tworzy magazyn w katalogu stanu. */
   constructor(katalog: string, deps: StateDeps) {
     this.katalog = katalog;
     this.sesje = join(katalog, "sesje");
@@ -547,7 +551,10 @@ class Store {
     return createHmac("sha256", this.key()).update(content).digest("hex");
   }
 
-  /** Sprawdza podpis jak compare_digest; nie-napis nie pasuje, napis spoza ASCII zgłasza błąd typu. */
+  /**
+   * Sprawdza podpis jak compare_digest; nie-napis nie pasuje, napis spoza ASCII zgłasza błąd
+   * typu.
+   */
   matching(data: PyValue | undefined, podpis: unknown): boolean {
     if (typeof podpis !== "string") return false;
     if (/[^\x00-\x7f]/.test(podpis)) throw new TypeError("comparing strings with non-ASCII characters is not supported");
@@ -567,7 +574,9 @@ class Store {
     return join(this.sesje, safeSession(session) + ".json");
   }
 
-  /** Odczyt stanu: podpisany plik, inaczej migawka dziennika, inaczej stan bezpieczny lub nowy. */
+  /**
+   * Odczyt stanu: podpisany plik, inaczej migawka dziennika, inaczej stan bezpieczny lub nowy.
+   */
   load(session: string): PyDict {
     const name = safeSession(session);
     const path = this.file(name);
@@ -608,7 +617,10 @@ class Store {
     }
   }
 
-  /** Ostatnia zweryfikowana i ostatnia odczytywalna migawka stanu sesji z dziennika (`.1`, bieżący). */
+  /**
+   * Ostatnia zweryfikowana i ostatnia odczytywalna migawka stanu sesji z dziennika (`.1`,
+   * bieżący).
+   */
   scanLog(session: string): LogScan {
     let verified: PyDict | null = null;
     let any: PyDict | null = null;
@@ -637,7 +649,9 @@ class Store {
     return { verified, any };
   }
 
-  /** Uzupełnia odczytany stan brakującymi kluczami wzoru (stare stany czytają się bez migracji). */
+  /**
+   * Uzupełnia odczytany stan brakującymi kluczami wzoru (stare stany czytają się bez migracji).
+   */
   static uzupelnij(source: PyValue | undefined, session: string): PyDict {
     const wzor = empty(session);
     const state = isPyDict(source) ? deepCopy(source) : wzor;
@@ -685,7 +699,9 @@ class Store {
     }
   }
 
-  /** Zapis stanu z czasem zmiany; sygnał trybu czatu; z wpisem także dziennik z podpisaną migawką. */
+  /**
+   * Zapis stanu z czasem zmiany; sygnał trybu czatu; z wpisem także dziennik z podpisaną migawką.
+   */
   save(state: PyDict, entry?: PyDict | null): void {
     state["zmieniono"] = teraz(this.#deps.clock);
     this.writeFile(state);
@@ -722,7 +738,6 @@ class Store {
   }
 }
 
-/** Usuwa plik, pomijając błędy (odpowiednik contextlib.suppress(OSError) przy os.unlink). */
 function removeQuietly(path: string): void {
   try {
     unlinkSync(path);
@@ -755,7 +770,6 @@ function readLines(path: string): string[] | null {
   return universalLines(decodeUtf8(bytes));
 }
 
-/** Sprawdza, czy ścieżka jest katalogiem. */
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
@@ -764,25 +778,28 @@ function isDirectory(path: string): boolean {
   }
 }
 
-/** Sprawdza, czy błąd jest błędem systemu plików (odpowiednik OSError). */
 function isOsError(failure: unknown): boolean {
   return typeof failure === "object" && failure !== null && typeof (failure as NodeJS.ErrnoException).code === "string";
 }
 
-/** Czy błąd odczytu należy do łapanych: OSError, ValueError (JSON, dekodowanie), AttributeError, TypeError. */
+/**
+ * Czy błąd odczytu należy do łapanych: OSError, ValueError (JSON, dekodowanie), AttributeError,
+ * TypeError.
+ */
 function isCaughtLoadFailure(failure: unknown): boolean {
   if (isOsError(failure)) return true;
   if (!(failure instanceof Error)) return false;
   return failure.name === "JSONDecodeError" || failure.name === "AttributeError" || failure instanceof TypeError;
 }
 
-// --- Stan podagentów i zgoda na agentów w tle ---
 /** Wartość słownika albo wzór, gdy wartość jest fałszywa (odpowiednik `x or wzór`). */
 function orDict(value: PyValue | undefined, fallback: PyDict): PyDict {
   return (pyTruthy(value) ? value : fallback) as PyDict;
 }
 
-/** Stan trybów podagenta: blokady z wyjątków albo sesji głównej, praca z ustawień, budżet wspólny. */
+/**
+ * Stan trybów podagenta: blokady z wyjątków albo sesji głównej, praca z ustawień, budżet wspólny.
+ */
 function agentState(state: PyDict): PyDict {
   const agenci = orDict(state["agenci"], emptyAgents());
   const nadpisane = orDict(agenci["nadpisane"], {});
@@ -803,14 +820,15 @@ function agentState(state: PyDict): PyDict {
   return result;
 }
 
-/** Zgoda na `count` startów ponad limit, ważna `minutes` minut od `nowSeconds`; termin jako float. */
+/**
+ * Zgoda na `count` startów ponad limit, ważna `minutes` minut od `nowSeconds`; termin jako float.
+ */
 function grantApproval(state: PyDict, count: number, nowSeconds: number, minutes: number = APPROVAL_DEFAULT_MINUTES): PyDict {
   const approval: PyDict = { pozostalo: Math.trunc(count), do: pyFloat(nowSeconds + minutes * 60) };
   (state["agenci"] as PyDict)["zgoda"] = approval;
   return approval;
 }
 
-/** Usuwa zgodę; zwraca, czy była (wartość None liczy się jak brak). */
 function revertApproval(state: PyDict): boolean {
   const agenci = state["agenci"] as PyDict;
   const existed = Object.hasOwn(agenci, "zgoda") && agenci["zgoda"] !== null;
@@ -830,7 +848,9 @@ function toInt(value: unknown): number {
   return Math.trunc(number);
 }
 
-/** Zużywa jednostkę zgody; zwraca pozostałe albo null, gdy brak/wygasła/wyczerpana; 0 usuwa zgodę. */
+/**
+ * Zużywa jednostkę zgody; zwraca pozostałe albo null, gdy brak/wygasła/wyczerpana; 0 usuwa zgodę.
+ */
 function consumeApproval(state: PyDict, nowSeconds: number): number | null {
   const agenci = state["agenci"] as PyDict;
   const approval = agenci["zgoda"];
@@ -847,7 +867,9 @@ function consumeApproval(state: PyDict, nowSeconds: number): number | null {
   return left;
 }
 
-/** Ustawienia podagentów do zmiany przez Danaco Official; przy pierwszej zmianie kopia bieżących. */
+/**
+ * Ustawienia podagentów do zmiany przez Danaco Official; przy pierwszej zmianie kopia bieżących.
+ */
 function setAgents(state: PyDict): PyDict {
   const agenci = state["agenci"] as PyDict;
   setDefault(agenci, "nadpisane", {});
@@ -884,7 +906,6 @@ function active(state: PyDict): string[] {
   return [...result, ...locks.map(([key]) => key)];
 }
 
-// --- Tabele stanu dla Danaco Official i modelu ---
 /** Tekst komunikatu z wartościami w postaci str() Pythona. */
 function message(messages: HookMessages, key: string, values: Readonly<Record<string, unknown>> = {}): string {
   const converted: MessageValues = {};
@@ -1002,7 +1023,10 @@ function formatWidth(value: unknown, width: number): string {
   throw new TypeError("unsupported format string passed to NoneType.__format__");
 }
 
-/** Ostatnie wpisy dziennika sesji jako wiersze tekstu; brak wpisów daje komunikat pustego dziennika. */
+/**
+ * Ostatnie wpisy dziennika sesji jako wiersze tekstu; brak wpisów daje komunikat pustego
+ * dziennika.
+ */
 function logTail(store: Store, session: string, messages: HookMessages, count = 15): string[] {
   const result: string[] = [];
   for (const path of [store.log + ".1", store.log]) {

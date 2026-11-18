@@ -26,7 +26,10 @@ import { headCodePoints } from "./python-io.ts";
 import { PythonFloat, deepCopy, formatG, isPyDict, parsePythonJson, pyNumber, pyTruthy, setKey } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-/** Zależności nadzorcy; wszystko, co w oryginale pochodzi z procesu, jest tu wstrzykiwane, żeby testy działały na katalogu tymczasowym. */
+/**
+ * Zależności nadzorcy; wszystko, co w oryginale pochodzi z procesu, jest tu wstrzykiwane, żeby
+ * testy działały na katalogu tymczasowym.
+ */
 interface SupervisorDeps {
   readonly messages: HookMessages;
   readonly route: (key: string, params?: MessageValues, group?: string | null) => string;
@@ -84,7 +87,10 @@ function realPath(path: string): string {
   }
 }
 
-/** Konfiguracja z `supervisor.json`. Ustawienia `weryfikacja_znacznikow` są usuwane z pliku produkcyjnego, aby podpis uwag zawsze opierał się na znacznikach roota. */
+/**
+ * Konfiguracja z `supervisor.json`. Ustawienia `weryfikacja_znacznikow` są usuwane z pliku
+ * produkcyjnego, aby podpis uwag zawsze opierał się na znacznikach roota.
+ */
 function configuration(deps: SupervisorDeps): PyDict {
   const result = deepCopy(DEFAULT_CONFIGURATION);
   const production = joinPath(deps.codeDirectory, "supervisor.json");
@@ -107,7 +113,10 @@ function configuration(deps: SupervisorDeps): PyDict {
   return result;
 }
 
-/** Limit czasu hooka `prompt` tej sesji: z ustawień miejsca (`DANACO_PROFILE`), a bez nich z ustawień zarządzanych serwera. */
+/**
+ * Limit czasu hooka `prompt` tej sesji: z ustawień miejsca (`DANACO_PROFILE`), a bez nich z
+ * ustawień zarządzanych serwera.
+ */
 function hookLimitPromptSeconds(deps: SupervisorDeps, paths: readonly string[] = []): number {
   const candidates = [...paths];
   if (paths.length === 0) {
@@ -138,7 +147,9 @@ function requireList(value: PyValue | undefined): PyValue[] {
   throw new PythonTypeError(`'${pyTypeName(value)}' object is not iterable`);
 }
 
-/** Limity czasu hooków `prompt` z dokumentu ustawień (`hooks.UserPromptSubmit[].hooks[].timeout`). */
+/**
+ * Limity czasu hooków `prompt` z dokumentu ustawień (`hooks.UserPromptSubmit[].hooks[].timeout`).
+ */
 function promptHookTimeouts(document: PyValue): number[] {
   const hooks = requireDict(document)["hooks"];
   const groups = requireDict(hooks === undefined ? {} : hooks)["UserPromptSubmit"];
@@ -158,7 +169,10 @@ function promptHookTimeouts(document: PyValue): number[] {
   return limits;
 }
 
-/** Czas oczekiwania hooka `prompt` na odpowiedź nadzorcy: po limicie hooka klient zabija hook, więc odpowiedź wróciłaby dopiero przy następnym kroku. */
+/**
+ * Czas oczekiwania hooka `prompt` na odpowiedź nadzorcy: po limicie hooka klient zabija hook,
+ * więc odpowiedź wróciłaby dopiero przy następnym kroku.
+ */
 function waitingTimeOnAnswer(deps: SupervisorDeps, settings: PyDict): number {
   return Math.max(0, Math.min(pyNumber(settings["oczekiwanie_na_odpowiedz_s"]), hookLimitPromptSeconds(deps) - HOOK_LIMIT_MARGIN_S));
 }
@@ -168,7 +182,10 @@ function processSupervisor(deps: SupervisorDeps): boolean {
   return deps.env["DANACO_SUPERVISOR_PROCESS"] === "1";
 }
 
-/** Ustawienia z `[minuty]+[model]+[wytyczne]`; sam tekst bez nawiasów jest liczbą minut, nazwą modelu albo wytycznymi. */
+/**
+ * Ustawienia z `[minuty]+[model]+[wytyczne]`; sam tekst bez nawiasów jest liczbą minut, nazwą
+ * modelu albo wytycznymi.
+ */
 function parseArgument(deps: SupervisorDeps, argument: string, settings?: PyDict): PyDict {
   const config = settings && pyTruthy(settings) ? settings : configuration(deps);
   const text = pythonStrip(argument || "");
