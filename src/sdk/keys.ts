@@ -38,6 +38,10 @@ const GATEWAY_CLIENT = defineGroup("API_GATEWAY", {
   SESSION_CREDENTIAL: { kind: "optional" },
   SESSION_CREDENTIAL_PREFIX: { kind: "optional" },
   SESSION_CREDENTIAL_TTL_HOURS: { kind: "number", fallback: 24 },
+  SESSION_REFRESH_TOKEN: { kind: "optional" },
+  SESSION_TOKEN_ENDPOINT: { kind: "optional" },
+  SESSION_REFRESH_TIMEOUT_SECONDS: { kind: "number", fallback: 10 },
+  SESSION_REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
 });
 
 const AUTH_PATHS = defineGroup("AUTH", {
@@ -54,10 +58,16 @@ const ACCOUNT = defineGroup("ACCOUNT", {
 });
 
 const OAUTH = defineGroup("OAUTH", {
+  BASE_URL: { kind: "optional" },
+  AUTHORIZE_URL: { kind: "optional" },
   TOKEN_URL: { kind: "optional" },
+  REVOKE_URL: { kind: "optional" },
+  REDIRECT_URL: { kind: "optional" },
+  ALLOWED_HOSTS: { kind: "list", fallback: [] },
   CLIENT_ID: { kind: "optional" },
   SCOPES: { kind: "list", fallback: [] },
   TIMEOUT_SECONDS: { kind: "number", fallback: 30 },
+  REVOKE_TIMEOUT_SECONDS: { kind: "number", fallback: 5 },
 });
 
 // --- Pełny zestaw ustawień sektora po odczycie ---
@@ -91,6 +101,10 @@ interface SectorKeys {
   sessionCredential: string | undefined;
   sessionCredentialPrefix: string | undefined;
   sessionCredentialTtlHours: number;
+  sessionRefreshToken: string | undefined;
+  sessionTokenEndpoint: string | undefined;
+  sessionRefreshTimeoutSeconds: number;
+  sessionRefreshMarginSeconds: number;
   apiKey: string | undefined;
   apiUrl: string | undefined;
   token: string | undefined;
@@ -99,10 +113,16 @@ interface SectorKeys {
   accountConfigDir: string | undefined;
   refreshMarginSeconds: number;
   redactLogs: boolean;
+  oauthBaseUrl: string | undefined;
+  oauthAuthorizeUrl: string | undefined;
   oauthTokenUrl: string | undefined;
+  oauthRevokeUrl: string | undefined;
+  oauthRedirectUrl: string | undefined;
+  oauthAllowedHosts: string[];
   oauthClientId: string | undefined;
   oauthScopes: string[];
   oauthTimeoutSeconds: number;
+  oauthRevokeTimeoutSeconds: number;
 }
 
 // --- Odczyt ustawień ze środowiska z wartościami domyślnymi ---
@@ -144,6 +164,10 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     sessionCredential: gateway.SESSION_CREDENTIAL,
     sessionCredentialPrefix: gateway.SESSION_CREDENTIAL_PREFIX,
     sessionCredentialTtlHours: gateway.SESSION_CREDENTIAL_TTL_HOURS,
+    sessionRefreshToken: gateway.SESSION_REFRESH_TOKEN,
+    sessionTokenEndpoint: gateway.SESSION_TOKEN_ENDPOINT,
+    sessionRefreshTimeoutSeconds: gateway.SESSION_REFRESH_TIMEOUT_SECONDS,
+    sessionRefreshMarginSeconds: gateway.SESSION_REFRESH_MARGIN_SECONDS,
     apiKey: auth.API_KEY,
     apiUrl: auth.API_URL,
     token: auth.TOKEN,
@@ -152,10 +176,16 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     accountConfigDir: account.CONFIG_DIR,
     refreshMarginSeconds: auth.REFRESH_MARGIN_SECONDS,
     redactLogs: config.redactLogs,
+    oauthBaseUrl: oauth.BASE_URL,
+    oauthAuthorizeUrl: oauth.AUTHORIZE_URL,
     oauthTokenUrl: oauth.TOKEN_URL,
+    oauthRevokeUrl: oauth.REVOKE_URL,
+    oauthRedirectUrl: oauth.REDIRECT_URL,
+    oauthAllowedHosts: oauth.ALLOWED_HOSTS,
     oauthClientId: oauth.CLIENT_ID,
     oauthScopes: oauth.SCOPES,
     oauthTimeoutSeconds: oauth.TIMEOUT_SECONDS,
+    oauthRevokeTimeoutSeconds: oauth.REVOKE_TIMEOUT_SECONDS,
   };
 }
 

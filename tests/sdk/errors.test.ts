@@ -140,6 +140,6 @@ test("code helpers read system codes, detect disk-full and permanent client stat
   formatted.message = "changed";
   expect(formatErrorWithStack(formatted)).toBe("Error: changed\n  at here");
   const nameless = new Error("");
-  nameless.stack = undefined;
+  delete (nameless as { stack?: string }).stack;
   expect(formatErrorWithStack(nameless)).toBe("Error");
 });
