@@ -12,8 +12,11 @@ import type { EnvSource } from "./env.ts";
 /** Rodzaj wartości zmiennej: tekst, liczba, przełącznik albo lista rozdzielona przecinkami. */
 type RegistryKind = "string" | "number" | "boolean" | "list";
 
-/** Wartość zmiennej po odczycie; `null` oznacza brak wartości domyślnej. */
-type RegistryValue = string | number | boolean | readonly string[] | null;
+/**
+ * Wartość zmiennej po odczycie; lista ma pozycje tekstowe albo liczbowe, a `null` oznacza brak
+ * wartości domyślnej.
+ */
+type RegistryValue = string | number | boolean | readonly (string | number)[] | null;
 
 /**
  * Wpis rejestru: nazwa zmiennej, rodzaj, wartość domyślna, zakładka interfejsu, program, który
@@ -113,13 +116,25 @@ function parseString(entry: RegistryEntry, raw: string): Parsed {
   return { ok: true, value: raw };
 }
 
-/** Dzieli tekst na pozycje listy; odstępy są usuwane, a puste pozycje pomijane. */
-function parseList(raw: string): Parsed {
-  const value = raw
+/** Sprawdza, czy wartość domyślna wpisu jest niepustą listą liczb. */
+function isNumericList(entry: RegistryEntry): boolean {
+  const fallback = entry.fallback;
+  return Array.isArray(fallback) && fallback.length > 0 && fallback.every((item) => typeof item === "number");
+}
+
+/**
+ * Dzieli tekst na pozycje listy; odstępy są usuwane, a puste pozycje pomijane. Gdy wartość
+ * domyślna wpisu jest listą liczb, każda pozycja musi być liczbą.
+ */
+function parseList(entry: RegistryEntry, raw: string): Parsed {
+  const parts = raw
     .split(",")
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
-  return { ok: true, value };
+  if (!isNumericList(entry)) return { ok: true, value: parts };
+  const numbers = parts.map(Number);
+  if (numbers.some((item) => !Number.isFinite(item))) return { ok: false, problem: "A list item is not a number." };
+  return { ok: true, value: numbers };
 }
 
 /** Zamienia tekst ze środowiska na wartość zgodną z rodzajem wpisu. */
@@ -132,7 +147,7 @@ function parseValue(entry: RegistryEntry, raw: string): Parsed {
     case "string":
       return parseString(entry, raw);
     case "list":
-      return parseList(raw);
+      return parseList(entry, raw);
   }
 }
 
