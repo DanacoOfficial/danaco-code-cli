@@ -11,7 +11,7 @@ import { dirname } from "node:path";
 import type { TokenProvider } from "../auth/token-provider.ts";
 import { CACHED_TOKEN_SOURCES } from "../sdk/client.ts";
 import type { AuthSource } from "../sdk/transport.ts";
-import type { AccountPool, ExclusionView, RequestRole } from "./pool.ts";
+import type { AccountPool, ExclusionView, RequestRole, Utilizations } from "./pool.ts";
 
 // --- Typy ---
 /** Rodzaj poświadczenia konta: logowanie OAuth, token stały albo klucz API. */
@@ -301,7 +301,14 @@ class AccountRegistry {
    */
   select(
     group: string,
-    options: { model?: string | null; role?: RequestRole; session?: string; rotate?: boolean; tried?: ReadonlySet<string> } = {},
+    options: {
+      model?: string | null;
+      role?: RequestRole;
+      session?: string;
+      rotate?: boolean;
+      tried?: ReadonlySet<string>;
+      utilizations?: Utilizations;
+    } = {},
   ): string | undefined {
     const tried = options.tried ?? new Set<string>();
     const active = this.activeFor(group);
@@ -309,7 +316,7 @@ class AccountRegistry {
     const activeUsable = active !== undefined && this.#credentials.has(active) && !tried.has(active);
     if (activeUsable && (!pool || !pool.excluded(active, options.model))) return active;
     if (!options.rotate || !pool) return activeUsable && !pool ? active : undefined;
-    return pool.pick(options.role ?? "background", options.session, options.model, {}, tried);
+    return pool.pick(options.role ?? "background", options.session, options.model, options.utilizations ?? {}, tried);
   }
 
   /** Zwraca ścieżkę uwierzytelnienia konta dla transportu. */

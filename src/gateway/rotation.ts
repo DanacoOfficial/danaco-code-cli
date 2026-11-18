@@ -1,0 +1,281 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Wybór konta dla każdego żądania i przejście do następnego konta po odrzuceniu przez dostawcę,
+// przeniesione z bramy. Silnik wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu bramy.
+
+import type { FetchFunction } from "../sdk/middleware.ts";
+import type { AccountLimitsState } from "./account-limits.ts";
+import type { AccountRegistry } from "./accounts.ts";
+import { providerRejection, rejectionReason } from "./exclusion.ts";
+import type { LowerHeaders } from "./exclusion.ts";
+import type { UsageLedger } from "./ledger.ts";
+import type { LimitsLog, RequestLog } from "./log.ts";
+import { isoTime, systemEvent } from "./log.ts";
+import type { AccountPool, RequestRole } from "./pool.ts";
+import { providerError, requestModel, requestShape } from "./request-info.ts";
+
+interface RotationOptions {
+  registry: AccountRegistry;
+  pool: AccountPool;
+  group: string;
+  role?: RequestRole;
+  session?: string;
+  limits?: AccountLimitsState;
+  ledger?: UsageLedger;
+  requestLog?: RequestLog;
+  limitsLog?: LimitsLog;
+  excludingStatusCodes?: readonly number[];
+  rotationMaxSeconds?: number;
+  unknownResetMaxSeconds?: number;
+  fetch?: FetchFunction;
+  clock?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  events?: (line: string) => void;
+}
+
+const USAGE_SCAN_LIMIT = 1 << 20;
+const ERROR_READ_LIMIT = 4096;
+
+function lowered(headers: Headers): Record<string, string> {
+  const result: Record<string, string> = {};
+  headers.forEach((value, name) => {
+    result[name.toLowerCase()] = value;
+  });
+  return result;
+}
+
+/** Odpowiedź ma kształt błędu dostawcy, żeby klient API potraktował ją jak odpowiedź odmowną. */
+function errorResponse(status: number, type: string, message: string, retryAfterSeconds?: number): Response {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (retryAfterSeconds !== undefined) headers["retry-after"] = String(retryAfterSeconds);
+  return new Response(JSON.stringify({ type: "error", error: { type, message } }), { status, headers });
+}
+
+/**
+ * Zużycie odczytuje się z pola `usage` odpowiedzi JSON albo ze zdarzeń `message_start` i
+ * `message_delta` strumienia. Odczyt kończy się po 1 MiB, bo zużycie jest na początku i na końcu
+ * strumienia, a dalsze buforowanie tylko zajmowałoby pamięć.
+ */
+class UsageScanner {
+  readonly #streaming: boolean;
+  readonly #decoder = new TextDecoder();
+  #buffer = "";
+  #scanned = 0;
+  #usage: Record<string, unknown> | undefined;
+
+  constructor(contentType: string) {
+    this.#streaming = contentType.includes("text/event-stream");
+  }
+
+  push(chunk: Uint8Array): void {
+    if (this.#scanned > USAGE_SCAN_LIMIT) return;
+    this.#scanned += chunk.byteLength;
+    this.#buffer += this.#decoder.decode(chunk, { stream: true });
+    if (!this.#streaming) return;
+    const lines = this.#buffer.split("\n");
+    this.#buffer = lines.pop() ?? "";
+    for (const line of lines) if (line.startsWith("data:")) this.#event(line.slice(5).trim());
+  }
+
+  #event(text: string): void {
+    let data: { type?: string; message?: { usage?: Record<string, unknown> }; usage?: Record<string, unknown> };
+    try {
+      data = JSON.parse(text) as typeof data;
+    } catch {
+      return;
+    }
+    if (data.type === "message_start" && data.message?.usage) this.#usage = { ...data.message.usage };
+    if (data.type === "message_delta" && data.usage) this.#usage = { ...(this.#usage ?? {}), ...data.usage };
+  }
+
+  result(): Record<string, unknown> | undefined {
+    if (this.#streaming) return this.#usage;
+    try {
+      const data = JSON.parse(this.#buffer) as { usage?: Record<string, unknown> };
+      return data.usage;
+    } catch {
+      return undefined;
+    }
+  }
+}
+
+/**
+ * Zwraca funkcję fetch dla klienta API, która dla każdej próby wybiera konto, podstawia jego
+ * poświadczenie i po odrzuceniu z powodu konta przechodzi do następnego, aż do limitu czasu
+ * wyboru. Pierwszeństwo ma aktywne konto grupy sesji; pula wybiera inne konto tylko wtedy, gdy
+ * aktywne jest zablokowane albo już użyte w tym żądaniu.
+ */
+function createRotatingFetch(options: RotationOptions): FetchFunction {
+  const send = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
+  const clock = options.clock ?? (() => Date.now() / 1000);
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const role = options.role ?? "main";
+  const codes = options.excludingStatusCodes ?? [401, 403, 429];
+  const rotationMax = options.rotationMaxSeconds ?? 120;
+  const unknownMax = options.unknownResetMaxSeconds ?? 3600;
+  const events = options.events ?? ((line: string) => systemEvent(line));
+  const { registry, pool } = options;
+
+  const pick = (model: string, tried: ReadonlySet<string>): string | undefined => {
+    const utilizations = options.limits?.utilizations() ?? {};
+    return registry.select(options.group, {
+      model,
+      role,
+      rotate: true,
+      tried,
+      utilizations,
+      ...(options.session !== undefined && { session: options.session }),
+    });
+  };
+
+  const unavailable = async (model: string, remaining: number): Promise<Response | "retry"> => {
+    const accounts = pool.accounts();
+    if (accounts.length === 0) return errorResponse(503, "api_error", "No model account is configured. Retry later.");
+    const nearest = pool.nextReturn(model, accounts);
+    const now = clock();
+    const available = pool.order(role, options.session, model, options.limits?.utilizations() ?? {}).length > 0;
+    if (available && remaining > 0) return "retry";
+    if (nearest !== undefined && nearest - now >= 0 && nearest - now < remaining) {
+      await sleep(Math.max(0.05, nearest - now + 0.05) * 1000);
+      return "retry";
+    }
+    if (available) {
+      const seconds = nearest !== undefined ? Math.max(1, Math.ceil(nearest - now)) : 1;
+      events(`account selection stopped: time_limit=${rotationMax} s, model=${model}`);
+      return errorResponse(429, "rate_limit_error", "Selecting a model account took too long. Retry after the time given in the Retry-After header.", seconds);
+    }
+    if (nearest === undefined) {
+      events(`all accounts wait for a new login: model=${model}`);
+      return errorResponse(503, "overloaded_error", "No model account is usable. Retry after the time given in the Retry-After header.", Math.trunc(unknownMax));
+    }
+    options.limitsLog?.write({ event: "all_excluded", model, until: nearest, reason: `All model accounts reached a limit; nearest renewal: ${isoTime(nearest)}.` });
+    events(`all accounts at limit: renewal=${isoTime(nearest)}, model=${model}`);
+    return errorResponse(429, "rate_limit_error", `All model accounts reached a limit. Retry after ${isoTime(nearest)}.`, Math.max(1, Math.ceil(nearest - now)));
+  };
+
+  const track = (response: Response, account: string, model: string, started: number, url: string, method: string): Response => {
+    let released = false;
+    const release = (): void => {
+      if (released) return;
+      released = true;
+      pool.release(account);
+      const usage = scanner.result();
+      options.ledger?.record(account, usage, model);
+      options.requestLog?.write({
+        role,
+        session: options.session ?? null,
+        account,
+        model,
+        method,
+        path: new URL(url).pathname,
+        status: response.status,
+        duration_ms: Math.round((clock() - started) * 1000),
+        input_tokens: (usage?.["input_tokens"] as number | undefined) ?? null,
+        output_tokens: (usage?.["output_tokens"] as number | undefined) ?? null,
+        cache_read_input_tokens: (usage?.["cache_read_input_tokens"] as number | undefined) ?? null,
+        cache_creation_input_tokens: (usage?.["cache_creation_input_tokens"] as number | undefined) ?? null,
+      });
+    };
+    const scanner = new UsageScanner(response.headers.get("content-type") ?? "");
+    if (!response.body) {
+      release();
+      return response;
+    }
+    const body = response.body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          scanner.push(chunk);
+          controller.enqueue(chunk);
+        },
+        flush() {
+          release();
+        },
+      }),
+    );
+    const reader = body.getReader();
+    const wrapped = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      async cancel(reason) {
+        release();
+        await reader.cancel(reason);
+      },
+    });
+    return new Response(wrapped, { status: response.status, statusText: response.statusText, headers: response.headers });
+  };
+
+  return async (url: string, init: RequestInit): Promise<Response> => {
+    const bodyText = typeof init.body === "string" ? init.body : init.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : "";
+    const model = requestModel(bodyText);
+    const tried = new Set<string>();
+    const refreshed = new Set<string>();
+    const started = clock();
+    const method = (init.method ?? "GET").toUpperCase();
+    pool.touchMain(options.session);
+    for (;;) {
+      if (init.signal?.aborted) throw init.signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
+      const remaining = rotationMax - (clock() - started);
+      const account = remaining > 0 ? pick(model, tried) : undefined;
+      if (account === undefined) {
+        const outcome = await unavailable(model, remaining);
+        if (outcome !== "retry") return outcome;
+        tried.clear();
+        continue;
+      }
+      tried.add(account);
+      const credential = registry.credential(account);
+      if (!credential) continue;
+      const headers = new Headers(init.headers);
+      headers.delete("authorization");
+      headers.delete("x-api-key");
+      if (credential.kind === "apiKey") headers.set("x-api-key", credential.apiKey);
+      else headers.set("authorization", `Bearer ${await credential.provider.getToken()}`);
+      pool.acquire(account);
+      let response: Response;
+      try {
+        response = await send(url, { ...init, headers });
+      } catch (error) {
+        pool.release(account);
+        throw error;
+      }
+      const lower: LowerHeaders = lowered(response.headers);
+      if (!providerRejection(response.status, lower, codes)) {
+        options.limits?.recordResponse(account, response.status, lower, "traffic", model);
+        pool.accepted(account, role, options.session);
+        return track(response, account, model, started, url, method);
+      }
+      pool.release(account);
+      const errorText = (await response.text().catch(() => "")).slice(0, ERROR_READ_LIMIT);
+      const error = providerError(errorText);
+      if (response.status === 401 && credential.kind === "token" && credential.provider.source === "credentials-store" && !refreshed.has(account)) {
+        refreshed.add(account);
+        credential.provider.invalidate();
+        tried.delete(account);
+        continue;
+      }
+      options.limits?.recordResponse(account, response.status, lower, "traffic", model, error);
+      const exclusion = pool.reject(account, response.status, lower, model, error);
+      options.limitsLog?.write({
+        event: exclusion.kind === "replace" || exclusion.kind === "denied" ? exclusion.kind : "excluded",
+        account,
+        model: exclusion.model || null,
+        window: exclusion.window,
+        until: Number.isFinite(exclusion.until) ? exclusion.until : null,
+        reason: exclusion.reason,
+      });
+      const until = Number.isFinite(exclusion.until) ? `, exclusion_until=${isoTime(exclusion.until)}` : "";
+      events(
+        `request rejected: ${account}, status=${response.status}, role=${role}, model=${model}, exclusion=${exclusion.kind}${until}, ` +
+          `bytes=${bodyText.length}, ${requestShape(bodyText)}, reason=${rejectionReason(lower)}`,
+      );
+    }
+  };
+}
+
+export { UsageScanner, createRotatingFetch };
+export type { RotationOptions };
