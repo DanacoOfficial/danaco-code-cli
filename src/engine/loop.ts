@@ -7,6 +7,7 @@
 // odpowiedzi końcowej albo limitu tur, z automatyczną kompaktacją historii po przekroczeniu progu.
 
 import type { MessageStreamResult } from "../sdk/messages.ts";
+import type { StreamEvent } from "../sdk/stream-events.ts";
 import type {
   ContentBlock,
   ContentBlockParam,
@@ -32,8 +33,9 @@ interface ToolCall {
 }
 
 /**
- * Zdarzenia pętli dla warstwy prezentacji: przyrost tekstu, początek i koniec narzędzia oraz
- * zakończona odpowiedź modelu z identyfikatorem żądania.
+ * Zdarzenia pętli dla warstwy prezentacji: przyrost tekstu, początek i koniec narzędzia,
+ * zakończona odpowiedź modelu z identyfikatorem żądania oraz każde surowe zdarzenie strumienia
+ * (tryb usługi przekazuje je klientowi jako wiersze `stream_event`).
  */
 interface LoopEvents {
   text?(delta: string): void;
@@ -41,6 +43,7 @@ interface LoopEvents {
   toolEnd?(call: ToolCall, outcome: ToolOutcome): void;
   message?(message: Message, requestId: string): void;
   compacted?(beforeTokens: number): void;
+  streamEvent?(event: StreamEvent): void;
 }
 
 /**
@@ -165,6 +168,7 @@ async function requestTurn(options: LoopOptions): Promise<{ message: Message; re
   const stream = options.send(params, options.signal);
   for await (const envelope of stream) {
     const event = envelope.event;
+    options.events?.streamEvent?.(event);
     if (event.type === "content_block_delta" && event.delta.type === "text_delta") options.events?.text?.(event.delta.text);
   }
   return { message: await stream.finalMessage(), requestId: stream.requestId };

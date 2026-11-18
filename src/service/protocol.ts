@@ -316,6 +316,7 @@ interface InitializeRequest {
   subtype: "initialize";
   hooks?: Record<string, { matcher?: string; hookCallbackIds: string[]; timeout?: number }[]>;
   sdkMcpServers?: string[];
+  webSearchIsolationExemptMcpServers?: string[];
   jsonSchema?: Record<string, unknown>;
   systemPrompt?: string[];
   appendSystemPrompt?: string;

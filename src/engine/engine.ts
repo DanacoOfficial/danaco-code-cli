@@ -43,12 +43,16 @@ interface EngineOptions {
   model?: string;
 }
 
-/** Uruchomiony silnik: model, sesja, nazwy narzędzi i przyjęcie kolejnej wiadomości operatora. */
+/**
+ * Uruchomiony silnik: model, sesja, nazwy narzędzi, przyjęcie kolejnej wiadomości operatora i
+ * zmiana modelu dla kolejnych tur (żądanie `set_model` trybu usługi).
+ */
 interface Engine {
   model: string;
   session: { id: string; dir: string };
   toolNames: string[];
   send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
+  setModel(model: string): void;
 }
 
 // --- Sesja ---
@@ -124,13 +128,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const registry = registered.value;
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const session = prepareSession(keys);
-  const model = options.model ?? keys.model;
+  let model = options.model ?? keys.model;
   const history: MessageParam[] = [];
   const execute = toolExecutor(registry, options, session, keys);
   return {
-    model,
+    get model() {
+      return model;
+    },
     session,
     toolNames: registry.names(),
+    setModel(next) {
+      model = next;
+    },
     send(text, events, signal) {
       history.push({ role: "user", content: text });
       return runLoop({

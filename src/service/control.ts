@@ -1,0 +1,201 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł obsługi żądań sterujących klienta. Odpowiada za sprawdzenie i wykonanie żądań rdzenia
+// protokołu: inicjalizacji (z walidacją pól i komunikatami pierwowzoru), przerwania tury,
+// zakończenia sesji, zmiany trybu uprawnień, modelu i budżetu myślenia oraz zapytań o stan.
+
+import { PERMISSION_MODES } from "./protocol.ts";
+import type { ControlRequestBody, PermissionMode } from "./protocol.ts";
+import type { HookMatcher, SessionState } from "./state.ts";
+
+// --- Wynik obsługi ---
+/** Wynik obsługi żądania: odpowiedź pozytywna z ładunkiem albo odmowa z opisem i kodem. */
+type ControlResult =
+  | { ok: true; response?: Record<string, unknown> }
+  | { ok: false; error: string; code?: string };
+
+/** Zależności obsługi żądań: stan sesji i operacje na turach oraz silniku. */
+interface ControlContext {
+  state: SessionState;
+  version: string;
+  protocolVersion: string;
+  isTurnRunning(): boolean;
+  abortTurn(reason?: string): void;
+  dropQueued(): string[];
+  endSession(): void;
+  setModel(model: string): void;
+  contextUsage(): Record<string, unknown>;
+  sessionCost(): Record<string, unknown>;
+  settings(): Record<string, unknown>;
+  mcpStatus(): Record<string, unknown>[];
+}
+
+/** Tworzy odmowę z opisem i kodem. */
+function refuse(error: string, code?: string): ControlResult {
+  return code === undefined ? { ok: false, error } : { ok: false, error, code };
+}
+
+/** Tworzy odpowiedź pozytywną z ładunkiem. */
+function accept(response?: Record<string, unknown>): ControlResult {
+  return response === undefined ? { ok: true } : { ok: true, response };
+}
+
+// --- Inicjalizacja ---
+/** Komunikat odmowy dla niepoprawnych list serwerów MCP. */
+const MCP_LISTS_INVALID =
+  "initialize: sdkMcpServers and webSearchIsolationExemptMcpServers must be arrays of strings";
+
+/** Komunikat odmowy dla niepoprawnych hooków. */
+const HOOKS_INVALID =
+  "initialize: hooks must map hook events to arrays of matchers carrying hookCallbackIds " +
+  "arrays and string matchers";
+
+/** Komunikat odmowy dla niepoprawnej listy skilli. */
+const SKILLS_INVALID = "initialize: skills must be an array of strings";
+
+/** Zwraca, czy wartość jest tablicą napisów albo jej brakiem (`null` i `undefined`). */
+function isOptionalStringArray(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/** Zwraca, czy jedno dopasowanie hooka ma tablicę identyfikatorów napisów i napisowy wzorzec. */
+function isHookMatcher(value: unknown): value is HookMatcher {
+  if (typeof value !== "object" || value === null) return false;
+  const matcher = value as Record<string, unknown>;
+  if (!Array.isArray(matcher.hookCallbackIds)) return false;
+  if (!matcher.hookCallbackIds.every((id) => typeof id === "string")) return false;
+  const pattern = matcher.matcher;
+  return pattern === undefined || pattern === null || typeof pattern === "string";
+}
+
+/** Zwraca, czy hooki mapują zdarzenia na tablice poprawnych dopasowań. */
+function areHooksValid(hooks: unknown): boolean {
+  if (hooks === undefined || hooks === null) return true;
+  if (typeof hooks !== "object" || Array.isArray(hooks)) return false;
+  return Object.values(hooks).every((list) => Array.isArray(list) && list.every(isHookMatcher));
+}
+
+/** Odpowiedź na inicjalizację: polecenia, agenci, style, model, tryb i wersje. */
+function initializeResponse(context: ControlContext): Record<string, unknown> {
+  const state = context.state;
+  return {
+    commands: [],
+    agents: [],
+    output_style: "default",
+    available_output_styles: ["default"],
+    models: [{ value: state.model, displayName: state.model, description: "" }],
+    current_model: state.model,
+    current_permission_mode: state.permissionMode,
+    session_state: "idle",
+    danaco_code_version: context.version,
+    protocol_version: context.protocolVersion,
+  };
+}
+
+/**
+ * Obsługuje inicjalizację. Błędny kształt list serwerów MCP, hooków albo skilli kończy się odmową
+ * z komunikatem pierwowzoru; poprawne wartości trafiają do stanu sesji, a odpowiedź opisuje sesję.
+ */
+function initialize(
+  request: Extract<ControlRequestBody, { subtype: "initialize" }>,
+  context: ControlContext,
+): ControlResult {
+  const exempt = request.webSearchIsolationExemptMcpServers;
+  if (!isOptionalStringArray(request.sdkMcpServers) || !isOptionalStringArray(exempt)) {
+    return refuse(MCP_LISTS_INVALID);
+  }
+  if (!areHooksValid(request.hooks)) return refuse(HOOKS_INVALID);
+  if (!isOptionalStringArray(request.skills)) return refuse(SKILLS_INVALID);
+  const state = context.state;
+  state.hooks = (request.hooks ?? {}) as Record<string, HookMatcher[]>;
+  state.sdkMcpServers = request.sdkMcpServers ?? [];
+  state.skills = request.skills ?? [];
+  state.jsonSchema = request.jsonSchema;
+  state.systemPrompt = request.systemPrompt;
+  state.appendSystemPrompt = request.appendSystemPrompt;
+  if (typeof request.title === "string") state.title = request.title;
+  state.initialized = true;
+  return accept(initializeResponse(context));
+}
+
+// --- Pozostałe żądania ---
+/** Komunikat odmowy dla niedozwolonego trybu uprawnień. */
+const INVALID_MODE = `Cannot set permission mode: must be one of ${[...PERMISSION_MODES]
+  .sort()
+  .join(", ")}`;
+
+/** Zmienia tryb uprawnień; tryb spoza listy kończy się odmową z kodem `invalid_mode`. */
+function setPermissionMode(mode: unknown, context: ControlContext): ControlResult {
+  if (typeof mode !== "string" || !PERMISSION_MODES.includes(mode as PermissionMode)) {
+    return refuse(INVALID_MODE, "invalid_mode");
+  }
+  context.state.permissionMode = mode as PermissionMode;
+  return accept({ mode });
+}
+
+/** Zmienia model sesji; pusty model kończy się odmową. */
+function setModel(model: unknown, context: ControlContext): ControlResult {
+  if (typeof model !== "string" || model === "") {
+    return refuse("set_model failed", "internal_error");
+  }
+  context.setModel(model);
+  context.state.model = model;
+  return accept({ model });
+}
+
+/** Przerywa trwającą turę i, na życzenie, odrzuca kolejkę czekających wiadomości. */
+function interrupt(
+  request: Extract<ControlRequestBody, { subtype: "interrupt" }>,
+  context: ControlContext,
+): ControlResult {
+  const running = context.isTurnRunning();
+  if (running) context.abortTurn(request.reason);
+  const cancelled = request.cancel_queued === true ? context.dropQueued() : [];
+  return accept({ turn: running ? "stopped" : "idle", cancelled });
+}
+
+/**
+ * Wykonuje żądanie sterujące klienta. Żądanie spoza obsługiwanych kończy się odmową z komunikatem
+ * `Unsupported control request subtype: <podtyp>` i kodem `unsupported_request`.
+ */
+function handleControlRequest(body: ControlRequestBody, context: ControlContext): ControlResult {
+  switch (body.subtype) {
+    case "initialize":
+      return initialize(body, context);
+    case "interrupt":
+      return interrupt(body, context);
+    case "end_session":
+      context.endSession();
+      return accept();
+    case "set_permission_mode":
+      return setPermissionMode(body.mode, context);
+    case "set_model":
+      return setModel(body.model, context);
+    case "set_max_thinking_tokens":
+      context.state.maxThinkingTokens = body.max_thinking_tokens ?? null;
+      context.state.thinkingDisplay = body.thinking_display ?? null;
+      return accept();
+    case "mcp_status":
+      return accept({ mcpServers: context.mcpStatus() });
+    case "get_context_usage":
+      return accept(context.contextUsage());
+    case "get_session_cost":
+      return accept(context.sessionCost());
+    case "get_settings":
+      return accept(context.settings());
+    default:
+      return refuse(`Unsupported control request subtype: ${body.subtype}`, "unsupported_request");
+  }
+}
+
+export {
+  MCP_LISTS_INVALID,
+  HOOKS_INVALID,
+  SKILLS_INVALID,
+  INVALID_MODE,
+  handleControlRequest,
+};
+export type { ControlResult, ControlContext };

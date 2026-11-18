@@ -1,0 +1,401 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł pętli trybu usługi. Odpowiada za prowadzenie sesji nad pętlą rozmowy silnika: czytanie
+// wierszy wejścia, kolejkę tur użytkownika, zapis wierszy wyjścia (inicjalizacja, zdarzenia
+// strumienia, wiadomości, wyniki narzędzi i wynik tury), obsługę żądań sterujących klienta i
+// aktualizacji środowiska oraz zakończenie po zamknięciu wejścia, końcu sesji albo błędzie.
+
+import type { Clock } from "../shared/index.ts";
+import type { LoopEvents, LoopResult } from "../engine/loop.ts";
+import type { StreamEvent } from "../sdk/stream-events.ts";
+import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
+import type { ViewModel } from "../view/index.ts";
+import { handleControlRequest } from "./control.ts";
+import type { ControlContext, ControlResult } from "./control.ts";
+import type { ServiceConfig } from "./keys.ts";
+import { InputFatalError, createRowWriter, parseInputLine, readInputLines } from "./ndjson.ts";
+import type { InputSource, RowWriter } from "./ndjson.ts";
+import { createPermissionGate } from "./permissions.ts";
+import type {
+  ControlRequestBody,
+  ControlRequestRow,
+  PermissionMode,
+  UserInputRow,
+} from "./protocol.ts";
+import { createControlRequests } from "./requests.ts";
+import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } from "./results.ts";
+import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
+import { createSessionState, takeDenials } from "./state.ts";
+import type { SessionState } from "./state.ts";
+
+// --- Porty silnika ---
+/** Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych. */
+type ServiceTurnEvents = LoopEvents & { streamEvent?(event: StreamEvent): void };
+
+/** Silnik widziany przez tryb usługi; spełnia go `Engine` z src/engine rozszerzony o zdarzenia. */
+interface ServiceEngine {
+  readonly model: string;
+  readonly session: { id: string; dir: string };
+  readonly toolNames: string[];
+  send(text: string, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult>;
+  setModel?(model: string): void;
+}
+
+/** Zaczepy, które tryb usługi podaje przy tworzeniu silnika: bramka uprawnień i kanał widoków. */
+interface EngineHooks {
+  permission(request: PermissionRequest): Promise<PermissionDecision>;
+  emit(view: ViewModel): void;
+}
+
+/** Źródło zmiennych środowiska dopuszczonych do aktualizacji przez klienta. */
+interface ServiceEnvironment {
+  accepts(name: string): boolean;
+  apply(name: string, value: string): void;
+}
+
+/** Ustawienia uruchomienia pętli trybu usługi. */
+interface ServiceOptions {
+  input: InputSource;
+  write(text: string): void;
+  logError(text: string): void;
+  config: ServiceConfig;
+  clock: Clock;
+  version: string;
+  apiKeySource: string;
+  cwd: string;
+  permissionMode: PermissionMode;
+  includePartialMessages: boolean;
+  replayUserMessages: boolean;
+  maxTurns: number;
+  sessionId?: string;
+  limits(model: string): ModelLimits;
+  newUuid(): string;
+  createEngine(hooks: EngineHooks): Promise<ServiceEngine>;
+  environment?: ServiceEnvironment;
+}
+
+// --- Pomocnicze ---
+/** Tura użytkownika czekająca w kolejce. */
+interface QueuedTurn {
+  uuid: string;
+  text: string;
+  row: UserInputRow;
+}
+
+/** Tura w toku: sygnał przerwania i identyfikator wykonywanego narzędzia. */
+interface CurrentTurn {
+  controller: AbortController;
+  toolUseId: string;
+}
+
+/** Wyciąga tekst wiadomości użytkownika: napis albo sklejone bloki tekstowe. */
+function userText(row: UserInputRow): string {
+  const content = row.message.content;
+  if (typeof content === "string") return content;
+  return content
+    .map((block) => (block.type === "text" ? block.text : ""))
+    .filter((text) => text !== "")
+    .join("\n");
+}
+
+/** Przekłada wynik pętli na sposób zakończenia tury z limitem tur z ustawień. */
+function endOf(result: LoopResult, maxTurns: number): TurnEnd {
+  if (result.end === "max_turns") return { kind: "max_turns", maxTurns };
+  return result.end === "aborted" ? { kind: "aborted" } : { kind: "completed" };
+}
+
+// --- Pętla trybu usługi ---
+/**
+ * Prowadzi sesję trybu usługi do zamknięcia wejścia, żądania końca sesji albo błędu krytycznego i
+ * zwraca kod wyjścia procesu. Błąd uruchomienia silnika zapisuje zerowy wynik błędu i kończy się
+ * kodem 1; błąd krytyczny wejścia wypisuje komunikat na `logError` i także daje kod 1.
+ */
+async function runService(options: ServiceOptions): Promise<number> {
+  const writer: RowWriter = createRowWriter(options.write);
+  const state: SessionState = createSessionState("", options.permissionMode);
+  let current: CurrentTurn | undefined;
+  const requests = createControlRequests({
+    write: (row) => writer.write(row),
+    nextId: () => options.newUuid(),
+  });
+  const sessionUsage: UsageTotals = emptyUsage();
+  let lastContextTokens = 0;
+  const gate = createPermissionGate({
+    state,
+    requests,
+    currentToolUseId: () => current?.toolUseId ?? "",
+    signal: () => current?.controller.signal,
+  });
+  let sessionId = options.sessionId ?? options.newUuid();
+  let engine: ServiceEngine;
+  const emitView = (view: ViewModel): void => {
+    if (!current) return;
+    const uuid = options.newUuid();
+    writer.write({
+      type: "system",
+      subtype: "tool_view",
+      tool_use_id: current.toolUseId,
+      view,
+      uuid,
+      session_id: sessionId,
+    });
+  };
+  try {
+    engine = await options.createEngine({ permission: gate, emit: emitView });
+  } catch (failure) {
+    const message = failure instanceof Error ? failure.message : `${failure}`;
+    writer.write(startupFailureResult(message, sessionId, options.newUuid()));
+    return 1;
+  }
+  sessionId = engine.session.id;
+  state.model = engine.model;
+  const queue: QueuedTurn[] = [];
+  let drain: Promise<void> = Promise.resolve();
+
+  /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
+  const runTurn = async (turn: QueuedTurn): Promise<void> => {
+    const limits = options.limits(state.model);
+    writer.write(
+      buildInit({
+        protocolVersion: options.config.PROTOCOL_VERSION,
+        version: options.version,
+        apiKeySource: options.apiKeySource,
+        cwd: options.cwd,
+        tools: engine.toolNames,
+        model: state.model,
+        permissionMode: state.permissionMode,
+        mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
+        skills: state.skills,
+        uuid: options.newUuid(),
+        sessionId,
+      }),
+    );
+    if (options.replayUserMessages) writer.write({ ...turn.row, isReplay: true });
+    const controller = new AbortController();
+    current = { controller, toolUseId: "" };
+    const started = options.clock.monotonicNow();
+    const usage = emptyUsage();
+    let toolMs = 0;
+    let toolStarted = started;
+    const events: ServiceTurnEvents = {
+      toolStart(call) {
+        if (current) current.toolUseId = call.id;
+        toolStarted = options.clock.monotonicNow();
+      },
+      toolEnd(call, outcome) {
+        toolMs += options.clock.monotonicNow() - toolStarted;
+        writer.write({
+          type: "user",
+          message: {
+            role: "user",
+            content: [
+              {
+                type: "tool_result",
+                tool_use_id: call.id,
+                content: outcome.content,
+                is_error: outcome.isError,
+              },
+            ],
+          },
+          parent_tool_use_id: null,
+          uuid: options.newUuid(),
+          session_id: sessionId,
+        });
+      },
+      message(message) {
+        addUsage(usage, message.model, message.usage, limits);
+        addUsage(sessionUsage, message.model, message.usage, limits);
+        lastContextTokens =
+          message.usage.input_tokens +
+          (message.usage.cache_read_input_tokens ?? 0) +
+          (message.usage.cache_creation_input_tokens ?? 0);
+        writer.write({
+          type: "assistant",
+          message,
+          parent_tool_use_id: null,
+          uuid: options.newUuid(),
+          session_id: sessionId,
+        });
+      },
+    };
+    if (options.includePartialMessages) {
+      events.streamEvent = (event) =>
+        writer.write({
+          type: "stream_event",
+          event,
+          parent_tool_use_id: null,
+          uuid: options.newUuid(),
+          session_id: sessionId,
+        });
+    }
+    let end: TurnEnd;
+    let turns = 0;
+    let last: LoopResult["last"];
+    try {
+      const result = await engine.send(turn.text, events, controller.signal);
+      end = endOf(result, options.maxTurns);
+      turns = result.turns;
+      last = result.last;
+    } catch (failure) {
+      end = { kind: "failed", message: failure instanceof Error ? failure.message : `${failure}` };
+    }
+    const durationMs = Math.round(options.clock.monotonicNow() - started);
+    current = undefined;
+    writer.write(
+      buildResult({
+        end,
+        last,
+        turns,
+        durationMs,
+        apiMs: Math.max(0, durationMs - Math.round(toolMs)),
+        usage,
+        denials: takeDenials(state),
+        uuid: options.newUuid(),
+        sessionId,
+      }),
+    );
+  };
+
+  /** Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. */
+  const schedule = (turn: QueuedTurn): void => {
+    queue.push(turn);
+    drain = drain.then(async () => {
+      const next = queue.shift();
+      if (next && !state.endRequested) await runTurn(next);
+    });
+  };
+
+  const context: ControlContext = {
+    state,
+    version: options.version,
+    protocolVersion: options.config.PROTOCOL_VERSION,
+    isTurnRunning: () => current !== undefined,
+    abortTurn: (reason) => current?.controller.abort(new DOMException(reason ?? "", "AbortError")),
+    dropQueued: () => queue.splice(0).map((turn) => turn.uuid),
+    endSession() {
+      state.endRequested = true;
+      current?.controller.abort(new DOMException("shutdown", "AbortError"));
+      queue.length = 0;
+    },
+    setModel: (model) => engine.setModel?.(model),
+    contextUsage: () => ({
+      totalTokens: lastContextTokens,
+      maxTokens: options.limits(state.model).contextWindow,
+      model: state.model,
+    }),
+    sessionCost: () => ({
+      total_cost_usd: 0,
+      input_tokens: sessionUsage.input,
+      output_tokens: sessionUsage.output,
+      modelUsage: sessionUsage.byModel,
+    }),
+    settings: () => ({ permissionMode: state.permissionMode, model: state.model }),
+    mcpStatus: () => state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
+  };
+
+  /** Zapisuje odpowiedź sterującą na żądanie klienta. */
+  const respond = (requestId: string, result: ControlResult): void => {
+    if (result.ok) {
+      const response = result.response === undefined ? {} : { response: result.response };
+      writer.write({
+        type: "control_response",
+        response: { subtype: "success", request_id: requestId, ...response },
+      });
+      return;
+    }
+    const code = result.code === undefined ? {} : { error_code: result.code };
+    writer.write({
+      type: "control_response",
+      response: { subtype: "error", request_id: requestId, error: result.error, ...code },
+    });
+  };
+
+  /** Obsługuje żądanie sterujące klienta. */
+  const onControlRequest = (row: ControlRequestRow<Record<string, unknown>>): void => {
+    const body = row.request as unknown as ControlRequestBody;
+    respond(row.request_id, handleControlRequest(body, context));
+  };
+
+  /** Obsługuje aktualizację środowiska: stosuje dopuszczone zmienne i odpowiada, gdy podano id. */
+  const onEnvironment = (
+    variables: Record<string, string>,
+    requestId: string | undefined,
+  ): void => {
+    const applied: string[] = [];
+    const refused: string[] = [];
+    for (const [name, value] of Object.entries(variables)) {
+      if (options.environment?.accepts(name)) {
+        options.environment.apply(name, value);
+        applied.push(name);
+      } else {
+        refused.push(name);
+      }
+    }
+    if (refused.length > 0) {
+      const keys = refused.join(", ");
+      options.logError(`[service] refused update_environment_variables keys: ${keys}\n`);
+    }
+    if (requestId) respond(requestId, { ok: true, response: { applied } });
+  };
+
+  let keepAlive: (() => void) | undefined;
+  const pulse = options.config.KEEP_ALIVE_MS;
+  if (pulse > 0) {
+    const arm = (): void => {
+      keepAlive = options.clock.setTimeout(
+        () => {
+          writer.write({ type: "keep_alive" });
+          arm();
+        },
+        pulse,
+        { unref: true },
+      );
+    };
+    arm();
+  }
+
+  let fatal: string | undefined;
+  try {
+    for await (const line of readInputLines(options.input, options.config)) {
+      const parsed = parseInputLine(line, options.config);
+      if (parsed.kind === "fatal") {
+        fatal = parsed.message;
+        break;
+      }
+      if (parsed.kind === "unknown-type") {
+        options.logError(`Ignoring unknown message type: ${parsed.description}\n`);
+      } else if (parsed.kind === "dropped") {
+        options.logError(`[service] ${parsed.reason}\n`);
+      } else if (parsed.kind === "environment") {
+        onEnvironment(parsed.variables, parsed.requestId);
+      } else if (parsed.kind === "invalid-environment") {
+        if (parsed.requestId) respond(parsed.requestId, { ok: false, error: parsed.error });
+      } else if (parsed.kind === "row") {
+        const row = parsed.row;
+        if (row.type === "user") {
+          schedule({ uuid: row.uuid ?? options.newUuid(), text: userText(row), row });
+        }
+        else if (row.type === "control_request") onControlRequest(row);
+        else if (row.type === "control_response") requests.receive(row);
+      }
+      if (state.endRequested) break;
+    }
+  } catch (failure) {
+    if (!(failure instanceof InputFatalError)) throw failure;
+    fatal = failure.message;
+  }
+  requests.closeInput();
+  if (fatal !== undefined) {
+    current?.controller.abort(new DOMException("shutdown", "AbortError"));
+    queue.length = 0;
+    options.logError(`${fatal}\n`);
+  }
+  await drain;
+  keepAlive?.();
+  return fatal === undefined ? 0 : 1;
+}
+
+export { runService };
+export type { ServiceTurnEvents, ServiceEngine, EngineHooks, ServiceEnvironment, ServiceOptions };
