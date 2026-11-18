@@ -105,7 +105,7 @@ function splitSystemBlocks(parts: readonly (string | undefined)[], options: Syst
 function cacheControlFor(scope: CacheScope, ttl: Ttl | undefined, scopeRefused: boolean): CacheControl {
   const control: CacheControl = { type: "ephemeral" };
   if (ttl !== undefined) control.ttl = ttl;
-  if (scope === "global" && !scopeRefused) return { ...control, scope: "global" } as CacheControl;
+  if (scope === "global" && !scopeRefused) return { ...control, scope: "global" };
   return control;
 }
 
