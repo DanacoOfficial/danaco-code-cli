@@ -9,3 +9,8 @@ export * from "./programs.ts";
 export * from "./guard.ts";
 export * from "./language.ts";
 export * from "./work.ts";
+export * from "./session.ts";
+export * from "./secrets.ts";
+export * from "./post-write.ts";
+export * from "./single-test.ts";
+export * from "./directory.ts";
