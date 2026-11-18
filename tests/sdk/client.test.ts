@@ -72,6 +72,11 @@ test("Messages.stream yields enveloped events with one request id, skips ping, a
   expect([...ids]).toEqual(["req-1"]);
   expect(calls[0]?.body.endsWith(',"stream":true}')).toBe(true);
   expect((calls[0]?.init.headers as Record<string, string>)["x-danaco-request-id"]).toBe("req-1");
+  expect(calls.length).toBe(1);
+  const iterated = messages.stream({ model: "danaco-haiku-4-5", max_tokens: 8, messages: [{ role: "user", content: "hi" }] });
+  for await (const _enveloped of iterated) void _enveloped;
+  expect((await iterated.finalMessage()).content).toEqual([{ type: "text", text: "Hi" }]);
+  expect(calls.length).toBe(2);
   const second = messages.stream({ model: "danaco-haiku-4-5", max_tokens: 8, messages: [{ role: "user", content: "hi" }] });
   const final = await second.finalMessage();
   expect(final.content).toEqual([{ type: "text", text: "Hi" }]);
