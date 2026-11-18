@@ -23,3 +23,4 @@ export * from "./ttl-policy.ts";
 export * from "./placement.ts";
 export * from "./system-blocks.ts";
 export * from "./tail-audit.ts";
+export * from "./prompt-cache-ledger.ts";

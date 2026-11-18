@@ -40,6 +40,11 @@ const CACHE_POLICY = defineGroup("CACHE", {
   TAIL_OVERSIZED_TOKENS: { kind: "number", fallback: 256 },
   BOUNDARY_MARKER: { kind: "string", fallback: "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__" },
   BILLING_HEADER_PREFIX: { kind: "string", fallback: "x-anthropic-billing-header:" },
+  TTL_SHORT_MS: { kind: "number", fallback: 300000 },
+  TTL_LONG_MS: { kind: "number", fallback: 3600000 },
+  LEDGER_LANE_ENTRIES: { kind: "number", fallback: 200 },
+  LEDGER_HIT_RATIO: { kind: "number", fallback: 0.95 },
+  LEDGER_MISS_MIN_TOKENS: { kind: "number", fallback: 2000 },
 });
 
 // --- Typowany zestaw kluczy sektora ---
@@ -71,6 +76,10 @@ interface CacheKeys {
   tailOversizedTokens: number;
   boundaryMarker: string;
   billingHeaderPrefix: string;
+  ttlMs: { "5m": number; "1h": number };
+  ledgerLaneEntries: number;
+  ledgerHitRatio: number;
+  ledgerMissMinTokens: number;
 }
 
 // --- Walidacja wartości wyliczeniowych z domyślnymi ---
@@ -122,6 +131,10 @@ function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
     tailOversizedTokens: policy.TAIL_OVERSIZED_TOKENS,
     boundaryMarker: policy.BOUNDARY_MARKER,
     billingHeaderPrefix: policy.BILLING_HEADER_PREFIX,
+    ttlMs: { "5m": policy.TTL_SHORT_MS, "1h": policy.TTL_LONG_MS },
+    ledgerLaneEntries: policy.LEDGER_LANE_ENTRIES,
+    ledgerHitRatio: policy.LEDGER_HIT_RATIO,
+    ledgerMissMinTokens: policy.LEDGER_MISS_MIN_TOKENS,
   };
 }
 
