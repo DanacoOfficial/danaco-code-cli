@@ -139,7 +139,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const history: MessageParam[] = [];
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.bind(session);
-  const notify = (text: string): void => options.emit?.(viewModel(markdown(text)));
+  const notify = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "hooks" }));
   const confirm = async (call: ToolCall, reason: string): Promise<boolean> => {
     if (reason) notify(reason);
     return (await options.permission({ tool: call.name, sideEffects: "exec", input: call.input })).behavior === "allow";
