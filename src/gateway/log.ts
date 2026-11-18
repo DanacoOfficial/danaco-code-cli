@@ -101,11 +101,7 @@ class RequestLog {
     this.cleanup(nowSeconds);
   }
 
-  /**
-   * Usuwa zrotowane pliki dziennika żądań i dziennika limitów starsze niż okres przechowywania.
-   * Bez `force` sprawdzenie odbywa się najwyżej raz na godzinę, żeby nie przeglądać katalogu przy
-   * każdym żądaniu.
-   */
+  /** Katalog jest przeglądany najwyżej raz na godzinę, chyba że podano `force`. */
   cleanup(nowSeconds: number = Date.now() / 1000, force = false): string[] {
     if (!force && nowSeconds - this.#lastCleanup < 3600) return [];
     this.#lastCleanup = nowSeconds;
