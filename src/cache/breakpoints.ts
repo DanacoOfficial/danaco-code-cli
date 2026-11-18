@@ -10,15 +10,18 @@ import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
 // --- Model stabilności, plan i opcje doboru ---
+/** Model stabilności bloku: prawdopodobieństwo, że blok nie zmieni się do następnego wywołania. */
 interface StabilityModel {
   stability(block: Block): number;
 }
 
+/** Wynik doboru: posortowane indeksy znaczników i oczekiwany zysk planu. */
 interface BreakpointPlan {
   positions: number[];
   expectedGain: number;
 }
 
+/** Opcje doboru: limit znaczników, oczekiwane odczyty, przypięcia operatora i TTL zapisu. */
 interface BreakpointOptions {
   maxBreakpoints: number;
   expectedReads: number;
@@ -27,11 +30,16 @@ interface BreakpointOptions {
 }
 
 // --- Stabilność z tabeli per segment ---
+/** Model stabilności z tabeli wartości per segment. */
 function segmentStability(table: Record<Segment, number>): StabilityModel {
   return { stability: (block) => table[block.segment] };
 }
 
 // --- Oczekiwany zysk odcinka między znacznikami ---
+/**
+ * Oczekiwany zysk odcinka bloków między znacznikami: odczyty razy najsłabsza stabilność razy
+ * oszczędność minus koszt zapisu odcinka.
+ */
 function spanGain(blocks: readonly Block[], from: number, to: number, model: StabilityModel, cost: CostModel, reads: number, ttl: Ttl): number {
   let tokens = 0;
   let stability = 1;
@@ -45,6 +53,10 @@ function spanGain(blocks: readonly Block[], from: number, to: number, model: Sta
 }
 
 // --- Dobór znaczników programowaniem dynamicznym ---
+/**
+ * Dobiera najwyżej k znaczników programowaniem dynamicznym po pozycji i liczbie użytych
+ * znaczników; plan musi obejmować przypięcia, które są dołączane po wyborze.
+ */
 function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost: CostModel, options: BreakpointOptions): BreakpointPlan {
   const n = blocks.length;
   const k = Math.min(options.maxBreakpoints, n);

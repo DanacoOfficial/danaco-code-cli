@@ -9,6 +9,7 @@
 import type { CacheKeys, Ttl } from "./keys.ts";
 
 // --- Kontekst decyzji i wynik z powodem ---
+/** Powód wyboru TTL odpowiadający kolejnym ogniwom łańcucha decyzji. */
 type TtlReason =
   | "force_5m_env"
   | "env"
@@ -20,6 +21,7 @@ type TtlReason =
   | "subscriber"
   | "caching_disabled";
 
+/** Kontekst decyzji: źródło zapytania, subskrypcja, overage, nadpisania i cechy modelu. */
 interface TtlContext {
   querySource: string;
   subscriber: boolean;
@@ -31,21 +33,29 @@ interface TtlContext {
   cachingDisabledForModel?: boolean;
 }
 
+/** Decyzja TTL z powodem do dziennika i panelu. */
 interface TtlDecision {
   ttl: Ttl;
   reason: TtlReason;
 }
 
 // --- Dopasowanie źródła zapytania do wzorców allowlisty ---
+/** Dopasowuje źródło zapytania do wzorców; gwiazdka na końcu wzorca oznacza prefiks. */
 function matchesSource(source: string, patterns: readonly string[]): boolean {
   return patterns.some((pattern) => (pattern.endsWith("*") ? source.startsWith(pattern.slice(0, -1)) : source === pattern));
 }
 
+/** Czy źródło należy do allowlisty wątku głównego; resume_cache_warm liczy się jak sdk. */
 function isMainThreadSource(source: string, keys: CacheKeys): boolean {
   return matchesSource(source === "resume_cache_warm" ? "sdk" : source, keys.oneHourSources);
 }
 
 // --- Łańcuch decyzji TTL dla systemu i transkryptu ---
+/**
+ * Łańcuch decyzji TTL pierwowzoru: wyłączenie, wymuszenie 5m, zmienne main/subagent, ustawienia,
+ * frontmatter agenta (bez 1h przy overage), włączenie 1h, brak subskrypcji lub overage,
+ * źródło poza allowlistą, model z żywym cache 5m, inaczej 1h dla subskrybenta.
+ */
 function resolveTtl(keys: CacheKeys, context: TtlContext): TtlDecision {
   if (context.cachingDisabledForModel === true) return { ttl: keys.ttlShort, reason: "caching_disabled" };
   if (keys.ttlForce5m) return { ttl: "5m", reason: "force_5m_env" };
@@ -65,17 +75,26 @@ function resolveTtl(keys: CacheKeys, context: TtlContext): TtlDecision {
 }
 
 // --- TTL wiadomości, TTL transkryptu klasyfikatora i wymóg bety dla 1h ---
+/**
+ * TTL znaczników wiadomości: wyłączone znaczniki dają undefined, nadpisanie z konfiguracji
+ * wygrywa, a system 1h daje wiadomościom 5m.
+ */
 function resolveMessagesTtl(keys: CacheKeys, systemTtl: Ttl, markersEnabled: boolean): Ttl | undefined {
   if (!markersEnabled) return undefined;
   if (keys.ttlMessages !== undefined) return keys.ttlMessages;
   return systemTtl === "1h" ? "5m" : systemTtl;
 }
 
+/**
+ * TTL znacznika transkryptu klasyfikatora: 5m gdy transkrypt ma 5m przy systemie 1h,
+ * 1h gdy system ma 1h, inaczej brak pola ttl.
+ */
 function transcriptMarkerTtl(systemTtl: Ttl, transcriptTtl: Ttl | undefined): Ttl | undefined {
   if (transcriptTtl === "5m" && systemTtl === "1h") return "5m";
   return systemTtl === "1h" ? "1h" : undefined;
 }
 
+/** Czy wybrany TTL wymaga nagłówka beta dla godzinnego cache. */
 function requiresOneHourBeta(ttl: Ttl): boolean {
   return ttl === "1h";
 }

@@ -10,6 +10,7 @@ import type { CostModel } from "./cost-model.ts";
 import type { CachePlan } from "./allocator.ts";
 
 // --- Wpis, sumy, zakres i kontrakt księgi ---
+/** Wpis księgi oszczędności: tokeny odczytane i zapisane oraz jednostki zaoszczędzone i wydane. */
 interface LedgerEntry {
   at: number;
   sessionId: string;
@@ -23,6 +24,7 @@ interface LedgerEntry {
   spentUnits: number;
 }
 
+/** Sumy księgi dla filtra wraz z udziałem wpisów z odczytem z cache. */
 interface LedgerTotals {
   entries: number;
   readTokens: number;
@@ -32,11 +34,13 @@ interface LedgerTotals {
   hitRate: number;
 }
 
+/** Zakres wpisu: sesja i opcjonalnie agent. */
 interface LedgerScope {
   sessionId: string;
   agentId?: string;
 }
 
+/** Kontrakt księgi oszczędności: zapis skutków planu, sumy, wpisy i stabilność prefiksu. */
 interface Ledger {
   record(scope: LedgerScope, plan: CachePlan, usage: Usage, at: number): LedgerEntry;
   totals(filter?: Partial<LedgerScope>): LedgerTotals;
@@ -45,6 +49,7 @@ interface Ledger {
 }
 
 // --- Filtrowanie wpisów po zakresie ---
+/** Czy wpis pasuje do filtra zakresu; brak filtra pasuje do wszystkiego. */
 function matches(entry: LedgerEntry, filter: Partial<LedgerScope> | undefined): boolean {
   if (filter === undefined) return true;
   if (filter.sessionId !== undefined && entry.sessionId !== filter.sessionId) return false;
@@ -53,6 +58,7 @@ function matches(entry: LedgerEntry, filter: Partial<LedgerScope> | undefined): 
 }
 
 // --- Księga w pamięci z retencją i stabilnością prefiksu ---
+/** Księga w pamięci z retencją wpisów i statystyką trafień per hash prefiksu. */
 class MemoryLedger implements Ledger {
   readonly #retention: number;
   readonly #cost: CostModel;
@@ -114,6 +120,7 @@ class MemoryLedger implements Ledger {
 }
 
 // --- Fabryka ---
+/** Tworzy księgę w pamięci na modelu kosztu z podaną retencją. */
 function createLedger(cost: CostModel, retention: number): Ledger {
   return new MemoryLedger(cost, retention);
 }

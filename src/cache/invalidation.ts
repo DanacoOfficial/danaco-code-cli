@@ -8,6 +8,7 @@
 import type { Block } from "./block.ts";
 
 // --- Wynik porównania ---
+/** Wynik porównania list bloków: pierwszy zmieniony indeks, blok, powód i utracone tokeny. */
 interface Invalidation {
   firstChanged: number;
   changedBlockId: string | undefined;
@@ -17,6 +18,10 @@ interface Invalidation {
 }
 
 // --- Porównanie list bloków po hashach ---
+/**
+ * Porównuje poprzednią i bieżącą listę bloków po hashach; rozróżnia edycję, wstawienie,
+ * usunięcie i zmianę kolejności, licząc stabilny prefiks i tokeny utracone od zmiany.
+ */
 function explainInvalidation(previous: readonly Block[], current: readonly Block[]): Invalidation {
   const length = Math.min(previous.length, current.length);
   let index = 0;

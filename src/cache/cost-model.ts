@@ -8,12 +8,14 @@
 import type { Ttl } from "./keys.ts";
 
 // --- Mnożniki i kontrakt modelu kosztu ---
+/** Mnożniki kosztu względem ceny wejścia: odczyt z cache, zapis 5m, zapis 1h. */
 interface CostMultipliers {
   read: number;
   write5m: number;
   write1h: number;
 }
 
+/** Kontrakt modelu kosztu: koszt odczytu i zapisu oraz oszczędność na jednym odczycie. */
 interface CostModel {
   readCost(tokens: number): number;
   writeCost(tokens: number, ttl: Ttl): number;
@@ -22,6 +24,7 @@ interface CostModel {
 }
 
 // --- Model kosztu na mnożnikach z rejestru ---
+/** Tworzy model kosztu na mnożnikach; mnożniki zwracane są jako kopia. */
 function createCostModel(multipliers: CostMultipliers): CostModel {
   return {
     readCost(tokens) {
