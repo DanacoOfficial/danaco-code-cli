@@ -11,12 +11,12 @@ import type { EnvSource } from "../config/index.ts";
 
 // --- Grupa zmiennych środowiska sesji ---
 /**
- * Grupa SESSION: rodzaj sesji (wartość równa BACKGROUND_KIND oznacza sesję w tle), wartość
- * oznaczająca sesję w tle oraz identyfikatory kontenera i sesji zdalnej. Puste wartości
- * oznaczają brak danej, tak jak nieustawione zmienne w pierwowzorze.
+ * Grupa SESSION: rodzaj sesji (domyślnie interactive; wartość równa BACKGROUND_KIND oznacza
+ * sesję w tle), wartość oznaczająca sesję w tle oraz identyfikatory kontenera i sesji zdalnej.
+ * Jedyna definicja grupy w silniku; pozostałe sektory importują ją z rdzenia.
  */
 const SESSION = defineGroup("SESSION", {
-  KIND: { kind: "string", fallback: "" },
+  KIND: { kind: "string", fallback: "interactive" },
   BACKGROUND_KIND: { kind: "string", fallback: "bg" },
   CONTAINER_ID: { kind: "optional" },
   REMOTE_SESSION_ID: { kind: "optional" },
