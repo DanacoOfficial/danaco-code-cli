@@ -10,7 +10,7 @@ import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 // --- Definicja wbudowanego typu agenta ---
 /**
  * Szablon wbudowanego typu agenta: nazwa, kiedy użyć, odebrane grupy narzędzi, model (często
- * "inherit"), pułap rodziny modelu, pominięcie CLAUDE.md oraz flaga trybu tylko do odczytu.
+ * "inherit"), pułap rodziny modelu, pominięcie DANACO.md oraz flaga trybu tylko do odczytu.
  */
 interface BuiltinAgentType {
   agentType: string;
@@ -18,7 +18,7 @@ interface BuiltinAgentType {
   disallowedTools: string[];
   model: string;
   modelInheritCap?: string;
-  omitClaudeMd: boolean;
+  omitDanacoMd: boolean;
   source: "built-in";
   readOnly: boolean;
 }
@@ -41,7 +41,7 @@ const EXPLORE: BuiltinAgentType = {
   disallowedTools: READ_ONLY_DISALLOWED,
   model: "inherit",
   modelInheritCap: "opus",
-  omitClaudeMd: true,
+  omitDanacoMd: true,
   source: "built-in",
   readOnly: true,
 };
@@ -52,7 +52,7 @@ const PLAN: BuiltinAgentType = {
   whenToUse: "Read-only architect that explores the codebase and designs a plan.",
   disallowedTools: READ_ONLY_DISALLOWED,
   model: "inherit",
-  omitClaudeMd: true,
+  omitDanacoMd: true,
   source: "built-in",
   readOnly: true,
 };
@@ -93,7 +93,7 @@ function specFromBuiltin(
     isolation,
     source: builtin.source,
     disallowedTools: builtin.disallowedTools,
-    omitClaudeMd: builtin.omitClaudeMd,
+    omitDanacoMd: builtin.omitDanacoMd,
     whenToUse: builtin.whenToUse,
     prompt,
     ...(builtin.modelInheritCap !== undefined ? { modelInheritCap: builtin.modelInheritCap } : {}),
