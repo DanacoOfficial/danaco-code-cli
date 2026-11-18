@@ -1,0 +1,168 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { evaluate } from "../../src/permissions/gate.ts";
+import type { GateContext, PermissionRequest } from "../../src/permissions/gate.ts";
+import { disabledClassifier } from "../../src/permissions/classifier.ts";
+import type { SafetyClassifier } from "../../src/permissions/classifier.ts";
+import type { PermissionRule } from "../../src/permissions/rules.ts";
+import { evaluateRules } from "../../src/permissions/rules.ts";
+import { validateForAcceptEdits } from "../../src/permissions/command.ts";
+
+function gate(overrides?: Partial<GateContext>): GateContext {
+  return {
+    mode: "default",
+    isBypassAvailable: false,
+    forRemoteExecution: false,
+    rules: [],
+    alwaysAllow: [],
+    editTools: new Set(["Write", "Edit", "NotebookEdit"]),
+    classifier: disabledClassifier,
+    ...overrides,
+  };
+}
+
+function request(overrides?: Partial<PermissionRequest>): PermissionRequest {
+  return { tool: "Bash", input: {}, ...overrides };
+}
+
+test("the gate allows without prompting when bypass mode is active and available off remote", async () => {
+  const decision = await evaluate(request(), gate({ mode: "bypassPermissions", isBypassAvailable: true }));
+  expect(decision.behavior).toBe("allow");
+  expect(decision.reason.type).toBe("mode");
+});
+
+test("the gate ignores bypass mode when it is not available and asks by default", async () => {
+  const decision = await evaluate(request(), gate({ mode: "bypassPermissions", isBypassAvailable: false }));
+  expect(decision.behavior).toBe("ask");
+  expect(decision.reason.type).toBe("default");
+});
+
+test("the gate ignores bypass mode for remote execution even when available", async () => {
+  const decision = await evaluate(
+    request(),
+    gate({ mode: "bypassPermissions", isBypassAvailable: true, forRemoteExecution: true }),
+  );
+  expect(decision.behavior).toBe("ask");
+});
+
+test("the gate allows a tool that matches an exact always-allow entry", async () => {
+  const decision = await evaluate(request({ tool: "Read" }), gate({ alwaysAllow: ["Read"] }));
+  expect(decision.behavior).toBe("allow");
+  expect(decision.reason.detail).toContain("always-allow");
+});
+
+test("the gate allows a scoped MCP tool through an always-allow wildcard for its server", async () => {
+  const decision = await evaluate(request({ tool: "mcp__files__read" }), gate({ alwaysAllow: ["mcp__files__*"] }));
+  expect(decision.behavior).toBe("allow");
+});
+
+test("a deny rule takes precedence over an allow rule for the same tool", async () => {
+  const rules: PermissionRule[] = [
+    { source: "user", tool: "Bash", effect: "allow" },
+    { source: "managed", tool: "Bash", effect: "deny" },
+  ];
+  const decision = await evaluate(request(), gate({ rules }));
+  expect(decision.behavior).toBe("deny");
+  expect(decision.reason.type).toBe("rule");
+});
+
+test("an ask rule makes the gate request confirmation", async () => {
+  const rules: PermissionRule[] = [{ source: "session", tool: "Bash", effect: "ask" }];
+  const decision = await evaluate(request(), gate({ rules }));
+  expect(decision.behavior).toBe("ask");
+  expect(decision.reason.type).toBe("rule");
+});
+
+test("a disabled classifier does not influence the decision", async () => {
+  const decision = await evaluate(request(), gate());
+  expect(decision.behavior).toBe("ask");
+  expect(decision.reason.type).toBe("default");
+});
+
+test("an enabled classifier that rejects the request denies it and forwards suggestions", async () => {
+  const classifier: SafetyClassifier = {
+    enabled: true,
+    classify: async () => ({ approvable: false, reason: "looks destructive", suggestions: ["narrow the command"] }),
+  };
+  const decision = await evaluate(request(), gate({ classifier }));
+  expect(decision.behavior).toBe("deny");
+  expect(decision.reason.type).toBe("safetyCheck");
+  expect(decision.suggestions).toEqual(["narrow the command"]);
+});
+
+test("an enabled classifier that cannot complete asks with the incomplete-check flag set", async () => {
+  const classifier: SafetyClassifier = { enabled: true, classify: async () => ({ approvable: false, incomplete: true }) };
+  const decision = await evaluate(request(), gate({ classifier }));
+  expect(decision.behavior).toBe("ask");
+  expect(decision.checkIncomplete).toBe(true);
+});
+
+test("accept-edits mode auto-accepts a configured edit tool", async () => {
+  const decision = await evaluate(request({ tool: "Write", input: { path: "a.ts" } }), gate({ mode: "acceptEdits" }));
+  expect(decision.behavior).toBe("allow");
+  expect(decision.reason.type).toBe("mode");
+});
+
+test("accept-edits mode auto-accepts a safe shell command but not a destructive one", async () => {
+  const safe = await evaluate(request({ command: "ls -la && cat file.txt" }), gate({ mode: "acceptEdits" }));
+  expect(safe.behavior).toBe("allow");
+  const destructive = await evaluate(request({ command: "rm -rf /" }), gate({ mode: "acceptEdits" }));
+  expect(destructive.behavior).toBe("ask");
+});
+
+test("accept-edits mode accepts a simple touch but defers a touch with a command substitution", async () => {
+  expect(validateForAcceptEdits("touch a.ts b.ts")).toBe("allow");
+  expect(validateForAcceptEdits("touch $(rm -rf /)")).toBe("passthrough");
+});
+
+test("dont-ask mode allows without prompting", async () => {
+  const decision = await evaluate(request(), gate({ mode: "dontAsk" }));
+  expect(decision.behavior).toBe("allow");
+  expect(decision.reason.detail).toContain("dontAsk");
+});
+
+test("the default mode asks for confirmation", async () => {
+  const decision = await evaluate(request(), gate());
+  expect(decision.behavior).toBe("ask");
+  expect(decision.reason.type).toBe("default");
+});
+
+test("evaluateRules returns undefined when no rule matches the tool", () => {
+  const rules: PermissionRule[] = [{ source: "user", tool: "Read", effect: "allow" }];
+  expect(evaluateRules(rules, "Bash")).toBeUndefined();
+});
+
+import { autoAcceptsEdits, isPermissionMode, skipsConfirmation, toPermissionMode } from "../../src/permissions/modes.ts";
+import { passthrough, reason } from "../../src/permissions/decision.ts";
+import { ruleMatches } from "../../src/permissions/rules.ts";
+
+test("mode helpers recognize valid modes and fall back for invalid ones", () => {
+  expect(isPermissionMode("acceptEdits")).toBe(true);
+  expect(isPermissionMode("nonsense")).toBe(false);
+  expect(toPermissionMode("nonsense")).toBe("default");
+  expect(toPermissionMode("dontAsk")).toBe("dontAsk");
+  expect(autoAcceptsEdits("acceptEdits")).toBe(true);
+  expect(autoAcceptsEdits("default")).toBe(false);
+  expect(skipsConfirmation("bypassPermissions")).toBe(true);
+  expect(skipsConfirmation("default")).toBe(false);
+});
+
+test("the passthrough constructor carries its reason", () => {
+  const decision = passthrough(reason("mode", "handled elsewhere"));
+  expect(decision.behavior).toBe("passthrough");
+  expect(decision.reason.detail).toBe("handled elsewhere");
+});
+
+test("a content-scoped rule matches only when the request content is identical", () => {
+  const rule = { source: "session", tool: "Bash", effect: "allow", content: "ls" } as const;
+  expect(ruleMatches(rule, "Bash", "ls")).toBe(true);
+  expect(ruleMatches(rule, "Bash", "rm")).toBe(false);
+  expect(ruleMatches(rule, "Bash")).toBe(false);
+});
+
+test("the disabled classifier approves every request", async () => {
+  const verdict = await disabledClassifier.classify(request());
+  expect(verdict.approvable).toBe(true);
+});
