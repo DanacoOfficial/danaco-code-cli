@@ -132,6 +132,15 @@ interface MessageCreateParams {
   metadata?: Metadata;
   stream?: boolean;
   betas?: string[];
+  output_config?: OutputConfig;
+  /** Pole wycofane: klient przenosi je do `output_config.format` przed wysłaniem, jak pierwowzór. */
+  output_format?: Record<string, unknown>;
+}
+
+/** Ustawienia odpowiedzi; `format` opisuje wymuszony format odpowiedzi (np. schemat JSON). */
+interface OutputConfig {
+  format?: Record<string, unknown>;
+  [key: string]: unknown;
 }
 
 // --- Zużycie tokenów zwracane przez dostawcę ---
@@ -233,4 +242,5 @@ export type {
   ContentBlock,
   StopReason,
   Message,
+  OutputConfig,
 };

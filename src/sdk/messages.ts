@@ -70,6 +70,21 @@ interface MessageStreamResult extends AsyncIterable<EnvelopedEvent> {
 }
 
 /**
+ * Pole `output_format` jest wycofane, ale nadal przyjmowane: pierwowzór przenosi je do
+ * `output_config.format` i odrzuca żądanie, w którym podano oba pola naraz.
+ */
+function normalizeOutputFormat(params: MessageCreateParams): MessageCreateParams {
+  if (params.output_format === undefined) return params;
+  if (params.output_config?.format !== undefined)
+    throw new DanacoError(
+      "OUTPUT_FORMAT_CONFLICT",
+      "Both output_format and output_config.format were provided. Please use only output_config.format (output_format is deprecated).",
+    );
+  const { output_format: format, ...rest } = params;
+  return { ...rest, output_config: { ...(params.output_config ?? {}), format } };
+}
+
+/**
  * Zasób wiadomości nad transportem. Treść drutu zawsze powstaje z kanonicznej serializacji, a
  * flagi beta z parametrów i ustawień trafiają do nagłówka bez duplikatów.
  */
@@ -87,7 +102,8 @@ class Messages {
    * Tworzy wiadomość bez strumienia. Limit czasu: jawny z opcji, inaczej wyliczony z max_tokens.
    * Ostrzega w dzienniku o przestarzałym trybie myślenia dla wskazanych modeli.
    */
-  async create(params: MessageCreateParams, options: CallOptions = {}): Promise<Message> {
+  async create(raw: MessageCreateParams, options: CallOptions = {}): Promise<Message> {
+    const params = normalizeOutputFormat(raw);
     this.#warnDeprecatedThinking(params);
     const timeoutMs = options.timeoutMs ?? calculateNonstreamingTimeoutMs(params.max_tokens, this.#keys, options.modelOutputLimit);
     const { data } = await this.#transport.request(this.#requestFor({ ...params, stream: false }, options, timeoutMs, MESSAGES_PATH));
@@ -109,7 +125,8 @@ class Messages {
    * kopercie z jednym identyfikatorem żądania i numerem próby; nieznane typy są pomijane, a
    * zdarzenie błędu kończy strumień błędem API.
    */
-  stream(params: MessageCreateParams, options: CallOptions = {}): MessageStreamResult {
+  stream(raw: MessageCreateParams, options: CallOptions = {}): MessageStreamResult {
+    const params = normalizeOutputFormat(raw);
     this.#warnDeprecatedThinking(params);
     const requestId = options.requestId ?? newId("req-");
     const keys = this.#keys;
@@ -196,4 +213,4 @@ class Messages {
 }
 
 export type { CallOptions, MessageStreamResult };
-export { Messages, calculateNonstreamingTimeoutMs, MESSAGES_PATH, COUNT_TOKENS_PATH, STREAMING_REQUIRED_MESSAGE, ADAPTIVE_THINKING_MODELS };
+export { Messages, calculateNonstreamingTimeoutMs, normalizeOutputFormat, MESSAGES_PATH, COUNT_TOKENS_PATH, STREAMING_REQUIRED_MESSAGE, ADAPTIVE_THINKING_MODELS };
