@@ -215,10 +215,31 @@ const loops: Command = {
   run: () => ({ text: "Otwieram widok pętli pracy.", effect: { kind: "openView", view: "loops" } }),
 };
 
+const diff: Command = {
+  name: "diff",
+  aliases: [],
+  description: "Otwiera widok zmian roboczych w repozytorium.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram widok zmian.", effect: { kind: "openView", view: "diff" } }),
+};
+
+const importFile: Command = {
+  name: "import",
+  aliases: [],
+  description: "Wczytuje treść pliku do bieżącej rozmowy.",
+  argumentHint: "<ścieżka>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj ścieżkę pliku do wczytania." };
+    return { text: "Wczytuję plik " + args + ".", effect: { kind: "importFile", path: args } };
+  },
+};
+
 function moreCommands(): Command[] {
   return [
     usage, plan, fast, brief, pauseMemory, goal, outputStyle, restart, rewind, branch, fork, subtask,
-    ultrareview, color, tui, reloadSkills, reloadPlugins, skillDoctor, keybindings, statusline, loops,
+    ultrareview, color, tui, reloadSkills, reloadPlugins, skillDoctor, keybindings, statusline, loops, diff, importFile,
   ];
 }
 

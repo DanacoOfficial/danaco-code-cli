@@ -156,3 +156,10 @@ test("reload commands target skills and plugins", async () => {
   expect((await registry.find("reload-skills")!.run("", context)).effect).toEqual({ kind: "reload", target: "skills" });
   expect((await registry.find("reload-plugins")!.run("", context)).effect).toEqual({ kind: "reload", target: "plugins" });
 });
+
+test("diff opens the changes view and import needs a path", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("diff")!.run("", context)).effect).toEqual({ kind: "openView", view: "diff" });
+  expect((await registry.find("import")!.run("", context)).effect).toBeUndefined();
+  expect((await registry.find("import")!.run("/x.txt", context)).effect).toEqual({ kind: "importFile", path: "/x.txt" });
+});
