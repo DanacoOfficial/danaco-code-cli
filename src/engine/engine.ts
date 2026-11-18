@@ -33,6 +33,10 @@ import { DanacoError } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
+import { connectPrograms } from "../programs/connectors.ts";
+import type { ProgramConnectors } from "../programs/connectors.ts";
+import { loadSkills, skillTool, SKILLS } from "../skills/index.ts";
+import { readGroup } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 
@@ -69,6 +73,8 @@ interface Engine {
   // Tryb usługi dokłada w trakcie sesji narzędzia serwerów MCP klienta i czyta rejestr agentów.
   tools: ToolRegistry;
   agents: AgentRegistry;
+  programs: ProgramConnectors;
+  skills: string[];
   send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel(model: string): void;
 }
@@ -94,10 +100,11 @@ function toolExecutor(
   options: EngineOptions,
   session: { id: string; dir: string },
   keys: EngineKeys,
+  hookVariables: () => Record<string, string> = () => ({}),
 ): (call: ToolCall, signal: AbortSignal) => Promise<ToolOutcome> {
   return async (call, signal) => {
     const context = createToolContext({
-      env: options.env,
+      env: { ...options.env, ...hookVariables() },
       cwd: options.cwd,
       signal,
       session,
@@ -162,6 +169,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const registered = createBuiltinRegistry(options.env);
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
+  const skills = loadSkills(readGroup(SKILLS, options.env).DIRS);
+  if (skills.length > 0) registry.register(skillTool(skills));
+  const programs = await connectPrograms(registry, options.env);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const session = prepareSession(keys, options.resume);
   const historyFile = transcriptPath(session.dir, keys.transcriptFile);
@@ -177,8 +187,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       messages: history,
     });
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
+  hooks.attachTranscript(historyFile);
   hooks.bind(session);
   const notify = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "hooks" }));
+  const title = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "session-title" }));
   const confirm = async (call: ToolCall, reason: string): Promise<boolean> => {
     if (reason) notify(reason);
     return (
@@ -191,7 +203,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       ).behavior === "allow"
     );
   };
-  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys), { confirm, notify });
+  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, () => hooks.variables()), { confirm, notify });
   return {
     get model() {
       return model;
@@ -201,6 +213,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return registry.names();
     },
     tools: registry,
+    programs,
+    skills: skills.map((item) => item.name),
     agents: options.agents ?? new AgentRegistry(),
     hooks,
     accounts,
@@ -211,7 +225,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
     async send(text, events, signal) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
-      const prompt = await hooks.prompt(text, signal, { notify });
+      const prompt = await hooks.prompt(text, signal, { notify, title });
+      const hookDirectory = hooks.variables()["DANACO_SESSION"];
+      if (hookDirectory) session.dir = hookDirectory;
       if (prompt.blocked) {
         notify(prompt.reason);
         return { end: "completed", turns: 0, last: undefined };
