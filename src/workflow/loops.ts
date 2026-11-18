@@ -10,13 +10,19 @@ import type { LoopState } from "./stop-conditions.ts";
 import type { LoopNode } from "./types.ts";
 
 // --- Pętla sterowana warunkiem stopu i limitem iteracji ---
+/** Zaczepy pętli: uruchomienie ciała pętli dla danej iteracji zwracające cząstkową zmianę stanu. */
 interface LoopHooks {
   runBody(iteration: number): Promise<Partial<LoopState>>;
 }
 
+/**
+ * Uruchamia pętlę: przed każdą iteracją sprawdza limit i warunek stopu, po iteracji scala cząstkową
+ * zmianę stanu, a zużyte tokeny sumuje. Zwraca końcowy stan pętli.
+ */
 async function runLoop(node: LoopNode, hooks: LoopHooks): Promise<LoopState> {
   const state = emptyLoopState();
-  while (!(node.maxIterations > 0 && state.iteration >= node.maxIterations) && !shouldStop(node.stop, state)) {
+  const atLimit = (): boolean => node.maxIterations > 0 && state.iteration >= node.maxIterations;
+  while (!atLimit() && !shouldStop(node.stop, state)) {
     const delta = await hooks.runBody(state.iteration);
     state.iteration += 1;
     if (delta.stalledRounds !== undefined) state.stalledRounds = delta.stalledRounds;
