@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł rejestratora przebiegu sesji.
 
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent, EventFilter } from "./event.ts";

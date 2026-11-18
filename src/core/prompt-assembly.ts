@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł składania promptu.
 
 import { createHash } from "node:crypto";
 import { err, ok } from "../shared/index.ts";
@@ -12,18 +10,16 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
-// --- Marker granicy i typy sekcji ---
 /**
- * Marker rozdzielający stabilną część promptu od dynamicznej; wszystko przed nim musi być bajtowo
- * stabilne między żądaniami, żeby prefiks cache nie został unieważniony.
+ * Wszystko przed markerem musi być identyczne bajt po bajcie między żądaniami, inaczej unieważnia
+ * prefiks cache.
  */
 const SYSTEM_PROMPT_DYNAMIC_BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
 
 type PromptSegment = "T0" | "T1" | "T2";
 
 /**
- * Przyczyna unieważnienia złożonego promptu: dowolna nazwa jak w pierwowzorze (domyślnie `other`);
- * typowe nazwy są w `REASONS`.
+ * Dopuszczalna jest dowolna nazwa, jak w oryginale (domyślnie `other`); typowe są w `REASONS`.
  */
 type InvalidationReason = string;
 
@@ -41,7 +37,6 @@ interface PromptAssemblyState {
   readonly lastInvalidationReason: InvalidationReason | undefined;
 }
 
-// --- Zdarzenia i komendy ---
 type PromptEvent =
   | (StoreEvent<{ name: string; section: PromptSection }> & { type: "prompt.section.recorded" })
   | (StoreEvent<{ name: string }> & { type: "prompt.section.forgotten" })
@@ -73,10 +68,9 @@ interface AssembledPrompt {
 const SEGMENTS: readonly PromptSegment[] = ["T0", "T1", "T2"];
 const REASONS: readonly InvalidationReason[] = ["compaction", "settings", "tools", "model", "skills", "other"];
 
-/** Przyczyna przyjmowana, gdy unieważnienie jej nie podaje (wartość pierwowzoru). */
+/** Przyczyna przyjmowana, gdy unieważnienie jej nie podaje. */
 const DEFAULT_INVALIDATION_REASON: InvalidationReason = "other";
 
-// --- Złożenie promptu ---
 function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -98,7 +92,6 @@ function assemble(state: PromptAssemblyState): AssembledPrompt {
 
 const INITIAL: PromptAssemblyState = { sections: {}, order: [], epoch: 0, lastInvalidationReason: undefined };
 
-// --- Store składania promptu ---
 const promptAssemblyStore: StateStore<PromptAssemblyState, PromptEvent, PromptCommand, PromptAssemblyView> = {
   id: "prompt-assembly",
   schemaVersion: 1,

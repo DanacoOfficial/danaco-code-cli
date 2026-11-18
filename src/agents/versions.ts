@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Porównywanie wersji silnika. Nadzorca używa go do oceny, czy proces roboczy jest nowszy od
-// niego, pochodzi z innego kanału budowania albo osiąga wskazany próg wersji. Kanał i czas
-// budowania odczytujemy z numeru wersji.
+// Porównywanie wersji silnika przez nadzorcę; kanał i czas budowania wynikają z numeru wersji.
 
 const BUILD_CHANNELS: readonly string[] = ["dev", "engine", "aot"];
 
@@ -22,7 +20,6 @@ function isChannelBuild(version: string): boolean {
   return buildChannel(version) !== null;
 }
 
-/** Czas budowania jest w milisekundach. Stempel niebędący poprawną datą daje `null`. */
 function buildStampMs(version: string): number | null {
   let last: RegExpMatchArray | undefined;
   for (const match of version.matchAll(BUILD_STAMP)) last = match;
@@ -55,7 +52,6 @@ function parseSemver(version: string): Semver | null {
   return { core, pre: match[4] ? match[4].split(".") : [] };
 }
 
-/** Zgodnie ze specyfikacją SemVer identyfikatory liczbowe poprzedzają tekstowe. */
 function comparePreId(left: string, right: string): number {
   const leftNumeric = /^\d+$/.test(left);
   const rightNumeric = /^\d+$/.test(right);
@@ -64,7 +60,6 @@ function comparePreId(left: string, right: string): number {
   return left === right ? 0 : left < right ? -1 : 1;
 }
 
-/** Wersja bez członu przedpremierowego jest wyższa od wersji z członem. */
 function comparePre(left: string[], right: string[]): number {
   if (left.length === 0 || right.length === 0) return Math.sign(right.length - left.length);
   for (let index = 0; index < Math.min(left.length, right.length); index++) {
@@ -106,7 +101,6 @@ function isNewerVersion(worker: string, daemon: string): boolean {
   return left !== null && right !== null && compareSemver(left, right) > 0;
 }
 
-/** Próg określa wydanie i czas zatwierdzenia zmiany, od której działa dana zdolność. */
 interface VersionGate {
   release: string;
   commitMs: number;

@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł schematów narzędzi pul. Odpowiada za tabelę operacji jednej puli: tytuł, opis podstawowy,
-// schemat wejścia z limitami z ustawień, adnotacje, skutki uboczne oraz opis w układzie kontraktu.
+// Tabela operacji jednej puli: tytuł, opis podstawowy, schemat wejścia z limitami z ustawień,
+// adnotacje, skutki uboczne oraz opis w układzie kontraktu.
 
 import type { JsonSchemaObject, JsonSchemaProperty, SideEffects, ToolAnnotations } from "../tool.ts";
 import type { VmSettings } from "./config.ts";
 import { ANDROID_PROFILES, GUI_POOLS, OPERATION_ORDER, OPERATIONS, POOL_SKILLS, RENDER_FORMATS, RENDER_QUALITY, STUDIO_PROFILES, namesOf } from "./names.ts";
 import type { Operation, Pool } from "./names.ts";
 
-// --- Opis jednej operacji ---
 /** Opis operacji puli: tytuł, opis podstawowy, schemat wejścia, adnotacje i skutki uboczne. */
 interface OperationSpec {
   title: string;
@@ -34,7 +33,6 @@ const SIDE_EFFECTS: Record<Operation, SideEffects> = {
   start: "exec", stop: "exec", exec: "exec", input: "exec", install: "exec", run: "exec", render: "exec", profile: "exec",
 };
 
-// --- Schemat wejścia ---
 /** Schemat wejścia: jeden płaski obiekt bez pól spoza `properties`. */
 function schema(properties: Record<string, JsonSchemaProperty>, required?: string[]): JsonSchemaObject {
   const result: JsonSchemaObject = { type: "object", properties, additionalProperties: false };
@@ -78,7 +76,6 @@ function flag(description: string): JsonSchemaProperty {
   return { type: "boolean", default: false, description };
 }
 
-// --- Tabela operacji jednej puli ---
 /** Opis powłoki `exec` dla puli. */
 const SHELLS: Record<Pool, string> = {
   windows: "PowerShell (ssh) in C:\\praca",
@@ -185,7 +182,6 @@ function baseDefinitions(pool: Pool, settings: VmSettings): Map<Operation, Opera
   return result;
 }
 
-// --- Opis narzędzia w układzie kontraktu ---
 /** Pierwszy wiersz opisu i zdanie „Do NOT …” każdej operacji; `{nazwa}` to narzędzie tej puli. */
 const GUIDES: Record<Operation, [string, string]> = {
   info: ["Returns the description of this pool's virtual machine and its skill; reading the skill is mandatory before {start} and {exec}.", "Do NOT use for operations on the machine; the other tools of this pool do that."],
@@ -210,7 +206,6 @@ const GUIDES: Record<Operation, [string, string]> = {
 /** Zasada wspólna wszystkich operacji: znaczenie pola `job`. */
 const GUIDE_COMMON = "Field `job` selects the session; by default it is the first 8 characters of the Code CLI session id, and when working with several studio sandboxes pass the same `job` in every call.";
 
-/** Zamienia `{operacja}` w tekście na nazwę narzędzia tej puli w odwróconych apostrofach. */
 function fillRefs(template: string, pool: Pool): string {
   const names = namesOf(pool);
   return template.replace(/\{([a-z]+)\}/g, (match, key: string) => (names[key] !== undefined ? "`" + names[key] + "`" : match));

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia podsystemu core. Odpowiada za ponowny eksport wsparcia rdzenia dla narzędzi
-// (polityka ścieżek, maskowanie, podgląd, zapis wyniku, cache, przelew, renderowanie, ustawienia)
-// oraz pustą listę narzędzi: podsystem nie wystawia żadnego narzędzia MCP.
+// Publiczny interfejs wsparcia rdzenia dla narzędzi (polityka ścieżek, maskowanie, podgląd, zapis
+// wyniku, cache, przelew, renderowanie, ustawienia). Podsystem nie wystawia żadnego narzędzia
+// MCP, dlatego jego lista narzędzi jest pusta.
 
 import { ok } from "../../shared/index.ts";
 import type { Result } from "../../shared/index.ts";
@@ -22,11 +22,9 @@ export * from "./render.ts";
 export * from "./results-output.ts";
 export * from "./preview.ts";
 
-// --- Rejestr narzędzi podsystemu ---
 /** Narzędzia podsystemu core: brak, bo rdzeń jest wsparciem dla pozostałych podsystemów. */
 const CORE_TOOLS: ToolDefinition[] = [];
 
-/** Rejestruje narzędzia podsystemu core w rejestrze; lista jest pusta, więc zwraca powodzenie. */
 function registerCore(registry: ToolRegistry): Result<void, ToolError> {
   for (const tool of CORE_TOOLS) {
     const registered = registry.register(tool);

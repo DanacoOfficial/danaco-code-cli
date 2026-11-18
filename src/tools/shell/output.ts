@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł składania wyjścia polecenia. Odpowiada za odczyt stdout i stderr od przesunięć,
-// czyszczenie, wybór wierszy według trybu i filtru oraz cięcie na głowę i ogon z jednym
-// znacznikiem pominięcia; dodatkowo liczy procent postępu z końca plików wyjścia.
+// Składanie wyjścia polecenia: odczyt stdout i stderr od przesunięć, czyszczenie, wybór wierszy
+// według trybu i filtru oraz cięcie na głowę i ogon z jednym znacznikiem pominięcia. Moduł liczy
+// też procent postępu z końca plików wyjścia.
 
 import { fileLines, fileMtime, rawTail, readWindow } from "./files.ts";
 import { cleanText, collapseRepeats, errorLines, filterText, regexPercent, splitHeadTail } from "./text.ts";
 import type { ShellSettings } from "./settings.ts";
 
-// --- Opcje i wynik składania ---
 /** Tryby wyjścia w wyniku. */
 const OUTPUT_MODES = ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"] as const;
 
@@ -56,8 +55,6 @@ interface ComposeInput {
   readHead: number;
 }
 
-// --- Składanie wyjścia ---
-/** Usuwa znaki nowego wiersza z początku i końca tekstu. */
 function stripNewlines(text: string): string {
   return text.replace(/^\n+|\n+$/g, "");
 }
@@ -142,7 +139,6 @@ function defaultOutputOptions(settings: ShellSettings): OutputOptions {
   };
 }
 
-// --- Procent postępu z plików wyjścia ---
 /**
  * Procent z wyjścia: ostatnie trafienie wzorca w końcowych `window` bajtach stdout albo stderr;
  * wygrywa plik zapisany później.

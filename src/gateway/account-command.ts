@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł komendy `/account`. Zamienia argumenty komendy na operację rejestru kont (lista,
-// przełączenie, logowanie, wylogowanie) i zwraca wynik tekstowy oraz model widoku dla klienta
-// terminalowego i okienkowego.
+// Komenda `/account`: operacje na rejestrze kont (lista, przełączenie, logowanie, wylogowanie)
+// z wynikiem tekstowym dla terminala i modelem widoku dla klienta okienkowego.
 
 import { keyValue, markdown, panel, table, viewModel } from "../view/index.ts";
 import type { TableCell, ViewModel } from "../view/index.ts";
@@ -12,7 +11,6 @@ import { AccountError } from "./accounts.ts";
 import type { AccountCredential, AccountRegistry, AccountView } from "./accounts.ts";
 import { validAccountName } from "./account-setup.ts";
 
-// --- Typy ---
 /** Rozpoznana operacja komendy. */
 type AccountAction =
   | { kind: "list" }
@@ -46,11 +44,9 @@ interface AccountCommandResult {
   accounts: AccountView[];
 }
 
-// --- Rozbiór argumentów ---
 /** Tekst pomocy komendy. */
 const USAGE = "usage: /account list | switch <name> | login <name> | logout <name>";
 
-/** Zamienia argumenty komendy na operację; brak argumentów oznacza listę. */
 function parseAccountArgs(args: string | readonly string[]): AccountAction {
   const parts = (typeof args === "string" ? args.trim().split(/\s+/) : [...args]).filter((part) => part.length > 0);
   const [verb = "list", name, extra] = parts;
@@ -62,8 +58,6 @@ function parseAccountArgs(args: string | readonly string[]): AccountAction {
   return { kind: verb, name };
 }
 
-// --- Prezentacja ---
-/** Zwraca opis stanu konta: dostępne, zablokowane do terminu albo oczekujące na wymianę. */
 function accountStatus(account: AccountView): string {
   if (!account.loaded) return "not loaded";
   const permanent = account.exclusions.find((entry) => entry.kind === "replace" || entry.kind === "denied");
@@ -79,7 +73,6 @@ function expiryText(account: AccountView): string {
   return account.tokenExpiresAt === null ? "-" : new Date(account.tokenExpiresAt).toISOString();
 }
 
-/** Buduje tekst listy kont dla terminala; aktywne konto grupy oznacza gwiazdką. */
 function listText(accounts: readonly AccountView[], active: string | undefined): string {
   if (accounts.length === 0) return "No accounts are logged in.";
   return accounts
@@ -91,7 +84,6 @@ function listText(accounts: readonly AccountView[], active: string | undefined):
     .join("\n");
 }
 
-/** Buduje model widoku: komunikat i tabelę kont z oznaczeniem aktywnego konta grupy. */
 function accountsView(message: string, accounts: readonly AccountView[], active: string | undefined, group: string): ViewModel {
   const rows: TableCell[][] = accounts.map((account) => [
     account.name === active,
@@ -125,7 +117,6 @@ function accountsView(message: string, accounts: readonly AccountView[], active:
   return viewModel(root, { source: "account" });
 }
 
-/** Składa wynik komendy z bieżącego stanu rejestru. */
 function result(context: AccountCommandContext, action: AccountAction["kind"], ok: boolean, message: string): AccountCommandResult {
   const accounts = context.registry.view();
   const active = context.registry.activeFor(context.group);
@@ -133,8 +124,6 @@ function result(context: AccountCommandContext, action: AccountAction["kind"], o
   return { ok, action, text, view: accountsView(message, accounts, active, context.group), accounts };
 }
 
-// --- Wykonanie ---
-/** Wykonuje operację na rejestrze; błędy rejestru i logowania zwraca jako wynik niepowodzenia. */
 async function perform(action: AccountAction, context: AccountCommandContext): Promise<AccountCommandResult> {
   const registry = context.registry;
   switch (action.kind) {
@@ -171,7 +160,6 @@ async function perform(action: AccountAction, context: AccountCommandContext): P
   }
 }
 
-/** Wykonuje komendę `/account` z argumentami i zwraca tekst oraz model widoku. */
 async function runAccountCommand(args: string | readonly string[], context: AccountCommandContext): Promise<AccountCommandResult> {
   const action = parseAccountArgs(args);
   try {

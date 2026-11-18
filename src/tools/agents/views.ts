@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł widoków podsystemu agentów. Odpowiada za kartę agenta, zbiór kart wykazu, oś czasu
-// zdarzeń agenta, węzeł postępu oczekiwania oraz odnośniki `danaco://` zwracane w danych wyniku.
+// Widoki agentów: karta, zbiór kart wykazu, oś czasu zdarzeń, węzeł postępu oczekiwania oraz
+// odnośniki `danaco://` zwracane w danych wyniku.
 
 import { pathToFileURL } from "node:url";
 import { cards, progress, timeline, viewModel, withId } from "../../view/index.ts";
@@ -13,7 +13,6 @@ import { duration, secondsOf } from "./store.ts";
 import type { AgentRecord, AgentState, AgentStore } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
-// --- Odnośniki wyniku ---
 /** Odnośnik do zasobu albo pliku dołączany do danych wyniku. */
 interface ResultLink {
   uri: string;
@@ -22,7 +21,7 @@ interface ResultLink {
   name: string;
 }
 
-/** Szablony adresów zasobów agentów (jak `agent_watch` pierwowzoru). */
+/** Szablony adresów zasobów agentów (jak `agent_watch` oryginału). */
 const URIS = {
   status: (number: number): string => "danaco://agent/" + String(number) + "/status",
   result: (number: number): string => "danaco://agent/" + String(number) + "/result",
@@ -34,7 +33,6 @@ function directoryLink(store: AgentStore, number: number, description: string, n
   return { uri: pathToFileURL(store.agentDir(number)).toString(), description, mime: "inode/directory", name };
 }
 
-// --- Karta agenta ---
 /** Waga karty według stanu agenta. */
 function severityOf(state: AgentState): Severity {
   switch (state) {
@@ -80,7 +78,6 @@ function listView(records: AgentRecord[], settings: AgentsSettings, nowMs: numbe
   return viewModel(withId(cards(items), "agents"));
 }
 
-// --- Oś czasu agenta ---
 /** Zdarzenia agenta na osi czasu: start, ostatni krok, koniec. */
 function agentTimeline(record: AgentRecord, nowMs: number): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
@@ -99,7 +96,6 @@ function resultView(record: AgentRecord, settings: AgentsSettings, nowMs: number
   return viewModel(root);
 }
 
-// --- Postęp oczekiwania ---
 /** Widok postępu oczekiwania: wartość w sekundach, całość i etykieta. */
 function waitProgress(elapsedS: number, totalS: number, label: string): ViewModel {
   return viewModel(withId(progress(elapsedS, totalS, label), "agents-wait"));

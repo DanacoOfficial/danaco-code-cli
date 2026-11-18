@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł guardu dysku systemowego (hook PreToolUse, grupa GUARD). Odpowiada za odmowę zapisu na
-// urządzeniu katalogu `/` poza ścieżkami dozwolonymi: pobrań, klonów, rozpakowań, budów, instalacji
-// pakietów i przekierowań. O położeniu rozstrzyga tablica montowań, nie sama ścieżka. Guard milczy
-// tam, gdzie dysk danych nie jest osobnym systemem plików. Port `guards/disk_guard.py` serwera.
-// Opisy celów zapisu zostają po polsku, bo trafiają dosłownie do komunikatu jak na serwerze.
+// Guard dysku systemowego (hook PreToolUse, grupa GUARD) odmawia zapisu na urządzeniu katalogu
+// `/` poza ścieżkami dozwolonymi. O położeniu rozstrzyga tablica montowań, a nie sama ścieżka;
+// guard milczy tam, gdzie dysk danych nie jest osobnym systemem plików. Opisy celów zostają po
+// polsku, bo trafiają dosłownie do komunikatu jak na serwerze. Port `guards/disk_guard.py`.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { answered, passed } from "../hook-run.ts";
@@ -30,8 +29,9 @@ import {
 } from "./secrets-guard.ts";
 import type { GuardContext, GuardHookDeps, GuardVerdict } from "./secrets-guard.ts";
 
-// --- Konfiguracja i ścieżki dozwolone ---
-/** Grupa zmiennych WORK: `DANACO_WORK_MOUNTINFO` wskazuje plik tablicy montowań zamiast `/proc`. */
+/**
+ * Grupa zmiennych WORK: `DANACO_WORK_MOUNTINFO` wskazuje plik tablicy montowań zamiast `/proc`.
+ */
 const WORK_MOUNTS = defineGroup("WORK", {
   MOUNTINFO: { kind: "optional" },
 });
@@ -54,7 +54,6 @@ interface DiskContext extends GuardContext {
   mounts?: readonly Mount[];
 }
 
-// --- Tablica montowań ---
 /** Odczytane tablice montowań według kontekstu (odczyt raz na kontekst, jak raz na proces). */
 const MOUNT_CACHE = new WeakMap<DiskContext, readonly Mount[]>();
 /** Znak zapisany ósemkowo w tablicy montowań (`\040`). */
@@ -136,13 +135,11 @@ function under(path: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => path === prefix || path.startsWith(prefix + "/"));
 }
 
-// --- Ścieżki ---
 /** Adres `konto@host:` w argumencie. */
 const REMOTE_TARGET = pyRe(String.raw`^[\w.-]+@[\w.-]+:`);
 /** Zmienna `${N}` albo `$N` w argumencie. */
 const VARIABLE = pyRe(String.raw`\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)`, "g");
 
-/** Zwraca ścieżkę bezwzględną argumentu albo `null`, gdy nie da się jej ustalić bez wykonania. */
 function expandValue(argument: string, cwd: string, context: DiskContext): string | null {
   let arg = pythonStripChars(pythonStrip(argument), "'\"");
   if (!arg || arg.startsWith("-") || arg.includes("://") || pyMatch(REMOTE_TARGET, arg)) return null;
@@ -185,7 +182,6 @@ function verdict(target: string, description: string, context: DiskContext, text
   ];
 }
 
-// --- Polecenia i ich cele zapisu ---
 /** Nazwy pip. */
 const PIP: ReadonlySet<string> = new Set(["pip", "pip3"]);
 /** Menedżery pakietów JavaScript. */
@@ -383,7 +379,6 @@ function writeTargets(input: string[], cwd: string, context: DiskContext): Write
   return targets;
 }
 
-// --- Instalacje pakietów na dysku systemowym ---
 /** Instalatory pakietów Pythona po nazwie pliku (`pip`, `pip3`, `pip3.12`). */
 const PIP_NAME = pyRe(String.raw`^pip[0-9.]*$`);
 /** Opcje pip zmieniające miejsce instalacji. */
@@ -417,7 +412,6 @@ function fileInEnvironment(path: string, cwd: string, context: DiskContext): boo
   return context.system.exists(joinPath(directoryName(directoryName(full)), "pyvenv.cfg"));
 }
 
-/** Zwraca opis instalacji pipx na dysku systemowym albo `null`. */
 function pipxDescription(rest: string[], words: string[], context: DiskContext): string | null {
   if (rest.length === 0 || !PIPX_INSTALLS.includes(rest[0] ?? "")) return null;
   if (rest.includes("--global")) return "pipx install --global";
@@ -476,7 +470,6 @@ function installationMessage(description: string, context: DiskContext): string 
   return context.messages.text("guard.disk.install", { description, rules: rulesFile(context), data: dataRoot(context) });
 }
 
-// --- Ocena polecenia i zapisu pliku ---
 /**
  * Ocenia polecenie powłoki: `cd` zmienia katalog, instalacje i cele zapisu na dysku systemowym są
  * odmową.

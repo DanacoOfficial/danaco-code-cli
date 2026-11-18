@@ -3,9 +3,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Agent Stop kontroli zwięzłości odpowiedzi (`dcc_brevity_agent.py`): objętość (A), narracja
-// o rozumowaniu i wypełniacze (B), brak konkretu (C) i wiele tematów (D). Blokuje trafienie A albo B;
-// C i D trafiają do komunikatu tylko łącznie z A lub B. Działa w sesji konta deweloperskiego z flagą `.on`.
+// Agent Stop kontroli zwięzłości odpowiedzi (`dcc_brevity_agent.py`): objętość (A), narracja o
+// rozumowaniu i wypełniacze (B), brak konkretu (C) i wiele tematów (D). Blokuje trafienie A albo
+// B; C i D trafiają do komunikatu tylko łącznie z A lub B. Działa w sesji konta deweloperskiego z
+// flagą `.on`.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -77,13 +78,19 @@ function isDeveloperSession(deps: StopAgentDeps): boolean {
   return account !== null && account !== "" && developerAccounts(deps.roleFile, true).has(account);
 }
 
-/** Prawda, gdy polecenie `/danaco-brief-on` ustawiło flagę sesji; brak sesji i błąd odczytu dają fałsz. */
+/**
+ * Prawda, gdy polecenie `/danaco-brief-on` ustawiło flagę sesji; brak sesji i błąd odczytu dają
+ * fałsz.
+ */
 function switchActive(session: unknown, deps: StopAgentDeps): boolean {
   if (typeof session !== "string" || session === "") return false;
   return existsSync(join(stateDir(deps.env, deps.stateFallbackDirectory), SWITCH_DIRECTORY, safeSession(session) + ".on"));
 }
 
-/** Tekst ostatniej wiadomości Operatora w transkrypcie; komunikaty usługowe i wstrzymania agenta są pomijane. */
+/**
+ * Tekst ostatniej wiadomości Operatora w transkrypcie; komunikaty usługowe i wstrzymania agenta
+ * są pomijane.
+ */
 function operatorTurn(lines: readonly JsonObject[]): string {
   for (let index = lines.length - 1; index >= 0; index--) {
     const line = lines[index] as JsonObject;
@@ -123,7 +130,9 @@ function countNonEmptyLines(prose: string): number {
   return pythonSplitLines(prose).filter((line) => pythonStrip(line) !== "").length;
 }
 
-/** Opis przekroczenia progu objętości albo `undefined`; po żądaniu szczegółów progi są trzykrotne. */
+/**
+ * Opis przekroczenia progu objętości albo `undefined`; po żądaniu szczegółów progi są trzykrotne.
+ */
 function volumeHit(prose: string, detailed: boolean): string | undefined {
   const factor = detailed ? DETAIL_FACTOR : 1;
   const chars = pythonLength(pythonStrip(prose));
@@ -137,7 +146,10 @@ function countMatches(pattern: RegExp, text: string): number {
   return Array.from(text.matchAll(pattern)).length;
 }
 
-/** Opis trafienia narracji o rozumowaniu lub wypełniaczy albo `undefined`; bloki i wstawki kodu są pomijane. */
+/**
+ * Opis trafienia narracji o rozumowaniu lub wypełniaczy albo `undefined`; bloki i wstawki kodu są
+ * pomijane.
+ */
 function fillerHit(text: string): string | undefined {
   const normalized = normalizeText(text);
   const strong = countMatches(STRONG_FILLERS, normalized);
@@ -186,7 +198,10 @@ function build(hits: Record<string, string>, text: string, event: PyDict, deps: 
   });
 }
 
-/** Zwraca wynik `block` przy trafieniu A albo B; poza sesją deweloperską i bez flagi sesji nic nie robi. */
+/**
+ * Zwraca wynik `block` przy trafieniu A albo B; poza sesją deweloperską i bez flagi sesji nic nie
+ * robi.
+ */
 function evaluate(event: PyDict, deps: StopAgentDeps): HookOutput | undefined {
   if (!isDeveloperSession(deps) || !switchActive(event["session_id"], deps)) return undefined;
   const path = event["transcript_path"];

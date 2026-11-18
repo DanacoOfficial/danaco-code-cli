@@ -2,20 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wierszy strumienia trybu usługi. Odpowiada za kodowanie wierszy wyjścia (jeden obiekt JSON
-// na wiersz), za czytanie wierszy wejścia z limitem długości i oddawaniem sterowania przy seriach
-// oraz za rozbiór jednego wiersza wejścia na wynik: pominięty, wiersz protokołu, aktualizacja
-// środowiska, porzucony albo błąd krytyczny kończący proces.
+// Wiersze strumienia trybu usługi: kodowanie wyjścia (jeden obiekt JSON na wiersz), czytanie
+// wejścia z limitem długości i oddawaniem sterowania przy seriach oraz rozbiór wiersza wejścia na
+// wynik (pominięty, protokół, aktualizacja środowiska, porzucony albo błąd krytyczny kończący
+// proces).
 
 import { DanacoError } from "../shared/index.ts";
 import type { ServiceConfig } from "./keys.ts";
 import type { InputRow, OutputRow, UserInputRow } from "./protocol.ts";
 
-// --- Kodowanie wyjścia ---
 /** Wzorzec separatorów wiersza i akapitu, które psują czytniki oparte na JavaScripcie. */
 const LINE_SEPARATORS = /\u2028|\u2029/g;
 
-/** Zamienia separator wiersza albo akapitu na jego zapis ucieczkowy w JSON. */
 function escapeSeparator(separator: string): string {
   return separator === "\u2028" ? "\\u2028" : "\\u2029";
 }
@@ -30,16 +28,13 @@ interface RowWriter {
   write(row: OutputRow | Record<string, unknown>): void;
 }
 
-/** Tworzy pisarza wierszy zapisującego zakodowane wiersze do ujścia. */
 function createRowWriter(sink: (text: string) => void): RowWriter {
   return { write: (row) => sink(encodeRow(row)) };
 }
 
-// --- Cytowanie fragmentów w komunikatach ---
 /** Wzorzec znaków sterujących i niewidocznych zamienianych na zapis ucieczkowy w cytatach. */
 const UNSAFE_CHARS = /[\u007F-\u009F\u2028\u2029\p{Cf}]/gu;
 
-/** Zamienia znak na zapis `\uXXXX` złożony z kolejnych jednostek kodu. */
 function escapeChar(char: string): string {
   return char
     .split("")
@@ -53,7 +48,9 @@ function sanitize(text: string, maxUnits: number, readLimit: number): string {
   return escaped.length > maxUnits ? escaped.slice(0, maxUnits) : escaped;
 }
 
-/** Cytuje fragment cudzego tekstu do komunikatu; dłuższy tekst dostaje dopisek z jego długością. */
+/**
+ * Cytuje fragment cudzego tekstu do komunikatu; dłuższy tekst dostaje dopisek z jego długością.
+ */
 function quote(text: string, config: ServiceConfig): string {
   const clipped = sanitize(text, config.ERROR_SNIPPET_CHARS, 4096);
   if (text.length <= config.ERROR_SNIPPET_CHARS) return clipped;
@@ -67,7 +64,6 @@ function quoteField(value: unknown, config: ServiceConfig): string {
     : "a non-string error field";
 }
 
-// --- Komunikaty błędów wejścia ---
 /** Zwraca komunikat o nieczytelnym wierszu: typ wiersza, jego długość i nazwę błędu. */
 function describeInputFailure(line: string, failure: unknown, config: ServiceConfig): string {
   const limit = config.ERROR_TYPE_CHARS;
@@ -94,7 +90,6 @@ const MISSING_REQUEST_MESSAGE = "Error: Missing request on control_request";
 const ENVIRONMENT_NOT_STRINGS =
   "update_environment_variables: variables must be an object of string values";
 
-// --- Rozbiór wiersza wejścia ---
 /** Wynik rozbioru jednego wiersza wejścia. */
 type ParsedInput =
   | { kind: "ignored" }
@@ -208,7 +203,6 @@ function parseTypedRow(
   return { kind: "row", row: row as unknown as InputRow };
 }
 
-/** Tworzy wynik błędu krytycznego z komunikatem. */
 function fatal(message: string): ParsedInput {
   return { kind: "fatal", message };
 }
@@ -236,7 +230,6 @@ function parseInputLine(line: string, config: ServiceConfig): ParsedInput {
   }
 }
 
-// --- Czytanie wierszy wejścia ---
 /** Źródło wejścia: kolejne fragmenty tekstu albo bajtów. */
 type InputSource = AsyncIterable<string | Uint8Array>;
 

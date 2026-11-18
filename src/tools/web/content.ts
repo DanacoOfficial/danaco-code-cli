@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyboru treści głównej. Odpowiada za pomiar tekstu poddrzewa, usuwanie elementów ukrytych
-// i szablonowych (nawigacja, stopki, formularze, bloki reklamowe) oraz wskazanie węzła treści
-// głównej: `main`, pojedynczy `article` albo blok o największej gęstości tekstu.
+// Wybór treści głównej: pomiar tekstu poddrzewa, usuwanie elementów ukrytych i szablonowych
+// (nawigacja, stopki, formularze, bloki reklamowe) oraz wskazanie węzła `main`, pojedynczego
+// `article` albo bloku o największej gęstości tekstu.
 
 import { HEADINGS, INLINE_TAGS } from "./html.ts";
 import type { HtmlDocument, HtmlNode } from "./html.ts";
 
-// --- Zbiory elementów szablonowych ---
 /** Znaczniki usuwane przy wyborze treści głównej. */
 const BOILER_TAGS = new Set(["nav", "aside", "footer", "dialog", "menu"]);
 /** Role ARIA usuwane przy wyborze treści głównej. */
@@ -33,7 +32,6 @@ interface MainThresholds {
   linkWeight: number;
 }
 
-// --- Pomiar tekstu ---
 /** Pamięć wyników pomiaru tekstu po węźle. */
 type TextMemo = Map<HtmlNode, [number, number]>;
 
@@ -83,7 +81,6 @@ function intersects(a: Set<string>, b: Set<string>): boolean {
   return false;
 }
 
-// --- Usuwanie elementów szablonowych ---
 /**
  * Usuwa z poddrzewa elementy ukryte oraz (przy `boilerplate`) nawigację, stopki, formularze z
  * polami
@@ -114,7 +111,6 @@ function removeBoilerplate(root: HtmlNode, boilerplate: boolean, boilerShare: nu
   clean(root);
 }
 
-// --- Wyszukiwanie i blok dominujący ---
 /** Zwraca wszystkie węzły poddrzewa spełniające warunek, w kolejności dokumentu. */
 function findAll(node: HtmlNode, predicate: (candidate: HtmlNode) => boolean, out: HtmlNode[] = []): HtmlNode[] {
   for (const child of node.children) {
@@ -133,9 +129,9 @@ function ancestors(node: HtmlNode): HtmlNode[] {
 }
 
 /**
- * Schodzi od `start` do dziecka o największym wyniku (tekst minus dwukrotny tekst odnośników), gdy
- * dziecko ma co najmniej 70 % wyniku rodzica; zatrzymuje się na blokach liściowych i nagłówkach.
- * Wraca do `start`, gdy znaleziony blok ma mniej niż `minChars` tekstu.
+ * Schodzi od `start` do dziecka o największym wyniku (tekst minus dwukrotny tekst odnośników),
+ * gdy dziecko ma co najmniej 70 % wyniku rodzica; zatrzymuje się na blokach liściowych i
+ * nagłówkach. Wraca do `start`, gdy znaleziony blok ma mniej niż `minChars` tekstu.
  */
 function dominant(start: HtmlNode, thresholds: MainThresholds): HtmlNode {
   const memo: TextMemo = new Map();
@@ -164,8 +160,8 @@ function dominant(start: HtmlNode, thresholds: MainThresholds): HtmlNode {
 
 /**
  * Węzeł treści głównej: po usunięciu elementów ukrytych (i szablonowych przy `mainOnly`) wybiera
- * `main`/`[role=main]` z największym tekstem, pojedynczy najwyższy `article` albo blok dominujący;
- * bez `mainOnly` zwraca całe `body`.
+ * `main`/`[role=main]` z największym tekstem, pojedynczy najwyższy `article` albo blok
+ * dominujący; bez `mainOnly` zwraca całe `body`.
  */
 function selectMain(doc: HtmlDocument, mainOnly: boolean, thresholds: MainThresholds): HtmlNode {
   const body = doc.body ?? doc.root;

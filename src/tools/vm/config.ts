@@ -2,17 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu vm. Odpowiada za grupę zmiennych TOOLS_VM: limity wyników,
-// czasy klienta danaco-vm, zakresy pól wejścia i położenie katalogu programów z vms.json.
+// Grupa zmiennych TOOLS_VM: limity wyników, czasy klienta danaco-vm, zakresy pól wejścia i
+// położenie katalogu programów z vms.json.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 import type { VmRuntime } from "./types.ts";
 
-// --- Grupa zmiennych TOOLS_VM ---
 /**
- * Grupa zmiennych podsystemu vm. Każda liczba pierwowzoru jest tu zmienną z tą samą wartością
- * domyślną: czasy klienta w sekundach, limity znaków i bajtów, zakresy pól oraz katalog programów.
+ * Grupa zmiennych podsystemu vm. Każda liczba oryginału jest tu zmienną z tą samą wartością
+ * domyślną: czasy klienta w sekundach, limity znaków i bajtów, zakresy pól oraz katalog
+ * programów.
  */
 const TOOLS_VM = defineGroup("TOOLS_VM", {
   CLIENT: { kind: "string", fallback: "danaco-vm" },
@@ -78,8 +78,6 @@ const TOOLS_VM = defineGroup("TOOLS_VM", {
 /** Odczytane wartości grupy TOOLS_VM. */
 type VmSettings = Values<typeof TOOLS_VM.members>;
 
-// --- Odczyt ustawień ---
-/** Czyta ustawienia podsystemu z podanego środowiska; brak zmiennej daje wartość domyślną. */
 function readVmSettings(env: EnvSource): VmSettings {
   return readGroup(TOOLS_VM, env);
 }

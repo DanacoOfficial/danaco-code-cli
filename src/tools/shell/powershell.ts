@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia PowerShell. Odpowiada za wykonanie polecenia pwsh w osobnym procesie przez
-// runner zadań z tym samym modelem pierwszego planu i tła co Bash oraz za wykrycie programu pwsh.
+// Narzędzie PowerShell wykonuje polecenie pwsh w osobnym procesie przez runner zadań z tym samym
+// modelem pierwszego planu i tła co Bash i wykrywa program pwsh.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +22,6 @@ import type { ShellSettings } from "./settings.ts";
 import { childEnvironment, runtimeFor } from "./state.ts";
 import type { ShellRuntime } from "./state.ts";
 
-// --- Program pwsh ---
 /** Stałe argumenty procesu pwsh; skrypt jest ostatnim argumentem. */
 const POWERSHELL_ARGV = ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"];
 
@@ -47,15 +46,14 @@ function which(name: string, env: EnvSource): string {
 }
 
 /**
- * Ścieżka pwsh: `POWERSHELL_PATH`, PATH (`pwsh`, `powershell`), `POWERSHELL_FALLBACK`; pusty napis
- * gdy brak.
+ * Ścieżka pwsh: `POWERSHELL_PATH`, PATH (`pwsh`, `powershell`), `POWERSHELL_FALLBACK`; pusty
+ * napis gdy brak.
  */
 function powershellBinary(settings: ShellSettings, env: EnvSource): string {
   if (settings.POWERSHELL_PATH !== "") return settings.POWERSHELL_PATH;
   return which("pwsh", env) || which("powershell", env) || (executable(settings.POWERSHELL_FALLBACK) ? settings.POWERSHELL_FALLBACK : "");
 }
 
-// --- Pierwszy plan w osobnym procesie ---
 /**
  * Polecenie pierwszego planu w osobnym procesie: czeka `FOREGROUND_S`, potem zostawia zadanie w
  * tle.
@@ -82,8 +80,6 @@ async function foregroundResult(runtime: ShellRuntime, job: Job, request: ShellR
   return finishedResult(runtime, job, request, [], tool);
 }
 
-// --- Definicja narzędzia ---
-/** Buduje definicję narzędzia PowerShell; `run` zgłasza `unavailable`, gdy brak pwsh. */
 function createPowerShellTool(settings: ShellSettings): ToolDefinition {
   return {
     name: "PowerShell",

@@ -2,16 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy sektora SDK i auth. Odpowiada za definicje grup zmiennych tego sektora (SDK,
-// REQUEST,
-// API_GATEWAY, AUTH, ACCOUNT, OAUTH) na wspólnym mechanizmie grup oraz za jeden typowany odczyt
-// wszystkich
-// ustawień potoku i uwierzytelniania wraz z tłumaczeniem aliasu modelu na nazwę dostawcy.
+// Grupy zmiennych sektora SDK i uwierzytelniania (SDK, REQUEST, API_GATEWAY, AUTH, ACCOUNT,
+// OAUTH) z jednym typowanym odczytem wszystkich ustawień potoku oraz tłumaczeniem aliasu modelu
+// na nazwę dostawcy.
 
 import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupy zmiennych sektora ---
 /** Rozszerzenie grupy SDK: flagi beta, limity czasu, nagłówki własne, watchdog strumienia. */
 const SDK_WIRE = defineGroup("SDK", {
   API_BETAS: { kind: "list", fallback: [] },
@@ -79,7 +76,6 @@ const OAUTH = defineGroup("OAUTH", {
   REVOKE_TIMEOUT_SECONDS: { kind: "number", fallback: 5 },
 });
 
-// --- Pełny zestaw ustawień sektora po odczycie ---
 /**
  * Wszystkie ustawienia sektora po odczycie: potok API, ponowienia, limity czasu, watchdog,
  * alias modeli, ścieżki logowania i OAuth. Wartości opcjonalne są `undefined`, gdy nieustawione.
@@ -139,7 +135,6 @@ interface SectorKeys {
   oauthRevokeTimeoutSeconds: number;
 }
 
-// --- Odczyt ustawień ze środowiska z wartościami domyślnymi ---
 /**
  * Odczytuje ustawienia z przekazanego środowiska (zawsze wstrzykiwanego) przez wspólny
  * mechanizm grup; wartości nieustawione dostają wartości domyślne grup.
@@ -208,7 +203,6 @@ function readSectorKeys(env: EnvSource): SectorKeys {
   };
 }
 
-// --- Tłumaczenie aliasu modelu klienta na nazwę po stronie dostawcy ---
 /**
  * Zamienia przedrostek klienta w nazwie modelu na przedrostek dostawcy; nazwa bez przedrostka
  * klienta wraca bez zmian.

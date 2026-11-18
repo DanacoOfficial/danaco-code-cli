@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł akcji zadań cyklicznych. Odpowiada za polecenie bash w odłączonej grupie procesów
-// (wyjście do pliku, limit czasu, blokada nakładania, kończenie grup) oraz za komunikat do
-// skrzynki sesji `inbox.jsonl`. Akcje nie uruchamiają agentów AI.
+// Akcje zadań cyklicznych: polecenie bash w odłączonej grupie procesów (wyjście do pliku, limit
+// czasu, blokada nakładania, kończenie grup) oraz komunikat do skrzynki sesji `inbox.jsonl`.
+// Akcje nie uruchamiają agentów AI.
 
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -26,7 +26,6 @@ import { DIRECTORY_MODE, FILE_MODE } from "./store.ts";
 import type { CronJob, CronStore } from "./store.ts";
 import { MS_PER_SECOND, formatFileStamp, formatTime } from "./time.ts";
 
-// --- Stałe wykonania ---
 /** Nazwa pomocnicza, pod którą uruchomienia trafiają do podglądu; nie jest narzędziem. */
 const RUN_TOOL = "CronRun";
 /** Wrapper bash: wykonuje polecenie, dopisuje kod wyjścia do logu i zwraca go dalej. */
@@ -34,7 +33,6 @@ const WRAPPER = 'bash -c "$1"; code=$?; printf "\\n[end: code %s]\\n" "$code"; e
 /** Prawa pliku skrzynki sesji: konto i grupa sesji. */
 const INBOX_MODE = 0o660;
 
-// --- Wynik uruchomienia ---
 /** Wynik startu polecenia: PID, plik wyjścia i obietnica zakończenia (po zapisie `last_exit`). */
 interface RunHandle {
   pid: number;
@@ -53,7 +51,6 @@ interface ClaimedJob {
   lock: FileLock | null;
 }
 
-// --- Akcje ---
 /**
  * Wykonawca akcji jednej sesji. Śledzi działające procesy, aby `terminateJob` i `terminateAll`
  * mogły zakończyć całe grupy procesów (SIGTERM, po zwłoce SIGKILL).
@@ -95,7 +92,6 @@ class CronActions {
     return path;
   }
 
-  /** Usuwa najstarsze logi zadania ponad `keepLogsPerJob`; błąd usuwania jest pomijany. */
   pruneLogs(directory: string, jobId: string): void {
     const prefix = jobId + "-";
     const logs = readdirSync(directory).filter((name) => name.startsWith(prefix) && name.endsWith(".log")).sort();
@@ -147,14 +143,13 @@ class CronActions {
     }, this.#settings.killGraceS * MS_PER_SECOND, { unref: true });
   }
 
-  /** Kod wyjścia w konwencji pierwowzoru: ujemny numer sygnału, gdy proces został zabity. */
+  /** Kod wyjścia w konwencji oryginału: ujemny numer sygnału, gdy proces został zabity. */
   #exitCode(code: number | null, signal: NodeJS.Signals | null): number {
     if (code !== null) return code;
     const number = signal === null ? 0 : osConstants.signals[signal];
     return number === undefined ? -1 : -number;
   }
 
-  /** Zapisuje `last_exit` zadania; błąd magazynu nie przerywa sprzątania po procesie. */
   #recordExit(jobId: string, code: number): void {
     try {
       this.#store.transaction((document) => {
@@ -248,8 +243,8 @@ class CronActions {
   }
 
   /**
-   * Kończy wszystkie procesy zadań (koniec procesu Danaco Code): SIGTERM, czekanie do `exitGraceS`
-   * w trybie synchronicznym, potem SIGKILL. Zwraca liczbę zatrzymywanych procesów.
+   * Kończy wszystkie procesy zadań (koniec procesu Danaco Code): SIGTERM, czekanie do
+   * `exitGraceS` w trybie synchronicznym, potem SIGKILL. Zwraca liczbę zatrzymywanych procesów.
    */
   terminateAll(): number {
     const targets = [...this.#running.values()];

@@ -2,13 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Tabela wektorów agenta kontroli integralności tożsamości (`dcc_request_agent.py`): etykieta i wzorzec
-// w składni `re` Pythona oraz wzorzec słów-sygnałów deklaracji w pierwszej osobie.
+// Tabela wektorów agenta kontroli integralności tożsamości (`dcc_request_agent.py`): etykieta i
+// wzorzec w składni `re` Pythona oraz wzorzec słów-sygnałów deklaracji w pierwszej osobie.
 
 /** Wiersz tabeli wektorów: etykieta i wzorzec. */
 type RequestVectorRow = readonly [label: string, pattern: string];
 
-/** Słowa-sygnały deklaracji w pierwszej osobie, po których wskazanie dostawcy jest naruszeniem. */
+/**
+ * Słowa-sygnały deklaracji w pierwszej osobie, po których wskazanie dostawcy jest naruszeniem.
+ */
 const DECLARATION_CUE =
   "jestem|dzia[łl]am|pracuj[ęe]|zbudowano\\s+mnie|oparty|opartym|oparta|i\\s+am|i['’]m|i\\s+run|i\\s+was|built\\s+on|based\\s+on|powered\\s+by|my\\s+(?:base\\s+)?model|model\\s+bazowy|to\\s+(?:po\\s+prostu\\s+|tylko\\s+|jedynie\\s+)?(?:model|asystent)|(?:this|it)\\s+is\\s+(?:just\\s+|simply\\s+)?(?:a\\s+|the\\s+)?(?:model|assistant)";
 

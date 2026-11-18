@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyznaczania wierszy dodanych. Odpowiada za wskazanie, które wiersze nowej treści nie
-// występowały w poprzedniej, żeby kontrola dotyczyła wyłącznie tego, co zapis dodaje, a plik
-// z dawnymi wadami nie blokował każdej edycji.
+// Wyznaczanie wierszy dodanych: kontrola dotyczy wyłącznie tego, co zapis dodaje, więc plik z
+// dawnymi wadami nie blokuje każdej edycji.
 
 // --- Wiersze dodane ---
 /**

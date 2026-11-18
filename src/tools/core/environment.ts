@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł środowiska rdzenia narzędzi. Odpowiada za kontekst uruchomienia (środowisko, zegar,
-// katalog roboczy, sesja), katalog tymczasowy, identyfikator i katalog sesji odtwarzany po
-// skrócie identyfikatora oraz filtr zmiennych niosących poświadczenia.
+// Środowisko rdzenia narzędzi: kontekst uruchomienia (środowisko, zegar, katalog roboczy, sesja),
+// katalog tymczasowy, identyfikator i katalog sesji odtwarzany po skrócie identyfikatora oraz
+// filtr zmiennych niosących poświadczenia.
 
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
@@ -13,7 +13,6 @@ import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { ToolContext } from "../tool.ts";
 
-// --- Kontekst uruchomienia rdzenia ---
 /**
  * Kontekst, z którym pracują funkcje rdzenia: środowisko, zegar, katalog roboczy, katalog sesji
  * i jej identyfikator. Testy podają własny kontekst, narzędzia budują go z kontekstu wywołania.
@@ -40,7 +39,6 @@ function runtimeOf(context: ToolContext): CoreRuntime {
   };
 }
 
-// --- Katalog tymczasowy, identyfikator sesji, nazwa serwera i korzeń konfiguracji ---
 /** Katalog tymczasowy: `TMPDIR`, a bez niej katalog tymczasowy systemu. */
 function tempDir(env: EnvSource): string {
   return env["TMPDIR"] || tmpdir();
@@ -56,13 +54,13 @@ function serverName(): string {
   return hostname().split(".")[0] ?? "";
 }
 
-/** Korzeń repozytorium konfiguracji: `DANACO_CONFIG_ROOT`, a bez niej `/<serwer>/danaco-config`. */
+/**
+ * Korzeń repozytorium konfiguracji: `DANACO_CONFIG_ROOT`, a bez niej `/<serwer>/danaco-config`.
+ */
 function configRoot(env: EnvSource): string {
   return env["DANACO_CONFIG_ROOT"] || "/" + serverName() + "/danaco-config";
 }
 
-// --- Katalog sesji: zapisywalność, przynależność i odtwarzanie po skrócie identyfikatora ---
-/** Sprawdza, czy ścieżka jest istniejącym katalogiem; błąd odczytu liczy się jak brak. */
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
@@ -87,8 +85,8 @@ function writableSessionDir(env: EnvSource): string {
 }
 
 /**
- * Czy `$DANACO_SESSION` może przyjąć pliki sesji `session`: katalog jest zapisywalny, a jego nazwa
- * nie kończy się ośmioma znakami szesnastkowymi innej sesji.
+ * Czy `$DANACO_SESSION` może przyjąć pliki sesji `session`: katalog jest zapisywalny, a jego
+ * nazwa nie kończy się ośmioma znakami szesnastkowymi innej sesji.
  */
 function ownsSessionDir(session: string, env: EnvSource): boolean {
   const base = writableSessionDir(env);
@@ -194,7 +192,6 @@ function codeCliSessionId(env: EnvSource): string {
   return SESSION_ID_PATTERN.test(value) ? value : "";
 }
 
-// --- Filtr zmiennych środowiska: nazwy niosące poświadczenia i listy dozwolone ---
 /** Zmienne systemowe przekazywane poleceniom i serwerom. */
 const COMMAND_NAMES = new Set([
   "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL",

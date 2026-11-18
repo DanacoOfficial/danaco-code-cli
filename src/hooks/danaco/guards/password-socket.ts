@@ -23,7 +23,6 @@ import {
 import type { FlowResult, PasswordContext } from "./password.ts";
 import { pythonErrorRepr } from "./python-os.ts";
 
-// --- Stałe gniazda ---
 /** Największy rozmiar żądania (bajty). */
 const MAX_TASK = 4096;
 
@@ -65,7 +64,6 @@ const SOCKET_LOG = {
   notSocket: "danaco-password-socket: stdin nie jest gniazdem unixowym (uruchamia je systemd).",
 } as const;
 
-// --- Poświadczenia rozmówcy ---
 /** Poświadczenia drugiej strony połączenia według jądra: PID, UID i GID. */
 type PeerCredentials = [number, number, number];
 
@@ -108,7 +106,6 @@ function systemError(code: string, message: string): Error {
   return Object.assign(new Error(message), { code });
 }
 
-/** Odczytuje SO_PEERCRED deskryptora gniazda uniksowego. */
 function descriptorCredentials(descriptor: number): PeerCredentials {
   const library = socketLibrary();
   if (library === null) throw systemError("ENOTSOCK", "getsockopt unavailable");
@@ -132,7 +129,6 @@ function socketCredentials(socket: Socket): PeerCredentials {
   return descriptorCredentials(socketDescriptor(socket));
 }
 
-// --- Połączenie ---
 interface SocketConnection {
   credentials(): PeerCredentials;
   readToEnd(limit: number, timeoutSeconds: number): Promise<Uint8Array>;
@@ -234,7 +230,6 @@ class NetConnection implements SocketConnection {
   }
 }
 
-// --- Klient (hook) ---
 /** Zależności klienta: ścieżka gniazda, katalog `/proc` i poświadczenia serwera. */
 interface SocketClient {
   socketPath: string;
@@ -284,8 +279,8 @@ function serviceUnavailable(error: unknown): boolean {
 }
 
 /**
- * Wysyła polecenie hasła do usługi gniazda; zwraca kod wyniku i serwery niewysłane, `[-1, []]` przy
- * błędzie po połączeniu albo `null`, gdy gniazda nie ma lub nie można do niego dotrzeć.
+ * Wysyła polecenie hasła do usługi gniazda; zwraca kod wyniku i serwery niewysłane, `[-1, []]`
+ * przy błędzie po połączeniu albo `null`, gdy gniazda nie ma lub nie można do niego dotrzeć.
  */
 async function invokeSocket(client: SocketClient, command: string, session: string, content: string, timeoutSeconds = RESPONSE_TIME): Promise<FlowResult | null> {
   const request = Buffer.from(command + " " + session + "\n" + content, "utf8");
@@ -310,7 +305,6 @@ async function invokeSocket(client: SocketClient, command: string, session: stri
   return parseResultRows(answer);
 }
 
-// --- Usługa (root) ---
 /** Konto systemowe: nazwa i grupa główna. */
 interface SystemUser {
   name: string;
@@ -329,7 +323,6 @@ interface UserDirectory {
   groupByName(name: string): SystemGroup | null;
 }
 
-/** Czyta wiersze pliku wykazu (`/etc/passwd`, `/etc/group`) rozdzielone dwukropkami. */
 function directoryRows(path: string): string[][] {
   try {
     return readFileSync(path, "utf8").split("\n").filter((line) => line !== "" && !line.startsWith("#")).map((line) => line.split(":"));
@@ -338,7 +331,6 @@ function directoryRows(path: string): string[][] {
   }
 }
 
-/** Tworzy wykaz kont i grup z plików `passwd` i `group` w podanym katalogu. */
 function fileUserDirectory(directory = "/etc"): UserDirectory {
   return {
     userById(uid) {
@@ -379,7 +371,6 @@ function accountAllowed(service: SocketService, uid: number): string | null {
   return null;
 }
 
-/** Czyta żądanie do końca zapisu klienta; `null`, gdy za duże albo klient nie skończył w czasie. */
 async function loadTask(connection: SocketConnection): Promise<Uint8Array | null> {
   let raw: Uint8Array;
   try {
@@ -551,7 +542,6 @@ function descriptorConnection(descriptor: number): SocketConnection {
   return new DescriptorConnection(descriptor);
 }
 
-/** Tworzy otoczenie usługi z przebiegu hasła, wykazu kont i grup tożsamości. */
 function socketService(password: PasswordContext, identityGroups: () => readonly string[], lockFile: string, users: UserDirectory = fileUserDirectory()): SocketService {
   return {
     password,

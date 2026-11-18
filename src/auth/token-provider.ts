@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dostawcy tokenu. Odpowiada za kontrakt dostawcy, token stały oraz dostawcę OAuth:
-// odświeżenie przed wygaśnięciem z marginesem, jeden lot naraz, przyjęcie odświeżenia innego
-// procesu, rejestr martwych tokenów, czyszczenie martwego logowania na dysku po invalid_grant
-// i unieważnienie wymuszające odświeżenie po 401.
+// Dostawcy tokenu: stały oraz OAuth, który odświeża token przed wygaśnięciem, jednym żądaniem
+// naraz, i przyjmuje odświeżenie wykonane przez inny proces.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -17,8 +15,6 @@ import { isRefreshTokenExpired } from "./revocation.ts";
 import { acquireRefreshLock } from "./refresh-lock.ts";
 import type { RefreshLockOptions } from "./refresh-lock.ts";
 
-// --- Kontrakt dostawcy i token stały ---
-/** Dostawca tokenu: bieżący token, unieważnienie i chwila wygaśnięcia (gdy znana). */
 interface TokenProvider {
   readonly source: string;
   getToken(): Promise<string>;
@@ -26,7 +22,6 @@ interface TokenProvider {
   expiresAt(): number | null;
 }
 
-/** Token stały (ze środowiska, deskryptora albo poświadczenia sesji); nigdy nie jest odświeżany. */
 class StaticTokenProvider implements TokenProvider {
   readonly source: string;
   readonly #token: string;
@@ -45,8 +40,6 @@ class StaticTokenProvider implements TokenProvider {
   }
 }
 
-// --- Dostawca OAuth z odświeżaniem ---
-/** Wynik próby odświeżenia. */
 type RefreshOutcome =
   | "refreshed"
   | "not_needed"
@@ -57,7 +50,6 @@ type RefreshOutcome =
   | "lock_busy"
   | "lock_error";
 
-/** Zależności dostawcy OAuth. */
 interface OAuthTokenProviderOptions {
   store: CredentialStore;
   oauth: OAuthClient;
@@ -69,11 +61,7 @@ interface OAuthTokenProviderOptions {
   lockOptions?: RefreshLockOptions;
 }
 
-/**
- * Dostawca OAuth. Przed użyciem sprawdza magazyn (zmiany z zewnątrz przyjmuje), odświeża token
- * wygasający w marginesie w jednym locie, zapisuje wynik warunkowo, a po invalid_grant oznacza
- * token odświeżenia jako martwy i czyści logowanie na dysku. Unieważnienie wymusza odświeżenie.
- */
+/** Po invalid_grant token odświeżenia jest uznany za martwy, a logowanie na dysku czyszczone. */
 class OAuthTokenProvider implements TokenProvider {
   readonly source = "credentials-store";
   readonly deadRefreshTokens = new Set<string>();
@@ -113,11 +101,8 @@ class OAuthTokenProvider implements TokenProvider {
   }
 
   /**
-   * Odświeża w jednym locie: bez wymuszenia token nieważny dopiero w marginesie; brak tokenu
-   * odświeżenia, token martwy albo wstrzymany kończą bez żądania; token zmieniony przez inny
-   * proces jest przyjmowany jako odświeżony; po sukcesie zapis warunkowy, po invalid_grant
-   * oznaczenie martwego tokenu i czyszczenie na dysku, konto wstrzymane zapamiętane, błąd sieci
-   * zostawia stare poświadczenia.
+   * Równoległe wywołania korzystają z jednego żądania. Token zmieniony przez inny proces uznajemy
+   * za odświeżony, a błąd sieci zostawia dotychczasowe poświadczenia.
    */
   refresh(force = false): Promise<RefreshOutcome> {
     if (this.#inflight) return this.#inflight;
@@ -210,7 +195,6 @@ class OAuthTokenProvider implements TokenProvider {
     }
   }
 
-  /** Czyści martwe logowanie na dysku, gdy zapisany token odświeżenia równa się martwemu. */
   async #clearDeadLogin(deadRefreshToken: string, timeLimit: boolean): Promise<void> {
     try {
       const stored = await this.#store.read();

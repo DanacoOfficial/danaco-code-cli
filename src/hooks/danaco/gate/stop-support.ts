@@ -35,7 +35,6 @@ const DEVELOPER_ACCOUNT = "danaco-official";
 
 const ZERO_WIDTH = /[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g;
 
-/** Czyta transkrypt jak agent serwera: błąd systemu daje listę pustą, zły UTF-8 wyjątek; złe wiersze są pomijane. */
 function readTranscript(path: string): JsonObject[] {
   if (path.includes("\0")) throw new PythonDecodeError("embedded null byte");
   let rows: string[];
@@ -70,7 +69,6 @@ function sessionAccount(deps: StopAgentDeps): string | null {
   return deps.processAccount();
 }
 
-/** Czyta wykaz kont deweloperskich z pliku ról; błędny plik daje konto domyślne, a `restrictToDefault` część wspólną z nim. */
 function developerAccounts(roleFile: string, restrictToDefault: boolean): ReadonlySet<string> {
   const fallback = new Set([DEVELOPER_ACCOUNT]);
   try {
@@ -101,7 +99,6 @@ class PythonIntError extends Error {
   }
 }
 
-/** Zamienia wartość JSON na liczbę całkowitą jak `int()`; wartości niedozwolone dają błąd. */
 function pythonInt(value: PyValue): number {
   if (typeof value === "boolean") return value ? 1 : 0;
   if (value instanceof PythonFloat) return value.value;
@@ -118,12 +115,13 @@ function pythonInt(value: PyValue): number {
   throw new PythonIntError("TypeError", "int() argument must be a string, a bytes-like object or a real number");
 }
 
-/** Zdarzenie z identyfikatorem sesji w postaci tekstu jak `str(event.get("session_id") or "")`. */
+/**
+ * Zdarzenie z identyfikatorem sesji w postaci tekstu jak `str(event.get("session_id") or "")`.
+ */
 function withholdEvent(event: PyDict): JsonObject {
   return { ...event, session_id: pyTruthy(event["session_id"]) ? pyStr(event["session_id"]) : "" };
 }
 
-/** Zamienia znaki podobne według tabeli, jak `str.translate`. */
 function homoglyphFolder(table: Readonly<Record<string, string>>): (text: string) => string {
   const pattern = new RegExp("[" + Object.keys(table).join("") + "]", "g");
   return (text) => text.replace(pattern, (letter) => table[letter] ?? letter);

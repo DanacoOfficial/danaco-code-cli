@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł grafu zadań. Odpowiada za typy rekordu i stanu, czas ISO, wykrywanie cykli zależności,
-// mapę zadań blokowanych, gotowość zadania do podjęcia i widok publiczny zadania.
+// Graf zadań: typy rekordu i stanu, czas ISO, wykrywanie cykli zależności, mapa zadań
+// blokowanych, gotowość zadania do podjęcia i widok publiczny zadania.
 
-// --- Typy rekordu zadania i stanu magazynu ---
 /** Status zadania; `deleted` jest wyłącznie poleceniem zmiany, nie stanem zapisanym. */
 type TaskStatus = "pending" | "in_progress" | "completed" | "blocked" | "cancelled";
 
@@ -66,7 +65,6 @@ interface StoreState {
 /** Widok publiczny zadania: rekord bez historii i `grev`, z wyliczonym `blocks`. */
 type TaskView = Record<string, unknown> & { id: string; subject: string; status: TaskStatus; blocks: string[]; blockedBy: string[] };
 
-// --- Stałe statusów ---
 /** Wszystkie statusy zapisywane w rekordzie. */
 const STATUSES: readonly TaskStatus[] = ["pending", "in_progress", "completed", "blocked", "cancelled"];
 /** Statusy otwarte. */
@@ -80,13 +78,10 @@ const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, normal: 2, l
 /** Wersja schematu pliku stanu. */
 const SCHEMA_VERSION = 1;
 
-// --- Czas ---
-/** Zapisuje czas w sekundach epoki jako `RRRR-MM-DDTGG:MM:SSZ` (UTC). */
 function iso(seconds: number): string {
   return new Date(Math.floor(seconds) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-// --- Cykle w grafie zależności ---
 /**
  * Szuka cyklu w grafie `zadanie → jego blokady` iteracyjnym DFS z kolorowaniem. Zwraca ścieżkę
  * `[a, b, …, a]` albo `null`; krawędzie do węzłów spoza grafu są pomijane.
@@ -130,8 +125,9 @@ function cycleMessage(cycle: string[]): string {
   return "Dependencies form a cycle (" + cycle.join(" → ") + "): " + steps.join(", ") + ".";
 }
 
-// --- Mapa zadań blokowanych i gotowość ---
-/** Odwraca `blockedBy`: dla każdego zadania lista zadań, które na nie czekają, rosnąco numerami. */
+/**
+ * Odwraca `blockedBy`: dla każdego zadania lista zadań, które na nie czekają, rosnąco numerami.
+ */
 function blocksMap(tasks: TaskMap): Record<string, string[]> {
   const result: Record<string, string[]> = {};
   for (const id of Object.keys(tasks)) result[id] = [];
@@ -146,7 +142,6 @@ function isReady(task: TaskRecord, tasks: TaskMap): boolean {
   return task.status === "pending" && task.blockedBy.every((b) => RESOLVED.includes(tasks[b]?.status ?? "completed"));
 }
 
-// --- Widok publiczny ---
 /**
  * Widok zadania dla narzędzi: bez historii (chyba że `history` to liczba wpisów albo `null` dla
  * całości) i bez `grev` (chyba że `keepRevision`), z wyliczonym `blocks`.

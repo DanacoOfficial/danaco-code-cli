@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zapisu wyniku do pliku (`save_to`). Odpowiada za katalog wyników sesji, dozwolone korzenie
-// ścieżek bezwzględnych, rozwiązanie celu bez wyjścia z katalogu sesji, atomowe tworzenie pliku z
-// sufiksem przy kolizji albo nadpisaniem oraz odpowiedź z podglądem pierwszych wierszy.
+// Zapis wyniku do pliku (`save_to`): katalog wyników sesji, dozwolone korzenie ścieżek
+// bezwzględnych, cel nieopuszczający katalogu sesji, atomowe tworzenie pliku z sufiksem przy
+// kolizji albo nadpisaniem oraz odpowiedź z podglądem pierwszych wierszy.
 
 import { createHash, randomBytes } from "node:crypto";
 import { closeSync, constants, mkdirSync, openSync, realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
@@ -18,10 +18,8 @@ import type { LinkCollector } from "./overflow.ts";
 import { coreSettings, saveOverwriteEnabled } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Błąd celu zapisu i katalogi wyników ---
 /** Nieprawidłowy cel `save_to`; kod błędu `invalid_argument`. */
 class SaveError extends ToolError {
-  /** Tworzy błąd celu zapisu z komunikatem dla modelu. */
   constructor(message: string) {
     super("invalid_argument", message);
     this.name = "SaveError";
@@ -76,7 +74,6 @@ function inside(path: string, root: string): boolean {
   return path === root || path.startsWith(root.replace(/\/+$/, "") + "/");
 }
 
-// --- Rozwiązanie celu i tworzenie pliku ---
 /**
  * Docelowa ścieżka pliku (bez rozstrzygania kolizji nazw) albo `SaveError` / `PolicyDenied`:
  * względna pod `<sesja>/files/` bez wyjścia z tego katalogu, bezwzględna tylko w dozwolonych
@@ -122,7 +119,6 @@ function createTarget(target: string, overwrite: boolean, attempts: number): [nu
   }
 }
 
-/** Usuwa niedokończony plik; brak pliku jest pomijany. */
 function removeQuietly(path: string): void {
   try {
     unlinkSync(path);
@@ -139,8 +135,8 @@ function sizeText(size: number): string {
 }
 
 /**
- * Dokłada odnośnik `save_to write (<rozmiar>)`: zasób sesji `files/` dla ścieżki względnej, inaczej
- * plik.
+ * Dokłada odnośnik `save_to write (<rozmiar>)`: zasób sesji `files/` dla ścieżki względnej,
+ * inaczej plik.
  */
 function noteSavedLink(collector: LinkCollector, saveTo: string, session: string, written: string, size: number, env: EnvSource): void {
   const description = "save_to write (" + sizeText(size) + ")";
@@ -150,7 +146,6 @@ function noteSavedLink(collector: LinkCollector, saveTo: string, session: string
   else collector.note(written, description, "file");
 }
 
-// --- Zapis tekstu z podglądem ---
 /** Odpowiedź po zapisie: ścieżka, rozmiar, skrót, liczba wierszy i podgląd. */
 interface SavedText {
   saved_to: string;
@@ -161,7 +156,8 @@ interface SavedText {
 }
 
 /**
- * Opcje zapisu: narzędzie w dzienniku, liczba wierszy podglądu, pełny podgląd, kontekst, odnośniki.
+ * Opcje zapisu: narzędzie w dzienniku, liczba wierszy podglądu, pełny podgląd, kontekst,
+ * odnośniki.
  */
 interface SaveOptions {
   tool?: string;

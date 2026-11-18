@@ -2,7 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy adresowania i wiadomości: uchwyty, transkrypt, adresowanie, dostarczanie i wynik narzędzia.
+// Testy adresowania i wiadomości: uchwyty, transkrypt, adresowanie, dostarczanie i wynik
+// narzędzia.
 
 import { expect, test } from "bun:test";
 import {

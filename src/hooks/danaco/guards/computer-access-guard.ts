@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł guardu dostępu do komputera Danaco Official (wołany przez guard narzędzi, grupa GUARD).
-// Odpowiada za odmowę poleceń prowadzących do komputera: ssh, scp, sftp, rsync, sshfs i pokrewnych
-// na jego alias, każdego polecenia z jego adresem w sieci WireGuard, nazwą klucza albo znacznikiem
-// drogi, starej drogi przez odwrotny tunel oraz narzędzi sterujących pulpitem. Dostęp mają konta
-// z listy albo profilu znacznika, wyłącznie w sesji odblokowanej. Port
-// `guards/computer_access_guard.py` serwera.
+// Guard dostępu do komputera Danaco Official (wołany przez guard narzędzi, grupa GUARD) odmawia
+// poleceń prowadzących do komputera: ssh, scp, sftp, rsync, sshfs i pokrewnych, adresu w sieci
+// WireGuard, nazwy klucza, znacznika drogi, starego tunelu i narzędzi pulpitu. Dostęp mają konta
+// z listy lub profilu znacznika, tylko w sesji odblokowanej. Port
+// `guards/computer_access_guard.py`.
 
 import { userInfo } from "node:os";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -18,7 +17,6 @@ import { shellCommand } from "./config-guard.ts";
 import { fragments, isRecord, lastPart, properCommand, pyMatch, pyRe, segments, translatePattern } from "./secrets-guard.ts";
 import type { GuardSystem } from "./secrets-guard.ts";
 
-// --- Wartości wbudowane i konfiguracja ---
 /** Grupa zmiennych GUARD_COMPUTER: plik rejestru urządzeń poszerzający wartości wbudowane. */
 const GUARD_COMPUTER = defineGroup("GUARD_COMPUTER", {
   NODES_FILE: {
@@ -109,7 +107,6 @@ const MODE_NONE = "brak-znacznika";
 /** Tryb: decyzja według listy kont. */
 const MODE_ACCOUNT = "konto";
 
-// --- Wartości chronione ---
 /** Adresy, aliasy, znaczniki i wzorzec kodu zdalnego komputera. */
 interface ProtectedValues {
   addresses: ReadonlySet<number>;
@@ -125,7 +122,6 @@ interface ProtectedDeps {
   stderr: (line: string) => void;
 }
 
-/** Zamienia oktety na liczbę adresu IPv4. */
 function ipv4Number(octets: readonly number[]): number {
   return ((octets[0] ?? 0) * 2 ** 24) + ((octets[1] ?? 0) << 16) + ((octets[2] ?? 0) << 8) + (octets[3] ?? 0);
 }
@@ -178,7 +174,6 @@ function texts(value: unknown): string[] {
   return [];
 }
 
-/** Zapisuje napis jak `repr` Pythona dla komunikatów o pominiętych wpisach. */
 function textRepr(text: string): string {
   const quote = text.includes("'") && !text.includes('"') ? '"' : "'";
   return quote + text.replaceAll("\\", "\\\\").replaceAll("\n", "\\n").replaceAll(quote, "\\" + quote) + quote;
@@ -253,13 +248,11 @@ function loadProtected(deps: ProtectedDeps, path?: string): ProtectedValues {
   };
 }
 
-/** Zwraca nazwę konta procesu (efektywny identyfikator) albo `uid-<numer>`. */
 function processAccount(lookup: () => { uid: number; name?: string } = defaultAccountLookup): string {
   const found = lookup();
   return found.name || `uid-${found.uid}`;
 }
 
-/** Odczytuje konto efektywnego identyfikatora procesu z bazy kont systemu. */
 function defaultAccountLookup(): { uid: number; name?: string } {
   const uid = typeof process.geteuid === "function" ? process.geteuid() : -1;
   try {
@@ -269,8 +262,6 @@ function defaultAccountLookup(): { uid: number; name?: string } {
   }
 }
 
-// --- Rozbiór polecenia ---
-/** Usuwa komentarze powłoki (`#` na początku słowa poza cudzysłowem). */
 function withoutComments(text: string): string {
   const result: string[] = [];
   let quote = "";
@@ -324,7 +315,8 @@ function inQuotes(line: string, position: number): boolean {
 type ParsedRemote = [[string, string][], string[], string[]];
 
 /**
- * Dzieli argumenty polecenia zdalnego na opcje z wartościami, słowa pozycyjne i polecenie po celu.
+ * Dzieli argumenty polecenia zdalnego na opcje z wartościami, słowa pozycyjne i polecenie po
+ * celu.
  */
 function parseValue(args: string[], letters: string, commandAfterTarget: boolean): ParsedRemote {
   const options: [string, string][] = [];
@@ -371,7 +363,6 @@ function parseValue(args: string[], letters: string, commandAfterTarget: boolean
   return [options, positional, []];
 }
 
-/** Zwraca nazwę programu: bez cudzysłowów, ścieżki, wielkich liter i końcówki `.exe`. */
 function programName(word: string): string {
   const name = lastPart(pythonStripChars(word, "'\"")).toLowerCase();
   return name.endsWith(".exe") ? name.slice(0, -4) : name;
@@ -436,7 +427,6 @@ function isAlias(name: string, values: ProtectedValues): boolean {
   return !lowered.includes("/") && (values.aliases.has(lowered) || [SSH_ALIAS, ...FORMER_ALIASES].some((alias) => lowered.startsWith(alias)));
 }
 
-/** Zwraca nazwę hosta z celu ssh/scp: bez schematu, użytkownika, ścieżki i portu. */
 function hostFromTarget(target: string): string {
   const bare = pythonStripChars(target, "'\"").replace(URL_SCHEME, "");
   const host = bare.slice(bare.lastIndexOf("@") + 1);
@@ -452,7 +442,6 @@ function digitValue(char: string): number {
   return (code - start) % 10;
 }
 
-/** Zamienia napis cyfr na liczbę w podstawie jak `int(napis, podstawa)`; zła cyfra daje `NaN`. */
 function pythonInt(text: string, base: number): number {
   let value = 0;
   for (const char of text) {
@@ -484,7 +473,6 @@ function computerAddress(text: string, values: ProtectedValues): string | null {
   return null;
 }
 
-// --- Ocena ---
 /** Ocenia tekst: znacznik, adres, stary tunel i (opcjonalnie) kod zdalny z aliasem. */
 function evaluateText(text: string, values: ProtectedValues, program: string, messages: HookMessages, withAlias = true): string | null {
   const marker = values.markers.exec(text);
@@ -593,7 +581,6 @@ function evaluateEmergency(
   }
 }
 
-// --- Decyzja według konta i znacznika sesji ---
 /** Decyzja znacznika sesji: tryb, zakres i treść znacznika. */
 interface SessionDecision {
   mode: string;
@@ -615,7 +602,8 @@ interface DecisionDeps extends ComputerContext {
 }
 
 /**
- * Zwraca powód odmowy wywołania narzędzia przez konto w sesji (odblokowanej albo nie) albo `null`.
+ * Zwraca powód odmowy wywołania narzędzia przez konto w sesji (odblokowanej albo nie) albo
+ * `null`.
  */
 function decision(
   tool: string,
@@ -643,7 +631,9 @@ function decision(
   return msg("guard.computer.prefix", { reason, ending });
 }
 
-/** Wiąże konto procesu i decyzję z zależnościami, w kształcie oczekiwanym przez guard narzędzi. */
+/**
+ * Wiąże konto procesu i decyzję z zależnościami, w kształcie oczekiwanym przez guard narzędzi.
+ */
 function bindComputerAccessGuard(
   deps: DecisionDeps,
   lookup: () => { uid: number; name?: string } = defaultAccountLookup,

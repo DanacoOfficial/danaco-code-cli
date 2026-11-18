@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł domyślnego opóźnienia ponowienia. Odpowiada za wzrost wykładniczy od bazy, sufit
-// i rozrzut losowy między dolnym a górnym mnożnikiem, w milisekundach.
+// Domyślne opóźnienie ponowienia w milisekundach: wzrost wykładniczy od bazy z sufitem i losowym
+// rozrzutem między dolnym a górnym mnożnikiem.
 
-// --- Parametry wyliczenia i samo wyliczenie opóźnienia ---
 /**
  * Parametry opóźnienia: liczba pozostałych i wszystkich ponowień, baza i sufit w sekundach,
  * granice mnożnika rozrzutu oraz źródło losowości (domyślnie systemowe).

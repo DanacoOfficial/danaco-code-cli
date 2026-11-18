@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł operacji wspólnych pul. Odpowiada za obsługę info, status, start, stop, exec, get, upload
-// oraz operacji emulatora android: install, run, ui, logcat; każda buduje polecenie klienta.
+// Operacje wspólne pul: info, status, start, stop, exec, get, upload oraz operacje emulatora
+// android: install, run, ui, logcat. Każda buduje polecenie klienta.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,6 @@ import { ANDROID_PROFILES, CLIENT_FLAGS, CLIENT_OPERATIONS, COMMON_SKILL, EXEC_V
 import { emitPreview } from "./preview.ts";
 import type { Call, Outcome } from "./types.ts";
 
-// --- Opis maszyny i skill ---
 /** Pola maszyny z vms.json wypisywane w opisie puli, gdy mają wartość. */
 const INFO_FIELDS: readonly string[] = ["description", "limits", "role_limits", "permissions"];
 
@@ -31,8 +30,9 @@ function machineLines(name: string, machine: Record<string, unknown>): string[] 
 }
 
 /**
- * Opis puli z vms.json (pule grupy albo sama pula), ścieżka skilla maszyny i — przy `include_skill`
- * — treść SKILL.md. Brak wykazu albo skilla jest zgłaszany w tekście, nie wyjątkiem.
+ * Opis puli z vms.json (pule grupy albo sama pula), ścieżka skilla maszyny i — przy
+ * `include_skill` — treść SKILL.md. Brak wykazu albo skilla jest zgłaszany w tekście, nie
+ * wyjątkiem.
  */
 async function toolInfo(call: Call): Promise<Outcome> {
   const include = boolArg(call.input, "include_skill", true);
@@ -62,7 +62,6 @@ async function toolInfo(call: Call): Promise<Outcome> {
   return { text: clipResult(lines.join("\n"), call, "info"), failed: false, exitCode: 0 };
 }
 
-// --- Cykl życia sesji ---
 /** Argumenty `--profil` tylko dla puli design-studio. */
 function studioProfile(call: Call): string[] {
   return call.pool === "design-studio" ? profileArgs(call.input, call.runtime) : [];
@@ -119,7 +118,6 @@ async function toolExec(call: Call): Promise<Outcome> {
   return outcome(call, await runVm(call, operation, (seconds ?? settings.EXEC_TIMEOUT_DEFAULT_S) + settings.CLIENT_MARGIN_S), "exec");
 }
 
-// --- Przesyłanie plików ---
 /** Pobranie plików z katalogu pracy maszyny do katalogu serwera (`pobierz … --do`). */
 async function toolGet(call: Call): Promise<Outcome> {
   const { settings } = call.runtime;
@@ -140,7 +138,6 @@ async function toolUpload(call: Call): Promise<Outcome> {
   return outcome(call, await runVm(call, operation, settings.TRANSFER_TIMEOUT_S), "upload");
 }
 
-// --- Emulator android ---
 /** Instalacja pliku APK albo AAB z katalogu wysłanego do maszyny. */
 async function toolInstall(call: Call): Promise<Outcome> {
   const { settings } = call.runtime;

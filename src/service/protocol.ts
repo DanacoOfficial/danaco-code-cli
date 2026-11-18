@@ -2,21 +2,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów protokołu trybu usługi. Odpowiada za kształt wierszy JSON wymienianych z klientem
-// po standardowym wejściu i wyjściu: wiersze wejścia (wiadomość użytkownika, żądania i odpowiedzi
-// sterujące), wiersze wyjścia (inicjalizacja, zdarzenia strumienia, wiadomości, wynik tury) oraz
-// treść żądań sterujących rdzenia protokołu. Kształty zgadzają się z pierwowzorem, a nazwy z
-// nazwą produktu zastąpiono nazwami Danaco.
+// Typy protokołu trybu usługi: wiersze JSON wymieniane z klientem po standardowym wejściu i
+// wyjściu (wejście: wiadomość użytkownika, żądania i odpowiedzi sterujące; wyjście:
+// inicjalizacja, zdarzenia strumienia, wiadomości, wynik tury) oraz treść żądań sterujących.
+// Kształty zgadzają się z oryginałem, a nazwy produktu zastąpiono nazwami Danaco.
 
 import type { Message, MessageParam } from "../sdk/types.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
 import type { ViewModel } from "../view/index.ts";
 
-// --- Pojęcia wspólne ---
 /** Tryb uprawnień sesji: sposób traktowania wywołań narzędzi wymagających zgody. */
 type PermissionMode = "default" | "acceptEdits" | "bypassPermissions" | "plan" | "dontAsk" | "auto";
 
-/** Dozwolone tryby uprawnień w kolejności z pierwowzoru. */
+/** Dozwolone tryby uprawnień w kolejności z oryginału. */
 const PERMISSION_MODES: readonly PermissionMode[] = [
   "default",
   "acceptEdits",
@@ -75,7 +73,6 @@ type MessageOrigin = Record<string, unknown>;
 /** Priorytet wiadomości użytkownika w kolejce tury. */
 type MessagePriority = "now" | "next" | "later";
 
-// --- Wiersze wejścia ---
 /** Wiersz z wiadomością użytkownika; `priority` ustala kolejność względem trwającej tury. */
 interface UserInputRow {
   type: "user";
@@ -151,7 +148,6 @@ type InputRow =
   | UpdateEnvironmentRow
   | PassthroughInputRow;
 
-// --- Wiersze wyjścia ---
 /** Tokeny jednej odpowiedzi modelu zapisywane w wyniku tury. */
 interface ModelUsage {
   inputTokens: number;
@@ -222,7 +218,7 @@ interface InitPlugin {
 
 /**
  * Wiersz `system/init` zapowiadający sesję. Pole `protocol_version` jest rozszerzeniem względem
- * pierwowzoru: klient porównuje je z własną wersją protokołu.
+ * oryginału: klient porównuje je z własną wersją protokołu.
  */
 interface InitRow {
   type: "system";
@@ -275,7 +271,7 @@ interface UserOutputRow {
 }
 
 /**
- * Wiersz `system/tool_view` niosący widok narzędzia: rozszerzenie względem pierwowzoru, którego
+ * Wiersz `system/tool_view` niosący widok narzędzia: rozszerzenie względem oryginału, którego
  * wiersz `assistant` pozostaje bez zmian. Klient łączy widok z wywołaniem po `tool_use_id`.
  */
 interface ToolViewRow {
@@ -310,7 +306,6 @@ type OutputRow =
   | ControlCancelRow
   | KeepAliveRow;
 
-// --- Treść żądań sterujących klienta do silnika ---
 /** Inicjalizacja sesji: hooki, serwery MCP, schemat wyniku, prompty i agenci. */
 interface InitializeRequest {
   subtype: "initialize";
@@ -383,7 +378,7 @@ interface McpSetServersRequest {
 
 /**
  * Wykonanie narzędzia z rejestru na żądanie klienta (panele klienta okienkowego): rozszerzenie
- * względem pierwowzoru. Narzędzie przechodzi tę samą bramkę uprawnień co wywołania modelu.
+ * względem oryginału. Narzędzie przechodzi tę samą bramkę uprawnień co wywołania modelu.
  */
 interface RunToolRequest {
   subtype: "run_tool";
@@ -435,7 +430,6 @@ type ControlRequestBody =
   | RunToolRequest
   | QueryRequest;
 
-// --- Treść żądań sterujących silnika do klienta ---
 /** Prośba o decyzję w sprawie wywołania narzędzia; klient odpowiada `PermissionResult`. */
 interface CanUseToolRequest {
   subtype: "can_use_tool";

@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooków pomijanych w sesji. Odpowiada za odczyt listy `DANACO_SKIPPED_HOOKS` i regułę
-// pominięcia hooka, który wnosi do kontekstu zasadę: profil, którego konfiguracja systemowa już
-// ją zawiera, pomija hook wpisem z nazwą albo z nazwą i końcówką `:rule`; podagent zasadę dostaje.
+// Hooki pomijane w sesji: lista `DANACO_SKIPPED_HOOKS` i reguła pominięcia hooka wnoszącego
+// zasadę. Profil, którego konfiguracja systemowa już ją zawiera, pomija hook wpisem z nazwą albo
+// z nazwą i końcówką `:rule`; podagent zasadę dostaje.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Lista hooków pomijanych ---
 /** Grupa zmiennych SKIPPED: `DANACO_SKIPPED_HOOKS` to lista nazw rozdzielonych przecinkami. */
 const SKIPPED = defineGroup("SKIPPED", {
   HOOKS: { kind: "list", fallback: [] },

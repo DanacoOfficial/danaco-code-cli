@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kopii zadań w układzie katalogu zadań Code CLI. Odpowiada za pliki `<numer>.json`,
-// znacznik `.highwatermark`, plik `.lock`, wykrywanie cudzych plików i zapis atomowy.
+// Kopia zadań w układzie katalogu zadań Code CLI: pliki `<numer>.json`, znacznik
+// `.highwatermark`, plik `.lock`, wykrywanie cudzych plików i zapis atomowy.
 
 import { createHash, randomBytes } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
@@ -12,8 +12,9 @@ import { blocksMap } from "./graph.ts";
 import { ASSIGNEE } from "./validation.ts";
 import type { TaskMap, TaskRecord } from "./graph.ts";
 
-// --- Skrót i zapis atomowy ---
-/** Wykonuje działanie porządkowe i pomija jego błąd (deskryptor albo plik mogą już nie istnieć). */
+/**
+ * Wykonuje działanie porządkowe i pomija jego błąd (deskryptor albo plik mogą już nie istnieć).
+ */
 function discard(action: () => void): void {
   try {
     action();
@@ -28,8 +29,8 @@ function sha8(text: string): string {
 }
 
 /**
- * Zapisuje tekst przez plik tymczasowy w tym samym katalogu, `fsync` i `rename`; błąd nie zostawia
- * pliku częściowego ani tymczasowego.
+ * Zapisuje tekst przez plik tymczasowy w tym samym katalogu, `fsync` i `rename`; błąd nie
+ * zostawia pliku częściowego ani tymczasowego.
  */
 function atomicWrite(path: string, text: string, mode = 0o660): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o770 });
@@ -47,7 +48,6 @@ function atomicWrite(path: string, text: string, mode = 0o660): void {
   }
 }
 
-// --- Kopia w układzie Code CLI ---
 /** Wynik próby zapisu pliku kopii: bez zmian, zapisany albo konflikt z cudzą treścią. */
 type WriteOutcome = "same" | "written" | "conflict";
 
@@ -58,7 +58,6 @@ type WriteOutcome = "same" | "written" | "conflict";
 class NativeMirror {
   readonly #directory: string;
 
-  /** Tworzy kopię dla podanego katalogu sesji Code CLI. */
   constructor(directory: string) {
     this.#directory = directory;
   }
@@ -128,7 +127,6 @@ class NativeMirror {
     return join(this.#directory, id + ".json");
   }
 
-  /** Zapisuje plik zadania; treść bez zmian i treść cudzą zgłasza wynikiem bez zapisu. */
   #write(id: string, text: string, last: string | undefined): WriteOutcome {
     const path = this.#path(id);
     let existing: string | null = null;
@@ -145,7 +143,6 @@ class NativeMirror {
     return "written";
   }
 
-  /** Usuwa plik zadania, gdy jego treść ma zapamiętany skrót. */
   #remove(id: string, last: string): void {
     const path = this.#path(id);
     try {

@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu zadań. Odpowiada za grupę zmiennych TOOLS_TASKS: limity pól,
-// przełączniki tablicy i kopii Code CLI, katalogi oraz parametry kursorów i blokady pliku.
+// Grupa zmiennych TOOLS_TASKS: limity pól, przełączniki tablicy i kopii Code CLI, katalogi oraz
+// parametry kursorów i blokady pliku.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-// --- Grupa zmiennych TOOLS_TASKS ---
 /**
- * Grupa zmiennych podsystemu zadań. Każda liczba pierwowzoru jest tu zmienną z tą samą wartością
+ * Grupa zmiennych podsystemu zadań. Każda liczba oryginału jest tu zmienną z tą samą wartością
  * domyślną; zmienne katalogów są opcjonalne (brak oznacza katalog wyliczany z sesji).
  */
 const TASKS_SETTINGS = defineGroup("TOOLS_TASKS", {
@@ -58,8 +57,6 @@ const TASKS_SETTINGS = defineGroup("TOOLS_TASKS", {
 /** Odczytane wartości grupy TOOLS_TASKS. */
 type TasksSettings = Values<typeof TASKS_SETTINGS.members>;
 
-// --- Odczyt ustawień ze środowiska ---
-/** Czyta ustawienia podsystemu zadań z podanego środowiska (środowisko kontekstu narzędzia). */
 function readTasksSettings(env: EnvSource): TasksSettings {
   return readGroup(TASKS_SETTINGS, env);
 }

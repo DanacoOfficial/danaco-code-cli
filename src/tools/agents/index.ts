@@ -2,8 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł zbiorczy agentów w tle: definicje narzędzi i ich rejestracja.
+// Definicje narzędzi agentów w tle i ich rejestracja.
 
 import type { EnvSource } from "../../config/index.ts";
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
@@ -15,7 +14,6 @@ import { agentSendTool } from "./send.ts";
 import { agentStartTool } from "./start.ts";
 import { agentStopTool } from "./stop.ts";
 
-// --- Definicje i rejestracja ---
 /** Definicje z ustawień. */
 function agentsTools(settings: AgentsSettings): ToolDefinition[] {
   return [agentStartTool(settings), agentResultTool(settings), agentSendTool(settings), agentStopTool(settings), agentListTool(settings)];
@@ -29,7 +27,6 @@ function agentsToolsFromEnv(env: EnvSource): ToolDefinition[] {
 /** Definicje domyślne. */
 const AGENTS_TOOLS: ToolDefinition[] = agentsToolsFromEnv({});
 
-/** Rejestruje narzędzia. */
 function registerAgents(registry: ToolRegistry, tools: ToolDefinition[] = AGENTS_TOOLS): string[] {
   const failed: string[] = [];
   for (const tool of tools) if (!registry.register(tool).ok) failed.push(tool.name);

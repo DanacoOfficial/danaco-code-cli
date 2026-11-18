@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ujść podsystemu cron. Odpowiada za kontrakt zdarzeń podglądu i dziennika audytu,
-// ujście puste oraz ujście zbierające zdarzenia w pamięci (do testów i do widoków narzędzi).
+// Kontrakt zdarzeń podglądu i dziennika audytu, ujście puste oraz ujście zbierające zdarzenia w
+// pamięci (do testów i do widoków narzędzi).
 
-// --- Zdarzenie podglądu ---
 /** Rodzaj zdarzenia: `task` dla zmian zadania przez narzędzia, `process` dla uruchomień. */
 type CronEventKind = "task" | "process";
 
@@ -28,7 +27,6 @@ interface CronAuditRecord {
   [key: string]: unknown;
 }
 
-// --- Ujście ---
 /** Ujście zdarzeń i audytu. Wyjątek z ujścia nigdy nie zmienia wyniku operacji podsystemu. */
 interface CronSink {
   event(event: CronEvent): void;
@@ -62,7 +60,6 @@ class MemorySink implements CronSink {
   }
 }
 
-// --- Bezpieczne wywołania ujścia ---
 /** Zgłasza zdarzenie, połykając wyjątek ujścia. */
 function safeEvent(sink: CronSink, event: CronEvent): void {
   try {
@@ -72,7 +69,6 @@ function safeEvent(sink: CronSink, event: CronEvent): void {
   }
 }
 
-/** Zapisuje wpis audytu, połykając wyjątek ujścia. */
 function safeAudit(sink: CronSink, record: CronAuditRecord): void {
   try {
     sink.audit(record);

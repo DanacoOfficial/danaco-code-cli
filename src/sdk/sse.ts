@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dekodera zdarzeń serwera. Odpowiada za podział strumienia bajtów na wiersze z obsługą
-// zakończeń LF, CR i CRLF rozdzielonych między fragmenty, zebranie pól event i data w zdarzenia,
-// pomijanie komentarzy i pól nieznanych oraz zachowanie końca strumienia identyczne z pierwowzorem.
+// Dekoder zdarzeń serwera (SSE). Dzieli strumień bajtów na wiersze, także gdy zakończenia LF, CR
+// i CRLF rozdzielono między fragmenty, zbiera pola event i data w zdarzenia, pomija komentarze i
+// pola nieznane i kończy strumień identycznie jak oryginał.
 
-// --- Zdarzenie serwera ---
 /**
  * Zdarzenie serwera: nazwa, dane połączone znakiem nowej linii i surowe wiersze (z komentarzami).
  */
@@ -19,7 +18,6 @@ interface ServerSentEvent {
 /** Znak BOM odcinany z początku każdego wiersza. */
 const BOM = 65279;
 
-// --- Dekoder zdarzeń z wierszy ---
 /**
  * Składa zdarzenia z kolejnych wierszy. Pusty wiersz zamyka zdarzenie tylko, gdy zebrano nazwę
  * albo dane; komentarz (wiersz od dwukropka) trafia tylko do `raw`; rozpoznawane są pola
@@ -52,7 +50,6 @@ class SseDecoder {
   }
 }
 
-// --- Dekoder wierszy ze strumienia bajtów ---
 /**
  * Dzieli strumień bajtów UTF-8 na wiersze. Zakończenia: LF, CR i CRLF; CR na końcu fragmentu jest
  * wstrzymywany do kolejnego fragmentu, aby nie rozdzielić CRLF. `flush` oddaje resztę bufora jako
@@ -99,7 +96,6 @@ class LineDecoder {
   }
 }
 
-// --- Iteracja po zdarzeniach odpowiedzi ---
 /** Komunikat błędu dla odpowiedzi bez ciała. */
 const NO_BODY_MESSAGE = "Attempted to iterate over a response with no body";
 
@@ -132,7 +128,8 @@ async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSigna
 }
 
 /**
- * Iteruje po zdarzeniach odpowiedzi HTTP; odpowiedź bez ciała zgłasza błąd z dosłownym komunikatem.
+ * Iteruje po zdarzeniach odpowiedzi HTTP; odpowiedź bez ciała zgłasza błąd z dosłownym
+ * komunikatem.
  */
 function sseFromResponse(response: Response, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   if (!response.body) throw new Error(NO_BODY_MESSAGE);

@@ -2,8 +2,6 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Interfejsy zależności fabryki agentów. Sektor agentów korzysta z wykonawcy i modelu widoku
-// wyłącznie przez nie, dzięki czemu nie zależy od implementacji innych sektorów.
 
 import type { AgentId, AgentSpec, Spent } from "./types.ts";
 
@@ -21,7 +19,6 @@ interface RunnerPort {
   stop(id: AgentId): void;
 }
 
-/** Narzędzia operatora otrzymują ten model widoku zamiast surowego tekstu. */
 interface ViewModel {
   kind: string;
   title: string;

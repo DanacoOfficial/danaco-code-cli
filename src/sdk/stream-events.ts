@@ -2,20 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów zdarzeń strumienia. Odpowiada za unię zdarzeń wiadomości i bloków treści (w tym
-// delty beta: kompakcja, cytowania, podpis myślenia), listę nazw zdarzeń parsowanych jako JSON
-// oraz rozpoznanie znanych typów.
+// Typy zdarzeń strumienia: unia zdarzeń wiadomości i bloków treści (w tym delty beta: kompakcja,
+// cytowania, podpis myślenia), lista zdarzeń parsowanych jako JSON i rozpoznawanie znanych typów.
 
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
-// --- Zdarzenia wiadomości ---
 /** Początek wiadomości: migawka z pustą treścią i zużyciem startowym. */
 interface MessageStartEvent {
   type: "message_start";
   message: Omit<Message, "model_upstream">;
 }
 
-/** Delta wiadomości: powód zakończenia, zużycie i pola najwyższego poziomu kopiowane warunkowo. */
+/**
+ * Delta wiadomości: powód zakończenia, zużycie i pola najwyższego poziomu kopiowane warunkowo.
+ */
 interface MessageDeltaEvent {
   type: "message_delta";
   delta: { stop_reason: StopReason; stop_sequence: string | null; stop_details?: unknown; container?: unknown };
@@ -29,7 +29,6 @@ interface MessageStopEvent {
   type: "message_stop";
 }
 
-// --- Zdarzenia bloków treści i delty ---
 /** Początek bloku treści pod wskazanym indeksem. */
 interface ContentBlockStartEvent {
   type: "content_block_start";
@@ -37,7 +36,9 @@ interface ContentBlockStartEvent {
   content_block: ContentBlock;
 }
 
-/** Delta bloku: tekst, częściowy JSON wejścia narzędzia, myślenie, podpis, cytowanie, kompakcja. */
+/**
+ * Delta bloku: tekst, częściowy JSON wejścia narzędzia, myślenie, podpis, cytowanie, kompakcja.
+ */
 type ContentDelta =
   | { type: "text_delta"; text: string }
   | { type: "input_json_delta"; partial_json: string }
@@ -81,7 +82,6 @@ type StreamEvent =
   | PingEvent
   | ErrorEvent;
 
-// --- Nazwy zdarzeń ---
 /** Zdarzenia wiadomości, których dane są parsowane jako JSON i przekazywane dalej. */
 const MESSAGE_EVENT_TYPES: readonly string[] = [
   "message_start",
@@ -92,7 +92,9 @@ const MESSAGE_EVENT_TYPES: readonly string[] = [
   "content_block_stop",
 ];
 
-/** Pozostałe nazwy zdarzeń przepuszczane jako JSON przez ogólny strumień (sesje, agenci, wątki). */
+/**
+ * Pozostałe nazwy zdarzeń przepuszczane jako JSON przez ogólny strumień (sesje, agenci, wątki).
+ */
 const SESSION_EVENT_TYPES: readonly string[] = [
   "message",
   "user.message",

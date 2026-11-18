@@ -2,14 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy konfiguracji trybu usługi. Odpowiada za definicję grupy zmiennych DANACO_SERVICE
-// z progami czytnika wierszy strumienia, wersją protokołu i limitami komunikatów błędów oraz za
-// odczyt wartości tej grupy.
+// Grupa zmiennych DANACO_SERVICE: progi czytnika wierszy strumienia, wersja protokołu i limity
+// komunikatów błędów.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Definicja grupy zmiennych ---
 /**
  * Grupa trybu usługi: wersja protokołu zapisywana w wierszu inicjalizacji, limit długości wiersza
  * wejścia bez znaku nowego wiersza, progi oddawania sterowania pętli zdarzeń przy czytaniu serii
@@ -30,8 +28,6 @@ const SERVICE = defineGroup("SERVICE", {
   AGENT_RUN_LIMIT: { kind: "number", fallback: 200 },
 });
 
-// --- Odczyt wartości grupy ---
-/** Odczytuje wartości grupy trybu usługi; bez środowiska używa domyślnego z src/config. */
 function readServiceConfig(env?: EnvSource) {
   return readGroup(SERVICE, env);
 }

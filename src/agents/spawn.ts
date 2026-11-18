@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Decyzja o uruchomieniu subagenta (punkt rozszerzenia agent.spawn). Specyfikacja przechodzi przez
-// hooki, z których każdy może odmówić uruchomienia, zmienić wybrane pola albo nie ingerować.
+// Decyzja o uruchomieniu subagenta (agent.spawn): hooki mogą odmówić lub zmienić pola.
 
 import { DanacoError } from "../shared/index.ts";
 import type { AgentSpec } from "./types.ts";
@@ -18,10 +17,7 @@ type SpawnDecision =
   | { type: "spawn"; spec: AgentSpec; rewritten: string[] }
   | { type: "deny"; reason: string };
 
-/**
- * Hook, który nie zwrócił decyzji, traktujemy jak odmowę. Zmiany pól z kolejnych hooków scalamy po
- * kolei, a ich listę zachowujemy w decyzji końcowej.
- */
+/** Hook bez decyzji traktujemy jak odmowę. */
 function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): SpawnDecision {
   let current = spec;
   const rewritten: string[] = [];
@@ -47,7 +43,6 @@ function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): Sp
   return { type: "spawn", spec: current, rewritten };
 }
 
-/** Przerwanie wywołane przez użytkownika nie jest traktowane jako odmowa hooka. */
 function isHardAbort(aborted: boolean, reason: string | undefined): boolean {
   return aborted && reason !== "interrupt";
 }

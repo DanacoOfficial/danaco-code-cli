@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł mutacji stanu zadań. Odpowiada za czyste operacje na wczytanym stanie: tworzenie
-// wsadu z lokalnymi ref i deduplikacją, zmianę pól, tagów, metadanych i zależności, usuwanie
-// zadania oraz kontrolę cykli; każdy błąd to ToolError z kodem pierwowzoru.
+// Czyste operacje na wczytanym stanie zadań: tworzenie wsadu z lokalnymi ref i deduplikacją,
+// zmiana pól, tagów, metadanych i zależności, usuwanie zadania oraz kontrola cykli. Każdy błąd to
+// ToolError z kodem oryginału.
 
 import { ToolError } from "../tool.ts";
 import { OPEN, RESOLVED, cycleMessage, findCycle, iso } from "./graph.ts";
 import { ASSIGNEE } from "./validation.ts";
 import type { HistoryEntry, StoreState, TaskMap, TaskRecord, TaskStatus } from "./graph.ts";
 
-// --- Typy wyników i limitów ---
 /** Limity magazynu potrzebne mutacjom. */
 interface MutationLimits {
   maxTasks: number;
@@ -48,7 +47,6 @@ interface ChangeFlag {
   changed: boolean;
 }
 
-// --- Pomocnicze: historia i kontrola grafu ---
 /** Temat znormalizowany do porównania duplikatów: małe litery, zbite odstępy. */
 function subjectKey(subject: string): string {
   return subject.toLowerCase().split(/\s+/).filter((part) => part.length > 0).join(" ");
@@ -76,7 +74,6 @@ function checkGraph(tasks: TaskMap): void {
   if (loop) throw new ToolError("invalid_argument", "Field parent_id creates a loop of parent tasks: " + loop.join(" → ") + ".");
 }
 
-// --- Tworzenie ---
 /**
  * Przydziela numery nowym zadaniom; przy `dedupe` temat równy otwartemu zadaniu daje duplikat.
  * Zwraca nowe zadania z numerami, duplikaty, mapę ref → numer i następny wolny numer.
@@ -179,7 +176,6 @@ function applyCreate(data: StoreState, prepared: Record<string, unknown>[], dedu
   return { created: assigned.fresh.map(([, id]) => id), duplicates: assigned.duplicates, refs: assigned.mapping };
 }
 
-// --- Zmiana ---
 /** Wszystkie zadania muszą istnieć, a rewizja pierwszego zgadzać się z `expectRev`. */
 function checkTargets(tasks: TaskMap, ids: string[], expectRev: number | null): void {
   const missing = ids.filter((id) => !(id in tasks));
@@ -316,7 +312,6 @@ function applyOne(tasks: TaskMap, task: TaskRecord, changes: Record<string, unkn
   return statusChange ? { fields: Object.keys(diff).sort(), statusChange } : { fields: Object.keys(diff).sort() };
 }
 
-/** Usuwa zadanie i zdejmuje je z `blockedBy` oraz `parent_id` pozostałych z wpisem historii. */
 function deleteTask(tasks: TaskMap, id: string, now: number, keep: number): void {
   delete tasks[id];
   for (const task of Object.values(tasks)) {
@@ -331,7 +326,9 @@ function deleteTask(tasks: TaskMap, id: string, now: number, keep: number): void
   }
 }
 
-/** Zadania pending/blocked czekające na zadania zakończone w tej zmianie, bez otwartych blokad. */
+/**
+ * Zadania pending/blocked czekające na zadania zakończone w tej zmianie, bez otwartych blokad.
+ */
 function unblocked(tasks: TaskMap, waitingOn: Record<string, Set<string>>, newly: Set<string>): string[] {
   return Object.entries(tasks)
     .filter(([id, task]) => (task.status === "pending" || task.status === "blocked") && [...(waitingOn[id] ?? [])].some((b) => newly.has(b)) && task.blockedBy.every((b) => RESOLVED.includes(tasks[b]?.status ?? "completed")))

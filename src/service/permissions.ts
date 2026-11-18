@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł bramki uprawnień trybu usługi. Odpowiada za rozstrzyganie wywołań narzędzi według trybu
-// uprawnień sesji oraz za pytanie klienta żądaniem sterującym `can_use_tool`, gdy tryb wymaga
-// zgody, wraz z odczytem odpowiedzi klienta i zapisem odmów do wyniku tury.
+// Bramka uprawnień trybu usługi rozstrzyga wywołania narzędzi według trybu uprawnień sesji. Gdy
+// tryb wymaga zgody, pyta klienta żądaniem sterującym `can_use_tool`, odczytuje odpowiedź i
+// zapisuje odmowy do wyniku tury.
 
 import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { PermissionResult } from "./protocol.ts";
 import type { ControlRequests } from "./requests.ts";
 import type { SessionState } from "./state.ts";
 
-// --- Odczyt decyzji klienta ---
 /** Powód odmowy w trybie planowania, który nie pozwala na narzędzia zmieniające stan. */
 const PLAN_REASON = "Plan mode does not allow tools that change state.";
 
@@ -22,8 +21,8 @@ const DONT_ASK_REASON = "This tool needs approval and permission prompts are off
 const PERMISSION_FAILED = "Tool permission request failed";
 
 /**
- * Sprawdza odpowiedź klienta na `can_use_tool`. Zgoda wymaga zachowania `allow`, odmowa zachowania
- * `deny` z komunikatem; każdy inny kształt jest błędem odpowiedzi.
+ * Sprawdza odpowiedź klienta na `can_use_tool`. Zgoda wymaga zachowania `allow`, odmowa
+ * zachowania `deny` z komunikatem; każdy inny kształt jest błędem odpowiedzi.
  */
 function parsePermissionResult(value: unknown): PermissionResult {
   if (typeof value !== "object" || value === null) throw new Error("Invalid permission response");
@@ -35,7 +34,6 @@ function parsePermissionResult(value: unknown): PermissionResult {
   throw new Error("Invalid permission response");
 }
 
-// --- Bramka ---
 /** Zależności bramki: stan sesji, menedżer żądań i identyfikator wykonywanego narzędzia. */
 interface GateDeps {
   state: SessionState;
@@ -64,7 +62,6 @@ function decideByMode(
   }
 }
 
-/** Zapisuje odmowę do listy odmów tury. */
 function recordDenial(state: SessionState, request: PermissionRequest, toolUseId: string): void {
   const denial = { tool_name: request.tool, tool_use_id: toolUseId, tool_input: request.input };
   state.denials.push(denial);

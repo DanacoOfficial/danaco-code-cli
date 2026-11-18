@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł nazwanych punktów rozszerzeń. Odpowiada za katalog punktów, w których handlery
-// rdzenia i wtyczek przekształcają dane silnika, na przykład opis narzędzia albo złożenie promptu.
+// Nazwane punkty rozszerzeń, w których handlery rdzenia i wtyczek przekształcają dane silnika,
+// np. opis narzędzia albo złożenie promptu.
 
-// --- Punkty rozszerzeń rdzenia ---
 /** Nazwa punktu rozszerzenia; dowolny łańcuch, bo wtyczki mogą dodawać własne punkty. */
 type HookSite = string;
 
@@ -22,7 +21,6 @@ const CORE_SITES: readonly string[] = [
   "session.receive",
 ];
 
-/** Sprawdza, czy podana nazwa należy do punktów rozszerzeń rdzenia. */
 function isCoreSite(value: string): boolean {
   return CORE_SITES.includes(value);
 }

@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł komunikatów hooków Danaco (standard DANACO NOTICE). Odpowiada za złożenie komunikatu
-// z wpisu treści: znacznik grupy i nazwa modelu, wersja angielska, a w następnym wierszu polska,
-// oraz za baner dla Danaco Official i wyniki hooka. Port modułu `hook_messages.py` serwera.
+// Komunikaty hooków Danaco (standard DANACO NOTICE): znacznik grupy i nazwa modelu, wersja
+// angielska, a w następnym wierszu polska, oraz baner dla Danaco Official i wyniki hooka. Port
+// `hook_messages.py`.
 
 import { pythonRightStrip, pythonStrip, render } from "./python-format.ts";
 import type { MessageValues } from "./python-format.ts";
 
-// --- Stałe standardu ---
 /** Znak rozdzielający wersję angielską i polską we wpisie typu fragment. */
 const SEPARATOR = "\x1e";
 
@@ -28,7 +27,6 @@ const NESTED_FIELDS = ["additionalContext", "permissionDecisionReason", "reason"
 /** Języki wersji komunikatu w kolejności składania. */
 const LANGUAGES = ["en", "pl"] as const;
 
-// --- Typy wpisu i wyniku hooka ---
 /** Grupa komunikatu ze standardu. */
 type NoticeGroup = (typeof GROUPS)[number];
 
@@ -55,7 +53,6 @@ interface HookOutput {
   [key: string]: unknown;
 }
 
-// --- Funkcje pomocnicze składania ---
 /** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -92,7 +89,6 @@ function localize(values: MessageValues, index: number): MessageValues {
   return result;
 }
 
-/** Odczytuje pole tekstowe wpisu; lista daje wiersze, wartość innego typu daje pusty napis. */
 function textField(item: MessageEntry, name: string): string {
   const value = item[name];
   if (Array.isArray(value)) return value.map((part) => String(part)).join("\n");
@@ -134,7 +130,6 @@ function compose(group: unknown, english: string, polish: string): string {
   return pieces.join("\n");
 }
 
-/** Składa baner dla Danaco Official w tym samym układzie co komunikat. */
 function composeBanner(group: unknown, english: string, polish: string): string {
   return compose(group, english, polish);
 }
@@ -152,7 +147,6 @@ function hasMarker(text: string): boolean {
   return MARKER.test(text);
 }
 
-/** Zamienia pozostałe separatory fragmentów na ` / ` w całym wyniku (obiekt, lista, napis). */
 function cleanSeparator(value: unknown): unknown {
   if (typeof value === "string") return value.replaceAll(SEPARATOR, " / ");
   if (Array.isArray(value)) return value.map((item) => cleanSeparator(item));
@@ -181,7 +175,6 @@ function resultFields(data: Record<string, unknown>): string[] {
   return found;
 }
 
-// --- Katalog komunikatów ---
 /**
  * Katalog komunikatów z wpisami treści i rejestrem par (tekst modelu, baner). Brak klucza daje
  * tekst `[klucz]`. Rejestr par zapełnia `notice`, a zużywa `attachOfficial`.

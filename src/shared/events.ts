@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł sygnałów. Odpowiada za powiadamianie słuchaczy o zdarzeniach wewnątrz procesu;
-// błąd jednego słuchacza nie przerywa powiadamiania pozostałych.
+// Powiadamianie słuchaczy o zdarzeniach wewnątrz procesu; błąd jednego słuchacza nie przerywa
+// powiadamiania pozostałych.
 
-// --- Kontrakt sygnału: subskrypcja zwracająca funkcję odpięcia, emisja, wyczyszczenie ---
 /**
  * Sygnał o stałej liście argumentów. `subscribe` dodaje słuchacza i zwraca funkcję odpięcia,
  * `emit` powiadamia wszystkich, `clear` usuwa słuchaczy.
@@ -16,7 +15,6 @@ interface Signal<T extends unknown[]> {
   clear(): void;
 }
 
-// --- Utworzenie sygnału; błędy słuchaczy są zbierane i zgłaszane po emisji ---
 /**
  * Tworzy sygnał. Każdy słuchacz jest wywoływany nawet wtedy, gdy wcześniejszy rzucił błąd;
  * pojedynczy błąd jest rzucany dalej po emisji, kilka błędów łączy `AggregateError`.

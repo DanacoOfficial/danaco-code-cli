@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł nagłówków warstwy aplikacji. Odpowiada za nagłówki x-danaco-* opisujące sesję: rodzaj
-// sesji, identyfikator agenta i agenta nadrzędnego, kontener i sesję zdalną, aplikację kliencką
-// oraz listę użytych narzędzi z limitami rozmiaru jak w pierwowzorze.
+// Nagłówki x-danaco-* opisujące sesję: rodzaj sesji, agenta i agenta nadrzędnego, kontener, sesję
+// zdalną, aplikację kliencką oraz listę użytych narzędzi. Limity rozmiaru są takie jak w
+// oryginale.
 
-// --- Kontekst sesji przekazywany przez sektory rdzenia i agentów ---
 /**
  * Kontekst sesji do nagłówków. Każde pole jest opcjonalne; nagłówek powstaje tylko dla wartości
  * niepustej. `background` wybiera rodzaj sesji w tle.
@@ -21,7 +20,6 @@ interface AppHeaderContext {
   toolNames?: readonly string[];
 }
 
-// --- Limity listy użytych narzędzi ---
 /** Największa liczba nazw narzędzi w nagłówku. */
 const TOOLS_MAX_ENTRIES = 64;
 
@@ -31,7 +29,6 @@ const TOOLS_MAX_BYTES = 7168;
 /** Największy rozmiar jednej nazwy narzędzia w bajtach. */
 const TOOL_NAME_MAX_BYTES = 256;
 
-/** Zamienia znaki od U+007F wzwyż na sekwencje `\uXXXX` (cztery małe cyfry szesnastkowe). */
 function escapeNonAscii(text: string): string {
   return text.replace(/[\u007f-￿]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 }
@@ -54,7 +51,6 @@ function toolsHeaderValue(names: readonly string[]): string | undefined {
   return kept.length > 0 ? escapeNonAscii(JSON.stringify(kept)) : undefined;
 }
 
-// --- Budowa nagłówków ---
 /**
  * Buduje nagłówki aplikacji: rodzaj sesji (`cli` albo `cli-bg`) zawsze, pozostałe tylko dla
  * wartości niepustych, w stałej kolejności.

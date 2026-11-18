@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy podsystemu shell. Odpowiada za zestaw definicji narzędzi Bash, Jobs, Monitor
-// i PowerShell (ten tylko, gdy na hoście jest pwsh) oraz za ich rejestrację w rejestrze narzędzi.
+// Definicje narzędzi Bash, Jobs, Monitor i PowerShell (to ostatnie tylko, gdy na hoście jest
+// pwsh) i ich rejestracja w rejestrze narzędzi.
 
 import type { EnvSource } from "../../config/index.ts";
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
@@ -13,7 +13,6 @@ import { createMonitorTool } from "./monitor.ts";
 import { createPowerShellTool, powershellBinary } from "./powershell.ts";
 import { readShellSettings } from "./settings.ts";
 
-// --- Zestaw narzędzi ---
 /**
  * Buduje narzędzia podsystemu z ustawień w przekazanym środowisku; PowerShell tylko, gdy na
  * hoście jest pwsh (albo `POWERSHELL_PATH`).
@@ -34,7 +33,6 @@ const SHELL_TOOLS: ToolDefinition[] = (() => {
   return [createBashTool(settings), createJobsTool(settings), createMonitorTool(settings), createPowerShellTool(settings)];
 })();
 
-/** Rejestruje narzędzia podsystemu; domyślnie pełny zestaw `SHELL_TOOLS`. */
 function registerShell(registry: ToolRegistry, tools: ToolDefinition[] = SHELL_TOOLS): void {
   for (const tool of tools) registry.register(tool);
 }

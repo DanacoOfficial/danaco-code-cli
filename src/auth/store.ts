@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł magazynu poświadczeń. Odpowiada za ścieżkę pliku, odczyt tolerancyjny i ścisły, pamięć
-// podręczną po czasie modyfikacji z wykrywaniem zmiany z zewnątrz, zapis atomowy z trybem 0600
-// i zapis warunkowy porównujący token odświeżenia, oraz wariant pamięciowy do testów.
+// Magazyn poświadczeń w pliku (tryb 0600) z zapisem atomowym i wykrywaniem zmian dokonanych przez
+// inny proces. Wariant pamięciowy służy do testów.
 
 import { chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -12,17 +11,12 @@ import { DanacoError } from "../shared/index.ts";
 import { isStoredCredentials } from "./credentials.ts";
 import type { OAuthCredentials, StoredCredentials } from "./credentials.ts";
 
-// --- Tryby plików, kontrakt magazynu i wyznaczenie ścieżki ---
-/** Tryb pliku poświadczeń. */
 const FILE_MODE = 0o600;
 
-/** Tryb katalogu poświadczeń. */
 const DIR_MODE = 0o700;
 
-/** Wynik zapisu warunkowego: zapisano, przyjęto nowszy zapis innego procesu, zapis się nie udał. */
 type CompareAndWriteResult = "saved" | "adopted" | "save_failed";
 
-/** Kontrakt magazynu poświadczeń. */
 interface CredentialStore {
   readonly path: string;
   read(): Promise<StoredCredentials | null>;
@@ -32,17 +26,14 @@ interface CredentialStore {
   changedOnDisk(): Promise<boolean>;
 }
 
-/** Ścieżka pliku: jawna albo `credentials.json` w katalogu konta (domyślnie `.danaco` w domu). */
 function credentialsPath(explicit: string | undefined, accountConfigDir: string | undefined, home: string): string {
   if (explicit) return explicit;
   return join(accountConfigDir ?? join(home, ".danaco"), "credentials.json");
 }
 
-// --- Magazyn plikowy ---
 /**
- * Magazyn plikowy. Odczyt tolerancyjny zwraca null dla pliku brakującego, nieczytelnego albo
- * uszkodzonego; odczyt ścisły zgłasza błąd dla uszkodzonego albo nieczytelnego pliku. Zapis
- * tworzy katalog, pisze do pliku tymczasowego z trybem 0600 i podmienia go atomowo.
+ * Odczyt tolerancyjny zwraca null dla pliku brakującego lub uszkodzonego, a ścisły zgłasza błąd.
+ * Zapis trafia najpierw do pliku tymczasowego i dopiero potem atomowo go podmienia.
  */
 class FileCredentialStore implements CredentialStore {
   readonly path: string;
@@ -88,10 +79,7 @@ class FileCredentialStore implements CredentialStore {
     this.#mtime = (await stat(this.path)).mtimeMs;
     this.#cached = credentials;
   }
-  /**
-   * Zapis warunkowy: istniejący rekord musi mieć pusty token odświeżenia albo równy oczekiwanemu;
-   * inaczej zapis innego procesu jest przyjęty bez nadpisywania. Wyjątek zapisu daje save_failed.
-   */
+  /** Rekord z innym tokenem odświeżenia pochodzi od innego procesu i nie jest nadpisywany. */
   async compareAndWrite(expectedRefreshToken: string, next: OAuthCredentials): Promise<CompareAndWriteResult> {
     try {
       const current = (await this.read())?.danacoOauth;
@@ -102,7 +90,6 @@ class FileCredentialStore implements CredentialStore {
       return "save_failed";
     }
   }
-  /** Zwraca prawdę, gdy czas modyfikacji pliku różni się od ostatnio odczytanego. */
   async changedOnDisk(): Promise<boolean> {
     try {
       return (await stat(this.path)).mtimeMs !== this.#mtime;
@@ -112,8 +99,6 @@ class FileCredentialStore implements CredentialStore {
   }
 }
 
-// --- Magazyn pamięciowy ---
-/** Magazyn pamięciowy o tym samym kontrakcie, do testów i trybu bez dysku. */
 class MemoryCredentialStore implements CredentialStore {
   readonly path = "memory:";
   #value: StoredCredentials | null;
@@ -143,7 +128,6 @@ class MemoryCredentialStore implements CredentialStore {
   async changedOnDisk(): Promise<boolean> {
     return this.#version !== this.#seen;
   }
-  /** Symuluje zapis innego procesu. */
   externalWrite(credentials: StoredCredentials): void {
     this.#value = credentials;
     this.#version += 1;

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł żądań sterujących silnika do klienta. Odpowiada za wysyłanie żądania z identyfikatorem,
-// oczekiwanie na jedną odpowiedź, dopasowanie odpowiedzi do żądania, wycofanie żądania po
-// przerwaniu oczekiwania oraz odrzucenie wszystkich oczekujących żądań po zamknięciu wejścia.
+// Żądania sterujące silnika do klienta: wysłanie żądania z identyfikatorem, oczekiwanie na jedną
+// odpowiedź, dopasowanie jej do żądania, wycofanie żądania po przerwaniu oczekiwania i odrzucenie
+// wszystkich oczekujących po zamknięciu wejścia.
 
 import { newId } from "../shared/index.ts";
 import type {
@@ -14,7 +14,6 @@ import type {
   OutboundRequestBody,
 } from "./protocol.ts";
 
-// --- Błędy żądań ---
 /** Błąd przerwania oczekiwania na odpowiedź: wycofanie żądania albo zamknięcie wejścia. */
 class RequestAbortError extends Error {
   constructor(message = "") {
@@ -38,7 +37,6 @@ const REQUEST_ABORTED = "Request aborted";
 /** Komunikat odmowy wysłania żądania z identyfikatorem, który już oczekuje na odpowiedź. */
 const REQUEST_ID_PENDING = "a control request with this request_id is already pending";
 
-// --- Menedżer żądań ---
 /** Opcje wysłania żądania: sygnał przerwania, własny identyfikator i walidacja odpowiedzi. */
 interface SendOptions<T> {
   signal?: AbortSignal;

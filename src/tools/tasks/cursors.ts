@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kursorów listy zadań. Odpowiada za migawki stron w pamięci procesu, kursory postaci
-// `<token>.<pozycja>`, wygasanie po czasie, limit liczby migawek i izolację sesji.
+// Kursory listy zadań: migawki stron w pamięci procesu, kursory postaci `<token>.<pozycja>`,
+// wygasanie po czasie, limit liczby migawek i izolacja sesji.
 
 import { randomBytes } from "node:crypto";
 import type { Clock } from "../../shared/index.ts";
 import { ToolError } from "../tool.ts";
 
-// --- Migawka i strona ---
 /** Migawka listy: pozycje, sesja i czas utworzenia w milisekundach zegara. */
 interface Snapshot {
   items: string[];
@@ -27,7 +26,6 @@ interface Page {
 /** Wzorzec kursora: token i pozycja. */
 const CURSOR_RE = /^([A-Za-z0-9_-]{4,32})\.(\d{1,9})$/;
 
-// --- Magazyn migawek ---
 /**
  * Migawki stron w pamięci procesu. Migawka starsza niż `ttlS` sekund albo wypchnięta ponad
  * `maxSnapshots` przestaje istnieć; kursor do niej daje błąd `cursor_expired`.
@@ -38,14 +36,12 @@ class CursorStore {
   readonly #ttlS: number;
   readonly #maxSnapshots: number;
 
-  /** Tworzy magazyn kursorów z zegarem, czasem życia migawki i limitem liczby migawek. */
   constructor(clock: Clock, ttlS: number, maxSnapshots: number) {
     this.#clock = clock;
     this.#ttlS = ttlS;
     this.#maxSnapshots = Math.max(1, maxSnapshots);
   }
 
-  /** Zapisuje migawkę i zwraca kursor pierwszej strony (`<token>.0`). */
   put(items: string[], session: string): string {
     this.#expire();
     const token = randomBytes(9).toString("base64url");
@@ -61,7 +57,9 @@ class CursorStore {
     return [match[1]!, Number(match[2])];
   }
 
-  /** Strona migawki od pozycji z kursora; brak, wygaśnięcie albo inna sesja to `cursor_expired`. */
+  /**
+   * Strona migawki od pozycji z kursora; brak, wygaśnięcie albo inna sesja to `cursor_expired`.
+   */
   page(cursor: string, size: number, session: string): Page {
     const [token, start] = CursorStore.split(cursor);
     this.#expire();
@@ -71,7 +69,6 @@ class CursorStore {
     return { items: record.items.slice(start, end), next: end < record.items.length ? token + "." + end : null, total: record.items.length };
   }
 
-  /** Usuwa migawki starsze niż czas życia. */
   #expire(): void {
     const now = this.#clock.now();
     for (const [token, record] of this.#items) if (now - record.createdMs > this.#ttlS * 1000) this.#items.delete(token);

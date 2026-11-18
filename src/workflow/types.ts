@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów workflow. Odpowiada za model danych orkiestracji, w którym pojęciami pierwszorzędnymi
-// są agent, orkiestrator, stopień, grupa, zespół, pętla i pipeline.
+// Model danych orkiestracji, w którym pojęciami pierwszorzędnymi są agent, orkiestrator, stopień,
+// grupa, zespół, pętla i pipeline.
 
 import type { Budget } from "../agents/types.ts";
 
-// --- Identyfikatory, rodzaje węzłów i warunek stopu ---
 /** Identyfikator workflow w postaci "wf-" i znaków szesnastkowych. */
 type WorkflowId = string;
 
@@ -32,7 +31,6 @@ interface StopCondition {
   value: number | string;
 }
 
-// --- Węzeł bazowy i węzły poszczególnych rodzajów ---
 /** Wspólna część każdego węzła: identyfikator, rodzaj i etykieta. */
 interface BaseNode {
   id: NodeId;

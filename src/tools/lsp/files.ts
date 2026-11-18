@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu plików źródłowych. Odpowiada za czytanie wyłącznie zwykłych plików w granicy
-// rozmiaru, bez blokowania się na potokach i urządzeniach.
+// Odczyt plików źródłowych: tylko zwykłe pliki w granicy rozmiaru, bez blokowania się na potokach
+// i urządzeniach.
 
 import * as fs from "node:fs";
 
-// --- Rozpoznanie zwykłego pliku ---
 /** Czy ścieżka (po rozwiązaniu dowiązań) jest zwykłym plikiem nie większym niż `limit` bajtów. */
 function isRegular(filePath: string, limit: number): boolean {
   try {
@@ -18,7 +17,6 @@ function isRegular(filePath: string, limit: number): boolean {
   }
 }
 
-// --- Odczyt treści ---
 /**
  * Zwraca treść zwykłego pliku do `limit` bajtów jako tekst UTF-8 (bajty niepoprawne są
  * zastępowane) albo `null` dla potoku, urządzenia, braku pliku i pliku zbyt dużego. Deskryptor

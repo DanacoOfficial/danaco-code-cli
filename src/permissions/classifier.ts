@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł klasyfikatora bezpieczeństwa. Odpowiada za kontrakt automatycznej kontroli
-// bezpieczeństwa narzędzia oraz za wariant wyłączony, używany domyślnie.
+// Kontrakt automatycznej kontroli bezpieczeństwa narzędzia oraz wariant wyłączony, używany
+// domyślnie.
 
-// --- Kontrakt klasyfikatora i werdykt ---
 import type { PermissionRequest } from "./gate.ts";
 
 /** Werdykt kontroli: czy zatwierdzalne, czy niedokończone, powód i podpowiedzi. */
@@ -22,7 +21,6 @@ interface SafetyClassifier {
   classify(request: PermissionRequest): Promise<SafetyVerdict>;
 }
 
-// --- Wariant wyłączony (domyślny) ---
 /** Klasyfikator wyłączony, zawsze zatwierdza; używany do czasu włączenia kontroli. */
 const disabledClassifier: SafetyClassifier = {
   enabled: false,

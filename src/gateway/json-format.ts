@@ -2,12 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł formatowania wartości JSON w postaci zgodnej z wpisami dziennika bramy: tekstowa
-// reprezentacja wartości (null, true, false, listy, obiekty) i długość serializacji z domyślnymi
-// separatorami oraz zapisem znaków spoza ASCII jako sekwencji \u.
+// Format wartości JSON zgodny z wpisami dziennika bramy (zapis w stylu Pythona: None, True,
+// False, separatory `, ` i `: `, znaki spoza ASCII jako sekwencje \u).
 
-// --- Reprezentacja tekstowa wartości ---
-/** Zwraca zapis tekstu w apostrofach (cudzysłów, gdy tekst zawiera apostrof bez cudzysłowu). */
 function quoteText(text: string): string {
   const quote = text.includes("'") && !text.includes('"') ? '"' : "'";
   let out = quote;
@@ -21,12 +18,10 @@ function quoteText(text: string): string {
   return out + quote;
 }
 
-/** Zwraca zapis wartości zagnieżdżonej: teksty w apostrofach, reszta jak `formatValue`. */
 function formatNested(value: unknown): string {
   return typeof value === "string" ? quoteText(value) : formatValue(value);
 }
 
-/** Zwraca tekstową reprezentację wartości JSON: `None`, `True`, `False`, listy i obiekty. */
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return "None";
   if (value === true) return "True";
@@ -38,8 +33,6 @@ function formatValue(value: unknown): string {
   return "{" + entries.map(([key, item]) => quoteText(key) + ": " + formatNested(item)).join(", ") + "}";
 }
 
-// --- Długość serializacji ---
-/** Zwraca zapis tekstu JSON z sekwencjami \u dla znaków spoza ASCII. */
 function escapeText(text: string): string {
   let out = '"';
   for (let index = 0; index < text.length; index += 1) {
@@ -68,7 +61,6 @@ function dumpJson(value: unknown): string {
   return "{" + entries.map(([key, item]) => escapeText(key) + ": " + dumpJson(item)).join(", ") + "}";
 }
 
-/** Zwraca liczbę znaków serializacji `dumpJson`. */
 function dumpedLength(value: unknown): number {
   return dumpJson(value).length;
 }

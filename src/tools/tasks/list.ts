@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia TaskList. Odpowiada za filtry, sortowanie, widoki list/summary/board/tree/
-// timeline, ukrywanie starych zamkniętych, stronicowanie limit/offset/cursor, etag i ViewModel.
+// Narzędzie TaskList: filtry, sortowanie, widoki list/summary/board/tree/timeline, ukrywanie
+// starych zamkniętych, stronicowanie limit/offset/cursor, etag i ViewModel.
 
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -20,7 +20,6 @@ import type { TasksSettings } from "./settings.ts";
 import { ASSIGNEE } from "./validation.ts";
 import { boardView, listView, summaryView, timelineView, treeView } from "./view-model.ts";
 
-// --- Schemat i opis ---
 /** Schemat wejścia TaskList. */
 const LIST_SCHEMA: JsonSchemaObject = {
   type: "object",
@@ -58,7 +57,6 @@ const LIST_DESCRIPTION =
   "Do NOT call it after every change; the TaskCreate and TaskUpdate results contain a confirmation. Do NOT use it to read a task card; TaskGet does that.\n\n" +
   'Example: status "open", ready true, sort "priority".';
 
-// --- Stronicowanie ---
 /** Strona identyfikatorów (limit/offset albo cursor) i kursor następnej strony. */
 function listPage(arg: Record<string, unknown>, ctx: ToolContext, settings: TasksSettings, ordered: string[]): { ids: string[]; next: string } {
   const limit = integerArgument(arg, "limit", 0, 0, settings.LIST_LIMIT_MAX);
@@ -90,7 +88,6 @@ function viewFor(view: ViewName, page: TaskView[], tasks: TaskMap, total: number
   return listView(page, tasks, total, offset);
 }
 
-// --- Wykonanie ---
 /** Wykonuje TaskList: filtry, sortowanie, strona, tekst widoku, dane i ViewModel. */
 async function runList(arg: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
   const settings = settingsFor(ctx);

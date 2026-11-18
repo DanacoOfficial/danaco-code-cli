@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł decyzji uprawnień. Odpowiada za kształt decyzji bramki (zezwól, zapytaj, odmów,
-// przepuść) wraz z powodem i opcjami oraz za jej konstruktory.
+// Kształt decyzji bramki uprawnień (zezwól, zapytaj, odmów, przepuść) wraz z powodem i opcjami
+// oraz konstruktory decyzji.
 
-// --- Typy decyzji i powodu ---
 /** Zachowanie bramki wobec żądania: zezwól, zapytaj, odmów albo przepuść. */
 type PermissionBehavior = "allow" | "ask" | "deny" | "passthrough";
 
@@ -18,7 +17,9 @@ interface PermissionReason {
   detail?: string;
 }
 
-/** Decyzja bramki: zachowanie, powód oraz opcjonalne zmienione wejście, podpowiedzi i znaczniki. */
+/**
+ * Decyzja bramki: zachowanie, powód oraz opcjonalne zmienione wejście, podpowiedzi i znaczniki.
+ */
 interface PermissionDecision {
   behavior: PermissionBehavior;
   reason: PermissionReason;
@@ -28,18 +29,14 @@ interface PermissionDecision {
   checkIncomplete?: boolean;
 }
 
-// --- Konstruktory decyzji ---
-/** Tworzy powód decyzji, dodając szczegół tylko wtedy, gdy został podany. */
 function reason(type: PermissionReasonType, detail?: string): PermissionReason {
   return detail === undefined ? { type } : { type, detail };
 }
 
-/** Tworzy decyzję zezwolenia; zmienione wejście dodaje tylko, gdy zostało podane. */
 function allow(why: PermissionReason, updatedInput?: unknown): PermissionDecision {
   return updatedInput === undefined ? { behavior: "allow", reason: why } : { behavior: "allow", reason: why, updatedInput };
 }
 
-/** Tworzy decyzję pytania; podpowiedzi i znacznik niedokończonej kontroli dodaje, gdy podane. */
 function ask(why: PermissionReason, options: { suggestions?: string[]; checkIncomplete?: boolean } = {}): PermissionDecision {
   return {
     behavior: "ask",
@@ -49,7 +46,6 @@ function ask(why: PermissionReason, options: { suggestions?: string[]; checkInco
   };
 }
 
-/** Tworzy decyzję odmowy; podpowiedzi dodaje tylko, gdy zostały podane. */
 function deny(why: PermissionReason, options: { suggestions?: string[] } = {}): PermissionDecision {
   return {
     behavior: "deny",
@@ -58,7 +54,6 @@ function deny(why: PermissionReason, options: { suggestions?: string[] } = {}): 
   };
 }
 
-/** Tworzy decyzję przepuszczenia, gdy bramka nie ma zdania o żądaniu. */
 function passthrough(why: PermissionReason): PermissionDecision {
   return { behavior: "passthrough", reason: why };
 }

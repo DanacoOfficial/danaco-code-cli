@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zgodności z Pythonem dla guardów hasła. Odpowiada za opis błędów systemu plików tak jak
-// `str()` i `repr()` wyjątków `OSError` Pythona, za błąd wartości `ValueError` oraz za sprawdzenie
-// typów liczbowych wartości odczytanych z JSON (`isinstance(x, int)` obejmuje wartości logiczne).
+// Zgodność z Pythonem dla guardów hasła: opis błędów systemu plików jak `str()` i `repr()`
+// wyjątków `OSError`, błąd `ValueError` oraz sprawdzenie typów liczbowych z JSON (`isinstance(x,
+// int)` obejmuje wartości logiczne).
 
 import { errorRepr, pythonRepr } from "../hook-run.ts";
 import { PythonFloat, parsePythonJson } from "../work-mode/python-value.ts";
 import type { PyValue } from "../work-mode/python-value.ts";
 
-// --- Numery i opisy błędów systemu ---
 const ERRNO_TABLE: Readonly<Record<string, [number, string]>> = {
   EPERM: [1, "Operation not permitted"],
   ENOENT: [2, "No such file or directory"],
@@ -45,7 +44,6 @@ const ERROR_CLASSES: Readonly<Record<string, string>> = {
   EAGAIN: "BlockingIOError",
 };
 
-// --- Rozpoznanie i opis błędu systemu ---
 interface SystemError {
   code: string;
   errno?: number;
@@ -72,7 +70,6 @@ function osErrorText(error: SystemError): string {
   return text;
 }
 
-/** Zwraca opis wyjątku jak `repr()` Pythona; błąd systemu dostaje nazwę podklasy `OSError`. */
 function pythonErrorRepr(error: unknown): string {
   if (isOsError(error)) {
     const [number, description] = errnoOf(error);
@@ -88,7 +85,6 @@ function pythonErrorText(error: unknown): string {
   return String(error);
 }
 
-// --- Błąd wartości ---
 class PythonValueError extends Error {
   constructor(message: string) {
     super(message);
@@ -104,9 +100,9 @@ class PythonTypeError extends Error {
   }
 }
 
-// --- Typy liczbowe wartości z JSON ---
 /**
- * Czy wartość spełnia `isinstance(x, int)` Pythona (liczba całkowita z JSON albo wartość logiczna).
+ * Czy wartość spełnia `isinstance(x, int)` Pythona (liczba całkowita z JSON albo wartość
+ * logiczna).
  */
 function isPyInt(value: unknown): value is number | boolean {
   return (typeof value === "number" && Number.isInteger(value)) || typeof value === "boolean";
@@ -126,7 +122,9 @@ function pyNumeric(value: unknown): number {
   return typeof value === "number" ? value : Number.NaN;
 }
 
-/** Porównuje `left >= right` jak Python: napisy według punktów kodowych, liczby według wartości. */
+/**
+ * Porównuje `left >= right` jak Python: napisy według punktów kodowych, liczby według wartości.
+ */
 function pyGreaterOrEqual(left: unknown, right: unknown): boolean {
   if (typeof left === "string" && typeof right === "string") {
     const a = Array.from(left);
@@ -150,7 +148,6 @@ function typeName(value: unknown): string {
   return Array.isArray(value) ? "'list'" : "'dict'";
 }
 
-// --- Odczyt JSON ---
 /**
  * Odczytuje JSON jak `json.loads` Pythona; błąd składni ma treść z wierszem, kolumną i pozycją
  * znaku, jak `JSONDecodeError` Pythona.

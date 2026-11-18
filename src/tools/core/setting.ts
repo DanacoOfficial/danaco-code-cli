@@ -2,17 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hierarchii ustawień narzędzi. Odpowiada za wartość efektywną parametru: pole wywołania,
-// zmienna obszaru `DANACO_TOOLS_<OBSZAR>_<PARAM>`, zmienna rdzenia `DANACO_TOOLS_CORE_<PARAM>`,
-// wartość domyślna; wartość nieczytelna jest odnotowywana w dzienniku bez ujawniania jej treści.
-// Nazwy zmiennych powstają wyłącznie w module grup konfiguracji.
+// Wartość efektywna parametru narzędzia: pole wywołania, zmienna obszaru
+// `DANACO_TOOLS_<OBSZAR>_<PARAM>`, zmienna rdzenia `DANACO_TOOLS_CORE_<PARAM>`, wartość domyślna.
+// Wartość nieczytelna trafia do dziennika bez ujawniania treści. Nazwy zmiennych powstają
+// wyłącznie w module grup konfiguracji.
 
 import { audit } from "./audit.ts";
 import { defineGroup, groupNames, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { CoreRuntime } from "./environment.ts";
 
-// --- Rodzaje wartości i ich odczyt z tekstu ---
 /** Rodzaj wartości ustawienia. */
 type SettingKind = "str" | "int" | "float" | "bool" | "list";
 
@@ -21,7 +20,6 @@ const TRUE_WORDS = ["1", "true", "yes", "tak", "on"];
 /** Słowa uznawane za fałsz. */
 const FALSE_WORDS = ["0", "false", "no", "nie", "off"];
 
-/** Zamienia tekst na wartość logiczną; inne słowo jest błędem. */
 function parseBool(raw: string): boolean {
   const lower = raw.toLowerCase();
   if (TRUE_WORDS.includes(lower)) return true;
@@ -60,7 +58,6 @@ function parseSetting(raw: string, kind: SettingKind, choices?: readonly string[
   }
 }
 
-// --- Wartość efektywna ustawienia ---
 /** Nazwa obszaru rdzenia, ostatniego poziomu hierarchii przed wartością domyślną. */
 const CORE_AREA = "CORE";
 

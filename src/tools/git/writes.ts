@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zapisów w repozytorium. Odpowiada za wykaz, tworzenie i przełączanie gałęzi oraz rewizję
-// z jawną listą plików albo wszystkich zmian pod polityką zapisów; nie wykonuje push, force,
-// usuwania gałęzi ani obejścia haków.
+// Zapisy w repozytorium: wykaz, tworzenie i przełączanie gałęzi oraz rewizja z jawną listą plików
+// albo wszystkich zmian pod polityką zapisów. Moduł nie wykonuje push, force, usuwania gałęzi ani
+// obejścia haków.
 
 import { existsSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,6 @@ import { checkBranch, checkFiles, checkMessage, ensureFooter } from "./policy.ts
 import type { GitRunner } from "./repo.ts";
 import { parseEntries } from "./status.ts";
 
-// --- Typy wyników ---
 /** Gałąź lokalna z wykazu: nazwa, czy bieżąca, skrót rewizji, upstream, śledzenie i temat. */
 interface BranchEntry {
   name: string;
@@ -46,7 +45,6 @@ interface CommitResult {
 /** Format `for-each-ref` z polami rozdzielonymi separatorem pól. */
 const BRANCH_FORMAT = ["%(HEAD)", "%(refname:short)", "%(objectname:short)", "%(upstream:short)", "%(upstream:track,nobracket)", "%(contents:subject)"].join("\x1f");
 
-// --- Gałęzie ---
 /** Wykaz gałęzi lokalnych z `for-each-ref refs/heads`. */
 async function listBranches(git: GitRunner, root: string): Promise<BranchEntry[]> {
   const output = await git.run(root, ["for-each-ref", "--format=" + BRANCH_FORMAT, "refs/heads"]);
@@ -56,7 +54,6 @@ async function listBranches(git: GitRunner, root: string): Promise<BranchEntry[]
   });
 }
 
-/** Tworzy gałąź z rewizji początkowej (domyślnie HEAD); `switchTo` przełącza na nią od razu. */
 async function createBranch(git: GitRunner, root: string, name: string, startPoint = "", switchTo = false): Promise<BranchChange> {
   const branch = await git.branchName(root, name);
   const base = startPoint ? [git.revision(startPoint, "start_point")] : [];
@@ -71,7 +68,6 @@ async function switchBranch(git: GitRunner, root: string, name: string): Promise
   return { action: "switch", name: branch, current: await git.currentBranch(root) };
 }
 
-// --- Rewizja ---
 /** Wszystkie zmienione ścieżki (także stare nazwy przy zmianie nazwy) według `status`. */
 async function changedPaths(git: GitRunner, root: string): Promise<string[]> {
   const { entries } = parseEntries(await git.run(root, ["status", "--porcelain=v1", "-b", "-z", "--untracked-files=all"]));

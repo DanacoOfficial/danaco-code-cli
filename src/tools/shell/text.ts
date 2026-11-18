@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł tekstu wyjścia poleceń. Odpowiada za czyszczenie wyjścia terminala (sekwencje ANSI,
-// przerysowania, powtórzenia), cięcie na głowę i ogon, wybór wierszy błędów i filtrowanie
-// oraz za procent postępu czytany z tekstu.
+// Czyszczenie wyjścia terminala (sekwencje ANSI, przerysowania, powtórzenia), cięcie na głowę i
+// ogon, wybór wierszy błędów, filtrowanie oraz procent postępu czytany z tekstu.
 
-// --- Czyszczenie wyjścia terminala ---
-/** Sekwencje sterujące terminala: CSI (kolory, kursor), OSC (tytuł okna), wybór zestawu znaków. */
+/**
+ * Sekwencje sterujące terminala: CSI (kolory, kursor), OSC (tytuł okna), wybór zestawu znaków.
+ */
 const ANSI_RE = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[()][A-Za-z0-9]|\x1b[@-Z\\-_=>]/g;
 
-/** Usuwa sekwencje sterujące terminala; tekst bez znaku ESC wraca bez zmian. */
 function stripAnsi(text: string): string {
   return text.includes("\x1b") ? text.replace(ANSI_RE, "") : text;
 }
@@ -33,7 +32,9 @@ function collapseCr(text: string): string {
   return lines.join("\n");
 }
 
-/** Kolejne identyczne niepuste wiersze zamienia na `wiersz (×N)`; puste wiersze zostają osobno. */
+/**
+ * Kolejne identyczne niepuste wiersze zamienia na `wiersz (×N)`; puste wiersze zostają osobno.
+ */
 function collapseRepeats(text: string, minimum = 2): string {
   const lines = text.split("\n");
   const out: string[] = [];
@@ -64,7 +65,9 @@ function cleanText(text: string, options: CleanOptions = {}): string {
   return options.repeats !== false ? collapseRepeats(result) : result;
 }
 
-/** Czas trwania do wiersza wyniku: `<0.1s` poniżej 50 ms, inaczej jedno miejsce po kropce i `s`. */
+/**
+ * Czas trwania do wiersza wyniku: `<0.1s` poniżej 50 ms, inaczej jedno miejsce po kropce i `s`.
+ */
 function formatDurationCompact(milliseconds: number): string {
   return milliseconds < 50 ? "<0.1s" : (milliseconds / 1000).toFixed(1) + "s";
 }
@@ -76,7 +79,6 @@ function hhmmss(seconds: number): string {
   return pad(Math.floor(total / 3600)) + ":" + pad(Math.floor((total % 3600) / 60)) + ":" + pad(total % 60);
 }
 
-// --- Cięcie na głowę i ogon ---
 /** Wynik cięcia: głowa, ogon i liczba pominiętych wierszy. */
 interface HeadTail {
   head: string;
@@ -101,7 +103,6 @@ function splitHeadTail(text: string, limit: number, headRatio = 0.375): HeadTail
   return { head, tail, omitted: middle === "" ? 0 : middle.split("\n").length };
 }
 
-// --- Wybór wierszy ---
 /** Wzorzec wiersza z błędem (angielskie i polskie słowa kluczowe). */
 const ERROR_RE =
   /\b(error|errors|fail|failed|failure|fatal|exception|traceback|panic|denied|cannot|unable|błąd|błędy|niepowodzenie)\b|\bnot found\b|command not found|No such file/i;
@@ -135,7 +136,6 @@ function filterText(text: string, pattern: RegExp, context = 0, maxMatches = 200
   return out.join("\n");
 }
 
-// --- Procent postępu z tekstu ---
 /** Liczba z grupy 1 wyrażenia postępu: cyfry z opcjonalną częścią po kropce albo przecinku. */
 const NUMBER_RE = /^\d+(?:[.,]\d+)?$/;
 
@@ -183,7 +183,6 @@ function regexPercent(text: string, pattern: RegExp): number | null {
   return last;
 }
 
-// --- Wartość pary klucz=wartość ---
 /**
  * Wartość do wiersza listy: w cudzysłowie, gdy pusta albo zawiera biały znak, `=` lub `"`;
  * wartość logiczna jako 1 albo 0.

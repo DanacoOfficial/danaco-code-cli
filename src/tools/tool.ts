@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kontraktu narzędzia wbudowanego. Odpowiada za definicję narzędzia (nazwa, opis,
-// schemat wejścia JSON Schema, skutki uboczne, wykonanie), wynik jako model widoku
-// z danymi i tekstem zapasowym, kontekst wywołania, walidację wejścia według schematu,
-// błąd narzędzia z kodem, rejestr narzędzi oraz postać definicji wysyłaną w żądaniu API.
+// Kontrakt narzędzia wbudowanego: definicja (nazwa, opis, schemat wejścia JSON Schema, skutki
+// uboczne, wykonanie), wynik jako model widoku z danymi i tekstem zapasowym, kontekst wywołania,
+// walidacja wejścia według schematu, błąd narzędzia z kodem, rejestr narzędzi i postać definicji
+// wysyłana w żądaniu API.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -13,7 +13,6 @@ import type { Clock } from "../shared/index.ts";
 import type { Config, EnvSource } from "../config/index.ts";
 import type { ViewModel } from "../view/index.ts";
 
-// --- JSON Schema wejścia narzędzia (podzbiór używany przez silnik i upstream) ---
 /** Typ wartości dopuszczany w schemacie wejścia; tablica typów oznacza alternatywę. */
 type JsonSchemaType = "string" | "number" | "integer" | "boolean" | "array" | "object" | "null";
 
@@ -46,7 +45,6 @@ interface JsonSchemaObject {
   additionalProperties?: boolean;
 }
 
-// --- Definicja narzędzia, wynik i kontekst wykonania ---
 /** Rodzaj skutków ubocznych narzędzia; steruje bramką uprawnień i oznaczeniem w widoku. */
 type SideEffects = "read" | "write" | "exec" | "network";
 
@@ -103,7 +101,7 @@ interface ToolContext {
 
 /**
  * Definicja narzędzia wbudowanego. Nazwa jest unikalna w rejestrze (PascalCase, jak w
- * pierwowzorze MCP), schemat wejścia idzie 1:1 do żądania API, `run` dostaje wejście już
+ * oryginale MCP), schemat wejścia idzie 1:1 do żądania API, `run` dostaje wejście już
  * zwalidowane i zwraca wynik z widokiem.
  */
 interface ToolDefinition<I extends Record<string, unknown> = Record<string, unknown>> {
@@ -116,7 +114,6 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   run(input: I, context: ToolContext): Promise<ToolResult>;
 }
 
-// --- Błąd narzędzia z kodem i podpowiedzią dla modelu ---
 /**
  * Błąd zgłaszany przez narzędzie: kod maszynowy (np. not_found, invalid_argument,
  * protected_path), komunikat i podpowiedź, jak poprawić wywołanie.
@@ -133,14 +130,12 @@ class ToolError extends Error {
   }
 }
 
-// --- Walidacja wejścia według schematu ---
 /** Jedno naruszenie schematu: ścieżka pola i komunikat po angielsku. */
 interface SchemaIssue {
   path: string;
   message: string;
 }
 
-/** Sprawdza, czy wartość odpowiada jednemu z dopuszczonych typów JSON Schema. */
 function matchesType(value: unknown, type: JsonSchemaType): boolean {
   switch (type) {
     case "string":
@@ -218,7 +213,6 @@ function validateInput(schema: JsonSchemaObject, input: unknown): Result<Record<
   return issues.length === 0 ? ok(input as Record<string, unknown>) : err(issues);
 }
 
-// --- Postać definicji w żądaniu API i rejestr narzędzi ---
 /** Definicja narzędzia w polu `tools` żądania API; schemat idzie bez zmian. */
 interface WireTool {
   name: string;
@@ -226,14 +220,13 @@ interface WireTool {
   input_schema: JsonSchemaObject;
 }
 
-/** Zamienia definicję narzędzia na postać wysyłaną w żądaniu API. */
 function toolToWire(tool: ToolDefinition): WireTool {
   return { name: tool.name, description: tool.description, input_schema: tool.inputSchema };
 }
 
 /**
  * Rejestr narzędzi wbudowanych. Nazwa jest kluczem; rejestracja powtórzonej nazwy jest błędem,
- * bo pierwowzór traktuje kolizję nazw jako błąd budowy serwera.
+ * bo oryginał traktuje kolizję nazw jako błąd budowy serwera.
  */
 class ToolRegistry {
   readonly #tools = new Map<string, ToolDefinition>();

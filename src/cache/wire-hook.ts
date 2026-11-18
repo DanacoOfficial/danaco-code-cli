@@ -2,21 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wtyczki drutu. Odpowiada za nałożenie planu znaczników na parametry
-// żądania SDK bez mutacji wejścia i bez zmiany pozostałych pól body.
+// Nakłada plan znaczników na parametry żądania SDK bez mutowania wejścia i innych pól body.
 
 import type { CacheControl, MessageCreateParams, TextBlockParam } from "../sdk/types.ts";
 import type { CachePlan } from "./allocator.ts";
 
-// --- Lokalizatory bloków w body ---
-/** Położenie bloku w body żądania: blok systemu albo blok treści wiadomości. */
 type BodyLocator = { kind: "system"; index: number } | { kind: "message"; message: number; content: number };
 
-/** Mapa identyfikatorów bloków allocatora na położenia w body. */
 type Locators = Readonly<Record<string, BodyLocator>>;
 
-// --- Zdjęcie istniejących znaczników ---
-/** Zwraca kopię parametrów bez żadnych znaczników cache_control w systemie i wiadomościach. */
 function stripCacheControl(params: MessageCreateParams): MessageCreateParams {
   const system = typeof params.system === "string" ? params.system : params.system?.map(({ cache_control: _, ...rest }) => rest as TextBlockParam);
   const messages = params.messages.map((message) => ({
@@ -33,11 +27,7 @@ function stripCacheControl(params: MessageCreateParams): MessageCreateParams {
   return { ...params, ...(system !== undefined ? { system } : {}), messages };
 }
 
-// --- Nałożenie planu i fabryka hooka ---
-/**
- * Nakłada znaczniki planu na kopię parametrów według lokalizatorów; bloki myślenia są pomijane,
- * wejście nie jest mutowane.
- */
+/** Bloki myślenia pomijamy, a wejścia nie mutujemy. */
 function applyCachePlan(params: MessageCreateParams, plan: CachePlan, locators: Locators): MessageCreateParams {
   const next = stripCacheControl(params);
   for (const breakpoint of plan.breakpoints) {
@@ -60,7 +50,6 @@ function applyCachePlan(params: MessageCreateParams, plan: CachePlan, locators: 
   return next;
 }
 
-/** Tworzy funkcję zaczepu dla sdk: parametry → parametry ze znacznikami planu. */
 function createCacheControlHook(plan: CachePlan, locators: Locators): (params: MessageCreateParams) => MessageCreateParams {
   return (params) => applyCachePlan(params, plan, locators);
 }

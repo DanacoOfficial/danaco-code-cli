@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł czasu lokalnego podsystemu cron. Odpowiada za zapis i odczyt chwil w formacie
-// `YYYY-MM-DDTHH:MM:SS` czasu lokalnego bez strefy oraz za składanie dat z pól lokalnych.
+// Zapis i odczyt chwil w formacie `YYYY-MM-DDTHH:MM:SS` czasu lokalnego bez strefy oraz składanie
+// dat z pól lokalnych.
 
-// --- Format zapisu chwili ---
 /** Wzorzec zapisu chwili w magazynie: data i czas lokalny bez strefy, z sekundami. */
 const TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/;
 
@@ -19,7 +18,6 @@ function two(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-// --- Zapis i odczyt ---
 /**
  * Zapisuje chwilę (ms od epoki) jako lokalny `YYYY-MM-DDTHH:MM:SS`; milisekundy są odcinane.
  */
@@ -47,7 +45,6 @@ function parseTime(text: string): number {
   return date.getTime();
 }
 
-/** Zapisuje chwilę jako `YYYYMMDD-HHMMSS` do nazwy pliku wyjścia. */
 function formatFileStamp(ms: number): string {
   const date = new Date(ms);
   return (
@@ -56,7 +53,6 @@ function formatFileStamp(ms: number): string {
   );
 }
 
-// --- Pomoce kalendarzowe ---
 /** Odcina milisekundy chwili (odpowiednik `replace(microsecond=0)`). */
 function floorToSecond(ms: number): number {
   return Math.floor(ms / MS_PER_SECOND) * MS_PER_SECOND;
@@ -68,7 +64,6 @@ function floorToMinute(ms: number): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes()).getTime();
 }
 
-/** Składa chwilę z lokalnych pól daty i godziny; nadmiar dni przewija kalendarz. */
 function localDate(year: number, monthIndex: number, day: number, hour = 0, minute = 0): Date {
   return new Date(year, monthIndex, day, hour, minute, 0, 0);
 }

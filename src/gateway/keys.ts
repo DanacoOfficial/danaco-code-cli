@@ -2,14 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień bramy wbudowanej w silnik. Odpowiada za definicję grupy zmiennych API_GATEWAY
-// na wspólnym mechanizmie grup i za jeden typowany odczyt ustawień nagłówków, aliasu modeli,
-// wykluczania kont i wyboru konta.
+// Zmienne grupy API_GATEWAY, czyli ustawienia nagłówków, aliasu modeli, wykluczania i wyboru
+// konta.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupa zmiennych ---
 /** Zmienne grupy API_GATEWAY używane przez funkcje bramy wbudowane w silnik. */
 const GATEWAY = defineGroup("API_GATEWAY", {
   MODEL_ALIAS_ENABLED: { kind: "boolean", fallback: false },
@@ -50,7 +48,6 @@ const GATEWAY = defineGroup("API_GATEWAY", {
   GATEWAY_CONCURRENT_REQUESTS: { kind: "number", fallback: 4000 },
 });
 
-// --- Ustawienia po odczycie ---
 /** Ustawienia bramy wbudowanej po odczycie ze środowiska, z wartościami domyślnymi rejestru. */
 interface GatewayKeys {
   modelAliasEnabled: boolean;
@@ -78,13 +75,10 @@ interface GatewayKeys {
   gatewayConcurrentRequests: number;
 }
 
-/** Zamienia listę tekstów na liczby całkowite, pomijając wartości niepoprawne. */
 function toCodes(values: string[]): number[] {
   return values.map(Number).filter((value) => Number.isInteger(value));
 }
 
-// --- Odczyt ustawień ---
-/** Odczytuje ustawienia bramy z przekazanego środowiska przez wspólny mechanizm grup. */
 function readGatewayKeys(env: EnvSource): GatewayKeys {
   const values = readGroup(GATEWAY, env);
   return {

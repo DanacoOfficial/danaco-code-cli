@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł grafu derywacji.
 
 import type { EnvelopedEvent } from "./event.ts";
 import type { StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";

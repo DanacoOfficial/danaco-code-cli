@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł oczekiwania na zadania. Odpowiada za czekanie na koniec zadania, na koniec dowolnego
-// z wielu zadań oraz na zdarzenie wyjścia (nowe wiersze albo wiersz pasujący do wzorca), zawsze
-// z górną granicą czasu i z przerwaniem po anulowaniu wywołania.
+// Oczekiwanie na koniec zadania, na koniec dowolnego z wielu zadań oraz na zdarzenie wyjścia
+// (nowe wiersze albo wiersz pasujący do wzorca), zawsze z górną granicą czasu i z przerwaniem po
+// anulowaniu wywołania.
 
 import { sleep } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
@@ -13,7 +13,6 @@ import type { Job } from "./job.ts";
 import type { Notifier } from "./notifier.ts";
 import { cleanText } from "./text.ts";
 
-// --- Kontrakt menedżera potrzebny oczekiwaniu ---
 /**
  * Część menedżera używana przez oczekiwanie: zegar, odczyt stanu, sygnał zadania i limit odczytu.
  */
@@ -31,7 +30,6 @@ async function pauseStep(host: WaitHost, job: Job, remaining: number): Promise<v
   else await sleep(Math.min(remaining, 100), host.clock);
 }
 
-// --- Koniec zadania ---
 /** Czeka do zakończenia zadania albo upływu `timeoutMs` (albo anulowania przez `signal`). */
 async function waitDone(host: WaitHost, job: Job, timeoutMs: number, signal?: AbortSignal): Promise<Job> {
   const end = host.clock.monotonicNow() + Math.max(0, timeoutMs);
@@ -45,8 +43,8 @@ async function waitDone(host: WaitHost, job: Job, timeoutMs: number, signal?: Ab
 }
 
 /**
- * Czeka do `timeoutMs` na zakończenie któregokolwiek z `jobs`; zwraca najwcześniej zakończone albo
- * `null`.
+ * Czeka do `timeoutMs` na zakończenie któregokolwiek z `jobs`; zwraca najwcześniej zakończone
+ * albo `null`.
  */
 async function waitAny(host: WaitHost, jobs: Job[], timeoutMs: number, signal?: AbortSignal): Promise<Job | null> {
   const end = host.clock.monotonicNow() + Math.max(0, timeoutMs);
@@ -60,7 +58,6 @@ async function waitAny(host: WaitHost, jobs: Job[], timeoutMs: number, signal?: 
   }
 }
 
-// --- Zdarzenie wyjścia ---
 /**
  * Jeden odczyt nowego wyjścia (przesuwa `positions`): czy jest zdarzenie i przesunięcia początku
  * odczytu.

@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł bramy. Odpowiada za adres bazowy potoku (adres własny albo brama lokalna), przebieg
-// aliasu modelu (klient wysyła nazwę z przedrostkiem klienta, brama tłumaczy ją dla dostawcy),
-// nagłówki własne operatora ze zmiennej środowiska oraz dopisywanie flag beta bez duplikatów.
+// Adres bazowy potoku (własny albo brama lokalna), alias modelu (klient wysyła nazwę z
+// przedrostkiem klienta, a brama tłumaczy ją dla dostawcy), nagłówki własne operatora ze zmiennej
+// środowiska i dopisywanie flag beta bez duplikatów.
 
 import type { SectorKeys } from "./keys.ts";
 import { upstreamModel } from "./keys.ts";
 
-// --- Adres bazowy i alias modelu ---
 /** Zwraca adres bazowy potoku: adres własny z ustawień albo adres bramy lokalnej. */
 function baseUrlFor(keys: SectorKeys): string {
   return keys.apiUrl ?? keys.gatewayUrl;
@@ -23,12 +22,10 @@ function wireModel(model: string): string {
   return model;
 }
 
-/** Zwraca nazwę modelu po stronie dostawcy dla nazwy użytej na drucie. */
 function upstreamModelFor(model: string, keys: SectorKeys): string {
   return upstreamModel(model, keys);
 }
 
-// --- Nagłówki własne operatora ---
 /**
  * Parsuje nagłówki własne z jednej zmiennej: wiersze rozdzielone znakiem nowej linii, w każdym
  * pierwszy dwukropek dzieli nazwę i wartość (oba po przycięciu); wiersze bez dwukropka są
@@ -59,12 +56,11 @@ function splitAuthorization(headers: Record<string, string>): { value: string | 
   return { value, rest };
 }
 
-// --- Flagi beta ---
 /**
  * Dopisuje flagę do listy w nagłówku `anthropic-beta`: istniejąca wartość jest dzielona po
  * przecinku z przycięciem elementów; flaga trafia na koniec tylko, gdy jej brak; wynik łączony
  * przecinkiem bez spacji. Pusta istniejąca wartość daje pierwszy element pusty, jak w
- * pierwowzorze.
+ * oryginale.
  */
 function withBetaFlag(existing: string | undefined, flag: string): string {
   const list = existing === undefined ? [] : existing.split(",").map((item) => item.trim());

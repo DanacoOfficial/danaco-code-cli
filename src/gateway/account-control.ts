@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł żądań sterujących kont dla trybu usługi i klienta okienkowego: accounts_list,
-// account_switch, account_login i account_logout. Zamienia żądanie na operację rejestru kont i
-// zwraca odpowiedź o nazwach pól uzgodnionych z ekranem kont klienta.
+// Żądania sterujące kontami (accounts_list, account_switch, account_login, account_logout) dla
+// trybu usługi; nazwy pól odpowiedzi są uzgodnione z ekranem kont klienta.
 
 import { StaticTokenProvider } from "../auth/token-provider.ts";
 import { AccountError } from "./accounts.ts";
@@ -13,7 +12,6 @@ import { validAccountName } from "./account-setup.ts";
 import type { LoginResult } from "./account-command.ts";
 import type { AuthorizationStart, OAuthLoginFlow } from "./oauth-login.ts";
 
-// --- Kształty żądań i odpowiedzi ---
 /** Żądanie sterujące kont. */
 type AccountControlRequest =
   | { type: "accounts_list" }
@@ -71,7 +69,6 @@ interface AccountControlContext {
   now?: () => number;
 }
 
-// --- Lista kont ---
 /** Zwraca termin końca blokady konta w ISO, gdy konto jest zablokowane z terminem. */
 function excludedUntil(account: AccountView): string | null {
   const limited = account.exclusions.filter((entry) => entry.until !== null);
@@ -87,7 +84,6 @@ function statusOf(account: AccountView): string {
   return excludedUntil(account) === null ? "available" : "limited";
 }
 
-/** Zamienia wiersz widoku rejestru na pozycję listy dla klienta. */
 function toEntry(account: AccountView, active: string | undefined, context: AccountControlContext): AccountListEntry {
   const status = statusOf(account);
   return {
@@ -105,7 +101,6 @@ function toEntry(account: AccountView, active: string | undefined, context: Acco
   };
 }
 
-/** Składa odpowiedź z bieżącego stanu rejestru. */
 function respond(
   context: AccountControlContext,
   error?: { code: string; message: string },
@@ -118,8 +113,6 @@ function respond(
   return error === undefined ? base : { ...base, error };
 }
 
-// --- Logowanie ---
-/** Zwraca nazwę nowego konta: podaną albo kolejną wolną `account-N`. */
 function newAccountName(registry: AccountRegistry, requested: string | undefined): string {
   if (requested !== undefined) return requested;
   const taken = new Set(registry.list().map((entry) => entry.name));
@@ -184,7 +177,6 @@ async function login(request: Extract<AccountControlRequest, { type: "account_lo
   );
 }
 
-// --- Obsługa żądania ---
 /**
  * Obsługuje żądanie sterujące kont i zwraca odpowiedź z listą kont. Przełączenie dotyczy
  * następnego żądania grupy; trwająca tura kończy się na poprzednim tokenie.

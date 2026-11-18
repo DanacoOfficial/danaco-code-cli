@@ -2,15 +2,13 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł ustawień podsystemu agentów w tle. Odpowiada za grupę zmiennych TOOLS_AGENTS:
-// limity argumentów, czasy oczekiwania, granice wyniku, polecenie Code CLI i katalog stanu.
+// Grupa zmiennych TOOLS_AGENTS podsystemu agentów w tle: limity argumentów, czasy oczekiwania,
+// granice wyniku, polecenie Code CLI i katalog stanu.
 
 import { defineGroup, groupNames, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-// --- Grupa zmiennych TOOLS_AGENTS ---
-/** Grupa zmiennych podsystemu agentów z wartościami domyślnymi pierwowzoru. */
+/** Grupa zmiennych podsystemu agentów z wartościami domyślnymi oryginału. */
 const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
   BASE_DIR_TEMPLATE: { kind: "string", fallback: "/{host}/danaco-cache/accounts/{user}/agenci-w-tle" },
   TASK_MIN_CHARS: { kind: "number", fallback: 20 },
@@ -65,8 +63,6 @@ const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
 /** Odczytane wartości grupy TOOLS_AGENTS. */
 type AgentsSettings = Values<typeof TOOLS_AGENTS.members>;
 
-// --- Odczyt ustawień ze środowiska ---
-/** Czyta ustawienia z przekazanego środowiska; brak albo błąd daje wartość domyślną. */
 function readAgentsSettings(env: EnvSource): AgentsSettings {
   return readGroup(TOOLS_AGENTS, env);
 }

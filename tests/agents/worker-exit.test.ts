@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy decyzji po wyjściu procesu workera: rachunek szybkich awarii, reakcja na kod i sygnał oraz
-// teksty szczegółów i komunikatów.
+// Testy decyzji po wyjściu procesu workera: rachunek szybkich awarii, reakcja na kod i sygnał
+// oraz teksty szczegółów i komunikatów.
 
 import { expect, test } from "bun:test";
 import {

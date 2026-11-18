@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia VmCatalog. Odpowiada za wykaz pul maszyn wirtualnych z vms.json katalogu
-// programów, szczegóły jednej puli albo grupy pul ze skillem maszyny oraz odnośniki do skilli.
+// Narzędzie VmCatalog: wykaz pul maszyn wirtualnych z vms.json katalogu programów, szczegóły
+// jednej puli albo grupy pul ze skillem maszyny oraz odnośniki do skilli.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,6 @@ import { syncOwnCopy } from "./sync.ts";
 import type { VmRuntime } from "./types.ts";
 import { allowedPools } from "./zones.ts";
 
-// --- Dane wykazu maszyn ---
 /** Jedna maszyna z vms.json; pola są luźne, bo plik generuje build katalogu. */
 type Machine = Record<string, unknown>;
 
@@ -55,7 +54,6 @@ const VMS_URI = "danaco://programs/vms";
 /** Typ treści skilli. */
 const MARKDOWN = "text/markdown";
 
-/** Czyta vms.json i ogranicza maszyny do przydziału; brak albo zły plik daje `undefined`. */
 function loadVms(runtime: VmRuntime): VmsData | undefined {
   let data: unknown;
   try {
@@ -79,7 +77,6 @@ function loadVms(runtime: VmRuntime): VmsData | undefined {
   return { vms: machines, groups, command: String(record["command"] ?? "danaco-vm"), queue: Array.isArray(record["queue"]) ? record["queue"].map(String) : [], commonSkill: String(record["common_skill"] ?? "") };
 }
 
-// --- Wykaz maszyn ---
 /** Tekst wartości pola maszyny albo zastępnik. */
 function field(machine: Machine, key: string, fallback = ""): string {
   const value = machine[key];
@@ -135,7 +132,6 @@ function vmsListing(data: VmsData, runtime: VmRuntime): string {
   return [intro(data, runtime), "", "Machines (" + lines.length + "):", ...lines].join("\n");
 }
 
-// --- Szczegóły puli ---
 /** Czas w sekundach jako `h`, `min` albo `s`; wartość niecałkowita daje `?`. */
 function secondsText(seconds: unknown): string {
   if (typeof seconds !== "number" || !Number.isInteger(seconds)) return "?";
@@ -210,8 +206,9 @@ function linksOf(data: VmsData, pools: string[], runtime: VmRuntime): CatalogLin
   return links;
 }
 
-// --- Wynik w granicach limitu ---
-/** Tekst w granicach RESULT_LIMIT; dłuższy ucięty na granicy wiersza, a całość zapisana w pliku. */
+/**
+ * Tekst w granicach RESULT_LIMIT; dłuższy ucięty na granicy wiersza, a całość zapisana w pliku.
+ */
 function deliver(text: string, runtime: VmRuntime, ctx: ToolContext): string {
   const limit = runtime.settings.RESULT_LIMIT;
   if (text.length <= limit) return text;
@@ -228,7 +225,6 @@ function deliver(text: string, runtime: VmRuntime, ctx: ToolContext): string {
   return cut + "\n[… showing " + cut.length + " of " + text.length + " characters; " + where + "]";
 }
 
-// --- Narzędzie VmCatalog ---
 /** Opis narzędzia VmCatalog w układzie kontraktu. */
 const CATALOG_TEXT = "Returns the list of Danaco virtual machines or, with `pool`, the details of one pool together with the machine skill.\n\n# Instructions\n- Without `pool`: shared rules (clean template, disappearance after stop, priority queue) and one line per pool: system, slots, skill.\n- With `pool`: access, resources, permissions, role limits, programs in the template and gaps, and the machine skill.\n- Reading the machine skill is mandatory before start and every operation other than status.\n- Use before working on Windows, Android, Linux with root or in the design-studio sandbox.\n\nDo NOT use for operations on a machine; the `Vm<Pool><Operation>` tools (e.g. `VmLinuxExec`) do that.\n\nExamples: no arguments; pool „windows”; pool „design-studio”, include_skill false.";
 
@@ -257,7 +253,6 @@ function detailsText(runtime: VmRuntime, requested: string, includeSkill: boolea
   return { text: parts.join("\n\n"), pools, data };
 }
 
-/** Buduje definicję narzędzia VmCatalog; każde wywołanie czyta środowisko z kontekstu. */
 function buildCatalogTool(): ToolDefinition {
   return {
     name: CATALOG_TOOL,

@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł symboli Pythona. Odpowiada za parser wcięć odtwarzający listę symboli pierwowzoru
-// (`ast`): klasy, funkcje, metody, pola klas, stałe i zmienne poziomu modułu wraz z kontenerem,
-// końcem bloku i sygnaturą; błąd składni albo znak zerowy dają pustą listę.
+// Parser wcięć odtwarzający listę symboli Pythona z oryginału (`ast`): klasy, funkcje, metody,
+// pola klas, stałe i zmienne poziomu modułu wraz z kontenerem, końcem bloku i sygnaturą. Błąd
+// składni albo znak zerowy dają pustą listę.
 
 import { makeSymbol } from "./symbols-regex.ts";
 import type { CodeSymbol } from "./symbols-regex.ts";
 
-// --- Słowa kluczowe i wzorce wierszy ---
 /** Słowa kluczowe Pythona, które mogą wyglądać jak nazwa przed dwukropkiem. */
 const KEYWORDS = new Set(["else", "try", "finally", "except", "lambda", "pass", "return", "if", "elif", "while", "for", "with", "class", "def", "import", "from", "global", "nonlocal", "assert", "del", "raise", "yield", "await", "async", "break", "continue", "match", "case"]);
 /** Nagłówek bloku: klasa, funkcja albo funkcja asynchroniczna. */
@@ -25,7 +24,6 @@ interface OpenBlock {
   symbol: CodeSymbol | null;
 }
 
-// --- Pomocnicze: wcięcie, stan ciągów i nawiasów ---
 /** Szerokość wcięcia; tabulator przesuwa do następnej wielokrotności 8 jak w Pythonie. */
 function indentWidth(line: string): number {
   let width = 0;
@@ -88,7 +86,6 @@ function isUpperName(name: string): boolean {
   return /[A-Za-z]/.test(name) && name === name.toUpperCase();
 }
 
-// --- Sygnatura funkcji ---
 /** Tekst parametrów od nawiasu otwierającego w wierszu `start` do nawiasu domykającego. */
 function parameterText(lines: readonly string[], start: number): string {
   const joined: string[] = [];
@@ -137,7 +134,7 @@ function splitTopLevel(text: string): string[] {
   return parts;
 }
 
-/** Nazwy parametrów jak w pierwowzorze: `self, value, *rest, key, **kw`; `*` i `/` są pomijane. */
+/** Nazwy parametrów jak w oryginale: `self, value, *rest, key, **kw`; `*` i `/` są pomijane. */
 function parameterNames(text: string): string {
   const names: string[] = [];
   for (const raw of splitTopLevel(text)) {
@@ -151,7 +148,6 @@ function parameterNames(text: string): string {
   return names.join(", ");
 }
 
-// --- Parser ---
 /**
  * Symbole modułu Pythona: klasy i funkcje (metody wewnątrz klas) z kontenerem `A.B`, pola klas,
  * stałe (`NAZWA`) i zmienne poziomu modułu oraz klas. Ciała funkcji nie są przeglądane. Tekst ze

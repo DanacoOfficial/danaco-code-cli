@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wspólny narzędzi zadań. Odpowiada za odczyt argumentów (liczba, przełącznik, wybór,
-// tekst), identyfikatory z `taskId` i `ids`, ścieżkę pliku stanu, fabrykę magazynu, etag,
-// wiersze ostrzeżeń, bramkę uprawnień i wspólne kształty schematu wejścia.
+// Wspólne elementy narzędzi zadań: odczyt argumentów (liczba, przełącznik, wybór, tekst),
+// identyfikatory z `taskId` i `ids`, ścieżka pliku stanu, fabryka magazynu, etag, wiersze
+// ostrzeżeń, bramka uprawnień i wspólne kształty schematu wejścia.
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -18,7 +18,6 @@ import type { TasksSettings } from "./settings.ts";
 import { TaskStore } from "./store.ts";
 import { cleanIdList } from "./validation.ts";
 
-// --- Argumenty ---
 /** Liczba całkowita z pola; napis cyfrowy (z minusem) jest przyjmowany; poza zakresem to błąd. */
 function integerArgument(arg: Record<string, unknown>, name: string, fallback: number, low: number, high: number): number {
   let value = arg[name] ?? fallback;
@@ -65,7 +64,6 @@ function taskIds(arg: Record<string, unknown>, settings: TasksSettings): string[
   return cleanIdList([arg["taskId"], ...(Array.isArray(extra) ? extra : [extra])], "taskId", settings);
 }
 
-// --- Ścieżki i fabryka magazynu ---
 /** Identyfikator sesji bezpieczny jako nazwa pliku: znaki spoza `[A-Za-z0-9._-]` → `_`. */
 function safeSession(session: string, max: number): string {
   const cleaned = session.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, max).replace(/^\.+|\.+$/g, "");
@@ -110,7 +108,6 @@ function settingsFor(ctx: ToolContext): TasksSettings {
   return readTasksSettings(ctx.env);
 }
 
-// --- Etag, ostrzeżenia, kursory ---
 /** Skrót treści o długości `ETAG_LEN` (4–64) znaków szesnastkowych SHA-256. */
 function etag(content: string, settings: TasksSettings): string {
   return createHash("sha256").update(content, "utf8").digest("hex").slice(0, Math.max(4, Math.min(64, settings.ETAG_LEN)));
@@ -134,7 +131,6 @@ function cursorStore(ctx: ToolContext, settings: TasksSettings): CursorStore {
   return store;
 }
 
-// --- Uprawnienia ---
 /** Pyta bramkę uprawnień; odmowa i pytanie są błędami narzędzia, zgoda przepuszcza. */
 async function requirePermission(ctx: ToolContext, tool: string, sideEffects: SideEffects, input: Record<string, unknown>, target: string): Promise<void> {
   const decision = await ctx.permission({ tool, sideEffects, input, target });
@@ -142,7 +138,6 @@ async function requirePermission(ctx: ToolContext, tool: string, sideEffects: Si
   if (decision.behavior === "ask") throw new ToolError("permission_required", decision.reason ?? "The " + tool + " action requires operator confirmation.", "Repeat the call after the operator confirms.");
 }
 
-// --- Wspólne kształty schematu wejścia ---
 /** Pole tekstowe schematu. */
 function textProperty(description: string, extra: Partial<JsonSchemaProperty> = {}): JsonSchemaProperty {
   return { type: "string", description, ...extra };

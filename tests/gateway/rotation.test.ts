@@ -3,7 +3,8 @@
 // Version: 1.1.0
 //
 // Testy wyboru konta w silniku z podstawionym dostawcą: przejście do następnego konta po
-// odrzuceniu, odświeżenie tokenu przed wykluczeniem, odpowiedzi przy braku kont i zliczanie zużycia.
+// odrzuceniu, odświeżenie tokenu przed wykluczeniem, odpowiedzi przy braku kont i zliczanie
+// zużycia.
 
 import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";

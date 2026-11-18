@@ -22,7 +22,9 @@ interface ModelLimit {
   checked_at: number;
 }
 
-/** Wpis ma te same nazwy pól co plik `timeout-accounts.json` bramy; terminy są w sekundach epoki. */
+/**
+ * Wpis ma te same nazwy pól co plik `timeout-accounts.json` bramy; terminy są w sekundach epoki.
+ */
 interface AccountEntry {
   http?: number;
   checked_at: number;
@@ -124,8 +126,8 @@ function utilization(entry: AccountEntry, now: number): number | undefined {
 }
 
 /**
- * Stan jest prowadzony wyłącznie z odpowiedzi na żądania użytkownika. Zapytania kontrolne bramy nie
- * zostały przeniesione celowo: na kontach wspólnych odpowiedź 401 albo 403 wyklucza konto dla
+ * Stan jest prowadzony wyłącznie z odpowiedzi na żądania użytkownika. Zapytania kontrolne bramy
+ * nie zostały przeniesione celowo: na kontach wspólnych odpowiedź 401 albo 403 wyklucza konto dla
  * wszystkich sesji, więc silnik nie wysyła żądań, o które użytkownik nie prosił.
  */
 class AccountLimitsState {

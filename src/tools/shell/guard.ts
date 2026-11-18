@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ochrony podsystemu shell. Odpowiada za ścieżki chronione (kontrola przed użyciem jako
-// cwd albo stdin_file), maskowanie poświadczeń w tekstach dla modelu i operatora oraz za
-// środowisko polecenia bez zmiennych niosących poświadczenia.
+// Ochrona podsystemu shell: ścieżki chronione (kontrola przed użyciem jako cwd albo stdin_file),
+// maskowanie poświadczeń w tekstach dla modelu i operatora oraz środowisko polecenia bez
+// zmiennych niosących poświadczenia.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -13,7 +13,6 @@ import type { EnvSource } from "../../config/index.ts";
 import { ToolError } from "../tool.ts";
 import type { ShellSettings } from "./settings.ts";
 
-// --- Ścieżki chronione ---
 /** Katalog domowy: `HOME` z przekazanego środowiska, inaczej wpis konta w bazie systemu. */
 function homeDirectory(env: EnvSource): string {
   const home = env["HOME"];
@@ -75,7 +74,6 @@ function checkPath(target: string, settings: ShellSettings, env: EnvSource, cwd 
   return resolved;
 }
 
-// --- Maskowanie poświadczeń ---
 /** Znacznik zastępujący poświadczenie. */
 const MASK = "[MASKED]";
 /** Blok klucza prywatnego PEM, także bez wiersza końcowego. */
@@ -128,7 +126,6 @@ function mask(text: string): string {
   return result.replace(PAIR_RE, (whole, name: string, separator: string, value: string) => pairReplacement(whole, name, separator, value));
 }
 
-// --- Środowisko polecenia ---
 /** Zmienne systemowe przekazywane poleceniom. */
 const COMMAND_NAMES: ReadonlySet<string> = new Set([
   "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR",
@@ -138,7 +135,8 @@ const COMMAND_PREFIXES = ["LC_"];
 /** Fragmenty nazw niosących poświadczenie. */
 const BLOCKED_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"];
 /**
- * Rodzina zmiennych narzędzi, w której liczy się tylko cały człon nazwy (BUDGET_TOKENS przechodzi).
+ * Rodzina zmiennych narzędzi, w której liczy się tylko cały człon nazwy (BUDGET_TOKENS
+ * przechodzi).
  */
 const FAMILY_PREFIXES = ["DCC_TOOLS_", "DANACO_CODE_CLI_TOOLS_", "DANACO_TOOLS_"];
 /** Nazwy przepuszczane mimo fragmentu (limit wyniku, nie poświadczenie). */

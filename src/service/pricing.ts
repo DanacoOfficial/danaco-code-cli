@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyceny i granic modeli trybu usługi. Odpowiada za złożenie cennika i katalogu modeli z
-// rdzenia (sektor 4): wycenę zużycia jednej odpowiedzi modelu w USD oraz okno kontekstu i limit
-// odpowiedzi modelu podawane w wierszach wyniku i w odpowiedzi na zapytanie o kontekst.
+// Wycena i granice modeli w trybie usługi: cennik i katalog modeli z rdzenia (sektor 4), wycena
+// zużycia jednej odpowiedzi w USD oraz okno kontekstu i limit odpowiedzi podawane w wierszach
+// wyniku i w odpowiedzi na zapytanie o kontekst.
 
 import { ModelCatalog, catalogDefaults, resolveCoreConfig, resolveCost } from "../core/index.ts";
 import type { PricingResolver } from "../core/index.ts";
@@ -12,14 +12,12 @@ import type { EnvSource } from "../config/index.ts";
 import type { Usage } from "../sdk/types.ts";
 import type { ModelLimits } from "./results.ts";
 
-// --- Miernik kosztu ---
 /** Miernik kosztu: wycena zużycia odpowiedzi i granice modelu. */
 interface CostMeter {
   cost(model: string, usage: Usage): number;
   limits(model: string): ModelLimits;
 }
 
-/** Zamienia zużycie z odpowiedzi API na kształt zużycia przyjmowany przez cennik rdzenia. */
 function pricingUsage(usage: Usage) {
   const created = usage.cache_creation;
   const split = created
@@ -62,8 +60,8 @@ function createCostMeter(catalog: ModelCatalog): CostMeter {
 }
 
 /**
- * Wczytuje katalog modeli wskazany w grupie MODEL i tworzy miernik. Brak ścieżki albo błąd odczytu
- * daje pusty katalog, w którym każdy model jest wyceniany cennikiem zastępczym.
+ * Wczytuje katalog modeli wskazany w grupie MODEL i tworzy miernik. Brak ścieżki albo błąd
+ * odczytu daje pusty katalog, w którym każdy model jest wyceniany cennikiem zastępczym.
  */
 async function loadCostMeter(env: EnvSource): Promise<CostMeter> {
   const config = resolveCoreConfig(env);

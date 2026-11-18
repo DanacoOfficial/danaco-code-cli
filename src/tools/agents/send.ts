@@ -2,9 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł narzędzia AgentSend. Odpowiada za dopisanie wiadomości do skrzynki agenta (dostarczenie
-// przy najbliższym kroku żywego procesu) albo wznowienie zakończonego agenta nowym procesem w tle.
+// Narzędzie AgentSend: dopisuje wiadomość do skrzynki agenta (dostarczenie przy najbliższym kroku
+// żywego procesu) albo wznawia zakończonego agenta nowym procesem w tle.
 
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import { ToolError } from "../tool.ts";
@@ -18,7 +17,6 @@ import type { AgentsSettings } from "./config.ts";
 import { URIS, agentView } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-// --- Wiadomość albo wznowienie ---
 /**
  * Dopisuje wiadomość; martwy proces oznacza wznowienie nowym procesem w tle. Zwraca wpis i
  * flagę wznowienia.
@@ -67,7 +65,6 @@ async function runSend(input: Record<string, unknown>, context: ToolContext): Pr
   return { view: agentView(record, settings, nowMs), data: { agent: record, resumed, links: sendLinks(runtime, number, resumed) }, text: body };
 }
 
-// --- Definicja narzędzia ---
 /** Definicja `AgentSend`. */
 function agentSendTool(settings: AgentsSettings): ToolDefinition {
   return {

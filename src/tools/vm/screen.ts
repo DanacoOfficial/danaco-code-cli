@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ekranu maszyny. Odpowiada za zrzut ekranu do pliku PNG zwracany jako obraz oraz za
-// wejście: tokeny VNC (windows, design-studio) i kolejne polecenia dotyku (android).
+// Zrzut ekranu do pliku PNG zwracany jako obraz oraz wejście: tokeny VNC (windows, design-studio)
+// i kolejne polecenia dotyku (android).
 
 import { readFileSync } from "node:fs";
 import { intArg, invalid, serverPath, textArg } from "./arguments.ts";
@@ -13,7 +13,6 @@ import { CLIENT_OPERATIONS, TOUCH_ACTIONS, VNC_ACTIONS } from "./names.ts";
 import { studioProfile } from "./operations.ts";
 import type { Call, Outcome } from "./types.ts";
 
-// --- Zrzut ekranu ---
 /**
  * Zrzut ekranu (`ekran <plik>`): bez `path` plik w `$TMPDIR` o unikalnej nazwie. Przy powodzeniu
  * tekst kończy wiersz `screenshot: <ścieżka>`, a plik PNG w limicie bajtów trafia do wyniku jako
@@ -36,7 +35,6 @@ async function toolScreenshot(call: Call): Promise<Outcome> {
   return attached;
 }
 
-// --- Wejście: mysz, klawiatura, dotyk ---
 /** Akcja wejścia jako obiekt; inna wartość daje pusty obiekt bez pola `action`. */
 function actionOf(item: unknown): Input {
   return typeof item === "object" && item !== null && !Array.isArray(item) ? (item as Input) : {};

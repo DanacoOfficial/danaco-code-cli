@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Report. Odpowiada za definicję narzędzia, odczyt akcji i zakresu, kontrolę
-// pól właściwych jednej akcji, obsługę kursora oraz rozdział do akcji raportu.
+// Narzędzie Report: odczyt akcji i zakresu, kontrola pól właściwych jednej akcji, obsługa kursora
+// i rozdział do akcji raportu.
 
 import { dirname } from "node:path";
 import { ToolError } from "../tool.ts";
@@ -20,12 +20,11 @@ import { EXPORT_FORMATS } from "./report-export.ts";
 import { memberName } from "../../config/index.ts";
 import type { Member } from "../../config/index.ts";
 
-// --- Akcje i opis ---
 /** Akcje pierwotne raportu (komunikat przy braku `action`). */
 const ACTIONS_BASE = ["add", "show", "render", "stats", "config"] as const;
 /** Wszystkie akcje raportu. */
 const ACTIONS = [...ACTIONS_BASE, "activity", "export"] as const;
-/** Opis narzędzia dla modelu (wierne tłumaczenie treści pierwowzoru). */
+/** Opis narzędzia dla modelu (wierne tłumaczenie treści oryginału). */
 const DESCRIPTION =
   "Builds the session report (done, problems, decisions, next) from the activity log, tasks and manual entries without the model.\n\n" +
   "# Instructions\n" +
@@ -41,7 +40,6 @@ const DESCRIPTION =
   "Do NOT use it to manage tasks; TaskUpdate serves that purpose.\n\n" +
   'Example: action "add", items [{"kind": "done", "text": "Tests pass"}].';
 
-// --- Konfiguracja wypisywana przez akcję config ---
 /**
  * Zmienne grupy TOOLS_SESSION z wartościami domyślnymi w zapisie środowiska (1/0 dla
  * przełączników).
@@ -59,17 +57,18 @@ function configDefaults(): [string, string][] {
   return rows;
 }
 
-// --- Kontrola pól i rozdział ---
 /**
- * Pola `statuses`, `tools`, `limit` dotyczą wyłącznie action=activity, a `export_format` wyłącznie
- * action=export.
+ * Pola `statuses`, `tools`, `limit` dotyczą wyłącznie action=activity, a `export_format`
+ * wyłącznie action=export.
  */
 function checkScopeOfFields(input: Record<string, unknown>, action: string): void {
   if (action !== "activity") for (const name of ACTIVITY_ONLY_FIELDS) if (input[name] !== undefined && input[name] !== null) throw reportArgumentError(name + " applies to action=activity.");
   if (action !== "export" && input.export_format !== undefined && input.export_format !== null) throw reportArgumentError("export_format applies to action=export.");
 }
 
-/** Odczyt akcji: brak daje komunikat z pięcioma pierwotnymi wartościami, nieznana z pełną listą. */
+/**
+ * Odczyt akcji: brak daje komunikat z pięcioma pierwotnymi wartościami, nieznana z pełną listą.
+ */
 function parseAction(input: Record<string, unknown>): string {
   if (input.action === undefined || input.action === null || input.action === "") choiceArgument(input, "action", ACTIONS_BASE, "", false);
   return choiceArgument(input, "action", ACTIONS, "", false);

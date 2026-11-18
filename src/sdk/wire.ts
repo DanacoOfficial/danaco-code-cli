@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kanonicznej serializacji treści żądania. Odpowiada za stałą kolejność kluczy,
-// pominięcie pól nieprzesyłanych w treści i identyczne bajty dla identycznych parametrów —
-// warunek stabilnego prefiksu cache.
+// Kanoniczna serializacja treści żądania: stała kolejność kluczy, pominięcie pól nieprzesyłanych
+// i identyczne bajty dla identycznych parametrów, co jest warunkiem stabilnego prefiksu cache.
 
 import type { MessageCreateParams } from "./types.ts";
 
-// --- Kolejność kluczy treści żądania i kluczy bloków zagnieżdżonych ---
 /** Kolejność kluczy najwyższego poziomu treści żądania. */
 const BODY_ORDER = [
   "model",
@@ -26,7 +24,9 @@ const BODY_ORDER = [
   "stream",
 ] as const;
 
-/** Kolejność kluczy w blokach i obiektach zagnieżdżonych; klucze spoza listy idą alfabetycznie. */
+/**
+ * Kolejność kluczy w blokach i obiektach zagnieżdżonych; klucze spoza listy idą alfabetycznie.
+ */
 const BLOCK_ORDER = [
   "type",
   "role",
@@ -53,7 +53,6 @@ const BLOCK_ORDER = [
   "url",
 ] as const;
 
-// --- Porządkowanie rekurencyjne wartości według zadanej kolejności ---
 /** Wartość JSON: prymityw, tablica albo obiekt o kluczach tekstowych. */
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -64,7 +63,8 @@ function rank(order: readonly string[], keyName: string): number {
 }
 
 /**
- * Klucze obiektu bez wartości `undefined`, ułożone według kolejności, a przy remisie alfabetycznie.
+ * Klucze obiektu bez wartości `undefined`, ułożone według kolejności, a przy remisie
+ * alfabetycznie.
  */
 function orderedKeys(value: Record<string, unknown>, order: readonly string[]): string[] {
   return Object.keys(value)
@@ -85,7 +85,6 @@ function canonical(value: unknown, order: readonly string[]): JsonValue {
   return result;
 }
 
-// --- Treść drutu: obiekt, napis JSON i bajty ---
 /** Treść żądania jako obiekt kanoniczny, bez pola `betas` (ono trafia do nagłówka). */
 function wireBody(params: MessageCreateParams): Record<string, JsonValue> {
   const { betas: _betas, ...body } = params;

@@ -3,10 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł store'a pamięci. Odpowiada za wpisy pamięci sesji i projektu jako store zdarzeniowy
-// rdzenia: dodawanie, edycję, usuwanie i przypinanie wpisów, tryby pamięci (włączona, wyłączona,
-// wstrzymana komendą) odpowiadające flagom pierwowzoru, wyciąg automatyczny po turze oraz model
-// widoku dla panelu operatora.
+// Store zdarzeniowy wpisów pamięci sesji i projektu. Obsługuje tryby pamięci (włączona,
+// wyłączona, wstrzymana komendą), odpowiadające flagom oryginału, oraz wyciąg automatyczny po
+// turze.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -16,21 +15,12 @@ import type { MemoryType } from "./memory-file.ts";
 import { MEMORY_TYPES } from "./memory-file.ts";
 import type { MemoryConfig } from "./keys.ts";
 
-// --- Wpis pamięci i stan store'a ---
-/**
- * Zakres wpisu: projekt (katalog roboczy), użytkownik (między projektami) albo sesja (ulotny).
- */
+/** Zakresy: projekt (katalog roboczy), użytkownik (między projektami) i sesja (ulotny). */
 type MemoryScope = "project" | "user" | "session";
 
-/**
- * Lista zakresów w kolejności prezentacji.
- */
 const MEMORY_SCOPES: readonly MemoryScope[] = ["project", "user", "session"];
 
-/**
- * Wpis pamięci: identyfikator, zakres, typ, treść, znaczniki, numery zdarzeń utworzenia i edycji,
- * źródło (operator, model, auto) oraz przypięcie chroniące przed czyszczeniem.
- */
+/** Przypięcie chroni wpis przed czyszczeniem. */
 interface MemoryEntry {
   readonly id: string;
   readonly scope: MemoryScope;
@@ -43,15 +33,9 @@ interface MemoryEntry {
   readonly updatedSeq: number;
 }
 
-/**
- * Tryb pamięci: włączona, wyłączona ustawieniem lub zmienną, wstrzymana komendą w tej sesji.
- */
 type MemoryMode = "on" | "off" | "paused";
 
-/**
- * Stan store'a pamięci: wpisy, tryb, przełącznik pamięci automatycznej (odpowiednik
- * autoMemoryOffThisSession), tryb przywrócony z poprzedniej sesji i licznik wyciągów.
- */
+/** Przełącznik pamięci automatycznej odpowiada autoMemoryOffThisSession z oryginału. */
 interface MemoryState {
   readonly entries: readonly MemoryEntry[];
   readonly mode: MemoryMode;
@@ -62,7 +46,6 @@ interface MemoryState {
   readonly entryMaxChars: number;
 }
 
-// --- Zdarzenia i komendy ---
 type MemoryEvent =
   | (StoreEvent<Omit<MemoryEntry, "createdSeq" | "updatedSeq">> & { type: "memory.entry.added" })
   | (StoreEvent<{ id: string; text?: string; tags?: readonly string[]; kind?: MemoryType }> & { type: "memory.entry.edited" })
@@ -83,10 +66,6 @@ type MemoryCommand =
   | (StoreCommand<{ entries: readonly Omit<MemoryEntry, "createdSeq" | "updatedSeq" | "pinned" | "source">[] }> & { type: "memory.autoExtract" })
   | (StoreCommand<{ scope: MemoryScope | "all" }> & { type: "memory.clear" });
 
-// --- Model widoku ---
-/**
- * Widok pamięci dla panelu operatora: wpisy pogrupowane po zakresie i typie, tryb, liczby.
- */
 interface MemoryView extends ViewModel {
   readonly kind: "memory";
   readonly mode: MemoryMode;
@@ -99,10 +78,6 @@ interface MemoryView extends ViewModel {
   readonly autoExtractions: number;
 }
 
-// --- Walidacja wpisów ---
-/**
- * Sprawdza wpis przed dodaniem: niepusty identyfikator i treść, znany zakres i typ, limit długości.
- */
 function validateEntry(entry: { id: string; scope: MemoryScope; kind: MemoryType; text: string }, state: MemoryState): Error | undefined {
   if (entry.id === "") return new Error("memory entry id must not be empty");
   if (entry.text.trim() === "") return new Error("memory entry text must not be empty");
@@ -112,14 +87,10 @@ function validateEntry(entry: { id: string; scope: MemoryScope; kind: MemoryType
   return undefined;
 }
 
-/**
- * Czy zapis do pamięci jest dozwolony w bieżącym trybie.
- */
 function writable(state: MemoryState): boolean {
   return state.mode === "on";
 }
 
-// --- Store pamięci ---
 /**
  * Pamięć wyłączona albo wstrzymana odrzuca zapisy komendami bez zdarzeń. Wyciąg automatyczny
  * pomija wpisy o znanych identyfikatorach, a czyszczenie nie usuwa wpisów przypiętych.

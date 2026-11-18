@@ -2,9 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł narzędzia AgentList. Odpowiada za wykaz agentów sesji z filtrem stanu, oczekiwanie do 3 s
-// na zmianę stanu dowolnego agenta (postęp przez `emit`) oraz odnośniki do wykazu i stanów agentów.
+// Narzędzie AgentList: wykaz agentów sesji z filtrem stanu i oczekiwaniem do 3 s na zmianę stanu
+// dowolnego agenta (postęp przez `emit`) oraz odnośnikami do wykazu i stanów agentów.
 
 import { sleep } from "../../shared/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -17,7 +16,6 @@ import type { AgentsSettings } from "./config.ts";
 import { URIS, listView, waitProgress } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-// --- Oczekiwanie na zmianę stanu ---
 /** Migawka `(numer, stan)` agentów sesji do wykrycia zmiany. */
 function snapshot(records: AgentRecord[]): string {
   return records.map((record) => String(record.number) + ":" + record.state).join(",");
@@ -71,7 +69,6 @@ async function runList(input: Record<string, unknown>, context: ToolContext): Pr
   return { view: listView(records, settings, nowMs, store), data: { state, agents: records, links: listLinks(records) }, text };
 }
 
-// --- Definicja narzędzia ---
 /** Definicja `AgentList`. */
 function agentListTool(settings: AgentsSettings): ToolDefinition {
   return {

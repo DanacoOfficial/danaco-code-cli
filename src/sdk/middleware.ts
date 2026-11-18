@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł middleware potoku. Odpowiada za kompozycję łańcucha funkcji wokół wywołania fetch
-// (pierwszy element jest najbardziej zewnętrzny), kontekst z leniwym parsowaniem odpowiedzi
-// i ochronę przed zużyciem ciała odpowiedzi przez middleware.
+// Łańcuch funkcji wokół wywołania fetch (pierwszy element jest najbardziej zewnętrzny) z
+// kontekstem, który parsuje odpowiedź leniwie i chroni ją przed zużyciem ciała przez middleware.
 
 import { normalizeError } from "./error-normalize.ts";
 
-// --- Kształt żądania, kontekstu i funkcji middleware ---
 /** Żądanie przekazywane przez łańcuch: adres i parametry wywołania fetch. */
 interface MiddlewareRequest {
   url: string;
@@ -32,11 +30,9 @@ type Middleware = (
 /** Funkcja wykonująca właściwe wywołanie sieciowe. */
 type FetchFunction = (url: string, init: RequestInit) => Promise<Response>;
 
-// --- Oznaczanie błędów pochodzących z wywołania sieciowego ---
 /** Zbiór błędów rzuconych przez samo wywołanie fetch wewnątrz łańcucha. */
 const fetchErrors = new WeakSet<object>();
 
-/** Sprawdza, czy błąd (albo którakolwiek z jego przyczyn) pochodzi z wywołania fetch. */
 function isFetchError(error: unknown): boolean {
   const seen = new Set<unknown>();
   let current: unknown = error;
@@ -48,7 +44,6 @@ function isFetchError(error: unknown): boolean {
   return false;
 }
 
-// --- Kompozycja łańcucha i ochrona ciała odpowiedzi ---
 /** Komunikat błędu, gdy middleware zużyło ciało odpowiedzi zamiast zwrócić je dalej. */
 const CONSUMED_BODY_MESSAGE =
   "middleware consumed the response body; use response.clone() to inspect it, or return new Response(body, response) to consume and replace it";
@@ -64,8 +59,9 @@ function bodyConsumed(response: Response): boolean {
 
 /**
  * Składa łańcuch middleware wokół fetch. Bez middleware zwraca fetch bez zmian. Pierwszy element
- * listy jest zewnętrzny, ostatni najbliżej sieci. Błąd z fetch zostaje znormalizowany i oznaczony,
- * a odpowiedź o zużytym ciele po przejściu łańcucha zgłasza błąd z dosłownym komunikatem.
+ * listy jest zewnętrzny, ostatni najbliżej sieci. Błąd z fetch zostaje znormalizowany i
+ * oznaczony, a odpowiedź o zużytym ciele po przejściu łańcucha zgłasza błąd z dosłownym
+ * komunikatem.
  */
 function composeMiddleware(fetchFunction: FetchFunction, middleware: readonly Middleware[], context: MiddlewareContext): FetchFunction {
   if (middleware.length === 0) return fetchFunction;

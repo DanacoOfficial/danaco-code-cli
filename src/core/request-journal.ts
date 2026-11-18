@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł dziennika żądań.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -11,7 +9,6 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
-// --- Pytanie o TTL cache ostatniego żądania i nasiono wznowienia ---
 interface CacheAsk {
   readonly ttlMs: number;
   readonly model: string;
@@ -27,7 +24,6 @@ interface ResumeSeed {
   readonly ask?: Omit<CacheAsk, "requestAt" | "askedAt">;
 }
 
-// --- Stan dziennika żądań ---
 interface RequestJournalState {
   readonly promptId: string | null;
   readonly promptIndex: number;
@@ -48,7 +44,6 @@ interface RequestJournalState {
   readonly pendingPostCompaction: boolean;
 }
 
-// --- Zdarzenia i komendy dziennika ---
 type RequestJournalEvent =
   | (StoreEvent<{ promptId: string | null }> & { type: "request.prompt.started" })
   | (StoreEvent<{ index: number }> & { type: "request.prompt.index" })
@@ -87,7 +82,6 @@ type RequestJournalCommand =
   | (StoreCommand<null> & { type: "request.consumePostCompaction" })
   | (StoreCommand<null> & { type: "request.reset" });
 
-// --- Model widoku dziennika żądań ---
 interface RequestJournalView extends ViewModel {
   readonly kind: "request-journal";
   readonly promptIndex: number;
@@ -100,7 +94,6 @@ interface RequestJournalView extends ViewModel {
   readonly inProcess: boolean;
 }
 
-// --- Stan początkowy i pomocnicze przekształcenia ---
 const INITIAL: RequestJournalState = {
   promptId: null,
   promptIndex: 0,
@@ -122,7 +115,8 @@ const INITIAL: RequestJournalState = {
 };
 
 /**
- * Odtwarza pytanie o TTL z nasiona, gdy ma ono pytanie i czas żądania nie późniejszy niż `now`.
+ * Pytanie o TTL odtwarzamy tylko z nasiona, które ma pytanie i czas żądania nie późniejszy niż
+ * `now`.
  */
 function askFromSeed(seed: ResumeSeed | null, now: number): CacheAsk | null {
   if (seed === null || seed.ask === undefined || seed.requestAt === null || seed.requestAt > now) return null;
@@ -144,7 +138,6 @@ function cacheWarmUntil(state: RequestJournalState): number | null {
   return Math.max(state.lastMainThreadRequestAt, renewedAt(state) ?? 0) + state.lastMainThreadCacheTtlMs;
 }
 
-// --- Store dziennika żądań ---
 const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, RequestJournalCommand, RequestJournalView> = {
   id: "request-journal",
   schemaVersion: 1,

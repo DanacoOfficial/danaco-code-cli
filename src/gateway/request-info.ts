@@ -2,14 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł informacji o żądaniu i odpowiedzi dostawcy. Odpowiada za odczyt nazwy modelu i
-// parametrów żądania do dziennika, odczyt typu i komunikatu błędu dostawcy oraz za alias modeli
+// Odczyt nazwy modelu, parametrów żądania i błędu dostawcy do dziennika oraz alias modeli
 // (zamiana przedrostka nazwy modelu w żądaniu i w odpowiedzi).
 
 import { dumpedLength, formatValue } from "./json-format.ts";
 
-// --- Odczyt treści JSON ---
-/** Dekoduje treść bajtową jako UTF-8 i parsuje JSON; błąd daje `undefined`. */
 function parseBody(body: Uint8Array | string): unknown {
   try {
     const text = typeof body === "string" ? body : new TextDecoder("utf-8", { fatal: true }).decode(body);
@@ -19,25 +16,20 @@ function parseBody(body: Uint8Array | string): unknown {
   }
 }
 
-/** Zwraca true dla zwykłego obiektu JSON (nie lista, nie null). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Zwraca długość tekstu liczoną w punktach kodowych. */
 function codePoints(text: string): number {
   return Array.from(text).length;
 }
 
-// --- Model i kształt żądania ---
-/** Zwraca nazwę modelu z treści żądania albo `-`, gdy nazwy nie da się odczytać. */
 function requestModel(body: Uint8Array | string): string {
   const data = parseBody(body);
   const name = isRecord(data) ? data["model"] : undefined;
   return typeof name === "string" && codePoints(name) <= 80 ? name : "-";
 }
 
-/** Zwraca liczbę elementów wartości `tools` albo 0 dla wartości pustej. */
 function toolsCount(tools: unknown): number {
   if (Array.isArray(tools) || typeof tools === "string") return tools.length;
   if (isRecord(tools)) return Object.keys(tools).length;
@@ -64,7 +56,6 @@ function requestShape(body: Uint8Array | string): string {
   );
 }
 
-// --- Błąd dostawcy ---
 /** Zastępuje znaki spoza drukowalnego ASCII znakiem `?` i obcina otaczające spacje. */
 function cleanAscii(text: string): string {
   let out = "";
@@ -75,7 +66,6 @@ function cleanAscii(text: string): string {
   return out.trim();
 }
 
-/** Zwraca pierwsze `limit` punktów kodowych tekstu. */
 function firstPoints(text: string, limit: number): string {
   return Array.from(text).slice(0, limit).join("");
 }
@@ -98,12 +88,10 @@ function errorBodySummary(body: Uint8Array | string): string {
   return text ? `, provider error: ${text}` : "";
 }
 
-/** Zwraca true dla odmowy uprawnień dotyczącej organizacji konta, a nie pojedynczego modelu. */
 function organizationDenial(errorType: string, errorMessage: string): boolean {
   return errorType === "permission_error" && errorMessage.toLowerCase().includes("organization");
 }
 
-// --- Alias modeli ---
 /**
  * Zwraca treść żądania z przedrostkiem nazwy modelu klienta zamienionym na przedrostek
  * dostawcy; treść bez takiej nazwy wraca bez zmian. Treść jest serializowana ponownie w postaci
@@ -125,7 +113,6 @@ function aliasResponsePattern(upstreamPrefix: string): RegExp {
   return new RegExp('("(?:model|id)"[ \\t\\n\\r\\f\\v]*:[ \\t\\n\\r\\f\\v]*")' + prefix, "g");
 }
 
-/** Zamienia w odpowiedzi przedrostek dostawcy na przedrostek klienta w polach `model` i `id`. */
 function aliasResponse(data: Uint8Array, pattern: RegExp, clientPrefix: string): Uint8Array {
   const replacement = Buffer.from(clientPrefix, "utf8").toString("latin1");
   const text = Buffer.from(data).toString("latin1");

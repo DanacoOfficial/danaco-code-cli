@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł środowiska sesji.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -20,7 +18,7 @@ interface SessionAppContext {
   readonly remoteSessionId?: string;
 }
 
-// Jak w pierwowzorze: tło rozpoznaje rodzaj sesji po obcięciu białych znaków.
+// Rodzaj sesji w tle rozpoznajemy po obcięciu białych znaków, jak w oryginale.
 function resolveSessionAppContext(env: EnvSource): SessionAppContext {
   const values = readGroup(SESSION, env);
   return {

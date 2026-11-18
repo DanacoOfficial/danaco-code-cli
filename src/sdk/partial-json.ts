@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł parsera częściowego JSON. Odpowiada za odczyt niedokończonego wejścia narzędzia ze
-// strumienia: tokenizuje tekst, przycina urwany ogon, domyka otwarte nawiasy i parsuje wynik,
-// z regułami zgadywania identycznymi jak w pierwowzorze.
+// Parser częściowego JSON odczytuje niedokończone wejście narzędzia ze strumienia: tokenizuje
+// tekst, przycina urwany ogon i domyka otwarte nawiasy. Reguły zgadywania są identyczne jak w
+// oryginale.
 
-// --- Tokeny ---
 /** Rodzaj tokenu częściowego JSON. */
 type TokenType = "brace" | "paren" | "separator" | "delimiter" | "string" | "number" | "name";
 
@@ -19,7 +18,6 @@ interface Token {
 /** Słowa dopuszczone jako tokeny nazw. */
 const NAME_WORDS: ReadonlySet<string> = new Set(["true", "false", "null"]);
 
-// --- Tokenizacja ---
 /** Zwraca prawdę dla cyfry ASCII. */
 function isDigit(char: string): boolean {
   return char >= "0" && char <= "9";
@@ -124,7 +122,6 @@ function tokenize(text: string): Token[] {
   return tokens;
 }
 
-// --- Przycinanie urwanego ogona ---
 /**
  * Usuwa z końca tokeny, które nie mogą zamknąć poprawnej struktury: separator; liczbę urwaną na
  * kropce, znaku albo e/E; napis lub liczbę stojącą po przecinku albo po otwierającej klamrze;
@@ -144,7 +141,6 @@ function trimTokens(tokens: Token[]): Token[] {
   return tokens;
 }
 
-// --- Domykanie i serializacja ---
 /**
  * Domyka otwarte nawiasy: stos domknięć dla `{` i `[`; token zamykający usuwa ze stosu ostatnie
  * dopasowanie (brak dopasowania usuwa szczyt stosu); brakujące domknięcia dopisywane od

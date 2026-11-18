@@ -102,7 +102,9 @@ class Bm25Index implements Retriever {
   }
 }
 
-/** Token trafienia jest ujmowany w podwójne gwiazdki, a przycięte brzegi oznaczane wielokropkiem. */
+/**
+ * Token trafienia jest ujmowany w podwójne gwiazdki, a przycięte brzegi oznaczane wielokropkiem.
+ */
 function highlight(text: string, terms: readonly string[]): readonly string[] {
   const lower = text.toLowerCase();
   const snippets: string[] = [];

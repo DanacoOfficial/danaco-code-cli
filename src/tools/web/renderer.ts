@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł renderowania drzewa HTML na bloki. Odpowiada za zamianę elementów na nagłówki, akapity,
-// listy, kod, cytaty i tabele w postaci markdown albo czystego tekstu, z odnośnikami i obrazami
-// według trybów `links` i `images`.
+// Renderowanie drzewa HTML na bloki: elementy stają się nagłówkami, akapitami, listami, kodem,
+// cytatami i tabelami w markdown albo czystym tekście, z odnośnikami i obrazami według trybów
+// `links` i `images`.
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";
 import type { HtmlDocument, HtmlNode } from "./html.ts";
 import { findAll, selectMain } from "./content.ts";
 import type { MainThresholds } from "./content.ts";
 
-// --- Blok wyniku ---
 /** Blok wyniku: poziom 1–6 dla nagłówka, 0 dla pozostałych, oraz tekst. */
 interface Block {
   level: number;
@@ -47,8 +46,9 @@ interface RenderModes {
   images: string;
 }
 
-// --- Wiersze tabeli ---
-/** Wiersze `tr` tabeli bez wchodzenia w tabele zagnieżdżone oraz znacznik tabeli zagnieżdżonej. */
+/**
+ * Wiersze `tr` tabeli bez wchodzenia w tabele zagnieżdżone oraz znacznik tabeli zagnieżdżonej.
+ */
 function tableRows(table: HtmlNode): [HtmlNode[], boolean] {
   const rows: HtmlNode[] = [];
   let nested = false;
@@ -65,11 +65,10 @@ function tableRows(table: HtmlNode): [HtmlNode[], boolean] {
   return [rows, nested];
 }
 
-// --- Renderer ---
 /**
- * Zamienia drzewo HTML na listę bloków. Odnośniki, przypisy i ich numery są dzielone z rendererami
- * potomnymi (`sub`), aby lista przypisów była jedna dla całej strony; `noLinks` > 0 wyłącza
- * zapis adresów (w nagłówkach).
+ * Zamienia drzewo HTML na listę bloków. Odnośniki, przypisy i ich numery są dzielone z
+ * rendererami potomnymi (`sub`), aby lista przypisów była jedna dla całej strony; `noLinks` > 0
+ * wyłącza zapis adresów (w nagłówkach).
  */
 class Renderer {
   readonly modes: RenderModes;
@@ -141,7 +140,8 @@ class Renderer {
   }
 
   /**
-   * Elementy blokowe (nagłówki, kod, listy, tabele, cytaty, kontenery); false dla śródwierszowych.
+   * Elementy blokowe (nagłówki, kod, listy, tabele, cytaty, kontenery); false dla
+   * śródwierszowych.
    */
   blockElement(el: HtmlNode): boolean {
     const tag = el.tag;
@@ -191,8 +191,8 @@ class Renderer {
   }
 
   /**
-   * Adres bezwzględny odnośnika albo pusty napis dla kotwic, schematów skryptowych i adresów spoza
-   * http/mailto/tel.
+   * Adres bezwzględny odnośnika albo pusty napis dla kotwic, schematów skryptowych i adresów
+   * spoza http/mailto/tel.
    */
   resolve(href: string): string {
     const trimmed = href.trim();
@@ -238,7 +238,9 @@ class Renderer {
     if (this.modes.images === "alt" && alt) this.buf.push("[image: " + alt + "]");
   }
 
-  /** Blok kodu: w markdown z płotem i językiem z klasy `language-x`/`lang-x`, w tekście sam kod. */
+  /**
+   * Blok kodu: w markdown z płotem i językiem z klasy `language-x`/`lang-x`, w tekście sam kod.
+   */
   pre(el: HtmlNode): void {
     const parts: string[] = [];
     const collect = (node: HtmlNode): void => {
@@ -342,7 +344,6 @@ class Renderer {
   }
 }
 
-// --- Bloki dokumentu ---
 /**
  * Zwraca (bloki, odnośniki) dokumentu; przy `mainOnly` tylko treść główna z nagłówkiem h1 dodanym
  * z zewnątrz, gdy blok go nie zawiera; w trybie `links=list` dokłada blok przypisów.

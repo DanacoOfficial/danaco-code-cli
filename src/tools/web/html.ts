@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rozbioru HTML. Odpowiada za tokenizer znaczników z dekodowaniem encji oraz budowę drzewa
-// dokumentu z danymi nagłówka (tytuł, meta, base, link); znaczniki pomijane, limity głębokości
-// i liczby węzłów oraz domknięcia domyślne odpowiadają pierwowzorowi.
+// Rozbiór HTML: tokenizer znaczników z dekodowaniem encji oraz drzewo dokumentu z danymi nagłówka
+// (tytuł, meta, base, link). Znaczniki pomijane, limity głębokości i liczby węzłów oraz
+// domknięcia domyślne odpowiadają oryginałowi.
 
-// --- Węzeł i dokument ---
 /**
  * Element drzewa HTML: nazwa znacznika małymi literami, atrybuty, rodzic i dzieci (węzły albo
  * tekst).
@@ -45,7 +44,6 @@ interface ParseLimits {
   closeLookback: number;
 }
 
-// --- Zbiory znaczników ---
 /** Znaczniki bez treści i znacznika zamykającego. */
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 /** Znaczniki, których całe poddrzewo jest pomijane. */
@@ -77,7 +75,6 @@ const IMPLIED: Record<string, { same: string[]; stop: string[] }> = {
   option: { same: ["option"], stop: ["select"] },
 };
 
-// --- Encje ---
 /** Nazwy encji Latin-1 w kolejności punktów kodowych 160–255. */
 const LATIN1_NAMES = "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml".split(" ");
 
@@ -92,10 +89,11 @@ const ENTITIES: Record<string, string> = Object.fromEntries([
   ["circ", "ˆ"], ["tilde", "˜"], ["ne", "≠"], ["le", "≤"], ["ge", "≥"], ["infin", "∞"], ["deg", "°"], ["check", "✓"],
 ]);
 
-/** Wzorzec encji nazwanej albo liczbowej; średnik końcowy jest opcjonalny dla encji liczbowych. */
+/**
+ * Wzorzec encji nazwanej albo liczbowej; średnik końcowy jest opcjonalny dla encji liczbowych.
+ */
 const ENTITY = /&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);?/g;
 
-/** Dekoduje encje HTML; nieznana encja nazwana zostaje w tekście bez zmian. */
 function decodeEntities(text: string): string {
   if (!text.includes("&")) return text;
   return text.replace(ENTITY, (whole, body: string) => {
@@ -112,11 +110,12 @@ function decodeEntities(text: string): string {
   });
 }
 
-// --- Tokenizer ---
 /** Wzorzec atrybutu: nazwa, opcjonalnie `=` i wartość w cudzysłowach albo bez. */
 const ATTRIBUTE = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
 
-/** Rozkłada tekst atrybutów znacznika na mapę z nazwami małymi literami i wartościami bez encji. */
+/**
+ * Rozkłada tekst atrybutów znacznika na mapę z nazwami małymi literami i wartościami bez encji.
+ */
 function parseAttributes(text: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   for (const match of text.matchAll(ATTRIBUTE)) {
@@ -141,9 +140,9 @@ interface TokenSink {
 const TAG_NAME = /\/?([A-Za-z][^\s\/>]*)/y;
 
 /**
- * Przechodzi HTML znak po znaku i zgłasza znaczniki oraz tekst; komentarze, deklaracje i instrukcje
- * przetwarzania są pomijane, treść `script` i `style` jest przekazywana jako tekst do znacznika
- * zamykającego, a tekst niezamkniętego znacznika na końcu trafia do wyniku jako tekst.
+ * Przechodzi HTML znak po znaku i zgłasza znaczniki oraz tekst; komentarze, deklaracje i
+ * instrukcje przetwarzania są pomijane, treść `script` i `style` jest przekazywana jako tekst do
+ * znacznika zamykającego, a tekst niezamkniętego znacznika na końcu trafia do wyniku jako tekst.
  */
 function tokenize(html: string, sink: TokenSink): void {
   let position = 0;
@@ -215,7 +214,6 @@ function findTagEnd(html: string, from: number): number {
   return -1;
 }
 
-// --- Budowa drzewa ---
 /**
  * Buduje drzewo dokumentu ze zdarzeń tokenizera: znaczniki nagłówka zapisują dane dokumentu
  * zamiast węzłów, pomijane poddrzewa są liczone do domknięcia, głębokość ponad limit jest
@@ -239,7 +237,6 @@ class TreeBuilder implements TokenSink {
     this.#stack = [root];
   }
 
-  /** Zapisuje `meta` (name/property/itemprop → content, pierwsza wartość wygrywa) i `charset`. */
   #metaTag(attrs: Record<string, string>): void {
     const name = (attrs["name"] || attrs["property"] || attrs["itemprop"] || "").toLowerCase();
     const content = (attrs["content"] ?? "").trim();
@@ -247,7 +244,6 @@ class TreeBuilder implements TokenSink {
     if (attrs["charset"] && !("charset" in this.doc.meta)) this.doc.meta["charset"] = attrs["charset"];
   }
 
-  /** Zapisuje pierwszy `link rel=canonical` i do limitu odnośników `rel=alternate`. */
   #linkTag(attrs: Record<string, string>): void {
     const rel = (attrs["rel"] ?? "").toLowerCase();
     if (rel.includes("canonical") && !this.doc.canonical) this.doc.canonical = attrs["href"] ?? "";

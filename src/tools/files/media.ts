@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł obrazów i PDF podsystemu files. Odpowiada za odczyt wymiarów PNG, GIF, JPEG i WebP,
-// przygotowanie obrazu do bloku (skalowanie i konwersja programem magick) oraz liczbę stron,
-// tekst i render stron PDF programami pdfinfo, pdftotext i pdftoppm.
+// Obrazy i PDF: odczyt wymiarów PNG, GIF, JPEG i WebP, przygotowanie obrazu do bloku (skalowanie
+// i konwersja programem magick) oraz liczba stron, tekst i render stron PDF programami pdfinfo,
+// pdftotext i pdftoppm.
 
 import type { EnvSource } from "../../config/index.ts";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -13,7 +13,6 @@ import { IMAGE_MIME } from "./ops.ts";
 import { findProgram, runProgram } from "./programs.ts";
 import { tempDir } from "./settings.ts";
 
-// --- Wymiary obrazów ---
 /** Wymiary WebP z nagłówka VP8X, VP8L albo VP8. */
 function webpSize(raw: Uint8Array): [number, number] | undefined {
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
@@ -65,7 +64,6 @@ function imageSize(raw: Uint8Array): [number, number] | undefined {
   }
 }
 
-// --- Przygotowanie obrazu do bloku ---
 /** Obraz gotowy do bloku albo błąd z wymiarami. */
 interface PreparedImage {
   data?: Uint8Array;
@@ -81,7 +79,8 @@ interface PreparedImage {
 const IMAGE_RESOURCE_LIMITS = ["-limit", "memory", "512MiB", "-limit", "disk", "2GiB"];
 
 /**
- * Zmniejsza obraz programem `magick` (do 4 prób, bok ×0,7); PNG zostaje PNG, reszta staje się JPEG.
+ * Zmniejsza obraz programem `magick` (do 4 prób, bok ×0,7); PNG zostaje PNG, reszta staje się
+ * JPEG.
  */
 function convertImage(path: string, mime: string, maxBytes: number, maxDim: number, converter: string, timeoutS: number, env: EnvSource): PreparedImage {
   let targetPng = mime === IMAGE_MIME["png"];
@@ -116,7 +115,6 @@ function prepareImage(path: string, mime: string, maxBytes: number, maxDim: numb
   return { ...converted, original: size !== undefined ? width + "x" + height : "" };
 }
 
-// --- PDF ---
 /** Liczba stron PDF z `pdfinfo`; 0 przy błędzie albo braku programu. */
 function pdfPageCount(path: string, timeoutS: number, env: EnvSource): number {
   const done = runProgram(env, "pdfinfo", [path], timeoutS);

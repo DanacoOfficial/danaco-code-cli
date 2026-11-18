@@ -32,7 +32,6 @@ import {
 } from "../../src/gateway/index.ts";
 import type { HeaderPair } from "../../src/gateway/index.ts";
 
-/** Zamienia tablicę par z pliku wzorców na pary nagłówków. */
 function pairs(list: string[][]): HeaderPair[] {
   return list.map((pair) => [pair[0] ?? "", pair[1] ?? ""] as HeaderPair);
 }

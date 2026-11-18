@@ -2,26 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu środowiska. Odpowiada za tolerancyjne czytanie pojedynczej zmiennej:
-// pusta wartość liczy się jak brak, a wartość błędna jest zastępowana domyślną.
+// Tolerancyjny odczyt zmiennej środowiska: pusta wartość to brak, a błędna jest zastępowana
+// domyślną.
 
-// --- Źródło zmiennych i odczyt surowej wartości ---
-/** Zbiór zmiennych środowiska: nazwa i wartość tekstowa albo brak wartości. */
 type EnvSource = Record<string, string | undefined>;
 
-/** Zwraca wartość zmiennej; pusta wartość jest traktowana jak brak zmiennej. */
 function raw(env: EnvSource, name: string): string | undefined {
   const value = env[name];
   return value === undefined || value === "" ? undefined : value;
 }
 
-// --- Odczyt z konwersją na tekst, liczbę, przełącznik, listę i wartość opcjonalną ---
-/** Czyta tekst; przy braku zmiennej zwraca wartość domyślną. */
 function envString(env: EnvSource, name: string, fallback: string): string {
   return raw(env, name) ?? fallback;
 }
 
-/** Czyta liczbę; brak zmiennej albo wartość niebędąca liczbą daje wartość domyślną. */
 function envNumber(env: EnvSource, name: string, fallback: number): number {
   const value = raw(env, name);
   if (value === undefined) return fallback;
@@ -30,8 +24,8 @@ function envNumber(env: EnvSource, name: string, fallback: number): number {
 }
 
 /**
- * Czyta przełącznik. Za włączony uznaje `1`, `true`, `yes`, `on`, za wyłączony `0`, `false`, `no`,
- * `off`, bez względu na wielkość liter; inna wartość daje domyślną.
+ * Przełącznik rozpoznaje `1`, `true`, `yes`, `on` oraz `0`, `false`, `no`, `off` w dowolnej
+ * wielkości liter.
  */
 function envBoolean(env: EnvSource, name: string, fallback: boolean): boolean {
   const value = raw(env, name)?.toLowerCase().trim();
@@ -41,9 +35,6 @@ function envBoolean(env: EnvSource, name: string, fallback: boolean): boolean {
   return fallback;
 }
 
-/**
- * Czyta listę rozdzieloną przecinkami; odstępy wokół pozycji są usuwane, puste pozycje pomijane.
- */
 function envList(env: EnvSource, name: string, fallback: string[]): string[] {
   const value = raw(env, name);
   if (value === undefined) return fallback;
@@ -53,7 +44,6 @@ function envList(env: EnvSource, name: string, fallback: string[]): string[] {
     .filter((part) => part.length > 0);
 }
 
-/** Czyta zmienną bez wartości domyślnej; brak zmiennej daje `undefined`. */
 function envOptional(env: EnvSource, name: string): string | undefined {
   return raw(env, name);
 }

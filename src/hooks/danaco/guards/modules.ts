@@ -2,9 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł składania guardów pomocniczych. Odpowiada za złożenie obiektu `GuardModules` oraz za
-// komunikaty z banerem, jak podmiana `N.text = N.notice` w oryginalnym `guard.py`.
+// Składanie guardów pomocniczych w obiekt `GuardModules` oraz komunikaty z banerem, jak podmiana
+// `N.text = N.notice` w oryginalnym `guard.py`.
 
 import { readFileSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
@@ -24,7 +23,6 @@ import { fileUserDirectory } from "./password-socket.ts";
 import { computerAccess, decision as markerDecision } from "./session-marker.ts";
 import type { SessionMarkerContext } from "./session-marker.ts";
 
-// --- Komunikaty z banerem ---
 /** Zwraca widok komunikatów, w którym `text` działa jak `notice` z banerem. */
 function bannerMessages(messages: HookMessages): HookMessages {
   return new Proxy(messages, {
@@ -36,7 +34,6 @@ function bannerMessages(messages: HookMessages): HookMessages {
   });
 }
 
-// --- Zależności składania ---
 /** Zależności składania guardów. */
 interface ModulesDeps {
   messages: HookMessages;
@@ -55,12 +52,10 @@ interface ComposedGuards {
   messages: HookMessages;
 }
 
-/** Odczytuje plik tekstowy; błąd odczytu jest zgłaszany wyjątkiem. */
 function readText(path: string): string {
   return readFileSync(path, "utf8");
 }
 
-// --- Składanie ---
 /** Zwraca konto procesu z pliku `passwd` według efektywnego UID (jak `pwd.getpwuid`). */
 function passwdLookup(): { uid: number; name?: string } {
   const uid = typeof process.geteuid === "function" ? process.geteuid() : -1;
@@ -68,7 +63,6 @@ function passwdLookup(): { uid: number; name?: string } {
   return name === undefined ? { uid } : { uid, name };
 }
 
-/** Składa `GuardModules` z guardów pomocniczych, z komunikatami z banerem. */
 function bindGuardModules(deps: ModulesDeps): ComposedGuards {
   const messages = bannerMessages(deps.messages);
   const system = deps.system ?? { readText };

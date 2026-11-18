@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia `Fetch`. Odpowiada za schemat wejścia z wartościami domyślnymi z ustawień, odczyt
-// pól wywołania, stronicowanie i linie sterujące wyniku, etag i `unchanged_since` oraz wynik
-// z widokiem, danymi i tekstem zapasowym; pobranie i wsad wykonują moduły single i batch.
+// Narzędzie `Fetch`: schemat wejścia z wartościami domyślnymi z ustawień, odczyt pól wywołania,
+// stronicowanie i linie sterujące wyniku, etag i `unchanged_since` oraz wynik z widokiem, danymi
+// i tekstem zapasowym. Pobranie i wsad wykonują moduły single i batch.
 
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -28,7 +28,6 @@ import { FETCH, fetchOne, progressMessage } from "./single.ts";
 import type { FetchRequest, Run } from "./single.ts";
 import type { Resolver } from "./url.ts";
 
-// --- Nazwy i opisy ---
 /** Opis narzędzia dla modelu: pierwsze zdanie krótkie, dalej instrukcje i przykład. */
 const FETCH_DESCRIPTION = `Fetches a page or data from an http/https address and returns the content as markdown, text, HTTP headers, links or metadata.
 
@@ -55,7 +54,6 @@ interface FetchDeps {
   resolver?: Resolver;
 }
 
-// --- Limity strony ---
 /** Największa strona: limit wyniku rdzenia pomniejszony o miejsce na linię sterującą. */
 function pageLimit(settings: WebSettings): number {
   return Math.max(settings.FETCH_PAGE_MIN_BYTES, Math.min(settings.FETCH_PAGE_MAX_BYTES, settings.RESULT_MAX_CHARS - settings.FETCH_PAGE_MARGIN));
@@ -66,15 +64,14 @@ function pageDefault(settings: WebSettings): number {
   return Math.min(pageLimit(settings), settings.FETCH_PAGE_BYTES);
 }
 
-// --- Schemat ---
 /** Pole tekstowe schematu z opisem. */
 function stringField(description: string): JsonSchemaProperty {
   return { type: "string", description };
 }
 
 /**
- * Właściwości schematu `Fetch`; wartości domyślne w opisach pochodzą z ustawień, `urls` tylko przy
- * FETCH_BATCH.
+ * Właściwości schematu `Fetch`; wartości domyślne w opisach pochodzą z ustawień, `urls` tylko
+ * przy FETCH_BATCH.
  */
 function fetchProperties(settings: WebSettings): Record<string, JsonSchemaProperty> {
   const props: Record<string, JsonSchemaProperty> = {
@@ -106,7 +103,6 @@ function fetchProperties(settings: WebSettings): Record<string, JsonSchemaProper
   return props;
 }
 
-// --- Odczyt pól wywołania ---
 /** Numer tabeli z pola `table` (0 = wszystkie); pole wymaga result_format=tables. */
 function tableArgument(args: Args, fmt: string): number {
   if (args["table"] === undefined || args["table"] === null) return 0;
@@ -160,7 +156,6 @@ function fetchRequest(args: Args, cfg: FetchConfig, settings: WebSettings, mode:
   };
 }
 
-// --- Widok ---
 /** Węzeł widoku dla postaci wyniku: markdown dla treści, log dla wierszy, pary dla meta. */
 function contentView(fmt: ResultFormat, text: string, title: string): ViewNode {
   const node = panel(title || FETCH);
@@ -224,7 +219,6 @@ function singleResult(url: string, args: Args, resp: WebResponse, output: Render
   return { view, data, text };
 }
 
-// --- Obsługa wywołania ---
 /** Obsługa `Fetch`: walidacja pól, bramka uprawnień, pobranie pojedyncze albo wsadowe. */
 async function fetchHandler(args: Args, context: ToolContext, deps: FetchDeps): Promise<ToolResult> {
   const env = context.env;

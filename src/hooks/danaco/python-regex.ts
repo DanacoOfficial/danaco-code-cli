@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyrażeń regularnych w składni modułu `re` Pythona. Odpowiada za przekład wzorca hooków
-// serwera na wyrażenie silnika o tym samym znaczeniu: klasy `\s`, `\d` i `\w` oraz granica słowa
-// obejmują znaki Unicode jak w Pythonie, kropka pomija wyłącznie znak nowego wiersza, a `$` pasuje
-// także przed końcowym znakiem nowego wiersza. Konstrukcje bez odpowiednika są zgłaszane błędem.
+// Przekład wzorców hooków serwera ze składni modułu `re` Pythona na wyrażenia silnika o tym samym
+// znaczeniu: `\s`, `\d`, `\w` i granica słowa obejmują Unicode, kropka pomija tylko znak nowego
+// wiersza, a `$` pasuje także przed końcowym znakiem nowego wiersza. Konstrukcje bez odpowiednika
+// zgłaszamy błędem.
 
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS } from "./python-format.ts";
 
-// --- Opcje i błąd przekładu ---
 /** Opcje wzorca: flagi `re.M`, `re.I`, `re.S` Pythona oraz wyszukiwanie wszystkich wystąpień. */
 interface PythonRegexOptions {
   multiline?: boolean;
@@ -20,14 +19,12 @@ interface PythonRegexOptions {
 
 /** Błąd przekładu wzorca: konstrukcja nieobsługiwana albo wzorzec niepoprawny w Pythonie. */
 class PythonRegexError extends Error {
-  /** Tworzy błąd z opisem konstrukcji i wzorcem, w którym wystąpiła. */
   constructor(reason: string, source: string) {
     super(reason + " in pattern " + JSON.stringify(source));
     this.name = "PythonRegexError";
   }
 }
 
-// --- Odpowiedniki konstrukcji Pythona ---
 /** Znak słowa Pythona jako klasa znaków. */
 const WORD = "[" + PYTHON_WORD_CLASS + "]";
 
@@ -46,7 +43,9 @@ const TEXT_START = "(?<![\\s\\S])";
 /** Koniec całego tekstu, a nie wiersza (odpowiednik `\Z` z Pythona). */
 const TEXT_END = "(?![\\s\\S])";
 
-/** Początek wiersza przy fladze `re.M`: początek tekstu albo pozycja za znakiem nowego wiersza. */
+/**
+ * Początek wiersza przy fladze `re.M`: początek tekstu albo pozycja za znakiem nowego wiersza.
+ */
 const LINE_START = "(?<![^\\n])";
 
 /** Koniec wiersza przy fladze `re.M`: koniec tekstu albo pozycja przed znakiem nowego wiersza. */
@@ -61,8 +60,6 @@ const SYNTAX_CHARACTERS = "^$\\.*+?()[]{}|/";
 /** Ucieczki przenoszone bez zmian: znaki sterujące o tym samym zapisie w obu składniach. */
 const SHARED_ESCAPES = "ntrfv";
 
-// --- Ucieczki liczbowe ---
-/** Zapisuje punkt kodowy jako ucieczkę szesnastkową silnika. */
 function codePointEscape(code: number): string {
   return "\\u{" + code.toString(16) + "}";
 }
@@ -77,14 +74,12 @@ function hexEscape(source: string, index: number, digits: number): [string, numb
   return [codePointEscape(Number.parseInt(text, 16)), index + 2 + digits];
 }
 
-/** Czyta ucieczkę ósemkową (do trzech cyfr) zaczynającą się na podanej pozycji cyfry. */
 function octalEscape(source: string, start: number): [string, number] {
   let end = start;
   while (end < source.length && end - start < 3 && /[0-7]/.test(source[end] ?? "")) end++;
   return [codePointEscape(Number.parseInt(source.slice(start, end), 8)), end];
 }
 
-// --- Ucieczka poza klasą znaków ---
 /** Przekłada ucieczkę stojącą poza klasą znaków; zwraca zapis w silniku i pozycję za ucieczką. */
 function escapeOutside(source: string, index: number): [string, number] {
   const next = source[index + 1];
@@ -115,7 +110,6 @@ function escapeOutside(source: string, index: number): [string, number] {
   return [next, index + 2];
 }
 
-// --- Klasa znaków ---
 /** Przekłada ucieczkę stojącą w klasie znaków; zwraca zapis w silniku i pozycję za ucieczką. */
 function escapeInClass(source: string, index: number): [string, number] {
   const next = source[index + 1];
@@ -165,7 +159,6 @@ function characterClass(source: string, index: number): [string, number] {
   }
 }
 
-// --- Grupy i kwantyfikator w nawiasach klamrowych ---
 /** Kwantyfikator Pythona w nawiasach klamrowych: `{n}`, `{n,}`, `{,m}` albo `{n,m}`. */
 const BRACE_QUANTIFIER = /^\{(\d*)(,(\d*))?\}/;
 
@@ -198,7 +191,6 @@ function extendedGroup(source: string, index: number): [string, number] | undefi
   return undefined;
 }
 
-// --- Przekład wzorca ---
 /** Flagi wpisane na początku wzorca, np. `(?m)` albo `(?is)`. */
 const INLINE_FLAGS = /^\(\?([a-zA-Z]+)\)/;
 

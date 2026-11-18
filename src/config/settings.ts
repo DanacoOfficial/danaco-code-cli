@@ -2,28 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu pliku ustawień. Odpowiada za wczytanie konfiguracji z katalogu `.danaco`
-// (plik `danaco.settings.json`) i złożenie jej ze zmiennymi środowiska tak, aby zmienna
-// środowiska miała pierwszeństwo przed wartością z pliku.
+// Odczyt plików ustawień `danaco.settings.json` z katalogów `.danaco`; zmienna środowiska ma
+// pierwszeństwo przed wartością z pliku.
 
 import { headName, memberName } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-// --- Nazwy katalogu i pliku ustawień oraz sposób czytania pliku ---
-/** Nazwa katalogu, w którym silnik szuka swoich plików, odpowiednik `.claude` pierwowzoru. */
+/** Odpowiednik katalogu `.claude` z oryginału. */
 const SETTINGS_DIRECTORY = ".danaco";
 
-/** Nazwa pliku ustawień wewnątrz katalogu `.danaco`. */
 const SETTINGS_FILE = "danaco.settings.json";
 
-/**
- * Funkcja czytająca plik tekstowy. Zwraca treść pliku albo `undefined`, gdy pliku nie ma lub nie
- * da się go odczytać. Wstrzyknięcie czytnika pozwala testować moduł bez dostępu do dysku.
- */
+/** Czytnik jest wstrzykiwany, aby moduł dało się testować bez dostępu do dysku. */
 type FileReader = (path: string) => string | undefined;
 
-// --- Rozwijanie zagnieżdżonej mapy ustawień do płaskich nazw zmiennych ---
-/** Zamienia wartość skalarną lub listę na tekst w postaci przyjmowanej przez odczyt grup. */
 function asText(value: unknown): string | undefined {
   if (value === null || value === undefined) return undefined;
   if (Array.isArray(value)) return value.map((item) => String(item)).join(",");
@@ -31,11 +23,7 @@ function asText(value: unknown): string | undefined {
   return String(value);
 }
 
-/**
- * Rozwija jeden wpis mapy ustawień do płaskich nazw zmiennych. Klucz zaczynający się od
- * przedrostka `DANACO_` jest nazwą pełną i trafia bez zmian; obiekt zagnieżdżony jest grupą, a
- * jego pola stają się zmiennymi `DANACO_<GRUPA>_<NAZWA>` wraz z nazwą główną grupy.
- */
+/** Klucz z przedrostkiem `DANACO_` jest nazwą pełną; obiekt zagnieżdżony jest grupą zmiennych. */
 function expandEntry(key: string, value: unknown, into: Record<string, string>): void {
   if (key.startsWith("DANACO_")) {
     const text = asText(value);
@@ -54,19 +42,15 @@ function expandEntry(key: string, value: unknown, into: Record<string, string>):
   if (text !== undefined) into[headName(key)] = text;
 }
 
-/** Rozwija całą mapę ustawień do płaskiego zbioru nazw zmiennych i ich wartości tekstowych. */
 function flattenSettings(settings: Record<string, unknown>): Record<string, string> {
   const flat: Record<string, string> = {};
   for (const [key, value] of Object.entries(settings)) expandEntry(key, value, flat);
   return flat;
 }
 
-// --- Odszukanie plików ustawień w drzewie katalogów i w katalogu domowym ---
 /**
- * Zwraca listę ścieżek plików ustawień w kolejności od najbardziej ogólnej do najbardziej
- * szczegółowej: najpierw plik w katalogu domowym, potem pliki `.danaco/danaco.settings.json`
- * znalezione od korzenia drzewa w dół do katalogu roboczego. Dzięki tej kolejności ustawienia
- * bliższe projektowi nadpisują ustawienia ogólniejsze.
+ * Kolejność od ogólnych (katalog domowy) do szczegółowych sprawia, że ustawienia projektu
+ * nadpisują ogólne.
  */
 function discoverSettingsFiles(workingDirectory: string, homeDirectory?: string): string[] {
   const separator = "/";
@@ -82,12 +66,7 @@ function discoverSettingsFiles(workingDirectory: string, homeDirectory?: string)
   return [...paths, ...ancestors];
 }
 
-// --- Złożenie warstwy z plików ustawień ---
-/**
- * Czyta i rozwija wszystkie pliki ustawień z podanych ścieżek, składając je w jedną warstwę.
- * Plik o kolejności późniejszej nadpisuje wcześniejszy. Treść, która nie jest obiektem JSON, jest
- * pomijana bez przerywania odczytu pozostałych plików.
- */
+/** Treść niebędąca obiektem JSON jest pomijana bez przerywania odczytu pozostałych plików. */
 function loadSettingsLayer(paths: string[], read: FileReader): Record<string, string> {
   const layer: Record<string, string> = {};
   for (const path of paths) {
@@ -105,12 +84,7 @@ function loadSettingsLayer(paths: string[], read: FileReader): Record<string, st
   return layer;
 }
 
-// --- Złożenie warstwy ustawień ze środowiskiem ---
-/**
- * Składa warstwę z plików ustawień ze zmiennymi środowiska. Zmienna obecna w środowisku ma
- * pierwszeństwo przed wartością z pliku; pusta wartość w środowisku jest traktowana jak brak, więc
- * nie zasłania wartości z pliku.
- */
+/** Pusta wartość w środowisku jest brakiem, więc nie zasłania wartości z pliku. */
 function mergeSettings(layer: Record<string, string>, env: EnvSource): EnvSource {
   const merged: EnvSource = { ...layer };
   for (const [name, value] of Object.entries(env)) {
@@ -119,10 +93,6 @@ function mergeSettings(layer: Record<string, string>, env: EnvSource): EnvSource
   return merged;
 }
 
-/**
- * Wczytuje ustawienia z katalogów `.danaco` wokół katalogu roboczego i z katalogu domowego, a
- * następnie składa je ze środowiskiem. Wynik jest źródłem zmiennych gotowym dla odczytu grup.
- */
 function resolveSettings(
   env: EnvSource,
   read: FileReader,

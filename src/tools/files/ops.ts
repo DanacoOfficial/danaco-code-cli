@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł operacji na plikach podsystemu files. Odpowiada za skan pliku (sha256, końce wierszy,
-// BOM), wykrywanie typu (tekst, binarka, obraz, PDF, notatnik), dekodowanie znanych kodowań,
-// podział na wiersze, zakresy, numerowanie i odczyt plików pomocniczych.
+// Operacje na plikach: skan pliku (sha256, końce wierszy, BOM), wykrywanie typu (tekst, binarka,
+// obraz, PDF, notatnik), dekodowanie znanych kodowań, podział na wiersze, zakresy, numerowanie i
+// odczyt plików pomocniczych.
 
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readFileSync, readSync, readlinkSync } from "node:fs";
 import { constants } from "node:fs";
 
-// --- Skan pliku: sha256, końce wierszy, początek do wykrycia typu ---
 /** Wynik jednego przebiegu po pliku zwykłym. */
 interface FileScan {
   sha256: string;
@@ -27,7 +26,6 @@ interface FileScan {
 
 /** Ścieżka wskazuje obiekt inny niż plik zwykły (potok, urządzenie, gniazdo, katalog). */
 class NotRegularFileError extends Error {
-  /** Tworzy błąd dla wskazanej ścieżki. */
   constructor(path: string) {
     super("not a regular file: " + path);
     this.name = "NotRegularFileError";
@@ -58,8 +56,8 @@ function openedPath(descriptor: number): string {
 }
 
 /**
- * Otwiera plik zwykły do odczytu bez blokowania na potokach i bez podążania za dowiązaniem
- * w ostatnim członie; `verify` dostaje ścieżkę faktycznie otwartego pliku (ochrona przed podmianą).
+ * Otwiera plik zwykły do odczytu bez blokowania na potokach i bez podążania za dowiązaniem w
+ * ostatnim członie; `verify` dostaje ścieżkę faktycznie otwartego pliku (ochrona przed podmianą).
  */
 function openRegular(path: string, verify?: (actual: string) => void): number {
   const descriptor = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
@@ -76,7 +74,6 @@ function openRegular(path: string, verify?: (actual: string) => void): number {
   }
 }
 
-/** Czyta cały plik zwykły przez `openRegular`; zwraca bajty. */
 function readRegular(path: string, verify?: (actual: string) => void): Uint8Array {
   const descriptor = openRegular(path, verify);
   try {
@@ -94,7 +91,9 @@ function readRegular(path: string, verify?: (actual: string) => void): Uint8Arra
   }
 }
 
-/** Jeden przebieg po pliku zwykłym: sha256, rozmiar, mtime, liczniki końców wierszy i początek. */
+/**
+ * Jeden przebieg po pliku zwykłym: sha256, rozmiar, mtime, liczniki końców wierszy i początek.
+ */
 function scanFile(path: string, headBytes: number, verify?: (actual: string) => void): FileScan {
   const descriptor = openRegular(path, verify);
   try {
@@ -140,7 +139,6 @@ function scanFile(path: string, headBytes: number, verify?: (actual: string) => 
   }
 }
 
-// --- Wykrywanie typu i kodowania ---
 /** Znaczniki BOM: bajty, nazwa dekodera i nazwa kodowania w wyniku. */
 const BOMS: [number[], string, string][] = [
   [[0xff, 0xfe, 0x00, 0x00], "utf-32le", "utf-32le"],
@@ -186,7 +184,8 @@ function startsWith(head: Uint8Array, prefix: number[] | string, at = 0): boolea
 }
 
 /**
- * Typ MIME obrazu rozpoznany po sygnaturze (BMP i ICO także po rozszerzeniu); pusty, gdy nie obraz.
+ * Typ MIME obrazu rozpoznany po sygnaturze (BMP i ICO także po rozszerzeniu); pusty, gdy nie
+ * obraz.
  */
 function imageMime(path: string, head: Uint8Array): string {
   const lowered = path.toLowerCase();
@@ -227,7 +226,6 @@ function decoderFor(name: string, fatal: boolean): TextDecoder {
   return new TextDecoder(alias as ConstructorParameters<typeof TextDecoder>[0], { fatal, ignoreBOM: true });
 }
 
-/** Dekoduje UTF-32 (nieobsługiwane przez TextDecoder) ręcznie. */
 function decodeUtf32(raw: Uint8Array, little: boolean): string {
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength - (raw.byteLength % 4));
   let out = "";
@@ -283,7 +281,6 @@ function guessEncoding(head: Uint8Array, fallback: readonly string[]): string {
   }
 }
 
-// --- Wiersze, zakresy, numerowanie ---
 /**
  * Wiersze tekstu bez końców (`\n`, `\r\n`, samotne `\r`); bez pustego wiersza po ostatnim końcu.
  */
@@ -317,7 +314,8 @@ function mergeRanges(ranges: [number, number][]): [number, number][] {
 }
 
 /**
- * Sprawdza listę `[od, do]` (od 1, włącznie) i zwraca zakresy przycięte do pliku; błąd to `Error`.
+ * Sprawdza listę `[od, do]` (od 1, włącznie) i zwraca zakresy przycięte do pliku; błąd to
+ * `Error`.
  */
 function parseRanges(ranges: unknown, total: number, maximum: number): [number, number][] {
   if (!Array.isArray(ranges) || ranges.length === 0) throw new Error("field ranges must be a non-empty list of [from, to] pairs");
@@ -334,7 +332,9 @@ function parseRanges(ranges: unknown, total: number, maximum: number): [number, 
   return mergeRanges(result);
 }
 
-/** Zakresy wokół wierszy pasujących do wyrażenia oraz liczba trafień; złe wyrażenie to `Error`. */
+/**
+ * Zakresy wokół wierszy pasujących do wyrażenia oraz liczba trafień; złe wyrażenie to `Error`.
+ */
 function aroundRanges(lines: readonly string[], pattern: string, context: number, maximumMatches: number): [[number, number][], number] {
   let expression: RegExp;
   try {
@@ -367,7 +367,6 @@ function parsePages(spec: string, total: number, maximum: number): number[] {
   return result;
 }
 
-// --- Pliki pomocnicze ---
 /** Zwraca cały plik jako bajty bez kontroli typu (pliki pomocnicze podsystemu). */
 function readAllBytes(path: string): Uint8Array {
   return readFileSync(path);

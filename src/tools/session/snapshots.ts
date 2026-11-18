@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł migawek stronicowania. Odpowiada za kursory `<id>.<pozycja>` raportu: zapis migawki
-// z metadanymi, odczyt strony, czas życia i limit liczby migawek w procesie.
+// Migawki stronicowania raportu dla kursorów `<id>.<pozycja>`: zapis migawki z metadanymi, odczyt
+// strony, czas życia i limit liczby migawek w procesie.
 
 import { randomBytes } from "node:crypto";
 import { ToolError } from "../tool.ts";
 
-// --- Rekord migawki i ustawienia magazynu ---
 /** Zapisana migawka: pozycje, metadane akcji, sesja i chwila utworzenia (ms). */
 interface SnapshotRecord {
   items: unknown[];
@@ -26,7 +25,6 @@ interface SnapshotLimits {
 /** Postać kursora: identyfikator migawki i pozycja początkowa strony. */
 const CURSOR_PATTERN = /^([A-Za-z0-9_-]{4,32})\.(\d{1,9})$/;
 
-// --- Magazyn migawek w pamięci procesu ---
 /**
  * Magazyn migawek. Migawka wypchnięta limitem albo starsza niż TTL znika; wygasły, nieznany
  * albo cudzy (inna sesja) kursor daje błąd `cursor_expired`. Czas przychodzi z zewnątrz (zegar).
@@ -34,7 +32,6 @@ const CURSOR_PATTERN = /^([A-Za-z0-9_-]{4,32})\.(\d{1,9})$/;
 class SnapshotStore {
   readonly #items = new Map<string, SnapshotRecord>();
 
-  /** Zapisuje migawkę i zwraca kursor pierwszej strony (`<id>.0`). */
   put(items: unknown[], meta: Record<string, unknown>, session: string, now: number, limits: SnapshotLimits): string {
     this.#expire(now, limits.ttlS);
     const snapshot = randomBytes(9).toString("base64url");
@@ -66,8 +63,8 @@ class SnapshotStore {
   }
 
   /**
-   * Strona migawki od pozycji z kursora: pozycje, kursor następnej strony albo pusty napis, liczba
-   * pozycji.
+   * Strona migawki od pozycji z kursora: pozycje, kursor następnej strony albo pusty napis,
+   * liczba pozycji.
    */
   page(cursor: unknown, size: number, session: string, now: number, limits: SnapshotLimits): { items: unknown[]; next: string; total: number } {
     const record = this.get(cursor, session, now, limits);

@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł store'a trybu planu. Odpowiada za stan planowania sesji: tryb i tryb powrotu, dokument
-// planu
-// z krokami, slug i ścieżkę pliku, załączniki dla następnej tury (wejście, wyjście, ponowne
-// wejście), żądanie i odpowiedź akceptacji operatora, licznik przypomnień oraz widok dla panelu.
+// Store trybu planu: tryb planowania i tryb powrotu, dokument planu z krokami oraz akceptacja
+// operatora. Załączniki dla następnej tury odpowiadają plan_mode, plan_mode_exit i reentry.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -15,11 +13,6 @@ import type { PlanConfig } from "./keys.ts";
 import type { ApprovalRequest, ApprovalResponse, PlanDocument, PlanMode, PlanStep, ReminderKind, StepStatus } from "./transitions.ts";
 import { bindApproval, canTransition, currentStep, dependenciesSatisfied, isEditable, isExecutable, isValidSlug, pickSlug, progressOf, reminderFor, reorderSteps, stepViolations } from "./transitions.ts";
 
-// --- Stan store'a ---
-/**
- * Załącznik trybu planu doklejany do następnej tury (odpowiednik plan_mode / plan_mode_exit /
- * reentry).
- */
 interface PlanAttachment {
   readonly type: "plan_mode" | "plan_mode_exit" | "plan_mode_reentry";
   readonly reminder?: ReminderKind;
@@ -27,7 +20,6 @@ interface PlanAttachment {
   readonly planExists: boolean;
 }
 
-/** Stan trybu planu jednej sesji. */
 interface PlanState {
   readonly mode: PlanMode;
   readonly returnMode: string;
@@ -44,8 +36,6 @@ interface PlanState {
   readonly slugSeed: string | undefined;
 }
 
-// --- Zdarzenia i komendy ---
-/** Zdarzenia zapisywane w dzienniku przez store planu. */
 type PlanEvent =
   | (StoreEvent<{ returnMode: string; slug: string; planFilePath: string; collided: boolean }> & { type: "plan.entered" })
   | (StoreEvent<{ returnMode: string; planExists: boolean }> & { type: "plan.exited" })
@@ -64,7 +54,6 @@ type PlanEvent =
   | (StoreEvent<null> & { type: "plan.turn.passed" })
   | (StoreEvent<null> & { type: "plan.reset" });
 
-/** Komendy operatora i modelu dla store'a planu. */
 type PlanCommand =
   | (StoreCommand<{ returnMode?: string; slugSeed?: string; takenFiles?: readonly string[]; slug?: string }> & { type: "plan.enter" })
   | (StoreCommand<{ reason?: string }> & { type: "plan.exit" })
@@ -83,8 +72,6 @@ type PlanCommand =
   | (StoreCommand<null> & { type: "plan.turnPassed" })
   | (StoreCommand<null> & { type: "plan.reset" });
 
-// --- Widok dla panelu operatora ---
-/** Model widoku planu: tryb, kroki z postępem, aktualny krok, oczekiwanie na operatora. */
 interface PlanView extends ViewModel {
   readonly kind: "plan";
   readonly mode: PlanMode;
@@ -101,14 +88,11 @@ interface PlanView extends ViewModel {
   readonly pendingAttachment: PlanAttachment | null;
 }
 
-// --- Zależności store'a wstrzykiwane przez fabrykę ---
-/** Zależności fabryki store'a: konfiguracja sektora i źródło losowości dla sluga. */
 interface PlanStoreDeps {
   readonly config: PlanConfig;
   readonly randomWord: () => string;
 }
 
-/** Stan początkowy trybu planu. */
 function initialState(config: PlanConfig): PlanState {
   return {
     mode: "off",
@@ -127,27 +111,22 @@ function initialState(config: PlanConfig): PlanState {
   };
 }
 
-/** Ścieżka pliku planu zbudowana z katalogu, sluga i sufiksu z konfiguracji. */
 function planFilePath(config: PlanConfig, slug: string): string {
   return `${config.directory}/${slug}${config.fileSuffix}`;
 }
 
-/** Zastępuje dokument planu z zachowaniem sluga. */
 function withDocument(state: PlanState, document: PlanDocument): PlanState {
   return { ...state, document };
 }
 
-/** Aktualizuje jeden krok dokumentu funkcją przekształcającą. */
 function mapStep(state: PlanState, id: string, update: (step: PlanStep) => PlanStep): PlanState {
   if (!state.document) return state;
   return withDocument(state, { ...state.document, steps: state.document.steps.map((step) => (step.id === id ? update(step) : step)) });
 }
 
-// --- Fabryka store'a ---
 /**
- * Tworzy store "plan" dla wstrzykniętej konfiguracji. Komendy sprawdzają tryb (edycja tylko w
- * planning/rejected, wykonanie tylko w approved/executing), limity kroków i rozmiaru planu,
- * zależności kroków oraz wiązanie odpowiedzi akceptacji z oczekującym żądaniem.
+ * Edycja planu jest możliwa tylko w trybach planning i rejected, a wykonanie w approved i
+ * executing.
  */
 function createPlanStore(deps: PlanStoreDeps): StateStore<PlanState, PlanEvent, PlanCommand, PlanView> {
   const { config } = deps;

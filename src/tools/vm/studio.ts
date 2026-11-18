@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł operacji sandboxa design-studio. Odpowiada za render finalny (zlecenie, lista, anulowanie,
-// odbiór), arkusz podglądu, tunel podglądu noVNC i zmianę profilu sandboxa.
+// Operacje sandboxa design-studio: render finalny (zlecenie, lista, anulowanie, odbiór), arkusz
+// podglądu, tunel podglądu noVNC i zmiana profilu sandboxa.
 
 import { boolArg, intArg, invalid, pathArg, serverPath, textArg } from "./arguments.ts";
 import { outcome, profileArgs, runVm } from "./client.ts";
 import { CLIENT_FLAGS, CLIENT_OPERATIONS, RENDER_FORMATS, RENDER_QUALITY, STUDIO_PROFILES } from "./names.ts";
 import type { Call, Outcome } from "./types.ts";
 
-// --- Render finalny ---
 /** Opcje renderu pliku `.blend`, HyperFrames i `.kdenlive` jako pary flaga–wartość. */
 function renderOptions(call: Call): string[] {
   const { settings } = call.runtime;
@@ -61,10 +60,9 @@ async function toolRender(call: Call): Promise<Outcome> {
   return outcome(call, await runVm(call, operation, settings.RENDER_TIMEOUT_S), "render");
 }
 
-// --- Arkusz, podgląd i profil ---
 /**
- * Bieżący arkusz podglądu: zapis PNG do `target` (`--do`) albo sam JSON stanu (`--stan`), dokładnie
- * jedno; opcjonalnie `--plik` i `--czekaj`.
+ * Bieżący arkusz podglądu: zapis PNG do `target` (`--do`) albo sam JSON stanu (`--stan`),
+ * dokładnie jedno; opcjonalnie `--plik` i `--czekaj`.
  */
 async function toolSheet(call: Call): Promise<Outcome> {
   const { settings } = call.runtime;

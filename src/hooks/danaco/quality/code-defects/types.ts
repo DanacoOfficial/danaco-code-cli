@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów wykrywacza wad kodowania. Odpowiada za nazwy reguł, wagę trafienia, opis jednego
-// trafienia oraz ustawienia wykrywaczy, czyli wartości odczytane z grupy zmiennych CODE_DEFECTS.
+// Typy wykrywacza wad kodowania: nazwy reguł, waga i opis trafienia oraz ustawienia odczytane z
+// grupy zmiennych CODE_DEFECTS.
 
 // --- Reguły i trafienia ---
 /** Nazwy reguł wykrywacza; każda opisuje jedną wadę kodowania modelu. */
@@ -82,6 +82,7 @@ interface DefectSettings {
   verblessMinWords: number;
   commentShareMax: number;
   commentShareMinChars: number;
+  commentShareExisting: string;
 }
 
 export { DEFECT_RULES };

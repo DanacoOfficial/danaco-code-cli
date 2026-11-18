@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyboru fragmentów wyniku. Odpowiada za sekcję według nagłówka, bloki pasujące do wyrażenia
-// z kontekstem, wycinek JSON ścieżką, zwięzły albo wcięty zapis JSON oraz stronicowanie tekstu
-// w granicach bajtów UTF-8.
+// Wybór fragmentów wyniku: sekcja według nagłówka, bloki pasujące do wyrażenia z kontekstem,
+// wycinek JSON ścieżką, zwięzły albo wcięty zapis JSON oraz stronicowanie tekstu w granicach
+// bajtów UTF-8.
 
 import { WebError } from "./url.ts";
 import type { Block } from "./renderer.ts";
 
-// --- Limity wyboru ---
 /** Limity: długość wzorca, przeszukiwana część bloku, próg zwięzłego JSON, podpowiedź sekcji. */
 interface SelectLimits {
   findMaxLength: number;
@@ -27,7 +26,6 @@ function normalize(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-// --- Sekcja ---
 /**
  * Sekcja od nagłówka o podanym tekście (najpierw dokładny, potem zawierający) do następnego
  * nagłówka tego samego lub wyższego poziomu; brak nagłówka to błąd no_match z listą dostępnych.
@@ -52,7 +50,6 @@ function pickSection(blocks: Block[], wanted: string, limits: SelectLimits): Blo
   return blocks.slice(start, end);
 }
 
-// --- Wyrażenie find ---
 /**
  * Kompiluje wzorzec bez wielkości liter; zbyt długi, z zagnieżdżonym kwantyfikatorem albo błędny
  * to invalid_argument.
@@ -85,7 +82,6 @@ function pickMatches(blocks: Block[], pattern: string, context: number, limits: 
   return [result, hits.length];
 }
 
-// --- Wycinek JSON ---
 /** Człon ścieżki: `[n]`, `[*]`, `["klucz"]`, `['klucz']` albo nazwa bez kropek i nawiasów. */
 const PATH_TOKEN = /\[(?:(-?\d+)|(\*)|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\]|([^.\[\]]+)/y;
 
@@ -108,7 +104,8 @@ function pathStep(values: unknown[], match: RegExpExecArray): unknown[] {
 
 /**
  * Wycinek JSON ścieżką `a.b[0].c`, `items[*].name`, `["klucz z kropką"]` z opcjonalnym `$`; człon
- * `[*]` daje listę, pusta ścieżka wynikowa to no_match, zła składnia to invalid_argument z pozycją.
+ * `[*]` daje listę, pusta ścieżka wynikowa to no_match, zła składnia to invalid_argument z
+ * pozycją.
  */
 function jsonSelect(data: unknown, path: string): unknown {
   let text = path.trim();
@@ -142,7 +139,6 @@ function dumpJson(value: unknown, prettyMax: number): string {
   return compact.length > prettyMax ? compact : (JSON.stringify(value, null, 1) ?? "null");
 }
 
-// --- Stronicowanie ---
 /**
  * Fragment tekstu w bajtach UTF-8: fragment, następny offset (0 na końcu), pominięte wiersze,
  * rozmiar całości.
@@ -156,7 +152,8 @@ interface Page {
 
 /**
  * Wycina fragment tekstu w granicach bajtów UTF-8 od `offset`; cięcie na granicy znaku, a gdy to
- * możliwe (w drugiej połowie fragmentu) na końcu wiersza. Offset poza wynikiem to invalid_argument.
+ * możliwe (w drugiej połowie fragmentu) na końcu wiersza. Offset poza wynikiem to
+ * invalid_argument.
  */
 function paginate(text: string, offset: number, maxBytes: number): Page {
   const data = Buffer.from(text, "utf-8");

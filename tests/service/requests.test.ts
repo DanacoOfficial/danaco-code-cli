@@ -3,7 +3,8 @@
 // Version: 1.1.0
 //
 // Testy menedżera żądań sterujących: wysyłka i dopasowanie odpowiedzi, odmowa klienta, wycofanie
-// po przerwaniu, ponowne użycie identyfikatora oraz odrzucenie oczekujących po zamknięciu wejścia.
+// po przerwaniu, ponowne użycie identyfikatora oraz odrzucenie oczekujących po zamknięciu
+// wejścia.
 
 import { expect, test } from "bun:test";
 import {

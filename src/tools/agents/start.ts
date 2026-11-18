@@ -2,10 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł narzędzia AgentStart. Odpowiada za walidację parametrów uruchomienia, limity sesji i
-// serwera, rozłączność zakresów zapisu, utworzenie wpisu agenta ze zadaniem w skrzynce, start
-// procesu w tle oraz tryb FOLLOW (oczekiwanie na koniec tury w jednym wywołaniu).
+// Narzędzie AgentStart: waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność
+// zakresów zapisu, tworzy wpis agenta z zadaniem w skrzynce i startuje proces w tle. Tryb FOLLOW
+// czeka w jednym wywołaniu na koniec tury.
 
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -26,7 +25,6 @@ import type { ResultLink } from "./views.ts";
 import { runResult } from "./result.ts";
 import { stopRecord } from "./stop.ts";
 
-// --- Stałe wyboru ---
 /** Wartości pola `notify`. */
 const NOTIFY_VALUES = ["none", "finish", "error"] as const;
 /** Role zespołu z wartościami domyślnymi. */
@@ -36,7 +34,6 @@ const WORKTREE_ROLES: readonly string[] = ["executor", "debugger"];
 /** Poziomy wysiłku modelu. */
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
-// --- Zakres zapisu ---
 /** Czy dwie ścieżki nakładają się: równe albo jedna jest przodkiem drugiej. */
 function overlap(a: string, b: string): boolean {
   const left = a.replace(/\/+$/, "");
@@ -82,7 +79,6 @@ function scopeCollision(scope: string[], agents: AgentRecord[]): string | null {
   return null;
 }
 
-// --- Walidacja i budowa wpisu ---
 /** Parametry uruchomienia po walidacji. */
 interface StartParameters {
   task: string;
@@ -99,7 +95,6 @@ interface StartParameters {
   worktree: boolean;
 }
 
-/** Czyta i sprawdza parametry `AgentStart` w porządku pierwowzoru. */
 function readParameters(input: Record<string, unknown>, context: ToolContext, settings: AgentsSettings): StartParameters {
   const task = textArgument(input, "task", true, settings.TASK_MIN_CHARS, settings.TASK_MAX_CHARS);
   const notify = choiceArgument(input, "notify", NOTIFY_VALUES, settings.NOTIFY_DEFAULT);
@@ -149,8 +144,6 @@ function buildRecord(store: AgentStore, number: number, parameters: StartParamet
   };
 }
 
-// --- Uruchomienie ---
-/** Tworzy wpis, skrzynkę z zadaniem i proces w tle; po błędzie startu usuwa katalog agenta. */
 function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: number): AgentRecord {
   const { store, settings, env } = runtime;
   checkLimits(runtime, parameters, nowMs);
@@ -216,7 +209,6 @@ async function runStart(input: Record<string, unknown>, context: ToolContext): P
   return { view: agentView(record, settings, nowMs), data: { agent: record, links: startLinks(store, record.number) }, text };
 }
 
-// --- Definicja narzędzia ---
 /** Opis `AgentStart` dla modelu z pułapem łącznym z ustawień. */
 function startDescription(settings: AgentsSettings): string {
   return "Starts a background agent as a separate Danaco Code CLI process on the account of this session; the agent does not see the conversation; returns the agent number.\n\n" +

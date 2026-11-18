@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Jobs. Odpowiada za akcje na zadaniach w tle: stan i wyjście przyrostowe
-// z oczekiwaniem na zdarzenie, zatrzymanie, listę, ponowienie, usunięcie zakończonych,
-// oczekiwanie na dowolne zadanie oraz stan powłok sesji.
+// Narzędzie Jobs: stan i wyjście przyrostowe zadań w tle z oczekiwaniem na zdarzenie,
+// zatrzymanie, lista, ponowienie, usunięcie zakończonych, oczekiwanie na dowolne zadanie i stan
+// powłok sesji.
 
 import fs from "node:fs";
 import { progress, viewModel } from "../../view/index.ts";
@@ -28,7 +28,6 @@ import type { ShellRuntime } from "./state.ts";
 import { hhmmss, kvValue, percentFrom } from "./text.ts";
 import { jobView, jobsTableView, noticeView, tailLines, toolResult } from "./views.ts";
 
-// --- Wyszukiwanie zadania i wiersz stanu ---
 /** Zadanie z `job_id` albo ostatnie w tle; `required` wymusza `job_id` (stop, rerun). */
 function findJob(runtime: ShellRuntime, input: Input, required: boolean): Job {
   const jobId = textArgument(input, "job_id", { high: runtime.settings.JOB_ID_MAX_CHARS });
@@ -47,7 +46,9 @@ function findJob(runtime: ShellRuntime, input: Input, required: boolean): Job {
   return last;
 }
 
-/** Wiersz stanu zadania; z `withPercent` kończy się ` · <p> %`, gdy wyrażenie trafiło w wyjście. */
+/**
+ * Wiersz stanu zadania; z `withPercent` kończy się ` · <p> %`, gdy wyrażenie trafiło w wyjście.
+ */
 function statusRow(runtime: ShellRuntime, job: Job, withPercent: boolean, regex = ""): string {
   const now = runtime.manager.clock.now();
   const code = job.finished && job.exitCode !== null ? String(job.exitCode) : "-";
@@ -90,7 +91,6 @@ function explicitProgressRegex(input: Input, settings: ShellSettings): string {
   return input["progress_regex"] !== undefined && input["progress_regex"] !== "" ? progressRegexArgument(input, settings) : "";
 }
 
-// --- Oczekiwanie na zdarzenie ---
 /** Przesunięcia odczytu z `cursor` albo `since`; niepoprawny kursor daje `invalid_argument`. */
 function readOffsets(input: Input, settings: ShellSettings): [number, number] {
   const cursor = input["cursor"];
@@ -132,7 +132,6 @@ async function waitForEvent(runtime: ShellRuntime, job: Job, input: Input, offse
   return [pattern, result];
 }
 
-// --- Akcje ---
 /** `action=list`: wiersze stanu zadań w tle z etykietą; brak zadań daje `0`. */
 function listJobsResult(runtime: ShellRuntime, regex: string): ToolResult {
   const jobs = runtime.manager.listJobs(true);
@@ -244,8 +243,6 @@ function shellsResult(runtime: ShellRuntime): ToolResult {
   return toolResult(noticeView("Jobs · shells", text), text, { shells: items });
 }
 
-// --- Definicja narzędzia ---
-/** Buduje definicję narzędzia Jobs. */
 function createJobsTool(settings: ShellSettings): ToolDefinition {
   return {
     name: "Jobs",

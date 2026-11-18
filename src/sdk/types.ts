@@ -2,11 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów drutu. Odpowiada za kształt żądania i odpowiedzi API wiadomości: bloki treści,
-// parametry tworzenia wiadomości, narzędzia, sterowanie cache, zużycie tokenów i finalną
-// wiadomość.
+// Typy drutu dla API wiadomości: bloki treści, parametry tworzenia wiadomości, narzędzia,
+// sterowanie cache, zużycie tokenów i finalna wiadomość.
 
-// --- Sterowanie cache i bloki treści żądania ---
 /** Czas życia wpisu cache: pięć minut albo godzina. */
 type CacheTtl = "5m" | "1h";
 
@@ -82,7 +80,6 @@ type ContentBlockParam =
   | ThinkingBlockParam
   | RedactedThinkingBlockParam;
 
-// --- Wiadomość, narzędzia, wybór narzędzia, myślenie i metadane żądania ---
 /** Wiadomość rozmowy: rola i treść jako tekst albo lista bloków. */
 interface MessageParam {
   role: "user" | "assistant";
@@ -112,7 +109,6 @@ interface Metadata {
   user_id?: string;
 }
 
-// --- Parametry tworzenia wiadomości ---
 /**
  * Parametry tworzenia wiadomości. Pole `betas` nie trafia do treści żądania — jest przenoszone
  * do nagłówka; pozostałe pola są serializowane w stałej kolejności.
@@ -133,7 +129,9 @@ interface MessageCreateParams {
   stream?: boolean;
   betas?: string[];
   output_config?: OutputConfig;
-  /** Pole wycofane: klient przenosi je do `output_config.format` przed wysłaniem, jak pierwowzór. */
+  /**
+   * Pole wycofane: klient przenosi je do `output_config.format` przed wysłaniem, jak oryginał.
+   */
   output_format?: Record<string, unknown>;
 }
 
@@ -143,7 +141,6 @@ interface OutputConfig {
   [key: string]: unknown;
 }
 
-// --- Zużycie tokenów zwracane przez dostawcę ---
 /** Podział tokenów zapisu cache na koszyki czasu życia. */
 interface CacheCreation {
   ephemeral_5m_input_tokens: number;
@@ -165,7 +162,6 @@ interface Usage {
   iterations?: number | null;
 }
 
-// --- Bloki treści odpowiedzi, powód zakończenia i finalna wiadomość ---
 /** Blok tekstowy odpowiedzi z opcjonalnymi cytowaniami. */
 interface TextBlock {
   type: "text";

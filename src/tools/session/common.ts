@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wspólnych elementów wyniku podsystemu session. Odpowiada za pola wspólne schematu
-// (verbosity, format, unchanged_since), odpowiedź „bez zmian”, filtr `fields` i odnośniki
-// do plików.
+// Elementy wspólne wyniku podsystemu session: pola wspólne schematu (verbosity, format,
+// unchanged_since), odpowiedź „bez zmian”, filtr `fields` i odnośniki do plików.
 
 import { pathToFileURL } from "node:url";
 import { keyValue, panel, viewModel } from "../../view/index.ts";
@@ -14,7 +13,6 @@ import { argumentError } from "./arguments.ts";
 import { isUnchanged } from "./guard.ts";
 import { isFile } from "./summary.ts";
 
-// --- Pola wspólne schematu ---
 /** Poziomy szczegółowości wyniku. */
 const VERBOSITIES = ["quiet", "normal", "verbose"] as const;
 /** Formaty tekstu wyniku. */
@@ -29,7 +27,6 @@ function commonProperties(): Record<string, JsonSchemaProperty> {
   };
 }
 
-// --- Odnośniki do plików ---
 /** Odnośnik do pliku wyniku: adres `file://`, ścieżka, opis i typ MIME. */
 interface FileLink {
   uri: string;
@@ -43,7 +40,6 @@ function fileLink(path: string, description: string, mimeType: string): FileLink
   return isFile(path) ? { uri: pathToFileURL(path).href, path, description, mimeType } : undefined;
 }
 
-// --- Odpowiedź „bez zmian” i filtr pól ---
 /**
  * Wynik potwierdzający brak zmian, gdy `unchanged_since` zgadza się z etagiem; `undefined`, gdy
  * treść trzeba zwrócić w całości. Odpowiedź nie niesie odnośników ani danych poza etagiem.

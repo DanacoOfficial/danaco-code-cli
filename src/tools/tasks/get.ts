@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia TaskGet. Odpowiada za kartę jednego albo wielu zadań z wyborem historii,
-// zadaniami blokującymi, ucięciem opisu, etagiem z `unchanged_since` i widokiem kart.
+// Narzędzie TaskGet: karta jednego albo wielu zadań z wyborem historii, zadaniami blokującymi,
+// ucięciem opisu, etagiem z `unchanged_since` i widokiem kart.
 
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -17,7 +17,6 @@ import type { BlockerInfo } from "./render.ts";
 import type { TasksSettings } from "./settings.ts";
 import { cardsView } from "./view-model.ts";
 
-// --- Schemat i opis ---
 /** Schemat wejścia TaskGet. */
 const GET_SCHEMA: JsonSchemaObject = {
   type: "object",
@@ -44,7 +43,6 @@ const GET_DESCRIPTION =
   "Do NOT read all tasks one by one; TaskList is for overviews.\n\n" +
   'Example: taskId "3", history "full".';
 
-// --- Pomocnicze ---
 /** Wpisy historii wg trybu albo nowsze niż `sinceRev`. */
 function historySlice(entries: HistoryEntry[], mode: string, sinceRev: number): HistoryEntry[] {
   if (sinceRev) return entries.filter((e) => e.rev > sinceRev);
@@ -54,7 +52,8 @@ function historySlice(entries: HistoryEntry[], mode: string, sinceRev: number): 
 }
 
 /**
- * Kształt zadania jak w narzędziu wbudowanym: id, subject, description, status, blocks, blockedBy.
+ * Kształt zadania jak w narzędziu wbudowanym: id, subject, description, status, blocks,
+ * blockedBy.
  */
 function builtinView(task: TaskView): Record<string, unknown> {
   return { id: task.id, subject: task.subject, description: task["description"] ?? "", status: task.status, blocks: task.blocks, blockedBy: task.blockedBy };
@@ -73,7 +72,6 @@ function blockersOf(task: TaskView, tasks: TaskMap): BlockerInfo[] {
     });
 }
 
-// --- Wykonanie ---
 /** Wykonuje TaskGet: odczyt kart, historia, blokady, etag i widok kart. */
 async function runGet(arg: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
   const settings: TasksSettings = settingsFor(ctx);

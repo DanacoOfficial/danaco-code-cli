@@ -2,11 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka języka (zdarzenia `SessionStart`, `SubagentStart` i `PostToolUse`, grupa SESSION).
-// Odpowiada za wniesienie do kontekstu wymogu języka polskiego wraz z przypomnieniem wad kodowania
-// modelu oraz za jednorazowe w sesji przypomnienie po użyciu narzędzia. Port `session/danaco-
-// language-hook` serwera, z decyzją operatora: lista określeń zakazanych (`forbidden-terms.tsv`)
-// nie jest czytana ani wnoszona, bo nic poza wadami kodowania nie podlega tej warstwie.
+// Hook języka (`SessionStart`, `SubagentStart` i `PostToolUse`, grupa SESSION) wnosi do kontekstu
+// wymóg języka polskiego z przypomnieniem wad kodowania oraz jednorazowe w sesji przypomnienie po
+// użyciu narzędzia. Lista określeń zakazanych (`forbidden-terms.tsv`) nie jest czytana, bo
+// decyzją operatora tylko wady kodowania podlegają tej warstwie. Port
+// `session/danaco-language-hook`.
 
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,14 +19,12 @@ import { pythonJson } from "../../../shared/python-json.ts";
 import { ruleSkipped } from "../skipped.ts";
 import { safeName } from "../state.ts";
 
-// --- Nazwa hooka i katalog przypomnień ---
 /** Nazwa hooka na liście hooków pomijanych. */
 const LANGUAGE_HOOK_NAME = "danaco-language-hook";
 
 /** Podkatalog katalogu stanu hooków z plikami wydanych przypomnień. */
 const REMINDER_DIRECTORY = "language";
 
-// --- Przypomnienie o języku ---
 /**
  * Czy przypomnienie o języku nie było jeszcze wydane w tej sesji; wydanie zapisuje stan w pliku
  * sesji w katalogu stanu hooków. Bez identyfikatora sesji przypomnienie jest zawsze należne.
@@ -49,7 +47,6 @@ function reminderDue(sessionId: string, stateDirectory: string): boolean {
   return !issued;
 }
 
-// --- Uruchomienie hooka ---
 /**
  * Zależności hooka języka: komunikaty, środowisko, katalog stanu hooków i opcjonalny tekst
  * przypomnienia wad kodowania dołączany do wymogu języka.

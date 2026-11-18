@@ -22,7 +22,6 @@ import {
   runAccountCommand,
 } from "../../src/gateway/index.ts";
 
-/** Tworzy rejestr w pamięci z dwoma kontami tokenowymi. */
 async function twoAccounts(): Promise<AccountRegistry> {
   const registry = new AccountRegistry({ store: new MemoryStateStore(), createCredential: () => undefined });
   await registry.add({ name: "work", kind: "oauth" }, { kind: "token", provider: new StaticTokenProvider("tw", "credentials-store") });

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł własnej kopii katalogu programów. Odpowiada za odświeżanie w tle pliku vms.json
-// i skilli maszyn poleceniem rsync z nexusa w trybie remote bez programu Programs.
+// Własna kopia katalogu programów: odświeżanie w tle pliku vms.json i skilli maszyn poleceniem
+// rsync z nexusa w trybie remote bez programu Programs.
 
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +13,6 @@ import { catalogDir, isLocal, programsEnabled, SKILLS_DIR, VMS_FILE } from "./ca
 import { commandEnvironment } from "./client.ts";
 import type { VmRuntime } from "./types.ts";
 
-// --- Stałe synchronizacji ---
 /** Plik znacznika udanej synchronizacji w katalogu kopii. */
 const STAMP_FILE = ".synced-vm";
 /** Polecenie synchronizacji plików. */
@@ -38,7 +37,6 @@ interface SyncState {
 /** Stan synchronizacji wspólny dla wywołań narzędzia. */
 const SYNC_STATE: SyncState = { failedAt: Number.NEGATIVE_INFINITY, pending: undefined };
 
-// --- Odświeżenie kopii ---
 /**
  * Wykonuje rsync z nexusa do katalogu kopii i dotyka znacznika po powodzeniu; zwraca, czy
  * synchronizacja się udała. Limit czasu odlicza przekazany zegar.

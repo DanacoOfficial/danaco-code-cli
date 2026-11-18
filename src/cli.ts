@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia Danaco Code CLI. Odpowiada za odczyt argumentów i środowiska procesu, złożenie
-// silnika oraz rozmowę w terminalu: jedna wiadomość w trybie wydruku albo sesja interaktywna, a
-// z flagami formatu wejścia i wyjścia — tryb usługi z protokołem wierszy JSON.
+// Punkt wejścia Danaco Code CLI: odczytuje argumenty i środowisko procesu, składa silnik i
+// prowadzi rozmowę w terminalu. Obsługuje jedną wiadomość w trybie wydruku albo sesję
+// interaktywną, a z flagami formatu wejścia i wyjścia tryb usługi z protokołem wierszy JSON.
 
 import { createInterface } from "node:readline/promises";
 import type { Interface } from "node:readline/promises";
@@ -26,7 +26,6 @@ import { startPrintMode } from "./service/start.ts";
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
 
-// --- Argumenty ---
 /** Odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
 interface CliArguments {
   version: boolean;
@@ -35,7 +34,6 @@ interface CliArguments {
   resume: string | undefined;
 }
 
-/** Czyta argumenty `--version`, `-p`/`--print <tekst>` i `--model <nazwa>`; reszta to treść. */
 function parseArguments(argv: string[]): CliArguments {
   const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined };
   const rest: string[] = [];
@@ -51,7 +49,6 @@ function parseArguments(argv: string[]): CliArguments {
   return result;
 }
 
-// --- Wydruk w terminalu ---
 /** Kolory terminala; puste napisy, gdy wyjście nie jest terminalem. */
 function palette(tty: boolean): { dim: string; red: string; reset: string } {
   return tty ? { dim: "\x1b[2m", red: "\x1b[31m", reset: "\x1b[0m" } : { dim: "", red: "", reset: "" };
@@ -91,11 +88,10 @@ function summary(result: LoopResult): string {
   return `[${result.end}, ${result.turns} turn(s)${tokens}]`;
 }
 
-// --- Komunikaty hooków w terminalu ---
 /**
  * Zwraca odbiorcę widoków silnika, który wypisuje przyciemniony tekst komunikatów hooków (banery
- * dla Danaco Official) na wyjście błędów, bo standardowe wyjście niesie odpowiedź modelu; pozostałe
- * widoki, np. postęp narzędzi, są pomijane.
+ * dla Danaco Official) na wyjście błędów, bo standardowe wyjście niesie odpowiedź modelu;
+ * pozostałe widoki, np. postęp narzędzi, są pomijane.
  */
 function hookNotices(tty: boolean): (view: ViewModel) => void {
   const color = palette(tty);
@@ -105,10 +101,10 @@ function hookNotices(tty: boolean): (view: ViewModel) => void {
   };
 }
 
-// --- Bramka uprawnień w terminalu ---
 /**
- * Bramka uprawnień z ustawień; decyzję „ask” najpierw może rozstrzygnąć hook zgody, potem operator
- * pytaniem tak/nie, a bez terminala (tryb wydruku) wywołanie jest odrzucane z podaniem przyczyny.
+ * Bramka uprawnień z ustawień; decyzję „ask” najpierw może rozstrzygnąć hook zgody, potem
+ * operator pytaniem tak/nie, a bez terminala (tryb wydruku) wywołanie jest odrzucane z podaniem
+ * przyczyny.
  */
 function terminalPermission(
   env: EnvSource,
@@ -130,7 +126,6 @@ function terminalPermission(
   };
 }
 
-// --- Tryby pracy ---
 /** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia. */
 async function printMode(engine: Engine, text: string, tty: boolean): Promise<number> {
   const controller = new AbortController();
@@ -171,15 +166,12 @@ async function interactiveMode(engine: Engine, reader: Interface): Promise<numbe
   }
 }
 
-/** Czyta całe standardowe wejście, gdy nie jest terminalem (wiadomość przekazana potokiem). */
 async function readPipedInput(): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString("utf8");
 }
 
-// --- Odczyt pliku ustawień z dysku ---
-/** Czyta plik ustawień z dysku; brak pliku albo błąd odczytu daje `undefined`. */
 function readSettingsFile(path: string): string | undefined {
   try {
     return readFileSync(path, "utf-8");
@@ -188,7 +180,6 @@ function readSettingsFile(path: string): string | undefined {
   }
 }
 
-// --- Tryb usługi ---
 /**
  * Uruchamia tryb wydruku nad pętlą usługi, gdy argumenty podają format wejścia albo wyjścia lub
  * inne flagi trybu strumieniowego; zwraca `undefined`, gdy wywołanie zostaje w trybie terminala.
@@ -222,7 +213,6 @@ async function serviceMode(argv: string[], env: EnvSource): Promise<number | und
   });
 }
 
-// --- Wejście programu ---
 /** Uruchamia CLI: wersja, tryb wydruku albo sesja interaktywna; zwraca kod wyjścia. */
 async function main(argv: string[], env: EnvSource): Promise<number> {
   const service = await serviceMode(argv, env);

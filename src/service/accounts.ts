@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Żądania kont są rozszerzeniem względem pierwowzoru; odpowiedź obsługi kont bramy trafia do
+// Żądania kont są rozszerzeniem względem oryginału; odpowiedź obsługi kont bramy trafia do
 // klienta bez zmian.
 
 import type { AccountControlRequest, AccountControlResponse } from "../gateway/account-control.ts";

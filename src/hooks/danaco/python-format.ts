@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł formatowania wzorców komunikatów. Odpowiada za podstawianie pól `{nazwa}` według reguł
-// `string.Formatter` Pythona, którego używa moduł komunikatów serwera: ucieczki nawiasów,
-// specyfikacja szerokości i wyrównania, indeks znaku oraz obcinanie białych znaków.
-// Poza zakresem (wzorzec wraca bez zmian): dostęp do atrybutu, konwersje `!r` i `!a`,
+// Podstawianie pól `{nazwa}` według reguł `string.Formatter` Pythona, którego używa moduł
+// komunikatów serwera: ucieczki nawiasów, szerokość i wyrównanie, indeks znaku, obcinanie białych
+// znaków. Poza zakresem (wzorzec wraca bez zmian) są atrybuty, konwersje `!r` i `!a` oraz
 // specyfikacje liczbowe inne niż wyrównanie liczby całkowitej; teksty serwera ich nie używają.
 
-// --- Wartości pól i błąd formatowania ---
 /** Wartość pola wzorca: napis albo liczba całkowita. */
 type MessageValue = string | number;
 
@@ -18,7 +16,6 @@ type MessageValues = Record<string, MessageValue>;
 /** Błąd formatowania; odpowiada wyjątkom Pythona, po których wzorzec wraca bez zmian. */
 class FormatError extends Error {}
 
-// --- Białe znaki według Pythona ---
 /** Kody znaków, które `str.strip()` Pythona uznaje za białe (w tym separatory 0x1c–0x1f). */
 const PYTHON_WHITESPACE: ReadonlySet<number> = new Set([
   0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680, 0x2000, 0x2001,
@@ -51,7 +48,9 @@ function pythonSplitLines(text: string): string[] {
   return lines;
 }
 
-/** Dzieli tekst po ciągach białych znaków jak `str.split()` bez argumentu; puste człony pomija. */
+/**
+ * Dzieli tekst po ciągach białych znaków jak `str.split()` bez argumentu; puste człony pomija.
+ */
 function pythonSplit(text: string): string[] {
   const parts: string[] = [];
   let current = "";
@@ -89,7 +88,6 @@ function pythonStr(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** Zapisuje czas w postaci `RRRR-MM-DD GG:MM:SS UTC`, jak `time.strftime` z czasem uniwersalnym. */
 function utcStamp(milliseconds: number): string {
   return new Date(milliseconds).toISOString().slice(0, 19).replace("T", " ") + " UTC";
 }
@@ -100,7 +98,6 @@ const PYTHON_SPACE_CLASS = "\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2
 /** Klasa znaków słowa Pythona (`\\w`): litery, liczby i podkreślenie w dowolnym piśmie. */
 const PYTHON_WORD_CLASS = "\\p{L}\\p{N}_";
 
-// --- Rozbiór pola: nazwa, konwersja i specyfikacja ---
 /** Pole wzorca po rozbiorze oraz pozycja pierwszego znaku za polem. */
 interface ParsedField {
   name: string;
@@ -189,7 +186,6 @@ function splitFieldName(name: string): { first: string; accessors: FieldAccessor
   return { first, accessors };
 }
 
-// --- Wartość pola i specyfikacja formatu ---
 /** Wzorzec nazwy z samych cyfr; takie pole jest pozycyjne i bez argumentów błędne. */
 const DIGITS = /^[0-9]+$/;
 
@@ -252,7 +248,6 @@ function formatValue(value: MessageValue, spec: string): string {
   return sign + fill.repeat(padding) + body.slice(sign.length);
 }
 
-// --- Formatowanie wzorca ---
 /**
  * Formatuje wzorzec z ograniczeniem zagnieżdżenia specyfikacji. Podwójny nawias jest ucieczką,
  * pojedynczy nawias bez pary jest błędem.

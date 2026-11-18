@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pojedynczego żądania HTTP. Odpowiada za połączenie z zatwierdzonym adresem IP przez opcję
-// `lookup` (nazwa hosta tylko w nagłówku Host i SNI), odczyt treści z dekompresją strumieniową
-// i limitem bajtów, mapowanie błędów gniazda i TLS oraz łączny limit czasu jednego kroku.
+// Pojedyncze żądanie HTTP: połączenie z zatwierdzonym adresem IP przez opcję `lookup` (nazwa
+// hosta tylko w nagłówku Host i SNI), odczyt treści z dekompresją strumieniową i limitem bajtów,
+// mapowanie błędów gniazda i TLS oraz łączny limit czasu jednego kroku.
 
 import http from "node:http";
 import https from "node:https";
@@ -17,7 +17,6 @@ import type { Resolver, Target } from "./url.ts";
 import { DEFAULT_ACCEPT, REDIRECT_STATUSES } from "./protocol.ts";
 import type { WebResponse } from "./protocol.ts";
 
-// --- Plan żądania ---
 /** Parametry wspólne wszystkich kroków przekierowań i powtórzeń jednego pobrania. */
 interface RequestPlan {
   method: string;
@@ -33,7 +32,6 @@ interface RequestPlan {
   ca: string | undefined;
 }
 
-// --- Pomocnicze: czas, nagłówki, dekoder ---
 /** Milisekundy do końca łącznego limitu; po jego upływie błąd network bez powtórzenia. */
 function remaining(plan: RequestPlan): number {
   const left = plan.deadline - plan.clock.monotonicNow();
@@ -92,7 +90,6 @@ function decoder(encoding: string): zlib.Gunzip | zlib.Inflate | undefined {
   throw new WebError("binary", "Unsupported content encoding (" + name + ").");
 }
 
-/** Zamienia błąd gniazda albo TLS na `WebError`; po upływie limitu każdy błąd oznacza timeout. */
 function networkError(failure: unknown, plan: RequestPlan, phase: "connect" | "body"): WebError {
   const code = typeof failure === "object" && failure !== null && "code" in failure ? String((failure as { code: unknown }).code) : "";
   const expired = plan.clock.monotonicNow() >= plan.deadline;
@@ -106,11 +103,10 @@ function networkError(failure: unknown, plan: RequestPlan, phase: "connect" | "b
   return new WebError("network", "Connection error (" + (code || (failure instanceof Error ? failure.message : "unknown")) + ").", "", true);
 }
 
-// --- Odczyt treści z dekompresją i limitem ---
 /**
- * Czyta treść odpowiedzi porcjami, dekompresuje strumieniowo i gromadzi najwyżej `limit` + 1 bajtów
- * po dekompresji; zwraca (treść, czy ucięto). Uszkodzona kompresja bez odebranej treści to błąd
- * binary, po części treści — treść częściowa.
+ * Czyta treść odpowiedzi porcjami, dekompresuje strumieniowo i gromadzi najwyżej `limit` + 1
+ * bajtów po dekompresji; zwraca (treść, czy ucięto). Uszkodzona kompresja bez odebranej treści to
+ * błąd binary, po części treści — treść częściowa.
  */
 function readBody(res: IncomingMessage, encoding: string, plan: RequestPlan, abort: () => void): Promise<[Uint8Array, boolean]> {
   const limit = plan.maxBytes;
@@ -161,7 +157,6 @@ function readBody(res: IncomingMessage, encoding: string, plan: RequestPlan, abo
   });
 }
 
-// --- Jedno żądanie ---
 /**
  * Wysyła jedno żądanie do zatwierdzonych adresów IP w granicach pozostałego limitu czasu; czyta
  * nagłówki i (poza HEAD, 204, 304 i podążanym przekierowaniem) treść. Zegar wymusza zamknięcie

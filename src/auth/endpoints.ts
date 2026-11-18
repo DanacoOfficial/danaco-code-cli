@@ -2,15 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł punktów końcowych OAuth. Odpowiada za wyprowadzenie adresów autoryzacji, tokenów,
-// unieważnienia i przekierowania z jednego adresu bazowego, nadpisania jawne z ustawień oraz
-// listę dozwolonych hostów z dosłownym błędem przy adresie niedozwolonym.
+// Adresy punktów końcowych OAuth wyprowadzane z jednego adresu bazowego. Adres spoza listy
+// dozwolonych hostów jest odrzucany, żeby poświadczenia nie trafiły do obcego serwera.
 
 import { DanacoError } from "../shared/index.ts";
 import type { SectorKeys } from "../sdk/keys.ts";
 
-// --- Kształt punktów końcowych ---
-/** Adresy OAuth używane przez sektor oraz nazwy ustawień, które zdjęły zakresy domyślne. */
 interface OAuthEndpoints {
   baseUrl: string;
   authorizeUrl: string;
@@ -22,19 +19,12 @@ interface OAuthEndpoints {
   scopesClearedBy: string[];
 }
 
-/** Komunikat błędu dla adresu bazowego poza listą dozwolonych. */
 const NOT_APPROVED_MESSAGE = "DANACO_OAUTH_BASE_URL is not an approved endpoint.";
 
-// --- Wyprowadzanie adresów ---
-/** Ucina jeden końcowy ukośnik. */
 function trimSlash(url: string): string {
   return url.replace(/\/$/, "");
 }
 
-/**
- * Buduje adresy z bazy: autoryzacja `/oauth/authorize`, tokeny `/v1/oauth/token`, unieważnienie
- * `<tokeny>/revoke`, przekierowanie ręczne `/oauth/code/callback`.
- */
 function deriveEndpoints(baseUrl: string): Pick<OAuthEndpoints, "baseUrl" | "authorizeUrl" | "tokenUrl" | "revokeUrl" | "redirectUrl"> {
   const base = trimSlash(baseUrl);
   const tokenUrl = `${base}/v1/oauth/token`;
@@ -42,10 +32,9 @@ function deriveEndpoints(baseUrl: string): Pick<OAuthEndpoints, "baseUrl" | "aut
 }
 
 /**
- * Rozwiązuje punkty końcowe: baza z ustawień (domyślnie adres bramy) sprawdzana z listą
- * dozwolonych hostów (pusta lista oznacza brak ograniczeń), potem adresy jawne nadpisują
- * wyprowadzone; jawny identyfikator klienta zdejmuje zakresy domyślne. Pusty napis w ustawieniu
- * jest traktowany jak brak.
+ * Pusta lista dozwolonych hostów oznacza brak ograniczeń, a pusty napis w ustawieniu brak
+ * ustawienia. Adresy jawne nadpisują wyprowadzone, a jawny identyfikator klienta zdejmuje zakresy
+ * domyślne.
  */
 function resolveOAuthEndpoints(keys: SectorKeys): OAuthEndpoints {
   const scopesClearedBy: string[] = [];

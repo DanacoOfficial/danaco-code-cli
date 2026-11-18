@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka `dcc_studio_mandatory_hook` (grupa RESOURCES): studio projektowe. Praca wizualna poza
-// studiem przechodzi z informacją, a pobranie wyników sandboxu bez obejrzenia bieżącego arkusza
-// podglądu kończy się odmową. Tryb `after` zalicza obejrzany arkusz. Port
-// `gate/required_studio.py`.
+// Hook `dcc_studio_mandatory_hook` (grupa RESOURCES) pilnuje pracy w studiu projektowym. Praca
+// wizualna poza studiem przechodzi z informacją, a pobranie wyników sandboxu bez obejrzenia
+// bieżącego arkusza podglądu kończy się odmową. Port `gate/required_studio.py`.
 
 import { chmodSync, closeSync, openSync, readSync, renameSync, writeSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -60,7 +59,6 @@ import {
 } from "./studio-sessions.ts";
 import type { StudioDeps, StudioInvocation } from "./studio-sessions.ts";
 
-// --- Zmienne i stałe ---
 /** Grupa zmiennych SESSIONS: katalog sesji kont i katalog użytkowników z sesjami. */
 const SESSIONS = defineGroup("SESSIONS", {
   ROOT: { kind: "optional" },
@@ -113,8 +111,9 @@ const UNKNOWN_PREFIX = "<8 znaków identyfikatora sesji>";
 /** Początek nazwy katalogu sesji z datą. */
 const DATED_DIRECTORY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}-/;
 
-// --- Zależności i wyniki ---
-/** Zależności hooka studia: zależności bram i modułu studia, nazwa serwera i katalog tymczasowy. */
+/**
+ * Zależności hooka studia: zależności bram i modułu studia, nazwa serwera i katalog tymczasowy.
+ */
 interface RequiredStudioDeps extends GateDeps, StudioDeps {
   nodename: string;
   systemTemporaryDirectory: string;
@@ -144,7 +143,6 @@ function inform(messages: HookMessages, text: string): HookRun {
   return answered(messages.attachOfficial({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: text } }));
 }
 
-// --- Stan obejrzanych arkuszy ---
 /** Katalog sesji kont: `DANACO_SESSIONS_ROOT` albo `/<serwer>/danaco-users/sessions`. */
 function sessionsRoot(deps: RequiredStudioDeps): string {
   return readGroup(SESSIONS, deps.env).ROOT || `/${deps.nodename}/danaco-users/sessions`;
@@ -206,7 +204,6 @@ function viewedSheets(deps: RequiredStudioDeps, sessionId: string): string[] {
   return pyIter(sheets).map((sheet) => pyStr(sheet));
 }
 
-/** Zapisuje obejrzany arkusz (ostatnie 200) przez plik tymczasowy z prawami 0660. */
 function saveViewed(deps: RequiredStudioDeps, sessionId: string, sheetId: string): void {
   const target = studioStateFile(deps, sessionId);
   const sheets = [...viewedSheets(deps, sessionId).filter((sheet) => sheet !== sheetId), sheetId];
@@ -248,7 +245,6 @@ function studioModeAfter(deps: RequiredStudioDeps, event: Record<string, unknown
   return passed();
 }
 
-// --- Klient studia ---
 /** Czy sesja ma otwarty sandbox studia; null, gdy nie da się tego ustalić. */
 function studioSessionOpen(run: StudioRun, sessionId: string): boolean | null {
   if (!taskPrefix(sessionId)) return null;
@@ -309,7 +305,6 @@ function sourceInBuildVisual(sheet: Record<string, unknown>, configuration: Reco
   return visualSheet({ ...sheet, zrodlo: pyTruthy(source) ? source : "" }, configuration);
 }
 
-// --- Rozbiór polecenia i komunikaty arkusza ---
 /** Wywołania pobrania `danaco-vm … design-studio[-rodzaj] download …`. */
 function studioDownloads(text: string, configuration: Record<string, unknown>): StudioInvocation[] {
   return studioInvocations(text, configuration).filter((invocation) => invocation.operacja === "download");
@@ -390,7 +385,6 @@ function missingSheetViewing(run: StudioRun, downloads: StudioInvocation[], conf
   return "";
 }
 
-// --- Rozpoznawanie pracy wizualnej ---
 /** Rodzaj pliku: `projektowy`, `strona` albo pusty napis, gdy plik nie wymaga studia. */
 function fileKind(deps: RequiredStudioDeps, path: string, content: string, configuration: Record<string, unknown>,
   reviewSettings: Record<string, unknown>): string {
@@ -426,7 +420,8 @@ function writeReasons(deps: RequiredStudioDeps, tool: string, input: unknown, co
 }
 
 /**
- * Czy wywołanie programu to praca wizualna (bez pomocy, wersji i przetwarzania istniejącego pliku).
+ * Czy wywołanie programu to praca wizualna (bez pomocy, wersji i przetwarzania istniejącego
+ * pliku).
  */
 function workInvocation(name: string, args: string[], configuration: Record<string, unknown>): boolean {
   if (args.some((arg) => (configuration["opcje_bez_pracy"] as string[]).includes(arg))) return false;
@@ -441,7 +436,9 @@ function workInvocation(name: string, args: string[], configuration: Record<stri
   return !args.some((arg) => options.some((option) => arg === option || arg.startsWith(option + "=")));
 }
 
-/** Ścieżki zapisu przez `>`, `>>` i `tee` poza treścią cudzysłowów, heredoców i poleceń klienta. */
+/**
+ * Ścieżki zapisu przez `>`, `>>` i `tee` poza treścią cudzysłowów, heredoców i poleceń klienta.
+ */
 function redirectTargets(text: string): string[] {
   const targets: string[] = [];
   for (const segment of segments(withoutHeredocs(text))) {
@@ -486,7 +483,6 @@ function entryNotice(messages: HookMessages, reasons: string[], sessionId: strin
   });
 }
 
-// --- Tryb before ---
 /** Czy wywołanie sięga stanu obejrzanych arkuszy. */
 function reachesStudioState(deps: RequiredStudioDeps, tool: string, input: unknown, text: string): boolean {
   if (writesFile(tool)) {
@@ -497,7 +493,8 @@ function reachesStudioState(deps: RequiredStudioDeps, tool: string, input: unkno
 }
 
 /**
- * Tryb before: odmowa pobrania bez obejrzenia arkusza i informacja o pracy wizualnej poza studiem.
+ * Tryb before: odmowa pobrania bez obejrzenia arkusza i informacja o pracy wizualnej poza
+ * studiem.
  */
 function studioModeBefore(run: StudioRun, event: Record<string, unknown>): HookRun {
   const { deps } = run;
@@ -535,7 +532,6 @@ function studioModeBefore(run: StudioRun, event: Record<string, unknown>): HookR
   return passed();
 }
 
-// --- Uruchomienie hooka ---
 /**
  * Uruchamia hook studia projektowego w trybie `after` (także `po`) albo `before` (także `przed`).
  * Zdarzenie jest tekstem JSON albo wartością już odczytaną. Usterka daje komunikat błędu.

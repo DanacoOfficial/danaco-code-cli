@@ -2,15 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł symboli z wyrażeń regularnych i ctags. Odpowiada za kształt symbolu, normalizację
-// rodzaju, reguły regex dla JavaScript, TypeScript, Go, Rust, C i C++ oraz odczyt wyniku
-// `ctags --output-format=json`.
+// Symbole z wyrażeń regularnych i ctags: kształt symbolu, normalizacja rodzaju, reguły regex dla
+// JavaScript, TypeScript, Go, Rust, C i C++ oraz odczyt wyniku `ctags --output-format=json`.
 
 import type { EnvSource } from "../../config/index.ts";
 import { commandEnvironment } from "./settings.ts";
 import type { LspSettings } from "./settings.ts";
 
-// --- Kształt symbolu i rodzaje ---
 /** Symbol kodu: nazwa, rodzaj, plik, wiersze, kontener i szczegół (np. sygnatura). */
 interface CodeSymbol {
   name: string;
@@ -46,12 +44,10 @@ function normalizeKind(kind: string): string {
   return KIND_ALIASES[text] ?? text;
 }
 
-/** Buduje symbol; `end_line` równy 0 jest zastępowany wierszem początku. */
 function makeSymbol(name: string, kind: string, filePath: string, line: number, endLine = 0, container = "", detail = ""): CodeSymbol {
   return { name, kind: normalizeKind(kind), path: filePath, line, end_line: endLine || line, container, detail };
 }
 
-// --- Reguły regex per język ---
 /** Reguła: rodzaj symbolu i wzorzec z nazwą w pierwszej grupie, od początku wiersza. */
 type RegexRule = readonly [kind: string, pattern: RegExp];
 
@@ -113,7 +109,6 @@ function regexSymbols(filePath: string, text: string, language: string): CodeSym
   return found;
 }
 
-// --- ctags ---
 /** Ścieżka `ctags` w zmiennej PATH przekazanego środowiska albo `null`. */
 function ctagsPath(env: EnvSource): string | null {
   return Bun.which("ctags", { PATH: env["PATH"] ?? "" });
@@ -125,9 +120,9 @@ function ctagsAvailable(env: EnvSource): boolean {
 }
 
 /**
- * Symbole z `ctags --output-format=json` dla listy plików przekazanej na stdin; pusta lista plików,
- * brak narzędzia, błąd uruchomienia i przekroczenie czasu dają pustą listę. Wiersze nie-JSON oraz
- * wpisy inne niż `tag` są pomijane.
+ * Symbole z `ctags --output-format=json` dla listy plików przekazanej na stdin; pusta lista
+ * plików, brak narzędzia, błąd uruchomienia i przekroczenie czasu dają pustą listę. Wiersze
+ * nie-JSON oraz wpisy inne niż `tag` są pomijane.
  */
 function ctagsSymbols(paths: readonly string[], settings: LspSettings, env: EnvSource): CodeSymbol[] {
   const program = ctagsPath(env);

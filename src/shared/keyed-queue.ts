@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kolejki kluczowanej. Odpowiada za wykonywanie po kolei zadań o tym samym kluczu, np.
-// zapisów jednego pliku, przy równoległej pracy zadań o różnych kluczach.
+// Zadania o tym samym kluczu (np. zapisy jednego pliku) wykonują się po kolei, a zadania o
+// różnych kluczach równolegle.
 
-// --- Kontrakt kolejki ---
 /**
  * Kolejka kluczowana. `run` wykonuje zadanie po zakończeniu wcześniejszych zadań tego samego
  * klucza i zwraca jego wynik; `pendingKeys` podaje liczbę kluczy z niezakończonymi zadaniami.
@@ -15,7 +14,6 @@ interface KeyedQueue {
   pendingKeys(): number;
 }
 
-// --- Utworzenie kolejki ---
 /**
  * Tworzy kolejkę kluczowaną. Błąd zadania trafia do jego wywołującego i nie zatrzymuje
  * następnych zadań klucza; wpis klucza znika, gdy jego kolejka się opróżni.

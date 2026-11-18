@@ -2,26 +2,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł doboru znaczników. Odpowiada za wybór najwyżej k pozycji znaczników
-// programowaniem dynamicznym z karą za niestabilne bloki i z przypięciami operatora.
+// Dobór najwyżej k znaczników programowaniem dynamicznym; niestabilne bloki obniżają zysk.
 
 import type { Block, Segment } from "./block.ts";
 import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
-// --- Model stabilności, plan i opcje doboru ---
-/** Model stabilności bloku: prawdopodobieństwo, że blok nie zmieni się do następnego wywołania. */
+/** Stabilność to prawdopodobieństwo, że blok nie zmieni się do następnego wywołania. */
 interface StabilityModel {
   stability(block: Block): number;
 }
 
-/** Wynik doboru: posortowane indeksy znaczników i oczekiwany zysk planu. */
 interface BreakpointPlan {
   positions: number[];
   expectedGain: number;
 }
 
-/** Opcje doboru: limit znaczników, oczekiwane odczyty, przypięcia operatora i TTL zapisu. */
 interface BreakpointOptions {
   maxBreakpoints: number;
   expectedReads: number;
@@ -29,17 +25,11 @@ interface BreakpointOptions {
   writeTtl: Ttl;
 }
 
-// --- Stabilność z tabeli per segment ---
-/** Model stabilności z tabeli wartości per segment. */
 function segmentStability(table: Record<Segment, number>): StabilityModel {
   return { stability: (block) => table[block.segment] };
 }
 
-// --- Oczekiwany zysk odcinka między znacznikami ---
-/**
- * Oczekiwany zysk odcinka bloków między znacznikami: odczyty razy najsłabsza stabilność razy
- * oszczędność minus koszt zapisu odcinka.
- */
+/** Zysk odcinka: odczyty razy najsłabsza stabilność razy oszczędność, minus koszt zapisu. */
 function spanGain(blocks: readonly Block[], from: number, to: number, model: StabilityModel, cost: CostModel, reads: number, ttl: Ttl): number {
   let tokens = 0;
   let stability = 1;
@@ -52,11 +42,7 @@ function spanGain(blocks: readonly Block[], from: number, to: number, model: Sta
   return reads * stability * cost.savingPerRead(tokens) - cost.writeCost(tokens, ttl);
 }
 
-// --- Dobór znaczników programowaniem dynamicznym ---
-/**
- * Dobiera najwyżej k znaczników programowaniem dynamicznym po pozycji i liczbie użytych
- * znaczników; plan musi obejmować przypięcia, które są dołączane po wyborze.
- */
+/** Przypięcia operatora są dołączane do planu po wyborze znaczników. */
 function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost: CostModel, options: BreakpointOptions): BreakpointPlan {
   const n = blocks.length;
   const k = Math.min(options.maxBreakpoints, n);

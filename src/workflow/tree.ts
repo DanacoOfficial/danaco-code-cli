@@ -2,19 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł drzewa workflow. Odpowiada za budowę i walidację drzewa węzłów oraz za wyznaczenie dzieci
-// każdego węzła; jedno drzewo służy do projektowania i do monitoringu.
+// Budowa i walidacja drzewa węzłów oraz wyznaczanie dzieci każdego węzła. To samo drzewo służy do
+// projektowania i do monitoringu.
 
 import { DanacoError, err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { NodeId, Workflow, WorkflowNode } from "./types.ts";
 
-// --- Budowa i walidacja drzewa ---
 /** Drzewo workflow w budowie: zbiera węzły, wskazuje korzeń i waliduje spójność odwołań. */
 class WorkflowTree {
   private readonly nodes: Map<NodeId, WorkflowNode>;
   private rootId: NodeId | undefined;
-  /** Tworzy puste drzewo bez węzłów i bez korzenia. */
   constructor() {
     this.nodes = new Map();
   }
@@ -73,7 +71,6 @@ class WorkflowTree {
   }
 }
 
-/** Tworzy nowy identyfikator węzła workflow. */
 function makeNodeId(): NodeId {
   return newId("node-");
 }

@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł kontraktu store'a.
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";
@@ -18,9 +16,6 @@ interface StoreCommand<P = unknown> {
   readonly actor: "operator" | "model" | "system" | "agent";
 }
 
-/**
- * Wynik kontroli inwariantów: `ok` gdy lista naruszeń jest pusta.
- */
 interface InvariantReport {
   readonly ok: boolean;
   readonly violations: readonly string[];
@@ -67,9 +62,7 @@ interface StateStore<S, E extends StoreEvent = StoreEvent, C extends StoreComman
 const INVARIANTS_OK: InvariantReport = { ok: true, violations: [] };
 const HEALTH_OK: HealthReport = { level: "ok", details: [] };
 
-/**
- * Buduje raport inwariantów z listy naruszeń; pusta lista daje współdzielony `INVARIANTS_OK`.
- */
+/** Pusta lista naruszeń daje współdzielony obiekt `INVARIANTS_OK`. */
 function violations(list: readonly string[]): InvariantReport {
   return list.length === 0 ? INVARIANTS_OK : { ok: false, violations: list };
 }

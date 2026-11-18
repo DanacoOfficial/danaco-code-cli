@@ -2,14 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł znaczników definicji narzędzi. Odpowiada za reguły pierwowzoru dotyczące pola
-// cache_control w definicjach narzędzi: znacznik tylko na ostatniej definicji, zakaz
-// znacznika na narzędziach z odroczonym ładowaniem i zdjęcie znaczników przy symulacji proxy.
+// Znaczniki cache_control w definicjach narzędzi: tylko na ostatniej definicji, nigdy na
+// narzędziach z odroczonym ładowaniem, a przy symulacji proxy zdejmowane.
 
 import type { CacheControl } from "../sdk/types.ts";
 
-// --- Definicja narzędzia widziana przez znaczniki ---
-/** Definicja narzędzia z polami istotnymi dla znaczników cache. */
 interface MarkableTool {
   name: string;
   description?: string;
@@ -18,15 +15,10 @@ interface MarkableTool {
   cache_control?: CacheControl;
 }
 
-/** Czy narzędzie może nieść znacznik: odroczone ładowanie wyklucza cache_control. */
 function canMarkTool(tool: MarkableTool): boolean {
   return tool.defer_loading !== true;
 }
 
-/**
- * Stawia znacznik na ostatniej definicji, która może go nieść; pozostałe definicje tracą
- * znaczniki, żeby lista narzędzi niosła najwyżej jeden znacznik na końcu prefiksu narzędzi.
- */
 function markLastTool<T extends MarkableTool>(tools: readonly T[], control: CacheControl | undefined): T[] {
   const stripped = tools.map((tool) => {
     if (!("cache_control" in tool)) return tool;
@@ -44,7 +36,6 @@ function markLastTool<T extends MarkableTool>(tools: readonly T[], control: Cach
   return stripped;
 }
 
-/** Zdejmuje wszystkie znaczniki z definicji narzędzi (symulacja proxy, caching wyłączony). */
 function stripToolMarkers<T extends MarkableTool>(tools: readonly T[]): T[] {
   return markLastTool(tools, undefined);
 }

@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyłuskiwania treści z wywołań narzędzi. Odpowiada za ustalenie, jaką treść wywołanie
-// narzędzia zapisu doda do pliku (zapis całego pliku, jedna edycja albo lista edycji) oraz jaką
-// treść ma commit (pole `message` albo opcje `-m` i `--message` polecenia `git commit`, także
-// z dokumentu wbudowanego). Edycje są stosowane do aktualnej treści pliku; gdy się nie da,
-// sprawdzany jest sam wstawiany fragment.
+// Ustalenie, jaką treść doda do pliku wywołanie narzędzia zapisu (cały plik, jedna edycja albo
+// lista edycji) i jaką treść ma commit (pole `message` albo `-m` i `--message` polecenia `git
+// commit`, także z dokumentu wbudowanego). Edycje stosujemy do aktualnej treści pliku, a gdy się
+// nie da, sprawdzamy sam wstawiany fragment.
 
 import { isAbsolute, join, resolve } from "node:path";
 import { ShellSyntaxError, shellWords } from "../../shell-words.ts";

@@ -3,7 +3,8 @@
 // Version: 1.1.0
 //
 // Wybór konta dla każdego żądania i przejście do następnego konta po odrzuceniu przez dostawcę,
-// przeniesione z bramy. Silnik wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu bramy.
+// przeniesione z bramy. Silnik wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu
+// bramy.
 
 import type { FetchFunction } from "../sdk/middleware.ts";
 import type { AccountLimitsState } from "./account-limits.ts";

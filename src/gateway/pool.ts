@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł puli kont modelu. Utrzymuje blokady kont, liczbę trwających żądań, przypisania sesji
-// głównych do kont oraz kolejność wyboru konta (równoważenie zużycia, rezerwa dla sesji
-// głównych). Lista kont pochodzi z wstrzykniętego źródła, a nie z katalogu plików.
+// Pula kont modelu: blokady, trwające żądania, przypisania sesji głównych i kolejność wyboru
+// konta (równoważenie zużycia, rezerwa dla sesji głównych). Listę kont dostarcza wstrzyknięte
+// źródło.
 
 import { INFINITY, exclusionFor } from "./exclusion.ts";
 import type { Exclusion, ExclusionKind, LowerHeaders } from "./exclusion.ts";
 
-// --- Typy i ustawienia ---
 /** Rola żądania: sesja główna albo praca w tle. */
 type RequestRole = "main" | "background";
 
@@ -62,7 +61,6 @@ interface PoolSnapshot {
   mainSessions: Record<string, string>;
 }
 
-// --- Odczyt sesji z żądania ---
 /** Wzorzec identyfikatora sesji w treści żądania (`metadata.user_id`). */
 const SESSION_BODY_PATTERN = /_session_([0-9a-fA-F-]{8,64})/;
 /** Poprawny identyfikator sesji klienta. */
@@ -80,7 +78,6 @@ function requestSession(headers: LowerHeaders, body: Uint8Array | undefined): st
   return SESSION_BODY_PATTERN.exec(head)?.[1];
 }
 
-// --- Pomocnicze porównania ---
 /** Porównuje krotki liczb leksykograficznie. */
 function compareTuples(left: readonly number[], right: readonly number[]): number {
   for (let index = 0; index < left.length; index += 1) {
@@ -110,7 +107,6 @@ function exclusionKey(account: string, model: string): string {
   return account + "\u0000" + model;
 }
 
-// --- Pula kont ---
 /**
  * Stan kont modelu: blokady, trwające żądania, przypisania sesji głównych i kolejność wyboru.
  */
@@ -124,14 +120,12 @@ class AccountPool {
   #mainPins = new Map<string, [account: string, at: number]>();
   readonly #lastAssigned = new Map<string, number>();
 
-  /** Tworzy pulę ze źródłem kont, zegarem i ustawieniami. */
   constructor(dependencies: PoolDependencies, settings: Partial<PoolSettings> = {}) {
     this.#source = dependencies.accounts;
     this.#clock = dependencies.clock ?? (() => Date.now() / 1000);
     this.#settings = { ...DEFAULT_POOL_SETTINGS, ...settings };
   }
 
-  /** Zwraca nazwy kont w kolejności numerów (nazwy `account-N`), potem alfabetycznie. */
   accounts(): string[] {
     return [...this.#source()].sort(compareAccounts);
   }
@@ -146,12 +140,10 @@ class AccountPool {
     return result;
   }
 
-  /** Zwraca true, gdy konto jest zablokowane dla modelu. */
   excluded(account: string, model?: string | null): boolean {
     return this.#until(account, model, this.#clock()) > 0;
   }
 
-  /** Zapisuje blokadę (dłuższą albo innego rodzaju niż obecna) i zwraca obowiązującą. */
   exclude(account: string, exclusion: Exclusion): Exclusion {
     if (!exclusion.since) exclusion.since = this.#clock();
     const key = exclusionKey(account, exclusion.model);
@@ -199,7 +191,6 @@ class AccountPool {
     });
   }
 
-  /** Usuwa wszystkie blokady konta i zwraca usunięte. */
   clear(account: string): Exclusion[] {
     const removed: Exclusion[] = [];
     for (const [key, value] of [...this.#exclusions]) {
@@ -211,7 +202,6 @@ class AccountPool {
     return removed;
   }
 
-  /** Usuwa blokadę konta dla modelu oraz blokadę całego konta; blokady innych modeli zostają. */
   clearModel(account: string, model: string): Exclusion[] {
     const removed: Exclusion[] = [];
     let wholeAccount = false;
@@ -225,7 +215,6 @@ class AccountPool {
     return removed;
   }
 
-  /** Usuwa blokady, których termin minął, i zwraca je do zapisu w dzienniku limitów. */
   expire(): Array<[account: string, exclusion: Exclusion]> {
     const now = this.#clock();
     const gone: Array<[string, Exclusion]> = [];
@@ -283,19 +272,16 @@ class AccountPool {
     };
   }
 
-  /** Rejestruje rozpoczęcie żądania na koncie. */
   acquire(account: string): void {
     this.#inflight.set(account, (this.#inflight.get(account) ?? 0) + 1);
   }
 
-  /** Rejestruje koniec żądania na koncie. */
   release(account: string): void {
     const count = (this.#inflight.get(account) ?? 0) - 1;
     if (count > 0) this.#inflight.set(account, count);
     else this.#inflight.delete(account);
   }
 
-  /** Usuwa przypisania sesji głównych nieaktywne dłużej niż dopuszczalny czas bezczynności. */
   #activePins(now: number): Map<string, [string, number]> {
     const kept = new Map<string, [string, number]>();
     for (const [session, pin] of this.#mainPins) if (now - pin[1] < this.#settings.mainSessionIdleSeconds) kept.set(session, pin);
@@ -364,7 +350,6 @@ class AccountPool {
     return [...primary.sort((a, b) => compareTuples(key(a), key(b))), ...secondary];
   }
 
-  /** Zwraca pierwsze konto z kolejności wyboru albo `undefined` i zapisuje czas wyboru. */
   pick(
     role: RequestRole,
     session: string | undefined,
@@ -378,7 +363,6 @@ class AccountPool {
     return first;
   }
 
-  /** Rejestruje przyjęcie żądania: zeruje licznik „unknown” i przypina sesję główną. */
   accepted(account: string, role: RequestRole, session: string | undefined): void {
     this.#unknownCounts.delete(account);
     if (role === "main" && session) this.#mainPins.set(session, [account, this.#clock()]);
@@ -391,7 +375,6 @@ class AccountPool {
     if (pinned) this.#mainPins.set(session, [pinned[0], this.#clock()]);
   }
 
-  /** Usuwa blokady, przypisania sesji głównych i czasy wyboru kont. */
   reset(): void {
     this.#exclusions.clear();
     this.#unknownCounts.clear();

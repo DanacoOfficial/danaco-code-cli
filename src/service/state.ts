@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł stanu sesji trybu usługi. Odpowiada za zmienny stan sesji prowadzonej przez klienta: tryb
-// uprawnień, model, budżet myślenia, hooki i serwery MCP zgłoszone przy inicjalizacji, odmowy
-// uprawnień zebrane w turze oraz znacznik zakończenia sesji.
+// Zmienny stan sesji prowadzonej przez klienta: tryb uprawnień, model, budżet myślenia, hooki i
+// serwery MCP z inicjalizacji, odmowy uprawnień z tury oraz znacznik zakończenia sesji.
 
 import type { PermissionDenial, PermissionMode } from "./protocol.ts";
 
-// --- Stan sesji ---
 /** Dopasowanie hooka zgłoszone przez klienta: wzorzec i identyfikatory wywołań zwrotnych. */
 interface HookMatcher {
   matcher?: string;
@@ -35,7 +33,6 @@ interface SessionState {
   endRequested: boolean;
 }
 
-/** Tworzy stan początkowy sesji z modelem i trybem uprawnień z uruchomienia. */
 function createSessionState(model: string, permissionMode: PermissionMode): SessionState {
   return {
     permissionMode,

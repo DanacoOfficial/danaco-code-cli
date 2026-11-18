@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia podsystemu lsp. Odpowiada za tablicę definicji narzędzi Lsp i SearchCode,
-// rejestrację w rejestrze narzędzi oraz ponowny eksport modułów podsystemu.
+// Definicje narzędzi Lsp i SearchCode, ich rejestracja w rejestrze narzędzi i ponowny eksport
+// modułów podsystemu.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { createLspTool } from "./lsp-tool.ts";
 import type { LspToolOptions } from "./lsp-tool.ts";
 import { createSearchCodeTool } from "./search-tool.ts";
 
-// --- Definicje narzędzi ---
-/** Buduje oba narzędzia podsystemu ze wspólnymi opcjami (pula, wyszukiwanie poleceń). */
 function createLspTools(options: LspToolOptions = {}): ToolDefinition[] {
   return [createLspTool(options), createSearchCodeTool(options)];
 }
@@ -19,7 +17,6 @@ function createLspTools(options: LspToolOptions = {}): ToolDefinition[] {
 /** Narzędzia podsystemu lsp z domyślną wspólną pulą serwerów. */
 const LSP_TOOLS: ToolDefinition[] = createLspTools();
 
-/** Rejestruje narzędzia podsystemu w rejestrze; kolizja nazwy jest zgłaszana przez rejestr. */
 function registerLsp(registry: ToolRegistry): void {
   for (const tool of LSP_TOOLS) registry.register(tool);
 }

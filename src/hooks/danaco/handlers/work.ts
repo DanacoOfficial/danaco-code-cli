@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wbudowanego handlera trybów pracy Danaco (odpowiednik `danaco-work-hook`). Odpowiada za
-// egzekwowanie blokad ustawionych przez operatora (tylko odczyt, blokada powłoki i zapisu plików).
-// Zachowanie odtworzone z dokumentacji i z obserwowanego kontraktu, nie z kodu usługi.
+// Wbudowany handler trybów pracy Danaco (odpowiednik `danaco-work-hook`): egzekwuje blokady
+// ustawione przez operatora (tylko odczyt, blokada powłoki i zapisu plików). Zachowanie
+// odtworzono z dokumentacji i obserwowanego kontraktu.
 
-// --- Narzędzia zapisu i bramka trybów pracy ---
 import { allow, deny } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 

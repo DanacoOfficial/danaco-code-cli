@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł postaci `tables`. Odpowiada za zamianę tabel HTML na tabele markdown z numerem i nagłówkiem
-// sekcji: nagłówek z `thead` albo wiersza `th`, powtórzenie komórek z colspan, przycięcie długich
-// komórek, spłaszczenie tabel zagnieżdżonych i pominięcie tabel bez wierszy.
+// Postać `tables`: tabele HTML zamieniane na tabele markdown z numerem i nagłówkiem sekcji
+// (nagłówek z `thead` albo wiersza `th`), z powtórzeniem komórek z colspan, przycięciem długich
+// komórek, spłaszczeniem tabel zagnieżdżonych i pominięciem tabel bez wierszy.
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";
 import type { HtmlNode } from "./html.ts";
 import { HEADING_ANCHOR, WS, tableRows } from "./renderer.ts";
 
-// --- Limity tabel ---
 /**
  * Limity postaci `tables`: znaki komórki, znaki nagłówka sekcji, największe powtórzenie colspan.
  */
@@ -23,7 +22,6 @@ interface TableLimits {
 /** Znaczniki rozdzielające słowa spacją w tekście komórki. */
 const SEPARATING = new Set(["br", "table", "ul", "ol", "li", "pre", "td", "th"]);
 
-// --- Tekst komórki ---
 /**
  * Tekst poddrzewa po zwinięciu białych znaków, bez pól formularzy; elementy blokowe rozdzielają
  * słowa spacją.
@@ -58,11 +56,10 @@ function colspan(cell: HtmlNode, limits: TableLimits): number {
   return Number.isNaN(parsed) ? 1 : Math.min(limits.colspanMax, Math.max(1, parsed));
 }
 
-// --- Tabela markdown ---
 /**
  * Tabela HTML jako tabela markdown: nagłówek z `thead` albo pierwszego wiersza złożonego z `th`,
- * inaczej `col. 1 | col. 2 | …`; komórka z colspan jest powtarzana, tabele zagnieżdżone spłaszczone
- * do tekstu komórki, krótkie wiersze dopełniane. Pusty napis dla tabeli bez wierszy.
+ * inaczej `col. 1 | col. 2 | …`; komórka z colspan jest powtarzana, tabele zagnieżdżone
+ * spłaszczone do tekstu komórki, krótkie wiersze dopełniane. Pusty napis dla tabeli bez wierszy.
  */
 function tableMarkdown(table: HtmlNode, limits: TableLimits): string {
   const rows: Array<[boolean, boolean, string[]]> = [];
@@ -83,8 +80,8 @@ function tableMarkdown(table: HtmlNode, limits: TableLimits): string {
 }
 
 /**
- * Tabele poddrzewa w kolejności dokumentu (bez zagnieżdżonych) z tekstem ostatniego nagłówka przed
- * każdą.
+ * Tabele poddrzewa w kolejności dokumentu (bez zagnieżdżonych) z tekstem ostatniego nagłówka
+ * przed każdą.
  */
 function tablesWithHeadings(root: HtmlNode, limits: TableLimits): Array<[HtmlNode, string]> {
   const found: Array<[HtmlNode, string]> = [];

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pamięci podręcznej rdzenia. Odpowiada za skrót treści (etag) i odpowiedź „bez zmian”,
-// cache treści w pamięci i na dysku z walidatorem wpisu oraz migawki wyniku dla kursorów
-// stronicowania `<id>.<offset>` z czasem życia i limitem liczby.
+// Pamięć podręczna rdzenia: skrót treści (etag) i odpowiedź „bez zmian”, cache treści w pamięci i
+// na dysku z walidatorem wpisu oraz migawki wyniku dla kursorów stronicowania `<id>.<offset>` z
+// czasem życia i limitem liczby.
 
 import { createHash, randomBytes } from "node:crypto";
 import { closeSync, constants, mkdirSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync, writeSync } from "node:fs";
@@ -16,7 +16,6 @@ import type { CoreRuntime } from "./environment.ts";
 import { coreSettings } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Etag i odpowiedź „bez zmian” ---
 /** Długość etagu z ustawień, ograniczona do zakresu z ustawień (domyślnie 4–64). */
 function etagLength(env: EnvSource): number {
   const settings = coreSettings(env);
@@ -67,7 +66,6 @@ function cacheDir(env: EnvSource): string {
   return coreSettings(env).CACHE_DIR || join(tempDir(env), "danaco-tools", "cache");
 }
 
-/** Tworzy katalog prywatny 0700; zwraca, czy się udało. */
 function privateDir(path: string): boolean {
   try {
     mkdirSync(path, { mode: 0o700, recursive: true });
@@ -82,7 +80,6 @@ function sameValidator(left: unknown[], right: unknown[]): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-// --- Cache treści w pamięci i na dysku ---
 /** Opcje cache treści; brak `directory` oznacza katalog z ustawień, pusty napis wyłącza dysk. */
 interface ContentCacheOptions {
   memoryBytes?: number;
@@ -120,7 +117,8 @@ class ContentCache {
   }
 
   /**
-   * Wartość wpisu albo `undefined` (brak, inny walidator); trafienie z dysku trafia też do pamięci.
+   * Wartość wpisu albo `undefined` (brak, inny walidator); trafienie z dysku trafia też do
+   * pamięci.
    */
   get(key: string, validator: unknown[] = []): string | undefined {
     const item = this.#items.get(key);
@@ -151,7 +149,6 @@ class ContentCache {
     return record.value;
   }
 
-  /** Zapisuje wpis w pamięci i na dysku (plik tymczasowy i `rename`); błąd dysku jest pomijany. */
   put(key: string, value: string, validator: unknown[] = []): void {
     this.#remember(key, validator, value);
     const path = this.#diskPath(key);
@@ -183,7 +180,6 @@ class ContentCache {
     while (this.#size > this.#memoryBytes && this.#items.size > 0) this.#drop(this.#items.keys().next().value as string);
   }
 
-  /** Usuwa wpis z pamięci i pomniejsza licznik bajtów. */
   #drop(key: string): void {
     const item = this.#items.get(key);
     if (item === undefined) return;
@@ -191,7 +187,6 @@ class ContentCache {
     this.#size -= item.value.length;
   }
 
-  /** Usuwa z dysku najstarsze pliki `.json`, aż suma rozmiarów zmieści się w limicie. */
   #pruneDisk(directory: string): void {
     let files: { mtime: number; size: number; path: string }[];
     try {
@@ -229,13 +224,11 @@ class ContentCache {
   }
 }
 
-// --- Migawki wyniku i kursory stronicowania ---
 /**
  * Kursor wygasł, nie istnieje albo należy do innej sesji; wywołujący powtarza zapytanie bez
  * kursora.
  */
 class CursorExpired extends ToolError {
-  /** Tworzy błąd kursora z komunikatem dla modelu. */
   constructor(message = "The cursor has expired or does not exist; repeat the query without the cursor field.") {
     super("cursor_expired", message);
     this.name = "CursorExpired";
@@ -261,7 +254,8 @@ interface SnapshotRecord {
 }
 
 /**
- * Opcje magazynu migawek; brak `directory` oznacza `<cacheDir>/cursors`, pusty napis wyłącza dysk.
+ * Opcje magazynu migawek; brak `directory` oznacza `<cacheDir>/cursors`, pusty napis wyłącza
+ * dysk.
  */
 interface SnapshotStoreOptions {
   ttlS?: number;
@@ -302,7 +296,6 @@ class SnapshotStore {
     return this.#directory ? join(this.#directory, snapshot + ".json") : undefined;
   }
 
-  /** Zapisuje migawkę i zwraca kursor pierwszej strony `<id>.0`. */
   put(items: unknown[], meta: Record<string, unknown> = {}, session = ""): string {
     const snapshot = randomBytes(this.#idBytes).toString("base64url");
     const record: SnapshotRecord = { items: [...items], meta: { ...meta }, session, created: this.#now() };
@@ -360,7 +353,6 @@ class SnapshotStore {
     return [record.items.slice(start, end), end < record.items.length ? snapshot + "." + end : null, record.items.length];
   }
 
-  /** Usuwa z pamięci i dysku migawki starsze niż TTL. */
   #expire(): void {
     const now = this.#now();
     for (const [key, record] of [...this.#items]) {
@@ -371,7 +363,6 @@ class SnapshotStore {
     }
   }
 
-  /** Usuwa plik migawki; brak pliku jest pomijany. */
   #removeFile(snapshot: string): void {
     const path = this.#path(snapshot);
     if (path === undefined) return;
@@ -382,7 +373,6 @@ class SnapshotStore {
     }
   }
 
-  /** Usuwa z katalogu pliki migawek starsze niż TTL (także po innych procesach). */
   #pruneDirectory(): void {
     if (!this.#directory) return;
     try {

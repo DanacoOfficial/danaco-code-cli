@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyszukiwania w treści podsystemu files. Odpowiada za budowę argumentów `rg`, odczyt
-// strumienia JSON (dopasowania, kontekst, podsumowanie) z filtrem polityki ścieżek, limit
-// czasu, składanie wierszy wyniku (content, files_with_matches, count, dedupe) i metadane Stat.
+// Wyszukiwanie w treści: argumenty `rg`, odczyt strumienia JSON (dopasowania, kontekst,
+// podsumowanie) z filtrem polityki ścieżek, limit czasu, wiersze wyniku (content,
+// files_with_matches, count, dedupe) i metadane Stat.
 
 import { lstatSync, readlinkSync, statSync } from "node:fs";
 import { userInfo } from "node:os";
@@ -14,7 +14,6 @@ import type { Clock } from "../../shared/index.ts";
 import { classify, guessEncoding, isoUtc, scanFile, truncateLine } from "./ops.ts";
 import { findProgram, programEnvironment } from "./programs.ts";
 
-// --- Opcje i wynik wyszukiwania ---
 /** Opcje wyszukiwania w treści przekazywane programowi `rg`. */
 interface GrepOptions {
   pattern: string;
@@ -49,7 +48,9 @@ interface GrepFile {
   items: GrepItem[];
 }
 
-/** Wynik wyszukiwania: pliki w kolejności, liczniki, pliki bez trafień i ukryte przez politykę. */
+/**
+ * Wynik wyszukiwania: pliki w kolejności, liczniki, pliki bez trafień i ukryte przez politykę.
+ */
 interface GrepResult {
   files: Map<string, GrepFile>;
   order: string[];
@@ -63,7 +64,9 @@ interface GrepResult {
   error: string;
 }
 
-/** Argumenty `rg` dla opcji: JSON albo lista plików bez trafień, flagi, limity, filtry, wzorzec. */
+/**
+ * Argumenty `rg` dla opcji: JSON albo lista plików bez trafień, flagi, limity, filtry, wzorzec.
+ */
 function buildRgArgs(options: GrepOptions): string[] {
   const args = ["--no-messages", "--no-config", "--color", "never", options.filesWithoutMatch ? "--files-without-match" : "--json"];
   if (options.fixed) args.push("-F");
@@ -122,7 +125,6 @@ function storeEvent(result: GrepResult, options: GrepOptions, kind: string, data
   });
 }
 
-/** Składa zdarzenia JSON `rg` (match, context, summary) w wynik; ścieżki chronione są pomijane. */
 function consumeJsonLine(raw: string, result: GrepResult, options: GrepOptions, blocked: (path: string) => boolean, progress: { files: number }): void {
   let event: Record<string, unknown>;
   try {
@@ -144,7 +146,6 @@ function consumeJsonLine(raw: string, result: GrepResult, options: GrepOptions, 
   }
 }
 
-/** Czyta strumień bajtów wiersz po wierszu, wołając `onLine` dla każdego pełnego wiersza. */
 async function readLines(stream: ReadableStream<Uint8Array>, onLine: (line: string) => void): Promise<void> {
   const decoder = new TextDecoder();
   let pending = "";
@@ -207,7 +208,6 @@ async function runGrep(options: GrepOptions, isProtected: (path: string) => bool
   return result;
 }
 
-// --- Składanie wierszy wyniku ---
 /** Elementy jednego pliku z separatorem `--` między nieciągłymi blokami kontekstu. */
 function collapseBlocks(items: GrepItem[], context: boolean): GrepItem[] {
   if (!context) return items;
@@ -232,7 +232,9 @@ interface GrepLineOptions {
   sort?: string;
 }
 
-/** Ścieżki wyniku w żądanej kolejności: `mtime` (najnowsze pierwsze), `path` albo kolejność rg. */
+/**
+ * Ścieżki wyniku w żądanej kolejności: `mtime` (najnowsze pierwsze), `path` albo kolejność rg.
+ */
 function orderedPaths(result: GrepResult, sort: string): string[] {
   const order = [...result.order];
   if (sort === "mtime") {
@@ -309,7 +311,6 @@ function grepLines(result: GrepResult, mode: string, style: string, options: Gre
   return contentRows(result, order, style, options);
 }
 
-// --- Metadane ścieżki dla Stat ---
 /** Kolumny narzędzia Stat. */
 const STAT_COLUMNS = ["exists", "type", "size", "mtime", "mode", "account", "symlink", "sha256", "lines", "encoding", "eol", "protected"];
 

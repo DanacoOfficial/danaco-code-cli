@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł magistrali zdarzeń.
 import type { EnvelopedEvent, EventInput, EventFilter } from "./event.ts";
 import type { AppendOnlyJournal } from "./journal.ts";
 import type { VirtualClock } from "./clock.ts";
@@ -29,9 +27,8 @@ interface BusStats {
 }
 
 /**
- * Magistrala zdarzeń. Każde `publish` nadaje kolejny `seq` z dziennika, czas logiczny i ścienny z
- * zegara, zapisuje zdarzenie i rozdaje je subskrypcjom. Przy pełnej kolejce `drop-oldest` usuwa
- * najstarsze, `sample` odrzuca nowe, `block` dopisuje bez limitu.
+ * Przy pełnej kolejce subskrypcji `drop-oldest` usuwa najstarsze zdarzenia, `sample` odrzuca
+ * nowe, a `block` dopisuje bez limitu.
  */
 class EventBus {
   readonly #journal: AppendOnlyJournal;
@@ -105,9 +102,6 @@ class EventBus {
     }
   }
 
-  /**
-   * Dokłada zdarzenie do kolejki subskrypcji zgodnie z filtrem i polityką przeciwciśnienia.
-   */
   #enqueue(subscription: Subscription, event: EnvelopedEvent): void {
     if (!subscription.filter(event)) return;
     if (subscription.queue.length >= subscription.queueMax) {

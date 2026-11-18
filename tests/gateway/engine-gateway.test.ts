@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy złożenia funkcji bramy dla silnika i polecenia `/gateway` z podstawionym dostawcą: token ze
-// środowiska jako jedyne konto, zapis dziennika i licznika zużycia, zdjęcie blokady konta.
+// Testy złożenia funkcji bramy dla silnika i polecenia `/gateway` z podstawionym dostawcą: token
+// ze środowiska jako jedyne konto, zapis dziennika i licznika zużycia, zdjęcie blokady konta.
 
 import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";

@@ -7,8 +7,8 @@ import type { DetectInput } from "../../src/hooks/danaco/quality/code-defects/de
 import { defectSettings } from "../../src/hooks/danaco/quality/code-defects/settings.ts";
 import { addedLines } from "../../src/hooks/danaco/quality/code-defects/added.ts";
 
-// Reguły treści zdań sprawdzają osobne testy niżej; tutaj wyłączamy je, żeby przypadki starszych reguł
-// nie dostawały dodatkowych trafień za styl komentarza.
+// Reguły treści zdań sprawdzają osobne testy niżej; tutaj wyłączamy je, żeby przypadki starszych
+// reguł nie dostawały dodatkowych trafień za styl komentarza.
 const PROSE_RULES = "verbless-comment,enumeration-comment,module-template,image-word,comment-share";
 
 const SETTINGS = defectSettings({ DANACO_CODE_DEFECTS_DISABLED_RULES: PROSE_RULES });
@@ -252,6 +252,17 @@ const PROSE_CASES: [string, string[]][] = [
 
 test("comments written as lists of keywords, the module template and figurative words are found, full sentences are not", () => {
   for (const [comment, expected] of PROSE_CASES) expect(proseRules(comment)).toEqual(expected);
+});
+
+test("an edit of an existing file that does not raise its comment share passes in the no-increase setting", () => {
+  const before = "// " + "a".repeat(300) + "\n" + "x = 1;\n".repeat(60);
+  const text = before + "y = 2;\n";
+  const lenient = defectSettings({ DANACO_CODE_DEFECTS_COMMENT_SHARE_EXISTING: "no-increase" });
+  const input: DetectInput = { text, path: "/p/a.ts", style: "slash", newFile: false, danacoStandard: false, cliOutput: false, added: new Set([62]), before };
+  expect(detectDefects(input, lenient).map((defect) => defect.rule)).toEqual([]);
+  expect(detectDefects(input, PROSE).map((defect) => defect.rule)).toEqual(["comment-share"]);
+  const worse: DetectInput = { ...input, text: before + "// " + "b".repeat(200) + "\n", added: new Set([62]) };
+  expect(detectDefects(worse, lenient).map((defect) => defect.rule)).toContain("comment-share");
 });
 
 test("the comment share of a file above the limit is a defect of the whole file", () => {

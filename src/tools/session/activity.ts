@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dziennika aktywności dla podsystemu session. Odpowiada za odczyt zdarzeń `activity.jsonl`
-// i ogona `activity.md`, wiersz czytelny zdarzenia, odmianę liczebników, przycinanie i czas ISO.
+// Dziennik aktywności podsystemu session: zdarzenia `activity.jsonl` i ogon `activity.md`, wiersz
+// czytelny zdarzenia, odmiana liczebników, przycinanie i czas ISO.
 
 import { closeSync, fstatSync, openSync, readSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// --- Zdarzenie dziennika i etykiety stanów ---
-/** Zdarzenie dziennika `activity.jsonl`; pola są opcjonalne, bo pierwowzór pomija puste. */
+/** Zdarzenie dziennika `activity.jsonl`; pola są opcjonalne, bo oryginał pomija puste. */
 interface ActivityEvent {
   v?: number;
   seq?: number;
@@ -49,7 +48,6 @@ interface RowLayout {
   toolWidth: number;
 }
 
-// --- Odmiana, przycinanie i czas ---
 /** Odmiana polska: 1 plik, 2 pliki, 5 plików, 22 pliki, 12 plików. */
 function plural(count: number, one: string, few: string, many: string): string {
   if (count === 1) return one;
@@ -95,7 +93,6 @@ function epoch(stamp: unknown): number | undefined {
   return Number.isNaN(value) ? undefined : value;
 }
 
-// --- Wiersz czytelny zdarzenia ---
 /** Dopełnia napis spacjami do szerokości kolumny (bez przycinania dłuższych). */
 function pad(text: string, width: number): string {
   return text.length >= width ? text : text + " ".repeat(width - text.length);
@@ -120,7 +117,6 @@ function formatRow(event: ActivityEvent, layout: RowLayout): string {
   return [row, ...(event.detail ?? []).map((line) => "  > " + line)].join("\n");
 }
 
-// --- Odczyt plików dziennika ---
 /**
  * Zdarzenia sesji z `activity.jsonl` w kolejności zapisu; uszkodzone wiersze i brak pliku dają
  * pominięcie.

@@ -3,7 +3,8 @@
 // Version: 1.1.0
 //
 // Testy logowania OAuth w dwóch żądaniach. Punkt końcowy tokenów jest podstawiony, więc testy nie
-// łączą się z siecią; sprawdzają, że weryfikator PKCE zostaje w silniku, a stan działa jednorazowo.
+// łączą się z siecią; sprawdzają, że weryfikator PKCE zostaje w silniku, a stan działa
+// jednorazowo.
 
 import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm, stat } from "node:fs/promises";

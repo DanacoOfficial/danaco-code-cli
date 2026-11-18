@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka pojedynczego uruchomienia testu (zdarzenia `PreToolUse`, `PostToolUse`
-// i `PostToolUseFailure` na powłoce, grupa RESOURCES). Odpowiada za odmowę powtórzenia testu, który
-// został już wykonany do końca na tym samym stanie kodu repozytorium git, oraz za zapis wyniku
-// zakończonego przebiegu, żeby zamiast powtórki dało się przeczytać wynik. Stan kodu to odcisk:
-// HEAD, pełna różnica drzewa roboczego względem HEAD oraz rozmiar i czas zmiany plików
-// nieśledzonych. Port `quality/single_test.py` serwera; nazwy katalogów i pól zapisu na dysku są
-// takie same jak na serwerze, bo oba hooki czytają ten sam katalog stanu wszystkich kont.
+// Hook pojedynczego uruchomienia testu (`PreToolUse`, `PostToolUse` i `PostToolUseFailure` na
+// powłoce, grupa RESOURCES) odmawia powtórzenia testu wykonanego już do końca na tym samym stanie
+// kodu i zapisuje wynik, aby zamiast powtórki dało się go przeczytać. Stan kodu to odcisk: HEAD,
+// różnica drzewa roboczego oraz rozmiar i czas zmiany plików nieśledzonych. Nazwy katalogów i pól
+// są takie jak na serwerze, bo oba hooki czytają ten sam katalog stanu. Port
+// `quality/single_test.py`.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -27,7 +26,6 @@ import type { MessageValue } from "../python-format.ts";
 import { expandUser, expandVariables, joinPath, normalizePath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 
-// --- Ustawienia hooka ---
 /**
  * Grupa zmiennych SINGLE_TEST. `DIR` wskazuje katalog stanu wprost; bez niej stan leży w
  * podkatalogu `STATE_NAME` pierwszego istniejącego katalogu z `DATA_DIRECTORIES`. Pozostałe
@@ -47,7 +45,9 @@ const SINGLE_TEST = defineGroup("SINGLE_TEST", {
   TOOLS: { kind: "list", fallback: ["Bash", "mcp__Danaco__Bash"] },
 });
 
-/** Uruchomienie polecenia git w katalogu: wyjście przy kodzie 0, w każdym innym przypadku brak. */
+/**
+ * Uruchomienie polecenia git w katalogu: wyjście przy kodzie 0, w każdym innym przypadku brak.
+ */
 type GitRunner = (directory: string, args: readonly string[]) => Uint8Array | null;
 
 /**
@@ -67,7 +67,6 @@ interface SingleTestDeps {
   git?: GitRunner;
 }
 
-// --- Nazwy zapisu na dysku (wspólne z hookiem serwera) ---
 /** Podkatalog konta z plikami wyjścia zakończonych przebiegów. */
 const RESULTS_DIRECTORY = "wyniki";
 
@@ -80,8 +79,9 @@ const CLEANUP_MARKER = ".sprzatanie";
 /** Wartość wchodząca do odcisku zamiast HEAD w repozytorium bez żadnej rewizji. */
 const NO_COMMIT = "brak-commitu";
 
-// --- Wzorce rozpoznania testu ---
-/** Przedrostki polecenia pomijane przed rozpoznaniem: przypisania zmiennych, `sudo`, `timeout`… */
+/**
+ * Przedrostki polecenia pomijane przed rozpoznaniem: przypisania zmiennych, `sudo`, `timeout`…
+ */
 const PREFIXES = pythonRegex(
   String.raw`^(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S*|sudo(?:\s+-\S+)*|env|command|exec|time|nice(?:\s+-n\s*-?\d+)?|ionice(?:\s+-\S+)*` +
     String.raw`|timeout(?:\s+-\S+)*\s+\d+[smhd]?|stdbuf(?:\s+-\S+)*|nohup|setsid)\s+)+`,
@@ -102,7 +102,9 @@ const TEST_PATTERNS = [
   String.raw`^(?:\S*/)?danaco-[\w-]*-hook\s+--test(?:\s|$)`,
 ].map((source) => pythonRegex(source));
 
-/** Opcje, przy których polecenie testu niczego nie uruchamia (pomoc, wersja, sam wykaz testów). */
+/**
+ * Opcje, przy których polecenie testu niczego nie uruchamia (pomoc, wersja, sam wykaz testów).
+ */
 const WITHOUT_LAUNCH = pythonRegex(String.raw`(?:^|\s)(?:--help|-h|--version|--collect-only|--co|--list|--listTests)(?:\s|$)`);
 
 /** Znacznik dokumentu wbudowanego w wierszu polecenia (`<<EOF`, `<<-'EOF'`). */
@@ -129,15 +131,12 @@ const HIDE: Readonly<Record<string, string>> = { "|": "\x01", ";": "\x02", "&": 
 /** Zamiana znaków zastępczych z powrotem na operatory powłoki. */
 const REVEAL: Readonly<Record<string, string>> = { "\x01": "|", "\x02": ";", "\x03": "&", "\x04": "\n" };
 
-// --- Podział polecenia i rozpoznanie testów ---
-/** Zamienia znaki tekstu według tablicy; znak spoza tablicy zostaje bez zmian. */
 function translateCharacters(text: string, table: Readonly<Record<string, string>>): string {
   let output = "";
   for (const character of text) output += table[character] ?? character;
   return output;
 }
 
-/** Usuwa z polecenia treść dokumentów wbudowanych razem z wierszem zamykającym. */
 function withoutHeredoc(text: string): string {
   const lines = text.split("\n");
   const kept: string[] = [];
@@ -187,7 +186,6 @@ function testsInCommand(command: string, cwd: string, env: EnvSource = {}, home?
   return found;
 }
 
-// --- Odcisk stanu kodu ---
 /** Zwraca uruchomienie polecenia git przez proces potomny z podanym limitem czasu. */
 function gitRunner(timeoutMs: number): GitRunner {
   return (directory, args) => {
@@ -260,11 +258,9 @@ function runKey(root: string, command: string, state: string): string {
   return createHash("sha256").update(`${root}\0${command}\0${state}`).digest("hex").slice(0, 40);
 }
 
-// --- Katalog stanu i zapis ---
 /** Ustawienia hooka odczytane ze środowiska. */
 type SingleTestSettings = ReturnType<typeof readSettings>;
 
-/** Czyta ustawienia hooka ze środowiska. */
 function readSettings(env: EnvSource) {
   return readGroup(SINGLE_TEST, env);
 }
@@ -295,17 +291,14 @@ function singleTestAccountDirectory(base: string, account: string): string {
   return path;
 }
 
-/** Zapisuje tekst JSON przez plik tymczasowy `<ścieżka>.<pid>` i zmianę nazwy. */
 function saveJsonText(path: string, text: string): void {
   writeFileAtomicSync(path, text, { temporary: path + "." + process.pid });
 }
 
-/** Zapisuje liczbę sekund jak Python liczbę zmiennoprzecinkową (całkowita dostaje `.0`). */
 function floatText(seconds: number): string {
   return Number.isInteger(seconds) ? String(seconds) + ".0" : pythonJson(seconds);
 }
 
-// --- Wartości zdarzenia według reguł Pythona ---
 /** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -334,12 +327,10 @@ function recordOrEmpty(value: unknown, name: string): Record<string, unknown> {
   return value;
 }
 
-/** Zamienia wartość z zapisu na pole komunikatu: liczba i napis zostają, reszta jak `str()`. */
 function messageValue(value: unknown): MessageValue {
   return typeof value === "string" || typeof value === "number" ? value : pythonStr(value);
 }
 
-// --- Przed uruchomieniem: odmowa powtórki albo zapis oczekującego przebiegu ---
 /** Czy pod ścieżką istnieje wpis systemu plików (także dowiązanie bez celu). */
 function linkExists(path: string): boolean {
   try {
@@ -350,7 +341,6 @@ function linkExists(path: string): boolean {
   }
 }
 
-/** Zwraca zapisy przebiegu o podanym kluczu ze wszystkich kont (katalogi ukryte są pomijane). */
 function recordedRuns(base: string, key: string): string[] {
   let accounts: string[];
   try {
@@ -364,7 +354,6 @@ function recordedRuns(base: string, key: string): string[] {
     .filter(linkExists);
 }
 
-/** Zwraca nazwę serwera: podaną wprost albo pierwszy człon nazwy hosta. */
 function serverName(deps: SingleTestDeps): string {
   return deps.server || (deps.hostName.split(".")[0] ?? "");
 }
@@ -393,9 +382,9 @@ function refusal(test: string, root: string, recordPath: string, deps: SingleTes
 }
 
 /**
- * Obsługuje `PreToolUse`: dla każdego testu w poleceniu liczy odcisk kodu i klucz przebiegu; zapis
- * o tym kluczu na dowolnym koncie daje odmowę, a nowe testy są zapisywane jako przebieg oczekujący
- * pod identyfikatorem wywołania. Polecenie poza repozytorium git nie jest blokowane.
+ * Obsługuje `PreToolUse`: dla każdego testu w poleceniu liczy odcisk kodu i klucz przebiegu;
+ * zapis o tym kluczu na dowolnym koncie daje odmowę, a nowe testy są zapisywane jako przebieg
+ * oczekujący pod identyfikatorem wywołania. Polecenie poza repozytorium git nie jest blokowane.
  */
 function before(event: Record<string, unknown>, deps: SingleTestDeps): HookRun {
   const settings = readSettings(deps.env);
@@ -424,7 +413,6 @@ function before(event: Record<string, unknown>, deps: SingleTestDeps): HookRun {
   return passed();
 }
 
-// --- Po zakończeniu: zapis wyniku przebiegu ---
 /** Czy przebieg działa w tle: nie ma jeszcze wyniku testu, więc nie blokuje powtórki. */
 function inBackground(event: Record<string, unknown>, output: string): boolean {
   const input = recordOrEmpty(event["tool_input"], "tool_input");
@@ -445,7 +433,6 @@ function resultText(response: unknown): string {
   return textOrEmpty(response);
 }
 
-/** Zwraca nazwy niewidoczne dla wzorca `**` Pythona: pliki i katalogi zaczynające się od kropki. */
 function isHidden(name: string): boolean {
   return name.startsWith(".");
 }
@@ -531,7 +518,9 @@ function saveRun(event: Record<string, unknown>, output: string, interrupted: bo
   return passed();
 }
 
-/** Obsługuje `PostToolUse`: polecenie zakończyło się powodzeniem, wynik jest w `tool_response`. */
+/**
+ * Obsługuje `PostToolUse`: polecenie zakończyło się powodzeniem, wynik jest w `tool_response`.
+ */
 function after(event: Record<string, unknown>, deps: SingleTestDeps): HookRun {
   const response = event["tool_response"];
   const interrupted = isRecord(response) && truthy(response["interrupted"]);
@@ -547,7 +536,6 @@ function afterFailure(event: Record<string, unknown>, deps: SingleTestDeps): Hoo
   return saveRun(event, textOrEmpty(event["error"]), truthy(event["is_interrupt"]), deps);
 }
 
-// --- Uruchomienie hooka ---
 /** Tryby hooka według argumentu rejestracji, razem z dawnymi nazwami trybów. */
 const MODES: Readonly<Record<string, (event: Record<string, unknown>, deps: SingleTestDeps) => HookRun>> = {
   before,
@@ -559,8 +547,8 @@ const MODES: Readonly<Record<string, (event: Record<string, unknown>, deps: Sing
 };
 
 /**
- * Uruchamia hook w podanym trybie. Zdarzenie innego narzędzia niż powłoka i nieznany tryb nie dają
- * treści; usterka kończy się komunikatem błędu bez decyzji, żeby nie zatrzymać pracy.
+ * Uruchamia hook w podanym trybie. Zdarzenie innego narzędzia niż powłoka i nieznany tryb nie
+ * dają treści; usterka kończy się komunikatem błędu bez decyzji, żeby nie zatrzymać pracy.
  */
 function singleTest(event: unknown, mode: string, deps: SingleTestDeps): HookRun {
   try {

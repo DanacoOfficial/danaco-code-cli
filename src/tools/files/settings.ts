@@ -2,18 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień podsystemu files. Odpowiada za grupę zmiennych TOOLS_FILES (limity odczytu,
-// wyszukiwania, zapisu, katalogi stanu i kopii, ochrona ścieżek) oraz za odczyt wartości
-// ze środowiska z wartościami domyślnymi pierwowzoru.
+// Grupa zmiennych TOOLS_FILES (limity odczytu, wyszukiwania i zapisu, katalogi stanu i kopii,
+// ochrona ścieżek) i odczyt wartości ze środowiska z wartościami domyślnymi oryginału.
 
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-// --- Grupa zmiennych TOOLS_FILES z wartościami domyślnymi pierwowzoru ---
 /**
- * Grupa zmiennych podsystemu files. Każda liczba z pierwowzoru jest tu zmienną z tą samą wartością
+ * Grupa zmiennych podsystemu files. Każda liczba z oryginału jest tu zmienną z tą samą wartością
  * domyślną; pełne nazwy mają postać `DANACO_TOOLS_FILES_<NAZWA>`.
  */
 const TOOLS_FILES = defineGroup("TOOLS_FILES", {
@@ -101,7 +99,6 @@ const TOOLS_FILES = defineGroup("TOOLS_FILES", {
   PREVIEW_FIRST_HITS: { kind: "number", fallback: 10 },
 });
 
-// --- Ustawienia po odczycie ---
 /** Wartości grupy TOOLS_FILES w kształcie zwracanym przez `readGroup`. */
 type FilesSettings = Values<typeof TOOLS_FILES.members>;
 
@@ -114,7 +111,7 @@ function readFilesSettings(env: EnvSource): FilesSettings {
   return readGroup(TOOLS_FILES, env);
 }
 
-/** Zmienne katalogu tymczasowego w kolejności sprawdzania, jak w pierwowzorze. */
+/** Zmienne katalogu tymczasowego w kolejności sprawdzania, jak w oryginale. */
 const TEMP_VARIABLES = ["TMPDIR", "TEMP", "TMP"];
 
 /** Katalog tymczasowy przy braku zmiennych w przekazanym środowisku. */
@@ -157,7 +154,7 @@ function backupDir(settings: FilesSettings, env: EnvSource): string {
 
 /**
  * Najwyższa liczba znaków wyniku przyjmowana przez powierzchnię: `RESULT_MAX_CHARS` nie mniej niż
- * `RESULT_MIN_CHARS` (pierwowzór liczy ją z MAX_MCP_OUTPUT_TOKENS i sufitu; tu sufit jest
+ * `RESULT_MIN_CHARS` (oryginał liczy ją z MAX_MCP_OUTPUT_TOKENS i sufitu; tu sufit jest
  * ustawieniem).
  */
 function resultLimit(settings: FilesSettings): number {

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł planowania zmian narzędzia Edit. Odpowiada za operacje replace, lines i insert na buforze
-// w pamięci: wzorce z tolerancją białych znaków, dopasowanie wcięć, wybór dopasowań, diagnozę
-// braku dopasowania z najbliższym fragmentem oraz transakcyjne złożenie serii zmian.
+// Planowanie zmian narzędzia Edit na buforze w pamięci: operacje replace, lines i insert, wzorce
+// z tolerancją białych znaków, dopasowanie wcięć, wybór dopasowań, diagnoza braku dopasowania i
+// transakcyjne złożenie serii zmian.
 
 import { ToolError } from "../tool.ts";
 import { clip } from "./common.ts";
@@ -12,7 +12,6 @@ import { textLines } from "./diff.ts";
 import { EditProblem, buildPattern, diagnose, lineStarts, listLines } from "./edit-diagnose.ts";
 import type { PlanLimits } from "./edit-diagnose.ts";
 
-// --- Operacja ---
 /**
  * Jedna zmiana: `replace` (old→new), `lines` (zakres wierszy) albo `insert` (kotwica lub numer
  * wiersza).
@@ -43,7 +42,6 @@ function operation(partial: Partial<EditOperation> = {}): EditOperation {
 /** Zakres `[początek, koniec, tekst zastępczy]` na tekście roboczym. */
 type Span = [number, number, string];
 
-// --- Wcięcia ---
 /** Wiodące białe znaki wiersza. */
 function leading(line: string): string {
   return line.slice(0, line.length - line.replace(/^[ \t]+/, "").length);
@@ -57,7 +55,9 @@ function indentKind(leads: string[]): string {
   return spaces && !tabs ? "spaces" : "mixed";
 }
 
-/** Dopasowanie wcięć `new_string`, gdy `old_string` miał inny rodzaj wcięcia niż fragment pliku. */
+/**
+ * Dopasowanie wcięć `new_string`, gdy `old_string` miał inny rodzaj wcięcia niż fragment pliku.
+ */
 function reindent(text: string, old: string, matched: string): string {
   const oldLead = old.split("\n").filter((line) => line.trim() !== "").map(leading);
   const fileLead = matched.split("\n").filter((line) => line.trim() !== "").map(leading);
@@ -82,7 +82,6 @@ function reindent(text: string, old: string, matched: string): string {
   return text.split("\n").map((line) => convert(line, width)).join("\n");
 }
 
-// --- Dopasowania i plan ---
 /** Obszar tekstu dla `in_lines`; poza plikiem to `EditProblem`. */
 function clipRegion(text: string, starts: number[], lines: [number, number] | undefined): [number, number] {
   if (lines === undefined) return [0, text.length];
@@ -188,7 +187,8 @@ function planLines(text: string, op: EditOperation): Span[] {
 }
 
 /**
- * Indeks (od 0) wiersza z kotwicą insert_after/insert_before; kotwica musi wskazywać jeden wiersz.
+ * Indeks (od 0) wiersza z kotwicą insert_after/insert_before; kotwica musi wskazywać jeden
+ * wiersz.
  */
 function anchorLine(text: string, lines: string[], op: EditOperation, limits: PlanLimits): number {
   const anchor = op.anchor.trim();
@@ -236,7 +236,6 @@ function splice(text: string, spans: Span[]): string {
   return out;
 }
 
-// --- Seria zmian ---
 /** Wynik serii zmian: tekst, liczby zamian i numery pominiętych zmian. */
 interface AppliedEdits {
   text: string;
@@ -254,7 +253,9 @@ function rejectOverlaps(planned: [number, number, string, number][]): void {
   }
 }
 
-/** Zgłasza niepowodzenia serii: pojedyncza zmiana zwraca swój błąd, wsad wskazuje numer zmiany. */
+/**
+ * Zgłasza niepowodzenia serii: pojedyncza zmiana zwraca swój błąd, wsad wskazuje numer zmiany.
+ */
 function raiseFailures(failures: [number, EditProblem][], total: number, batch: boolean, messageMax: number, hintMax: number): never {
   const [firstIndex, first] = failures[0]!;
   if (!batch) throw new ToolError(first.code, clip(first.message, messageMax), clip(first.hint, hintMax));

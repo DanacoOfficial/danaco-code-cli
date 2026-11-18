@@ -2,20 +2,21 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zdarzeń podglądu operatora rodzaju `web`. Odpowiada za dopisanie zamaskowanego zdarzenia do
+// Zdarzenia podglądu operatora rodzaju `web`: zamaskowane zdarzenie trafia do
 // `<katalog sesji>/preview/events.jsonl` (z rotacją po limicie) i do stanu `web.json` z ostatnimi
-// zdarzeniami; błąd zapisu nigdy nie zmienia wyniku narzędzia.
+// zdarzeniami. Błąd zapisu nigdy nie zmienia wyniku narzędzia.
 
 import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Clock } from "../../shared/index.ts";
 import { mask } from "./mask.ts";
 
-// --- Zdarzenie ---
 /** Stan zdarzenia podglądu. */
 type PreviewState = "running" | "ok" | "error" | "stopped";
 
-/** Zdarzenie podglądu: czas, narzędzie, rodzina, rodzaj `web`, stan, cel, opis i pola dodatkowe. */
+/**
+ * Zdarzenie podglądu: czas, narzędzie, rodzina, rodzaj `web`, stan, cel, opis i pola dodatkowe.
+ */
 interface PreviewEvent {
   ts: string;
   tool: string;
@@ -44,7 +45,6 @@ const FILE_MODE = 0o660;
 /** Prawa katalogu podglądu. */
 const DIRECTORY_MODE = 0o770;
 
-// --- Maskowanie i zapis ---
 /** Maskuje poświadczenia we wszystkich napisach wartości, także w listach i obiektach. */
 function maskValue(value: unknown): unknown {
   if (typeof value === "string") return mask(value);
@@ -53,7 +53,6 @@ function maskValue(value: unknown): unknown {
   return value;
 }
 
-/** Odczytuje listę zdarzeń ze stanu rodzaju; brak albo uszkodzony plik daje pustą listę. */
 function load(path: string): PreviewEvent[] {
   try {
     const data: unknown = JSON.parse(readFileSync(path, "utf-8"));
@@ -104,7 +103,6 @@ function emitWeb(settings: PreviewSettings, tool: string, state: PreviewState, t
   }
 }
 
-/** Odczytuje ostatnie zdarzenia `web` ze stanu podglądu w katalogu sesji. */
 function latestWeb(sessionDir: string): PreviewEvent[] {
   return load(join(sessionDir, "preview", "web.json"));
 }

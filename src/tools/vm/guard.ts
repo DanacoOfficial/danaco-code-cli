@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ścieżek chronionych podsystemu vm. Odpowiada za kontrolę ścieżek po stronie serwera
-// (źródło wysyłki, cel pobrania, plik zrzutu) według listy zapasowej polityki rdzenia.
+// Kontrola ścieżek po stronie serwera (źródło wysyłki, cel pobrania, plik zrzutu) według listy
+// zapasowej polityki rdzenia.
 
 import { realpathSync } from "node:fs";
 import { userInfo } from "node:os";
@@ -12,7 +12,6 @@ import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { ToolError } from "../tool.ts";
 
-// --- Zmienna listy chronionej i stałe listy zapasowej ---
 /** Grupa zmiennych plików: lista ścieżek chronionych rozdzielonych dwukropkami. */
 const TOOLS_FILES_PATHS = defineGroup("TOOLS_FILES", {
   PATHS_PROTECTED: { kind: "string", fallback: "" },
@@ -25,7 +24,6 @@ const PROTECTED_TREES: readonly string[] = ["/root", "/etc/shadow", "/etc/gshado
 /** Końcówki plików środowiska będących szablonami, które nie są chronione. */
 const TEMPLATE_SUFFIXES: readonly string[] = [".example", ".sample", ".template", ".dist", ".tpl"];
 
-// --- Kanonizacja ścieżki ---
 /** Katalog domowy: `HOME` z przekazanego środowiska, a bez niej wpis konta w systemie. */
 function homeDir(env: EnvSource): string {
   return env["HOME"] || userInfo().homedir;
@@ -65,7 +63,6 @@ function resolveReal(lexical: string): string {
   }
 }
 
-// --- Reguły ochrony ---
 /** Czy ścieżka leży w drzewie `root` (albo jest nim). */
 function isUnder(path: string, root: string): boolean {
   const base = root.replace(/\/+$/, "") || "/";
@@ -117,7 +114,6 @@ function isProtected(path: string, env: EnvSource, cwd: string): boolean {
   return candidates.some(fallbackHit);
 }
 
-// --- Kontrola ścieżki pola wejścia ---
 /**
  * Sprawdza ścieżkę po stronie serwera dla pola `field`; ścieżka chroniona kończy się błędem
  * `invalid_argument` bez ujawnienia, czy istnieje. Zwraca ścieżkę bez zmian.

@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł reguł komentarzy. Odpowiada za wykrywanie komentarzy urwanych, telegraficznych, zbyt
-// długich, stojących w ciele funkcji oraz zakomentowanego kodu. Komentarze będące dyrektywami
-// narzędzi (wyłączenia kontroli, adnotacje typów, znaczniki regionów) są pomijane we wszystkich
-// regułach tego modułu.
+// Reguły komentarzy: komentarze urwane, telegraficzne, zbyt długie, stojące w ciele funkcji oraz
+// zakomentowany kod. Dyrektywy narzędzi (wyłączenia kontroli, adnotacje typów, znaczniki
+// regionów) są pomijane we wszystkich regułach.
 
 import type { CommentBlock } from "./comments.ts";
 import type { Defect, DefectSettings } from "./types.ts";
@@ -113,7 +112,9 @@ function commentTooLong(block: CommentBlock, settings: DefectSettings, pythonDoc
     : undefined;
 }
 
-/** Zwraca ostrzeżenia dla wierszy komentarza, których cały wiersz źródła jest dłuższy niż limit. */
+/**
+ * Zwraca ostrzeżenia dla wierszy komentarza, których cały wiersz źródła jest dłuższy niż limit.
+ */
 function lineTooLong(block: CommentBlock, rows: readonly string[], settings: DefectSettings): Defect[] {
   if (isDirective(block)) return [];
   const found: Defect[] = [];

@@ -32,7 +32,6 @@ interface Step {
   excluded: boolean[];
 }
 
-/** Zamienia `null` z pliku wzorców na `undefined`. */
 function optional(value: string | null | undefined): string | undefined {
   return value ?? undefined;
 }

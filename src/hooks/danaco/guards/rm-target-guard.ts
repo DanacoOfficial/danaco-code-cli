@@ -2,17 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł guardu celu rm (wołany przez guard narzędzi, grupa GUARD). Odpowiada za zawrócenie do
-// modelu
-// polecenia `rm` albo `rmdir` z celem, którego nie da się ustalić bez wykonania: podstawienia,
-// samej zmiennej, symbolu wieloznacznego przy zmiennej, `~`, `..` albo po `cd`. Model zapisuje
-// wtedy
-// cel pełną dosłowną ścieżką. Port `guards/rm_target_guard.py` serwera.
+// Guard celu rm (wołany przez guard narzędzi, grupa GUARD) zawraca do modelu polecenie `rm` lub
+// `rmdir` z celem, którego nie da się ustalić bez wykonania (podstawienie, zmienna, symbol
+// wieloznaczny przy zmiennej, `~`, `..`, cel po `cd`). Model zapisuje wtedy cel pełną dosłowną
+// ścieżką. Port `guards/rm_target_guard.py`.
 
 import { lastPart, properCommand, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
 import type { GuardContext } from "./secrets-guard.ts";
 
-// --- Polecenia i wzorce celu ---
 const REMOVING: ReadonlySet<string> = new Set(["rm", "rmdir"]);
 const DIRECTORY_CHANGING: ReadonlySet<string> = new Set(["cd", "pushd", "popd"]);
 const WILDCARD = pyRe(String.raw`[*?\[]`);
@@ -24,7 +21,6 @@ const RM_PRESENT = pyRe(String.raw`(^|[\s;&|(/])(rm|rmdir)(\s|$)`);
 
 type RmTargetContext = Pick<GuardContext, "messages" | "env">;
 
-// --- Ocena celu i polecenia ---
 /** Zwraca powód, dla którego cel nie jest rozstrzygalny statycznie, albo `null`. */
 function targetReason(target: string, afterCd: boolean, context: RmTargetContext): string | null {
   const bare = target.replaceAll('"', "").replaceAll("'", "");

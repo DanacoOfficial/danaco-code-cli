@@ -2,12 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł guardu konfiguracji serwera (wołany przez guard narzędzi, grupa GUARD). Odpowiada za
-// ochronę
-// plików guardów, pakietów, apt i dpkg, konfiguracji zarządzanej Code CLI i hasła Danaco Official,
-// za odmowę obejść apt/dpkg, wywołań programu hasła i poleceń /auth przekazanych Code CLI oraz za
-// ochronę katalogów konfiguracji serwerów i katalogu sekretów. Port `guards/config_guard.py`
-// serwera.
+// Guard konfiguracji serwera (wołany przez guard narzędzi, grupa GUARD) chroni pliki guardów,
+// pakiety, apt i dpkg, konfigurację zarządzaną Code CLI, hasło Danaco Official oraz katalogi
+// konfiguracji i sekretów. Odmawia obejść apt i dpkg oraz wywołań programu hasła i poleceń /auth.
+// Port `guards/config_guard.py`.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars } from "../python-format.ts";
@@ -25,7 +23,6 @@ import {
 } from "./secrets-guard.ts";
 import type { GuardContext } from "./secrets-guard.ts";
 
-// --- Konfiguracja i chronione ścieżki ---
 /**
  * Grupa zmiennych GUARD_CONFIG: ścieżka gniazda usługi hasła. Na serwerze wartość jest stałą
  * modułu;
@@ -150,7 +147,6 @@ const VARIABLES_DEPTH = 2;
 /** Słowa kluczowe powłoki przed właściwym poleceniem. */
 const KEYWORDS: ReadonlySet<string> = new Set(["do", "then", "else", "elif", "!", "{"]);
 
-// --- Rozpoznanie narzędzia i ścieżki ---
 /** Czy narzędzie zapisuje plik wskazany polem `file_path` albo `notebook_path`. */
 function writesFile(tool: string): boolean {
   return FILE_TOOLS.has(tool) || (tool.startsWith("mcp__") && MCP_WRITE_TOOLS.has(tool.slice(tool.lastIndexOf("__") + 2)));
@@ -185,7 +181,6 @@ function withoutKeywords(words: string[]): string[] {
   return words.slice(index);
 }
 
-// --- Ocena polecenia wobec chronionych plików ---
 /** Ocenia jedno polecenie wobec chronionych fragmentów; zwraca powód albo `null`. */
 function evaluateSegment(words: string[], context: ConfigContext, patterns: readonly string[] = PROTECTED): string | null {
   const command = properCommand(withoutKeywords(words));
@@ -210,7 +205,6 @@ function evaluateSegment(words: string[], context: ConfigContext, patterns: read
   return null;
 }
 
-/** Usuwa parę jednakowych cudzysłowów otaczających wartość. */
 function withoutQuotePair(value: string): string {
   const first = value[0];
   if (value.length >= 2 && first === value[value.length - 1] && (first === "'" || first === '"')) return value.slice(1, -1);
@@ -272,7 +266,6 @@ function evaluateCommand(command: string, context: ConfigContext, depth = 0): st
   return null;
 }
 
-// --- Ochrona hasła (także w sesji odblokowanej) ---
 /** Ocenia jedno polecenie wobec plików hasła i odczytu skrótu hasła. */
 function evaluatePasswordSegment(words: string[], context: ConfigContext): string | null {
   const reason = evaluateSegment(words, context, PROTECTED_PASSWORD);
@@ -345,7 +338,6 @@ function evaluate(tool: string, input: Record<string, unknown>, context: ConfigC
   return evaluateCommand(command, context) || evaluateServerConfiguration(tool, input, context, cwd);
 }
 
-// --- Katalogi konfiguracji serwerów ---
 /** Repozytoria konfiguracji serwerów i katalog sekretów. */
 const SERVER_CONFIGURATION = pyRe(String.raw`^(?:/danaco(?:-[a-z0-9]+)*/danaco-config|/etc/danaco/secrets)(?:/|$)`);
 /** Podpolecenia git zmieniające drzewo, indeks albo historię repozytorium. */
@@ -378,12 +370,10 @@ function configurationReason(target: string, context: ConfigContext): string {
   return fillPattern("guard.config.server_config", target, context);
 }
 
-/** Zwraca opis celu, którego guard nie potrafi wyliczyć. */
 function uncomputableReason(target: string, context: ConfigContext): string {
   return fillPattern("guard.config.unresolved", target, context);
 }
 
-/** Zwraca ścieżkę bezwzględną (z `~` i katalogiem roboczym) albo `null`. */
 function absolutePath(path: string, cwd: string, context: ConfigContext): string | null {
   let result = withoutQuotePair(pythonStrip(path));
   if (!result) return null;
@@ -401,7 +391,9 @@ function inConfiguration(path: string, cwd: string, context: ConfigContext): boo
   return Boolean(full && pyMatch(SERVER_CONFIGURATION, full));
 }
 
-/** Rozwija zmienne jeden raz: wartości z polecenia, potem ścieżki ze środowiska, potem domyślne. */
+/**
+ * Rozwija zmienne jeden raz: wartości z polecenia, potem ścieżki ze środowiska, potem domyślne.
+ */
 function expandOnce(text: string, values: Map<string, string>, environment: Record<string, string | undefined>): string {
   return text.replace(VARIABLE_USAGE, (match: string, braced?: string, fallback?: string, plain?: string) => {
     const name = braced || plain || "";
@@ -413,7 +405,9 @@ function expandOnce(text: string, values: Map<string, string>, environment: Reco
   });
 }
 
-/** Zwraca warianty tekstu polecenia z podstawionymi wartościami zmiennych (wyłącznie do oceny). */
+/**
+ * Zwraca warianty tekstu polecenia z podstawionymi wartościami zmiennych (wyłącznie do oceny).
+ */
 function variantsAfterExpansion(text: string, environment: Record<string, string | undefined>): string[] {
   const plain = new Map<string, string>();
   for (const found of text.matchAll(ASSIGNMENT)) {
@@ -508,7 +502,9 @@ function evaluateConfigurationSegment(
   return null;
 }
 
-/** Zwraca powód odmowy zmiany w katalogu konfiguracji serwera w sesji zablokowanej albo `null`. */
+/**
+ * Zwraca powód odmowy zmiany w katalogu konfiguracji serwera w sesji zablokowanej albo `null`.
+ */
 function evaluateServerConfiguration(
   tool: string,
   input: Record<string, unknown>,

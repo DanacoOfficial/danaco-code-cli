@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wspólnej podstawy agentów Stop (grupa SUPERVISION) i hooka trybów pracy. Odpowiada za
-// odczyt transkryptu, normalizację tekstu, wynik `block`, przepuszczenie przy błędzie agenta
-// z alarmem oraz warianty komunikatów. Zdarzenie Stop nie ma pętli ani limitu: agent, który
-// wstrzymuje odpowiedź, zawsze zwraca `block`. Port `dcc_control_base.py`; stan trybów sesji
-// (`load_state`) i katalog przełączników należą do modułu trybów pracy i są tu parametrem.
+// Wspólna podstawa agentów Stop (grupa SUPERVISION) i hooka trybów pracy. Zdarzenie Stop nie ma
+// pętli ani limitu, więc agent wstrzymujący odpowiedź zawsze zwraca `block`, a błąd agenta jest
+// przepuszczany z alarmem. Port `dcc_control_base.py`; stan trybów sesji i katalog przełączników
+// są parametrem.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -23,7 +22,6 @@ import type { MessageValues } from "./python-format.ts";
 import { pythonJson } from "../../shared/python-json.ts";
 import { safeName } from "./state.ts";
 
-// --- Stałe ---
 /** Wartość zmiennej, która wyłącza agenta. */
 const OFF_VALUE = "off";
 
@@ -42,7 +40,6 @@ const SERVICE_PREFIXES = ["[DANACO_", "[DANACO_CODE_CLI_", "<system-reminder", "
 /** Przedrostek dawnych nazw wyłączników, obecnych w sesjach sprzed zmiany nazw. */
 const LEGACY_SWITCH_PREFIX = "DCC_";
 
-// --- Wzorce normalizacji tekstu ---
 /** Znaki zerowej szerokości i znaki kierunku pisma usuwane przed analizą. */
 const ZERO_WIDTH = /[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g;
 
@@ -81,7 +78,6 @@ const QUOTES = new RegExp(
   "gs",
 );
 
-// --- Typy transkryptu ---
 /** Wiersz transkryptu albo zdarzenie hooka: obiekt JSON o dowolnych polach. */
 type JsonObject = Record<string, unknown>;
 
@@ -96,18 +92,17 @@ function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// --- Wyłącznik agenta ---
 /**
- * Czy agent jest włączony. Wyłącznikiem jest zmienna główna grupy agenta: wyłącza wyłącznie wartość
- * `off` (bez względu na wielkość liter i białe znaki), a `0`, `false` i `no` nie wyłączają, tak jak
- * na serwerze. Gdy zmienna jest pusta, liczy się dawna nazwa z przedrostkiem `DCC_`.
+ * Czy agent jest włączony. Wyłącznikiem jest zmienna główna grupy agenta: wyłącza wyłącznie
+ * wartość `off` (bez względu na wielkość liter i białe znaki), a `0`, `false` i `no` nie
+ * wyłączają, tak jak na serwerze. Gdy zmienna jest pusta, liczy się dawna nazwa z przedrostkiem
+ * `DCC_`.
  */
 function enabled<M extends Members>(group: Group<M>, env: EnvSource): boolean {
   const value = readHead(group, env) || env[LEGACY_SWITCH_PREFIX + group.group] || "";
   return pythonStrip(value).toLowerCase() !== OFF_VALUE;
 }
 
-// --- Normalizacja tekstu i odcisk ---
 /**
  * Normalizuje tekst: postać NFKC, bez znaków zerowej szerokości i znaków podobnych, bez bloków
  * i wstawek kodu (cytat w kodzie nie jest deklaracją).
@@ -140,7 +135,6 @@ function fingerprint(text: string): string {
   return createHash("sha256").update(head, "utf8").digest("hex").slice(0, 16);
 }
 
-// --- Odczyt transkryptu ---
 /**
  * Czyta transkrypt w formacie wierszy JSON. Błąd odczytu daje pustą listę; wiersze puste,
  * niepoprawne i niebędące obiektami są pomijane.
@@ -275,13 +269,10 @@ function shellCommand(use: { name?: unknown; input?: unknown }): string {
   return "";
 }
 
-// --- Wynik wstrzymania i przepuszczenie przy błędzie ---
-/** Składa wynik wstrzymania odpowiedzi: decyzja `block`, powód dla modelu i baner. */
 function payload(reason: string, systemMessage: string): HookOutput {
   return { decision: "block", reason, systemMessage };
 }
 
-/** Składa alarm dla Danaco Official po błędzie wycofanego agenta kontroli. */
 function failOpenAlarm(tag: string, area: string): HookOutput {
   return {
     systemMessage:
@@ -315,7 +306,6 @@ function run(
   }
 }
 
-// --- Stan agentów Stop: warianty komunikatów ---
 /** Zależności stanu agentów Stop: komunikaty, katalog przełączników, blokada i losowość. */
 interface ControlBaseOptions {
   messages: HookMessages;
@@ -356,7 +346,6 @@ class ControlBase {
     return join(this.#directory, STOP_SUBDIRECTORY);
   }
 
-  /** Zwraca ścieżkę pliku wariantów sesji. */
   countPath(sessionId: string): string {
     return join(this.stopDirectory(), safeName(sessionId) + ".count.json");
   }
@@ -440,12 +429,10 @@ class ControlBase {
   }
 }
 
-/** Zapisuje obiekt do pliku przez plik tymczasowy z numerem procesu i podmianę. */
 function writeJson(path: string, data: JsonObject): void {
   writeFileAtomicSync(path, pythonJson(data), { temporary: path + "." + process.pid + ".tmp" });
 }
 
-/** Czyta obiekt z pliku; brak pliku, błąd odczytu i treść niebędąca obiektem dają obiekt pusty. */
 function readJson(path: string): JsonObject {
   try {
     const data: unknown = JSON.parse(readFileSync(path, "utf8"));

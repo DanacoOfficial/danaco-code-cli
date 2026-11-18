@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Ustawienia wykrywaczy powstają z grupy zmiennych CODE_DEFECTS w jednym miejscu, żeby klasyfikator
-// wyjścia modelu i testy oceniały treść według tych samych progów i list.
+// Ustawienia wykrywaczy powstają z grupy zmiennych CODE_DEFECTS w jednym miejscu, żeby
+// klasyfikator wyjścia modelu i testy oceniały treść według tych samych progów i list.
 
 import { readGroup } from "../../../../config/index.ts";
 import type { EnvSource } from "../../../../config/index.ts";
@@ -28,6 +28,7 @@ function defectSettings(env: EnvSource): DefectSettings {
     verblessMinWords: values.VERBLESS_MIN_WORDS,
     commentShareMax: values.COMMENT_SHARE_MAX,
     commentShareMinChars: values.COMMENT_SHARE_MIN_CHARS,
+    commentShareExisting: values.COMMENT_SHARE_EXISTING,
   };
 }
 

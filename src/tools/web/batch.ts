@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pobierania wsadowego narzędzia `Fetch`. Odpowiada za równoległe pobranie adresu głównego
-// i adresów dodatkowych z ograniczoną liczbą pracowników, podział limitu bajtów na adres, wiersze
-// błędów na adres oraz wynik z tabelą.
+// Pobieranie wsadowe narzędzia `Fetch`: równoległe pobranie adresu głównego i adresów dodatkowych
+// z ograniczoną liczbą pracowników, podział limitu bajtów na adres, wiersze błędów na adres i
+// wynik z tabelą.
 
 import { ToolError } from "../tool.ts";
 import type { ToolResult } from "../tool.ts";
@@ -15,7 +15,6 @@ import { paginate } from "./select.ts";
 import { FETCH, fetchOne } from "./single.ts";
 import type { FetchRequest, Run } from "./single.ts";
 
-// --- Pobieranie wsadowe ---
 /** Wynik jednego adresu pobrania wsadowego. */
 interface BatchOutcome {
   url: string;
@@ -24,7 +23,9 @@ interface BatchOutcome {
   error: string;
 }
 
-/** Uruchamia zadania równolegle z ograniczoną liczbą pracowników, zachowując kolejność wyników. */
+/**
+ * Uruchamia zadania równolegle z ograniczoną liczbą pracowników, zachowując kolejność wyników.
+ */
 async function parallel<T>(items: string[], workers: number, task: (item: string) => Promise<T>): Promise<T[]> {
   const results: T[] = new Array<T>(items.length);
   let next = 0;

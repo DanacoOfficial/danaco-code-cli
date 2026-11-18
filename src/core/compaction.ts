@@ -1,21 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł kompaktacji kontekstu.
 
 import type { CoreConfig } from "./keys.ts";
 import type { EventInput } from "./event.ts";
 import { levelFor } from "./context-window.ts";
 import type { LevelReport, Thresholds } from "./context-window.ts";
 
-// --- Granica kompaktacji: rekord systemowy wstawiany do historii w miejscu zwinięcia ---
 type CompactTrigger = "auto" | "manual" | "sdk" | "hint";
 
-/**
- * Metadane granicy: powód, tokeny przed zwinięciem, kontekst operatora i liczba zwiniętych
- * wiadomości.
- */
 interface CompactMetadata {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;
@@ -41,11 +34,7 @@ interface CompactBoundaryOptions {
   readonly messagesSummarized: number;
 }
 
-/**
- * Buduje rekord granicy kompaktacji. Identyfikator i czas przychodzą z zewnątrz, dzięki czemu
- * funkcja
- * jest czysta i odtwarzalna. `logicalParentUuid` pojawia się tylko, gdy został podany.
- */
+/** Identyfikator i czas przychodzą z zewnątrz, więc funkcja jest czysta i odtwarzalna. */
 function compactBoundary(trigger: CompactTrigger, preTokens: number, options: CompactBoundaryOptions, uuid: string, timestamp: string): CompactBoundary {
   return {
     type: "system",
@@ -64,7 +53,6 @@ function isCompactBoundary(message: ConversationMessage | undefined): boolean {
   return message?.type === "system" && message.subtype === "compact_boundary";
 }
 
-// --- Wiadomości rozmowy w zakresie potrzebnym do klasyfikacji i mikrokompaktacji ---
 type ContentBlock =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "tool_use"; readonly id: string; readonly name: string; readonly input?: unknown }
@@ -91,11 +79,7 @@ function toolResultIds(message: ConversationMessage): readonly string[] {
 }
 
 /**
- * Klasyfikuje wiadomość do zwijania. Asystent należy do bieżącego bloku, gdy identyfikator
- * odpowiedzi
- * jest równy `currentBatchId`; użytkownik z wynikami narzędzi jest wynikiem, bez nich dostawą albo
- * granicą według `isDelivery`; granica kompaktacji i polecenie lokalne są granicami; reszta
- * dostawą.
+ * Asystent należy do bieżącego bloku, gdy identyfikator odpowiedzi jest równy `currentBatchId`.
  */
 function classifyMessage(message: ConversationMessage, currentBatchId: string | undefined, isDelivery: (message: ConversationMessage) => boolean = () => true): MessageClass {
   switch (message.type) {
@@ -110,7 +94,6 @@ function classifyMessage(message: ConversationMessage, currentBatchId: string | 
   }
 }
 
-// --- Thrash: ponowne zapełnienie okna tuż po kompaktacji ---
 interface ThrashState {
   readonly compacted: boolean;
   readonly turnId: string;
@@ -124,10 +107,7 @@ interface ThrashStep {
   readonly consecutiveRapidRefills: number;
 }
 
-/**
- * Liczy szybkie zapełnienia: gdy poprzednia kompaktacja miała mniej tur niż `thrashTurns`, licznik
- * rośnie, inaczej wraca do zera. Osiągnięcie `thrashTrips` daje wyłącznik `trip`.
- */
+/** Osiągnięcie `thrashTrips` szybkich zapełnień z rzędu uruchamia wyłącznik `trip`. */
 function thrashStep(previous: ThrashState | undefined, config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">): ThrashStep {
   const rapid = previous?.compacted === true && previous.turnCounter < config.thrashTurns ? previous.consecutiveRapidRefills + 1 : 0;
   return { action: rapid >= config.thrashTrips ? "trip" : "proceed", consecutiveRapidRefills: rapid };
@@ -149,16 +129,15 @@ function thrashMessage(config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">):
   );
 }
 
-// --- Mikrokompaktacja czasowa: czyszczenie starych wyników narzędzi ---
-/** Tekst zastępujący wyczyszczony wynik narzędzia (brzmienie pierwowzoru). */
+/** Tekst zastępujący wyczyszczony wynik narzędzia, jak w oryginale. */
 const CLEARED_PLACEHOLDER = "[Old tool result content cleared]";
 
 const PERSISTED_PREFIX = "<persisted-output>";
 
-/** Domyślna liczba tokenów doliczana za obraz w wyniku narzędzia (wartość pierwowzoru). */
+/** Domyślna liczba tokenów za obraz w wyniku narzędzia, jak w oryginale. */
 const DEFAULT_IMAGE_TOKENS = 2000;
 
-/** Szacunek tokenów całej treści wyniku; gdy podany, zastępuje szacunek blokowy. */
+/** Gdy podany, zastępuje szacunek liczony po blokach. */
 type TokenEstimator = (content: string | readonly ContentBlock[]) => number;
 
 const estimateTokensByChars: TokenEstimator = (content) => Math.ceil(textOf(content).length / 4);
@@ -204,10 +183,7 @@ function preservedLines(content: string | readonly ContentBlock[], markers: read
   return markers.filter((marker) => content.some((block) => block.type === "text" && block.text.includes(marker)));
 }
 
-/**
- * Szacunek tokenów wyniku jak w pierwowzorze: napis przez szacunek tekstu, bloki tekstowe tak samo,
- * obraz stałą liczbą tokenów, dokument przez szacunek dokumentu; pusta treść daje 0.
- */
+/** Obraz liczymy stałą liczbą tokenów; pusta treść daje 0. */
 function resultTokens(content: string | readonly ContentBlock[], options: MicrocompactOptions): number {
   if (options.estimateTokens) return options.estimateTokens(content);
   const text = options.estimateTextTokens ?? ((value: string) => estimateTokensByChars(value));
@@ -231,9 +207,8 @@ function toolUseIds(messages: readonly ConversationMessage[], isCompactable: (to
 }
 
 /**
- * Planuje mikrokompaktację jak w pierwowzorze: ostatnie `keepRecent` wywołań (co najmniej jedno)
- * zostaje, starsze wyniki są kandydatami, chyba że są już wyczyszczone albo zawierają media razem
- * ze znacznikami do zachowania. Zwraca `null`, gdy oszczędność jest mniejsza niż próg.
+ * Ostatnie `keepRecent` wywołań (co najmniej jedno) zostaje bez zmian. Wynik `null` oznacza
+ * oszczędność mniejszą niż próg.
  */
 function planMicrocompact(messages: readonly ConversationMessage[], options: MicrocompactOptions): MicrocompactPlan | null {
   const ids = toolUseIds(messages, options.isCompactable);
@@ -278,14 +253,12 @@ function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds:
   });
 }
 
-/** Planuje i od razu stosuje mikrokompaktację; `null`, gdy plan nie powstał. */
 function microcompact(messages: readonly ConversationMessage[], options: MicrocompactOptions, persistedRefs?: ReadonlyMap<string, string>): MicrocompactResult | null {
   const plan = planMicrocompact(messages, options);
   if (plan === null) return null;
   return { ...plan, messages: applyMicrocompact(messages, plan.clearedIds, persistedRefs, options.preservedMarkers) };
 }
 
-// --- Decyzja o kompaktacji na podstawie progów okna ---
 interface CompactionDecisionOptions {
   readonly pendingTokens?: number;
   readonly forceWindowAtLeast?: number;
@@ -301,10 +274,6 @@ function levelWithPending(usedTokens: number, thresholds: Thresholds, options: C
   return levelFor(usedTokens + (options.pendingTokens ?? 0), thresholds);
 }
 
-/**
- * Rozstrzyga, czy kompaktować: tak, gdy autokompaktacja jest włączona, okno nie jest mniejsze niż
- * `forceWindowAtLeast` i poziom to `compact` albo `blocked`.
- */
 function shouldCompact(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions = {}): boolean {
   if (!thresholds.enabled) return false;
   if (options.forceWindowAtLeast !== undefined && thresholds.window < options.forceWindowAtLeast) return false;
@@ -323,11 +292,6 @@ function compactionPlan(usedTokens: number, thresholds: Thresholds, options: Com
   return { decision: "none", pctLeft: undefined, reason: "context has room" };
 }
 
-// --- Zdarzenie kompaktacji dla pozostałych store'ów ---
-/**
- * Ładunek zdarzenia: powód, tokeny przed i po, liczba zwiniętych wiadomości, identyfikator
- * podsumowania.
- */
 interface ContextCompactedPayload {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;

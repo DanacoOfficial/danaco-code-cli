@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł diagnostyki sesji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -11,14 +9,13 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
-// --- Domyślne pojemności i okna czasowe ---
 const DEFAULT_ERROR_LOG_LIMIT = 100;
 
 const DEFAULT_SLOW_OPERATION_WINDOW_MS = 10000;
 
 const DEFAULT_ALERT_TTL_MS = 60000;
 
-/** Nazwy metryk sesji zgodne z miernikami pierwowzoru. */
+/** Nazwy metryk sesji zgodne z miernikami oryginału. */
 const METRIC_NAMES = [
   "session.count",
   "lines_of_code.added",
@@ -37,7 +34,6 @@ const METRIC_NAMES = [
 
 type MetricName = (typeof METRIC_NAMES)[number];
 
-// --- Wpisy diagnostyczne ---
 interface ErrorEntry {
   readonly at: number;
   readonly message: string;
@@ -69,7 +65,6 @@ interface DiagnosticsState {
   readonly errorLogLimit: number;
 }
 
-// --- Zdarzenia i komendy ---
 type DiagnosticsEvent =
   | (StoreEvent<{ message: string; code?: string }> & { type: "diagnostics.error.recorded" })
   | (StoreEvent<{ name: string; durationMs: number }> & { type: "diagnostics.slow.recorded" })
@@ -92,7 +87,6 @@ interface DiagnosticsView extends ViewModel {
   readonly metrics: Readonly<Record<string, MetricTotal>>;
 }
 
-// --- Filtry czasowe ---
 function liveSlowOperations(state: DiagnosticsState, now: number, windowMs = DEFAULT_SLOW_OPERATION_WINDOW_MS): readonly SlowOperation[] {
   return state.slowOperations.filter((operation) => now - operation.at < windowMs);
 }
@@ -111,7 +105,6 @@ function initialDiagnostics(errorLogLimit = DEFAULT_ERROR_LOG_LIMIT): Diagnostic
   return { errors: [], slowOperations: [], alert: undefined, metrics: {}, errorLogLimit };
 }
 
-// --- Store diagnostyki ---
 const diagnosticsStore: StateStore<DiagnosticsState, DiagnosticsEvent, DiagnosticsCommand, DiagnosticsView> = {
   id: "diagnostics",
   schemaVersion: 1,

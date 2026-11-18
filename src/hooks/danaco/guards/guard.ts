@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooka guardów serwera i hasła Danaco Official. Odpowiada za tryb `prompt`
-// (UserPromptSubmit: rozpoznanie /auth, /auth-set i /auth-delete, zatrzymanie wiadomości przed
-// modelem, wynik w banerze, jednorazowy kontekst sesji odblokowanej), tryb `haslo` (relay sesji
-// aplikacji) oraz tryb `tool` (PreToolUse: guardy komputera, celu rm, kasowania, konfiguracji,
-// sekretów i dysku; awaria przy narzędziu zapisu daje odmowę). Port `guards/guard.py`.
+// Hook guardów serwera i hasła Danaco Official. Tryb `prompt` (UserPromptSubmit) rozpoznaje
+// /auth, /auth-set i /auth-delete oraz zatrzymuje wiadomość przed modelem, tryb `haslo` obsługuje
+// relay sesji aplikacji, a tryb `tool` (PreToolUse) uruchamia guardy; awaria przy narzędziu
+// zapisu daje odmowę. Port `guards/guard.py`.
 
 import type { HookRun } from "../hook-run.ts";
 import { cleanSeparator } from "../messages.ts";
@@ -40,7 +39,6 @@ import type { SessionMarkerContext } from "./session-marker.ts";
 import { cleanFile, cleanInBackground } from "./transcript.ts";
 import type { TranscriptLauncher } from "./transcript.ts";
 
-// --- Stałe hooka ---
 /** Nazwa polecenia wiadomości, która zaczyna się jak polecenie hasła, ale nim nie jest. */
 const UNRECOGNIZED = "nierozpoznane";
 
@@ -104,7 +102,6 @@ const COMMANDS: Readonly<Record<string, readonly [string, string | null]>> = {
 /** Czas (sekundy) oczekiwania na program hasła uruchomiony przez `sudo`. */
 const HELPER_TIMEOUT = 35;
 
-// --- Moduły guardów i otoczenie ---
 /** Decyzja guarda: `deny` albo `ask` i powód. */
 type GuardDecision = readonly [string, string];
 
@@ -133,7 +130,8 @@ interface GuardModules {
 }
 
 /**
- * Otoczenie hooka: komunikaty, stan guarda, guardy, hasło, znacznik, gniazdo, `sudo` i transkrypt.
+ * Otoczenie hooka: komunikaty, stan guarda, guardy, hasło, znacznik, gniazdo, `sudo` i
+ * transkrypt.
  */
 interface GuardContext {
   messages: HookMessages;
@@ -154,13 +152,11 @@ interface GuardOutput {
   stderr: string[];
 }
 
-// --- Wypisanie wyniku ---
 /** Zwraca wynik z banerami zapamiętanych komunikatów i bez separatorów fragmentów. */
 function printable(context: GuardContext, data: HookOutput): HookOutput {
   return cleanSeparator(context.messages.attachOfficial(data)) as HookOutput;
 }
 
-/** Zapisuje odcisk wywołania, dla którego guard zażądał decyzji Danaco Official. */
 function markAsk(context: GuardContext, event: PyDict): void {
   const session = pyTruthy(event["session_id"]) ? pyStr(event["session_id"]) : "";
   if (!session) return;
@@ -186,14 +182,14 @@ function printDecision(context: GuardContext, sink: GuardOutput, event: PyDict, 
   sink.output = cleanSeparator(result) as HookOutput;
 }
 
-// --- Rozpoznanie polecenia hasła ---
 /** Zwraca tekst po `casefold()` dla nazw poleceń (długie s jak `s`). */
 function casefold(text: string): string {
   return text.toLowerCase().replaceAll("ſ", "s");
 }
 
 /**
- * Zwraca nazwę kanoniczną (`auth`, `auth-set`, `auth-delete`) albo nazwę nierozpoznanego polecenia.
+ * Zwraca nazwę kanoniczną (`auth`, `auth-set`, `auth-delete`) albo nazwę nierozpoznanego
+ * polecenia.
  */
 function canonicalName(family: string, subcommand: string | undefined): string {
   return CANONICAL_NAMES[casefold(family) + "|" + (subcommand ? casefold(subcommand) : "")] ?? UNRECOGNIZED;
@@ -219,7 +215,6 @@ function recognize(input: string): readonly [string, string] | null {
   return null;
 }
 
-// --- Program hasła i komunikaty wyniku ---
 /** Wywołuje program hasła: najpierw gniazdo usługi roota, przy jego braku `sudo -n`. */
 async function invokeHelper(context: GuardContext, command: string, session: string, content: string): Promise<FlowResult> {
   const viaSocket = await invokeSocket(context.socket, command, session, content);
@@ -292,7 +287,6 @@ async function runPasswordCommand(context: GuardContext, session: string, comman
   return [notice, accepted];
 }
 
-// --- Kontekst sesji odblokowanej ---
 /** Zwraca kontekst sesji odblokowanej (powód odblokowania i dostęp do komputera, EN i PL). */
 function unlockedSessionContext(context: GuardContext): HookOutput {
   const account = context.modules.computer.processAccount();
@@ -346,8 +340,9 @@ function field(event: PyDict, name: string): string {
   return pyTruthy(event[name]) ? pyStr(event[name]) : "";
 }
 
-// --- Tryby hooka ---
-/** Obsługuje UserPromptSubmit: czyści transkrypt, wykonuje polecenie hasła albo wydaje kontekst. */
+/**
+ * Obsługuje UserPromptSubmit: czyści transkrypt, wykonuje polecenie hasła albo wydaje kontekst.
+ */
 async function handlePrompt(context: GuardContext, sink: GuardOutput, event: PyDict): Promise<void> {
   const session = field(event, "session_id");
   const transcriptPath = field(event, "transcript_path");
@@ -381,7 +376,8 @@ async function handleRelayPassword(context: GuardContext, sink: GuardOutput, eve
 }
 
 /**
- * Zwraca elementy wartości jak iteracja Pythona po `wartość or []` (napis: znaki, słownik: klucze).
+ * Zwraca elementy wartości jak iteracja Pythona po `wartość or []` (napis: znaki, słownik:
+ * klucze).
  */
 function iterateValue(value: unknown): unknown[] {
   if (!pyTruthy(value)) return [];
@@ -475,7 +471,6 @@ function failClosedTool(tool: string): boolean {
 /** Tryby hooka: `prompt`, `tool` i `haslo`. */
 const MODES: readonly string[] = ["prompt", "tool", "haslo"];
 
-/** Zamienia zbiór wyniku na wynik uruchomienia hooka (kod 0, wynik JSON i wyjście błędów). */
 function finish(sink: GuardOutput): HookRun {
   const run: HookRun = { exitCode: 0 };
   if (sink.output !== undefined) run.output = sink.output;
@@ -484,7 +479,8 @@ function finish(sink: GuardOutput): HookRun {
 }
 
 /**
- * Uruchamia hook dla odczytanego zdarzenia; wyjątek daje komunikat, a przy narzędziu zapisu odmowę.
+ * Uruchamia hook dla odczytanego zdarzenia; wyjątek daje komunikat, a przy narzędziu zapisu
+ * odmowę.
  */
 async function guardHook(mode: string, event: unknown, context: GuardContext): Promise<HookRun> {
   context.messages.clearPairs();
@@ -504,7 +500,6 @@ async function guardHook(mode: string, event: unknown, context: GuardContext): P
   return finish(sink);
 }
 
-/** Zapisuje awarię hooka; przy narzędziu zapisu wynik to odmowa z banerem. */
 function reportFailure(context: GuardContext, sink: GuardOutput, mode: string, event: unknown, error: unknown): void {
   const description = pythonErrorRepr(error);
   sink.stderr.push(context.messages.notice("guard.hook_error", { error: description }));

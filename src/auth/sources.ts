@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł źródeł uwierzytelnienia. Odpowiada za wybór jednej z dwóch ścieżek logowania w stałej
-// kolejności źródeł: klucz API, token ze środowiska, token z deskryptora pliku, magazyn OAuth z
-// odświeżaniem, poświadczenie sesji bramy; oraz za nazwę źródła do widoków i dziennika.
+// Wybór źródła uwierzytelnienia w stałej kolejności: klucz API, token ze środowiska, token
+// z deskryptora pliku, magazyn OAuth, poświadczenie sesji bramy.
 
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -19,17 +18,13 @@ import { sessionCredentialProvider } from "./gateway-session.ts";
 import { resolveOAuthEndpoints } from "./endpoints.ts";
 import { ApiKeyHelper } from "./api-key-helper.ts";
 
-// --- Wynik wyboru i zależności wstrzykiwane do testów ---
-/** Rozstrzygnięte uwierzytelnienie: klucz API albo dostawca tokenu, zawsze z adresem bazowym. */
 type ResolvedAuth =
   | { kind: "apiKey"; apiKey: string; url: string }
   | { kind: "apiKeyHelper"; helper: ApiKeyHelper; url: string }
   | { kind: "token"; provider: TokenProvider; url: string };
 
-/** Nazwy źródeł uwierzytelnienia. */
 type AuthSourceName = "api-key-helper" | "api-key" | "env" | "fd" | "credentials-store" | "gateway-session" | "none";
 
-/** Zależności zastępowalne w testach: odczyt deskryptora, katalog domowy, zegar. */
 interface SourceDeps {
   readFd?: (fd: number) => string;
   home?: () => string;
@@ -39,19 +34,13 @@ interface SourceDeps {
   cwd?: string;
 }
 
-/** Odczytuje token z deskryptora pliku; wartość musi być nieujemną liczbą całkowitą. */
 function readDescriptor(raw: string, readFd: (fd: number) => string): string {
   const fd = Number(raw);
   if (!Number.isInteger(fd) || fd < 0) throw new DanacoError("AUTH_TOKEN_FD_INVALID", "token file descriptor is not a non-negative integer");
   return readFd(fd).trim();
 }
 
-// --- Wybór źródła w ustalonej kolejności ---
-/**
- * Wybiera źródło: klucz API; token ze środowiska; token z deskryptora; magazyn OAuth (gdy znany
- * identyfikator klienta); poświadczenie sesji bramy. Brak źródła daje null. Adres bazowy to
- * adres własny albo adres bramy.
- */
+/** Magazyn OAuth wchodzi w grę tylko wtedy, gdy znany jest identyfikator klienta. */
 function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | null {
   const url = keys.apiUrl ?? keys.gatewayUrl;
   if (deps.apiKeyHelper)
@@ -90,7 +79,6 @@ function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | nu
   return null;
 }
 
-/** Nazwa źródła rozstrzygniętego uwierzytelnienia. */
 function authSourceName(auth: ResolvedAuth | null): AuthSourceName {
   if (!auth) return "none";
   if (auth.kind === "apiKeyHelper") return "api-key-helper";

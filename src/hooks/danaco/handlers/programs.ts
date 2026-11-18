@@ -2,11 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wbudowanego handlera programów Danaco (odpowiednik `danaco-programs-hook`). Odpowiada za
-// wymóg odczytu opisu programu przed jego użyciem. Zachowanie odtworzone z dokumentacji i
-// z obserwowanego kontraktu, nie z kodu usługi.
+// Wbudowany handler programów Danaco (odpowiednik `danaco-programs-hook`): wymaga odczytu opisu
+// programu przed jego użyciem. Zachowanie odtworzono z dokumentacji i obserwowanego kontraktu.
 
-// --- Wejście i rozstrzygnięcie wymogu opisu programu ---
 import { allow, deny } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 

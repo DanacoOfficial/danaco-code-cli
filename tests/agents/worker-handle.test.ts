@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy uchwytu workera na portach udawanych: uruchomienie, wyjście procesu, ponowne uruchamianie,
-// zabicie, odpowiedzi, wycofanie, adopcja i wpis do rejestru.
+// Testy uchwytu workera na portach udawanych: uruchomienie, wyjście procesu, ponowne
+// uruchamianie, zabicie, odpowiedzi, wycofanie, adopcja i wpis do rejestru.
 
 import { expect, test } from "bun:test";
 import { JobWorker } from "../../src/agents/worker-handle.ts";

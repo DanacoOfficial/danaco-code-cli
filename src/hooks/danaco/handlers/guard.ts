@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wbudowanego handlera straży Danaco (odpowiednik `danaco-guard-hook`). Odpowiada za straż
-// usuwania: cel usuwania musi być pełną dosłowną ścieżką bezwzględną, bez zmiennych, podstawień
-// i poprzedzającego `cd`. Zachowanie odtworzone z obserwowanego kontraktu, nie z kodu usługi.
+// Wbudowany handler straży Danaco (odpowiednik `danaco-guard-hook`): cel usuwania musi być pełną
+// dosłowną ścieżką bezwzględną, bez zmiennych, podstawień i poprzedzającego `cd`. Zachowanie
+// odtworzono z obserwowanego kontraktu, nie z kodu usługi.
 
-// --- Rozpoznanie poleceń usuwania i dosłownej ścieżki ---
 import { allow, deny } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 
@@ -20,12 +19,10 @@ function isLiteralAbsolutePath(argument: string): boolean {
   return !/[$`*?~]/.test(argument);
 }
 
-/** Zwraca nazwę polecenia bazowego członu, czyli pierwszy token przed białym znakiem. */
 function baseOf(segment: string): string {
   return segment.trim().split(/\s+/)[0] ?? "";
 }
 
-// --- Straż celu usuwania ---
 /**
  * Odmawia usuwania, gdy polecenie poprzedza `cd`, brak jest celu albo którykolwiek cel nie jest
  * pełną dosłowną ścieżką bezwzględną. Polecenia bez członu usuwania przechodzą.

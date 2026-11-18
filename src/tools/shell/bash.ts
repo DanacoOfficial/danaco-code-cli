@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Bash. Odpowiada za wykonanie polecenia w trwałej powłoce sesji (pierwszy plan
-// do FOREGROUND_S, potem przekazanie w tło bez przerywania), start zadań w tle z odtworzonym
-// stanem sesji, obsługę anulowania i bramki uprawnień oraz definicję narzędzia.
+// Narzędzie Bash wykonuje polecenie w trwałej powłoce sesji: pierwszy plan do FOREGROUND_S, potem
+// przekazanie w tło bez przerywania. Startuje też zadania w tle z odtworzonym stanem sesji i
+// obsługuje anulowanie oraz bramkę uprawnień.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +29,6 @@ import type { ShellRuntime } from "./state.ts";
 import { hhmmss } from "./text.ts";
 import { fileLines } from "./files.ts";
 
-// --- Oczekiwanie z anulowaniem i postępem ---
 /**
  * Czeka na `promise` najwyżej `timeoutMs`: `true` gdy spełniona, `false` po czasie, `null` gdy
  * sygnał anulowania przerwał oczekiwanie.
@@ -92,7 +91,6 @@ function startTicker(context: ToolContext, message: () => string, intervalMs: nu
   };
 }
 
-// --- Zadania w tle i czekanie do końca ---
 /**
  * Zadanie w tle z zatwierdzonego żądania (Bash background, rerun): stan powłoki odtwarzany
  * preludium.
@@ -108,7 +106,9 @@ function startJob(runtime: ShellRuntime, request: ShellRequest, rerunOf = ""): J
   });
 }
 
-/** Trzyma wywołanie do końca zadania (`FOLLOW=true`) z postępem; anulowanie zatrzymuje zadanie. */
+/**
+ * Trzyma wywołanie do końca zadania (`FOLLOW=true`) z postępem; anulowanie zatrzymuje zadanie.
+ */
 async function followedResult(runtime: ShellRuntime, job: Job, request: ShellRequest, tool: string, context: ToolContext, notes: string[] = []): Promise<ToolResult> {
   const memory = { percent: null as number | null };
   const startedMonotonic = context.clock.monotonicNow();
@@ -126,7 +126,8 @@ async function followedResult(runtime: ShellRuntime, job: Job, request: ShellReq
 }
 
 /**
- * Limit całego zadania (`timeout_s`) dla polecenia sesji przekazanego w tło: po upływie czasu TERM.
+ * Limit całego zadania (`timeout_s`) dla polecenia sesji przekazanego w tło: po upływie czasu
+ * TERM.
  */
 function enforceJobLimit(runtime: ShellRuntime, job: Job, timeoutS: number, startedMonotonic: number): void {
   if (timeoutS <= 0) return;
@@ -138,7 +139,6 @@ function enforceJobLimit(runtime: ShellRuntime, job: Job, timeoutS: number, star
   }, remaining, { unref: true });
 }
 
-// --- Polecenie w trwałej powłoce ---
 /**
  * Pobiera wolną powłokę `request.shell` (do trzech prób, gdy w czasie czekania odłączyła się albo
  * zginęła).
@@ -167,7 +167,8 @@ async function acquireShell(runtime: ShellRuntime, request: ShellRequest, sessio
 }
 
 /**
- * Polecenie pierwszego planu w trwałej powłoce; po `FOREGROUND_S` zostaje w tle jako zadanie Jobs.
+ * Polecenie pierwszego planu w trwałej powłoce; po `FOREGROUND_S` zostaje w tle jako zadanie
+ * Jobs.
  */
 async function runInSession(runtime: ShellRuntime, request: ShellRequest, context: ToolContext): Promise<ToolResult> {
   const { manager, pool, settings } = runtime;
@@ -233,8 +234,9 @@ async function runInSession(runtime: ShellRuntime, request: ShellRequest, contex
   return finishedResult(runtime, job, request, notes, "Bash");
 }
 
-// --- Bramka uprawnień i powiadomienia o końcu zadań ---
-/** Pyta bramkę uprawnień o zgodę na wykonanie; odmowa albo pytanie bez zgody daje `permission`. */
+/**
+ * Pyta bramkę uprawnień o zgodę na wykonanie; odmowa albo pytanie bez zgody daje `permission`.
+ */
 async function requireExec(context: ToolContext, tool: string, input: Input, target: string): Promise<void> {
   const decision = await context.permission({ tool, sideEffects: "exec", input, target });
   if (decision.behavior === "allow") return;
@@ -242,8 +244,8 @@ async function requireExec(context: ToolContext, tool: string, input: Input, tar
 }
 
 /**
- * Wysyła widoki o zakończonych zadaniach w tle według ich trybu `notify` (exit zawsze, error tylko
- * kod ≠ 0).
+ * Wysyła widoki o zakończonych zadaniach w tle według ich trybu `notify` (exit zawsze, error
+ * tylko kod ≠ 0).
  */
 function flushNotifications(runtime: ShellRuntime, context: ToolContext): void {
   const finished = runtime.finished.splice(0);
@@ -259,8 +261,6 @@ function flushNotifications(runtime: ShellRuntime, context: ToolContext): void {
   }
 }
 
-// --- Definicja narzędzia ---
-/** Buduje definicję narzędzia Bash z granicami schematu z ustawień. */
 function createBashTool(settings: ShellSettings): ToolDefinition {
   return {
     name: "Bash",

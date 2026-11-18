@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł konstruktorów widoku. Odpowiada za wygodne tworzenie węzłów `ViewModel` i modelu
-// nadrzędnego oraz za typowy widok błędu API; pól opcjonalnych nie ustawia na undefined.
+// Konstruktory węzłów `ViewModel` i modelu nadrzędnego oraz typowy widok błędu API. Pól
+// opcjonalnych nie ustawiamy na undefined.
 
-// --- Typ błędu pomocniczego i model nadrzędny ---
 import type {
   Card,
   CardsNode,
@@ -52,7 +51,6 @@ function viewModel(root: ViewNode, meta?: ViewModelMeta): ViewModel {
   return meta === undefined ? { version: 1, root } : { version: 1, root, meta };
 }
 
-// --- Konstruktory węzłów widoku ---
 /**
  * Tworzy węzeł panelu z tytułem i opcjonalną treścią; bez treści właściwości pozostaje pusty.
  */
@@ -146,7 +144,6 @@ function errorPanel(error: ErrorLike): KeyValueNode {
   return { kind: "keyvalue", severity: "error", title: "API error", props: { entries } };
 }
 
-// --- Dekoratory węzła ---
 /**
  * Zwraca kopię węzła z ustawionym identyfikatorem, zachowując jego rodzaj i pozostałe pola.
  */

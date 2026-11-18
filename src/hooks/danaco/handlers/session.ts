@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wbudowanego handlera sesji Danaco (odpowiednik `danaco-session-hook`). Odpowiada za
-// wstrzyknięcie kontekstu sesji: katalog sesji, tytuł i różnicę katalogu roboczego. Zachowanie
-// odtworzone z dokumentacji i z obserwowanego kontraktu, nie z kodu usługi.
+// Wbudowany handler sesji Danaco (odpowiednik `danaco-session-hook`): wstrzykuje kontekst sesji,
+// czyli katalog sesji, tytuł i różnicę katalogu roboczego. Zachowanie odtworzono z dokumentacji i
+// obserwowanego kontraktu.
 
-// --- Zmienne środowiska sesji i budowa kontekstu ---
 import { context } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 

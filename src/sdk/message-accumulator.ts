@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł akumulatora wiadomości. Odpowiada za składanie migawki wiadomości ze zdarzeń strumienia
-// według reguł pierwowzoru (kolejność zdarzeń, delty bloków, kopiowanie zużycia), emiter zdarzeń
-// strumienia wiadomości z finalną wiadomością i tekstem oraz zgodny kontrakt akumulatora
-// używany przez zasób wiadomości.
+// Akumulator składa migawkę wiadomości ze zdarzeń strumienia według reguł oryginału (kolejność
+// zdarzeń, delty bloków, kopiowanie zużycia). Emiter zdarzeń oddaje finalną wiadomość i tekst, a
+// kontrakt akumulatora jest zgodny z zasobem wiadomości.
 
 import { DanacoError, createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
@@ -14,7 +13,6 @@ import type { ContentDelta, StreamEvent } from "./stream-events.ts";
 import { parsePartialJson } from "./partial-json.ts";
 import { AbortError, isAbortLike } from "./errors.ts";
 
-// --- Komunikaty błędów ---
 /** Błąd: strumień zakończył się bez wiadomości asystenta. */
 const NO_MESSAGE_MESSAGE = "stream ended without producing a Message with role=assistant";
 
@@ -36,7 +34,6 @@ function toolJsonErrorMessage(error: unknown, buffer: string): string {
   return `Unable to parse tool parameter JSON from model. Please retry your request or adjust your prompt. Error: ${reason}. JSON: ${buffer}`;
 }
 
-// --- Migawka wiadomości ---
 /** Migawka składanej wiadomości z polami beta kopiowanymi warunkowo. */
 type Snapshot = Omit<Message, "model_upstream"> & {
   stop_details?: unknown;
@@ -159,7 +156,6 @@ function reduceSnapshot(snapshot: Snapshot | undefined, event: StreamEvent, onTo
   }
 }
 
-// --- Emiter zdarzeń strumienia wiadomości ---
 /** Nazwy zdarzeń emitera i argumenty ich słuchaczy. */
 interface MessageStreamEvents {
   streamEvent: [StreamEvent, Snapshot | undefined];
@@ -237,7 +233,9 @@ class MessageStream {
     if (index !== -1) list.splice(index, 1);
     return this;
   }
-  /** Obietnica pierwszego wystąpienia zdarzenia; dla zdarzeń innych niż `error` błąd ją odrzuca. */
+  /**
+   * Obietnica pierwszego wystąpienia zdarzenia; dla zdarzeń innych niż `error` błąd ją odrzuca.
+   */
   emitted<K extends MessageStreamEventName>(name: K): Promise<MessageStreamEvents[K]> {
     this.#consumed = true;
     return new Promise((resolve, reject) => {
@@ -332,7 +330,7 @@ class MessageStream {
   }
 
   /**
-   * Finalizuje migawkę jak pierwowzór: po zakończeniu albo bez fragmentów zgłasza błędy dosłowne.
+   * Finalizuje migawkę jak oryginał: po zakończeniu albo bez fragmentów zgłasza błędy dosłowne.
    */
   finalizeSnapshot(): Snapshot {
     if (this.#ended) throw new DanacoError("STREAM_ENDED", ENDED_MESSAGE);
@@ -343,8 +341,8 @@ class MessageStream {
   }
 
   /**
-   * Zgłasza błąd strumienia: przerwanie staje się `abort`, inne błędy `error`; obie ścieżki kończą
-   * strumień.
+   * Zgłasza błąd strumienia: przerwanie staje się `abort`, inne błędy `error`; obie ścieżki
+   * kończą strumień.
    */
   fail(error: unknown): void {
     if (this.#ended) return;
@@ -416,7 +414,7 @@ class MessageStream {
   }
   #unhandled = false;
   /**
-   * Prawda, gdy błąd albo przerwanie nie miały słuchacza ani konsumenta (pierwowzór odrzuca wtedy
+   * Prawda, gdy błąd albo przerwanie nie miały słuchacza ani konsumenta (oryginał odrzuca wtedy
    * obietnicę).
    */
   get unhandled(): boolean {
@@ -424,7 +422,6 @@ class MessageStream {
   }
 }
 
-// --- Zgodny akumulator dla zasobu wiadomości ---
 /** Sygnały akumulatora: tekst, wejście narzędzia, myślenie i każde zdarzenie. */
 interface AccumulatorSignals {
   text: Signal<[string, string]>;

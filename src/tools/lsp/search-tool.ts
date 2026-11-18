@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia SearchCode. Odpowiada za wyszukiwanie definicji symboli po nazwie: najpierw przez
-// serwer języka (gdy podano język i serwer jest dostępny), inaczej przez indeks lokalny, z filtrem
-// rodzaju, wzorcem plików, limitem i tekstem zapasowym jak w pierwowzorze.
+// Narzędzie SearchCode: wyszukiwanie definicji symboli po nazwie, najpierw przez serwer języka
+// (gdy podano język i serwer jest dostępny), inaczej przez indeks lokalny, z filtrem rodzaju,
+// wzorcem plików, limitem i tekstem zapasowym jak w oryginale.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -25,7 +25,6 @@ import type { LocalContext, MatchMode } from "./symbols-index.ts";
 import { buildDeps, READ_ONLY, text } from "./lsp-tool.ts";
 import type { LspToolOptions } from "./lsp-tool.ts";
 
-// --- Stałe narzędzia ---
 /** Tryby dopasowania nazwy. */
 const MATCH_MODES = ["substring", "prefix", "exact", "regex"] as const;
 
@@ -42,7 +41,6 @@ Do NOT use it to search text in file contents; use SearchContent. Do NOT use it 
 
 Example: query "Server", kind "class", path "/project/core".`;
 
-// --- Wyszukiwanie przez serwer ---
 /**
  * Zapytanie `workspace/symbol` przez operację Lsp; `null`, gdy serwera brak, brak zgody na
  * uruchomienie, operacja zgłosiła błąd albo nic nie zwróciła.
@@ -63,8 +61,6 @@ async function serverSearch(root: string, query: string, language: string, kind:
   return filtered.length > 0 ? filtered.slice(0, limit) : null;
 }
 
-// --- Narzędzie SearchCode ---
-/** Buduje definicję narzędzia SearchCode; granice schematu pochodzą ze środowiska z opcji. */
 function createSearchCodeTool(options: LspToolOptions = {}): ToolDefinition {
   const bounds = readLspSettings(options.env ?? {});
   return {

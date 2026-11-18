@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rozwiązywania rejestracji hooków Danaco. Odpowiada za złożenie finalnej listy hooków
-// z katalogu: rozwinięcie aliasów nazw i argumentów, usunięcie powtórzeń oraz pominięcie
-// programów wskazanych przez operatora. Odwzorowuje reguły renderera profilu 1:1.
+// Składanie finalnej listy hooków z katalogu: rozwinięcie aliasów nazw i argumentów, usunięcie
+// powtórzeń i pominięcie programów wskazanych przez operatora. Odwzorowuje reguły renderera
+// profilu 1:1.
 
 import { DANACO_HOOKS } from "./catalog.ts";
 import type { DanacoHookEntry, HookEventName } from "./catalog.ts";
 
-// --- Aliasy nazw programów i argumentów oraz stałe pomijania ---
 /** Mapa nazw wdrożeniowych `dcc_*` na nazwy obowiązujące `danaco-*` w kluczu rejestracji. */
 const HOOK_PROGRAM_ALIASES: Readonly<Record<string, string>> = {
   dcc_guard_hook: "danaco-guard-hook",
@@ -43,8 +42,6 @@ const SKIPPED_KEEP_EVENTS: readonly HookEventName[] = ["SessionStart", "Subagent
 /** Sufiks wpisu pominięcia, który pomija jedynie tekst zasady, a nie samą rejestrację. */
 const RULE_SUFFIX = ":rule";
 
-// --- Klucz rejestracji, deduplikacja i pominięcia ---
-/** Zwraca nazwę programu bez katalogu, rozwijając alias `dcc_*` na nazwę `danaco-*`. */
 function canonicalProgram(name: string): string {
   const base = name.split("/").pop() ?? name;
   return HOOK_PROGRAM_ALIASES[base] ?? base;
@@ -62,7 +59,6 @@ function hookKey(entry: DanacoHookEntry): string {
   return [entry.event, matcher, canonicalProgram(entry.program), argument].join("|");
 }
 
-/** Usuwa powtórzenia według klucza rejestracji, zostawiając pierwsze wystąpienie. */
 function deduplicate(entries: readonly DanacoHookEntry[]): DanacoHookEntry[] {
   const seen = new Set<string>();
   const result: DanacoHookEntry[] = [];
@@ -75,7 +71,6 @@ function deduplicate(entries: readonly DanacoHookEntry[]): DanacoHookEntry[] {
   return result;
 }
 
-/** Usuwa rejestracje programów pominiętych poza zdarzeniami zachowanymi; `:rule` nie usuwa. */
 function removeSkipped(entries: readonly DanacoHookEntry[], skipped: readonly string[]): DanacoHookEntry[] {
   const removed = new Set(
     skipped.filter((name) => !name.endsWith(RULE_SUFFIX)).map((name) => canonicalProgram(name)),

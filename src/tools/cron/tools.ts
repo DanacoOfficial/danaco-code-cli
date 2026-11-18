@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzi cron: CronCreate, CronList, CronDelete. Odpowiada za schematy wejścia, bramkę
-// uprawnień, mapowanie błędów na kody pierwowzoru, tekst zapasowy dla modelu oraz widoki
-// (panel z parami i osią czasu, tabela, panel potwierdzenia).
+// Narzędzia CronCreate, CronList i CronDelete: schematy wejścia, bramka uprawnień, mapowanie
+// błędów na kody oryginału, tekst zapasowy dla modelu oraz widoki (panel z parami i osią czasu,
+// tabela, panel potwierdzenia).
 
 import { redactSecrets } from "../../auth/index.ts";
 import { keyValue, panel, table, timeline, viewModel } from "../../view/index.ts";
@@ -22,8 +22,7 @@ import { safeEvent } from "./sink.ts";
 import type { CronJob } from "./store.ts";
 import { parseTime } from "./time.ts";
 
-// --- Nazwy, stany i pola widoku zadania ---
-/** Nazwa narzędzia tworzącego zadanie (PascalCase, jak w pierwowzorze). */
+/** Nazwa narzędzia tworzącego zadanie (PascalCase, jak w oryginale). */
 const CREATE = "CronCreate";
 /** Nazwa narzędzia wykazu zadań. */
 const LIST = "CronList";
@@ -37,8 +36,7 @@ const JOB_FIELDS = ["id", "name", "schedule", "action", "state", "next_run", "la
 /** Funkcja wybierająca usługę cron dla kontekstu wywołania (po katalogu sesji). */
 type ServiceResolver = (context: ToolContext) => CronService;
 
-// --- Opisy narzędzi ---
-/** Opis `CronCreate` dla modelu, w stylu pierwowzoru (instrukcje, zakaz, przykład). */
+/** Opis `CronCreate` dla modelu, w stylu oryginału (instrukcje, zakaz, przykład). */
 const CREATE_DESCRIPTION = `Tworzy zadanie cykliczne: harmonogram (wyrażenie cron albo interwał) i akcja wykonywana w tle przez serwer.
 
 # Instrukcje
@@ -77,7 +75,6 @@ NIE należy używać do wstrzymania zadania na pewien czas; służy do tego pono
 
 Przykład: id „cron-3”.`;
 
-// --- Widok zadania i wiersz tekstu ---
 /** Spłaszczony widok zadania: pola puste pominięte, akcja jako tekst. */
 function jobView(job: CronJob): Record<string, unknown> {
   const view: Record<string, unknown> = {};
@@ -121,8 +118,9 @@ function cell(value: unknown): TableCell {
   return value === undefined || value === null || value === "" ? "-" : typeof value === "number" ? value : redactSecrets(String(value));
 }
 
-// --- Bramka uprawnień ---
-/** Pyta bramkę o zgodę; odmowa → `permission_denied`, pytanie bez zgody → `permission_required`. */
+/**
+ * Pyta bramkę o zgodę; odmowa → `permission_denied`, pytanie bez zgody → `permission_required`.
+ */
 async function requirePermission(context: ToolContext, tool: string, sideEffects: SideEffects, input: Record<string, unknown>, target: string): Promise<void> {
   const decision = await context.permission({ tool, sideEffects, input, target });
   if (decision.behavior === "deny") throw new ToolError("permission_denied", decision.reason ?? "Permission denied for " + tool + ".");
@@ -139,7 +137,6 @@ function announce(service: CronService, context: ToolContext, tool: string, stat
   }
 }
 
-// --- Schematy wejścia ---
 /** Schemat `CronCreate` z granicami liczbowymi z ustawień. */
 function createSchema(settings: CronSettings): JsonSchemaObject {
   return {
@@ -175,8 +172,6 @@ const DELETE_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
-// --- Definicje narzędzi ---
-/** Buduje `CronCreate` na podanym wyborze usługi. */
 function createTool(resolve: ServiceResolver, settings: CronSettings): ToolDefinition {
   return {
     name: CREATE,
@@ -199,7 +194,6 @@ function createTool(resolve: ServiceResolver, settings: CronSettings): ToolDefin
   };
 }
 
-/** Buduje `CronList`. */
 function listTool(resolve: ServiceResolver): ToolDefinition {
   return {
     name: LIST,
@@ -225,7 +219,6 @@ function listTool(resolve: ServiceResolver): ToolDefinition {
   };
 }
 
-/** Buduje `CronDelete`. */
 function deleteTool(resolve: ServiceResolver): ToolDefinition {
   return {
     name: DELETE,
@@ -249,11 +242,10 @@ function deleteTool(resolve: ServiceResolver): ToolDefinition {
   };
 }
 
-// --- Wybór usługi i zestaw narzędzi ---
 /**
  * Buduje wybór usługi z pamięcią podręczną po katalogu sesji; środowisko, katalog roboczy
  * i zegar pochodzą z kontekstu pierwszego wywołania w danej sesji. Nowa usługa od razu
- * uruchamia wykonawcę harmonogramu (odpowiednik startu wykonawcy w pierwowzorze).
+ * uruchamia wykonawcę harmonogramu (odpowiednik startu wykonawcy w oryginale).
  */
 function cachedResolver(): ServiceResolver {
   const services = new Map<string, CronService>();
@@ -268,8 +260,8 @@ function cachedResolver(): ServiceResolver {
 }
 
 /**
- * Buduje trzy narzędzia cron w kolejności pierwowzoru. Granice liczbowe schematu pochodzą
- * z grupy `TOOLS_CRON` odczytanej z przekazanego środowiska; wykonanie korzysta z ustawień usługi.
+ * Buduje trzy narzędzia cron w kolejności oryginału. Granice liczbowe schematu pochodzą z grupy
+ * `TOOLS_CRON` odczytanej z przekazanego środowiska; wykonanie korzysta z ustawień usługi.
  */
 function createCronTools(env: EnvSource, resolve: ServiceResolver = cachedResolver()): ToolDefinition[] {
   return [createTool(resolve, readCronSettings(env)), listTool(resolve), deleteTool(resolve)];

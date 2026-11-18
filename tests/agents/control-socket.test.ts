@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy gniazda sterującego na prawdziwym gnieździe lokalnym: ramka żądania, odpowiedzi, dzierżawa,
-// subskrypcja, odrzucenie klienta i sprzątanie pliku gniazda.
+// Testy gniazda sterującego na prawdziwym gnieździe lokalnym: ramka żądania, odpowiedzi,
+// dzierżawa, subskrypcja, odrzucenie klienta i sprzątanie pliku gniazda.
 
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";

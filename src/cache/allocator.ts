@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł allocatora. Odpowiada za złożenie segmentacji, hashu prefiksu, doboru
-// znaczników i TTL w jeden plan cache z wyjaśnieniami decyzji.
+// Allocator składa segmentację, hash prefiksu, dobór znaczników i TTL w jeden plan cache
+// wraz z uzasadnieniem każdej decyzji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -18,15 +18,12 @@ import type { Estimator } from "./estimator.ts";
 import type { Forecast } from "./forecast.ts";
 import type { CacheKeys, PolicyMode, Ttl } from "./keys.ts";
 
-// --- Plan, wejście i kontrakt allocatora ---
-/** Znacznik w planie: indeks bloku, identyfikator bloku i TTL. */
 interface Breakpoint {
   index: number;
   blockId: string;
   ttl: Ttl;
 }
 
-/** Plan cache: znaczniki, hash całego prefiksu, suma tokenów, oczekiwany zysk i wyjaśnienia. */
 interface CachePlan {
   breakpoints: Breakpoint[];
   prefixHash: string;
@@ -35,39 +32,28 @@ interface CachePlan {
   reasons: string[];
 }
 
-/** Wejście planu: bloki, przypięte identyfikatory i opcjonalny tryb polityki na to wywołanie. */
 interface AllocatorInput {
   blocks: readonly BlockInput[];
   pins?: readonly string[];
   policy?: PolicyMode;
 }
 
-/** Kontrakt allocatora: przygotowanie bloków i wyliczenie planu. */
 interface Allocator {
   prepare(input: readonly BlockInput[]): Block[];
   plan(input: AllocatorInput): Result<CachePlan, DanacoError>;
 }
 
-// --- Okna TTL i limit znaczników per polityka ---
-/** Okno krótkiego TTL w sekundach używane do liczenia oczekiwanych odczytów. */
 const SHORT_WINDOW_SECONDS = 300;
-/** Okno długiego TTL w sekundach używane do liczenia oczekiwanych odczytów. */
 const LONG_WINDOW_SECONDS = 3600;
 
-/**
- * Limit znaczników dla trybu polityki: oszczędny do dwóch, zbalansowany do trzech, agresywny pełny.
- */
+/** Limity znaczników: oszczędny dwa, zbalansowany trzy, agresywny pełny limit. */
 function limitForPolicy(mode: PolicyMode, max: number): number {
   if (mode === "economical") return Math.min(max, 2);
   if (mode === "aggressive") return max;
   return Math.min(max, 3);
 }
 
-// --- Allocator spinający moduły sektora ---
-/**
- * Tworzy allocator spinający estymator, hasher, model kosztu, stabilność, DP i wybór TTL;
- * zły porządek segmentów kończy się błędem cache.segment-order.
- */
+/** Zły porządek segmentów kończy się błędem cache.segment-order. */
 function createAllocator(keys: CacheKeys, estimator: Estimator, forecast: Forecast): Allocator {
   const hasher = createHasher(keys.hash);
   const cost = createCostModel({ read: keys.readMultiplier, write5m: keys.write5mMultiplier, write1h: keys.write1hMultiplier });

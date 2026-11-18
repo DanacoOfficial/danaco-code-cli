@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł funkcji wspólnych menedżera zadań. Odpowiada za błędy menedżera (brak zadania, limit
-// zadań), jednorazowy sygnał budzący oczekujących oraz bezpieczne wysyłanie sygnałów do grup
-// procesów.
+// Funkcje wspólne menedżera zadań: błędy (brak zadania, limit zadań), jednorazowy sygnał budzący
+// oczekujących i bezpieczne wysyłanie sygnałów do grup procesów.
 
 import type { Clock } from "../../shared/index.ts";
 
-// --- Błędy menedżera ---
 /** Zadanie o podanym identyfikatorze nie istnieje w tej sesji. */
 class JobNotFound extends Error {
   constructor(jobId: string) {
@@ -25,7 +23,6 @@ class JobLimit extends Error {
   }
 }
 
-// --- Sygnał zakończenia zadania budzący oczekujących ---
 /** Jednorazowy sygnał: `set` budzi wszystkich czekających, `wait` czeka najwyżej podany czas. */
 class Notifier {
   #set = false;
@@ -56,7 +53,6 @@ class Notifier {
   }
 }
 
-// --- Sygnały do procesów ---
 /** Wykonuje działanie i pomija każdy błąd (sygnał do procesu, który już zakończył pracę). */
 function swallow(action: () => void): void {
   try {

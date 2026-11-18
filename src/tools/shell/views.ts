@@ -2,16 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł widoków podsystemu shell. Odpowiada za budowę modeli widoku wyników Bash, Jobs,
-// Monitor i PowerShell (panel z listą par i logiem, tabela zadań, postęp) oraz za złożenie
-// wyniku narzędzia z widoku, danych i tekstu zapasowego.
+// Modele widoku wyników Bash, Jobs, Monitor i PowerShell (panel z listą par i logiem, tabela
+// zadań, postęp) oraz wynik narzędzia złożony z widoku, danych i tekstu zapasowego.
 
 import { keyValue, log, panel, progress, table, viewModel } from "../../view/index.ts";
 import type { KeyValueEntry, Severity, TableCell, ViewModel, ViewNode } from "../../view/index.ts";
 import type { ToolResult } from "../tool.ts";
 
-// --- Składanie wyniku narzędzia ---
-/** Składa wynik narzędzia z widoku, tekstu zapasowego i danych; `isError` tylko gdy prawdziwe. */
 function toolResult(view: ViewModel, text: string, data: unknown, isError = false): ToolResult {
   return isError ? { view, text, data, isError: true } : { view, text, data };
 }
@@ -22,7 +19,6 @@ function tailLines(text: string, limit: number): string[] {
   return lines.slice(-limit);
 }
 
-// --- Widoki poleceń ---
 /** Opis widoku polecenia: tytuł, wiersz nagłówka, waga, pary i wiersze logu. */
 interface CommandViewInput {
   title: string;
@@ -54,7 +50,6 @@ function severityFor(state: string): Severity {
   return "error";
 }
 
-// --- Widoki zadań ---
 /** Wiersz tabeli zadań. */
 interface JobRow {
   state: string;

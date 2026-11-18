@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł obecności operatora.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -11,20 +9,20 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
-// --- Domyślne progi czasowe obecności ---
-/** Czas w ms, po którym przewijanie uznaje się za wygaszone, gdy nie przyszły kolejne zdarzenia. */
+/**
+ * Czas w ms, po którym przewijanie uznaje się za zakończone, jeśli nie przyszły kolejne
+ * zdarzenia.
+ */
 const DEFAULT_SCROLL_IDLE_MS = 150;
 
-/** Czas w ms bez interakcji, po którym osobę uznaje się za nieobecną, gdy fokus jest nieznany. */
+/**
+ * Czas w ms bez interakcji, po którym operatora uznajemy za nieobecnego przy nieznanym fokusie.
+ */
 const DEFAULT_IDLE_THRESHOLD_MS = 60000;
 
-// --- Stan obecności ---
 type LoopStatus = "idle" | "running" | "busy";
 
-/**
- * Stan obecności. `dirty` oznacza interakcję zapisaną z opóźnieniem, do zatwierdzenia przez
- * `flush`. `terminalFocus` jest `undefined`, gdy terminal nie zgłasza fokusu.
- */
+/** Znacznik `dirty` oznacza interakcję czekającą na zatwierdzenie przez `flush`. */
 interface PresenceState {
   readonly lastInteractionAt: number;
   readonly dirty: boolean;
@@ -36,7 +34,6 @@ interface PresenceState {
   readonly interactionEpoch: number;
 }
 
-// --- Zdarzenia i komendy obecności ---
 type PresenceEvent =
   | (StoreEvent<{ immediate: boolean }> & { type: "presence.interaction.recorded" })
   | (StoreEvent<null> & { type: "presence.flushed" })
@@ -70,16 +67,11 @@ interface PresenceView extends ViewModel {
   readonly dirty: boolean;
 }
 
-// --- Oceny pochodne ---
-/** Zwraca prawdę, gdy przewijanie trwało krócej niż `scrollIdleMs` przed chwilą `now`. */
 function isScrollDraining(state: PresenceState, now: number, scrollIdleMs = DEFAULT_SCROLL_IDLE_MS): boolean {
   return state.scrollActiveAt !== null && now - state.scrollActiveAt < scrollIdleMs;
 }
 
-/**
- * Ocena „osoba aktywna”: fokus terminala rozstrzyga, gdy jest znany; inaczej liczy się czas od
- * ostatniej interakcji względem progu `idleThresholdMs`.
- */
+/** Fokus terminala rozstrzyga, gdy jest znany; inaczej liczy się czas od ostatniej interakcji. */
 function isPersonActive(state: PresenceState, now: number, idleThresholdMs = DEFAULT_IDLE_THRESHOLD_MS): boolean {
   if (state.terminalFocus !== undefined) return state.terminalFocus;
   return now - state.lastInteractionAt < idleThresholdMs;
@@ -100,7 +92,6 @@ function initialPresence(now: number): PresenceState {
 
 const LOOP_STATUSES: readonly LoopStatus[] = ["idle", "running", "busy"];
 
-// --- Store obecności ---
 const presenceStore: StateStore<PresenceState, PresenceEvent, PresenceCommand, PresenceView> = {
   id: "presence",
   schemaVersion: 1,

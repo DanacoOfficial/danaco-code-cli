@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł nagłówków żądania. Odpowiada za warstwę bazową nagłówków w kolejności pierwowzoru:
-// Accept, agent żądań, licznik ponowień, limit czasu żądania, opis platformy, wersja API, a po
-// niej ścieżka logowania (klucz API albo token Bearer).
+// Warstwa bazowa nagłówków żądania w kolejności oryginału: Accept, agent żądań, licznik ponowień,
+// limit czasu, opis platformy i wersja API, a po nich ścieżka logowania (klucz API albo token
+// Bearer).
 
-// --- Ścieżka logowania i opis środowiska uruchomieniowego ---
 /** Jedna z dwóch ścieżek logowania: token Bearer albo klucz API. */
 type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string };
 
@@ -20,7 +19,6 @@ interface RuntimeInfo {
 /** Lista nagłówków w ustalonej kolejności, jako pary nazwa–wartość. */
 type HeaderEntries = ReadonlyArray<readonly [string, string]>;
 
-// --- Nagłówki platformy ---
 /**
  * Zamienia nazwę systemu na postać z nagłówka: ios, android, darwin, win32, freebsd, openbsd,
  * linux mają nazwy własne; inna niepusta wartość daje `Other:<nazwa>`, pusta `Unknown`.
@@ -52,7 +50,7 @@ function normalizeArch(arch: string): string {
 }
 
 /**
- * Buduje sześć nagłówków platformy w kolejności pierwowzoru: język, wersja pakietu, system,
+ * Buduje sześć nagłówków platformy w kolejności oryginału: język, wersja pakietu, system,
  * architektura, środowisko uruchomieniowe i jego wersja.
  */
 function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEntries {
@@ -66,7 +64,6 @@ function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEn
   ];
 }
 
-// --- Warstwa bazowa nagłówków ---
 /**
  * Dane warstwy bazowej. `retryCount` to numer ponowienia od zera; `timeoutMs` podaje się tylko,
  * gdy żądanie niesie własny limit czasu (wartość pusta albo zero pomija nagłówek limitu).
@@ -86,7 +83,7 @@ function authEntry(auth: AuthPath): readonly [string, string] {
 }
 
 /**
- * Buduje warstwę bazową w kolejności pierwowzoru: accept, user-agent, licznik ponowień, limit
+ * Buduje warstwę bazową w kolejności oryginału: accept, user-agent, licznik ponowień, limit
  * czasu w pełnych sekundach (tylko dla własnego limitu żądania), nagłówki platformy, wersja API,
  * a na końcu ścieżka logowania.
  */
@@ -103,8 +100,6 @@ function buildHeaders(input: HeaderInput): HeaderEntries {
   return entries;
 }
 
-// --- Pomocnicze widoki listy nagłówków ---
-/** Zamienia listę par na obiekt z zachowaniem kolejności wstawiania. */
 function headersToObject(entries: HeaderEntries): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [name, value] of entries) result[name] = value;

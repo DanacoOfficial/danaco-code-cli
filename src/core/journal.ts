@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł dziennika zdarzeń.
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { EnvelopedEvent } from "./event.ts";
@@ -26,9 +24,7 @@ class MemorySink implements JournalSink {
 class JsonlFileSink implements JournalSink {
   readonly #path: string;
   #ready: Promise<void> | undefined;
-  /**
-   * Zapamiętuje ścieżkę pliku; żaden dostęp do dysku nie następuje przed pierwszą operacją.
-   */
+  /** Do dysku sięgamy dopiero przy pierwszej operacji. */
   constructor(path: string) {
     this.#path = path;
   }
@@ -78,9 +74,6 @@ class AppendOnlyJournal {
     this.#pending = this.#pending.then(() => this.#sink.append(line));
   }
 
-  /**
-   * Obietnica rozwiązana, gdy wszystkie zakolejkowane zapisy trafią do ujścia.
-   */
   flush(): Promise<void> {
     return this.#pending;
   }

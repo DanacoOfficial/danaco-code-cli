@@ -2,14 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł skanera komentarzy źródeł. Odpowiada za wydzielenie komentarzy z kodu w stylu `//` i
-// komentarzy blokowych oraz w stylu `#` razem z dokumentacją (komentarze dokumentujące, literały
-// dokumentacji Pythona), z uwzględnieniem literałów tekstowych, szablonów i wyrażeń regularnych,
-// które mogą zawierać znaki komentarza. Skaner zwraca też dwie kopie kodu: bez komentarzy i bez
-// zawartości literałów oraz bez samych komentarzy.
+// Skaner komentarzy źródeł: wydziela komentarze `//`, blokowe i `#` wraz z dokumentacją,
+// uwzględniając literały tekstowe, szablony i wyrażenia regularne, które mogą zawierać znaki
+// komentarza. Zwraca też dwie kopie kodu: bez komentarzy i zawartości literałów oraz bez samych
+// komentarzy.
 
 // --- Typy wyniku ---
-/** Styl komentarzy: `slash` to `//` i komentarze blokowe, `hash` to `#` i dokumentacja Pythona. */
+/**
+ * Styl komentarzy: `slash` to `//` i komentarze blokowe, `hash` to `#` i dokumentacja Pythona.
+ */
 type SourceStyle = "slash" | "hash";
 
 /** Rodzaj komentarza: wiersze `//` albo `#`, blok bez dokumentacji i komentarz dokumentujący. */
@@ -55,7 +56,6 @@ const TAIL_LENGTH = 24;
 const PYTHON_BLOCK_START = /:\s*(?:#.*)?$/;
 
 // --- Pomocnicze ---
-/** Zamienia każdy znak oprócz końca wiersza na spację, zachowując układ wierszy. */
 function blank(segment: string): string {
   return segment.replace(/[^\n]/g, " ");
 }
@@ -81,7 +81,9 @@ function literalEnd(text: string, start: number): number {
   return text.length;
 }
 
-/** Zwraca pozycję za wyrażeniem regularnym zaczynającym się na `start` albo -1, gdy to nie ono. */
+/**
+ * Zwraca pozycję za wyrażeniem regularnym zaczynającym się na `start` albo -1, gdy to nie ono.
+ */
 function regexEnd(text: string, start: number): number {
   let index = start + 1;
   let inClass = false;
@@ -113,7 +115,6 @@ interface RawLineComment {
   standalone: boolean;
 }
 
-/** Zamienia komentarz blokowy na wiersze tekstu bez znaczników i wiodących gwiazdek. */
 function blockLines(raw: string, firstLine: number): CommentLine[] {
   return raw.split("\n").map((row, offset) => ({
     line: firstLine + offset,
@@ -231,7 +232,6 @@ function followsBlockStart(rows: readonly string[], line: number): boolean {
   return true;
 }
 
-/** Zamienia literał dokumentacji na wiersze tekstu bez cudzysłowów. */
 function docLines(raw: string, quote: string, firstLine: number): CommentLine[] {
   const inner = raw.slice(quote.length, raw.endsWith(quote) && raw.length >= quote.length * 2 ? -quote.length : undefined);
   return inner.split("\n").map((row, offset) => ({ line: firstLine + offset, text: row.trim(), length: row.length }));

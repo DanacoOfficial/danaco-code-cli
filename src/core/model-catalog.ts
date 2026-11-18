@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł katalogu modeli.
 
 import { readFile } from "node:fs/promises";
 import { err, ok } from "../shared/index.ts";
@@ -10,7 +8,6 @@ import type { Result } from "../shared/index.ts";
 import type { ModelPricing } from "./pricing.ts";
 import type { CoreConfig } from "./keys.ts";
 
-// --- Rekord modelu: zdolności, okno, limity wyjścia, cennik, status ---
 interface ModelCaps {
   readonly thinking: boolean;
   readonly interleavedThinking: boolean;
@@ -45,10 +42,9 @@ interface ModelRecord {
   readonly aliases?: readonly string[];
 }
 
-// --- Wartości domyślne katalogu z konfiguracji grupy MODEL ---
 /**
- * Grupa dawnych modeli z jednym limitem wyjścia (domyślnym i górnym), dopasowywana po dokładnej
- * nazwie kanonicznej jak w pierwowzorze.
+ * Dawne modele mają jeden limit wyjścia; dopasowujemy je po dokładnej nazwie kanonicznej, jak w
+ * oryginale.
  */
 interface LegacyOutputGroup {
   readonly models: readonly string[];
@@ -78,7 +74,6 @@ function catalogDefaults(config: CoreConfig): CatalogDefaults {
   };
 }
 
-// --- Walidacja rekordu wczytanego z JSON ---
 const PRICING_FIELDS: readonly (keyof ModelPricing)[] = ["inputPerM", "outputPerM", "cacheWrite5mPerM", "cacheReadPerM", "webSearchPerRequest"];
 const CAP_FIELDS: readonly (keyof ModelCaps)[] = ["thinking", "interleavedThinking", "context1m", "structuredOutputs", "effort", "cache1h"];
 const STATUSES: readonly ModelStatus[] = ["active", "deprecated", "preview"];
@@ -121,8 +116,7 @@ function validateRecord(value: unknown, index: number): Result<ModelRecord, Erro
   return ok(value as unknown as ModelRecord);
 }
 
-// --- Polityka cache per model i rodzina (dla allocatora cache) ---
-// Nieznany model bez wpisów na listach jest dozwolony; porównania nazw ignorują wielkość liter.
+// Nieznany model spoza list jest dozwolony, a nazwy porównujemy bez względu na wielkość liter.
 interface CachePolicy {
   readonly disabledFamilies: readonly string[];
   readonly disabledModels: readonly string[];
@@ -134,7 +128,6 @@ interface CacheDecision {
   readonly reason: "record" | "family" | "model" | undefined;
 }
 
-// --- Katalog: rejestr rekordów, aliasy, nazwa kanoniczna, okno i limity wyjścia ---
 interface WindowOptions {
   readonly optIn1m?: boolean;
   readonly forcedWindow?: number;
@@ -167,9 +160,6 @@ class ModelCatalog {
     if (record.aliases) for (const alias of record.aliases) this.#aliases.set(alias, record.id);
   }
 
-  /**
-   * Usuwa rekord i jego aliasy; zwraca fałsz, gdy rekordu nie było.
-   */
   remove(id: string): boolean {
     const record = this.#records.get(id);
     if (!record) return false;
@@ -217,11 +207,8 @@ class ModelCatalog {
   }
 
   /**
-   * Okno kontekstu: wymuszone okno ma pierwszeństwo; model spoza katalogu dostaje okno długie, a
-   * przy
-   * wyłączonym 1M okno standardowe (jak model własny w pierwowzorze); okno
-   * maksymalne tylko po opt-in i gdy model wspiera 1M; flaga klamrowania zatrzymuje na oknie
-   * podstawowym.
+   * Wymuszone okno ma pierwszeństwo. Model spoza katalogu dostaje okno długie, a przy wyłączonym
+   * 1M standardowe. Okno maksymalne wymaga zgody i wsparcia 1M przez model.
    */
   contextWindowOf(idOrAlias: string, options: WindowOptions = {}): number {
     if (options.forcedWindow !== undefined && options.forcedWindow > 0) return options.forcedWindow;
@@ -234,10 +221,8 @@ class ModelCatalog {
   }
 
   /**
-   * Limit wyjścia jak w pierwowzorze: z rekordu; dla modelu spoza katalogu limit grupy dawnych
-   * modeli trzeciej generacji dostawcy (dokładne dopasowanie nazwy) albo limity domyślne. Żądana
-   * górna granica jest honorowana od najmniejszej granicy z konfiguracji, żądana wartość jest
-   * klamrowana do górnej.
+   * Limit pochodzi z rekordu; dla modelu spoza katalogu z grupy dawnych modeli albo z wartości
+   * domyślnych. Żądana wartość jest ograniczana od góry limitem.
    */
   maxOutputOf(idOrAlias: string, options: OutputOptions = {}): MaxOutput {
     const record = this.resolve(idOrAlias);
@@ -253,10 +238,7 @@ class ModelCatalog {
     return { default: value, upper };
   }
 
-  /**
-   * Parsuje JSON (tablica albo obiekt z polem `models`), waliduje rekordy i odrzuca powtórzone
-   * identyfikatory.
-   */
+  /** Przyjmuje tablicę albo obiekt z polem `models`; powtórzone identyfikatory są odrzucane. */
   static parse(text: string, defaults: CatalogDefaults): Result<ModelCatalog, Error> {
     let parsed: unknown;
     try {

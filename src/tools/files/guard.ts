@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł strażnika ścieżek podsystemu files. Odpowiada za kanonizację ścieżek, rozpoznanie
-// ścieżek chronionych (korzenie z ustawień, człony .sekrety/.ssh/.gnupg, pliki środowiska,
-// drzewa systemowe), wzorce wykluczeń dla rg oraz maskowanie poświadczeń w wynikach.
+// Strażnik ścieżek podsystemu files: kanonizacja, rozpoznanie ścieżek chronionych (korzenie z
+// ustawień, człony .sekrety, .ssh i .gnupg, pliki środowiska, drzewa systemowe), wzorce wykluczeń
+// dla rg i maskowanie poświadczeń w wynikach.
 
 import { realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
@@ -13,7 +13,6 @@ import type { EnvSource } from "../../config/index.ts";
 import { homeDir } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
 
-// --- Kanonizacja ścieżki ---
 /** Para ścieżek: postać leksykalna (po normalizacji) i postać rozwiązana (po dowiązaniach). */
 interface CanonicalPath {
   lexical: string;
@@ -56,8 +55,7 @@ function canonical(path: unknown, cwd: string, env: EnvSource): CanonicalPath {
   return { lexical, real: realpathLenient(lexical) };
 }
 
-// --- Reguły ochrony ścieżek ---
-/** Człony ścieżki zawsze oznaczające katalog z poświadczeniami (lista zapasowa pierwowzoru). */
+/** Człony ścieżki zawsze oznaczające katalog z poświadczeniami (lista zapasowa oryginału). */
 const PROTECTED_SEGMENTS = [".sekrety", ".ssh", ".gnupg"];
 /** Końcówki plików środowiska będących szablonami, które nie są chronione. */
 const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".tpl"];
@@ -73,8 +71,9 @@ function isUnder(path: string, root: string): boolean {
 /** Korzenie chronione z ustawień w postaci leksykalnej i rozwiązanej. */
 function protectedRoots(settings: FilesSettings, cwd: string, env: EnvSource): string[] {
   const roots: string[] = [];
-  // Lista jest rozdzielana dwukropkami jak w pozostałych narzędziach i w oryginale (mcp_guard.py);
-  // inny separator sprawiał, że kilka ścieżek podanych razem nie było chronionych przy odczycie.
+  // Lista jest rozdzielana dwukropkami jak w pozostałych narzędziach i w oryginale
+  // (mcp_guard.py); inny separator sprawiał, że kilka ścieżek podanych razem nie było chronionych
+  // przy odczycie.
   const entries = settings.PATHS_PROTECTED.split(":").filter((item) => item.trim().length > 0);
   for (const entry of entries) {
     const expanded = entry.startsWith("~") ? join(homeDir(env), entry.slice(1)) : entry;
@@ -125,8 +124,8 @@ function checkPath(path: unknown, settings: FilesSettings, cwd: string, env: Env
 }
 
 /**
- * Wzorce `!…` dla `rg --glob`: człony chronione oraz korzenie z ustawień leżące w `root`, w postaci
- * `!` + `**` + `/ścieżka względna/` + `**`, niezależnej od katalogu roboczego procesu.
+ * Wzorce `!…` dla `rg --glob`: człony chronione oraz korzenie z ustawień leżące w `root`, w
+ * postaci `!` + `**` + `/ścieżka względna/` + `**`, niezależnej od katalogu roboczego procesu.
  */
 function exclusionGlobs(root: string, settings: FilesSettings, cwd: string, env: EnvSource): string[] {
   const patterns = PROTECTED_SEGMENTS.map((name) => "!**/" + name + "/**");
@@ -136,7 +135,6 @@ function exclusionGlobs(root: string, settings: FilesSettings, cwd: string, env:
   return patterns;
 }
 
-// --- Maskowanie poświadczeń w wynikach ---
 /** Blok klucza prywatnego PEM. */
 const BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g;
 /** Nagłówek Authorization. */

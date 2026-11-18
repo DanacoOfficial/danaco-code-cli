@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł obiektu pulpitu sesji (port session_summary.build). Odpowiada za liczniki z dziennika,
-// trwające wywołania, zadania, zadania w tle, agentów, ostatnie zdarzenia, wyniki i ostrzeżenia.
+// Obiekt pulpitu sesji (port session_summary.build): liczniki z dziennika, trwające wywołania,
+// zadania, zadania w tle, agenci, ostatnie zdarzenia, wyniki i ostrzeżenia.
 
 import { accessSync, constants, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -16,8 +16,9 @@ import type { StateCounters } from "./taskfiles.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { SessionSettings } from "./config.ts";
 
-// --- Kształt obiektu pulpitu ---
-/** Liczniki dziennika: wywołania, statusy, maskowania, ucięcia i znacznik liczenia częściowego. */
+/**
+ * Liczniki dziennika: wywołania, statusy, maskowania, ucięcia i znacznik liczenia częściowego.
+ */
 interface SummaryCounters {
   calls: number;
   ok: number;
@@ -77,7 +78,6 @@ const SCHEMA_VERSION = 1;
 /** Statusy zliczane licznikami. */
 const STATUS_COUNTERS = ["ok", "unchanged", "error", "denied", "limit", "exited", "stopped"] as const;
 
-// --- Ścieżki źródeł ---
 /** Katalog tymczasowy z przekazanego środowiska: `TMPDIR`, `TEMP`, `TMP`, a bez nich `/tmp`. */
 function tempDir(env: EnvSource): string {
   return env.TMPDIR || env.TEMP || env.TMP || "/tmp";
@@ -113,7 +113,6 @@ function tasksStatePath(sessionName: string, settings: SessionSettings, env: Env
   return join(base, sessionName + ".json");
 }
 
-// --- Dziennik: liczniki i trwające wywołania ---
 /** Stan przebiegu po dzienniku: liczniki i otwarte wywołania. */
 interface Scan {
   counters: SummaryCounters;
@@ -190,7 +189,6 @@ function running(scan: Scan): RunningCall[] {
   return [...scan.open.values()].map((event) => ({ tool: event.tool ?? "", target: event.target ?? "", since: event.ts ?? "", progress_pct: null }));
 }
 
-// --- Pliki wyników i źródła list ---
 /** Liczba plików w drzewie katalogu; brak katalogu daje 0. */
 function countFiles(directory: string): number {
   try {
@@ -243,7 +241,6 @@ function warnings(counters: SummaryCounters, tasks: StateCounters, jobs: Record<
   return result;
 }
 
-// --- Czyszczenie napisów i budowa ---
 /** Kopia struktury z napisami po maskowaniu i przyciętymi do `textLimit`. */
 function clean<T>(value: T, textLimit: number): T {
   if (typeof value === "string") {

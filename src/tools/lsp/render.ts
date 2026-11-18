@@ -2,15 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł prezentacji wyników podsystemu lsp. Odpowiada za ścieżki względne wobec korzenia, skrót
-// trafień, tekst zapasowy wiersz po wierszu oraz węzły widoku (tabela, panel, ostrzeżenie).
+// Prezentacja wyników lsp: ścieżki względne wobec korzenia, skrót trafień, tekst zapasowy wiersz
+// po wierszu oraz węzły widoku (tabela, panel, ostrzeżenie).
 
 import * as path from "node:path";
 import { markdown, panel, table } from "../../view/index.ts";
 import type { TableCell, TableColumn, ViewNode } from "../../view/index.ts";
 
-// --- Pozycje wyniku ---
-/** Dowolna pozycja wyniku: lokalizacja, symbol albo diagnostyka; pola rozpoznawane po obecności. */
+/**
+ * Dowolna pozycja wyniku: lokalizacja, symbol albo diagnostyka; pola rozpoznawane po obecności.
+ */
 type Item = Record<string, unknown>;
 
 /** Skrót trafień dla danych wyniku: liczba i pierwsze pozycje `plik:wiersz`. */
@@ -58,7 +59,6 @@ function renderItems(items: readonly Item[], root: string): string {
   return items.map((item) => renderItem(item, root)).join("\n");
 }
 
-// --- Widok ---
 /** Kolumny tabeli zależne od rodzaju pozycji. */
 function columnsFor(items: readonly Item[]): TableColumn[] {
   const first = items[0] ?? {};

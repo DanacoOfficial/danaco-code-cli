@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł stanu podsystemu shell. Odpowiada za środowisko wykonawcze jednej sesji (menedżer zadań
-// i pula powłok) współdzielone między wywołaniami narzędzi oraz za środowisko procesów potomnych
-// i zapamiętany katalog powłoki.
+// Środowisko wykonawcze jednej sesji (menedżer zadań i pula powłok) współdzielone między
+// wywołaniami narzędzi oraz środowisko procesów potomnych i zapamiętany katalog powłoki.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +16,6 @@ import { SessionPool } from "./session.ts";
 import { jobsDirectory, readShellSettings, temporaryDirectory } from "./settings.ts";
 import type { ShellSettings } from "./settings.ts";
 
-// --- Środowisko wykonawcze sesji ---
 /** Menedżer zadań i pula powłok jednej sesji wraz z ustawieniami odczytanymi przy wywołaniu. */
 interface ShellRuntime {
   settings: ShellSettings;
@@ -63,7 +61,6 @@ async function closeRuntimes(): Promise<void> {
   for (const runtime of runtimes) await runtime.pool.closeAll();
 }
 
-// --- Środowisko procesów potomnych ---
 /**
  * Środowisko polecenia: zestaw systemowy bez poświadczeń, jawne TMPDIR, DANACO_SESSION
  * i DANACO_CODE_CLI_SESSION_ID, nazwy z `ENV_ALLOWED` oraz zmienne z pola `env`.
@@ -77,7 +74,6 @@ function childEnvironment(runtime: ShellRuntime, extra: Record<string, string> =
   return commandEnvironment(source, explicit, runtime.settings.ENV_ALLOWED, extra);
 }
 
-// --- Zapamiętany katalog powłoki ---
 /**
  * Katalog zapisany w migawce powłoki `shell` (może być chroniony po `cd`), istniejący; inaczej
  * pusty.

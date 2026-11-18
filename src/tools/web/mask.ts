@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł maskowania poświadczeń w tekście wyniku (port `mcp_guard.mask`). Odpowiada za zastąpienie
-// kluczy prywatnych, nagłówków autoryzacji, znanych tokenów, danych w adresie URL i par
-// nazwa=wartość znacznikiem, zanim tekst trafi do modelu albo do dziennika podglądu.
+// Maskowanie poświadczeń w tekście wyniku (port `mcp_guard.mask`): klucze prywatne, nagłówki
+// autoryzacji, znane tokeny, dane w adresie URL i pary nazwa=wartość są zastępowane znacznikiem,
+// zanim tekst trafi do modelu albo do dziennika podglądu.
 
-// --- Znacznik i wzorce ---
 /** Znacznik wstawiany w miejsce zamaskowanej wartości. */
 const MASK = "[MASKED]";
 
@@ -38,7 +37,6 @@ const PATH_SUFFIX = /(?:_FILE|_PATH|_PATHS|_DIR|_PLIK|_SCIEZKA|_KATALOG|_TOKENS|
 /** Najkrótsza wartość pary uznawana za sekret. */
 const MIN_VALUE = 8;
 
-// --- Maskowanie ---
 /**
  * Zamiennik pary nazwa=wartość: krótkie wartości (liczby, flagi) i zmienne ze ścieżką nie są
  * sekretem i zostają bez zmian.

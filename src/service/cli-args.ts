@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł argumentów trybu wydruku i trybu strumieniowego. Odpowiada za odczyt flag formatu wejścia
-// i wyjścia, wiadomości częściowych, powtarzania wiadomości użytkownika, trybu uprawnień, limitu
-// tur i sesji oraz za ich sprawdzenie w kolejności i z komunikatami pierwowzoru.
+// Argumenty trybu wydruku i trybu strumieniowego: flagi formatu wejścia i wyjścia, wiadomości
+// częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur i sesje. Sprawdzamy je
+// w kolejności i z komunikatami oryginału.
 
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { PermissionMode } from "./protocol.ts";
 
-// --- Odczytane argumenty ---
 /** Format wejścia trybu wydruku. */
 type InputFormat = "text" | "stream-json";
 
@@ -54,7 +53,6 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--replay-user-messages": "replayUserMessages",
 };
 
-/** Tworzy argumenty puste. */
 function emptyOptions(): CliOptions {
   return {
     version: false,
@@ -73,15 +71,14 @@ function emptyOptions(): CliOptions {
   };
 }
 
-/** Zapisuje wartość flagi w argumentach. */
 function assign(options: CliOptions, key: keyof CliOptions, value: string | boolean): void {
   (options as unknown as Record<string, unknown>)[key] = value;
 }
 
 /**
- * Czyta argumenty. `-p`/`--print` włącza tryb wydruku i bierze następny argument jako treść, o ile
- * nie jest flagą; flagi z wartością przyjmują postać osobną i `flaga=wartość`; pozostałe argumenty
- * składają treść wiadomości.
+ * Czyta argumenty. `-p`/`--print` włącza tryb wydruku i bierze następny argument jako treść, o
+ * ile nie jest flagą; flagi z wartością przyjmują postać osobną i `flaga=wartość`; pozostałe
+ * argumenty składają treść wiadomości.
  */
 function parseCliArguments(argv: readonly string[]): CliOptions {
   const options = emptyOptions();
@@ -109,7 +106,6 @@ function parseCliArguments(argv: readonly string[]): CliOptions {
   return options;
 }
 
-// --- Sprawdzenie argumentów ---
 /** Argumenty trybu strumieniowego po sprawdzeniu. */
 interface StreamSettings {
   inputFormat: InputFormat;
@@ -123,16 +119,16 @@ interface StreamSettings {
 /** Wynik sprawdzenia: ustawienia albo komunikat błędu z kodem wyjścia 1. */
 type CheckResult = { ok: true; settings: StreamSettings } | { ok: false; error: string };
 
-/** Tworzy wynik błędu. */
 function failure(error: string): CheckResult {
   return { ok: false, error };
 }
 
 /**
- * Sprawdza argumenty w kolejności pierwowzoru: dozwolony format wejścia, wejście strumieniowe
+ * Sprawdza argumenty w kolejności oryginału: dozwolony format wejścia, wejście strumieniowe
  * wymaga wyjścia strumieniowego i trybu wydruku, powtarzanie wiadomości wymaga obu formatów
  * strumieniowych, wiadomości częściowe wymagają wydruku i wyjścia strumieniowego (bez nich są
- * pomijane, gdy podano je jawnie — błąd), wyjście strumieniowe w trybie wydruku wymaga `--verbose`.
+ * pomijane, gdy podano je jawnie — błąd), wyjście strumieniowe w trybie wydruku wymaga
+ * `--verbose`.
  */
 function checkStreamOptions(options: CliOptions): CheckResult {
   const input = options.inputFormat;
@@ -189,7 +185,8 @@ function checkStreamOptions(options: CliOptions): CheckResult {
 
 /**
  * Zwraca, czy argumenty kierują wywołanie do pętli usługi: podano format wejścia albo wyjścia,
- * wiadomości częściowe, powtarzanie wiadomości, tryb uprawnień, limit tur, sesję albo `--verbose`.
+ * wiadomości częściowe, powtarzanie wiadomości, tryb uprawnień, limit tur, sesję albo
+ * `--verbose`.
  */
 function usesServiceFlags(options: CliOptions): boolean {
   return (

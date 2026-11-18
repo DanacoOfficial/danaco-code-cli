@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu odpowiedzi. Odpowiada za zamianę surowej odpowiedzi HTTP na wartość: brak treści
-// dla 204, surowa odpowiedź dla trybu binarnego i strumienia, JSON według typu treści z dopiskiem
-// identyfikatorów żądania, w pozostałych przypadkach tekst.
+// Zamiana surowej odpowiedzi HTTP na wartość: brak treści dla 204, surowa odpowiedź dla trybu
+// binarnego i strumienia, JSON według typu treści z identyfikatorami żądania, w pozostałych
+// przypadkach tekst.
 
-// --- Wynik żądania przekazywany do parsowania ---
 /** Opcje istotne dla parsowania: strumień i tryb binarny. */
 interface ParseOptions {
   stream?: boolean;
@@ -24,7 +23,6 @@ interface RequestResult<O extends ParseOptions = ParseOptions> {
   attempt: number;
 }
 
-// --- Rozpoznanie typu treści i dopisanie identyfikatorów ---
 /** Zwraca prawdę, gdy typ treści to JSON (`application/json` albo zakończony `+json`). */
 function isJsonContentType(contentType: string | null): boolean {
   const base = contentType?.split(";")[0]?.trim() ?? "";
@@ -46,7 +44,6 @@ function attachResponseIds<T>(value: T, response: Response): T {
   return value;
 }
 
-// --- Parsowanie odpowiedzi ---
 /**
  * Zamienia odpowiedź na wartość: dla strumienia i trybu binarnego zwraca odpowiedź bez odczytu,
  * dla 204 zwraca `null`, dla JSON z `content-length: 0` zwraca `undefined`, dla JSON parsuje

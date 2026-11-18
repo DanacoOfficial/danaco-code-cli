@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł sprzątania zadań. Odpowiada za usuwanie zakończonych zadań na żądanie (purge) oraz po
-// `JOBS_KEEP_DAYS` dobach we wszystkich sesjach katalogu zadań razem z nieużywanymi migawkami
-// stanu powłok.
+// Usuwanie zakończonych zadań na żądanie (purge) oraz po `JOBS_KEEP_DAYS` dobach we wszystkich
+// sesjach katalogu zadań, razem z nieużywanymi migawkami stanu powłok.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +11,6 @@ import { fileMtime, safeName } from "./files.ts";
 import { isJobId, jobFromDirectory } from "./job.ts";
 import type { Job } from "./job.ts";
 
-// --- Kontrakt menedżera potrzebny sprzątaniu ---
 /** Część menedżera używana przez sprzątanie: katalogi, sesja, odczyt stanu i czas. */
 interface PruneHost {
   jobsDir: string;
@@ -24,9 +22,9 @@ interface PruneHost {
   forget(jobId: string): void;
 }
 
-// --- Usuwanie na żądanie ---
 /**
- * Usuwa zakończone zadania sesji starsze niż `olderThanSeconds` (liczone od końca); zwraca liczbę.
+ * Usuwa zakończone zadania sesji starsze niż `olderThanSeconds` (liczone od końca); zwraca
+ * liczbę.
  */
 function purgeJobs(host: PruneHost, olderThanSeconds = 0): number {
   let removed = 0;
@@ -41,10 +39,9 @@ function purgeJobs(host: PruneHost, olderThanSeconds = 0): number {
   return removed;
 }
 
-// --- Sprzątanie po czasie ---
 /**
- * Usuwa katalogi migawek `shells/<nazwa>`, w których żaden plik nie zmieniał się od `limit`; pusty
- * `shells` też.
+ * Usuwa katalogi migawek `shells/<nazwa>`, w których żaden plik nie zmieniał się od `limit`;
+ * pusty `shells` też.
  */
 function pruneShells(directory: string, limit: number): void {
   for (const name of fs.readdirSync(directory)) {

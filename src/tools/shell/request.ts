@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł żądania powłoki. Odpowiada za odczyt i walidację pól wywołań Bash i PowerShell
-// (polecenie, tło, limity, wejście, środowisko, katalog, opcje wyjścia), zakaz poleceń
-// czekających na pierwszym planie oraz wspólne funkcje odczytu argumentów dla Jobs i Monitor.
+// Odczyt i walidacja pól wywołań Bash i PowerShell (polecenie, tło, limity, wejście, środowisko,
+// katalog, opcje wyjścia), zakaz poleceń czekających na pierwszym planie oraz wspólne funkcje
+// odczytu argumentów dla Jobs i Monitor.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +21,6 @@ import { sessionShellCwd } from "./state.ts";
 import type { ShellRuntime } from "./state.ts";
 import { compileProgressRegex } from "./text.ts";
 
-// --- Odczyt argumentów ---
 /** Wejście narzędzia po walidacji schematu. */
 type Input = Record<string, unknown>;
 
@@ -91,7 +90,6 @@ function regexArgument(input: Input, name: string, settings: ShellSettings): Reg
   }
 }
 
-// --- Zakaz poleceń czekających ---
 /**
  * Polecenia czekające zakazane na pierwszym planie: w pozycji polecenia, także po sudo, nohup,
  * time, env, nice, command, builtin, exec; `tail -f`, `read -t`, `Start-Sleep`.
@@ -106,7 +104,6 @@ function waitingCommand(command: string): string | null {
   return (match[1] ?? "").split(/\s+/)[0] ?? null;
 }
 
-// --- Opcje wyjścia, środowisko, katalog ---
 /** Opcje wyjścia z pól wywołania i ustawień. */
 function outputOptions(input: Input, settings: ShellSettings, pattern: RegExp | null): OutputOptions {
   const options = defaultOutputOptions(settings);
@@ -122,7 +119,8 @@ function outputOptions(input: Input, settings: ShellSettings, pattern: RegExp | 
 }
 
 /**
- * Pole `env`: tylko nazwy z listy dozwolonej, nigdy nazwy niosące poświadczenia; wartości napisowe.
+ * Pole `env`: tylko nazwy z listy dozwolonej, nigdy nazwy niosące poświadczenia; wartości
+ * napisowe.
  */
 function envArgument(input: Input, settings: ShellSettings): Record<string, string> {
   const value = input["env"];
@@ -165,7 +163,8 @@ function cappedLimit(requested: number, ceiling: number): number {
 }
 
 /**
- * Pole `progress_regex` (poprawne) albo `PROGRESS_REGEX`; pusty napis = brak postępu w procentach.
+ * Pole `progress_regex` (poprawne) albo `PROGRESS_REGEX`; pusty napis = brak postępu w
+ * procentach.
  */
 function progressRegexArgument(input: Input, settings: ShellSettings): string {
   const source = textArgument(input, "progress_regex", { high: settings.PROGRESS_REGEX_MAX_CHARS });
@@ -188,7 +187,6 @@ function notifyArgument(input: Input, settings: ShellSettings): string {
   return (NOTIFY_MODES as readonly string[]).includes(settings.JOBS_NOTIFY) ? settings.JOBS_NOTIFY : "exit";
 }
 
-// --- Żądanie powłoki ---
 /** Zwalidowane żądanie Bash albo PowerShell. */
 interface ShellRequest {
   command: string;

@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzi zapisu git. Odpowiada za definicje GitBranch i GitCommit: bramkę uprawnień
-// przed zapisem, wywołanie warstwy zapisów pod polityką oraz widoki (tabela gałęzi, panel
-// rewizji z diffem) z tekstem zapasowym.
+// Narzędzia zapisu GitBranch i GitCommit: bramka uprawnień przed zapisem, wywołanie warstwy
+// zapisów pod polityką oraz widoki (tabela gałęzi, panel rewizji z diffem) z tekstem zapasowym.
 
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import { panel, table } from "../../view/index.ts";
@@ -16,8 +15,9 @@ import { BRANCH_DESCRIPTION, COMMIT_DESCRIPTION, REPO_PROPERTY, WRITE } from "./
 import { diffView, repoArgument } from "./read-tools.ts";
 import { commit, createBranch, listBranches, switchBranch } from "./writes.ts";
 
-// --- GitBranch ---
-/** Uruchamia GitBranch: wykaz gałęzi jako tabela albo utworzenie/przełączenie po zgodzie bramki. */
+/**
+ * Uruchamia GitBranch: wykaz gałęzi jako tabela albo utworzenie/przełączenie po zgodzie bramki.
+ */
 async function runBranch(input: Input, ctx: ToolContext): Promise<ToolResult> {
   const envr = gitEnvironment(ctx);
   const action = choiceArgument(input, "action", ["list", "create", "switch"], "list");
@@ -59,7 +59,6 @@ const GIT_BRANCH: ToolDefinition = {
   run: runBranch,
 };
 
-// --- GitCommit ---
 /** Uruchamia GitCommit: rewizja pod polityką po zgodzie bramki, z diffem w podglądzie. */
 async function runCommit(input: Input, ctx: ToolContext): Promise<ToolResult> {
   const envr = gitEnvironment(ctx);

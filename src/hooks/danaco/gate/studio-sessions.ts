@@ -24,7 +24,6 @@ import {
   pyTruthy,
 } from "./python.ts";
 
-// --- Zmienne i stałe ---
 /** Grupa zmiennych VM: ścieżka klienta maszyn wirtualnych (`DANACO_VM_CLIENT`). */
 const VM = defineGroup("VM", {
   CLIENT: { kind: "string", fallback: "/usr/local/bin/danaco-vm" },
@@ -60,7 +59,6 @@ const LEGACY_OPERATIONS: Readonly<Record<string, string>> = { stan: "status", po
 /** Plik konfiguracji studia w katalogu modułu. */
 const STUDIO_CONFIGURATION_FILE = join(import.meta.dir, "required-studio.json");
 
-// --- Zależności i budżet czasu ---
 interface ClientResult {
   returncode: number;
   stdout: string;
@@ -89,7 +87,6 @@ class StudioBudget {
   readonly #deps: StudioDeps;
   readonly #budget: number;
 
-  /** Tworzy zegar z budżetem z `DANACO_STUDIO_BUDGET_S` (domyślnie 15 s). */
   constructor(deps: StudioDeps) {
     this.#deps = deps;
     this.#budget = budgetSeconds(readGroup(STUDIO, deps.env).BUDGET_S);
@@ -135,14 +132,14 @@ function spawnClient(command: string[], timeoutS: number): ClientResult | null {
   }
 }
 
-// --- Konfiguracja i klient ---
 /** Konfiguracja studia z pliku `required-studio.json` modułu. */
 function studioConfiguration(): Record<string, unknown> {
   return loadJson(STUDIO_CONFIGURATION_FILE) as Record<string, unknown>;
 }
 
 /**
- * Wywołanie klienta w granicach budżetu czasu; null, gdy budżet się wyczerpał albo klient zawiódł.
+ * Wywołanie klienta w granicach budżetu czasu; null, gdy budżet się wyczerpał albo klient
+ * zawiódł.
  */
 function runClient(deps: StudioDeps, budget: StudioBudget, args: string[], timeoutS = CLIENT_COMMAND_TIME_S): ClientResult | null {
   const available = Math.min(timeoutS, budget.remaining());
@@ -208,7 +205,6 @@ function accountSessions(
   return sessions;
 }
 
-// --- Wywołania strefy studia ---
 /**
  * Wartość opcji: słowo po nazwie opcji (pierwsze wystąpienie przed ostatnim słowem) albo pusty
  * napis.
@@ -257,7 +253,6 @@ function studioInvocations(text: string, configuration: Record<string, unknown>)
   return result;
 }
 
-// --- Katalogi robocze i projekty aplikacji ---
 /** Napis bez końcowych ukośników jak str.rstrip("/"). */
 function withoutTrailingSlashes(path: string): string {
   return path.replace(/\/+$/, "");

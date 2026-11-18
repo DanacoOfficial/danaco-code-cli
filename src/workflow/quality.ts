@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wzorców jakości. Odpowiada za opcjonalne sprawdzanie wyniku pracy agentów: panel sędziów,
-// weryfikację adwersaryjną i krytyka kompletności; używany na żądanie, nie domyślnie.
+// Opcjonalne sprawdzanie wyniku pracy agentów: panel sędziów, weryfikacja adwersaryjna i krytyk
+// kompletności. Używane na żądanie, nie domyślnie.
 
-// --- Werdykt i port sędziego ---
 /** Werdykt sędziego: czy zaakceptowano oraz uzasadnienie. */
 interface Judgment {
   approved: boolean;
@@ -17,7 +16,6 @@ interface JudgePort {
   judge(prompt: string): Promise<Judgment>;
 }
 
-// --- Wzorce jakości oparte na porcie sędziego ---
 /** Panel sędziów: zwraca akceptację, gdy liczba zgód osiąga próg. */
 async function judgePanel(
   prompt: string,

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł polityki ścieżek chronionych. Odpowiada za kanoniczną postać ścieżki (`~`, ścieżka
-// względna, `..`, dowiązania), decyzję o ochronie według listy z zmiennej, członów `.gnupg`,
-// `.ssh`, `.sekrety` i listy zapasowej, dziennik decyzji oraz wzorce wykluczeń dla wyszukiwania.
+// Polityka ścieżek chronionych: kanoniczna postać ścieżki (`~`, ścieżka względna, `..`,
+// dowiązania), decyzja o ochronie według listy ze zmiennej, członów `.gnupg`, `.ssh`, `.sekrety`
+// i listy zapasowej, dziennik decyzji oraz wzorce wykluczeń dla wyszukiwania.
 
 import { createHash } from "node:crypto";
 import { lstatSync, realpathSync } from "node:fs";
@@ -15,13 +15,11 @@ import type { CoreRuntime } from "./environment.ts";
 import { coreSettings, protectedPathsSetting } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Błąd odmowy i źródło listy chronionej ---
 /**
- * Dostęp do ścieżki odrzucony przez politykę; komunikat nie ujawnia, czy ścieżka istnieje, ani jej
- * treści. Kod błędu to `protected_path`.
+ * Dostęp do ścieżki odrzucony przez politykę; komunikat nie ujawnia, czy ścieżka istnieje, ani
+ * jej treści. Kod błędu to `protected_path`.
  */
 class PolicyDenied extends ToolError {
-  /** Tworzy błąd odmowy z komunikatem, który nie ujawnia istnienia ścieżki. */
   constructor(message = "Protected path: access denied by policy.") {
     super("protected_path", message);
     this.name = "PolicyDenied";
@@ -50,7 +48,9 @@ const FALLBACK_REASON = "secrets_guard is not loaded by Danaco Code; the fallbac
 /** Stan procesu; `installSecretsGuard` podmienia go na czas sesji. */
 const state: GuardState = { guard: null, reason: FALLBACK_REASON, announced: false };
 
-/** Instaluje guard sekretów albo wraca do listy zapasowej z podaną przyczyną; zeruje ogłoszenie. */
+/**
+ * Instaluje guard sekretów albo wraca do listy zapasowej z podaną przyczyną; zeruje ogłoszenie.
+ */
 function installSecretsGuard(guard: SecretsGuard | null, reason = guard === null ? FALLBACK_REASON : ""): void {
   state.guard = guard;
   state.reason = reason;
@@ -75,7 +75,6 @@ function guardStatus(runtime: CoreRuntime): GuardStatus {
   };
 }
 
-// --- Postać kanoniczna ścieżki ---
 /** Rozwija `~` i `~/…` do katalogu domowego ze środowiska. */
 function expandUser(path: string, env: EnvSource): string {
   if (path === "~" || path.startsWith("~/")) return (env["HOME"] ?? "~") + path.slice(1);
@@ -113,13 +112,14 @@ function canonical(path: unknown, cwd: string, env: EnvSource): [string, string]
   return [lexical, realpathLoose(lexical)];
 }
 
-/** Czy ścieżka leży pod korzeniem z poszanowaniem granicy członu; korzeń `/` obejmuje wszystko. */
+/**
+ * Czy ścieżka leży pod korzeniem z poszanowaniem granicy członu; korzeń `/` obejmuje wszystko.
+ */
 function isUnder(path: string, root: string): boolean {
   const trimmed = root.replace(/\/+$/, "") || "/";
   return path === trimmed || path.startsWith(trimmed + "/") || trimmed === "/";
 }
 
-// --- Lista chroniona ze zmiennej i człony zawsze chronione ---
 /** Ścieżki z `DANACO_TOOLS_FILES_PATHS_PROTECTED` (dwukropki, puste i białe pomijane). */
 function protectedEntries(env: EnvSource): string[] {
   return protectedPathsSetting(env)
@@ -163,7 +163,6 @@ function fallbackHit(path: string): boolean {
   return envFile || FALLBACK_TREES.some((tree) => path === tree || path.startsWith(tree + "/") || (tree.startsWith("/etc/") && path.startsWith(tree)));
 }
 
-// --- Decyzja o ochronie i kontrola ścieżki z dziennikiem ---
 /**
  * Czy ścieżka (po kanonizacji i rozwiązaniu dowiązań) jest chroniona. Błąd kanonizacji i wyjątek
  * guardu oznaczają ochronę; sprawdzane są obie postacie ścieżki.
@@ -194,7 +193,6 @@ function isProtected(path: unknown, cwd: string | undefined, runtime: CoreRuntim
   return false;
 }
 
-/** Zapisuje raz na proces zdarzenie `guard_source` z źródłem listy chronionej. */
 function announceSource(runtime: CoreRuntime): void {
   if (state.announced) return;
   state.announced = true;

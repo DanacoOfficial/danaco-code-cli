@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zapisu plików narzędzi Write, Edit i NotebookEdit. Odpowiada za cel zapisu po polityce
-// i korzeniach dozwolonych, kontrolę „zmieniony od odczytu”, zapis atomowy z zachowaniem praw
-// i atrybutów, zapis w miejscu, kopie zapasowe, blokady, bramkę uprawnień i zdarzenia zmian.
+// Zapis plików narzędzi Write, Edit i NotebookEdit: cel zapisu po polityce i korzeniach
+// dozwolonych, kontrola „zmieniony od odczytu”, zapis atomowy z zachowaniem praw i atrybutów,
+// zapis w miejscu, kopie zapasowe, blokady, bramka uprawnień i zdarzenia zmian.
 
 import { chmodSync, chownSync, closeSync, fstatSync, fsyncSync, ftruncateSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import type { Stats } from "node:fs";
@@ -19,7 +19,6 @@ import { backupDir, expandHome } from "./settings.ts";
 import { stampSidecar } from "./marking.ts";
 import { lineStat, readFile, unifiedDiff } from "./write-doc.ts";
 
-// --- Cel zapisu i kontrola świeżości ---
 /** Cel zapisu po `checkPath("write")` i kontroli korzeni `ROOTS_ALLOWED`. */
 function resolveTarget(run: FilesRun, filePath: string): string {
   const real = checkPath(filePath, run.settings, run.cwd, run.env);
@@ -30,8 +29,8 @@ function resolveTarget(run: FilesRun, filePath: string): string {
 }
 
 /**
- * Wpis rejestru po kontroli albo `undefined`, gdy kontrola opiera się na `expect_sha256` albo jest
- * wyłączona.
+ * Wpis rejestru po kontroli albo `undefined`, gdy kontrola opiera się na `expect_sha256` albo
+ * jest wyłączona.
  */
 function checkFresh(run: FilesRun, path: string, raw: Uint8Array, expectSha: string): { partial: boolean; ranges: number[][] | null } | undefined {
   const current = sha256Hex(raw);
@@ -55,7 +54,6 @@ function register(run: FilesRun, path: string, data: Uint8Array, info: Stats): v
   }
 }
 
-// --- Zapis atomowy ---
 /**
  * Czy zapis musi być w miejscu: twarde dowiązania albo plik cudzego konta (proces
  * nieuprzywilejowany).
@@ -227,7 +225,6 @@ function atomicWrite(path: string, data: Uint8Array, existing: Stats | undefined
   }
 }
 
-// --- Kopie zapasowe ---
 /** Kopia `.bak` (0600) przed zmianą; pusty napis, gdy zapis się nie powiódł. */
 function backupFile(run: FilesRun, path: string, data: Uint8Array): string {
   const directory = backupDir(run.settings, run.env);
@@ -263,7 +260,6 @@ function backupPathFor(run: FilesRun, path: string, source: Uint8Array | undefin
   }
 }
 
-// --- Zatwierdzenie zapisu i zdarzenie zmiany ---
 /** Cel zapisu: ścieżka, dotychczasowa treść i stat (brak dla nowego pliku). */
 interface WriteTarget {
   path: string;
@@ -329,7 +325,6 @@ function emitChange(run: FilesRun, tool: string, path: string, oldText: string, 
   run.ctx.emit(viewModel(node));
 }
 
-// --- Blokada zapisu per ścieżka i bramka uprawnień ---
 /** Kolejki operacji zapisu na plik (jedna naraz w procesie). */
 const LOCKS = new Map<string, Promise<void>>();
 
@@ -350,7 +345,9 @@ async function withPathLock<T>(path: string, work: () => Promise<T>): Promise<T>
   }
 }
 
-/** Pyta bramkę uprawnień o zgodę na zapis; odmowa albo wymóg pytania operatora to `permission`. */
+/**
+ * Pyta bramkę uprawnień o zgodę na zapis; odmowa albo wymóg pytania operatora to `permission`.
+ */
 async function requireWritePermission(run: FilesRun, tool: string, input: Record<string, unknown>, target: string): Promise<void> {
   const decision = await run.ctx.permission({ tool, sideEffects: "write", input, target });
   if (decision.behavior === "deny") throw new ToolError("permission", "write refused by the permission gate" + (decision.reason !== undefined ? ": " + decision.reason : "") + ".", "Ask the operator to allow writes to this path.");

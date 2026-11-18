@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł runnera zadań. Odpowiada za osobny proces nadzorujący jedno zadanie: uruchamia polecenie
-// w nowej sesji procesów (jeden sygnał do grupy zatrzymuje całość), pilnuje limitu czasu,
-// przekazuje sygnały i zapisuje `result.json`, dzięki czemu zadanie przeżywa proces Danaco Code.
+// Runner zadań to osobny proces nadzorujący jedno zadanie: uruchamia polecenie w nowej sesji
+// procesów (jeden sygnał do grupy zatrzymuje całość), pilnuje limitu czasu, przekazuje sygnały i
+// zapisuje `result.json`. Dzięki temu zadanie przeżywa proces Danaco Code.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -17,7 +17,6 @@ import { readJson, writeJson } from "./files.ts";
 import { TIMEOUT_EXIT, hasLimits, limitPrefix } from "./job.ts";
 import type { JobLimits, JobResult } from "./job.ts";
 
-// --- Specyfikacja zadania czytana z `spec.json` ---
 /**
  * Treść `spec.json`: interpreter, skrypt, katalog, limit czasu, pliki wyjścia i wejścia, limity.
  */
@@ -42,7 +41,6 @@ const SPEC_DEFAULTS: RunnerSpec = {
 /** Ścieżka tego modułu do uruchomienia jako osobny proces (`bun runner.ts run <katalog>`). */
 const RUNNER_PATH = fileURLToPath(new URL("./runner.ts", import.meta.url));
 
-// --- Wynik końca procesu potomnego ---
 /** Zakończenie potomka: kod wyjścia albo nazwa sygnału. */
 interface Exit {
   code: number | null;
@@ -71,8 +69,6 @@ function killGroup(pgid: number, signal: NodeJS.Signals): void {
   }
 }
 
-// --- Uruchomienie polecenia ---
-/** Składa `argv` z limitami: wrapper `bash -c 'ulimit…; exec "$@"'` przed interpreterem. */
 function buildArgv(spec: RunnerSpec): string[] {
   const base = spec.argv.length > 0 ? spec.argv : ["bash", "-c"];
   if (!hasLimits(spec.limits)) return [...base, spec.script];
@@ -142,7 +138,6 @@ async function runnerMain(directory: string, clock: Clock = systemClock): Promis
   return 0;
 }
 
-// --- Wejście procesu `bun runner.ts run <katalog>` ---
 if (import.meta.main) {
   const [mode, directory] = process.argv.slice(2);
   if (mode === "run" && directory !== undefined) {

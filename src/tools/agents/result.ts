@@ -2,10 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł narzędzia AgentResult. Odpowiada za odczyt stanu i wyniku agenta sesji z oczekiwaniem
-// na koniec tury (postęp przez `emit`), wynik skrócony albo pełny, dane strukturalne oraz
-// odnośniki do pliku wyniku, stanu i katalogu agenta.
+// Narzędzie AgentResult: stan i wynik agenta sesji z oczekiwaniem na koniec tury (postęp przez
+// `emit`), wynik skrócony albo pełny, dane strukturalne i odnośniki do pliku wyniku, stanu i
+// katalogu agenta.
 
 import { sleep } from "../../shared/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
@@ -18,8 +17,7 @@ import type { AgentsSettings } from "./config.ts";
 import { URIS, directoryLink, resultView, waitProgress } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
-// --- Dane strukturalne wyniku ---
-/** Wynik strukturalny `AgentResult`, zgodny z `RESULT_OUTPUT_SCHEMA` pierwowzoru. */
+/** Wynik strukturalny `AgentResult`, zgodny z `RESULT_OUTPUT_SCHEMA` oryginału. */
 interface AgentResultData {
   number: number;
   state: AgentState;
@@ -33,7 +31,6 @@ interface AgentResultData {
   links: ResultLink[];
 }
 
-/** Buduje dane strukturalne z wpisu i tekstu wyniku. */
 function resultData(record: AgentRecord, text: string, runtime: AgentsRuntime, nowMs: number): AgentResultData {
   const { store, settings } = runtime;
   return {
@@ -43,7 +40,9 @@ function resultData(record: AgentRecord, text: string, runtime: AgentsRuntime, n
   };
 }
 
-/** Odnośniki wyniku: pełny `wynik.txt` (gdy istnieje), stan agenta, przy błędzie katalog agenta. */
+/**
+ * Odnośniki wyniku: pełny `wynik.txt` (gdy istnieje), stan agenta, przy błędzie katalog agenta.
+ */
 function resultLinks(record: AgentRecord, runtime: AgentsRuntime): ResultLink[] {
   const links: ResultLink[] = [];
   if (runtime.store.hasResultFile(record.number)) links.push({ uri: URIS.result(record.number), description: "full wynik.txt", mime: "text/plain", name: "agent-" + String(record.number) + "-result" });
@@ -52,7 +51,6 @@ function resultLinks(record: AgentRecord, runtime: AgentsRuntime): ResultLink[] 
   return links;
 }
 
-// --- Oczekiwanie na koniec tury ---
 /**
  * Opis postępu: `agent N (typ) · stan · hh:mm:ss · ostatni krok: …`; wpis agenta jest
  * odświeżany nie częściej niż co RESULT_REFRESH_S.
@@ -89,7 +87,6 @@ async function waitForTurn(runtime: AgentsRuntime, number: number, waitS: number
   return record;
 }
 
-// --- Wykonanie ---
 /** Wynik wewnętrzny `AgentResult` używany też przez tryb FOLLOW narzędzia AgentStart. */
 interface ResultOutcome {
   record: AgentRecord;
@@ -116,7 +113,6 @@ async function runResultTool(input: Record<string, unknown>, context: ToolContex
   return { view: resultView(outcome.record, runtime.settings, context.clock.now(), outcome.data.resultPath), data: outcome.data, text: outcome.text };
 }
 
-// --- Definicja narzędzia ---
 /** Definicja `AgentResult`. */
 function agentResultTool(settings: AgentsSettings): ToolDefinition {
   return {

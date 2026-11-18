@@ -2,12 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Agenci wbudowani (Explore i Plan) oraz reguła wyboru ich modelu. Model dziedziczony po rodzicu
-// ma pułap rodziny modeli, zgodnie z zachowaniem oryginału.
+// Agenci wbudowani (Explore i Plan); model dziedziczony ma pułap rodziny, jak w oryginale.
 
 import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 
-/** Szablon agenta wbudowanego; model "inherit" oznacza model rodzica z pułapem rodziny. */
 interface BuiltinAgentType {
   agentType: string;
   whenToUse: string;
@@ -30,7 +28,6 @@ const READ_ONLY_DISALLOWED: string[] = [
   "shell_write",
 ];
 
-/** Agent wyszukiwania pracuje tylko do odczytu, a jego model dziedziczony ma pułap opus. */
 const EXPLORE: BuiltinAgentType = {
   agentType: "Explore",
   whenToUse: "Fast read-only search agent for locating files and references.",
@@ -42,7 +39,6 @@ const EXPLORE: BuiltinAgentType = {
   readOnly: true,
 };
 
-/** Agent planowania projektuje rozwiązanie i nie zmienia żadnych plików. */
 const PLAN: BuiltinAgentType = {
   agentType: "Plan",
   whenToUse: "Read-only architect that explores the codebase and designs a plan.",

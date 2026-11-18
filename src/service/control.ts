@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł obsługi żądań sterujących klienta. Odpowiada za sprawdzenie i wykonanie żądań rdzenia
-// protokołu: inicjalizacji (z walidacją pól i komunikatami pierwowzoru), przerwania tury,
-// zakończenia sesji, zmiany trybu uprawnień, modelu i budżetu myślenia oraz zapytań o stan.
+// Obsługa żądań sterujących klienta: inicjalizacja (z walidacją pól i komunikatami oryginału),
+// przerwanie tury, zakończenie sesji, zmiana trybu uprawnień, modelu i budżetu myślenia oraz
+// zapytania o stan.
 
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { ControlRequestBody, PermissionMode } from "./protocol.ts";
 import type { HookMatcher, SessionState } from "./state.ts";
 import { setSdkServers } from "./sdk-mcp.ts";
 
-// --- Wynik obsługi ---
 /** Wynik obsługi żądania: odpowiedź pozytywna z ładunkiem albo odmowa z opisem i kodem. */
 type ControlResult =
   | { ok: true; response?: Record<string, unknown> }
@@ -33,17 +32,14 @@ interface ControlContext {
   mcpStatus(): Record<string, unknown>[];
 }
 
-/** Tworzy odmowę z opisem i kodem. */
 function refuse(error: string, code?: string): ControlResult {
   return code === undefined ? { ok: false, error } : { ok: false, error, code };
 }
 
-/** Tworzy odpowiedź pozytywną z ładunkiem. */
 function accept(response?: Record<string, unknown>): ControlResult {
   return response === undefined ? { ok: true } : { ok: true, response };
 }
 
-// --- Inicjalizacja ---
 /** Komunikat odmowy dla niepoprawnych list serwerów MCP. */
 const MCP_LISTS_INVALID =
   "initialize: sdkMcpServers and webSearchIsolationExemptMcpServers must be arrays of strings";
@@ -98,7 +94,7 @@ function initializeResponse(context: ControlContext): Record<string, unknown> {
 
 /**
  * Obsługuje inicjalizację. Błędny kształt list serwerów MCP, hooków albo skilli kończy się odmową
- * z komunikatem pierwowzoru; poprawne wartości trafiają do stanu sesji, a odpowiedź opisuje sesję.
+ * z komunikatem oryginału; poprawne wartości trafiają do stanu sesji, a odpowiedź opisuje sesję.
  */
 function initialize(
   request: Extract<ControlRequestBody, { subtype: "initialize" }>,
@@ -122,7 +118,6 @@ function initialize(
   return accept(initializeResponse(context));
 }
 
-// --- Pozostałe żądania ---
 /** Komunikat odmowy dla niedozwolonego trybu uprawnień. */
 const INVALID_MODE = `Cannot set permission mode: must be one of ${[...PERMISSION_MODES]
   .sort()

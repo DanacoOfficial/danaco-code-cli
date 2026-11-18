@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł magazynu zadań cyklicznych. Odpowiada za trwały plik JSON w katalogu `cron` sesji,
-// transakcje pod blokadą plikową, atomowy zapis oraz odkładanie uszkodzonego pliku.
+// Trwały plik JSON zadań w katalogu `cron` sesji: transakcje pod blokadą plikową, zapis atomowy i
+// odkładanie uszkodzonego pliku.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,11 +11,12 @@ import { acquireLock } from "./locks.ts";
 import type { CronSettings } from "./settings.ts";
 import { formatFileStamp } from "./time.ts";
 
-// --- Kształt zadania i akcji ---
 /** Stan zadania: aktywne, zakończone limitem uruchomień albo wygasłe. */
 type JobState = "active" | "completed" | "expired";
 
-/** Akcja bash: polecenie, limit czasu, znacznik zgody i opcjonalny katalog roboczy (rozwiązany). */
+/**
+ * Akcja bash: polecenie, limit czasu, znacznik zgody i opcjonalny katalog roboczy (rozwiązany).
+ */
 interface BashAction {
   type: "bash";
   command: string;
@@ -53,23 +54,19 @@ interface CronJob {
   last_exit?: number;
 }
 
-// --- Błąd magazynu ---
 /** Magazyn jest nieczytelny (uszkodzony JSON); transakcja kończy się bez nadpisania pliku. */
 class StoreError extends Error {
-  /** Tworzy błąd magazynu z komunikatem. */
   constructor(message: string) {
     super(message);
     this.name = "StoreError";
   }
 }
 
-// --- Dokument w trakcie transakcji ---
 /** Zawartość magazynu w transakcji: lista zadań i licznik identyfikatorów `seq`. */
 class Document {
   seq: number;
   jobs: CronJob[];
 
-  /** Buduje dokument z surowych danych pliku magazynu. */
   constructor(data: Record<string, unknown>) {
     this.seq = Number.isFinite(Number(data["seq"])) ? Math.floor(Number(data["seq"])) : 0;
     const raw = Array.isArray(data["jobs"]) ? (data["jobs"] as unknown[]) : [];
@@ -98,13 +95,11 @@ class Document {
   }
 }
 
-// --- Prawa plików i katalogów ---
 /** Prawa katalogów magazynu (konto i grupa sesji). */
 const DIRECTORY_MODE = 0o770;
 /** Prawa plików magazynu (tylko konto). */
 const FILE_MODE = 0o600;
 
-// --- Magazyn ---
 /**
  * Magazyn zadań jednej sesji. Katalog `cron` powstaje przy pierwszej transakcji, plik `jobs.json`
  * przy pierwszej zmianie; transakcje są wyłączne w procesie i między procesami.
@@ -140,9 +135,9 @@ class CronStore {
   }
 
   /**
-   * Wykonuje transakcję: blokada, odczyt, modyfikacja dokumentu i atomowy zapis, gdy zawartość się
-   * zmieniła. Wyjątek z `fn` przerywa transakcję bez zapisu. Transakcja zagnieżdżona jest błędem
-   * programu.
+   * Wykonuje transakcję: blokada, odczyt, modyfikacja dokumentu i atomowy zapis, gdy zawartość
+   * się zmieniła. Wyjątek z `fn` przerywa transakcję bez zapisu. Transakcja zagnieżdżona jest
+   * błędem programu.
    */
   transaction<T>(fn: (document: Document) => T): T {
     if (this.#busy) throw new StoreError("nested cron store transaction");
@@ -198,7 +193,6 @@ class CronStore {
     throw new StoreError("The cron job store is corrupted; the file was kept as " + kept + " and the store starts empty.");
   }
 
-  /** Zapisuje dokument atomowo: plik tymczasowy z prawami 0600 i `rename`. */
   #write(path: string, data: Record<string, unknown>): void {
     const temp = path + "." + process.pid + ".tmp";
     writeFileSync(temp, JSON.stringify(data, null, 1), { encoding: "utf8", mode: FILE_MODE });

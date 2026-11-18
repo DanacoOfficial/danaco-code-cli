@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł maskowania poświadczeń. Odpowiada za zastępowanie kluczy prywatnych, nagłówków
-// autoryzacji, tokenów znanych dostawców, danych w adresach URL, haseł w poleceniach i par
-// nazwa=wartość znacznikiem; wynik narzędzia dostaje znacznik z rodzajem i listę rodzajów.
+// Maskowanie poświadczeń: klucze prywatne, nagłówki autoryzacji, tokeny znanych dostawców, dane w
+// adresach URL, hasła w poleceniach i pary nazwa=wartość są zastępowane znacznikiem. Wynik
+// narzędzia dostaje znacznik z rodzajem i listę rodzajów.
 
 import type { CoreRuntime } from "./environment.ts";
 import { coreSettings } from "./settings.ts";
 
-// --- Znacznik i rodzaje zamaskowanych treści ---
 /** Znacznik zastępujący poświadczenie w dzienniku i nagłówkach. */
 const MASK = "[MASKED]";
 
@@ -24,7 +23,6 @@ type MaskKind =
   | "key header"
   | "credential value";
 
-// --- Wzorce poświadczeń w stałej kolejności stosowania ---
 /** Blok klucza prywatnego do znacznika końca albo do końca tekstu. */
 const BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$(?![\s\S]))/g;
 /** Wiersz nagłówka `Authorization` albo `Proxy-Authorization` z całą wartością. */
@@ -61,10 +59,9 @@ const PATH_SUFFIX = /(?:_FILE|_PATH|_PATHS|_DIR|_PLIK|_SCIEZKA|_KATALOG|_TOKENS|
 /** Odwołanie z kropką (`config.token`) traktowane jako wyrażenie kodu. */
 const DOTTED = /^[A-Za-z_]\w*(?:\.\w+)+$/;
 
-// --- Progi długości wartości i reguła pary nazwa=wartość ---
 /**
- * Progi: wartość krótsza niż `minValue` w dzienniku i nie dłuższa niż `minResultValue` w wyniku nie
- * jest sekretem.
+ * Progi: wartość krótsza niż `minValue` w dzienniku i nie dłuższa niż `minResultValue` w wyniku
+ * nie jest sekretem.
  */
 interface Thresholds {
   minValue: number;
@@ -132,7 +129,6 @@ function thresholdsFrom(runtime: CoreRuntime): Thresholds {
   return { minValue: settings.MASK_MIN_VALUE, minResultValue: settings.MASK_MIN_RESULT_VALUE };
 }
 
-// --- Maskowanie dziennika, wyniku i struktur ---
 /**
  * Zastępuje poświadczenia znacznikiem `[MASKED]`; pusty tekst wraca bez zmian. Używane w
  * dzienniku i nagłówkach żądań.

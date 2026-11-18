@@ -2,15 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł plików zadań. Odpowiada za zapis atomowy, odczyt JSON, rozmiar i wiersze plików,
-// odczyt strumieni wyjścia od przesunięcia (pełne wiersze), kursor przyrostowy oraz sprawdzanie,
-// czy proces o danym PID nadal żyje.
+// Pliki zadań: zapis atomowy, odczyt JSON, rozmiar i wiersze plików, odczyt strumieni wyjścia od
+// przesunięcia (pełne wiersze), kursor przyrostowy i sprawdzanie, czy proces o danym PID żyje.
 
 import fs from "node:fs";
 import path from "node:path";
 import { collapseCr, stripAnsi } from "./text.ts";
 
-// --- Zapis i odczyt plików pomocniczych ---
 /**
  * Zapis atomowy: plik tymczasowy w tym samym katalogu i `rename`; po błędzie plik tymczasowy jest
  * usuwany, a błąd rzucany dalej. Prawa domyślnie 0600.
@@ -26,12 +24,10 @@ function atomicWrite(filePath: string, text: string, mode = 0o600): void {
   }
 }
 
-/** Zapisuje obiekt jako JSON atomowo. */
 function writeJson(filePath: string, data: Record<string, unknown>, mode = 0o600): void {
   atomicWrite(filePath, JSON.stringify(data), mode);
 }
 
-/** Czyta obiekt JSON; brak pliku, błąd składni albo wartość niebędąca obiektem daje `null`. */
 function readJson(filePath: string): Record<string, unknown> | null {
   try {
     const data: unknown = JSON.parse(fs.readFileSync(filePath, "utf-8"));
@@ -108,7 +104,6 @@ function fileLines(filePath: string): number {
   return countNewlines(filePath) + (last === 10 ? 0 : 1);
 }
 
-/** Czyta `length` bajtów od `offset`; błąd odczytu daje pusty bufor. */
 function readBytes(filePath: string, offset: number, length: number): Buffer {
   if (length <= 0) return Buffer.alloc(0);
   let handle: number | undefined;
@@ -124,7 +119,6 @@ function readBytes(filePath: string, offset: number, length: number): Buffer {
   }
 }
 
-// --- Odczyt strumieni od przesunięcia ---
 /** Porcja odczytu: tekst i nowe przesunięcie w bajtach. */
 interface Chunk {
   text: string;
@@ -187,19 +181,16 @@ function rawTail(filePath: string, size: number): string {
   return stripAnsi(data.toString("utf-8")).replace(/\r/g, "\n");
 }
 
-// --- Kursor odczytu przyrostowego ---
 /** Parsuje kursor `<stdout>.<stderr>` (przesunięcia w bajtach); inna postać daje `null`. */
 function parseCursor(value: string): [number, number] | null {
   const match = /^(\d+)\.(\d+)$/.exec((value ?? "").trim());
   return match === null ? null : [Number(match[1]), Number(match[2])];
 }
 
-/** Składa kursor z przesunięć obu strumieni. */
 function formatCursor(stdoutOffset: number, stderrOffset: number): string {
   return stdoutOffset + "." + stderrOffset;
 }
 
-// --- Procesy ---
 /** Czas startu procesu z pola 22 `/proc/<pid>/stat`; pusty napis, gdy brak procesu. */
 function processStart(pid: number): string {
   try {

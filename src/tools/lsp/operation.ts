@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł operacji narzędzia Lsp. Odpowiada za rozwiązanie pliku, języka i korzenia projektu,
-// wykonanie operacji przez serwer języka z puli (z przejściem do analizy lokalnej po awarii)
-// oraz analizę lokalną: indeks symboli, wystąpienia słowa i kontrola składni Pythona.
+// Operacje narzędzia Lsp: rozwiązanie pliku, języka i korzenia projektu oraz wykonanie operacji
+// przez serwer języka z puli, z przejściem do analizy lokalnej po awarii. Analiza lokalna to
+// indeks symboli, wystąpienia słowa i kontrola składni Pythona.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -26,7 +26,6 @@ import type { CodeSymbol } from "./symbols-regex.ts";
 import { fileSymbols, findUses, readText, search, wordAt } from "./symbols-index.ts";
 import type { LocalContext } from "./symbols-index.ts";
 
-// --- Operacje i parametry ---
 /** Nazwy operacji narzędzia Lsp. */
 const OPERATIONS = ["definition", "references", "hover", "document_symbols", "workspace_symbols", "diagnostics"] as const;
 
@@ -60,7 +59,7 @@ interface OperationDeps {
   execAllowed: () => Promise<boolean>;
 }
 
-/** Wynik operacji w kształcie danych narzędzia pierwowzoru. */
+/** Wynik operacji w kształcie danych narzędzia oryginału. */
 interface OperationResult {
   operation: string;
   analysis: string;
@@ -91,7 +90,6 @@ const PYTHON_SYNTAX_SCRIPT = [
   "    print(json.dumps({'ok': False, 'line': 1, 'column': 1, 'msg': str(error)}))",
 ].join("\n");
 
-// --- Rozwiązanie pliku, języka i korzenia ---
 /** Rozwiązuje plik: ścieżka chroniona → `protected_path`, brak zwykłego pliku → `not_found`. */
 function resolveFile(file: string, deps: OperationDeps): string {
   const real = checkPath(file, deps.cwd, deps.env);
@@ -123,7 +121,6 @@ function resolveRoot(root: string, file: string, deps: OperationDeps): string {
   return checkPath(file ? projectRoot(file) : deps.cwd, deps.cwd, deps.env);
 }
 
-// --- Wykonanie operacji ---
 /** Stan jednej operacji po rozwiązaniu wejścia. */
 interface Resolved {
   name: OperationName;

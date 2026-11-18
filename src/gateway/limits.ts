@@ -5,7 +5,9 @@
 // Limity żądań nakładane przed wysłaniem do dostawcy, przeniesione z bramy. Chronią proces przed
 // przeciążeniem przez własnych agentów i nie zastępują limitów dostawcy.
 
-/** Wynik dopuszczenia; `retryAfterSeconds` jest wartością dla nagłówka Retry-After przy odmowie. */
+/**
+ * Wynik dopuszczenia; `retryAfterSeconds` jest wartością dla nagłówka Retry-After przy odmowie.
+ */
 interface Admission {
   admitted: boolean;
   reason: string;
@@ -30,7 +32,8 @@ interface Waiter {
 /**
  * Okno minutowe jest przesuwne i liczone dla każdego klucza osobno, a limit równoległości działa
  * dla klucza i dla całego procesu. Żądanie ponad limit równoległości czeka w kolejce w kolejności
- * przyjścia; odmowa z okna minutowego nie trafia do kolejki. Zegar jest monotoniczny, w sekundach.
+ * przyjścia; odmowa z okna minutowego nie trafia do kolejki. Zegar jest monotoniczny, w
+ * sekundach.
  */
 class ClientLimits {
   readonly #perMinute: number;

@@ -2,16 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł maskowania i skrótów podsystemu session. Odpowiada za zastępowanie poświadczeń
-// znacznikiem [MASKED] (port reguł mcp_guard.mask) oraz za etag treści (sha256).
+// Zastępowanie poświadczeń znacznikiem [MASKED] (port reguł mcp_guard.mask) oraz etag treści
+// (sha256).
 
 import { createHash } from "node:crypto";
 
-// --- Znacznik i wyrażenia rozpoznające poświadczenia ---
 /** Zamiennik wstawiany w miejsce poświadczenia. */
 const MASK = "[MASKED]";
 
-/** Fragmenty nazw niosących poświadczenie (także polskie), jak `RAW_SECRET_NAME` pierwowzoru. */
+/** Fragmenty nazw niosących poświadczenie (także polskie), jak `RAW_SECRET_NAME` oryginału. */
 const FRAGMENT =
   "[A-Za-z0-9_]*(?:TOKEN|SECRET|SEKRET|KLUCZ|HASLO|HASŁO|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE_KEY|" +
   "AUTH(?:ORIZATION)?(?![A-Za-z]))[A-Za-z0-9_]*";
@@ -48,7 +47,6 @@ const PATH_SUFFIX = /(?:_FILE|_PATH|_PATHS|_DIR|_PLIK|_SCIEZKA|_KATALOG|_TOKENS|
 /** Najkrótsza wartość pary traktowana jako sekret. */
 const MIN_VALUE = 8;
 
-// --- Maskowanie ---
 /**
  * Zamiennik pary nazwa=wartość: wartość krótsza niż 8 znaków (liczba, flaga) i zmienna ze ścieżką
  * nie są sekretem i zostają bez zmian.
@@ -77,9 +75,9 @@ function mask(text: string): string {
   return result.replace(PAIR, (whole, name: string, separator: string, value: string) => pairReplacement(whole, name, separator, value));
 }
 
-// --- Skrót treści ---
 /**
- * Serializuje wartość JSON deterministycznie: klucze obiektów w porządku leksykalnym, bez odstępów.
+ * Serializuje wartość JSON deterministycznie: klucze obiektów w porządku leksykalnym, bez
+ * odstępów.
  */
 function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
@@ -93,7 +91,7 @@ function stableStringify(value: unknown): string {
 
 /**
  * Skrót treści: pierwsze `length` znaków sha256 napisu albo struktury JSON (serializowanej
- * deterministycznie). Długość jest ograniczona do przedziału 4–64 jak w pierwowzorze.
+ * deterministycznie). Długość jest ograniczona do przedziału 4–64 jak w oryginale.
  */
 function etag(content: unknown, length: number): string {
   const raw = typeof content === "string" ? content : stableStringify(content);

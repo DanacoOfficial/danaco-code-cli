@@ -23,7 +23,8 @@ function toolEvents(name: string, input: Record<string, unknown>, chunk = 12): S
   return events;
 }
 
-// Zwraca numer zdarzenia, przy którym klasyfikator odrzucił wywołanie, i powód, albo brak odrzucenia.
+// Zwraca numer zdarzenia, przy którym klasyfikator odrzucił wywołanie, i powód, albo brak
+// odrzucenia.
 function classify(events: StreamEvent[], env: Record<string, string> = {}, files: Record<string, string> = {}) {
   const classifier = createOutputClassifier({ env, cwd: ROOT, readText: (path) => files[path] });
   for (const [index, event] of events.entries()) {
@@ -80,7 +81,8 @@ test("the observation and off modes never stop the output", () => {
   expect(classify(events, { DANACO_CODE_DEFECTS_MODE: "off" })).toBeUndefined();
 });
 
-// Strumień odpowiedzi modelu: najpierw wadliwe wywołanie zapisu, w kolejnej turze zwykła odpowiedź.
+// Strumień odpowiedzi modelu: najpierw wadliwe wywołanie zapisu, w kolejnej turze zwykła
+// odpowiedź.
 function replies(): LoopOptions["send"] {
   let turn = 0;
   return () => {

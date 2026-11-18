@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł programów pomocniczych podsystemu files. Odpowiada za odnajdywanie programów katalogu
-// (rg, pdftotext, pdfinfo, pdftoppm, magick, ctags, python3) i uruchamianie ich bez powłoki
-// z minimalnym środowiskiem i limitem czasu.
+// Odnajdywanie programów katalogu (rg, pdftotext, pdfinfo, pdftoppm, magick, ctags, python3) i
+// uruchamianie ich bez powłoki z minimalnym środowiskiem i limitem czasu.
 
 import { accessSync, constants, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { EnvSource } from "../../config/index.ts";
 import { tempDir } from "./settings.ts";
 
-// --- Odnajdywanie programów ---
 /** Katalogi przeszukiwane po PATH: katalog programów Danaco, `/usr/local/bin`, `/usr/bin`. */
 const PROGRAM_DIRS = ["/danaco-nexus/danaco-programs/bin", "/usr/local/bin", "/usr/bin"];
 
@@ -45,9 +43,9 @@ function findProgram(env: EnvSource, name: string): string {
   return "";
 }
 
-// --- Uruchamianie programów ---
 /**
- * Wynik programu: kod wyjścia (−1 brak programu, −2 limit czasu), stdout jako bajty, stderr tekst.
+ * Wynik programu: kod wyjścia (−1 brak programu, −2 limit czasu), stdout jako bajty, stderr
+ * tekst.
  */
 interface ProgramOutcome {
   code: number;

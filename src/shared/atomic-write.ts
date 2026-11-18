@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zapisu atomowego. Odpowiada za zapis pliku tak, żeby czytający widział albo starą, albo
-// nową treść w całości: treść trafia do pliku tymczasowego obok celu, a potem zastępuje cel.
+// Zapis atomowy: czytający widzi starą albo nową treść w całości, bo treść trafia do pliku
+// tymczasowego obok celu i dopiero potem go zastępuje.
 
 import { closeSync, openSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { open, rename, unlink } from "node:fs/promises";
 import { newId } from "./ids.ts";
 
-// --- Opcje zapisu ---
 /**
  * Opcje zapisu atomowego. `mode` to tryb dostępu nadawany plikowi tymczasowemu przy utworzeniu,
  * domyślnie 0o600. `temporary` to gotowa ścieżka pliku tymczasowego; bez niej nazwa jest losowa.
@@ -25,13 +24,10 @@ const DEFAULT_MODE = 0o600;
 /** Największa liczba prób wylosowania wolnej nazwy pliku tymczasowego. */
 const NAME_ATTEMPTS = 5;
 
-// --- Plik tymczasowy ---
-/** Sprawdza, czy błąd systemu plików ma podany kod, np. `EEXIST`. */
 function hasCode(error: unknown, code: string): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === code;
 }
 
-/** Zapisuje tekst do nowo otwartego pliku tymczasowego i zamyka go także przy błędzie zapisu. */
 async function writeTemporary(path: string, flag: string, mode: number, text: string): Promise<void> {
   const handle = await open(path, flag, mode);
   try {
@@ -62,7 +58,6 @@ async function createTemporary(target: string, text: string, options: AtomicWrit
   }
 }
 
-// --- Zapis atomowy ---
 /**
  * Zapisuje tekst UTF-8 do pliku przez plik tymczasowy i zmianę nazwy. Przy błędzie zapisu albo
  * zmiany nazwy usuwa plik tymczasowy i zgłasza pierwotny błąd; cel pozostaje wtedy bez zmian.
@@ -78,8 +73,6 @@ async function writeFileAtomic(path: string, text: string, options: AtomicWriteO
   }
 }
 
-// --- Zapis atomowy synchroniczny ---
-/** Zapisuje tekst do pliku tymczasowego bez oddawania sterowania; zamyka go także przy błędzie. */
 function writeTemporarySync(path: string, flag: string, mode: number | undefined, text: string): void {
   const descriptor = mode === undefined ? openSync(path, flag) : openSync(path, flag, mode);
   try {
@@ -89,7 +82,6 @@ function writeTemporarySync(path: string, flag: string, mode: number | undefined
   }
 }
 
-/** Tworzy synchronicznie plik tymczasowy z treścią; reguły nazw jak w wariancie asynchronicznym. */
 function createTemporarySync(target: string, text: string, options: AtomicWriteOptions): string {
   if (options.temporary !== undefined) {
     writeTemporarySync(options.temporary, "w", options.mode, text);

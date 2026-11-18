@@ -2,11 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł procesu w tle agenta. Odpowiada za uruchomienie procesu w nowej grupie ze środowiskiem
-// przekazanym z kontekstu narzędzia, pętlę pracy z Code CLI w trybie stream-json (skrzynka →
-// stdin, zdarzenia → stan), znacznik zatrzymania, czas pracy, zamknięcie po bezczynności oraz
-// wejście programu procesu w tle.
+// Proces agenta w tle: uruchamia się w nowej grupie ze środowiskiem z kontekstu narzędzia i
+// prowadzi pętlę pracy z Code CLI w trybie stream-json (skrzynka do stdin, zdarzenia do stanu).
+// Obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności.
 
 import { spawn } from "node:child_process";
 import { appendFileSync, closeSync, openSync, readdirSync, renameSync } from "node:fs";
@@ -20,7 +18,6 @@ import type { AgentsSettings } from "./config.ts";
 import { AgentStore, FILES, isoNow, processAlive, readJson, systemAccount, truncate, writeJson } from "./store.ts";
 import type { AgentRecord } from "./store.ts";
 
-// --- Uruchomienie procesu w tle ---
 /** Zmienne hosta przekazywane procesowi w tle (lista dozwolona). */
 const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR"];
 
@@ -37,7 +34,6 @@ function runnerEnvironment(env: EnvSource): Record<string, string> {
   return out;
 }
 
-/** Czyta środowisko zapisane dla procesu w tle w katalogu agenta; brak pliku daje `null`. */
 function readRunnerEnvironment(directory: string): Record<string, string> | null {
   const raw = readJson(join(directory, FILES.environment));
   if (raw === null) return null;
@@ -64,7 +60,6 @@ function launchRunner(directory: string, env: EnvSource): number {
   }
 }
 
-// --- Zatrzymanie ---
 /** SIGTERM grupy procesu w tle, który nie zakończył się po znaczniku w czasie łaski. */
 function terminateRunner(pid: number | null): void {
   if (!processAlive(pid)) return;
@@ -91,7 +86,6 @@ async function stopAgent(store: AgentStore, record: AgentRecord, settings: Agent
     clock.setTimeout(() => terminateRunner(record.runnerPid), Math.max(settings.STOP_GRACE_S - settings.STOP_WAIT_S, 0) * 1000, { unref: true });
 }
 
-// --- Zdarzenia strumienia stream-json ---
 /** Jeden wiersz podglądu ze zdarzenia strumienia; `null` dla zdarzeń bez treści. */
 function eventDescription(event: Record<string, unknown>, limit: number): string | null {
   const type = event["type"];
@@ -113,7 +107,6 @@ function eventDescription(event: Record<string, unknown>, limit: number): string
   return null;
 }
 
-// --- Pętla pracy procesu w tle ---
 /**
  * Jedno uruchomienie Code CLI z wiadomościami ze skrzynki. Zapisuje stan po każdym zdarzeniu,
  * przekazuje nowe wiadomości na wejście, kończy po znaczniku zatrzymania, czasie pracy albo
@@ -246,7 +239,6 @@ class AgentRun {
     return code;
   }
 
-  /** Czyta strumień wyjściowy Code CLI wiersz po wierszu i obsługuje każde zdarzenie. */
   async #consume(stream: ReadableStream<Uint8Array>): Promise<void> {
     const decoder = new TextDecoder();
     let buffer = "";
@@ -308,7 +300,6 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
   }
 }
 
-// --- Wejście procesu w tle ---
 /** Uruchamia pętlę dla katalogu z wiersza poleceń; brak katalogu albo środowiska daje kod 2. */
 async function main(argv: string[]): Promise<number> {
   const directory = argv[2];

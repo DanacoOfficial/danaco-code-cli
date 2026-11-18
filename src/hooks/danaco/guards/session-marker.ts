@@ -25,7 +25,6 @@ import { isPyDict, pythonDumps, pyStr, pyTruthy } from "../work-mode/python-valu
 import type { PyDict } from "../work-mode/python-value.ts";
 import { PythonValueError, isPyInt, isPyIntOrFloat, loadsJson, pyNumeric } from "./python-os.ts";
 
-// --- Konfiguracja i stałe znacznika ---
 /** Grupa zmiennych SESSION_MARKER: katalog znaczników i katalog `/proc`. */
 const SESSION_MARKER = defineGroup("SESSION_MARKER", {
   DIRECTORY: { kind: "string", fallback: "/run/danaco-sessions" },
@@ -62,7 +61,6 @@ const MODE_ACCOUNT = "konto";
 /** Początek treści błędu złej nazwy zakresu; brak klucza w `messages.json`. */
 const BAD_SCOPE_PREFIX = "zła nazwa zakresu: ";
 
-// --- Zależności modułu ---
 /** Listy kont guardów (`accounts.conf`) potrzebne guardom hasła; dostarcza je guard kont. */
 interface GuardAccounts {
   alwaysUnlocked(account: string): boolean;
@@ -91,7 +89,6 @@ interface MarkerDecision {
   marker: PyDict | null;
 }
 
-/** Zapisuje wpis dziennika systemowego programem `logger`; błąd zapisu jest pomijany. */
 function loggerSyslog(ident: string, facility: string, priority: string, text: string): void {
   try {
     spawnSync(["logger", "-t", ident, "-p", facility + "." + priority, "--", text], { stdout: "ignore", stderr: "ignore" });
@@ -100,7 +97,6 @@ function loggerSyslog(ident: string, facility: string, priority: string, text: s
   }
 }
 
-/** Tworzy otoczenie znacznika ze zmiennych grupy SESSION_MARKER i podanych zależności. */
 function sessionMarkerContext(env: EnvSource, accounts: GuardAccounts, syslog: SyslogSink | null = loggerSyslog): SessionMarkerContext {
   const values = readGroup(SESSION_MARKER, env);
   return {
@@ -114,14 +110,12 @@ function sessionMarkerContext(env: EnvSource, accounts: GuardAccounts, syslog: S
   };
 }
 
-// --- Zakres i start procesu ---
 /** Zwraca część wiersza cgroup po drugim dwukropku, jak `split(":", 2)[-1]`. */
 function cgroupPath(line: string): string {
   const parts = line.split(":");
   return parts.length <= 3 ? (parts[parts.length - 1] ?? "") : parts.slice(2).join(":");
 }
 
-/** Czyta plik tekstowy UTF-8 ze ścisłym dekodowaniem (błąd kodowania jak `UnicodeDecodeError`). */
 function readStrictText(path: string): string {
   const bytes = readFileSync(path);
   try {
@@ -133,7 +127,6 @@ function readStrictText(path: string): string {
   }
 }
 
-/** Zwraca nazwę zakresu `danaco-agent-*` z pliku cgroup procesu albo `null`. */
 function processScope(context: SessionMarkerContext, pid: number | string = "self", file: string | null = null): string | null {
   let text: string;
   try {
@@ -164,7 +157,6 @@ function processStart(context: SessionMarkerContext, pid: unknown): number | nul
   return Number(compact.replaceAll("_", ""));
 }
 
-/** Zwraca ścieżkę znacznika zakresu w katalogu. */
 function markerPath(scope: string, directory: string): string {
   return join(directory, scope);
 }
@@ -191,7 +183,6 @@ function readMarkerFile(path: string): { mode: number; uid: number; data: unknow
   }
 }
 
-// --- Odczyt znaczników ---
 function load(context: SessionMarkerContext, scope: string, directory = context.directory, requireRoot = context.requireRoot): PyDict | null {
   if (!SCOPE_NAME.test(scope || "")) return null;
   const file = readMarkerFile(markerPath(scope, directory));
@@ -206,7 +197,9 @@ function load(context: SessionMarkerContext, scope: string, directory = context.
   return data;
 }
 
-/** Zwraca znacznik procesu nadzorcy ze skrótem wyniku (bez warunku żywego procesu) albo `null`. */
+/**
+ * Zwraca znacznik procesu nadzorcy ze skrótem wyniku (bez warunku żywego procesu) albo `null`.
+ */
 function supervisorResult(context: SessionMarkerContext, scope: string, directory = context.directory, requireRoot = context.requireRoot): PyDict | null {
   if (!SUPERVISOR_SCOPE.test(scope || "")) return null;
   const file = readMarkerFile(markerPath(scope, directory));
@@ -251,7 +244,6 @@ function computerAccess(context: SessionMarkerContext, account: string, value: M
   return context.accounts.computerAccess().includes(account);
 }
 
-/** Zwraca opis decyzji do dziennika: tryb, zakres i profil. */
 function describe(value: MarkerDecision): string {
   const marker = value.marker ?? {};
   const profile = Object.hasOwn(marker, "profile") ? pyStr(marker["profile"]) : "-";
@@ -263,8 +255,6 @@ function logDecision(context: SessionMarkerContext, value: MarkerDecision, accou
   context.syslog("danaco-guard", "auth", "info", describe(value) + " konto=" + account + " " + result);
 }
 
-// --- Zapis i unieważnienie (root) ---
-/** Zapisuje znacznik: katalog 0755, plik 0644 przez plik tymczasowy i podmianę; zwraca ścieżkę. */
 function save(scope: string, data: PyDict, directory: string): string {
   if (!SCOPE_NAME.test(scope)) throw new PythonValueError(BAD_SCOPE_PREFIX + scope);
   mkdirSync(directory, { recursive: true, mode: 0o755 });
@@ -290,7 +280,6 @@ function recordUnlock(context: SessionMarkerContext, pid: number, validity: numb
   return true;
 }
 
-/** Czyta wartość JSON pliku (UTF-8 ścisłe); błąd odczytu albo zapisu daje `undefined`. */
 function readJsonFile(path: string): unknown {
   try {
     return loadsJson(new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)));
@@ -319,7 +308,6 @@ function invalidateUnlocks(context: SessionMarkerContext, exceptScope: string | 
   return changed;
 }
 
-/** Zwraca nazwy znaczników bez żywego procesu oraz stare pliki `.<zakres>.tmp` do sprzątania. */
 function deadMarkers(context: SessionMarkerContext, directory = context.directory, temporaryAge = 3600): string[] {
   const result: string[] = [];
   let names: string[];

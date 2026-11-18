@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł argumentów narzędzi git. Odpowiada za odczyt pól wejścia z taką samą tolerancją jak
-// rdzeń pierwowzoru: liczby całkowite w zakresie, wartości logiczne, wybór z listy, teksty
-// o ograniczonej długości oraz listy ścieżek.
+// Odczyt pól wejścia narzędzi git z taką samą tolerancją jak rdzeń oryginału: liczby całkowite w
+// zakresie, wartości logiczne, wybór z listy, teksty o ograniczonej długości i listy ścieżek.
 
 import { ToolError } from "../tool.ts";
 
 /** Wejście narzędzia po walidacji schematu: dowolne pola o nieznanych wartościach. */
 type Input = Record<string, unknown>;
 
-// --- Pola tekstowe ---
 /**
  * Czyta pole tekstowe po obcięciu białych znaków. Brak albo pusty napis daje pusty wynik, chyba
  * że pole jest wymagane; długość poza `low`–`high` i wartość nienapisowa to `invalid_argument`.
@@ -28,8 +26,6 @@ function textArgument(input: Input, name: string, required = false, low = 1, hig
   return value.trim();
 }
 
-// --- Pola liczbowe i logiczne ---
-/** Czyta liczbę całkowitą (napis z cyframi przyjmowany) i sprawdza zakres `low`–`high`. */
 function integerArgument(input: Input, name: string, fallback: number, low: number, high: number): number {
   let value = input[name] ?? fallback;
   if (typeof value === "string" && /^-?\d+$/.test(value.trim())) value = Number(value.trim());
@@ -38,7 +34,6 @@ function integerArgument(input: Input, name: string, fallback: number, low: numb
   return value;
 }
 
-/** Czyta wartość logiczną (także napisy `true`/`false`); inna wartość to `invalid_argument`. */
 function booleanArgument(input: Input, name: string, fallback: boolean): boolean {
   const value = input[name] ?? fallback;
   if (typeof value === "string" && ["true", "false"].includes(value.trim().toLowerCase())) return value.trim().toLowerCase() === "true";
@@ -46,7 +41,6 @@ function booleanArgument(input: Input, name: string, fallback: boolean): boolean
   return value;
 }
 
-/** Czyta wartość z listy dozwolonych; brak i pusty napis dają wartość domyślną. */
 function choiceArgument(input: Input, name: string, allowed: readonly string[], fallback: string): string {
   const value = input[name];
   if (value === undefined || value === null || value === "") return fallback;
@@ -54,7 +48,6 @@ function choiceArgument(input: Input, name: string, allowed: readonly string[], 
   return value;
 }
 
-// --- Listy ścieżek ---
 /**
  * Czyta listę napisów; brak daje `undefined`, a wartość niebędąca listą napisów to
  * `invalid_argument`.

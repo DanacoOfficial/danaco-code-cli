@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł odczytu nagłówków retry-after. Odpowiada za sekwencję pierwowzoru: najpierw
-// retry-after-ms, potem retry-after w sekundach albo jako data HTTP, na końcu kontrola zakresu.
+// Odczyt nagłówków retry-after w kolejności oryginału: retry-after-ms, potem retry-after w
+// sekundach albo jako data HTTP, na końcu kontrola zakresu.
 
-// --- Zakres dopuszczalny i odczyt opóźnienia z nagłówków ---
 /** Największe dopuszczalne opóźnienie w milisekundach (granica licznika czasu). */
 const MAX_DELAY_MS = 2147483647;
 

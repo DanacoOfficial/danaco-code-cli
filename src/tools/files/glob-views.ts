@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł widoków wyszukiwania plików. Odpowiada za sortowanie wpisów oraz widoki factored, tree,
-// group i sizes (agregacja rozmiarów wg katalogów z wierszem sumy).
+// Sortowanie wpisów wyszukiwania plików oraz widoki factored, tree, group i sizes (agregacja
+// rozmiarów według katalogów z wierszem sumy).
 
 import { dirname, extname, relative } from "node:path";
 import type { GlobEntry } from "./glob.ts";
 
-// --- Sortowanie i widoki ---
 /**
  * Sortuje wpisy: mtime malejąco (domyślnie), nazwa rosnąco, rozmiar malejąco; `order` nadpisuje.
  */

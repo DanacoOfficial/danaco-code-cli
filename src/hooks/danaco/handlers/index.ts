@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt zbiorczy wbudowanych handlerów hooków Danaco. Odpowiada za ponowny eksport wyniku
-// handlera oraz handlerów poszczególnych programów przeniesionych z kontraktu serwera.
+// Publiczny interfejs wbudowanych handlerów hooków Danaco przeniesionych z kontraktu serwera.
 export * from "./outcome.ts";
 export * from "./programs.ts";
 export * from "./guard.ts";

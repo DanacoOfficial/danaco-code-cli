@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł JSON i notatników podsystemu files. Odpowiada za wycinek JSON po ścieżce, ograniczenie
-// głębokości podglądu oraz zwinięcie komórek notatnika .ipynb do wierszy.
+// Wycinek JSON po ścieżce, ograniczenie głębokości podglądu i zwinięcie komórek notatnika .ipynb
+// do wierszy.
 
-// --- JSON: wycinek po ścieżce i ograniczenie głębokości ---
 /** Znacznik ścieżki JSON: klucz z kropką, indeks `[0]`, klucz w cudzysłowie. */
 const JSON_TOKEN = /\.?([^.[\]]+)|\[(\d+)\]|\["([^"]*)"\]|\['([^']*)'\]/y;
 
@@ -49,7 +48,6 @@ function jsonLimitDepth(value: unknown, depth: number): unknown {
   return value;
 }
 
-// --- Notatnik ---
 /**
  * Komórki notatnika .ipynb jako wiersze: nagłówek komórki, źródło, liczba wyjść; zły kształt to
  * `Error`.

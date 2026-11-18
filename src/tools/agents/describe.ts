@@ -2,16 +2,13 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł opisu tekstowego agenta. Odpowiada za komunikat o agencie w układzie pierwowzoru
-// (cel, zadanie, wiadomość, podagent, konto, proces, ostatni krok, wynik skrócony albo pełny),
-// wykaz agentów, nazwy stanów i zegar postępu.
+// Opis tekstowy agenta w układzie oryginału (cel, zadanie, wiadomość, podagent, konto, proces,
+// ostatni krok, wynik skrócony albo pełny), wykaz agentów, nazwy stanów i zegar postępu.
 
 import { FINAL_STATES, WORKING_STATES, duration, truncate } from "./store.ts";
 import type { AgentRecord, AgentState, AgentStore, MailboxMessage } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 
-// --- Etykiety stanów ---
 /** Etykiety stanów w tekście wyniku. */
 const STATE_LABELS: Record<AgentState, string> = {
   starting: "starting",
@@ -37,8 +34,7 @@ const LIST_FILTERS: Record<string, readonly AgentState[] | null> = {
 /** Nadawca wiadomości agenta głównego sesji zlecającej. */
 const MAIN_AGENT = "main agent";
 
-// --- Odsyłacz do pliku w zadaniu albo wiadomości ---
-/** Słowa dopuszczone obok ścieżki w odsyłaczu do pliku (słownik pierwowzoru). */
+/** Słowa dopuszczone obok ścieżki w odsyłaczu do pliku (słownik oryginału). */
 const REFERENCE_WORDS = new Set(
   ("zadanie zadania zadaniu zadaniem treść treści plik pliku pliki plikiem w we z ze zob zobacz patrz opis opisu instrukcja " +
     "instrukcje instrukcji wykonaj wykonać przeczytaj przeczytać zgodnie według wg i oraz do na raport raportu wynik wyniku").split(" "),
@@ -88,7 +84,6 @@ function messageItem(message: MailboxMessage, settings: AgentsSettings): string 
   return labeled(label, message.text.trim().length > 0 ? message.text.trim() : "-");
 }
 
-// --- Skracanie wyniku ---
 /** Wynik skrócony do limitu wierszy i znaków; drugi element: czy skrócono. */
 function truncateResult(text: string, settings: AgentsSettings): [string, boolean] {
   const lines = text.split("\n");
@@ -98,7 +93,6 @@ function truncateResult(text: string, settings: AgentsSettings): [string, boolea
   return [shortened, shortened !== text.replace(/\n+$/, "")];
 }
 
-// --- Opis agenta ---
 /** Opcje opisu: z zadaniem, z wynikiem, pełny wynik, właśnie wysłana wiadomość. */
 interface DescribeOptions {
   withResult: boolean;
@@ -160,7 +154,6 @@ function agentDescription(record: AgentRecord, store: AgentStore, settings: Agen
   return lines.join("\n");
 }
 
-// --- Wykaz agentów ---
 /** Agenci sesji w stanie z filtru `state`. */
 function selectAgents(records: AgentRecord[], state: string): AgentRecord[] {
   const allowed = LIST_FILTERS[state];
@@ -181,7 +174,6 @@ function listRender(state: string, records: AgentRecord[], store: AgentStore, se
   return lines.join("\n");
 }
 
-// --- Zegar postępu ---
 /** Czas `M:SS` albo `H:MM:SS` jako `hh:mm:ss`; inny format daje `-`. */
 function resultClock(text: string): string {
   const parts = text.split(":");

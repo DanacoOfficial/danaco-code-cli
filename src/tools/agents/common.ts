@@ -2,9 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł wspólny narzędzi agentów. Odpowiada za ustawienia, magazyn i środowisko z kontekstu,
-// odczyty argumentów, bramkę uprawnień oraz wspólny schemat pola `number`.
+// Wspólne elementy narzędzi agentów: ustawienia, magazyn i środowisko z kontekstu, odczyt
+// argumentów, bramka uprawnień oraz wspólny schemat pola `number`.
 
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, JsonSchemaProperty, SideEffects, ToolContext } from "../tool.ts";
@@ -13,7 +12,6 @@ import type { AgentsSettings } from "./config.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { AgentStore, systemAccount } from "./store.ts";
 
-// --- Ustawienia i magazyn z kontekstu ---
 /** Ustawienia, magazyn i środowisko wywołania. */
 interface AgentsRuntime {
   settings: AgentsSettings;
@@ -21,13 +19,11 @@ interface AgentsRuntime {
   env: EnvSource;
 }
 
-/** Buduje ustawienia i magazyn ze środowiska kontekstu. */
 function runtimeOf(context: ToolContext): AgentsRuntime {
   const settings = readAgentsSettings(context.env);
   return { settings, store: new AgentStore(settings, context.session.id, systemAccount(context.env)), env: context.env };
 }
 
-// --- Argumenty ---
 /** Tekst po przycięciu; pusty dozwolony dla pola niewymaganego. */
 function textArgument(input: Record<string, unknown>, name: string, required: boolean, low: number, high: number): string {
   const value = input[name];
@@ -75,7 +71,6 @@ function agentNumber(input: Record<string, unknown>, settings: AgentsSettings): 
   return numberArgument(input, "number", null, 1, settings.NUMBER_MAX);
 }
 
-// --- Uprawnienia ---
 /** Pyta bramkę uprawnień; brak zgody daje błąd `permission`. */
 async function requirePermission(context: ToolContext, tool: string, sideEffects: SideEffects, input: Record<string, unknown>, target?: string): Promise<void> {
   const decision = await context.permission(target === undefined ? { tool, sideEffects, input } : { tool, sideEffects, input, target });
@@ -84,7 +79,6 @@ async function requirePermission(context: ToolContext, tool: string, sideEffects
   throw new ToolError("permission", "Tool " + tool + " was not permitted: " + reason + ".", "Ask the operator to allow " + tool + " and call it again.");
 }
 
-// --- Schematy ---
 /** Pole `number` wspólne dla AgentResult, AgentSend i AgentStop. */
 const NUMBER_PROPERTY: JsonSchemaProperty = {
   type: "integer",

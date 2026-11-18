@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł tożsamości sesji i historii tur.
 
 import { err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -12,8 +10,7 @@ import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, V
 import { HEALTH_OK, violations } from "./store.ts";
 import { CoreError } from "./errors.ts";
 
-// --- Rodzaje przejść sesji i katalogi projektu ---
-/** Rodzaje przejść między sesjami, dokładnie jak w pierwowzorze (lista kOa). */
+/** Rodzaje przejść między sesjami są takie same jak w oryginale (lista kOa). */
 const TRANSITION_KINDS = [
   "clear",
   "fork",
@@ -46,7 +43,6 @@ interface ProjectPatch {
   readonly cwd?: string;
 }
 
-/** Zapis jednego przejścia sesji: rodzaj, identyfikator przed i po, czas ścienny. */
 interface Transition {
   readonly kind: TransitionKind;
   readonly fromId: string;
@@ -54,10 +50,7 @@ interface Transition {
   readonly at: number;
 }
 
-/**
- * Błąd braku katalogu roboczego sesji. Powstaje, gdy projekt ma ustawioną część katalogów,
- * a nie wszystkie trzy, albo gdy odczytuje się katalog sesji bez projektu.
- */
+/** Błąd występuje, gdy projekt ma ustawioną część z trzech katalogów albo brak projektu. */
 class NoProjectDirectoryError extends CoreError {
   constructor() {
     super("ERR_CORE_NO_PROJECT_DIRECTORY", "This session has no working directory.");
@@ -66,8 +59,8 @@ class NoProjectDirectoryError extends CoreError {
 }
 
 /**
- * Scala poprzedni projekt z poprawką według wzorca pierwowzoru: brak wszystkich trzech wartości
- * daje `null`, komplet daje projekt, a zestaw niekompletny rzuca NoProjectDirectoryError.
+ * Brak wszystkich trzech wartości daje `null`, a zestaw niekompletny zgłasza
+ * NoProjectDirectoryError.
  */
 function mergeProject(previous: Project | null, patch: ProjectPatch): Project | null {
   const originalCwd = patch.originalCwd ?? previous?.originalCwd;
@@ -78,7 +71,6 @@ function mergeProject(previous: Project | null, patch: ProjectPatch): Project | 
   return { originalCwd, projectRoot, cwd };
 }
 
-// --- Stan tożsamości sesji, jej zdarzenia, komendy i widok ---
 interface SessionIdentityState {
   readonly id: string;
   readonly parentId: string | undefined;
@@ -120,10 +112,7 @@ interface SessionIdentityView extends ViewModel {
   readonly lastTransition: Transition | undefined;
 }
 
-/**
- * Zwraca identyfikatory przekazywane dalej przy przejściu: wcześniejsze i bieżący. Gdy sesja
- * ma wyłączone przekazywanie, lista jest pusta (wzorzec sessionIdsHandedOnFrom).
- */
+/** Przy wyłączonym przekazywaniu lista jest pusta (wzorzec sessionIdsHandedOnFrom). */
 function handedOnSessionIds(state: SessionIdentityState): readonly string[] {
   return state.handOnDisabled ? [] : [...state.earlierSessionIds, state.id];
 }
@@ -282,7 +271,6 @@ const sessionIdentityStore: StateStore<
   },
 };
 
-// --- Historia tur: zapis, dowiązanie żądań, kompaktacja, rozgałęzienie, cofnięcie, retencja ---
 interface Turn {
   readonly turnId: string;
   readonly startedSeq: number;

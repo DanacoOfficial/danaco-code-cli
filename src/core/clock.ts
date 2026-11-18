@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł zegara wirtualnego.
 import type { Clock } from "../shared/index.ts";
 import type { ClockMode } from "./keys.ts";
 

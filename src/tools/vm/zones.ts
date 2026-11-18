@@ -2,17 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł przydziału maszyn profilu. Odpowiada za odczyt sekcji `vms` pliku wskazanego zmienną
-// DANACO_ASSIGNMENT i wyznaczenie pul objętych przydziałem; plik jest czytany przy każdym pytaniu.
+// Przydział maszyn profilu: odczyt sekcji `vms` pliku wskazanego zmienną DANACO_ASSIGNMENT i
+// wyznaczenie pul objętych przydziałem. Plik jest czytany przy każdym pytaniu.
 
 import { readFileSync } from "node:fs";
 import type { EnvSource } from "../../config/index.ts";
 
-// --- Nazwa zmiennej pliku przydziału ---
 /** Zmienna środowiska z plikiem przydziału profilu (programy i maszyny). */
 const ASSIGNMENT_VARIABLE = "DANACO_ASSIGNMENT";
 
-// --- Odczyt sekcji vms ---
 /**
  * Czyta plik przydziału i zwraca sekcję `vms` albo znacznik: `"all"` (brak zmiennej, brak sekcji
  * albo `all: true` — wszystkie pule), `"none"` (plik nieczytelny, niepoprawny JSON, sekcja albo
@@ -39,7 +37,6 @@ function readAssignment(env: EnvSource): "all" | "none" | Set<string> {
   return new Set((zones as string[]).map((zone) => zone.trim().toLowerCase()));
 }
 
-// --- Pule objęte przydziałem ---
 /**
  * Zwraca pule z `pools` objęte przydziałem maszyn profilu w kolejności `pools`. Nazwa grupy pul
  * z `groups` (np. `design-studio`) w przydziale obejmuje wszystkie pule tej grupy.

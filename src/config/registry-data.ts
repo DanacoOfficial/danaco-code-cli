@@ -2,14 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dane rejestru zmiennych serwera. Odpowiada za wykaz zmiennych Danaco Code CLI przeniesiony z
-// rejestru konfiguracji serwera: nazwa, rodzaj, wartość domyślna, opis, skutek zmiany i zakres.
-// Plik zawiera wyłącznie dane; odczyt i walidację realizuje registry.ts.
+// Wykaz zmiennych Danaco Code CLI przeniesiony z rejestru konfiguracji serwera. Plik zawiera
+// wyłącznie dane; odczyt i walidację realizuje registry.ts.
 
 import type { RegistryEntry } from "./registry.ts";
 
-// --- Wykaz zmiennych w kolejności alfabetycznej nazw ---
-/** Wszystkie zmienne rejestru serwera z wartościami domyślnymi; bez wartości bieżących. */
 const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_ACCOUNT_CONFIG_DIR",

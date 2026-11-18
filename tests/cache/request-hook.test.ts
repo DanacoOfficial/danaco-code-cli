@@ -3,7 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy haka żądania: znaczniki cache na systemie, narzędziach i wiadomościach oraz zachowanie pól.
+// Testy haka żądania: znaczniki cache na systemie, narzędziach i wiadomościach oraz zachowanie
+// pól.
 
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";

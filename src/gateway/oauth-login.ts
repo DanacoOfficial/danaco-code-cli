@@ -21,7 +21,9 @@ import { AccountError } from "./accounts.ts";
 import type { AccountCredential } from "./accounts.ts";
 import { accountCredentialsPath, accountsDirectory } from "./account-setup.ts";
 
-/** Adres, który klient otwiera w przeglądarce; `expires_at` to termin ważności stanu w ISO 8601. */
+/**
+ * Adres, który klient otwiera w przeglądarce; `expires_at` to termin ważności stanu w ISO 8601.
+ */
 interface AuthorizationStart {
   url: string;
   state: string;
@@ -103,7 +105,7 @@ class OAuthLoginFlow {
   }
 
   /**
-   * Strona przekierowania ręcznego pokazuje kod w postaci `kod#stan`, jak w pierwowzorze; taki
+   * Strona przekierowania ręcznego pokazuje kod w postaci `kod#stan`, jak w oryginale; taki
    * napis jest przyjmowany także wtedy, gdy klient nie wydzielił stanu do osobnego pola.
    */
   async complete(rawCode: string, rawState: string | undefined): Promise<CompletedLogin> {

@@ -2,14 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł opóźnień ponowień. Odpowiada za wyliczenie czasu oczekiwania przed kolejną próbą
-// żądania: wzrost wykładniczy, sufit i losowy rozrzut.
+// Czas oczekiwania przed kolejną próbą żądania: wzrost wykładniczy z sufitem i losowym rozrzutem.
 
-// --- Warianty rozrzutu i parametry jednego wyliczenia ---
 /**
- * Sposób losowego rozrzutu opóźnienia: `none` — brak; `proportional` — dodaje do opóźnienia ułamek
- * do `ratio`; `symmetric` — odchyla w obie strony o `ratio`; `full` — losuje między `floorMs` a
- * opóźnieniem.
+ * Sposób losowego rozrzutu opóźnienia: `none` — brak; `proportional` — dodaje do opóźnienia
+ * ułamek do `ratio`; `symmetric` — odchyla w obie strony o `ratio`; `full` — losuje między
+ * `floorMs` a opóźnieniem.
  */
 type Jitter =
   | { kind: "none" }
@@ -30,7 +28,6 @@ interface BackoffInput {
   random?: () => number;
 }
 
-// --- Wyliczenie opóźnienia dla podanego numeru próby ---
 /**
  * Zwraca opóźnienie w milisekundach: `baseMs · factor^(attempt−1)`, ograniczone do `capMs`, po
  * czym nakłada wybrany rozrzut.

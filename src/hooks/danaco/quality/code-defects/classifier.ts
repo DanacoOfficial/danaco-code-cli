@@ -23,7 +23,10 @@ import { describeDefects } from "./report.ts";
 import { defectSettings } from "./settings.ts";
 import type { Defect, DefectSettings } from "./types.ts";
 
-/** Odrzucenie wywołania narzędzia: nazwa narzędzia, cel w komunikacie, trafienia i powód dla modelu. */
+/**
+ * Odrzucenie wywołania narzędzia: nazwa narzędzia, cel w komunikacie, trafienia i powód dla
+ * modelu.
+ */
 interface Rejection {
   tool: string;
   target: string;
@@ -49,7 +52,8 @@ interface OutputClassifier {
   observe(event: StreamEvent): Rejection | undefined;
 }
 
-// Pliki większe od tej granicy nie są czytane do porównania, żeby kontrola nie spowalniała odbioru.
+// Pliki większe od tej granicy nie są czytane do porównania, żeby kontrola nie spowalniała
+// odbioru.
 const READ_LIMIT_BYTES = 2 * 1024 * 1024;
 
 // Reguł zależnych od całego pliku nie da się rozstrzygnąć na niepełnej treści w trakcie odbioru.
@@ -95,7 +99,6 @@ function heredocWrites(command: string): { path: string; append: boolean; body: 
   return writes;
 }
 
-/** Tworzy klasyfikator wyjścia modelu z ustawieniami z grupy CODE_DEFECTS. */
 function createOutputClassifier(options: ClassifierOptions): OutputClassifier {
   const values = readGroup(CODE_DEFECTS, options.env);
   const settings: DefectSettings = defectSettings(options.env);
@@ -127,6 +130,7 @@ function createOutputClassifier(options: ClassifierOptions): OutputClassifier {
         danacoStandard: underPrefix(path, values.STANDARD_REPOS),
         cliOutput: values.CLI_OUTPUT_FILES.includes(basename(path)),
         added: addedLines(before, text),
+        ...(before !== undefined && !partial ? { before } : {}),
       },
       settings,
     );

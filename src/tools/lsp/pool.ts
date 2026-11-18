@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł puli serwerów języków. Odpowiada za jeden proces na parę (język, korzeń projektu),
-// ponowny start po awarii, limit liczby procesów z wyjmowaniem najdawniej używanych, wygaszanie
-// po bezczynności przez odliczanie w tle i zamknięcie wszystkiego.
+// Pula serwerów języków: jeden proces na parę (język, korzeń projektu), ponowny start po awarii,
+// limit liczby procesów z wyjmowaniem najdawniej używanych, wygaszanie po bezczynności i
+// zamknięcie wszystkiego.
 
 import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
@@ -14,7 +14,6 @@ import { findServer, whichIn } from "./servers.ts";
 import type { WhichFunction } from "./servers.ts";
 import type { LspSettings } from "./settings.ts";
 
-// --- Opcje puli ---
 /** Zdarzenie puli zapisywane do dziennika (np. start serwera). */
 interface PoolEvent {
   event: string;
@@ -27,7 +26,8 @@ type ClientFactory = (command: readonly string[], root: string) => LspClient;
 
 /**
  * Opcje puli: zegar, przekazane środowisko (PATH wyszukiwania i zmienne procesów serwerów),
- * funkcja czytająca aktualne ustawienia, wyszukiwanie poleceń, fabryka klientów i odbiorca zdarzeń.
+ * funkcja czytająca aktualne ustawienia, wyszukiwanie poleceń, fabryka klientów i odbiorca
+ * zdarzeń.
  */
 interface PoolOptions {
   clock: Clock;
@@ -38,7 +38,6 @@ interface PoolOptions {
   onEvent?: (event: PoolEvent) => void;
 }
 
-// --- Pula ---
 /**
  * Pula klientów LSP kluczowana parą (język, korzeń). Równoległe `acquire` tej samej pary dzielą
  * jedno uruchomienie; klienci wyjęci z puli są zamykani po zwolnieniu wpisu.

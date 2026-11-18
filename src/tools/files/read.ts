@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł narzędzia Read. Odpowiada za odczyt pliku tekstowego, obrazu, PDF i notatnika z wyborem
-// treści, budżetem znaków, numerowaniem, maskowaniem, rejestracją odczytu w sesji, odczytem
-// wielu plików ze znanymi skrótami oraz definicję narzędzia ze schematem wejścia.
+// Narzędzie Read: odczyt pliku tekstowego, obrazu, PDF i notatnika z wyborem treści, budżetem
+// znaków, numerowaniem, maskowaniem, rejestracją odczytu w sesji i odczytem wielu plików ze
+// znanymi skrótami.
 
 import { statSync } from "node:fs";
 import { basename } from "node:path";
@@ -24,8 +24,6 @@ import type { Selection } from "./read-select.ts";
 import { resultLimit } from "./settings.ts";
 import { mergeSpans } from "./state.ts";
 
-// --- Odczyt pliku tekstowego ---
-/** Rejestruje odczyt pliku w sesji. */
 function record(run: FilesRun, real: string, scan: FileScan, partial: boolean, ranges?: number[][]): void {
   run.registry.recordRead(real, scan.sha256, scan.mtime, scan.size, partial, ranges);
 }
@@ -120,7 +118,6 @@ function readText(run: FilesRun, arg: Record<string, unknown>, real: string, sca
   return { meta, out: shown, control, blocks: [], path: real };
 }
 
-// --- Odczyt jednego pliku dowolnego rodzaju ---
 /** Błąd dla obiektu niebędącego plikiem zwykłym. */
 function notRegular(requested: string): ToolError {
   return new ToolError("invalid_argument", "path " + requested + " is not a regular file (pipe, device or socket).", "Read handles regular files; Stat gives metadata.");
@@ -174,7 +171,6 @@ function masked(run: FilesRun, text: string, data: Record<string, unknown>): str
   return outcome.text;
 }
 
-// --- Odczyt pojedynczy i wsadowy ---
 /** Wynik odczytu jednego pliku: tekst, metadane, etag, bloki i odnośnik do pliku źródłowego. */
 function readSingle(run: FilesRun, arg: Record<string, unknown>, requested: string, maxChars: number): ToolResult {
   const done = readOne(run, arg, requested, maxChars - run.settings.CONTROL_RESERVE);
@@ -258,7 +254,6 @@ async function runRead(input: Record<string, unknown>, ctx: Parameters<ToolDefin
   return requested.length === 1 ? readSingle(run, input, requested[0]!, maxChars) : readBatch(run, input, requested, maxChars);
 }
 
-// --- Definicja narzędzia ---
 /** Pole schematu z opisem i wartością domyślną w zdaniu. */
 function prop(type: "string" | "integer" | "boolean" | "array" | "object", text: string, fallback: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { type, description: text.replace(/\.$/, "") + ". Default: " + fallback + ".", ...extra };

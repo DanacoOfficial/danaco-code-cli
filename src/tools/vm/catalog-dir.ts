@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł położenia katalogu programów. Odpowiada za wybór katalogu z vms.json i skillami maszyn:
-// zmienna CATALOG_DIR, katalog nexusa w trybie local albo kopia w pamięci podręcznej konta.
+// Wybór katalogu z vms.json i skillami maszyn: zmienna CATALOG_DIR, katalog nexusa w trybie local
+// albo kopia w pamięci podręcznej konta.
 
 import { hostname } from "node:os";
 import { join } from "node:path";
@@ -12,7 +12,6 @@ import type { EnvSource } from "../../config/index.ts";
 import { homeDir } from "./guard.ts";
 import type { VmRuntime } from "./types.ts";
 
-// --- Nazwy plików katalogu ---
 /** Plik wykazu maszyn w katalogu programów. */
 const VMS_FILE = "vms.json";
 /** Podkatalog skilli w katalogu programów. */
@@ -20,8 +19,9 @@ const SKILLS_DIR = "skills";
 /** Podkatalog kopii katalogu programów w pamięci podręcznej konta. */
 const CACHE_SUBDIR = join("danaco-programs", "catalog");
 
-// --- Program Programs ---
-/** Grupa programu Programs; jej zmienna główna wyłącza wzmianki i włącza własną kopię katalogu. */
+/**
+ * Grupa programu Programs; jej zmienna główna wyłącza wzmianki i włącza własną kopię katalogu.
+ */
 const TOOLS_PROGRAMS = defineGroup("TOOLS_PROGRAMS", {});
 
 /** Czy program Programs jest włączony; brak zmiennej głównej oznacza włączony. */
@@ -29,7 +29,6 @@ function programsEnabled(env: EnvSource): boolean {
   return isGroupEnabled(TOOLS_PROGRAMS, env, true);
 }
 
-// --- Tryb i katalog ---
 /**
  * Czy katalog jest czytany lokalnie: tryb `CATALOG_MODE`, a bez niego porównanie nazwy hosta
  * z nexusem.

@@ -1,10 +1,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Moduł wyceny żądań.
 
-// --- Kształt cennika i zużycia przyjmowanego z drutu ---
 interface PricingTier {
   readonly inputPerM: number;
   readonly outputPerM: number;
@@ -48,10 +45,7 @@ interface CostBreakdown {
   readonly unknownModel: boolean;
 }
 
-// --- Cennik domyślny i stałe wyceny przeniesione z pierwowzoru ---
-/**
- * Cennik domyślny z pierwowzoru używany dla modeli spoza katalogu, gdy rezolwer na to pozwala.
- */
+/** Cennik domyślny z oryginału dla modeli spoza katalogu, o ile resolver na to pozwala. */
 const DEFAULT_PRICING: ModelPricing = {
   inputPerM: 5,
   outputPerM: 25,
@@ -64,7 +58,6 @@ const DEFAULT_PRICING: ModelPricing = {
 const PER_MILLION = 1e-6;
 const US_GEO_MULTIPLIER = 1.1;
 
-// --- Nadpisania cennika organizacji: wiersze dokładne, wiersze dla modeli wbudowanych, mnożnik ---
 interface OrgPricing {
   readonly multiplier: number;
   readonly exact: ReadonlyMap<string, ModelPricing>;
@@ -105,7 +98,6 @@ function orgPricingFor(org: OrgPricing, model: string, canonical: (model: string
   return org.builtin.get(canonical(model) ?? model);
 }
 
-// --- Podział tokenów zapisu cache na okna 5m i 1h z klamrą do sumy zapisu ---
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high);
 }
@@ -117,7 +109,6 @@ function cacheWriteSplit(usage: Usage): { fiveMinute: number; oneHour: number } 
   return { fiveMinute, oneHour };
 }
 
-// --- Wybór taryfy: long-prompt gdy wejście przekracza próg, inaczej podstawowa ---
 function tierFor(pricing: ModelPricing, usage: Usage): PricingTier {
   const longPrompt = pricing.longPrompt;
   if (!longPrompt) return pricing;
@@ -129,7 +120,6 @@ function geoMultiplier(usage: Usage): number {
   return usage.inference_geo === "us" ? US_GEO_MULTIPLIER : 1;
 }
 
-// --- Wycena pojedynczego zużycia według wskazanej taryfy ---
 function priceUsage(pricing: ModelPricing, usage: Usage, basis: PricingBasis, orgMultiplier = 1, applyGeo = true): CostBreakdown {
   const tier = tierFor(pricing, usage);
   const writes = cacheWriteSplit(usage);
@@ -175,7 +165,6 @@ const UNPRICED: CostBreakdown = {
   unknownModel: false,
 };
 
-// --- Rezolwer wyceny w kolejności pierwowzoru ---
 interface PricingResolver {
   readonly catalog: (model: string) => ModelPricing | undefined;
   readonly canonical: (model: string) => string | undefined;
@@ -218,10 +207,7 @@ function resolveCost(resolver: PricingResolver, model: string, usage: Usage): Co
   return { ...priceUsage(pricing, usage, basis, multiplier), unknownModel };
 }
 
-/**
- * Szacunek kosztu jak w pierwowzorze (wybór TTL): wiersz organizacji, cennik z katalogu albo cennik
- * domyślny z podstawą `default`; bez oznaczania modelu jako nieznanego.
- */
+/** Szacunek na potrzeby wyboru TTL; model nie jest oznaczany jako nieznany. */
 function estimateCost(resolver: PricingResolver, model: string, usage: Usage): CostBreakdown {
   const org = resolver.org;
   const multiplier = org?.multiplier ?? 1;
@@ -233,7 +219,6 @@ function estimateCost(resolver: PricingResolver, model: string, usage: Usage): C
   return priceUsage(DEFAULT_PRICING, usage, "default", multiplier);
 }
 
-// --- Szacunek kosztu zapisu cache dla wyboru TTL, zaokrąglony do czterech miejsc ---
 function estimateCacheWriteUsd(resolver: PricingResolver, model: string, tokens: number, ttl: "5m" | "1h"): number {
   const usage: Usage = {
     input_tokens: 0,
