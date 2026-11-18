@@ -45,8 +45,9 @@ const WORKFLOW = defineGroup("WORKFLOW", {
 });
 
 /**
- * Grupa zadań w tle: okres łaski sieroty, wiek martwej epoki, limity rozmiaru pliku stanu i
- * rejestru workerów oraz limit komórek terminala; wartości domyślne jak w pierwowzorze.
+ * Grupa zadań w tle: okres łaski sieroty, wiek martwej epoki, limity rozmiaru plików i żądań,
+ * limit komórek terminala oraz czasy serwera sterującego (potwierdzenia, dołączanie, zastój);
+ * wartości domyślne jak w pierwowzorze.
  */
 const JOB = defineGroup("JOB", {
   ORPHAN_GRACE_MS: { kind: "number", fallback: 5000 },
@@ -54,6 +55,18 @@ const JOB = defineGroup("JOB", {
   STATE_MAX_BYTES: { kind: "number", fallback: 8388608 },
   ROSTER_MAX_BYTES: { kind: "number", fallback: 8388608 },
   TERMINAL_MAX_CELLS: { kind: "number", fallback: 10000 },
+  REQUEST_MAX_BYTES: { kind: "number", fallback: 1048576 },
+  REQUEST_IDLE_MS: { kind: "number", fallback: 30000 },
+  ACK_MAX_WAIT_MS: { kind: "number", fallback: 30000 },
+  ACK_POLL_MS: { kind: "number", fallback: 25 },
+  ATTACH_READY_WAIT_MS: { kind: "number", fallback: 2500 },
+  ATTACH_STALL_MS: { kind: "number", fallback: 5000 },
+  ATTACH_STALL_MIN_MS: { kind: "number", fallback: 2000 },
+  ATTACH_STALL_WRAPPED_MIN_MS: { kind: "number", fallback: 12000 },
+  STALL_RESPAWN_LIMIT: { kind: "number", fallback: 2 },
+  STALL_SETTLE_WAIT_MS: { kind: "number", fallback: 6000 },
+  SETTLED_DISPATCH_TTL_MS: { kind: "number", fallback: 30000 },
+  SUBSCRIBE_TAIL_LINES: { kind: "number", fallback: 200 },
 });
 
 // --- Odczyt wartości grup ---
