@@ -433,6 +433,20 @@ interface CanUseToolRequest {
   view?: ViewModel;
 }
 
+interface ElicitationRequest {
+  subtype: "elicitation";
+  mcp_server_name: string;
+  message: string;
+  mode?: "form" | "url";
+  url?: string;
+  elicitation_id?: string;
+  requested_schema?: Record<string, unknown>;
+  property_order?: string[];
+  title?: string;
+  display_name?: string;
+  description?: string;
+}
+
 interface HookCallbackOutbound {
   subtype: "hook_callback";
   callback_id: string;
@@ -440,7 +454,16 @@ interface HookCallbackOutbound {
   tool_use_id?: string;
 }
 
-type OutboundRequestBody = CanUseToolRequest | HookCallbackOutbound | McpMessageRequest;
+type OutboundRequestBody =
+  | CanUseToolRequest
+  | HookCallbackOutbound
+  | McpMessageRequest
+  | ElicitationRequest;
+
+type ElicitationResult =
+  | { action: "accept"; content?: Record<string, unknown> }
+  | { action: "decline" }
+  | { action: "cancel" };
 
 type DecisionClassification = "user_temporary" | "user_permanent" | "user_reject";
 
@@ -512,6 +535,8 @@ export type {
   ControlRequestBody,
   CanUseToolRequest,
   HookCallbackOutbound,
+  ElicitationRequest,
+  ElicitationResult,
   OutboundRequestBody,
   DecisionClassification,
   PermissionResult,
