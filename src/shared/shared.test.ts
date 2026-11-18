@@ -25,46 +25,46 @@ import {
 } from "./index.ts";
 import type { Clock } from "./index.ts";
 
-test("result: ok, err, unwrap", () => {
+test("result: ok, err and unwrap", () => {
   expect(unwrap(ok(7))).toBe(7);
-  const failure = err("zle");
+  const failure = err("bad");
   expect(failure.ok).toBe(false);
   try {
     unwrap(failure);
     expect(true).toBe(false);
   } catch (caught) {
     expect(caught).toBeInstanceOf(ResultError);
-    expect((caught as ResultError).error).toBe("zle");
+    expect((caught as ResultError).error).toBe("bad");
   }
 });
 
-test("errors: kod, przyczyna, normalizacja", () => {
+test("errors: code, cause and normalization", () => {
   const cause = new Error("x");
-  const error = new DanacoError("ERR_TEST", "opis", { cause });
+  const error = new DanacoError("ERR_TEST", "description", { cause });
   expect(error.code).toBe("ERR_TEST");
   expect(error.cause).toBe(cause);
   expect(isDanacoError(error)).toBe(true);
   expect(isDanacoError(cause)).toBe(false);
   expect(toError(cause)).toBe(cause);
-  expect(toError("tekst").message).toBe("tekst");
+  expect(toError("text").message).toBe("text");
   expect(toError({ a: 1 }).message).toBe('{"a":1}');
   const cyclic: Record<string, unknown> = {};
   cyclic.self = cyclic;
   expect(toError(cyclic).message).toBe("[object Object]");
 });
 
-test("ids: generacja i walidacja", () => {
+test("ids: generation and validation", () => {
   const id = newId("agent-");
   expect(isId(id, "agent-")).toBe(true);
   expect(isId(id, "wf_")).toBe(false);
   expect(isId("agent-xyz", "agent-")).toBe(false);
   expect(newId("wf_", () => new Uint8Array(8))).toBe("wf_0000000000000000");
-  expect(isSlug("moja-nazwa_1.2")).toBe(true);
-  expect(isSlug("zla nazwa")).toBe(false);
+  expect(isSlug("my-name_1.2")).toBe(true);
+  expect(isSlug("bad name")).toBe(false);
   expect(isSlug("a".repeat(65))).toBe(false);
 });
 
-test("clock: zegar systemowy i sleep z przerwaniem", async () => {
+test("clock: system clock and abortable sleep", async () => {
   expect(systemClock.now()).toBeGreaterThan(0);
   expect(systemClock.monotonicNow()).toBeGreaterThanOrEqual(0);
   const cancel = systemClock.setTimeout(() => {}, 10_000, { unref: true });
@@ -93,7 +93,7 @@ test("clock: zegar systemowy i sleep z przerwaniem", async () => {
   expect(sleep(5, fake, already.signal)).rejects.toThrow("aborted");
 });
 
-test("backoff: wzrost, sufit i warianty jittera", () => {
+test("backoff: growth, cap and jitter variants", () => {
   expect(backoff({ attempt: 1, baseMs: 500 })).toBe(500);
   expect(backoff({ attempt: 3, baseMs: 500 })).toBe(2000);
   expect(backoff({ attempt: 10, baseMs: 500, capMs: 8000 })).toBe(8000);
@@ -103,7 +103,7 @@ test("backoff: wzrost, sufit i warianty jittera", () => {
   expect(backoff({ attempt: 1, baseMs: 100, jitter: { kind: "full", floorMs: 20 }, random: half })).toBe(60);
 });
 
-test("events: subskrypcja, odpiecie, bledy sluchaczy", () => {
+test("events: subscribe, unsubscribe and listener failures", () => {
   const signal = createSignal<[number]>();
   const seen: number[] = [];
   const off = signal.subscribe((value) => seen.push(value));
@@ -123,7 +123,7 @@ test("events: subskrypcja, odpiecie, bledy sluchaczy", () => {
   signal.emit(5);
 });
 
-test("text: dlugosc i przycinanie swiadome par surogatow", () => {
+test("text: length and surrogate-aware truncation", () => {
   const text = "a😀b😀c";
   expect(codePointLength(text)).toBe(5);
   expect(truncateHead(text, 2)).toBe("a😀");
@@ -134,6 +134,6 @@ test("text: dlugosc i przycinanie swiadome par surogatow", () => {
   expect(truncateTail(text, 9)).toBe(text);
   expect(truncateMiddle(text, 1, 1, (n) => "[" + n + "]")).toBe("a[3]c");
   expect(truncateMiddle(text, 3, 3, () => "")).toBe(text);
-  expect(plural(1, "plik", "pliki")).toBe("plik");
-  expect(plural(3, "plik", "pliki")).toBe("pliki");
+  expect(plural(1, "file", "files")).toBe("file");
+  expect(plural(3, "file", "files")).toBe("files");
 });
