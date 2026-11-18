@@ -17,6 +17,7 @@ import { resolveAuth } from "../auth/sources.ts";
 import { createClient } from "../sdk/client.ts";
 import { createAccountRegistry } from "../gateway/account-setup.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
+import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
 import type { MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
@@ -52,6 +53,7 @@ interface EngineOptions {
   hooks?: EngineHooks;
   // Tryb usługi musi wystartować bez konta, bo klient okienkowy loguje użytkownika już po starcie.
   allowNoAuth?: boolean;
+  agents?: AgentRegistry;
   group?: string;
 }
 
@@ -66,6 +68,9 @@ interface Engine {
   hooks: EngineHooks;
   accounts: AccountRegistry;
   group: string;
+  // Tryb usługi dokłada w trakcie sesji narzędzia serwerów MCP klienta i czyta rejestr agentów.
+  tools: ToolRegistry;
+  agents: AgentRegistry;
   send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel(model: string): void;
 }
@@ -163,7 +168,11 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return model;
     },
     session,
-    toolNames: registry.names(),
+    get toolNames() {
+      return registry.names();
+    },
+    tools: registry,
+    agents: options.agents ?? new AgentRegistry(),
     hooks,
     accounts,
     group,
