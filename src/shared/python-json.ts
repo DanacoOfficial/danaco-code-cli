@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zapisu JSON w formacie `json.dumps` Pythona. Odpowiada za identyczną postać plików stanu
-// i odcisków wywołań: separatory `, ` i `: `, znaki spoza ASCII bez ucieczki, opcjonalne sortowanie
-// kluczy. Liczba całkowita o wartości zmiennoprzecinkowej (np. 1.0) jest zapisywana jak całkowita,
-// bo po odczycie JSON w silniku nie da się ich odróżnić.
+// Zapis JSON w formacie `json.dumps` Pythona, aby pliki stanu i odciski wywołań miały identyczną
+// postać: separatory `, ` i `: `, znaki spoza ASCII bez ucieczki i opcjonalne sortowanie kluczy.
+// Liczbę całkowitą o wartości zmiennoprzecinkowej (np. 1.0) zapisujemy jak całkowitą, bo po
+// odczycie JSON ich nie odróżnimy.
 
-// --- Porównanie kluczy i zapis liczb ---
 /** Porównuje napisy w kolejności punktów kodowych, tak jak sortowanie kluczy w Pythonie. */
 function compareCodePoints(left: string, right: string): number {
   const a = Array.from(left);
@@ -20,7 +19,6 @@ function compareCodePoints(left: string, right: string): number {
   return a.length - b.length;
 }
 
-/** Zapisuje liczbę jak Python: małe ułamki w notacji wykładniczej z dwucyfrowym wykładnikiem. */
 function pythonNumber(value: number): string {
   if (Number.isNaN(value)) return "NaN";
   if (value === Number.POSITIVE_INFINITY) return "Infinity";
@@ -33,8 +31,6 @@ function pythonNumber(value: number): string {
   return mantissa + "e" + (power < 0 ? "-" : "+") + String(Math.abs(power)).padStart(2, "0");
 }
 
-// --- Zapis napisu i wartości ---
-/** Zapisuje napis; przy `ensureAscii` znaki spoza ASCII jako `\uXXXX`, jak domyślnie w Pythonie. */
 function pythonString(text: string, ensureAscii: boolean): string {
   const quoted = JSON.stringify(text);
   if (!ensureAscii) return quoted;
@@ -61,4 +57,25 @@ function pythonJson(value: unknown, sortKeys = false, ensureAscii = false): stri
   return pythonString(String(value), ensureAscii);
 }
 
-export { compareCodePoints, pythonJson };
+/**
+ * Zapisuje wartość w formacie `json.dumps` z wcięciem: każdy element w osobnym wierszu, wcięcie
+ * o `indent` spacji na poziom, separator elementów `,` bez spacji, puste tablice i obiekty jako
+ * `[]` i `{}`, tak jak w Pythonie.
+ */
+function pythonJsonPretty(value: unknown, indent = 1, ensureAscii = false, level = 0): string {
+  const inner = "\n" + " ".repeat(indent * (level + 1));
+  const outer = "\n" + " ".repeat(indent * level);
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    return "[" + inner + value.map((item) => pythonJsonPretty(item, indent, ensureAscii, level + 1)).join("," + inner) + outer + "]";
+  }
+  if (typeof value === "object" && value !== null) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return "{}";
+    const members = entries.map(([key, item]) => pythonJson(key, false, ensureAscii) + ": " + pythonJsonPretty(item, indent, ensureAscii, level + 1));
+    return "{" + inner + members.join("," + inner) + outer + "}";
+  }
+  return pythonJson(value, false, ensureAscii);
+}
+
+export { compareCodePoints, pythonJson, pythonJsonPretty };

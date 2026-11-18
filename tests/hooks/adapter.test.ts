@@ -38,7 +38,6 @@ const CLOCK = { now: () => 1731960000 * 1000, monotonicNow: () => 0, setTimeout:
 let workspace = "";
 let counter = 0;
 
-/** Buduje zależności uruchomieniowe z osobnym katalogiem stanu pod katalogiem testów. */
 function runtimeFor(env: Record<string, string> = {}, profile = "other/x", workingDirectory = workspace): DanacoHookRuntime {
   counter += 1;
   const stateDirectory = join(workspace, "hook-state-" + counter);
@@ -56,7 +55,6 @@ function runtimeFor(env: Record<string, string> = {}, profile = "other/x", worki
   };
 }
 
-/** Buduje kontekst dyspozytora dla zdarzenia. */
 function contextFor(target: HookContext["target"]): HookContext {
   return { target, sessionId: "sesja-1", signal: new AbortController().signal, clock: CLOCK, hardKillOnBudget: false };
 }
@@ -68,7 +66,6 @@ async function fire(runtime: DanacoHookRuntime, target: HookContext["target"], p
   return dispatch(registry.handlersFor(target), { session_id: "sesja-1", ...payload }, contextFor(target));
 }
 
-/** Tworzy repozytorium git z jednym plikiem i jedną rewizją; zwraca jego katalog. */
 function newRepository(): string {
   counter += 1;
   const repository = join(workspace, "repository-" + counter);
@@ -137,15 +134,22 @@ test("every matcher of the catalog is a valid expression", () => {
   for (const entry of DANACO_HOOKS) expect(() => matcherCovers(entry.matcher, "Bash")).not.toThrow();
 });
 
-test("the catalog gives ten handlers for the five ported programs", () => {
+test("the catalog gives seventeen handlers for the six ported programs", () => {
   const registrations = danacoHookRegistrations(runtimeFor());
   expect(registrations.map((item) => item.target + ":" + item.handler.name)).toEqual([
     "PreToolUse:dcc_rules_single_test_hook:before",
     "PermissionRequest:dcc_permission_autogrant_hook",
     "SessionStart:dcc_lang_policy_hook",
+    "SessionStart:dcc_session_hook:SessionStart",
     "SessionStart:dcc_secrets_policy_hook",
     "SubagentStart:dcc_lang_policy_hook",
+    "SubagentStart:dcc_session_hook:SubagentStart",
     "SubagentStart:dcc_secrets_policy_hook",
+    "UserPromptSubmit:dcc_session_hook:UserPromptSubmit",
+    "Stop:dcc_session_hook:Stop",
+    "StopFailure:dcc_session_hook:StopFailure",
+    "PreCompact:dcc_session_hook:PreCompact",
+    "SessionEnd:dcc_session_hook:SessionEnd",
     "CwdChanged:dcc_session_cwd_change_hook",
     "PostToolUse:dcc_lang_policy_hook",
     "PostToolUse:dcc_rules_single_test_hook:after",
@@ -155,8 +159,8 @@ test("the catalog gives ten handlers for the five ported programs", () => {
 });
 
 test("the programs with and without a port together cover the whole catalog", () => {
-  expect(portedPrograms()).toHaveLength(5);
-  expect(unportedPrograms()).toHaveLength(10);
+  expect(portedPrograms()).toHaveLength(6);
+  expect(unportedPrograms()).toHaveLength(9);
   expect([...portedPrograms(), ...unportedPrograms()].sort()).toEqual(hookPrograms().sort());
 });
 
@@ -225,7 +229,7 @@ test("a repeated test run is denied through the dispatcher with the reason and t
 test("unregistering removes every handler added by registerDanacoHooks", () => {
   const registry = new HookRegistry();
   const forget = registerDanacoHooks(registry, runtimeFor());
-  expect(registry.handlersFor("SessionStart")).toHaveLength(2);
+  expect(registry.handlersFor("SessionStart")).toHaveLength(3);
   forget();
   expect(registry.handlersFor("SessionStart")).toHaveLength(0);
 });
