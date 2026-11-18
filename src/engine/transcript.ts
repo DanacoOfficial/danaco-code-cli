@@ -2,19 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zapis historii rozmowy w katalogu sesji, dzięki któremu sesję można wznowić po ponownym
-// uruchomieniu silnika. Plik jest zastępowany w całości po każdej wiadomości, bo kompaktacja
-// skraca historię i dopisywanie przyrostowe nie oddałoby jej stanu.
+// Zapis historii rozmowy umożliwiający wznowienie sesji. Plik zastępujemy w całości po każdej
+// wiadomości, bo kompaktacja skraca historię, a dopisywanie nie oddałoby jej stanu.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DanacoError, writeFileAtomicSync } from "../shared/index.ts";
 import type { MessageParam } from "../sdk/types.ts";
 
-/** Wersja formatu pliku; inna wartość oznacza plik, którego ta wersja silnika nie odczyta. */
 const TRANSCRIPT_VERSION = 1;
 
-/** Zawartość pliku historii zapisywana obok wiadomości dla kontroli przy wznowieniu. */
 interface Transcript {
   version: number;
   sessionId: string;
@@ -35,8 +32,8 @@ function saveTranscript(path: string, transcript: Omit<Transcript, "version">): 
 }
 
 /**
- * Odczytuje historię wznawianej sesji. Brak pliku albo nieznany format kończy się błędem, ponieważ
- * wznowienie z pustą historią wyglądałoby dla operatora jak utrata rozmowy.
+ * Odczytuje historię wznawianej sesji. Brak pliku albo nieznany format kończy się błędem,
+ * ponieważ wznowienie z pustą historią wyglądałoby dla operatora jak utrata rozmowy.
  */
 function loadTranscript(path: string): Transcript {
   let parsed: unknown;

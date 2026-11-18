@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pętli rozmowy. Odpowiada za przepływ pionowy jednej wiadomości operatora: żądanie do
-// modelu, strumień tekstu, wykonanie wywołanych narzędzi, odesłanie wyników i kolejne tury aż do
-// odpowiedzi końcowej albo limitu tur, z automatyczną kompaktacją historii po przekroczeniu progu.
+// Pętla rozmowy dla jednej wiadomości operatora: żądanie do modelu, wykonanie wywołanych narzędzi
+// i kolejne tury aż do odpowiedzi końcowej lub limitu tur. Po przekroczeniu progu historia jest
+// kompaktowana automatycznie.
 
 import type { MessageStreamResult } from "../sdk/messages.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
@@ -18,25 +18,18 @@ import type {
   ToolResultBlockParam,
 } from "../sdk/types.ts";
 
-// --- Zależności pętli ---
-/** Wynik wykonania jednego narzędzia w postaci odsyłanej modelowi. */
 interface ToolOutcome {
   content: string;
   isError: boolean;
 }
 
-/** Wywołanie narzędzia zażądane przez model. */
 interface ToolCall {
   id: string;
   name: string;
   input: Record<string, unknown>;
 }
 
-/**
- * Zdarzenia pętli dla warstwy prezentacji: przyrost tekstu, początek i koniec narzędzia,
- * zakończona odpowiedź modelu z identyfikatorem żądania oraz każde surowe zdarzenie strumienia
- * (tryb usługi przekazuje je klientowi jako wiersze `stream_event`).
- */
+/** Surowe zdarzenia strumienia tryb usługi przekazuje klientowi jako wiersze `stream_event`. */
 interface LoopEvents {
   text?(delta: string): void;
   toolStart?(call: ToolCall): void;
@@ -47,20 +40,13 @@ interface LoopEvents {
   streamEvent?(event: StreamEvent): void;
 }
 
-/**
- * Ustawienia kompaktacji: próg zajętości kontekstu w tokenach, limit długości streszczenia i
- * polecenie streszczenia wysyłane do modelu.
- */
 interface CompactionOptions {
   thresholdTokens: number;
   maxTokens: number;
   prompt: string;
 }
 
-/**
- * Ustawienia jednego przebiegu pętli. `send` wysyła żądanie strumieniowe, `prepare` może zmienić
- * treść żądania tuż przed wysłaniem (plan cache), `execute` wykonuje narzędzie.
- */
+/** Funkcja `prepare` może zmienić treść żądania tuż przed wysłaniem (plan cache). */
 interface LoopOptions {
   model: string;
   maxTokens: number;
@@ -78,25 +64,20 @@ interface LoopOptions {
 }
 
 /**
- * Ocena wyjścia modelu w trakcie odbioru. Klasyfikator wad kodowania zwraca powód, gdy treść
- * wywołania narzędzia jest wadliwa; pętla przerywa wtedy strumień i odsyła powód modelowi.
+ * Gdy treść wywołania narzędzia jest wadliwa, pętla przerywa strumień i odsyła modelowi powód.
  */
 interface OutputCheck {
   observe(event: StreamEvent): { reason: string } | undefined;
 }
 
-/** Powód zakończenia przebiegu: odpowiedź końcowa, limit tur albo przerwanie przez operatora. */
 type LoopEnd = "completed" | "max_turns" | "aborted";
 
-/** Wynik przebiegu: powód zakończenia, liczba tur i ostatnia odpowiedź modelu. */
 interface LoopResult {
   end: LoopEnd;
   turns: number;
   last: Message | undefined;
 }
 
-// --- Przekształcenia treści ---
-/** Zamienia blok odpowiedzi modelu na blok wiadomości odsyłanej w historii. */
 function toParam(block: ContentBlock): ContentBlockParam {
   switch (block.type) {
     case "text":
@@ -110,7 +91,6 @@ function toParam(block: ContentBlock): ContentBlockParam {
   }
 }
 
-/** Wybiera z odpowiedzi wywołania narzędzi w kolejności, w jakiej podał je model. */
 function toolCalls(message: Message): ToolCall[] {
   const calls: ToolCall[] = [];
   for (const block of message.content)
@@ -118,15 +98,13 @@ function toolCalls(message: Message): ToolCall[] {
   return calls;
 }
 
-/** Buduje blok wyniku narzędzia dla modelu. */
 function toolResult(call: ToolCall, outcome: ToolOutcome): ToolResultBlockParam {
   const block: ToolResultBlockParam = { type: "tool_result", tool_use_id: call.id, content: outcome.content };
   if (outcome.isError) block.is_error = true;
   return block;
 }
 
-// --- Kompaktacja ---
-/** Zajętość kontekstu po odpowiedzi: wszystkie tokeny wejścia razem z cache oraz tokeny wyjścia. */
+/** Zajętość kontekstu to tokeny wejścia (także z cache) i tokeny wyjścia. */
 function contextTokens(message: Message): number {
   const usage = message.usage;
   return (
@@ -134,7 +112,6 @@ function contextTokens(message: Message): number {
   );
 }
 
-/** Zbiera tekst odpowiedzi modelu z bloków tekstowych. */
 function replyText(message: Message): string {
   return message.content
     .filter((block) => block.type === "text")
@@ -144,9 +121,7 @@ function replyText(message: Message): string {
 }
 
 /**
- * Zastępuje historię streszczeniem przygotowanym przez model. Nowa historia to jedna wiadomość
- * operatora ze streszczeniem i poleceniem kontynuacji, więc nie zostają w niej wyniki narzędzi
- * bez odpowiadających im wywołań.
+ * Nowa historia to jedna wiadomość ze streszczeniem, więc nie zostają w niej wyniki bez wywołań.
  */
 async function compactHistory(options: LoopOptions, compaction: CompactionOptions): Promise<void> {
   const request: MessageCreateParams = {
@@ -164,8 +139,6 @@ async function compactHistory(options: LoopOptions, compaction: CompactionOption
   });
 }
 
-// --- Pojedyncza tura ---
-/** Wysyła jedno żądanie, przekazuje przyrosty tekstu i zwraca kompletną odpowiedź. */
 async function requestTurn(
   options: LoopOptions,
 ): Promise<{ message: Message; requestId: string } | { stopped: string; text: string }> {
@@ -203,7 +176,6 @@ async function requestTurn(
   }
 }
 
-/** Wykonuje kolejno wywołania narzędzi z odpowiedzi i zwraca bloki wyników. */
 async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolResultBlockParam[]> {
   const results: ToolResultBlockParam[] = [];
   for (const call of calls) {
@@ -217,7 +189,6 @@ async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolRe
   return results;
 }
 
-/** Uruchamia kompaktację, gdy zajętość kontekstu po odpowiedzi osiągnęła próg z ustawień. */
 async function compactIfNeeded(options: LoopOptions, message: Message): Promise<void> {
   const compaction = options.compaction;
   if (!compaction || compaction.thresholdTokens <= 0 || options.signal.aborted) return;
@@ -227,11 +198,8 @@ async function compactIfNeeded(options: LoopOptions, message: Message): Promise<
   options.events?.compacted?.(used);
 }
 
-// --- Przebieg pętli ---
 /**
- * Prowadzi rozmowę od ostatniej wiadomości w historii do odpowiedzi końcowej. Historia jest
- * uzupełniana w miejscu o odpowiedzi modelu i wyniki narzędzi, żeby kolejna wiadomość operatora
- * kontynuowała tę samą rozmowę.
+ * Historię uzupełniamy w miejscu, aby kolejna wiadomość operatora kontynuowała tę samą rozmowę.
  */
 async function runLoop(options: LoopOptions): Promise<LoopResult> {
   let last: Message | undefined;
