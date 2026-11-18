@@ -292,7 +292,15 @@ class Transport {
       headers: maskHeaders(response.headers),
       durationMs,
     });
-    return { response, options, controller, requestLogId: requestLogId_, retryOfRequestLogId: retryOf, startTime };
+    return {
+      response,
+      options,
+      controller,
+      requestLogId: requestLogId_,
+      retryOfRequestLogId: retryOf,
+      startTime,
+      attempt: maxRetries - retriesRemaining,
+    };
   }
 
   /** Liczba ponowień z ustawień: osobna dla odpowiedzi strumieniowej i zwykłej. */

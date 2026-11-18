@@ -13,7 +13,7 @@ interface ParseOptions {
   binaryResponse?: boolean;
 }
 
-/** Wynik udanego żądania: odpowiedź, opcje, kontroler i dane dziennika. */
+/** Wynik udanego żądania: odpowiedź, opcje, kontroler, dane dziennika i numer próby od zera. */
 interface RequestResult<O extends ParseOptions = ParseOptions> {
   response: Response;
   options: O;
@@ -21,6 +21,7 @@ interface RequestResult<O extends ParseOptions = ParseOptions> {
   requestLogId: string;
   retryOfRequestLogId: string | undefined;
   startTime: number;
+  attempt: number;
 }
 
 // --- Rozpoznanie typu treści i dopisanie identyfikatorów ---
