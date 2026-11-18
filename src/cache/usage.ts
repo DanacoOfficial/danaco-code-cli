@@ -65,13 +65,14 @@ function normalizeUsage(usage: Usage): NormalizedUsage {
  */
 function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
   const next: Usage = { ...state };
-  const take = (key: "input_tokens" | "cache_read_input_tokens" | "cache_creation_input_tokens"): void => {
-    const incoming = key === "cache_creation_input_tokens" ? creationTotal(frame as Usage) : (frame[key] ?? undefined);
-    if (incoming !== undefined && incoming !== null && incoming > (next[key] ?? 0)) (next as Record<string, unknown>)[key] = incoming;
-  };
-  take("input_tokens");
-  take("cache_read_input_tokens");
-  take("cache_creation_input_tokens");
+  const higher = (incoming: number | null | undefined, current: number | null | undefined): number | undefined =>
+    incoming !== undefined && incoming !== null && incoming > (current ?? 0) ? incoming : undefined;
+  const input = higher(frame.input_tokens, next.input_tokens);
+  if (input !== undefined) next.input_tokens = input;
+  const read = higher(frame.cache_read_input_tokens, next.cache_read_input_tokens);
+  if (read !== undefined) next.cache_read_input_tokens = read;
+  const creation = higher(creationTotal(frame as Usage), next.cache_creation_input_tokens);
+  if (creation !== undefined) next.cache_creation_input_tokens = creation;
   for (const bucket of ["ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"] as const) {
     const incoming = frame.cache_creation?.[bucket];
     if (incoming !== undefined && incoming !== null && incoming > (next.cache_creation?.[bucket] ?? 0))
