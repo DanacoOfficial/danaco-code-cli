@@ -12,7 +12,10 @@ import type { SectorKeys } from "./keys.ts";
 import type { Logger } from "./log.ts";
 
 // --- Błędy watchdoga ---
-/** Błąd zamarcia strumienia: brak bajtów przez `idleMs`, z liczbą odebranych bajtów i czasem do pierwszego bajtu. */
+/**
+ * Błąd zamarcia strumienia: brak bajtów przez `idleMs`, z liczbą odebranych bajtów i czasem
+ * do pierwszego bajtu.
+ */
 class StreamIdleTimeoutError extends DanacoError {
   readonly idleMs: number;
   readonly bytesReceived: number;
@@ -28,7 +31,10 @@ class StreamIdleTimeoutError extends DanacoError {
   }
 }
 
-/** Błąd uśpienia systemu w trakcie strumienia; żądanie jest przerywane, aby ponowić je na nowym połączeniu. */
+/**
+ * Błąd uśpienia systemu w trakcie strumienia; żądanie jest przerywane, aby ponowić je na
+ * nowym połączeniu.
+ */
 class StreamSuspendedError extends DanacoError {
   readonly sleptMs: number;
   constructor(sleptMs: number) {
@@ -44,7 +50,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/** Parsuje liczbę sekund z tekstu ustawienia; wartości niebędące skończoną liczbą dodatnią dają `undefined`. */
+/**
+ * Parsuje liczbę sekund z tekstu ustawienia; wartości niebędące skończoną liczbą dodatnią
+ * dają `undefined`.
+ */
 function positiveSeconds(raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
   const parsed = Number(raw);

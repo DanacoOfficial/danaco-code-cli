@@ -63,7 +63,8 @@ function splitAuthorization(headers: Record<string, string>): { value: string | 
 /**
  * Dopisuje flagę do listy w nagłówku `anthropic-beta`: istniejąca wartość jest dzielona po
  * przecinku z przycięciem elementów; flaga trafia na koniec tylko, gdy jej brak; wynik łączony
- * przecinkiem bez spacji. Pusta istniejąca wartość daje pierwszy element pusty, jak w pierwowzorze.
+ * przecinkiem bez spacji. Pusta istniejąca wartość daje pierwszy element pusty, jak w
+ * pierwowzorze.
  */
 function withBetaFlag(existing: string | undefined, flag: string): string {
   const list = existing === undefined ? [] : existing.split(",").map((item) => item.trim());
@@ -71,7 +72,10 @@ function withBetaFlag(existing: string | undefined, flag: string): string {
   return list.join(",");
 }
 
-/** Łączy flagi z parametrów żądania i ustawień w jedną listę bez duplikatów, w kolejności podania. */
+/**
+ * Łączy flagi z parametrów żądania i ustawień w jedną listę bez duplikatów, w kolejności
+ * podania.
+ */
 function mergeBetas(fromParams: readonly string[] | undefined, fromKeys: readonly string[]): string[] {
   const result: string[] = [];
   for (const beta of [...(fromParams ?? []), ...fromKeys]) if (beta && !result.includes(beta)) result.push(beta);

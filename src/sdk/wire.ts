@@ -42,6 +42,7 @@ const BLOCK_ORDER = [
   "content",
   "cache_control",
   "ttl",
+  "scope",
   "budget_tokens",
   "disable_parallel_tool_use",
   "user_id",
