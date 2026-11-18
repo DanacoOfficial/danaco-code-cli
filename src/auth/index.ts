@@ -4,6 +4,7 @@
 //
 // Moduł zbiorczy sektora auth. Odpowiada za jeden punkt eksportu poświadczeń, redakcji, magazynu,
 // klienta OAuth, dostawców tokenu, sesji bramy i źródeł uwierzytelnienia.
+
 export * from "./credentials.ts";
 export * from "./redact.ts";
 export * from "./store.ts";

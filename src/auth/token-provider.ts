@@ -4,6 +4,7 @@
 //
 // Moduł dostawcy tokenu. Odpowiada za kontrakt dostawcy, token stały oraz dostawcę OAuth odświeżający
 // token przed wygaśnięciem w jednym locie, z unieważnieniem wymuszającym odświeżenie po 401.
+
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import { isExpiring } from "./credentials.ts";

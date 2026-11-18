@@ -4,6 +4,7 @@
 //
 // Moduł typów zdarzeń strumienia. Odpowiada za unię zdarzeń wiadomości i bloków treści, typy delt
 // oraz rozpoznanie znanych typów zdarzeń.
+
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
 // --- Zdarzenia wiadomości, bloków treści, delty, ping i błąd ---

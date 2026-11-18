@@ -4,6 +4,7 @@
 //
 // Moduł poświadczenia sesji bramy. Odpowiada za sprawdzenie przedrostka poświadczenia wydanego
 // przez bramę i zbudowanie z niego dostawcy tokenu.
+
 import { StaticTokenProvider } from "./token-provider.ts";
 import type { TokenProvider } from "./token-provider.ts";
 

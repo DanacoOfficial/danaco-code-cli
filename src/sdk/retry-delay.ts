@@ -5,6 +5,7 @@
 // Moduł domyślnego opóźnienia ponowienia. Odpowiada za wzrost wykładniczy od bazy, sufit
 // i rozrzut losowy między dolnym a górnym mnożnikiem, w milisekundach.
 // --- Parametry wyliczenia i samo wyliczenie opóźnienia ---
+
 interface RetryDelayInput {
   retriesRemaining: number;
   maxRetries: number;

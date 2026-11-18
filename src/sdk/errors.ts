@@ -4,6 +4,7 @@
 //
 // Moduł błędów API. Odpowiada za hierarchię błędów per kod HTTP, składanie komunikatu z kodu i treści,
 // identyfikator żądania z nagłówków, serializację bez obiektu nagłówków oraz błędy połączenia, limitu czasu i przerwania.
+
 import { DanacoError } from "../shared/index.ts";
 
 // --- Kształt treści błędu dostawcy i postać serializowana ---

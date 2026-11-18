@@ -5,6 +5,7 @@
 // Moduł akumulatora wiadomości. Odpowiada za składanie finalnej wiadomości ze zdarzeń strumienia:
 // bloki treści, delty tekstu, wejścia narzędzi, myślenia i cytowań, zużycie tokenów, sygnały dla odbiorców
 // oraz błędy kolejności zdarzeń.
+
 import { DanacoError, createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
 import type { ContentBlock, Message, ToolUseBlock } from "./types.ts";
