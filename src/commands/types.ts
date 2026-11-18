@@ -1,0 +1,66 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Typy poleceń „/” silnika. Polecenie dostaje tylko migawkę stanu sesji i zwraca tekst albo model
+// widoku do pokazania oraz opcjonalny efekt, który host (tryb interaktywny lub usługa) wykonuje.
+// Dzięki temu polecenia nie sięgają bezpośrednio do rdzenia silnika i dają się testować osobno.
+
+/** Rodzaj polecenia: lokalne wykonuje host, a polecenie promptu rozwija się w treść dla modelu. */
+type CommandKind = "local" | "prompt";
+
+/**
+ * Efekt zlecany hostowi po wykonaniu polecenia. Host zna sposób realizacji każdego efektu, na
+ * przykład wyczyszczenie rozmowy albo zmianę modelu, ponieważ zależy on od trybu uruchomienia.
+ */
+type CommandEffect =
+  | { kind: "none" }
+  | { kind: "clear" }
+  | { kind: "compact" }
+  | { kind: "quit" }
+  | { kind: "setModel"; model: string }
+  | { kind: "setPermissionMode"; mode: string }
+  | { kind: "resume"; sessionId: string }
+  | { kind: "openConfig" }
+  | { kind: "sendPrompt"; prompt: string };
+
+interface CommandResult {
+  text: string;
+  view?: unknown;
+  effect?: CommandEffect;
+}
+
+/**
+ * Migawka stanu sesji przekazywana poleceniu. Zawiera wartości tylko do odczytu, których polecenia
+ * potrzebują do zbudowania odpowiedzi; zmianę stanu zleca się przez efekt, a nie przez tę migawkę.
+ */
+interface CommandContext {
+  model: string;
+  permissionMode: string;
+  cwd: string;
+  sessionId: string;
+  danacoVersion: string;
+  protocolVersion: string;
+  tools: string[];
+  skills: string[];
+  slashCommands: string[];
+  mcpServers: { name: string; status: string }[];
+  memoryFiles: string[];
+  hooks: string[];
+  models: { code: string; label: string }[];
+  costUsd: number;
+  turns: number;
+  contextTokens: number;
+  contextLimit: number;
+}
+
+interface Command {
+  name: string;
+  aliases: string[];
+  description: string;
+  argumentHint: string;
+  kind: CommandKind;
+  run(args: string, context: CommandContext): CommandResult | Promise<CommandResult>;
+}
+
+export type { CommandKind, CommandEffect, CommandResult, CommandContext, Command };
