@@ -2,14 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł ustawień silnika. Odpowiada za zmienne grupy ENGINE sterujące pętlą rozmowy: model,
-// limit tokenów odpowiedzi, limit tur, prompt bazowy, katalog sesji i próg kompaktacji kontekstu.
+// Zmienne grupy ENGINE sterujące pętlą rozmowy (model, limity, prompt bazowy, katalog sesji).
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupa ENGINE ---
-/** Zmienne pętli rozmowy; zmienna główna grupy to `DANACO_CODE_CLI_ENGINE`. */
 const ENGINE = defineGroup("ENGINE", {
   MODEL: { kind: "string", fallback: "claude-haiku-4-5" },
   MAX_TOKENS: { kind: "number", fallback: 8192 },
@@ -35,7 +32,6 @@ const ENGINE = defineGroup("ENGINE", {
   },
 });
 
-/** Odczytane ustawienia pętli rozmowy. */
 interface EngineKeys {
   model: string;
   maxTokens: number;
@@ -50,7 +46,6 @@ interface EngineKeys {
   compactPrompt: string;
 }
 
-/** Czyta ustawienia pętli z podanego środowiska. */
 function readEngineKeys(env: EnvSource): EngineKeys {
   const values = readGroup(ENGINE, env);
   return {
