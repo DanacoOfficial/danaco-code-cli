@@ -13,13 +13,13 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join } from "node:path";
 import { readHead } from "../../config/index.ts";
 import type { EnvSource, Group, Members } from "../../config/index.ts";
-import { flockFileLock } from "./file-lock.ts";
-import type { FileLock } from "./file-lock.ts";
+import { flockFileLock } from "../../shared/file-lock.ts";
+import type { FileLock } from "../../shared/file-lock.ts";
 import { compose } from "./messages.ts";
 import type { HookMessages, HookOutput } from "./messages.ts";
 import { pythonStrip } from "./python-format.ts";
 import type { MessageValues } from "./python-format.ts";
-import { pythonJson } from "./python-json.ts";
+import { pythonJson } from "../../shared/python-json.ts";
 import { safeName } from "./state.ts";
 
 // --- Stałe ---

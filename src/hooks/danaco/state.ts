@@ -10,9 +10,9 @@ import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from
 import { basename, dirname, join, resolve } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
-import { flockFileLock } from "./file-lock.ts";
-import type { FileLock } from "./file-lock.ts";
-import { pythonJson } from "./python-json.ts";
+import { flockFileLock } from "../../shared/file-lock.ts";
+import type { FileLock } from "../../shared/file-lock.ts";
+import { pythonJson } from "../../shared/python-json.ts";
 
 // --- Położenie katalogu stanu ---
 /** Grupa zmiennych HOOKS: zmienna `DANACO_HOOKS_STATE` wskazuje katalog stanu hooków. */

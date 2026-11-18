@@ -13,3 +13,5 @@ export * from "./events.ts";
 export * from "./text.ts";
 export * from "./atomic-write.ts";
 export * from "./keyed-queue.ts";
+export * from "./file-lock.ts";
+export * from "./python-json.ts";

@@ -5,8 +5,8 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { fileLockAvailable, flockFileLock } from "../../src/hooks/danaco/file-lock.ts";
-import { pythonJson } from "../../src/hooks/danaco/python-json.ts";
+import { fileLockAvailable, flockFileLock } from "../../src/shared/file-lock.ts";
+import { pythonJson } from "../../src/shared/python-json.ts";
 import { HookState, STATE_ROOT_NAME, hooksStateDirectory, realPath, safeName, toolFingerprint } from "../../src/hooks/danaco/state.ts";
 
 const SAFE_NAME_CASES: [unknown, string][] = [["","bez-sesji"],[null,"bez-sesji"],["abc","abc"],["a/b\\c","a_b_c"],["..ukryty..","ukryty"],["sesja żółw 😀","sesja____w__"],["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],["....","bez-sesji"],["a.b-c_d","a.b-c_d"],[".yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy","yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],["ok.","ok"],[0,"bez-sesji"],[5,"5"],["😀😀😀.","___"]];

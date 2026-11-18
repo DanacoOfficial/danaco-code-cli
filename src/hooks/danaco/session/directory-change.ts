@@ -13,7 +13,7 @@ import type { Clock } from "../../../shared/index.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages } from "../messages.ts";
-import { pythonJson } from "../python-json.ts";
+import { pythonJson } from "../../../shared/python-json.ts";
 
 // --- Rozpoznanie katalogu domowego konta ---
 /**
