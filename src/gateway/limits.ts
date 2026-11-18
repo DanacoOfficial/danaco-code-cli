@@ -28,10 +28,9 @@ interface Waiter {
 }
 
 /**
- * Okno żądań na minutę jest przesuwne i liczone dla klucza osobno, a limit równoległości ma dwa
- * poziomy: klucza i całego procesu. Żądanie, które nie mieści się w limicie równoległości, czeka w
- * kolejce w kolejności przyjścia; odmowa z okna minutowego nie trafia do kolejki, bo czekanie
- * przekraczałoby czas oczekiwania klienta. Zegar jest monotoniczny i liczony w sekundach.
+ * Okno minutowe jest przesuwne i liczone dla każdego klucza osobno, a limit równoległości działa
+ * dla klucza i dla całego procesu. Żądanie ponad limit równoległości czeka w kolejce w kolejności
+ * przyjścia; odmowa z okna minutowego nie trafia do kolejki. Zegar jest monotoniczny, w sekundach.
  */
 class ClientLimits {
   readonly #perMinute: number;
