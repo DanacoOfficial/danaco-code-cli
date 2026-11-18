@@ -15,11 +15,19 @@ test("generateError maps each HTTP status to its error class, exposes requestId 
   const headers = new Headers({ "request-id": "req_1" });
   const error = generateError(429, { error: { type: "rate_limit_error", message: "slow down" } }, headers);
   expect(error).toBeInstanceOf(RateLimitError);
-  expect(error.message).toBe("429 slow down");
-  expect(error.toJSON()).toEqual({ status: 429, requestId: "req_1", type: "rate_limit_error", message: "429 slow down", retryable: true });
+  expect(error.message).toBe('429 {"error":{"type":"rate_limit_error","message":"slow down"}}');
+  expect(error.toJSON()).toEqual({
+    status: 429,
+    requestId: "req_1",
+    workspaceId: null,
+    type: "rate_limit_error",
+    message: '429 {"error":{"type":"rate_limit_error","message":"slow down"}}',
+    retryable: true,
+  });
   expect(Object.keys(error).includes("headers")).toBe(false);
-  expect(generateError(401, null, undefined)).toBeInstanceOf(AuthenticationError);
-  expect(generateError(503, null, undefined).retryable).toBe(true);
+  expect(generateError(401, null, headers)).toBeInstanceOf(AuthenticationError);
+  expect(generateError(503, null, headers).retryable).toBe(true);
+  expect(generateError(503, null, undefined).constructor.name).toBe("ConnectionError");
 });
 
 test("shouldRetry refreshes once after a 401 on a cached token, obeys the x-should-retry header first, and retries on 408, 409, 429 and 5xx", () => {
