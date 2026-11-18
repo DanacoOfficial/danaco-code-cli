@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dziennika żądań. Odpowiada za stan ostatnich żądań głównego toru sesji: identyfikatory
-// promptów i żądań, ostatnią odpowiedź, licznik zwolnień łańcucha, TTL cache ostatniego żądania
-// z żywotnością pytania o odnowienie, tokeny kontekstu, nasiono wznowienia i flagę po kompaktacji.
+// Moduł dziennika żądań.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -14,9 +12,6 @@ import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } fro
 import { HEALTH_OK, violations } from "./store.ts";
 
 // --- Pytanie o TTL cache ostatniego żądania i nasiono wznowienia ---
-/**
- * Pytanie o TTL cache ostatniego żądania: TTL, model, czas żądania i czas pierwszego zapytania.
- */
 interface CacheAsk {
   readonly ttlMs: number;
   readonly model: string;
@@ -24,10 +19,6 @@ interface CacheAsk {
   readonly askedAt: number;
 }
 
-/**
- * Nasiono wznowienia sesji: TTL, czas żądania, tokeny kontekstu i opcjonalne pytanie o TTL do
- * odtworzenia.
- */
 interface ResumeSeed {
   readonly sessionId: string;
   readonly ttlMs: number | null;
@@ -37,9 +28,6 @@ interface ResumeSeed {
 }
 
 // --- Stan dziennika żądań ---
-/**
- * Stan dziennika żądań toru głównego.
- */
 interface RequestJournalState {
   readonly promptId: string | null;
   readonly promptIndex: number;
@@ -61,9 +49,6 @@ interface RequestJournalState {
 }
 
 // --- Zdarzenia i komendy dziennika ---
-/**
- * Zdarzenia dziennika żądań.
- */
 type RequestJournalEvent =
   | (StoreEvent<{ promptId: string | null }> & { type: "request.prompt.started" })
   | (StoreEvent<{ index: number }> & { type: "request.prompt.index" })
@@ -83,9 +68,6 @@ type RequestJournalEvent =
   | (StoreEvent<null> & { type: "request.compaction.consumed" })
   | (StoreEvent<null> & { type: "request.reset" });
 
-/**
- * Komendy dziennika żądań.
- */
 type RequestJournalCommand =
   | (StoreCommand<{ promptId: string | null }> & { type: "request.startPrompt" })
   | (StoreCommand<null> & { type: "request.incrementPromptIndex" })
@@ -106,10 +88,6 @@ type RequestJournalCommand =
   | (StoreCommand<null> & { type: "request.reset" });
 
 // --- Model widoku dziennika żądań ---
-/**
- * Model widoku dziennika: indeks promptu, ostatnie żądanie, licznik zwolnień, TTL i czas ciepłego
- * cache, tokeny kontekstu.
- */
 interface RequestJournalView extends ViewModel {
   readonly kind: "request-journal";
   readonly promptIndex: number;
@@ -123,9 +101,6 @@ interface RequestJournalView extends ViewModel {
 }
 
 // --- Stan początkowy i pomocnicze przekształcenia ---
-/**
- * Stan początkowy dziennika.
- */
 const INITIAL: RequestJournalState = {
   promptId: null,
   promptIndex: 0,
@@ -154,53 +129,30 @@ function askFromSeed(seed: ResumeSeed | null, now: number): CacheAsk | null {
   return { ...seed.ask, requestAt: seed.requestAt, askedAt: seed.requestAt };
 }
 
-/**
- * Czy pytanie o TTL jest żywe: dotyczy bieżącego żądania, tego samego TTL i modelu, a od zapytania
- * minęło mniej niż TTL.
- */
 function isAskLive(state: RequestJournalState, ttlMs: number, model: string, now: number): boolean {
   const ask = state.lastAsk;
   return ask !== null && ask.requestAt === state.lastMainThreadRequestAt && ask.ttlMs === ttlMs && ask.model === model && now - ask.askedAt < ttlMs;
 }
 
-/**
- * Czas ostatniego odnowienia cache dla bieżącego żądania albo `null`.
- */
 function renewedAt(state: RequestJournalState): number | null {
   const renewal = state.lastRenewal;
   return renewal !== null && renewal.requestAt === state.lastMainThreadRequestAt ? renewal.at : null;
 }
 
-/**
- * Chwila wygaśnięcia ciepłego cache: późniejszy z czasu żądania i odnowienia plus TTL.
- */
 function cacheWarmUntil(state: RequestJournalState): number | null {
   if (state.lastMainThreadRequestAt === null || state.lastMainThreadCacheTtlMs === null) return null;
   return Math.max(state.lastMainThreadRequestAt, renewedAt(state) ?? 0) + state.lastMainThreadCacheTtlMs;
 }
 
 // --- Store dziennika żądań ---
-/**
- * Store dziennika żądań. Czyszczenie żądania głównego zwiększa licznik zwolnień łańcucha, nasiono
- * wznowienia stosuje się od razu dla bieżącej sesji albo czeka na pasujące czyszczenie, oznaczenie
- * po kompaktacji usuwa prefiks cache, chyba że ma zostać.
- */
 const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, RequestJournalCommand, RequestJournalView> = {
   id: "request-journal",
   schemaVersion: 1,
 
-  /**
-   * Stan początkowy dziennika.
-   */
   init(): RequestJournalState {
     return INITIAL;
   },
 
-  /**
-   * Redukuje zdarzenia dziennika; czyszczenie żądania głównego korzysta z nasiona wznowienia
-   * pasującej sesji, odnowienie cache zachowuje najpóźniejszy czas, reset zwiększa licznik
-   * zwolnień.
-   */
   reduce(state: RequestJournalState, event: EnvelopedEvent): RequestJournalState {
     switch (event.type) {
       case "request.prompt.started":
@@ -286,10 +238,6 @@ const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, 
     }
   },
 
-  /**
-   * Waliduje komendy: TTL dodatni, model niepusty, indeks promptu nieujemny, odnowienie tylko przy
-   * istniejącym żądaniu, tokeny kontekstu nieujemne albo `null`.
-   */
   apply(state: RequestJournalState, command: RequestJournalCommand): Result<readonly RequestJournalEvent[], Error> {
     switch (command.type) {
       case "request.startPrompt":
@@ -339,9 +287,6 @@ const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, 
     }
   },
 
-  /**
-   * Buduje panel dziennika z chwilą wygaśnięcia ciepłego cache.
-   */
   selectView(state: RequestJournalState, _config: CoreConfig, seq: number): RequestJournalView {
     return {
       kind: "request-journal",
@@ -358,23 +303,14 @@ const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, 
     };
   },
 
-  /**
-   * Migawka stanu dziennika.
-   */
   snapshot(state: RequestJournalState): ContentBlob {
     return { schemaVersion: 1, data: state };
   },
 
-  /**
-   * Odtworzenie stanu z migawki.
-   */
   restore(blob: ContentBlob): RequestJournalState {
     return blob.data as RequestJournalState;
   },
 
-  /**
-   * Sprawdza indeks promptu, dodatni TTL i porządek czasów pytania o TTL.
-   */
   invariants(state: RequestJournalState) {
     const list: string[] = [];
     if (state.promptIndex < 0) list.push("promptIndex below zero");
@@ -383,9 +319,6 @@ const requestJournalStore: StateStore<RequestJournalState, RequestJournalEvent, 
     return violations(list);
   },
 
-  /**
-   * Dziennik nie ma własnej diagnostyki; zawsze `ok`.
-   */
   healthProbe() {
     return HEALTH_OK;
   },

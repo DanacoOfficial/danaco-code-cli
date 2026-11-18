@@ -2,24 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł magistrali zdarzeń. Odpowiada za nadawanie numerów i stempli czasu, zapis do dziennika
-// oraz dostarczanie zdarzeń subskrybentom z kolejką i polityką przeciwciśnienia.
+// Moduł magistrali zdarzeń.
 import type { EnvelopedEvent, EventInput, EventFilter } from "./event.ts";
 import type { AppendOnlyJournal } from "./journal.ts";
 import type { VirtualClock } from "./clock.ts";
 import type { Backpressure } from "./keys.ts";
 
-
-// --- Subskrypcja i statystyki magistrali ---
-/**
- * Odbiorca zdarzenia; może być asynchroniczny, wtedy kolejka subskrypcji czeka na zakończenie.
- */
 type Handler = (event: EnvelopedEvent) => void | Promise<void>;
 
-/**
- * Subskrypcja: filtr, odbiorca, własna kolejka z limitem i polityką przeciwciśnienia oraz liczniki
- * odrzuceń.
- */
 interface Subscription {
   readonly id: number;
   readonly filter: EventFilter;
@@ -31,9 +21,6 @@ interface Subscription {
   dropped: number;
 }
 
-/**
- * Liczniki magistrali: nadane, dostarczone, odrzucone zdarzenia i liczba subskrybentów.
- */
 interface BusStats {
   readonly published: number;
   readonly delivered: number;
@@ -41,7 +28,6 @@ interface BusStats {
   readonly subscribers: number;
 }
 
-// --- Magistrala zdarzeń ---
 /**
  * Magistrala zdarzeń. Każde `publish` nadaje kolejny `seq` z dziennika, czas logiczny i ścienny z
  * zegara, zapisuje zdarzenie i rozdaje je subskrypcjom. Przy pełnej kolejce `drop-oldest` usuwa
@@ -58,9 +44,6 @@ class EventBus {
   #delivered = 0;
   #dropped = 0;
 
-  /**
-   * Łączy dziennik i zegar z domyślną polityką i limitem kolejki dla nowych subskrypcji.
-   */
   constructor(journal: AppendOnlyJournal, clock: VirtualClock, policy: Backpressure, queueMax: number) {
     this.#journal = journal;
     this.#clock = clock;
@@ -68,23 +51,14 @@ class EventBus {
     this.#defaultQueueMax = queueMax;
   }
 
-  /**
-   * Dziennik, do którego trafiają nadane zdarzenia.
-   */
   get journal(): AppendOnlyJournal {
     return this.#journal;
   }
 
-  /**
-   * Zegar użyty do stempli czasu.
-   */
   get clock(): VirtualClock {
     return this.#clock;
   }
 
-  /**
-   * Nadaje zdarzenie: uzupełnia kopertę, zapisuje do dziennika i kolejkuje do subskrypcji.
-   */
   publish<P>(input: EventInput<P>): EnvelopedEvent<P> {
     const event: EnvelopedEvent<P> = {
       ...input,
@@ -98,9 +72,6 @@ class EventBus {
     return event;
   }
 
-  /**
-   * Rejestruje odbiorcę z filtrem i opcjonalną polityką; zwraca funkcję odpięcia.
-   */
   subscribe(filter: EventFilter, handler: Handler, options: { policy?: Backpressure; queueMax?: number } = {}): () => void {
     const id = this.#nextSubscriptionId++;
     this.#subscriptions.set(id, {
@@ -118,9 +89,6 @@ class EventBus {
     };
   }
 
-  /**
-   * Bieżące liczniki magistrali.
-   */
   stats(): BusStats {
     return {
       published: this.#published,
@@ -130,9 +98,6 @@ class EventBus {
     };
   }
 
-  /**
-   * Czeka, aż dziennik zapisze wszystko, a kolejki subskrypcji opróżnią się.
-   */
   async idle(): Promise<void> {
     await this.#journal.flush();
     while ([...this.#subscriptions.values()].some((subscription) => subscription.draining || subscription.queue.length > 0)) {
@@ -160,9 +125,6 @@ class EventBus {
     void this.#drain(subscription);
   }
 
-  /**
-   * Opróżnia kolejkę subskrypcji po jednym zdarzeniu; współbieżne wywołania są scalane.
-   */
   async #drain(subscription: Subscription): Promise<void> {
     if (subscription.draining) return;
     subscription.draining = true;

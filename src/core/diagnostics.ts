@@ -2,10 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł diagnostyki sesji. Odpowiada za pierścień ostatnich błędów, wolne operacje z oknem
-// ważności, alert paska deweloperskiego z wygaśnięciem oraz czyste akumulatory metryk sesji
-// (liczba sesji, zmienione linie, commity, PR, koszt, tokeny, decyzje narzędzi edycji, czas
-// aktywny).
+// Moduł diagnostyki sesji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -15,13 +12,10 @@ import type { ContentBlob, StateStore, StoreCommand, StoreEvent, ViewModel } fro
 import { HEALTH_OK, violations } from "./store.ts";
 
 // --- Domyślne pojemności i okna czasowe ---
-/** Liczba ostatnich błędów trzymanych w pierścieniu. */
 const DEFAULT_ERROR_LOG_LIMIT = 100;
 
-/** Czas w ms, przez który wolna operacja pozostaje widoczna. */
 const DEFAULT_SLOW_OPERATION_WINDOW_MS = 10000;
 
-/** Czas w ms, po którym alert paska deweloperskiego wygasa. */
 const DEFAULT_ALERT_TTL_MS = 60000;
 
 /** Nazwy metryk sesji zgodne z miernikami pierwowzoru. */
@@ -41,38 +35,32 @@ const METRIC_NAMES = [
   "active_time.total",
 ] as const;
 
-/** Nazwa metryki z listy `METRIC_NAMES`. */
 type MetricName = (typeof METRIC_NAMES)[number];
 
 // --- Wpisy diagnostyczne ---
-/** Zarejestrowany błąd: komunikat, kod i czas. */
 interface ErrorEntry {
   readonly at: number;
   readonly message: string;
   readonly code?: string;
 }
 
-/** Wolna operacja: nazwa, czas trwania i moment zgłoszenia. */
 interface SlowOperation {
   readonly at: number;
   readonly name: string;
   readonly durationMs: number;
 }
 
-/** Alert paska deweloperskiego z czasem zgłoszenia. */
 interface DevBarAlert {
   readonly at: number;
   readonly text: string;
   readonly level: "info" | "warn" | "error";
 }
 
-/** Metryka zagregowana: suma wartości i liczba zgłoszeń. */
 interface MetricTotal {
   readonly sum: number;
   readonly count: number;
 }
 
-/** Stan diagnostyki. */
 interface DiagnosticsState {
   readonly errors: readonly ErrorEntry[];
   readonly slowOperations: readonly SlowOperation[];
@@ -82,7 +70,6 @@ interface DiagnosticsState {
 }
 
 // --- Zdarzenia i komendy ---
-/** Zdarzenia diagnostyczne. */
 type DiagnosticsEvent =
   | (StoreEvent<{ message: string; code?: string }> & { type: "diagnostics.error.recorded" })
   | (StoreEvent<{ name: string; durationMs: number }> & { type: "diagnostics.slow.recorded" })
@@ -90,7 +77,6 @@ type DiagnosticsEvent =
   | (StoreEvent<{ name: MetricName; value: number; attributes?: Record<string, string> }> & { type: "diagnostics.metric.recorded" })
   | (StoreEvent<null> & { type: "diagnostics.reset" });
 
-/** Komendy zgłaszania zdarzeń diagnostycznych. */
 type DiagnosticsCommand =
   | (StoreCommand<{ message: string; code?: string }> & { type: "diagnostics.recordError" })
   | (StoreCommand<{ name: string; durationMs: number }> & { type: "diagnostics.recordSlowOperation" })
@@ -98,7 +84,6 @@ type DiagnosticsCommand =
   | (StoreCommand<{ name: MetricName; value: number; attributes?: Record<string, string> }> & { type: "diagnostics.recordMetric" })
   | (StoreCommand<null> & { type: "diagnostics.reset" });
 
-/** Model widoku: ostatnie błędy, aktualnie ważne wolne operacje, alert i metryki. */
 interface DiagnosticsView extends ViewModel {
   readonly kind: "diagnostics";
   readonly errors: readonly ErrorEntry[];
@@ -108,30 +93,25 @@ interface DiagnosticsView extends ViewModel {
 }
 
 // --- Filtry czasowe ---
-/** Wolne operacje nie starsze niż `windowMs` względem `now`. */
 function liveSlowOperations(state: DiagnosticsState, now: number, windowMs = DEFAULT_SLOW_OPERATION_WINDOW_MS): readonly SlowOperation[] {
   return state.slowOperations.filter((operation) => now - operation.at < windowMs);
 }
 
-/** Alert, jeśli nie wygasł względem `now`; inaczej `undefined`. */
 function liveAlert(state: DiagnosticsState, now: number, ttlMs = DEFAULT_ALERT_TTL_MS): DevBarAlert | undefined {
   return state.alert !== undefined && now - state.alert.at < ttlMs ? state.alert : undefined;
 }
 
-/** Klucz metryki z atrybutami w ustalonej kolejności, np. `token.usage.input{model=m}`. */
 function metricKey(name: string, attributes?: Record<string, string>): string {
   if (!attributes || Object.keys(attributes).length === 0) return name;
   const pairs = Object.entries(attributes).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key}=${value}`);
   return `${name}{${pairs.join(",")}}`;
 }
 
-/** Stan początkowy z limitem pierścienia błędów. */
 function initialDiagnostics(errorLogLimit = DEFAULT_ERROR_LOG_LIMIT): DiagnosticsState {
   return { errors: [], slowOperations: [], alert: undefined, metrics: {}, errorLogLimit };
 }
 
 // --- Store diagnostyki ---
-/** Store „diagnostics”: pierścień błędów, wolne operacje, alert i metryki. */
 const diagnosticsStore: StateStore<DiagnosticsState, DiagnosticsEvent, DiagnosticsCommand, DiagnosticsView> = {
   id: "diagnostics",
   schemaVersion: 1,

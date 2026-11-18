@@ -2,19 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kont w decyzjach guardów (grupa GUARD). Odpowiada za odczyt pliku `accounts.conf`, jedynego
-// miejsca z nazwami kont: konta zawsze odblokowane, konta z dostępem do komputera, grupy tożsamości
-// i konto ssh programu hasła. Brak albo uszkodzenie pliku daje listy puste i jeden wiersz na
-// wyjściu
-// błędów, więc usterka konfiguracji nigdy nie otwiera drogi. Port `guards/accounts_guard.py`
-// serwera.
+// Wczytuje listy kont z pliku `accounts.conf`, jedynego miejsca z nazwami kont używanymi przez guardy.
+// Brak pliku albo jego uszkodzenie daje listy puste i jeden wiersz na standardowym wyjściu błędów,
+// dzięki czemu usterka konfiguracji nigdy nie odblokowuje dostępu. Zachowanie odpowiada
+// `guards/accounts_guard.py` na serwerze.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { pythonSplit, pythonSplitLines, pythonStrip } from "../python-format.ts";
 import type { GuardSystem } from "./secrets-guard.ts";
 
-// --- Położenie pliku i klucze ---
 const DEFAULT_ACCOUNTS_FILE = "/danaco-nexus/danaco-config/danaco-server-config/guards/accounts.conf";
 
 const GUARD_ACCOUNTS = defineGroup("GUARD", {
@@ -23,13 +20,11 @@ const GUARD_ACCOUNTS = defineGroup("GUARD", {
 
 const KEYS = ["zawsze_odblokowane", "dostep_do_komputera", "grupy_tozsamosci", "konto_ssh_hasla"] as const;
 
-/** Klucz pliku kont. */
 type AccountKey = (typeof KEYS)[number];
 
-/** Listy nazw według klucza pliku kont. */
 type AccountLists = Record<AccountKey, readonly string[]>;
 
-/** Opisy błędów systemowych w postaci `strerror` Pythona. */
+// Opisy błędów systemowych w brzmieniu `strerror` Pythona, bo trafiają dosłownie do komunikatu.
 const STRERROR: Readonly<Record<string, string>> = {
   ENOENT: "No such file or directory",
   EACCES: "Permission denied",
@@ -48,13 +43,11 @@ interface AccountsDeps {
   defaultFile?: string;
 }
 
-/** Błąd użycia odpowiadający `RuntimeError` Pythona (brak wpisu w pliku kont). */
+// Odpowiednik `RuntimeError` Pythona, zgłaszany, gdy plik kont nie zawiera żądanego wpisu.
 class RuntimeError extends Error {
   override name = "RuntimeError";
 }
 
-// --- Odczyt pliku ---
-/** Zwraca ścieżkę pliku kont: zmienna `DANACO_GUARD_ACCOUNTS` albo plik domyślny. */
 function accountsFilePath(deps: AccountsDeps): string {
   return readGroup(GUARD_ACCOUNTS, deps.env).ACCOUNTS || deps.defaultFile || DEFAULT_ACCOUNTS_FILE;
 }
@@ -65,7 +58,6 @@ function strerror(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Zwraca puste listy wszystkich kluczy. */
 function emptyLists(): AccountLists {
   return { zawsze_odblokowane: [], dostep_do_komputera: [], grupy_tozsamosci: [], konto_ssh_hasla: [] };
 }
@@ -96,13 +88,10 @@ function loadAccounts(deps: AccountsDeps, path?: string): AccountLists {
   return result;
 }
 
-// --- Listy według zastosowania ---
-/** Zwraca listę nazw jednego klucza. */
 function listValue(key: AccountKey, deps: AccountsDeps): readonly string[] {
   return loadAccounts(deps)[key];
 }
 
-/** Czy konto jest zawsze odblokowane. */
 function alwaysUnlocked(account: string, deps: AccountsDeps): boolean {
   return listValue("zawsze_odblokowane", deps).includes(account);
 }
@@ -111,7 +100,6 @@ function computerAccess(deps: AccountsDeps): readonly string[] {
   return listValue("dostep_do_komputera", deps);
 }
 
-/** Zwraca grupy tożsamości. */
 function identityGroups(deps: AccountsDeps): readonly string[] {
   return listValue("grupy_tozsamosci", deps);
 }

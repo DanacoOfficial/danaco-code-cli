@@ -1,20 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy konfiguracji sektora planu. Odpowiada za grupę zmiennych PLAN (zmienna główna
-// DANACO_CODE_CLI_PLAN, zmienne podrzędne DANACO_PLAN_<NAZWA>) i jej odczyt do typowanego obiektu
-// PlanConfig z wstrzykiwanego środowiska, bez sięgania do process.env.
+// Klucze konfiguracji sektora planu: grupa PLAN i jej odczyt z wstrzykiwanego środowiska.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupa zmiennych sektora planu ---
-/**
- * Grupa PLAN: katalog planów, nazwa pliku planu, limit kroków, rozmiar planu, częstość przypomnień,
- * wymóg akceptacji operatora, automatyczne wyjście po zatwierdzeniu oraz tryb przywracany po
- * planie.
- */
 const PLAN = defineGroup("PLAN", {
   DIRECTORY: { kind: "string", fallback: ".danaco/plans" },
   FILE_SUFFIX: { kind: "string", fallback: ".md" },
@@ -31,11 +24,7 @@ const PLAN = defineGroup("PLAN", {
   RETURN_MODE: { kind: "string", fallback: "default" },
 });
 
-// --- Typowana konfiguracja sektora ---
-/**
- * Konfiguracja trybu planu po odczycie grupy PLAN. Wartości liczbowe są limitami, wartości logiczne
- * przełącznikami operatora, returnMode to tryb uprawnień przywracany po wyjściu z planu.
- */
+/** returnMode to tryb uprawnień przywracany po wyjściu z planu. */
 interface PlanConfig {
   readonly directory: string;
   readonly fileSuffix: string;
@@ -52,11 +41,7 @@ interface PlanConfig {
   readonly returnMode: string;
 }
 
-// --- Odczyt konfiguracji ze wstrzykiwanego środowiska ---
-/**
- * Czyta grupę PLAN z podanego środowiska i zwraca PlanConfig. Środowisko jest zawsze parametrem;
- * brak wartości daje wartości domyślne z definicji grupy.
- */
+/** Środowisko jest zawsze parametrem (bez process.env); brak wartości daje domyślne z grupy. */
 function resolvePlanConfig(env: EnvSource): PlanConfig {
   const plan = readGroup(PLAN, env);
   return {

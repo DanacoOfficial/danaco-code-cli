@@ -2,50 +2,28 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł grafu derywacji. Odpowiada za zależności między store'ami zadeklarowane polem dependsOn:
-// buduje porządek topologiczny, przelicza derywacje w jednym takcie po każdym zdarzeniu tak, aby
-// żaden store nie czytał nieaktualnego stanu zależności, oraz objaśnia operatorowi łańcuchy
-// zależności i plan przeliczeń po zmianie wskazanych store'ów.
+// Moduł grafu derywacji.
 
 import type { EnvelopedEvent } from "./event.ts";
 import type { StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { CoreError, UnknownStore } from "./errors.ts";
 
-// --- Typy grafu i wyniku taktu derywacji ---
-/**
- * Store o wymazanych parametrach typów; graf operuje tylko na identyfikatorze, dependsOn i derive.
- */
 type GraphStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
-/**
- * Graf derywacji: `order` to porządek topologiczny (przy równej randze kolejność rejestracji),
- * `dependents` mapuje store na store'y zależne od niego, `ranks` podaje głębokość od korzeni.
- */
 interface DerivationGraph {
   readonly order: readonly string[];
   readonly dependents: ReadonlyMap<string, readonly string[]>;
   readonly ranks: ReadonlyMap<string, number>;
 }
 
-/**
- * Wynik jednego taktu: nowa mapa stanów (skopiowane tylko zmienione wpisy), lista store'ów,
- * których stan się zmienił, oraz liczba wywołań derive w tym takcie.
- */
 interface DerivationResult {
   readonly states: Map<string, unknown>;
   readonly touched: readonly string[];
   readonly passes: number;
 }
 
-/** Kod błędu zgłaszanego, gdy zależności store'ów tworzą cykl. */
 const CYCLE_CODE = "ERR_CORE_DERIVATION_CYCLE";
 
-// --- Budowa grafu: walidacja zależności, wykrycie cyklu, porządek topologiczny i rangi ---
-/**
- * Buduje graf z listy store'ów w kolejności rejestracji. Brak store'a wskazanego w dependsOn
- * zgłasza UnknownStore; cykl zgłasza CoreError z kodem ERR_CORE_DERIVATION_CYCLE i ścieżką cyklu.
- * Porządek jest stabilny: store'y o tej samej randze zachowują kolejność rejestracji.
- */
 function buildDerivationGraph(stores: readonly GraphStore[]): DerivationGraph {
   const byId = new Map<string, GraphStore>();
   for (const store of stores) byId.set(store.id, store);
@@ -72,15 +50,6 @@ function buildDerivationGraph(stores: readonly GraphStore[]): DerivationGraph {
   return { order, dependents, ranks };
 }
 
-// --- Jeden takt derywacji po zdarzeniu ---
-/**
- * Przelicza derywacje w porządku topologicznym. Store z derive jest wywoływany, gdy w tym takcie
- * zmienił się stan którejś z jego zależności albo gdy nie ma zależności. Zmiana wykrywana jest
- * przez porównanie referencji, więc derive zwracające ten sam obiekt nie propaguje dalej.
- * Store bez derive jest pomijany. Wejściowa mapa stanów pozostaje nienaruszona.
- * Parametr seedChanged wskazuje store'y zmienione wcześniej w tym takcie (np. przez redukcję),
- * tak aby ich zależne przeliczyły się w tym samym takcie.
- */
 function runDerivations(graph: DerivationGraph, stores: readonly GraphStore[], states: ReadonlyMap<string, unknown>, event: EnvelopedEvent, seedChanged: Iterable<string> = []): DerivationResult {
   const byId = new Map<string, GraphStore>();
   for (const store of stores) byId.set(store.id, store);
@@ -105,12 +74,6 @@ function runDerivations(graph: DerivationGraph, stores: readonly GraphStore[], s
   return { states: next, touched, passes };
 }
 
-// --- Objaśnienie zależności i plan przeliczeń dla operatora ---
-/**
- * Zwraca wszystkie łańcuchy zależności od wskazanego store'a do korzeni, każdy jako listę
- * identyfikatorów od store'a do korzenia. Store bez zależności daje jeden łańcuch z samym sobą.
- * Nieznany store zgłasza UnknownStore.
- */
 function explainDerivation(graph: DerivationGraph, stores: readonly GraphStore[], storeId: string): readonly (readonly string[])[] {
   const byId = new Map<string, GraphStore>();
   for (const store of stores) byId.set(store.id, store);
@@ -128,11 +91,6 @@ function explainDerivation(graph: DerivationGraph, stores: readonly GraphStore[]
   return chains;
 }
 
-/**
- * Wyznacza store'y do przeliczenia po zmianie wskazanych: domknięcie przechodnie po dependents,
- * uporządkowane topologicznie. Same zmienione store'y nie są częścią planu. Nieznany store
- * zgłasza UnknownStore; pusta lista zmian daje pusty plan.
- */
 function derivationPlan(graph: DerivationGraph, changed: readonly string[]): readonly string[] {
   for (const id of changed) if (!graph.dependents.has(id)) throw new UnknownStore(id);
   const affected = new Set<string>();

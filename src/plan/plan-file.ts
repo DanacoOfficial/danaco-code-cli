@@ -1,49 +1,36 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł pliku planu. Odpowiada za zapis dokumentu planu jako markdown (tytuł, lista kroków jako
-// checkboxy z identyfikatorami, zależnościami i wykonawcą, notatki) z zapisem atomowym przez plik
-// tymczasowy, odczyt z dysku oraz parsowanie markdown z powrotem do dokumentu.
+// Plik planu: zapis dokumentu jako markdown z checkboxami, odczyt z dysku i parsowanie z powrotem.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import type { PlanDocument, PlanStep, StepStatus } from "./transitions.ts";
 
-// --- Serializacja dokumentu do markdown ---
-/** Znacznik checkboxa dla statusu kroku: pusty, w toku, wykonany, pominięty. */
 const STATUS_MARK: Readonly<Record<StepStatus, string>> = { pending: " ", in_progress: "~", done: "x", skipped: "-" };
 
-/** Odwrotna mapa znacznika checkboxa na status kroku. */
 const MARK_STATUS: Readonly<Record<string, StepStatus>> = { " ": "pending", "~": "in_progress", x: "done", X: "done", "-": "skipped" };
 
-/**
- * Składa jeden wiersz kroku: checkbox, identyfikator w nawiasach, treść, zależności i wykonawca.
- */
 function stepLine(step: PlanStep): string {
   const dependsOn = step.dependsOn.length > 0 ? ` (after: ${step.dependsOn.join(", ")})` : "";
   const owner = step.owner !== undefined && step.owner !== "" ? ` @${step.owner}` : "";
   return `- [${STATUS_MARK[step.status]}] [${step.id}] ${step.text}${dependsOn}${owner}`;
 }
 
-/** Zamienia dokument planu na markdown: nagłówek z tytułem, sekcja kroków i sekcja notatek. */
 function toMarkdown(document: PlanDocument): string {
   const lines = [`# ${document.title || document.slug}`, "", "## Steps", "", ...document.steps.map(stepLine)];
   if (document.notes.trim() !== "") lines.push("", "## Notes", "", document.notes.trim());
   return lines.join("\n") + "\n";
 }
 
-// --- Parsowanie markdown do dokumentu ---
-/**
- * Wzór wiersza kroku: checkbox, opcjonalny identyfikator, treść, opcjonalne zależności i wykonawca.
- */
 const STEP_LINE = /^[-*]\s+\[([ xX~-])\]\s+(?:\[([^\]]+)\]\s+)?(.*?)(?:\s+\(after:\s*([^)]*)\))?(?:\s+@(\S+))?\s*$/;
 
 /**
- * Parsuje markdown planu: pierwszy nagłówek to tytuł, wiersze z checkboxami to kroki (identyfikator
- * z nawiasów albo kolejny numer), treść sekcji „Notes” to notatki. Wiersze bez checkboxa poza
- * sekcją notatek są pomijane, żeby plan pisany swobodnie nadal się wczytał.
+ * Wiersze bez checkboxa poza sekcją notatek są pomijane, żeby plan pisany swobodnie
+ * nadal się wczytał; brak identyfikatora w nawiasach daje kolejny numer kroku.
  */
 function fromMarkdown(text: string, slug: string): PlanDocument {
   let title = "";
@@ -80,16 +67,12 @@ function fromMarkdown(text: string, slug: string): PlanDocument {
   return { slug, title, steps, notes: notes.join("\n").trim() };
 }
 
-// --- Digest, zapis atomowy i odczyt ---
-/** Skrót sha256 treści planu w hex, używany do wiązania odpowiedzi akceptacji z wersją planu. */
+/** Wiąże odpowiedź akceptacji z konkretną wersją planu. */
 function planDigest(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/**
- * Zapisuje treść planu atomowo: tworzy katalog, pisze do pliku tymczasowego obok celu i zmienia
- * nazwę, tak aby czytelnik nigdy nie zobaczył pliku częściowego.
- */
+/** Zapis przez plik tymczasowy i zmianę nazwy: czytelnik nigdy nie zobaczy pliku częściowego. */
 async function writePlanFile(path: string, text: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -97,7 +80,7 @@ async function writePlanFile(path: string, text: string): Promise<void> {
   await rename(temporary, path);
 }
 
-/** Czyta plik planu; brak pliku daje null, inne błędy są przekazywane dalej. */
+/** Brak pliku daje null, inne błędy są przekazywane dalej. */
 async function readPlanFile(path: string): Promise<string | null> {
   try {
     return await readFile(path, "utf8");

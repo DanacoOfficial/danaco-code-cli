@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł obecności operatora. Odpowiada za ślady aktywności osoby przy terminalu: ostatnią
-// interakcję z odkładanym zapisem, ostatnie wysłanie, moment pisania, fokus terminala, wygaszanie
-// przewijania oraz status pętli głównej, z których wynika ocena „osoba aktywna”.
+// Moduł obecności operatora.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -21,7 +19,6 @@ const DEFAULT_SCROLL_IDLE_MS = 150;
 const DEFAULT_IDLE_THRESHOLD_MS = 60000;
 
 // --- Stan obecności ---
-/** Status pętli głównej sesji: bezczynna, wykonuje zapytanie albo zajęta inną pracą. */
 type LoopStatus = "idle" | "running" | "busy";
 
 /**
@@ -40,10 +37,6 @@ interface PresenceState {
 }
 
 // --- Zdarzenia i komendy obecności ---
-/**
- * Zdarzenia zmieniające stan obecności; `presence.interaction.recorded` niesie flagę
- * natychmiastowości.
- */
 type PresenceEvent =
   | (StoreEvent<{ immediate: boolean }> & { type: "presence.interaction.recorded" })
   | (StoreEvent<null> & { type: "presence.flushed" })
@@ -55,7 +48,6 @@ type PresenceEvent =
   | (StoreEvent<{ status: LoopStatus }> & { type: "presence.loop.status" })
   | (StoreEvent<null> & { type: "presence.reset" });
 
-/** Komendy operatora i interfejsu zgłaszające aktywność osoby. */
 type PresenceCommand =
   | (StoreCommand<{ immediate: boolean }> & { type: "presence.interaction" })
   | (StoreCommand<null> & { type: "presence.flush" })
@@ -67,7 +59,6 @@ type PresenceCommand =
   | (StoreCommand<{ status: LoopStatus }> & { type: "presence.loopStatus" })
   | (StoreCommand<null> & { type: "presence.reset" });
 
-/** Model widoku panelu obecności: czasy, fokus, przewijanie, pętla i ocena aktywności. */
 interface PresenceView extends ViewModel {
   readonly kind: "presence";
   readonly lastInteractionAt: number;
@@ -94,7 +85,6 @@ function isPersonActive(state: PresenceState, now: number, idleThresholdMs = DEF
   return now - state.lastInteractionAt < idleThresholdMs;
 }
 
-/** Stan początkowy: brak interakcji, nieznany fokus, pętla bezczynna. */
 function initialPresence(now: number): PresenceState {
   return {
     lastInteractionAt: now,
@@ -111,7 +101,6 @@ function initialPresence(now: number): PresenceState {
 const LOOP_STATUSES: readonly LoopStatus[] = ["idle", "running", "busy"];
 
 // --- Store obecności ---
-/** Store „presence”: czysty reduktor zdarzeń obecności i walidacja komend. */
 const presenceStore: StateStore<PresenceState, PresenceEvent, PresenceCommand, PresenceView> = {
   id: "presence",
   schemaVersion: 1,
