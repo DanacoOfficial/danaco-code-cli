@@ -2,15 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { createForecast } from "./forecast.ts";
+import { createForecast } from "../../src/cache/forecast.ts";
 
-test("bez obserwacji prognoza jest nieskonczona, odczytow zero", () => {
+test("forecast: without observations the gap is infinite and reads are zero", () => {
   const forecast = createForecast(0.5);
   expect(forecast.nextGapSeconds()).toBe(Number.POSITIVE_INFINITY);
   expect(forecast.expectedReads(3600)).toBe(0);
 });
 
-test("EWMA odstepow i liczba odczytow w oknie", () => {
+test("forecast: EWMA of gaps and expected reads within a window", () => {
   const forecast = createForecast(0.5);
   forecast.observe(0);
   forecast.observe(60000);

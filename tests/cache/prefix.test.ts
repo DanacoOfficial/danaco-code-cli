@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { blockHash, createHasher, prefixChain } from "./prefix.ts";
-import type { Block } from "./block.ts";
+import { blockHash, createHasher, prefixChain } from "../../src/cache/prefix.ts";
+import type { Block } from "../../src/cache/block.ts";
 
 const hasher = createHasher("sha256");
 
@@ -11,12 +11,12 @@ function block(id: string, text: string, tokens: number): Block {
   return { id, kind: "turn", text, tokens, hash: blockHash(hasher, "turn", text), segment: "T2", pinned: false, age: 0 };
 }
 
-test("hash bloku jest deterministyczny i zalezy od rodzaju", () => {
+test("prefix: block hash is deterministic and depends on kind", () => {
   expect(blockHash(hasher, "turn", "abc")).toBe(blockHash(hasher, "turn", "abc"));
   expect(blockHash(hasher, "turn", "abc")).not.toBe(blockHash(hasher, "tool", "abc"));
 });
 
-test("lancuch prefiksow kumuluje tokeny i zmienia sie od miejsca edycji", () => {
+test("prefix: chain accumulates tokens and diverges from the edited block onward", () => {
   const a = prefixChain(hasher, [block("1", "x", 10), block("2", "y", 20), block("3", "z", 30)]);
   const b = prefixChain(hasher, [block("1", "x", 10), block("2", "Y", 20), block("3", "z", 30)]);
   expect(a[2]?.tokens).toBe(60);
@@ -25,7 +25,7 @@ test("lancuch prefiksow kumuluje tokeny i zmienia sie od miejsca edycji", () => 
   expect(a[2]?.prefixHash).not.toBe(b[2]?.prefixHash);
 });
 
-test("blake2b256 jako opcja daje inny skrot niz sha256", () => {
+test("prefix: blake2b256 option yields a different digest than sha256", () => {
   const other = createHasher("blake2b256");
   expect(other.hash("abc")).not.toBe(hasher.hash("abc"));
   expect(other.hash("abc").length).toBe(64);
