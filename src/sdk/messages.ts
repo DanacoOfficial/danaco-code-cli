@@ -104,9 +104,10 @@ class Messages {
   }
 
   /**
-   * Otwiera strumień zdarzeń. Każde zdarzenie jest opakowane w kopertę z jednym identyfikatorem
-   * żądania (stałym przez ponowienia transportu) i numerem próby; zdarzenia nieznanych typów są
-   * pomijane, zdarzenie błędu kończy strumień błędem API.
+   * Otwiera strumień zdarzeń z jednym żądaniem: iteracja i `finalMessage()` dzielą to samo
+   * połączenie (bez iteracji `finalMessage()` samo zużywa strumień). Każde zdarzenie jest w
+   * kopercie z jednym identyfikatorem żądania i numerem próby; nieznane typy są pomijane, a
+   * zdarzenie błędu kończy strumień błędem API.
    */
   stream(params: MessageCreateParams, options: CallOptions = {}): MessageStreamResult {
     this.#warnDeprecatedThinking(params);
@@ -117,40 +118,53 @@ class Messages {
     request.stream = true;
     if (options.maxRetries === undefined) request.maxRetries = keys.streamRetries;
     const accumulator = new MessageAccumulator((model) => upstreamModelFor(model, keys));
-    let finished: Promise<Message> | null = null;
-    const iterate = async function* (): AsyncGenerator<EnvelopedEvent> {
-      const result = await transport.makeRequest(request, null, undefined);
-      const body = result.response.body;
-      if (!body) throw new DanacoError("STREAM_NO_BODY", "Attempted to iterate over a response with no body");
-      const context = { requestId, model: params.model, modelUpstream: upstreamModelFor(params.model, keys), attempt: result.attempt };
-      for await (const sse of iterateSse(body, options.signal)) {
-        if (sse.event === "ping") continue;
-        if (sse.event === "error") {
-          let parsed: unknown = sse.data;
-          try {
-            parsed = JSON.parse(sse.data);
-          } catch {}
-          throw new ApiError(null, parsed, result.response.headers, false);
+    let settle: { resolve: () => void; reject: (error: unknown) => void } = { resolve() {}, reject() {} };
+    const done = new Promise<void>((resolve, reject) => {
+      settle = { resolve, reject };
+    });
+    done.catch(() => {});
+    let consuming = false;
+    const source = (async function* (): AsyncGenerator<EnvelopedEvent> {
+      try {
+        const result = await transport.makeRequest(request, null, undefined);
+        const body = result.response.body;
+        if (!body) throw new DanacoError("STREAM_NO_BODY", "Attempted to iterate over a response with no body");
+        const context = { requestId, model: params.model, modelUpstream: upstreamModelFor(params.model, keys), attempt: result.attempt };
+        for await (const sse of iterateSse(body, options.signal)) {
+          if (sse.event === "ping") continue;
+          if (sse.event === "error") {
+            let parsed: unknown = sse.data;
+            try {
+              parsed = JSON.parse(sse.data);
+            } catch {}
+            throw new ApiError(null, parsed, result.response.headers, false);
+          }
+          if (!isStreamEventType(sse.event)) continue;
+          const event = JSON.parse(sse.data) as StreamEvent;
+          accumulator.push(event);
+          yield envelope(context, event);
         }
-        if (!isStreamEventType(sse.event)) continue;
-        const event = JSON.parse(sse.data) as StreamEvent;
-        accumulator.push(event);
-        yield envelope(context, event);
+        settle.resolve();
+      } catch (error) {
+        settle.reject(error);
+        throw error;
       }
-    };
-    const run = (): Promise<Message> => {
-      if (!finished) {
-        finished = (async () => {
-          for await (const _event of iterate()) void _event;
-          return accumulator.finalMessage();
-        })();
+    })();
+    const finalMessage = async (): Promise<Message> => {
+      if (!consuming) {
+        consuming = true;
+        for await (const _event of source) void _event;
       }
-      return finished;
+      await done;
+      return accumulator.finalMessage();
     };
     return {
       requestId,
-      [Symbol.asyncIterator]: iterate,
-      finalMessage: run,
+      [Symbol.asyncIterator]: () => {
+        consuming = true;
+        return source;
+      },
+      finalMessage,
     };
   }
 
