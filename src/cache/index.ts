@@ -24,3 +24,6 @@ export * from "./placement.ts";
 export * from "./system-blocks.ts";
 export * from "./tail-audit.ts";
 export * from "./prompt-cache-ledger.ts";
+export * from "./wire-errors.ts";
+export * from "./coverage.ts";
+export * from "./miss-diagnosis.ts";

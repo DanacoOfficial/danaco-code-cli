@@ -45,6 +45,12 @@ const CACHE_POLICY = defineGroup("CACHE", {
   LEDGER_LANE_ENTRIES: { kind: "number", fallback: 200 },
   LEDGER_HIT_RATIO: { kind: "number", fallback: 0.95 },
   LEDGER_MISS_MIN_TOKENS: { kind: "number", fallback: 2000 },
+  COVERAGE_MIN_INPUT_TOKENS: { kind: "number", fallback: 20000 },
+  COVERAGE_MIN_CACHE_RATIO: { kind: "number", fallback: 0.1 },
+  COVERAGE_FIRE_AFTER: { kind: "number", fallback: 3 },
+  API_SYSTEM_MIN_INPUT_TOKENS: { kind: "number", fallback: 1024 },
+  HASH_LONG_TEXT_CHARS: { kind: "number", fallback: 65536 },
+  HASH_SAMPLE_CHARS: { kind: "number", fallback: 4096 },
 });
 
 // --- Typowany zestaw kluczy sektora ---
@@ -80,6 +86,12 @@ interface CacheKeys {
   ledgerLaneEntries: number;
   ledgerHitRatio: number;
   ledgerMissMinTokens: number;
+  coverageMinInputTokens: number;
+  coverageMinCacheRatio: number;
+  coverageFireAfter: number;
+  apiSystemMinInputTokens: number;
+  hashLongTextChars: number;
+  hashSampleChars: number;
 }
 
 // --- Walidacja wartości wyliczeniowych z domyślnymi ---
@@ -135,6 +147,12 @@ function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
     ledgerLaneEntries: policy.LEDGER_LANE_ENTRIES,
     ledgerHitRatio: policy.LEDGER_HIT_RATIO,
     ledgerMissMinTokens: policy.LEDGER_MISS_MIN_TOKENS,
+    coverageMinInputTokens: policy.COVERAGE_MIN_INPUT_TOKENS,
+    coverageMinCacheRatio: policy.COVERAGE_MIN_CACHE_RATIO,
+    coverageFireAfter: policy.COVERAGE_FIRE_AFTER,
+    apiSystemMinInputTokens: policy.API_SYSTEM_MIN_INPUT_TOKENS,
+    hashLongTextChars: policy.HASH_LONG_TEXT_CHARS,
+    hashSampleChars: policy.HASH_SAMPLE_CHARS,
   };
 }
 
