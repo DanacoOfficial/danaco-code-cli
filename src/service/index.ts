@@ -17,5 +17,7 @@ export * from "./control.ts";
 export * from "./runner.ts";
 export * from "./pricing.ts";
 export * from "./accounts.ts";
+export * from "./client-hooks.ts";
+export * from "./sdk-mcp.ts";
 export * from "./cli-args.ts";
 export * from "./start.ts";

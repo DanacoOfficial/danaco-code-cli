@@ -13,6 +13,8 @@ import type { StreamEvent } from "../sdk/stream-events.ts";
 import type { Usage } from "../sdk/types.ts";
 import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { ViewModel } from "../view/index.ts";
+import type { HookRegistry } from "../hooks/registry.ts";
+import { registerClientHooks } from "./client-hooks.ts";
 import { ACCOUNT_SUBTYPES, handleAccountRequest } from "./accounts.ts";
 import type { AccountsPort } from "./accounts.ts";
 import { handleControlRequest } from "./control.ts";
@@ -46,6 +48,7 @@ interface ServiceEngine {
   send(text: string, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel?(model: string): void;
   accountControl?: AccountsPort;
+  hooks?: { registry: HookRegistry };
 }
 
 /** Zaczepy, które tryb usługi podaje przy tworzeniu silnika: bramka uprawnień i kanał widoków. */
@@ -390,7 +393,19 @@ async function runService(options: ServiceOptions): Promise<number> {
       return;
     }
     const body = row.request as unknown as ControlRequestBody;
-    respond(row.request_id, handleControlRequest(body, context));
+    const result = handleControlRequest(body, context);
+    if (result.ok && body.subtype === "initialize") attachClientHooks();
+    respond(row.request_id, result);
+  };
+
+  let detachClientHooks: (() => void) | undefined;
+  // Ponowne `initialize` zastępuje hooki klienta, więc poprzedni zestaw jest najpierw zdejmowany.
+  const attachClientHooks = (): void => {
+    detachClientHooks?.();
+    const registry = engine.hooks?.registry;
+    if (!registry) return;
+    const timeout = options.config.HOOK_CALLBACK_TIMEOUT_MS;
+    detachClientHooks = registerClientHooks(registry, state.hooks, requests, timeout);
   };
 
   /** Obsługuje aktualizację środowiska: stosuje dopuszczone zmienne i odpowiada, gdy podano id. */

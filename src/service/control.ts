@@ -9,6 +9,7 @@
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { ControlRequestBody, PermissionMode } from "./protocol.ts";
 import type { HookMatcher, SessionState } from "./state.ts";
+import { setSdkServers } from "./sdk-mcp.ts";
 
 // --- Wynik obsługi ---
 /** Wynik obsługi żądania: odpowiedź pozytywna z ładunkiem albo odmowa z opisem i kodem. */
@@ -178,6 +179,8 @@ function handleControlRequest(body: ControlRequestBody, context: ControlContext)
       context.state.maxThinkingTokens = body.max_thinking_tokens ?? null;
       context.state.thinkingDisplay = body.thinking_display ?? null;
       return accept();
+    case "mcp_set_servers":
+      return setSdkServers(context.state, body.servers);
     case "mcp_status":
       return accept({ mcpServers: context.mcpStatus() });
     case "get_context_usage":

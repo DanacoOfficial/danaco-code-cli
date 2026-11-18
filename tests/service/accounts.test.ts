@@ -29,6 +29,13 @@ test("a valid request reaches the gateway and its response is returned unchanged
   expect(seen).toEqual([{ type: "account_login", method: "apiKey", api_key: "k", label: "Work" }]);
 });
 
+test("an OAuth login passes the code and state to the gateway", async () => {
+  const { port: accounts, seen } = port();
+  const body = { subtype: "account_login", method: "oauth", code: "c", state: "s" };
+  await handleAccountRequest(body, accounts);
+  expect(seen).toEqual([{ type: "account_login", method: "oauth", code: "c", state: "s" }]);
+});
+
 test("the list, switch and logout requests are mapped to gateway request types", async () => {
   const { port: accounts, seen } = port();
   await handleAccountRequest({ subtype: "accounts_list" }, accounts);
@@ -47,7 +54,8 @@ test("wrong fields are refused before the gateway is called", async () => {
   const noIdError = "account_switch: account_id must be a non-empty string";
   expect(noId).toEqual({ ok: false, error: noIdError });
   const method = await handleAccountRequest({ subtype: "account_login", method: "x" }, accounts);
-  expect(method).toEqual({ ok: false, error: 'account_login: method must be "apiKey" or "token"' });
+  const methodError = 'account_login: method must be "apiKey", "token" or "oauth"';
+  expect(method).toEqual({ ok: false, error: methodError });
   const badToken = { subtype: "account_login", method: "token", token: 5 };
   const token = await handleAccountRequest(badToken, accounts);
   expect(token).toEqual({ ok: false, error: "account_login: token must be a string" });

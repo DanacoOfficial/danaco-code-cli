@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Żądania kont trybu usługi (rozszerzenie względem pierwowzoru): sprawdzenie pól i przekazanie do
-// obsługi kont bramy, której odpowiedź trafia do klienta bez zmian.
+// Żądania kont są rozszerzeniem względem pierwowzoru; odpowiedź obsługi kont bramy trafia do
+// klienta bez zmian.
 
 import type { AccountControlRequest, AccountControlResponse } from "../gateway/account-control.ts";
 import type { ControlResult } from "./control.ts";
 
-/** Obsługa kont bramy dla grupy sesji silnika. */
 type AccountsPort = (request: AccountControlRequest) => Promise<AccountControlResponse>;
 
 const ACCOUNT_SUBTYPES: readonly string[] = [
@@ -18,21 +17,19 @@ const ACCOUNT_SUBTYPES: readonly string[] = [
   "account_logout",
 ];
 
-/** Pole opcjonalne musi być napisem albo go nie ma. */
 function optionalString(value: unknown): value is string | undefined {
   return value === undefined || typeof value === "string";
 }
 
-/** Zwraca żądanie bramy albo opis pierwszego błędnego pola. */
 function toRequest(body: Record<string, unknown>): AccountControlRequest | string {
   const subtype = String(body.subtype);
   const id = body.account_id;
   if (subtype === "accounts_list") return { type: "accounts_list" };
   if (subtype === "account_login") {
-    if (body.method !== "apiKey" && body.method !== "token") {
-      return 'account_login: method must be "apiKey" or "token"';
+    if (body.method !== "apiKey" && body.method !== "token" && body.method !== "oauth") {
+      return 'account_login: method must be "apiKey", "token" or "oauth"';
     }
-    const fields = ["account_id", "label", "api_key", "token"] as const;
+    const fields = ["account_id", "label", "api_key", "token", "code", "state"] as const;
     const wrong = fields.find((name) => !optionalString(body[name]));
     if (wrong) return `account_login: ${wrong} must be a string`;
     const request: Record<string, unknown> = { type: "account_login", method: body.method };
@@ -47,10 +44,8 @@ function toRequest(body: Record<string, unknown>): AccountControlRequest | strin
     : { type: "account_logout", account_id: id };
 }
 
-/**
- * Wynik bramy (także `ok: false` z błędem konta) idzie w odpowiedzi pozytywnej, żeby klient zawsze
- * dostał aktualną listę kont; odpowiedź odmowna oznacza tylko błędne pola albo brak obsługi kont.
- */
+// Wynik bramy, także z błędem konta, idzie w odpowiedzi pozytywnej, żeby klient zawsze dostał
+// aktualną listę kont.
 async function handleAccountRequest(
   body: Record<string, unknown>,
   port: AccountsPort | undefined,

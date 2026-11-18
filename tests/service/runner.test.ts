@@ -401,3 +401,15 @@ test("account requests are answered through the accounts port", async () => {
   const answer = ((rows[0] as Row).response as Row).response as Row;
   expect(answer).toEqual({ ok: true, accounts: [], active: null });
 });
+
+test("mcp_set_servers replaces the client servers and reports the changes", async () => {
+  const { input, rows, done } = harness(replyOk);
+  input.push(control("m1", { subtype: "mcp_set_servers", servers: { a: { type: "sdk" } } }));
+  const servers = { b: { type: "sdk" }, c: { type: "stdio" } };
+  input.push(control("m2", { subtype: "mcp_set_servers", servers }));
+  input.close();
+  await done;
+  const second = ((rows[1] as Row).response as Row).response as Row;
+  const errors = { c: "unsupported server type: stdio" };
+  expect(second).toEqual({ added: ["b"], removed: ["a"], errors });
+});
