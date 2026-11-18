@@ -2,10 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 import { afterAll, expect, test } from "bun:test";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createKeyedQueue, writeFileAtomic } from "../../src/shared/index.ts";
+import { createKeyedQueue, writeFileAtomic, writeFileAtomicSync } from "../../src/shared/index.ts";
 
 const directory = await mkdtemp(join(tmpdir(), "danaco-shared-"));
 
@@ -94,4 +95,25 @@ test("a failing task rejects its caller, lets the next task run and the key is r
   expect(await next).toBe("done");
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(queue.pendingKeys()).toBe(0);
+});
+
+test("a synchronous atomic write stores the text and keeps the process default mode", () => {
+  const path = join(directory, "sync-state.json");
+  writeFileAtomicSync(path, "one");
+  writeFileAtomicSync(path, "two");
+  expect(readFileSync(path, "utf8")).toBe("two");
+  expect(statSync(path).mode & 0o777).toBe(0o666 & ~process.umask());
+});
+
+test("a synchronous atomic write honours the mode and the temporary name and cleans up on failure", () => {
+  const path = join(directory, "sync-counter.json");
+  const temporary = `${path}.77.tmp`;
+  writeFileAtomicSync(path, "value", { mode: 0o600, temporary });
+  expect(readFileSync(path, "utf8")).toBe("value");
+  expect(statSync(path).mode & 0o777).toBe(0o600);
+  expect(existsSync(temporary)).toBe(false);
+  const orphan = join(directory, "sync-orphan.tmp");
+  expect(() => writeFileAtomicSync(join(directory, "nowhere", "x.json"), "text", { temporary: orphan })).toThrow();
+  expect(existsSync(orphan)).toBe(false);
+  expect(() => writeFileAtomicSync(join(directory, "nowhere", "y.json"), "text")).toThrow();
 });

@@ -5,6 +5,7 @@
 // Moduł zapisu atomowego. Odpowiada za zapis pliku tak, żeby czytający widział albo starą, albo
 // nową treść w całości: treść trafia do pliku tymczasowego obok celu, a potem zastępuje cel.
 
+import { closeSync, openSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { open, rename, unlink } from "node:fs/promises";
 import { newId } from "./ids.ts";
 
@@ -77,5 +78,54 @@ async function writeFileAtomic(path: string, text: string, options: AtomicWriteO
   }
 }
 
-export { writeFileAtomic };
+// --- Zapis atomowy synchroniczny ---
+/** Zapisuje tekst do pliku tymczasowego bez oddawania sterowania; zamyka go także przy błędzie. */
+function writeTemporarySync(path: string, flag: string, mode: number | undefined, text: string): void {
+  const descriptor = mode === undefined ? openSync(path, flag) : openSync(path, flag, mode);
+  try {
+    writeSync(descriptor, text, null, "utf8");
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+/** Tworzy synchronicznie plik tymczasowy z treścią; reguły nazw jak w wariancie asynchronicznym. */
+function createTemporarySync(target: string, text: string, options: AtomicWriteOptions): string {
+  if (options.temporary !== undefined) {
+    writeTemporarySync(options.temporary, "w", options.mode, text);
+    return options.temporary;
+  }
+  for (let attempt = 1; ; attempt++) {
+    const path = `${target}.tmp.${process.pid}.${newId("")}`;
+    try {
+      writeTemporarySync(path, "wx", options.mode, text);
+      return path;
+    } catch (error) {
+      if (!hasCode(error, "EEXIST") || attempt >= NAME_ATTEMPTS) throw error;
+    }
+  }
+}
+
+/**
+ * Wariant synchroniczny zapisu atomowego, do użycia wewnątrz blokady pliku, gdzie odczyt, zmiana
+ * i zapis muszą nastąpić bez przerwy. Bez podanego `mode` plik dostaje tryb domyślny procesu.
+ */
+function writeFileAtomicSync(path: string, text: string, options: AtomicWriteOptions = {}): void {
+  let temporary: string | undefined = options.temporary;
+  try {
+    temporary = createTemporarySync(path, text, options);
+    renameSync(temporary, path);
+  } catch (error) {
+    if (temporary !== undefined) {
+      try {
+        unlinkSync(temporary);
+      } catch {
+        temporary = undefined;
+      }
+    }
+    throw error;
+  }
+}
+
+export { writeFileAtomic, writeFileAtomicSync };
 export type { AtomicWriteOptions };
