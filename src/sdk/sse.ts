@@ -4,8 +4,8 @@
 //
 // Moduł dekodera zdarzeń serwera. Odpowiada za podział strumienia bajtów na wiersze, zebranie pól
 // event i data w zdarzenia oraz iterację po zdarzeniach z obsługą przerwania.
-// --- Zdarzenie serwera i podział wiersza na pole i wartość ---
 
+// --- Zdarzenie serwera i podział wiersza na pole i wartość ---
 interface ServerSentEvent {
   event: string | null;
   data: string;

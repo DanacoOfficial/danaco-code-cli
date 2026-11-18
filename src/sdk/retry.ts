@@ -4,8 +4,8 @@
 //
 // Moduł decyzji o ponowieniu. Odpowiada za regułę jednorazowego odświeżenia tokenu po 401,
 // nadrzędny nagłówek x-should-retry oraz kody 408, 409, 429 i 5xx.
-// --- Znaczniki uwierzytelnienia jednego żądania i wynik decyzji ---
 
+// --- Znaczniki uwierzytelnienia jednego żądania i wynik decyzji ---
 interface AuthFlags {
   usedTokenCache: boolean;
   didRefreshFor401: boolean;
