@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł koperty zdarzenia. Odpowiada za kształt zdarzenia na magistrali: numer sekwencji, czas
+// logiczny i ścienny, sesja, typ, ładunek, przyczyna i korelacja, oraz za filtry zdarzeń.
+// --- Koperta zdarzenia i dane wejściowe przed nadaniem numeru ---
 interface EnvelopedEvent<P = unknown> {
   readonly seq: number;
   readonly logicalTs: number;
@@ -16,6 +20,7 @@ interface EnvelopedEvent<P = unknown> {
 
 type EventInput<P = unknown> = Omit<EnvelopedEvent<P>, "seq" | "logicalTs" | "wallTs">;
 
+// --- Filtry zdarzeń dla subskrypcji ---
 type EventFilter = (event: EnvelopedEvent) => boolean;
 
 function byType(...types: string[]): EventFilter {

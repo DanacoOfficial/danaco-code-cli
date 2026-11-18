@@ -1,15 +1,20 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł zegara wirtualnego. Odpowiada za czas rdzenia zgodny z interfejsem Clock: licznik czasu
+// logicznego, tryb ścienny z pauzą oraz tryb wirtualny z timerami odpalanymi przez advance.
 import type { Clock } from "../shared/index.ts";
 import type { ClockMode } from "./keys.ts";
 
+// --- Timer zaplanowany w trybie wirtualnym ---
 interface ScheduledTimer {
   readonly id: number;
   readonly at: number;
   readonly callback: () => void;
 }
 
+// --- Zegar wirtualny ---
 class VirtualClock implements Clock {
   #mode: ClockMode;
   #logical = 0;

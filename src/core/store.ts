@@ -1,10 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł kontraktu store'a. Odpowiada za jednolity interfejs każdego fragmentu stanu sesji: czysty
+// reduktor, komendy zamieniane na zdarzenia, model widoku, migawka, inwarianty i sonda zdrowia.
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";
 
+// --- Zdarzenia i komendy store'a ---
 interface StoreEvent<P = unknown> {
   readonly type: string;
   readonly payload: P;
@@ -16,6 +20,7 @@ interface StoreCommand<P = unknown> {
   readonly actor: "operator" | "model" | "system" | "agent";
 }
 
+// --- Raporty inwariantów i zdrowia oraz model widoku ---
 interface InvariantReport {
   readonly ok: boolean;
   readonly violations: readonly string[];
@@ -34,6 +39,7 @@ interface ViewModel {
   readonly updatedSeq: number;
 }
 
+// --- Migawka treści i wejścia derywacji ---
 interface ContentBlob {
   readonly schemaVersion: number;
   readonly data: unknown;
@@ -44,6 +50,7 @@ interface DerivedInputs {
   readonly event: EnvelopedEvent;
 }
 
+// --- Kontrakt store'a ---
 interface StateStore<S, E extends StoreEvent = StoreEvent, C extends StoreCommand = StoreCommand, V extends ViewModel = ViewModel> {
   readonly id: string;
   readonly schemaVersion: number;
@@ -59,6 +66,7 @@ interface StateStore<S, E extends StoreEvent = StoreEvent, C extends StoreComman
   healthProbe(state: S): HealthReport;
 }
 
+// --- Stałe raportów i pomocnik budowy raportu naruszeń ---
 const INVARIANTS_OK: InvariantReport = { ok: true, violations: [] };
 const HEALTH_OK: HealthReport = { level: "ok", details: [] };
 

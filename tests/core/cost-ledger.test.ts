@@ -8,85 +8,190 @@ import { AppendOnlyJournal } from "../../src/core/journal.ts";
 import { EventBus } from "../../src/core/event-bus.ts";
 import { SessionKernel } from "../../src/core/session-kernel.ts";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
-import { computeCost, costLedgerStore, MESSAGE_STOP } from "../../src/core/cost-ledger.ts";
-import type { CostView, Usage } from "../../src/core/cost-ledger.ts";
+import { MESSAGE_STOP, costLedgerStore, sessionDurationMs, sessionStartTime, toSnapshot, totalCostUsd } from "../../src/core/cost-ledger.ts";
+import type { CostState, CostView } from "../../src/core/cost-ledger.ts";
+import type { Usage } from "../../src/core/pricing.ts";
 
-const pricing = { inputPerM: 10, outputPerM: 50, cacheReadPerM: 1, cacheWrite5mPerM: 12.5, cacheWrite1hPerM: 20 };
+const pricing = { inputPerM: 10, outputPerM: 50, cacheWrite5mPerM: 12.5, cacheWrite1hPerM: 20, cacheReadPerM: 1, webSearchPerRequest: 0.01 };
 
-function kernel(env: Record<string, string> = {}): SessionKernel {
-  const bus = new EventBus(new AppendOnlyJournal(), new VirtualClock("virtual", systemClock), "block", 100);
+function kernel(env: Record<string, string> = {}, startAt = 10000): { k: SessionKernel; clock: VirtualClock } {
+  const clock = new VirtualClock("virtual", systemClock, startAt);
+  const bus = new EventBus(new AppendOnlyJournal(), clock, "block", 100);
   const k = new SessionKernel("session-test", bus, resolveCoreConfig(env));
   k.register(costLedgerStore);
-  return k;
+  return { k, clock };
 }
 
 function usage(overrides: Partial<Usage> = {}): Usage {
   return { input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: null, cache_read_input_tokens: null, ...overrides };
 }
 
-test("computeCost prices every usage component per million tokens", () => {
-  const cost = computeCost(
-    usage({ cache_read_input_tokens: 2000, cache_creation: { ephemeral_5m_input_tokens: 400, ephemeral_1h_input_tokens: 100 } }),
-    pricing,
-  );
-  expect(cost.inputUsd).toBeCloseTo(0.01, 9);
-  expect(cost.outputUsd).toBeCloseTo(0.005, 9);
-  expect(cost.cacheReadUsd).toBeCloseTo(0.002, 9);
-  expect(cost.cacheWrite5mUsd).toBeCloseTo(0.005, 9);
-  expect(cost.cacheWrite1hUsd).toBeCloseTo(0.002, 9);
-  expect(cost.totalUsd).toBeCloseTo(0.024, 9);
-  expect(computeCost(usage(), undefined).priced).toBe(false);
-});
+function settle(k: SessionKernel, requestId: string, attempt: number, u: Usage, extra: Record<string, unknown> = {}): void {
+  k.ingest({ sessionId: "session-test", type: MESSAGE_STOP, requestId, payload: { requestId, model: "m", modelCode: "o1", attempt, usage: u, ...extra } });
+}
 
 test("the ledger settles the last message_stop per request id and ignores stale attempts", () => {
-  const k = kernel();
+  const { k } = kernel();
   k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
-  const settle = (requestId: string, attempt: number, output: number): void => {
-    k.ingest({ sessionId: "session-test", type: MESSAGE_STOP, requestId, payload: { requestId, model: "m", modelCode: "o1", attempt, usage: usage({ output_tokens: output }) } });
-  };
-  settle("r1", 1, 100);
-  settle("r1", 2, 300);
-  settle("r1", 1, 999);
-  settle("r2", 1, 100);
+  settle(k, "r1", 1, usage({ output_tokens: 100 }));
+  settle(k, "r1", 2, usage({ output_tokens: 300 }));
+  settle(k, "r1", 1, usage({ output_tokens: 999 }));
+  settle(k, "r2", 1, usage({ output_tokens: 100 }));
   const view = k.view<CostView>("cost");
   expect(view.requests).toBe(2);
   expect(view.totalUsd).toBeCloseTo((1000 * 10 + 300 * 50) * 1e-6 + (1000 * 10 + 100 * 50) * 1e-6, 9);
   expect(view.perModel[0]?.outputTokens).toBe(400);
+  expect(view.perModel[0]?.requests).toBe(2);
   expect(view.level).toBe("ok");
   expect(view.budgetRatio).toBeNull();
 });
 
-test("pricing loaded later reprices earlier entries and clears the unpriced list", () => {
-  const k = kernel();
-  k.ingest({ sessionId: "session-test", type: MESSAGE_STOP, payload: { requestId: "r1", model: "late", modelCode: "s1", attempt: 1, usage: usage() } });
-  expect(k.view<CostView>("cost").unpricedModels).toEqual(["late"]);
+test("per-model usage accumulates thinking tokens, cache windows and web searches", () => {
+  const { k } = kernel();
+  k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  settle(k, "r1", 1, usage({ cache_read_input_tokens: 500, cache_creation_input_tokens: 300, cache_creation: { ephemeral_5m_input_tokens: 200, ephemeral_1h_input_tokens: 100 }, output_tokens_details: { thinking_tokens: 40 }, server_tool_use: { web_search_requests: 2 } }), { contextWindow: 200000, maxOutputTokens: 32000 });
+  const model = k.view<CostView>("cost").perModel[0];
+  expect(model?.thinkingTokens).toBe(40);
+  expect(model?.cacheReadInputTokens).toBe(500);
+  expect(model?.cacheCreationEphemeral5mInputTokens).toBe(200);
+  expect(model?.cacheCreationEphemeral1hInputTokens).toBe(100);
+  expect(model?.webSearchRequests).toBe(2);
+  expect(model?.contextWindow).toBe(200000);
+  expect(model?.maxOutputTokens).toBe(32000);
+  expect(model?.costBasis).toBe("catalog");
+  expect(k.view<CostView>("cost").cacheReadShare).toBeCloseTo(500 / 1800, 9);
+});
+
+test("pricing loaded later reprices earlier entries and clears the unknown-model flag", () => {
+  const { k } = kernel();
+  settle(k, "r1", 1, usage());
+  expect(k.view<CostView>("cost").unpricedModels).toEqual(["m"]);
+  expect(k.state<CostState>("cost").hasUnknownModelCost).toBe(true);
   expect(k.health().level).toBe("degraded");
-  k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { late: pricing } }, actor: "operator" });
+  k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "operator" });
   const view = k.view<CostView>("cost");
   expect(view.unpricedModels).toEqual([]);
   expect(view.totalUsd).toBeCloseTo(0.015, 9);
+  expect(k.state<CostState>("cost").hasUnknownModelCost).toBe(false);
   expect(k.health().level).toBe("ok");
 });
 
-test("budget is unlimited by default and the operator can set warn and over levels", () => {
-  const k = kernel();
+test("organization pricing with a multiplier overrides catalog pricing for all entries", () => {
+  const { k } = kernel();
   k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
-  k.ingest({ sessionId: "session-test", type: MESSAGE_STOP, payload: { requestId: "r1", model: "m", modelCode: "o1", attempt: 1, usage: usage() } });
+  settle(k, "r1", 1, usage({ input_tokens: 1_000_000, output_tokens: 0 }));
+  k.dispatch("cost", { type: "cost.setOrgPricing", payload: { org: { multiplier: 3, exact: new Map(), builtin: new Map() } }, actor: "operator" });
+  expect(k.view<CostView>("cost").totalUsd).toBeCloseTo(30, 9);
+  expect(k.view<CostView>("cost").perModel[0]?.costBasis).toBe("configured");
+  k.dispatch("cost", { type: "cost.setOrgPricing", payload: { org: undefined }, actor: "operator" });
+  expect(k.view<CostView>("cost").totalUsd).toBeCloseTo(10, 9);
+});
+
+test("budget is unlimited by default and the operator can set warn and over levels", () => {
+  const { k } = kernel();
+  k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  settle(k, "r1", 1, usage());
   expect(k.view<CostView>("cost").budgetUsd).toBe(0);
   expect(k.dispatch("cost", { type: "cost.setBudget", payload: { budgetUsd: -1 }, actor: "operator" }).ok).toBe(false);
+  expect(k.dispatch("cost", { type: "cost.setBudget", payload: { budgetUsd: 1, warnRatio: 1.5 }, actor: "operator" }).ok).toBe(false);
   k.dispatch("cost", { type: "cost.setBudget", payload: { budgetUsd: 0.02, warnRatio: 0.5 }, actor: "operator" });
   expect(k.view<CostView>("cost").level).toBe("warn");
   k.dispatch("cost", { type: "cost.setBudget", payload: { budgetUsd: 0.01 }, actor: "operator" });
   expect(k.view<CostView>("cost").level).toBe("over");
-  k.dispatch("cost", { type: "cost.reset", payload: null, actor: "operator" });
-  expect(k.view<CostView>("cost").requests).toBe(0);
 });
 
-test("snapshot and restore round-trip the ledger state", () => {
-  const k = kernel({ DANACO_COST_BUDGET_USD: "3" });
-  const state = k.state<Parameters<typeof costLedgerStore.snapshot>[0]>("cost");
-  expect(state.budgetUsd).toBe(3);
-  const blob = costLedgerStore.snapshot(state);
-  expect(costLedgerStore.restore(blob)).toEqual(state);
+test("durations, lines, safety stops and side query cost are tracked separately from model cost", () => {
+  const { k } = kernel();
+  settle(k, "r1", 1, usage(), { apiDurationMs: 1200, apiDurationWithoutRetriesMs: 800 });
+  settle(k, "r1", 2, usage(), { apiDurationMs: 1500, apiDurationWithoutRetriesMs: 900 });
+  k.dispatch("cost", { type: "cost.recordToolDuration", payload: { ms: 250 }, actor: "system" });
+  k.dispatch("cost", { type: "cost.recordLinesChanged", payload: { added: 12, removed: 3 }, actor: "system" });
+  k.dispatch("cost", { type: "cost.recordSafetyStop", payload: null, actor: "system" });
+  k.dispatch("cost", { type: "cost.recordSideQuery", payload: { usd: 0.004 }, actor: "system" });
+  expect(k.dispatch("cost", { type: "cost.recordSideQuery", payload: { usd: Number.NaN }, actor: "system" }).ok).toBe(false);
+  expect(k.dispatch("cost", { type: "cost.recordToolDuration", payload: { ms: -1 }, actor: "system" }).ok).toBe(false);
+  const view = k.view<CostView>("cost");
+  expect(view.durations.apiMs).toBe(1500);
+  expect(view.durations.apiWithoutRetriesMs).toBe(900);
+  expect(view.durations.toolMs).toBe(250);
+  expect(view.lines).toEqual({ added: 12, removed: 3 });
+  expect(view.safetyStops).toBe(1);
+  expect(view.sideQueryUsd).toBeCloseTo(0.004, 9);
+});
+
+test("usage since the last result is tracked only after it is armed and taking it resets the window", () => {
+  const { k } = kernel();
+  settle(k, "r1", 1, usage());
+  expect(k.state<CostState>("cost").sinceLastResult).toBeUndefined();
+  k.dispatch("cost", { type: "cost.trackSinceResult", payload: null, actor: "system" });
+  settle(k, "r2", 1, usage({ output_tokens: 7 }));
+  expect(k.state<CostState>("cost").sinceLastResult?.m?.outputTokens).toBe(7);
+  k.dispatch("cost", { type: "cost.takeSinceResult", payload: null, actor: "system" });
+  expect(k.state<CostState>("cost").sinceLastResult).toEqual({});
+});
+
+test("the session clock starts at the first event, can be anchored to an earlier logical start and restarted", () => {
+  const { k, clock } = kernel({}, 50000);
+  settle(k, "r1", 1, usage());
+  expect(k.state<CostState>("cost").startedAt).toBe(50000);
+  clock.advance(4000);
+  expect(sessionDurationMs(k.state<CostState>("cost"), clock.now())).toBe(4000);
+  k.dispatch("cost", { type: "cost.anchorLogicalStart", payload: { logicalStartAt: 40000 }, actor: "system" });
+  expect(sessionStartTime(k.state<CostState>("cost"))).toBe(40000);
+  k.dispatch("cost", { type: "cost.anchorLogicalStart", payload: { logicalStartAt: 99999 }, actor: "system" });
+  expect(sessionStartTime(k.state<CostState>("cost"))).toBe(50000);
+  k.dispatch("cost", { type: "cost.restartClock", payload: null, actor: "system" });
+  expect(k.state<CostState>("cost").startedAt).toBe(54000);
+  expect(k.state<CostState>("cost").logicalStartAt).toBeUndefined();
+});
+
+test("restoring a snapshot keeps the restored cost and tokens as a baseline separate from new entries", () => {
+  const first = kernel();
+  first.k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  settle(first.k, "r1", 1, usage(), { apiDurationMs: 100 });
+  first.k.dispatch("cost", { type: "cost.recordLinesChanged", payload: { added: 5, removed: 1 }, actor: "system" });
+  const snapshot = toSnapshot(first.k.state<CostState>("cost"), first.clock.now());
+  expect(snapshot.totalCostUSD).toBeCloseTo(0.015, 9);
+  expect(snapshot.modelUsage.m?.inputTokens).toBe(1000);
+  const second = kernel({}, 90000);
+  second.k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  second.k.dispatch("cost", { type: "cost.restore", payload: { snapshot, sessionId: "session-next", lastDurationMs: 30000 }, actor: "system" });
+  const state = second.k.state<CostState>("cost");
+  expect(state.ownerSessionId).toBe("session-next");
+  expect(state.restoredCostUSD).toBeCloseTo(0.015, 9);
+  expect(state.restoredTokens.inputTokens).toBe(1000);
+  expect(state.startedAt).toBe(60000);
+  expect(state.totalLinesAdded).toBe(5);
+  settle(second.k, "r9", 1, usage());
+  const view = second.k.view<CostView>("cost");
+  expect(view.totalUsd).toBeCloseTo(0.03, 9);
+  expect(view.restoredUsd).toBeCloseTo(0.015, 9);
+  expect(view.totals.inputTokens).toBe(2000);
+  expect(totalCostUsd(state)).toBeCloseTo(0.015, 9);
+});
+
+test("restore rejects snapshots that break the schema ceilings or carry control characters in model keys", () => {
+  const { k } = kernel();
+  const base = toSnapshot(k.state<CostState>("cost"), 0);
+  expect(k.dispatch("cost", { type: "cost.restore", payload: { snapshot: { ...base, totalCostUSD: 1e10 }, sessionId: "s" }, actor: "system" }).ok).toBe(false);
+  expect(k.dispatch("cost", { type: "cost.restore", payload: { snapshot: { ...base, modelUsage: { "bad\u0007": { ...base.modelUsage.m!, model: "bad\u0007" } as never } }, sessionId: "s" }, actor: "system" }).ok).toBe(false);
+  expect(k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { "x\u0000": pricing } }, actor: "operator" }).ok).toBe(false);
+});
+
+test("scoping, resetting and owner tracking follow the session identity", () => {
+  const { k } = kernel();
+  expect(k.dispatch("cost", { type: "cost.scopeTo", payload: { sessionId: "" }, actor: "system" }).ok).toBe(false);
+  k.dispatch("cost", { type: "cost.scopeTo", payload: { sessionId: "session-a" }, actor: "system" });
+  expect(k.state<CostState>("cost").ownerSessionId).toBe("session-a");
+  k.dispatch("cost", { type: "cost.loadPricing", payload: { pricing: { m: pricing } }, actor: "system" });
+  settle(k, "r1", 1, usage());
+  k.dispatch("cost", { type: "cost.setBudget", payload: { budgetUsd: 5 }, actor: "operator" });
+  k.dispatch("cost", { type: "cost.reset", payload: { sessionId: "session-b" }, actor: "operator" });
+  const state = k.state<CostState>("cost");
+  expect(state.ownerSessionId).toBe("session-b");
+  expect(Object.keys(state.entries)).toEqual([]);
+  expect(state.budgetUsd).toBe(5);
+  expect(state.pricing.m).toBeDefined();
+  expect(costLedgerStore.restore(costLedgerStore.snapshot(state))).toEqual(state);
   expect(costLedgerStore.invariants(state).ok).toBe(true);
 });

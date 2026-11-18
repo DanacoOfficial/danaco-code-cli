@@ -1,9 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł kluczy konfiguracji sektora rdzenia. Odpowiada za grupy zmiennych DANACO_* używane przez
+// src/core (dziennik, zegar, migawki, magazyn treści, koszt, modele, kontekst, historia, rejestrator)
+// oraz za ich odczyt do typowanego obiektu CoreConfig z walidacją wartości wyliczanych.
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
+// --- Definicje grup zmiennych sektora ---
 const EVENTBUS = defineGroup("EVENTBUS", {
   JOURNAL_PATH: { kind: "string", fallback: "" },
   JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
@@ -56,6 +61,7 @@ const CORE = defineGroup("CORE", {
 
 const CORE_GROUPS = [EVENTBUS, CLOCK, SNAPSHOT, CONTENT, COST, MODEL, CONTEXT, HISTORY, RECORDER, CORE] as const;
 
+// --- Typy wartości wyliczanych i typowana konfiguracja rdzenia ---
 type JournalBackend = "jsonl" | "memory";
 type Backpressure = "drop-oldest" | "block" | "sample";
 type ClockMode = "wall" | "virtual";
@@ -84,6 +90,7 @@ interface CoreConfig {
   healthProbeMs: number;
 }
 
+// --- Odczyt konfiguracji ze środowiska z walidacją wyliczeń ---
 function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
   return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
