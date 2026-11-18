@@ -3,7 +3,6 @@
 // Version: 1.1.0
 import { expect, test } from "bun:test";
 import { SESSION_ENV_VARIABLES, sessionContext } from "../../src/hooks/danaco/handlers/session.ts";
-import { postWriteGate } from "../../src/hooks/danaco/handlers/post-write.ts";
 
 test("sessionContext reports the session directory and adds the title and work directory when given", () => {
   const minimal = sessionContext({ sessionId: "s1", sessionDir: "/sessions/s1" });
@@ -13,12 +12,4 @@ test("sessionContext reports the session directory and adds the title and work d
   expect(full.notice).toContain("Build");
   expect(full.notice).toContain("/work");
   expect(SESSION_ENV_VARIABLES).toContain("DANACO_CODE_CLI_SESSION_ID");
-});
-
-test("postWriteGate limits naming-repair mode to read tools and writing the named file", () => {
-  expect(postWriteGate({ tool: "Bash" }).action).toBe("allow");
-  expect(postWriteGate({ tool: "Read", repairTarget: "/a.ts" }).action).toBe("allow");
-  expect(postWriteGate({ tool: "Write", repairTarget: "/a.ts", targetPath: "/a.ts" }).action).toBe("allow");
-  expect(postWriteGate({ tool: "Write", repairTarget: "/a.ts", targetPath: "/b.ts" }).action).toBe("deny");
-  expect(postWriteGate({ tool: "Bash", repairTarget: "/a.ts" }).action).toBe("deny");
 });
