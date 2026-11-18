@@ -14,7 +14,13 @@ import type { Clock } from "../../src/shared/index.ts";
 const fixedClock: Clock = { now: () => 1, monotonicNow: () => 1, setTimeout: () => () => {} };
 
 function spec(): AgentSpec {
-  return { role: "executor", modelCode: "s1", launchMode: "nested", isolation: "inherit", prompt: "do x" };
+  return {
+    role: "executor",
+    modelCode: "s1",
+    launchMode: "nested",
+    isolation: "inherit",
+    prompt: "do x",
+  };
 }
 
 test("create registers an agent in the created state", () => {
@@ -26,7 +32,7 @@ test("create registers an agent in the created state", () => {
   expect(manager.get(status.id)?.spec.role).toBe("executor");
 });
 
-test("start runs the runner and its callbacks move the agent to running, then spent, then done", () => {
+test("start runs the runner, then its callbacks move the agent to running then done", () => {
   const registry = new AgentRegistry();
   let captured: RunnerHooks | undefined;
   const runner: RunnerPort = {

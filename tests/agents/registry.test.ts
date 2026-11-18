@@ -12,7 +12,13 @@ function make(id: AgentId): AgentStatus {
   return {
     id,
     state: "created",
-    spec: { role: "executor", modelCode: "s1", launchMode: "nested", isolation: "inherit", prompt: "p" },
+    spec: {
+      role: "executor",
+      modelCode: "s1",
+      launchMode: "nested",
+      isolation: "inherit",
+      prompt: "p",
+    },
     spent: { tokens: 0, costUsd: 0, toolCalls: 0, wallclockSeconds: 0 },
     createdAt: 0,
   };

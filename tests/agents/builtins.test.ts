@@ -5,7 +5,12 @@
 // Testy wbudowanych typów agentów: model dziedziczony z pułapem oraz budowa specyfikacji.
 
 import { expect, test } from "bun:test";
-import { EXPLORE, PLAN, resolveInheritedModel, specFromBuiltin } from "../../src/agents/builtins.ts";
+import {
+  EXPLORE,
+  PLAN,
+  resolveInheritedModel,
+  specFromBuiltin,
+} from "../../src/agents/builtins.ts";
 
 test("resolveInheritedModel returns an explicit model unchanged", () => {
   expect(resolveInheritedModel("o1", "s1", undefined, false)).toBe("o1");
@@ -15,7 +20,7 @@ test("resolveInheritedModel adopts the parent model when the agent model is inhe
   expect(resolveInheritedModel("inherit", "s1", undefined, false)).toBe("s1");
 });
 
-test("resolveInheritedModel lowers an inherited model to the cap when the parent ranks above it", () => {
+test("resolveInheritedModel lowers an inherited model to the cap when parent ranks above", () => {
   expect(resolveInheritedModel("inherit", "o-super", "opus", true)).toBe("opus");
 });
 

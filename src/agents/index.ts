@@ -3,10 +3,11 @@
 // Version: 1.1.0
 //
 // Punkt zbiorczy sektora agentów. Odpowiada za ponowny eksport publicznych typów i klas fabryki
-// agentów: typów, kluczy, budżetu, ról, cyklu życia, rejestru, torów, wbudowanych typów i spawnu.
+// agentów: typów, kluczy, budżetu, ról, cyklu życia, rejestru, torów, adresowania, sesji i spawnu.
 
 export * from "./types.ts";
 export * from "./keys.ts";
+export * from "./env-keys.ts";
 export * from "./budget.ts";
 export * from "./roles.ts";
 export * from "./lifecycle.ts";
@@ -15,4 +16,6 @@ export * from "./lanes.ts";
 export * from "./contracts.ts";
 export * from "./builtins.ts";
 export * from "./spawn.ts";
+export * from "./addressing.ts";
+export * from "./sessions.ts";
 export * from "./manager.ts";

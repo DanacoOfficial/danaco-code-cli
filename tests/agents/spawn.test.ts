@@ -10,7 +10,13 @@ import type { SpawnHook, SpawnHookResult } from "../../src/agents/spawn.ts";
 import type { AgentSpec } from "../../src/agents/types.ts";
 
 function baseSpec(): AgentSpec {
-  return { role: "executor", modelCode: "inherit", launchMode: "nested", isolation: "inherit", prompt: "p" };
+  return {
+    role: "executor",
+    modelCode: "inherit",
+    launchMode: "nested",
+    isolation: "inherit",
+    prompt: "p",
+  };
 }
 
 function hook(result: SpawnHookResult): SpawnHook {
