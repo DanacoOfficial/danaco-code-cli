@@ -513,3 +513,23 @@ test("a local slash command answers without a model turn and applies its effect"
   expect(models).toEqual(["s2"]);
   expect(turns).toEqual(["Review src", "/unknown thing"]);
 });
+
+test("a /STOP message interrupts the running turn and passes its text to the model", async () => {
+  const seen: string[] = [];
+  const behavior: Behavior = (text, events, signal) => {
+    seen.push(text);
+    if (text !== "long") return replyOk(text, events, signal, {} as EngineHooks);
+    return new Promise((resolve) =>
+      signal.addEventListener("abort", () =>
+        resolve({ end: "aborted", turns: 0, last: undefined }),
+      ),
+    );
+  };
+  const { input, done } = harness(behavior);
+  input.push(user("long"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  input.push(user("/STOP check the build"));
+  input.close();
+  await done;
+  expect(seen).toEqual(["long", "check the build"]);
+});
