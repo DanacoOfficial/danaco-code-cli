@@ -38,6 +38,7 @@ interface StartOptions {
   prompt: string | undefined;
   model: string | undefined;
   sessionId: string | undefined;
+  resume?: string;
   defaultMaxTurns: number;
   stdin: InputSource;
   stdout(text: string): void;
@@ -161,6 +162,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       // Usługa startuje bez konta, bo klient okienkowy loguje użytkownika po starcie. Tura bez
       // konta kończy się wynikiem błędu, a proces działa dalej.
       const shared = {
+        ...(options.resume !== undefined ? { resume: options.resume } : {}),
         env: options.env,
         cwd: options.cwd,
         permission,

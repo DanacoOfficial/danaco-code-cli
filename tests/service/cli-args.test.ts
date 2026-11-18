@@ -76,3 +76,9 @@ test("the permission mode and turn limit are validated and converted", () => {
   expect(checked.ok && checked.settings.permissionMode).toBe("plan");
   expect(checked.ok && checked.settings.maxTurns).toBe(4);
 });
+
+test("the resume flag routes the call to the service loop and keeps the session id", () => {
+  const options = parseCliArguments(["-p", "--resume", "abc", "--output-format", "json"]);
+  expect(options.resume).toBe("abc");
+  expect(usesServiceFlags(parseCliArguments(["-r", "abc"]))).toBe(true);
+});
