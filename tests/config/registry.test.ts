@@ -13,8 +13,8 @@ import {
 } from "../../src/config/index.ts";
 
 test("the registry carries every variable of the server registry exactly once", () => {
-  expect(REGISTRY_ENTRIES.length).toBe(197);
-  expect(new Set(registryNames()).size).toBe(197);
+  expect(REGISTRY_ENTRIES.length).toBe(551);
+  expect(new Set(registryNames()).size).toBe(551);
   expect(registryNames()).toEqual([...registryNames()].sort());
 });
 
@@ -86,20 +86,20 @@ test("credential-shaped defaults are not stored and are marked as sensitive", ()
 
 test("the inspection lists every variable and the tabs group all entries", () => {
   const inspected = inspectRegistry({ DANACO_API_GATEWAY_PORT: "19000" });
-  expect(inspected.length).toBe(197);
+  expect(inspected.length).toBe(551);
   expect(inspected.filter((item) => item.provenance === "environment").map((item) => item.entry.name)).toEqual([
     "DANACO_API_GATEWAY_PORT",
   ]);
   const tabs = entriesByTab();
-  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(197);
+  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(551);
   expect(tabs.get("Code CLI / Brama API")?.length).toBe(57);
   expect(tabs.get("")?.length).toBe(9);
 });
 
 test("unknown DANACO variables are reported unless declared elsewhere", () => {
-  const env = { DANACO_API_GATEWAY_PORT: "1", DANACO_MYSTERY: "x", DANACO_CACHE_TTL_SHORT: "5m", PATH: "/bin" };
-  expect(unknownVariables(env)).toEqual(["DANACO_CACHE_TTL_SHORT", "DANACO_MYSTERY"]);
-  expect(unknownVariables(env, ["DANACO_CACHE_TTL_SHORT"])).toEqual(["DANACO_MYSTERY"]);
+  const env = { DANACO_API_GATEWAY_PORT: "1", DANACO_MYSTERY: "x", DANACO_CACHE_NONSENSE: "5m", PATH: "/bin" };
+  expect(unknownVariables(env)).toEqual(["DANACO_CACHE_NONSENSE", "DANACO_MYSTERY"]);
+  expect(unknownVariables(env, ["DANACO_CACHE_NONSENSE"])).toEqual(["DANACO_MYSTERY"]);
 });
 
 test("a list whose default holds numbers accepts only numbers", () => {
