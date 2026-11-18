@@ -21,6 +21,7 @@ export * from "./danaco/messages-source.ts";
 export * from "./danaco/state.ts";
 export * from "./danaco/control-base.ts";
 export * from "./danaco/hook-run.ts";
+export * from "./danaco/adapter.ts";
 export * from "./danaco/skipped.ts";
 export * from "./danaco/access/secrets-hook.ts";
 export * from "./danaco/access/permission-approval.ts";

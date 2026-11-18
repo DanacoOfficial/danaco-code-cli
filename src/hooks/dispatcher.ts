@@ -43,14 +43,23 @@ function withTimeout<T>(work: Promise<T>, ms: number, clock: Clock): Promise<T |
 }
 
 // --- Złożenie wyniku i przebieg łańcucha handlerów ---
+/** Zebrane dotąd wyniki łańcucha: widoki, konteksty, komunikaty i znacznik jawnej decyzji. */
+interface Collected {
+  views: ViewModel[];
+  contexts: string[];
+  notices: string[];
+  explicit: boolean;
+}
+
 /** Składa wynik przebiegu, nie ustawiając powodu na wartość niezdefiniowaną. */
 function makeResult(
   action: HookAction,
   input: unknown,
-  views: ViewModel[],
+  collected: Collected,
   reason?: string,
 ): DispatchResult {
-  return reason === undefined ? { action, input, views } : { action, input, views, reason };
+  const base = { action, input, ...collected };
+  return reason === undefined ? base : { ...base, reason };
 }
 
 /**
@@ -64,24 +73,27 @@ async function dispatch(
   context: HookContext,
 ): Promise<DispatchResult> {
   let input = payload;
-  const views: ViewModel[] = [];
+  const collected: Collected = { views: [], contexts: [], notices: [], explicit: false };
   for (const handler of handlers) {
     const work = Promise.resolve(handler.run(input, context));
     const outcome = await withTimeout(work, handler.budgetMs, context.clock);
     if (outcome === TIMEOUT) {
       if (context.hardKillOnBudget) {
-        const message = `hook  exceeded its ms budget`;
-        return makeResult("deny", input, views, message);
+        const message = `hook ${handler.name} exceeded its ${handler.budgetMs} ms budget`;
+        return makeResult("deny", input, collected, message);
       }
       continue;
     }
     if (!outcome) continue;
-    if (outcome.view !== undefined) views.push(outcome.view);
+    if (outcome.view !== undefined) collected.views.push(outcome.view);
+    if (outcome.context !== undefined) collected.contexts.push(outcome.context);
+    if (outcome.notice !== undefined) collected.notices.push(outcome.notice);
     if (outcome.mutatedInput !== undefined) input = outcome.mutatedInput;
-    if (outcome.action === "deny") return makeResult("deny", input, views, outcome.reason);
-    if (outcome.action === "ask") return makeResult("ask", input, views, outcome.reason);
+    if (outcome.action !== undefined && outcome.action !== "passthrough") collected.explicit = true;
+    if (outcome.action === "deny") return makeResult("deny", input, collected, outcome.reason);
+    if (outcome.action === "ask") return makeResult("ask", input, collected, outcome.reason);
   }
-  return makeResult("allow", input, views);
+  return makeResult("allow", input, collected);
 }
 
 export { dispatch };
