@@ -60,6 +60,12 @@ interface DispatchSeed {
   name?: string;
 }
 
+/** Drzewo robocze przydzielone workerowi: ścieżka i znacznik własności. */
+interface DispatchWorktree {
+  path: string;
+  ownershipToken: string;
+}
+
 /** Zlecenie uruchomienia workera wysyłane do demona i zapisywane w rejestrze. */
 interface Dispatch {
   proto: number;
@@ -79,6 +85,13 @@ interface Dispatch {
   seed?: DispatchSeed;
   cols?: number;
   rows?: number;
+  dispatchEntrypoint?: string;
+  reattachEnv?: Record<string, string>;
+  worktree?: DispatchWorktree;
+  gatewayRouted?: boolean;
+  gatewayMarkUnreadable?: string;
+  wakes?: boolean;
+  fromRoster?: boolean;
 }
 
 /** Klient dzierżawy: etykieta, katalog roboczy, pid i opcjonalna sesja chmurowa. */
@@ -200,6 +213,46 @@ function parseSeed(raw: unknown): DispatchSeed | undefined {
   return { intent: raw.intent, ...(typeof raw.name === "string" ? { name: raw.name } : {}) };
 }
 
+/** Odczytuje drzewo robocze zlecenia; zwraca `undefined`, gdy brakuje ścieżki albo znacznika. */
+function parseWorktree(raw: unknown): DispatchWorktree | undefined {
+  if (!isRecord(raw)) return undefined;
+  if (typeof raw.path !== "string" || typeof raw.ownershipToken !== "string") return undefined;
+  return { path: raw.path, ownershipToken: raw.ownershipToken };
+}
+
+/** Zwraca, czy pole opcjonalne jest nieobecne albo ma wskazany typ prosty. */
+function optionalOf(value: unknown, type: "boolean" | "string"): boolean {
+  return value === undefined || typeof value === type;
+}
+
+/**
+ * Odczytuje pola dodatkowe zlecenia: wartości ponownego dołączenia, drzewo robocze, znaczniki
+ * bramy, budzenie i pochodzenie z rejestru. Błędny typ pola daje `undefined`; nieznany punkt
+ * wejścia jest pomijany bez odrzucania zlecenia.
+ */
+function parseDispatchExtras(raw: Record<string, unknown>): Partial<Dispatch> | undefined {
+  const reattachEnv = raw.reattachEnv === undefined ? undefined : parseEnv(raw.reattachEnv);
+  const worktree = raw.worktree === undefined ? undefined : parseWorktree(raw.worktree);
+  if (raw.reattachEnv !== undefined && !reattachEnv) return undefined;
+  if (raw.worktree !== undefined && !worktree) return undefined;
+  if (!optionalOf(raw.gatewayRouted, "boolean") || !optionalOf(raw.wakes, "boolean")) {
+    return undefined;
+  }
+  if (!optionalOf(raw.fromRoster, "boolean")) return undefined;
+  if (!optionalOf(raw.gatewayMarkUnreadable, "string")) return undefined;
+  const entrypoint = raw.dispatchEntrypoint;
+  const mark = raw.gatewayMarkUnreadable;
+  return {
+    ...(typeof entrypoint === "string" ? { dispatchEntrypoint: entrypoint } : {}),
+    ...(reattachEnv ? { reattachEnv } : {}),
+    ...(worktree ? { worktree } : {}),
+    ...(typeof raw.gatewayRouted === "boolean" ? { gatewayRouted: raw.gatewayRouted } : {}),
+    ...(typeof mark === "string" ? { gatewayMarkUnreadable: mark } : {}),
+    ...(typeof raw.wakes === "boolean" ? { wakes: raw.wakes } : {}),
+    ...(typeof raw.fromRoster === "boolean" ? { fromRoster: raw.fromRoster } : {}),
+  };
+}
+
 /**
  * Odczytuje zlecenie uruchomienia workera. Wymaga wersji protokołu, skrótu, sesji, czasu
  * utworzenia, katalogu i trybu uruchomienia; źródło domyślnie `fleet`, izolacja domyślnie `none`,
@@ -223,6 +276,8 @@ function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
   if (stalls !== undefined && !(typeof stalls === "number" && Number.isInteger(stalls))) {
     return undefined;
   }
+  const extras = parseDispatchExtras(raw);
+  if (!extras) return undefined;
   const seed = parseSeed(raw.seed);
   return {
     proto: PROTOCOL_VERSION,
@@ -242,6 +297,7 @@ function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
     ...(seed !== undefined ? { seed } : {}),
     ...(typeof raw.cols === "number" ? { cols: raw.cols } : {}),
     ...(typeof raw.rows === "number" ? { rows: raw.rows } : {}),
+    ...extras,
   };
 }
 
@@ -473,6 +529,7 @@ export type {
   LeaseClosingReason,
   DispatchLaunch,
   DispatchSeed,
+  DispatchWorktree,
   Dispatch,
   LeaseClient,
   DaemonOp,

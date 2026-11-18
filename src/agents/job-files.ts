@@ -6,6 +6,7 @@
 // workerów: kontrolę pliku przed odczytem, odrzucanie i kwarantannę wadliwych zapisów, zapis
 // atomowy z prawami tylko dla właściciela i szeregowanie zapisów w jednym procesie.
 
+import { lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { writeFileAtomic } from "../shared/index.ts";
@@ -210,12 +211,127 @@ function updateRoster(
     const now = deps.clock.now();
     const current = (await readRosterFile(path, deps.supervisorPid, now, deps.limits)).roster;
     const changed = change(current) ?? current;
-    const stamped = stampRoster(changed, deps.supervisorPid, deps.clock.now());
+    const stampedAt = deps.clock.now();
+    const stamped = stampRoster(changed, deps.supervisorPid, stampedAt);
     await mkdir(dirname(path), { recursive: true, mode: DIRECTORY_MODE }).catch(() => {});
     await writeFileAtomic(path, JSON.stringify(stamped, null, 2), { mode: FILE_MODE });
-    return stamped;
+    return {
+      proto: changed.proto,
+      supervisorPid: deps.supervisorPid,
+      updatedAt: stampedAt,
+      workers: changed.workers,
+    };
   });
 }
 
-export { STATE_FILE, parseJobState, readJobState, writeJobState, readRosterFile, updateRoster };
-export type { JobRead, RosterLimits, RosterAction, RosterFileRead, RosterDeps };
+// --- Pliki przyczyny wyjścia workera ---
+/** Nazwa pliku z przyczyną wyjścia workera w katalogu zadania. */
+const EXIT_CAUSE_FILE = "exit-cause";
+
+/** Nazwa pliku ze szczegółem przyczyny wyjścia workera w katalogu zadania. */
+const EXIT_DETAIL_FILE = "exit-detail";
+
+/** Limity plików przyczyny wyjścia: rozmiar czytanego pliku i długość zapisywanego szczegółu. */
+interface ExitFileLimits {
+  maxBytes: number;
+  maxDetailChars: number;
+}
+
+/**
+ * Odbiera mały plik tekstowy: czyta go i usuwa. Wpis, który nie jest zwykłym plikiem albo
+ * przekracza limit, usuwa bez czytania; każdy błąd daje `undefined`.
+ */
+function takeSmallFile(path: string, maxBytes: number): string | undefined {
+  try {
+    const info = lstatSync(path);
+    if (!info.isFile() || info.size > maxBytes) {
+      rmSync(path, { recursive: true, force: true });
+      return undefined;
+    }
+    const text = readFileSync(path, "utf8");
+    unlinkSync(path);
+    return text;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Odbiera przyczynę wyjścia zapisaną przez workera; plik znika po odczycie. */
+function takeExitCause(jobDirectory: string, maxBytes: number): string | undefined {
+  return takeSmallFile(join(jobDirectory, EXIT_CAUSE_FILE), maxBytes);
+}
+
+/**
+ * Odbiera szczegół przyczyny wyjścia. Pierwszy wiersz pliku musi być równy podanej przyczynie;
+ * w przeciwnym razie szczegół dotyczy innego wyjścia i jest pomijany.
+ */
+function takeExitDetail(jobDirectory: string, cause: string, maxBytes: number): string | undefined {
+  const text = takeSmallFile(join(jobDirectory, EXIT_DETAIL_FILE), maxBytes);
+  if (!text) return undefined;
+  const lineEnd = text.indexOf("\n");
+  return lineEnd !== -1 && text.slice(0, lineEnd) === cause ? text.slice(lineEnd + 1) : undefined;
+}
+
+/** Usuwa pliki przyczyny wyjścia przed kolejnym startem workera. */
+function clearExitCause(jobDirectory: string, maxBytes: number): void {
+  takeSmallFile(join(jobDirectory, EXIT_CAUSE_FILE), maxBytes);
+  takeSmallFile(join(jobDirectory, EXIT_DETAIL_FILE), maxBytes);
+}
+
+/** Zapisuje plik od nowa z prawami tylko dla właściciela; istniejący wpis usuwa. */
+function replaceFile(path: string, text: string): void {
+  rmSync(path, { force: true });
+  writeFileSync(path, text, { mode: FILE_MODE, flag: "wx" });
+}
+
+/** Zapisuje przyczynę wyjścia po stronie workera; błąd zapisu jest pomijany. */
+function writeExitCause(jobDirectory: string, cause: string): void {
+  try {
+    replaceFile(join(jobDirectory, EXIT_CAUSE_FILE), cause);
+  } catch {
+    return;
+  }
+}
+
+/**
+ * Zapisuje szczegół przyczyny wyjścia po stronie workera: pierwszy wiersz to przyczyna, dalej
+ * szczegół. Pusty albo zbyt długi szczegół nie jest zapisywany, a błąd zapisu jest pomijany.
+ */
+function writeExitDetail(
+  jobDirectory: string,
+  cause: string,
+  detail: string,
+  maxDetailChars: number,
+): void {
+  const text = detail.trim();
+  if (!text || text.length > maxDetailChars) return;
+  try {
+    replaceFile(join(jobDirectory, EXIT_DETAIL_FILE), cause + "\n" + text);
+  } catch {
+    return;
+  }
+}
+
+export {
+  STATE_FILE,
+  EXIT_CAUSE_FILE,
+  EXIT_DETAIL_FILE,
+  parseJobState,
+  readJobState,
+  writeJobState,
+  readRosterFile,
+  updateRoster,
+  takeExitCause,
+  takeExitDetail,
+  clearExitCause,
+  writeExitCause,
+  writeExitDetail,
+};
+export type {
+  JobRead,
+  RosterLimits,
+  RosterAction,
+  RosterFileRead,
+  RosterDeps,
+  ExitFileLimits,
+};

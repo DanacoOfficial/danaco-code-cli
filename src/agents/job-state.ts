@@ -83,6 +83,12 @@ interface JobState {
   keptBy?: KeptBy;
   sessionId: string;
   resumeSessionId?: string;
+  linkScanPath?: string;
+  queuedPrompt?: string;
+  interactiveLineage?: boolean;
+  bridgeSessionId?: string;
+  name?: string;
+  worktreePath?: string;
   daemonShort?: string;
   cwd: string;
   backend: "daemon";
