@@ -30,7 +30,10 @@ const AGENTS = defineGroup("AGENTS", {
   MAX_LANES: { kind: "number", fallback: 0 },
 });
 
-/** Grupa workflow: domyślna strategia, limit iteracji pętli, wzorce jakości, wznawianie, ścieżka CAS. */
+/**
+ * Grupa workflow: domyślna strategia, limit iteracji pętli, wzorce jakości, wznawianie i ścieżka
+ * pamięci adresowanej treścią.
+ */
 const WORKFLOW = defineGroup("WORKFLOW", {
   DEFAULT_STRATEGY: { kind: "string", fallback: "pipeline" },
   MAX_LOOP_ITERATIONS: { kind: "number", fallback: 0 },

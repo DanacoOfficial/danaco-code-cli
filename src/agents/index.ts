@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Punkt zbiorczy sektora agentów. Odpowiada za ponowny eksport publicznych typów i klas fabryki
-// agentów: typów, kluczy, budżetu, ról, cyklu życia, rejestru, torów, wbudowanych typów i uruchamiania.
+// agentów: typów, kluczy, budżetu, ról, cyklu życia, rejestru, torów, wbudowanych typów i spawnu.
 
 export * from "./types.ts";
 export * from "./keys.ts";
