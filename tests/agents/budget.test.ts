@@ -24,6 +24,7 @@ test("exceededFields reports nothing when no budget is set", () => {
 });
 
 test("exceededFields reports the fields that passed the budget", () => {
-  const over = exceededFields({ tokens: 100, costUsd: 0, toolCalls: 0, wallclockSeconds: 0 }, { tokens: 50 });
+  const spent = { tokens: 100, costUsd: 0, toolCalls: 0, wallclockSeconds: 0 };
+  const over = exceededFields(spent, { tokens: 50 });
   expect(over).toEqual(["tokens"]);
 });
