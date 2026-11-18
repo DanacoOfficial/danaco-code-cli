@@ -43,6 +43,11 @@ const GATEWAY = defineGroup("API_GATEWAY", {
   MAIN_SESSION_RESERVE_THRESHOLD: { kind: "number", fallback: 0.9 },
   MAIN_SESSION_RESERVE_MAX_SHARE: { kind: "number", fallback: 0.5 },
   MAIN_SESSION_IDLE_SECONDS: { kind: "number", fallback: 3600 },
+  CLIENT_REQUESTS_PER_MINUTE: { kind: "number", fallback: 6000 },
+  CLIENT_CONCURRENT_REQUESTS: { kind: "number", fallback: 1000 },
+  CLIENT_QUEUE_MAX: { kind: "number", fallback: 1000 },
+  CLIENT_QUEUE_TIMEOUT_SECONDS: { kind: "number", fallback: 30 },
+  GATEWAY_CONCURRENT_REQUESTS: { kind: "number", fallback: 4000 },
 });
 
 // --- Ustawienia po odczycie ---
@@ -66,6 +71,11 @@ interface GatewayKeys {
   mainSessionReserveThreshold: number;
   mainSessionReserveMaxShare: number;
   mainSessionIdleSeconds: number;
+  clientRequestsPerMinute: number;
+  clientConcurrentRequests: number;
+  clientQueueMax: number;
+  clientQueueTimeoutSeconds: number;
+  gatewayConcurrentRequests: number;
 }
 
 /** Zamienia listę tekstów na liczby całkowite, pomijając wartości niepoprawne. */
@@ -96,6 +106,11 @@ function readGatewayKeys(env: EnvSource): GatewayKeys {
     mainSessionReserveThreshold: values.MAIN_SESSION_RESERVE_THRESHOLD,
     mainSessionReserveMaxShare: values.MAIN_SESSION_RESERVE_MAX_SHARE,
     mainSessionIdleSeconds: values.MAIN_SESSION_IDLE_SECONDS,
+    clientRequestsPerMinute: values.CLIENT_REQUESTS_PER_MINUTE,
+    clientConcurrentRequests: values.CLIENT_CONCURRENT_REQUESTS,
+    clientQueueMax: values.CLIENT_QUEUE_MAX,
+    clientQueueTimeoutSeconds: values.CLIENT_QUEUE_TIMEOUT_SECONDS,
+    gatewayConcurrentRequests: values.GATEWAY_CONCURRENT_REQUESTS,
   };
 }
 
