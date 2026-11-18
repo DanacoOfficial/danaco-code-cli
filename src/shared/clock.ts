@@ -6,6 +6,10 @@
 // sektor dało się uruchomić na zegarze wirtualnym i odtworzyć przebieg sesji.
 
 // --- Kontrakt zegara: czas ścienny, czas monotoniczny i odliczanie z anulowaniem ---
+/**
+ * Zegar wstrzykiwany do sektorów. `now` zwraca czas ścienny w milisekundach, `monotonicNow` czas
+ * do mierzenia odstępów, `setTimeout` uruchamia odliczanie i zwraca funkcję, która je anuluje.
+ */
 interface Clock {
   now(): number;
   monotonicNow(): number;
@@ -13,6 +17,10 @@ interface Clock {
 }
 
 // --- Zegar systemowy używany poza testami i odtwarzaniem ---
+/**
+ * Zegar oparty na czasie systemu. Opcja `unref` pozwala procesowi zakończyć się mimo trwającego
+ * odliczania.
+ */
 const systemClock: Clock = {
   now: () => Date.now(),
   monotonicNow: () => performance.now(),
@@ -24,6 +32,10 @@ const systemClock: Clock = {
 };
 
 // --- Oczekiwanie przerywalne sygnałem anulowania ---
+/**
+ * Czeka podaną liczbę milisekund na wskazanym zegarze. Sygnał anulowania przerywa oczekiwanie,
+ * zatrzymuje odliczanie i odrzuca obietnicę błędem `aborted`.
+ */
 function sleep(ms: number, clock: Clock = systemClock, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {

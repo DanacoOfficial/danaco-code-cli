@@ -9,11 +9,16 @@ import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
 // --- Grupy zmiennych: brama, potok API, cache, uwierzytelnianie ---
+/** Brama API: adres i port, pod którymi silnik łączy się z lokalną bramą. */
 const API_GATEWAY = defineGroup("API_GATEWAY", {
   ADDRESS: { kind: "string", fallback: "127.0.0.1" },
   PORT: { kind: "number", fallback: 18480 },
 });
 
+/**
+ * Potok API: wersja interfejsu, liczba ponowień zwykłych i strumieniowych oraz parametry
+ * opóźnienia między ponowieniami.
+ */
 const SDK = defineGroup("SDK", {
   API_VERSION: { kind: "string", fallback: "2023-06-01" },
   MAX_RETRIES: { kind: "number", fallback: 2 },
@@ -24,6 +29,10 @@ const SDK = defineGroup("SDK", {
   RETRY_JITTER_MAX: { kind: "number", fallback: 1 },
 });
 
+/**
+ * Cache promptu: największa liczba znaczników, krótki i długi czas życia wpisu oraz nazwy
+ * segmentów.
+ */
 const CACHE = defineGroup("CACHE", {
   MAX_BREAKPOINTS: { kind: "number", fallback: 4 },
   TTL_SHORT: { kind: "string", fallback: "5m" },
@@ -31,11 +40,13 @@ const CACHE = defineGroup("CACHE", {
   SEGMENTS: { kind: "list", fallback: ["T0", "T1", "T2"] },
 });
 
+/** Uwierzytelnianie: maskowanie tokenu w dziennikach. */
 const AUTH = defineGroup("AUTH", {
   REDACT_LOGS: { kind: "boolean", fallback: true },
 });
 
 // --- Kształt złożonej konfiguracji ---
+/** Konfiguracja bazowa złożona z grup, w kształcie wygodnym dla kodu sektorów. */
 interface Config {
   apiVersion: string;
   gateway: { address: string; port: number; url: string };
@@ -52,6 +63,10 @@ interface Config {
 }
 
 // --- Złożenie konfiguracji z podanego środowiska ---
+/**
+ * Czyta grupy z podanego środowiska i składa konfigurację; adres URL bramy powstaje z jej adresu i
+ * portu.
+ */
 function resolveConfig(env: EnvSource = process.env): Config {
   const gateway = readGroup(API_GATEWAY, env);
   const sdk = readGroup(SDK, env);

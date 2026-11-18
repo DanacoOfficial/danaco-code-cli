@@ -6,12 +6,21 @@
 // żądania: wzrost wykładniczy, sufit i losowy rozrzut.
 
 // --- Warianty rozrzutu i parametry jednego wyliczenia ---
+/**
+ * Sposób losowego rozrzutu opóźnienia: `none` — brak; `proportional` — dodaje do opóźnienia ułamek
+ * do `ratio`; `symmetric` — odchyla w obie strony o `ratio`; `full` — losuje między `floorMs` a
+ * opóźnieniem.
+ */
 type Jitter =
   | { kind: "none" }
   | { kind: "proportional"; ratio: number }
   | { kind: "symmetric"; ratio: number }
   | { kind: "full"; floorMs: number };
 
+/**
+ * Dane jednego wyliczenia: numer próby liczony od 1, opóźnienie bazowe, sufit, mnożnik wzrostu,
+ * rozrzut i źródło losowości.
+ */
 interface BackoffInput {
   attempt: number;
   baseMs: number;
@@ -22,6 +31,10 @@ interface BackoffInput {
 }
 
 // --- Wyliczenie opóźnienia dla podanego numeru próby ---
+/**
+ * Zwraca opóźnienie w milisekundach: `baseMs · factor^(attempt−1)`, ograniczone do `capMs`, po
+ * czym nakłada wybrany rozrzut.
+ */
 function backoff(input: BackoffInput): number {
   const cap = input.capMs ?? Number.POSITIVE_INFINITY;
   const factor = input.factor ?? 2;
