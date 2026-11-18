@@ -107,5 +107,24 @@ function groupNames<M extends Members>(group: Group<M>): string[] {
   return [group.head, ...Object.keys(group.members).map((key) => memberName(group.group, key))];
 }
 
-export { defineGroup, readGroup, groupNames, headName, memberName };
+// --- Zmienna główna grupy ---
+/** Czyta wartość zmiennej głównej grupy; brak zmiennej albo pusta wartość daje `undefined`. */
+function readHead<M extends Members>(group: Group<M>, env: EnvSource = process.env): string | undefined {
+  return envOptional(env, group.head);
+}
+
+/**
+ * Sprawdza, czy grupa jest włączona. Zmienna główna działa jak wyłącznik całej grupy: słowa
+ * `0`, `false`, `no`, `off` wyłączają, `1`, `true`, `yes`, `on` włączają, a brak zmiennej albo
+ * inna wartość daje wartość domyślną.
+ */
+function isGroupEnabled<M extends Members>(
+  group: Group<M>,
+  env: EnvSource = process.env,
+  fallback = true,
+): boolean {
+  return envBoolean(env, group.head, fallback);
+}
+
+export { defineGroup, readGroup, groupNames, headName, memberName, readHead, isGroupEnabled };
 export type { Group, Member, Members, Values };
