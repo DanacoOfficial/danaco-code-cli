@@ -47,6 +47,7 @@ interface StartOptions {
   stderr(text: string): void;
   baseGate(request: PermissionRequest): Promise<PermissionDecision>;
   hooks?: DanacoHooks;
+  applicationServers?: readonly string[] | null;
 }
 
 /**
@@ -153,6 +154,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     runTool: toolRunner(options),
     announceAtStart: settings.inputFormat === "stream-json",
     commands: createBuiltinCommands(),
+    applicationServers: options.applicationServers ?? null,
     createEngine: async (hooks) => {
       const danaco = options.hooks;
       const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
