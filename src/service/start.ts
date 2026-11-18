@@ -144,6 +144,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     cost: meter.cost,
     newUuid: randomUUID,
     runTool: toolRunner(options),
+    announceAtStart: settings.inputFormat === "stream-json",
     createEngine: async (hooks) => {
       const danaco = options.hooks;
       const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
@@ -153,7 +154,15 @@ async function startPrintMode(options: StartOptions): Promise<number> {
         const hooked = danaco ? await danaco.permissionRequest(input) : undefined;
         return hooked ?? hooks.permission(request);
       };
-      const shared = { env: options.env, cwd: options.cwd, permission, emit: hooks.emit };
+      // Usługa startuje bez konta, bo klient okienkowy loguje użytkownika po starcie. Tura bez
+      // konta kończy się wynikiem błędu, a proces działa dalej.
+      const shared = {
+        env: options.env,
+        cwd: options.cwd,
+        permission,
+        emit: hooks.emit,
+        allowNoAuth: true,
+      };
       const base = danaco ? { ...shared, hooks: danaco } : shared;
       const engine = await createEngine(
         options.model === undefined ? base : { ...base, model: options.model },
