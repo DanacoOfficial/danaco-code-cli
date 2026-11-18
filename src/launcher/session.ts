@@ -1,0 +1,279 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Sesja startuje od pustego środowiska i od plików zapisanych w jej prywatnym katalogu, żeby
+// zachowanie procesu zależało wyłącznie od pliku uruchomienia profilu, a nie od powłoki
+// wywołującej.
+
+import { dirname, join } from "node:path";
+import { LaunchError, isObject } from "./json.ts";
+import type { Json } from "./json.ts";
+import {
+  GATEWAY_VARIABLES,
+  HOME_MARK,
+  MANAGED_SETTINGS_FILE,
+  MCP_FILE,
+  SESSION_DIR_MARK,
+  SETTINGS_FILE,
+  SYSTEM_PROMPT_FILE,
+  INVOCATION_TERMINAL,
+  renderHint,
+} from "./launch-file.ts";
+import type { Launch } from "./launch-file.ts";
+import { PromptBuildError, generate, layerOf } from "./system-prompt.ts";
+import { readLauncherConfig } from "./keys.ts";
+import type { LauncherConfig } from "./keys.ts";
+
+const ROLE_MAIN = "main";
+const ROLE_BACKGROUND = "background";
+const SESSION_MAX_HOURS_VARIABLE = "DANACO_MAIN_AGENT_SESSION_MAX_HOURS";
+const ASSIGNMENT_FILE_PATTERN = "assignment-{server}.json";
+const CODE_CLI_DIRECTORY = "code-cli";
+const REPOSITORY_DIRECTORY = "danaco-config";
+
+interface SessionContext {
+  sessionId: string;
+  sessionDir: string;
+  account: string;
+  home: string;
+  accountDir: string;
+  tmpdir: string;
+  role: string;
+  parentSession?: string;
+  parentScope?: string;
+  term: string;
+  gatewayAddress: string;
+  credential: string;
+  invocation: string;
+  pathEntries: string[];
+  extraEnvironment: Record<string, string>;
+}
+
+/** Pola pominięte przy tworzeniu kontekstu dostają wartości domyślne launchera. */
+function sessionContext(
+  required: Pick<
+    SessionContext,
+    "sessionId" | "sessionDir" | "account" | "home" | "accountDir" | "tmpdir"
+  >,
+  optional: Partial<SessionContext> = {},
+  config: LauncherConfig = readLauncherConfig({}),
+): SessionContext {
+  return {
+    role: ROLE_MAIN,
+    term: config.DEFAULT_TERM,
+    gatewayAddress: "",
+    credential: "",
+    invocation: INVOCATION_TERMINAL,
+    pathEntries: [],
+    extraEnvironment: {},
+    ...required,
+    ...optional,
+  };
+}
+
+function substitute<T>(value: T, context: SessionContext): T {
+  if (typeof value === "string") {
+    return value
+      .replaceAll(SESSION_DIR_MARK, context.sessionDir)
+      .replaceAll(HOME_MARK, context.home) as T;
+  }
+  if (Array.isArray(value)) return value.map((item) => substitute(item, context)) as T;
+  if (isObject(value)) {
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) result[key] = substitute(item, context);
+    return result as T;
+  }
+  return value;
+}
+
+function composePath(context: SessionContext): string {
+  const entries: string[] = [];
+  for (const entry of context.pathEntries)
+    if (entry && !entries.includes(entry)) entries.push(entry);
+  return entries.join(":");
+}
+
+function sessionMaxHours(launch: Launch, config: LauncherConfig = readLauncherConfig({})): number {
+  const value = (launch.environment as Record<string, string>)[SESSION_MAX_HOURS_VARIABLE] ?? "";
+  return /^\d+$/.test(value) && Number(value) > 0
+    ? Number(value)
+    : config.SESSION_MAX_HOURS_DEFAULT;
+}
+
+function checkForbidden(
+  names: Iterable<string>,
+  forbidden: ReadonlySet<string>,
+  where: string,
+): void {
+  const present = [...new Set(names)].filter((name) => forbidden.has(name)).sort();
+  if (present.length > 0) {
+    throw new LaunchError(
+      `Variables of the forbid class were detected ${where}: ` +
+        `${present.join(", ")}. The session start was aborted.`,
+    );
+  }
+}
+
+/**
+ * Zmienna klasy `forbid` przerywa start, z wyjątkiem zmiennych bramy API, które ustawia wyłącznie
+ * launcher; zmienne procesu w tle są dozwolone tylko dla roli background.
+ */
+function buildEnvironment(
+  launch: Launch,
+  context: SessionContext,
+  forbidden: ReadonlySet<string>,
+  config: LauncherConfig = readLauncherConfig({}),
+): Record<string, string> {
+  const declared = launch.environment as Record<string, string>;
+  checkForbidden(Object.keys(declared), forbidden, "in the launch file");
+  const environment: Record<string, string> = {};
+  for (const [key, value] of Object.entries(declared))
+    environment[key] = substitute(value, context);
+  if (Object.keys(context.extraEnvironment).length > 0) {
+    if (context.role !== ROLE_BACKGROUND) {
+      throw new LaunchError(
+        "Background process variables are allowed only for the background role.",
+      );
+    }
+    checkForbidden(
+      Object.keys(context.extraEnvironment),
+      forbidden,
+      "in the background process variables",
+    );
+    Object.assign(environment, context.extraEnvironment);
+  }
+  // Zmienna wskazuje katalog, bo Code CLI dopisuje do niej nazwę pliku `managed-settings.json`.
+  const managed = context.sessionDir;
+  Object.assign(environment, {
+    PATH: composePath(context),
+    HOME: context.home,
+    USER: context.account,
+    TERM: context.term || config.DEFAULT_TERM,
+    LANG: config.DEFAULT_LANG,
+    TMPDIR: context.tmpdir,
+    // Katalog konfiguracji konta jest wspólny dla sesji konta i leży obok jego katalogu
+    // tymczasowego.
+    CLAUDE_CONFIG_DIR: join(dirname(context.tmpdir), CODE_CLI_DIRECTORY),
+    CLAUDE_CODE_MANAGED_SETTINGS_PATH: managed,
+    DANACO_MANAGED_SOURCE: managed,
+    DANACO_PROFILE: launch.profile as string,
+    DANACO_CODE_SESSIONS_ID: context.sessionId,
+    DANACO_SESSION_ROLE: context.role,
+  });
+  if (context.parentSession) environment.DANACO_PARENT_SESSION = context.parentSession;
+  if (context.parentScope) environment.DANACO_PARENT_SCOPE = context.parentScope;
+  if (context.gatewayAddress) {
+    environment.ANTHROPIC_BASE_URL = context.gatewayAddress;
+    environment.CLAUDE_CODE_CUSTOM_OAUTH_URL = context.gatewayAddress;
+  }
+  if (context.credential) environment.CLAUDE_CODE_OAUTH_TOKEN = context.credential;
+  for (const name of launch.unset_environment as string[]) {
+    if (!GATEWAY_VARIABLES.includes(name)) delete environment[name];
+  }
+  const checked = Object.keys(environment).filter((name) => !GATEWAY_VARIABLES.includes(name));
+  checkForbidden(checked, forbidden, "in the session environment");
+  return environment;
+}
+
+function asJson(value: unknown): Buffer {
+  return Buffer.from(`${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+/**
+ * Zwraca słownik scalony głęboko; listy i wartości proste z `upper` zastępują wartości z `base`.
+ */
+function merge(
+  base: Record<string, unknown>,
+  upper: Record<string, unknown>,
+): Record<string, unknown> {
+  const result: Record<string, unknown> = structuredClone(base);
+  for (const [key, value] of Object.entries(upper)) {
+    const current = result[key];
+    result[key] =
+      isObject(value) && isObject(current) ? merge(current, value) : structuredClone(value);
+  }
+  return result;
+}
+
+/** Ustawienia wywołania mają pierwszeństwo przed ustawieniami profilu. */
+function materializedFiles(
+  launch: Launch,
+  context: SessionContext,
+  callerSettings?: Record<string, unknown> | null,
+): Record<string, Buffer> {
+  let settings = substitute(launch.settings as Record<string, unknown>, context);
+  if (callerSettings && Object.keys(callerSettings).length > 0)
+    settings = merge(settings, callerSettings);
+  const servers = launch.mcp_servers as {
+    mcpServers: Record<string, Json>;
+    assignments: Record<string, Json>;
+  };
+  const files: Record<string, Buffer> = {
+    [SETTINGS_FILE]: asJson(settings),
+    [SYSTEM_PROMPT_FILE]: Buffer.from(launch.system_prompt as string, "utf8"),
+    [MANAGED_SETTINGS_FILE]: asJson(substitute(launch.managed_settings, context)),
+  };
+  if (Object.keys(servers.mcpServers).length > 0) {
+    files[MCP_FILE] = asJson({ mcpServers: substitute(servers.mcpServers, context) });
+  }
+  for (const server of Object.keys(servers.assignments).sort()) {
+    files[ASSIGNMENT_FILE_PATTERN.replace("{server}", server)] = asJson(
+      servers.assignments[server],
+    );
+  }
+  return files;
+}
+
+class LauncherError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LauncherError";
+  }
+}
+
+/**
+ * Znacznik warstwy jest zastępowany tekstem złożonym z bieżących plików bloków; błąd generatora
+ * przerywa start, bo sesja nie może działać bez kompletnej konfiguracji systemowej.
+ */
+function resolveSystemPrompt(
+  launch: Launch,
+  server: string,
+  config: LauncherConfig = readLauncherConfig({}),
+): Launch {
+  const layer = layerOf(launch.system_prompt);
+  if (layer === null) return launch;
+  const root = config.CONFIG_ROOT ?? `/${server}/${REPOSITORY_DIRECTORY}`;
+  try {
+    return { ...launch, system_prompt: generate(root, server, layer).text };
+  } catch (error) {
+    if (error instanceof PromptBuildError) {
+      throw new LauncherError(
+        `Profile ${String(launch.profile)}: system ` +
+          `configuration of the layer ${layer}: ${error.message}`,
+      );
+    }
+    throw new LauncherError(`${(error as Error).message}. ${renderHint(launch.profile as string)}`);
+  }
+}
+
+export {
+  ROLE_MAIN,
+  ROLE_BACKGROUND,
+  SESSION_MAX_HOURS_VARIABLE,
+  ASSIGNMENT_FILE_PATTERN,
+  CODE_CLI_DIRECTORY,
+  REPOSITORY_DIRECTORY,
+  LauncherError,
+  sessionContext,
+  substitute,
+  composePath,
+  sessionMaxHours,
+  checkForbidden,
+  buildEnvironment,
+  asJson,
+  merge,
+  materializedFiles,
+  resolveSystemPrompt,
+};
+export type { SessionContext };
