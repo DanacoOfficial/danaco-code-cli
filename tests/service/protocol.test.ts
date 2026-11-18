@@ -1,0 +1,47 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy stałych protokołu trybu usługi i grupy konfiguracji: dozwolone wartości oraz wartości
+// domyślne progów zgodne z pierwowzorem.
+
+import { expect, test } from "bun:test";
+import { PERMISSION_MODES, RESULT_SUBTYPES, TERMINAL_REASONS } from "../../src/service/protocol.ts";
+import { readServiceConfig } from "../../src/service/keys.ts";
+
+test("the permission modes and result subtypes match the original protocol", () => {
+  expect(PERMISSION_MODES).toEqual([
+    "default",
+    "acceptEdits",
+    "bypassPermissions",
+    "plan",
+    "dontAsk",
+    "auto",
+  ]);
+  expect(RESULT_SUBTYPES).toEqual([
+    "success",
+    "error_during_execution",
+    "error_max_turns",
+    "error_max_budget_usd",
+    "error_max_structured_output_retries",
+  ]);
+});
+
+test("the terminal reasons list has nineteen distinct entries", () => {
+  expect(TERMINAL_REASONS.length).toBe(19);
+  expect(new Set(TERMINAL_REASONS).size).toBe(19);
+});
+
+test("the service configuration defaults match the original thresholds", () => {
+  const config = readServiceConfig({});
+  expect(config.PROTOCOL_VERSION).toBe("1");
+  expect(config.MAX_LINE_CHARS).toBe(268435456);
+  expect(config.READ_BURST_LINES).toBe(64);
+  expect(config.READ_BURST_CHARS).toBe(1048576);
+  expect(config.KEEP_ALIVE_MS).toBe(0);
+});
+
+test("a group variable overrides the protocol version", () => {
+  const config = readServiceConfig({ DANACO_SERVICE_PROTOCOL_VERSION: "2" });
+  expect(config.PROTOCOL_VERSION).toBe("2");
+});
