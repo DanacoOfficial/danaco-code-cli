@@ -18,6 +18,7 @@ import { reading } from "./event-modes.ts";
 import { HOOK_LABEL } from "./event-prompt.ts";
 import { floatOf, route } from "./rules-deps.ts";
 import * as R from "./rules.ts";
+import { ORCHESTRATOR_MODE_VARIABLE } from "./account-variables.ts";
 import { isOsError } from "./python-io.ts";
 import { isPyDict, pyFloat, pyStr, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
@@ -254,7 +255,7 @@ function handleToolAgent(deps: HandleDeps, event: PyDict): number {
   const rules = deps.rules;
   const tool = pyTruthy(event["tool_name"]) ? pyStr(event["tool_name"]) : "";
   const input: PyDict = isPyDict(event["tool_input"]) ? (event["tool_input"] as PyDict) : {};
-  const orchestrator = deps.env[R.ORCHESTRATOR_MODE_VARIABLE] === "1" && !pyTruthy(event["agent_id"]);
+  const orchestrator = deps.env[ORCHESTRATOR_MODE_VARIABLE] === "1" && !pyTruthy(event["agent_id"]);
   const reason = R.denyNestedAgents(rules, tool, input, R.commandShell(tool, input), orchestrator);
   let result: Verdict = reason ? ["deny", reason + "."] : null;
   let session = safeSession(event["session_id"]);
@@ -305,7 +306,7 @@ function handleToolAgent(deps: HandleDeps, event: PyDict): number {
     try {
       store.appendEntry({
         zdarzenie: decision === "deny" ? "odmowa" : "pytanie", sesja: session, narzedzie: tool,
-        agent: pyTruthy(event["agent_id"]) ? event["agent_id"] : requesting ? `podagent #${handle.subagentNumber() || "?"}` : null,
+        agent: pyTruthy(event["agent_id"]) ? (event["agent_id"] as PyValue) : requesting ? `podagent #${handle.subagentNumber() || "?"}` : null,
         powod: clip(text, readGroup(OUTPUT, deps.env).REASON_LIMIT),
       });
     } catch (failure) {
@@ -436,7 +437,7 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
       try {
         store.appendEntry({
           zdarzenie: decision === "deny" ? "odmowa" : "pytanie", sesja: session, narzedzie: event["tool_name"] ?? null,
-          agent: pyTruthy(event["agent_id"]) ? event["agent_id"] : null, powod: clip(reason, readGroup(OUTPUT, deps.env).REASON_LIMIT),
+          agent: pyTruthy(event["agent_id"]) ? (event["agent_id"] as PyValue) : null, powod: clip(reason, readGroup(OUTPUT, deps.env).REASON_LIMIT),
         });
       } catch (failure) {
         if (!isOsError(failure)) throw failure;
