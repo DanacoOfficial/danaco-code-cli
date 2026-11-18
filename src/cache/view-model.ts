@@ -1,12 +1,17 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł widoku panelu cache. Odpowiada za model widoku dla operatora:
+// pasek segmentów, znaczniki, sumy księgi i ostrzeżenie o utracie prefiksu.
+
 import type { Segment } from "./block.ts";
 import type { Block } from "./block.ts";
 import type { CachePlan } from "./allocator.ts";
 import type { LedgerTotals } from "./ledger.ts";
 import type { Invalidation } from "./invalidation.ts";
 
+// --- Elementy modelu widoku ---
 interface SegmentBar {
   segment: Segment;
   tokens: number;
@@ -25,6 +30,7 @@ interface CachePanelView {
   severity: "info" | "warning";
 }
 
+// --- Budowa modelu widoku panelu ---
 function cachePanelView(blocks: readonly Block[], plan: CachePlan, totals: LedgerTotals, invalidation: Invalidation | undefined): CachePanelView {
   const tokensBySegment: Record<Segment, number> = { T0: 0, T1: 0, T2: 0 };
   const marksBySegment: Record<Segment, number> = { T0: 0, T1: 0, T2: 0 };

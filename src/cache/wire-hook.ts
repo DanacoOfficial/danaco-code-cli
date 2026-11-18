@@ -1,13 +1,19 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł wtyczki drutu. Odpowiada za nałożenie planu znaczników na parametry
+// żądania SDK bez mutacji wejścia i bez zmiany pozostałych pól body.
+
 import type { CacheControl, MessageCreateParams, TextBlockParam } from "../sdk/types.ts";
 import type { CachePlan } from "./allocator.ts";
 
+// --- Lokalizatory bloków w body ---
 type BodyLocator = { kind: "system"; index: number } | { kind: "message"; message: number; content: number };
 
 type Locators = Readonly<Record<string, BodyLocator>>;
 
+// --- Zdjęcie istniejących znaczników ---
 function stripCacheControl(params: MessageCreateParams): MessageCreateParams {
   const system = typeof params.system === "string" ? params.system : params.system?.map(({ cache_control: _, ...rest }) => rest as TextBlockParam);
   const messages = params.messages.map((message) => ({
@@ -24,6 +30,7 @@ function stripCacheControl(params: MessageCreateParams): MessageCreateParams {
   return { ...params, ...(system !== undefined ? { system } : {}), messages };
 }
 
+// --- Nałożenie planu i fabryka hooka ---
 function applyCachePlan(params: MessageCreateParams, plan: CachePlan, locators: Locators): MessageCreateParams {
   const next = stripCacheControl(params);
   for (const breakpoint of plan.breakpoints) {

@@ -1,9 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł wyboru TTL. Odpowiada za porównanie wartości zapisu 5m i 1h
+// na podstawie oczekiwanych odczytów w oknie i kosztu zapisu.
+
 import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
+// --- Opcje i wynik wyboru ---
 interface TtlOptions {
   ttlShort: Ttl;
   ttlLong: Ttl;
@@ -17,6 +22,7 @@ interface TtlChoice {
   longValue: number;
 }
 
+// --- Wybór TTL dla jednego znacznika ---
 function chooseTtl(tokens: number, cost: CostModel, options: TtlOptions): TtlChoice {
   const saving = cost.savingPerRead(tokens);
   const shortValue = options.readsInShort * saving - cost.writeCost(tokens, options.ttlShort);

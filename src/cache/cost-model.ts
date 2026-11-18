@@ -1,8 +1,13 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł kosztu cache. Odpowiada za przeliczenie tokenów na jednostki kosztu
+// według mnożników odczytu i zapisu 5m/1h.
+
 import type { Ttl } from "./keys.ts";
 
+// --- Mnożniki i kontrakt modelu kosztu ---
 interface CostMultipliers {
   read: number;
   write5m: number;
@@ -16,6 +21,7 @@ interface CostModel {
   multipliers(): CostMultipliers;
 }
 
+// --- Model kosztu na mnożnikach z rejestru ---
 function createCostModel(multipliers: CostMultipliers): CostModel {
   return {
     readCost(tokens) {

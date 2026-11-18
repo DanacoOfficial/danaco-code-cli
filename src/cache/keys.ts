@@ -1,9 +1,15 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł kluczy sektora cache. Odpowiada za deklarację zmiennych grupy CACHE
+// (mnożniki kosztu, polityka, stabilność segmentów, estymator, hash) i ich odczyt
+// razem z bazową grupą CACHE z konfiguracji w jeden typowany obiekt.
+
 import { CACHE, defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
+// --- Typy wartości wyliczeniowych i grupa zmiennych sektora ---
 type Ttl = "5m" | "1h";
 type PolicyMode = "economical" | "balanced" | "aggressive";
 type HashName = "sha256" | "blake2b256";
@@ -26,6 +32,7 @@ const CACHE_POLICY = defineGroup("CACHE", {
   HASH: { kind: "string", fallback: "sha256" },
 });
 
+// --- Typowany zestaw kluczy sektora ---
 interface CacheKeys {
   maxBreakpoints: number;
   ttlShort: Ttl;
@@ -46,6 +53,7 @@ interface CacheKeys {
   hash: HashName;
 }
 
+// --- Walidacja wartości wyliczeniowych z domyślnymi ---
 function asTtl(value: string, fallback: Ttl): Ttl {
   return value === "5m" || value === "1h" ? value : fallback;
 }
@@ -58,6 +66,7 @@ function asHash(value: string): HashName {
   return value === "blake2b256" ? "blake2b256" : "sha256";
 }
 
+// --- Odczyt obu grup i złożenie kluczy ---
 function resolveCacheKeys(env: EnvSource = process.env): CacheKeys {
   const base = readGroup(CACHE, env);
   const policy = readGroup(CACHE_POLICY, env);

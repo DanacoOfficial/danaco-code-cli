@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł zbiorczy sektora cache. Odpowiada za nazwane eksporty wszystkich modułów.
+
 export * from "./keys.ts";
 export * from "./block.ts";
 export * from "./segments.ts";

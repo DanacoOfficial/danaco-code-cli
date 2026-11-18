@@ -1,12 +1,18 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł segmentacji. Odpowiada za przypisanie bloku do segmentu T0/T1/T2
+// według rodzaju i wieku oraz za kontrolę porządku i granic segmentów.
+
 import type { Block, BlockInput, BlockKind, Segment } from "./block.ts";
 
+// --- Reguły segmentacji ---
 interface SegmentRules {
   t1MinAgeTurns: number;
 }
 
+// --- Klasyfikacja bloku do segmentu ---
 function classifyKind(kind: BlockKind, age: number, rules: SegmentRules): Segment {
   if (kind === "tool" || kind === "system") return "T0";
   if (kind === "context") return "T1";
@@ -17,6 +23,7 @@ function classify(input: BlockInput, rules: SegmentRules): Segment {
   return classifyKind(input.kind, input.age ?? 0, rules);
 }
 
+// --- Porządek i granice segmentów w liście bloków ---
 function orderedBySegment(blocks: readonly Block[]): boolean {
   let rank = 0;
   for (const block of blocks) {

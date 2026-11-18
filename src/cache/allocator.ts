@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł allocatora. Odpowiada za złożenie segmentacji, hashu prefiksu, doboru
+// znaczników i TTL w jeden plan cache z wyjaśnieniami decyzji.
+
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import { DanacoError } from "../shared/index.ts";
@@ -14,6 +18,7 @@ import type { Estimator } from "./estimator.ts";
 import type { Forecast } from "./forecast.ts";
 import type { CacheKeys, PolicyMode, Ttl } from "./keys.ts";
 
+// --- Plan, wejście i kontrakt allocatora ---
 interface Breakpoint {
   index: number;
   blockId: string;
@@ -39,6 +44,7 @@ interface Allocator {
   plan(input: AllocatorInput): Result<CachePlan, DanacoError>;
 }
 
+// --- Okna TTL i limit znaczników per polityka ---
 const SHORT_WINDOW_SECONDS = 300;
 const LONG_WINDOW_SECONDS = 3600;
 
@@ -48,6 +54,7 @@ function limitForPolicy(mode: PolicyMode, max: number): number {
   return Math.min(max, 3);
 }
 
+// --- Allocator spinający moduły sektora ---
 function createAllocator(keys: CacheKeys, estimator: Estimator, forecast: Forecast): Allocator {
   const hasher = createHasher(keys.hash);
   const cost = createCostModel({ read: keys.readMultiplier, write5m: keys.write5mMultiplier, write1h: keys.write1hMultiplier });

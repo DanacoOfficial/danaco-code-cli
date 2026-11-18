@@ -1,10 +1,15 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł doboru znaczników. Odpowiada za wybór najwyżej k pozycji znaczników
+// programowaniem dynamicznym z karą za niestabilne bloki i z przypięciami operatora.
+
 import type { Block, Segment } from "./block.ts";
 import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";
 
+// --- Model stabilności, plan i opcje doboru ---
 interface StabilityModel {
   stability(block: Block): number;
 }
@@ -21,10 +26,12 @@ interface BreakpointOptions {
   writeTtl: Ttl;
 }
 
+// --- Stabilność z tabeli per segment ---
 function segmentStability(table: Record<Segment, number>): StabilityModel {
   return { stability: (block) => table[block.segment] };
 }
 
+// --- Oczekiwany zysk odcinka między znacznikami ---
 function spanGain(blocks: readonly Block[], from: number, to: number, model: StabilityModel, cost: CostModel, reads: number, ttl: Ttl): number {
   let tokens = 0;
   let stability = 1;
@@ -37,6 +44,7 @@ function spanGain(blocks: readonly Block[], from: number, to: number, model: Sta
   return reads * stability * cost.savingPerRead(tokens) - cost.writeCost(tokens, ttl);
 }
 
+// --- Dobór znaczników programowaniem dynamicznym ---
 function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost: CostModel, options: BreakpointOptions): BreakpointPlan {
   const n = blocks.length;
   const k = Math.min(options.maxBreakpoints, n);

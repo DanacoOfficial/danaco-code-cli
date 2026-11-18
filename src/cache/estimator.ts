@@ -1,6 +1,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł estymatora tokenów. Odpowiada za szybkie szacowanie liczby tokenów
+// z liczby znaków i za kalibrację współczynnika z rzeczywistego usage.
+
+// --- Kontrakt estymatora i jego parametry ---
 interface Estimator {
   estimate(text: string): number;
   calibrate(estimatedTokens: number, actualTokens: number): void;
@@ -14,6 +19,7 @@ interface EstimatorOptions {
   max: number;
 }
 
+// --- Estymator znakowy z kalibracją EWMA ---
 class CharEstimator implements Estimator {
   #ratio: number;
   readonly #alpha: number;
@@ -44,6 +50,7 @@ class CharEstimator implements Estimator {
   }
 }
 
+// --- Fabryka z granicami współczynnika ---
 function createEstimator(charsPerToken: number, alpha: number): Estimator {
   return new CharEstimator({ charsPerToken, alpha, min: 1, max: 16 });
 }
