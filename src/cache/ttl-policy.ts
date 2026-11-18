@@ -39,6 +39,16 @@ interface TtlDecision {
   reason: TtlReason;
 }
 
+// --- Wyłączenie cache dla rodzin modeli ---
+/**
+ * Czy cache jest wyłączony dla modelu: nazwa modelu zawiera jedną z rodzin z listy
+ * wyłączeń (porównanie bez rozróżniania wielkości liter), jak flagi pierwowzoru per rodzina.
+ */
+function cachingDisabledForModel(model: string, keys: CacheKeys): boolean {
+  const lower = model.toLowerCase();
+  return keys.disabledModelFamilies.some((family) => family !== "" && lower.includes(family.toLowerCase()));
+}
+
 // --- Dopasowanie źródła zapytania do wzorców allowlisty ---
 /** Dopasowuje źródło zapytania do wzorców; gwiazdka na końcu wzorca oznacza prefiks. */
 function matchesSource(source: string, patterns: readonly string[]): boolean {
@@ -99,5 +109,5 @@ function requiresOneHourBeta(ttl: Ttl): boolean {
   return ttl === "1h";
 }
 
-export { isMainThreadSource, matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl };
+export { cachingDisabledForModel, isMainThreadSource, matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl };
 export type { TtlContext, TtlDecision, TtlReason };
