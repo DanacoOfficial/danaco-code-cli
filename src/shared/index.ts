@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Punkt wejścia sektora wspólnego. Odpowiada za jedno miejsce importu dla pozostałych sektorów.
+
 export * from "./result.ts";
 export * from "./errors.ts";
 export * from "./ids.ts";
