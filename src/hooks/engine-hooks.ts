@@ -2,11 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł hooków pętli silnika. Odpowiada za uruchamianie hooków w punktach przepływu rozmowy: na
-// starcie sesji i przy każdej wiadomości operatora (teksty dołączane do wiadomości), przed i po
-// każdym narzędziu (odmowa, pytanie do operatora, teksty dołączane do wyniku) oraz przed pytaniem
-// o zgodę (zgoda albo odmowa wydana przez hook). Hooki Danaco rejestruje adapter katalogu; zmienna
-// główna grupy HOOK równa `off` wyłącza je wszystkie.
+// Hooki pętli silnika uruchamiane na starcie sesji i przy każdej wiadomości (teksty dołączane do
+// wiadomości), przed i po każdym narzędziu (odmowa, pytanie, teksty dołączane do wyniku) oraz
+// przed pytaniem o zgodę. Hooki Danaco rejestruje adapter katalogu, a zmienna grupy HOOK równa
+// `off` wyłącza je wszystkie.
 
 import { hostname, userInfo } from "node:os";
 import { readGroup } from "../config/index.ts";
@@ -24,7 +23,6 @@ import { HOOK } from "./keys.ts";
 import { HookRegistry } from "./registry.ts";
 import type { DispatchResult, HookTarget } from "./types.ts";
 
-// --- Typy przepływu ---
 /** Wywołanie narzędzia w pętli: identyfikator, nazwa i wejście. */
 interface HookedCall {
   id: string;
@@ -60,9 +58,12 @@ interface HookedPermissionDecision {
 interface HookCallbacks {
   confirm?(call: HookedCall, reason: string): Promise<boolean>;
   notify?(text: string): void;
+  title?(text: string): void;
 }
 
-/** Wynik wiadomości operatora: treść do historii albo powód zablokowania wiadomości przez hook. */
+/**
+ * Wynik wiadomości operatora: treść do historii albo powód zablokowania wiadomości przez hook.
+ */
 type PromptOutcome = { blocked: false; content: string | ContentBlockParam[] } | { blocked: true; reason: string };
 
 /**
@@ -79,6 +80,8 @@ interface EngineHookOptions {
   profile?: string;
   configurationDirectory?: string;
   extraPorts?: ReadonlyMap<string, DanacoPort>;
+  session?: DanacoHookRuntime["session"];
+  transcriptPath?: () => string | undefined;
 }
 
 /**
@@ -92,9 +95,10 @@ interface EngineHooks {
   prompt(text: string, signal: AbortSignal, callbacks?: HookCallbacks): Promise<PromptOutcome>;
   wrapExecute(execute: ExecuteFn, callbacks?: HookCallbacks): ExecuteFn;
   permissionRequest(request: HookedPermissionRequest, signal?: AbortSignal): Promise<HookedPermissionDecision | undefined>;
+  variables(): Record<string, string>;
+  attachTranscript(path: string): void;
 }
 
-// --- Pomocnicze ---
 /** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -105,13 +109,28 @@ function reminder(text: string): string {
   return "<system-reminder>\n" + text + "\n</system-reminder>";
 }
 
+// Launcher serwera przekazywał hookowi sesji te dane w zmiennych środowiska; silnik czyta je ze
+// swojego środowiska, a ponieważ sam jest procesem klienta, podaje własny numer procesu.
+function sessionDefaults(env: EnvSource): DanacoHookRuntime["session"] {
+  return {
+    clientPid: process.pid,
+    parentPid: process.ppid,
+    forkFlagParent: "",
+    subagent: env["DANACO_SUBAGENT"] === "1",
+    skip: env["DANACO_SESSION_SKIP"] === "1",
+    ...(env["HOME"] ? { home: env["HOME"] } : {}),
+    ...(env["DANACO_PARENT_SESSION"] ? { parentSession: env["DANACO_PARENT_SESSION"] } : {}),
+    ...(env["DANACO_PROJECT_HOME"] ? { projectHome: env["DANACO_PROJECT_HOME"] } : {}),
+    ...(env["DANACO_SESSION_ROLE"] ? { role: env["DANACO_SESSION_ROLE"] } : {}),
+    ...(env["DANACO_SESSION_TITLE"] ? { startupTitle: env["DANACO_SESSION_TITLE"] } : {}),
+  };
+}
+
 /** Wynik łańcucha bez hooków: brak sprzeciwu, wejście bez zmian i brak tekstów. */
 function emptyResult(payload: unknown): DispatchResult {
   return { action: "allow", input: payload, views: [], contexts: [], notices: [], explicit: false };
 }
 
-// --- Budowa hooków ---
-/** Tworzy hooki silnika; hooki Danaco są rejestrowane przy przypięciu sesji. */
 function createEngineHooks(options: EngineHookOptions): EngineHooks {
   const registry = new HookRegistry();
   const clock = options.clock ?? systemClock;
@@ -119,15 +138,25 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
   const hardKill = readGroup(HOOK, options.env).HARD_KILL_ON_BUDGET;
   let session: { id: string; dir: string } | undefined;
   let started = false;
+  const variables: Record<string, string> = {};
+  let transcript: string | undefined;
 
   const run = async (target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult> => {
     if (session === undefined || !active) return emptyResult(payload);
-    const body = { session_id: session.id, cwd: options.cwd, hook_event_name: target, ...payload };
-    return dispatch(registry.handlersFor(target), body, { target, sessionId: session.id, signal, clock, hardKillOnBudget: hardKill });
+    const source = options.transcriptPath?.() ?? transcript;
+    const base = source ? { transcript_path: source } : {};
+    const body = { session_id: session.id, cwd: options.cwd, hook_event_name: target, ...base, ...payload };
+    const result = await dispatch(registry.handlersFor(target), body, { target, sessionId: session.id, signal, clock, hardKillOnBudget: hardKill });
+    for (const [name, value] of Object.entries(result.variables ?? {})) {
+      if (value === null) delete variables[name];
+      else variables[name] = value;
+    }
+    return result;
   };
 
   const tell = (result: DispatchResult, callbacks: HookCallbacks | undefined): void => {
     for (const notice of result.notices) callbacks?.notify?.(notice);
+    if (result.title !== undefined) callbacks?.title?.(result.title);
   };
 
   return {
@@ -148,6 +177,7 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
         sessionDirectory: bound.dir,
         stateDirectory,
         state: new HookState(stateDirectory),
+        session: { ...sessionDefaults(options.env), ...(options.configurationDirectory ? { configurationDirectory: options.configurationDirectory } : {}), ...options.session },
       };
       registerDanacoHooks(registry, runtime, options.extraPorts);
     },
@@ -190,6 +220,12 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
         if (extra.length === 0) return outcome;
         return { content: [outcome.content, ...extra.map(reminder)].join("\n\n"), isError: outcome.isError };
       };
+    },
+    variables() {
+      return { ...variables };
+    },
+    attachTranscript(path) {
+      transcript = path;
     },
     async permissionRequest(request, signal) {
       const result = await run("PermissionRequest", { tool_name: request.tool, tool_input: request.input }, signal ?? new AbortController().signal);

@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł adaptera hooków Danaco. Odpowiada za przekład wyniku hooka przeniesionego z serwera
-// (kod wyjścia, treść JSON, tekst błędu) na rozstrzygnięcie dyspozytora oraz za budowę handlerów
-// z katalogu rejestracji: dla każdego wpisu z przeniesionym programem powstaje handler z limitem
-// czasu i wzorcem narzędzia z katalogu. Programy bez przeniesienia są wykazywane osobno.
+// Adapter hooków Danaco przekłada wynik programu przeniesionego z serwera (kod wyjścia, JSON,
+// tekst błędu) na rozstrzygnięcie dyspozytora. Dla każdego wpisu katalogu z przeniesionym
+// programem tworzy handler z limitem czasu i wzorcem narzędzia; programy bez przeniesienia są
+// wykazywane osobno.
 
 import type { EnvSource } from "../../config/index.ts";
 import type { Clock } from "../../shared/index.ts";
@@ -18,6 +18,9 @@ import type { DanacoHookEntry } from "./catalog.ts";
 import { languageHook } from "./session/language-hook.ts";
 import { directoryChange } from "./session/directory-change.ts";
 import { singleTest } from "./quality/single-test.ts";
+import { sessionHook } from "./session/session-hook/hook.ts";
+import type { SessionHookDeps } from "./session/session-hook/hook.ts";
+import { hostSystem } from "./session/session-hook/system.ts";
 import { codeDefectsMessages } from "./quality/code-defects/messages-source.ts";
 import type { HookRun } from "./hook-run.ts";
 import type { HookMessages } from "./messages.ts";
@@ -25,7 +28,6 @@ import { resolveDanacoHooks } from "./resolution.ts";
 import { skippedEntries } from "./skipped.ts";
 import type { HookState } from "./state.ts";
 
-// --- Zależności uruchomieniowe i port jednego programu ---
 /**
  * Zależności uruchomieniowe hooków Danaco: komunikaty, środowisko, zegar, konto procesu, nazwa
  * hosta, katalog roboczy, profil sesji, katalog sesji, katalog stanu hooków, obiekt stanu i
@@ -43,6 +45,7 @@ interface DanacoHookRuntime {
   stateDirectory: string;
   state: HookState;
   defectMessages?: HookMessages;
+  session?: Partial<Omit<SessionHookDeps, "messages" | "env" | "clock" | "state" | "cwd">>;
 }
 
 /** Port programu hooka: przyjmuje zdarzenie i wpis rejestracji, zwraca wynik uruchomienia. */
@@ -53,6 +56,20 @@ let defaultDefectMessages: HookMessages | undefined;
 
 /** Programy hooków przeniesionych z serwera i wbudowanych w silnik, według nazwy z katalogu. */
 const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
+  [
+    "dcc_session_hook",
+    (event, entry, runtime) =>
+      sessionHook(entry.argument ?? "", event, {
+        nodeName: runtime.hostName,
+        system: hostSystem,
+        ...runtime.session,
+        messages: runtime.messages,
+        env: runtime.env,
+        clock: runtime.clock,
+        state: runtime.state,
+        cwd: runtime.workingDirectory,
+      }),
+  ],
   [
     "dcc_lang_policy_hook",
     (event, _entry, runtime) => {
@@ -100,7 +117,6 @@ const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
   ],
 ]);
 
-// --- Przekład wyniku hooka na rozstrzygnięcie ---
 /** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -111,15 +127,17 @@ function textOf(value: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
 
-/** Zwraca rozstrzygnięcie z nazwy decyzji uprawnienia (`allow`, `ask`, `deny`) albo `undefined`. */
+/**
+ * Zwraca rozstrzygnięcie z nazwy decyzji uprawnienia (`allow`, `ask`, `deny`) albo `undefined`.
+ */
 function actionOf(value: unknown): HookAction | undefined {
   return value === "allow" || value === "ask" || value === "deny" ? value : undefined;
 }
 
 /**
  * Zwraca rozstrzygnięcie i powód z wyniku hooka. Kod wyjścia 2 blokuje z tekstem błędów jako
- * powodem; decyzja uprawnienia, decyzja zdarzenia zgody oraz `decision: "block"` mają pierwszeństwo
- * w tej kolejności.
+ * powodem; decyzja uprawnienia, decyzja zdarzenia zgody oraz `decision: "block"` mają
+ * pierwszeństwo w tej kolejności.
  */
 function verdictOf(run: HookRun): { action?: HookAction; reason?: string } {
   const output = run.output;
@@ -155,10 +173,12 @@ function decisionFromRun(run: HookRun): HookDecision | undefined {
   if (context !== undefined) decision.context = context;
   const notice = textOf(output?.systemMessage) ?? (run.exitCode === 0 ? textOf(run.stderr) : undefined);
   if (notice !== undefined) decision.notice = notice;
+  if (run.variables !== undefined) decision.variables = run.variables;
+  const title = textOf(output?.hookSpecificOutput?.["sessionTitle"]);
+  if (title !== undefined) decision.title = title;
   return Object.keys(decision).length === 0 ? undefined : decision;
 }
 
-// --- Dopasowanie narzędzia i budowa handlerów ---
 /**
  * Czy wzorzec narzędzia z katalogu obejmuje narzędzie: wzorzec pusty, `*` i brak wzorca obejmują
  * wszystkie, a w pozostałych przypadkach wyrażenie regularne musi pasować do nazwy narzędzia.
@@ -174,7 +194,6 @@ function withEventName(payload: unknown, event: string): unknown {
   return { ...payload, hook_event_name: event };
 }
 
-/** Buduje handler wpisu katalogu: dopasowuje narzędzie, uruchamia port i przekłada wynik. */
 function handlerFor(entry: DanacoHookEntry, port: DanacoPort, runtime: DanacoHookRuntime): HookHandler {
   const argument = entry.argument === undefined ? "" : ":" + entry.argument;
   return {
@@ -209,7 +228,6 @@ function danacoHookRegistrations(
   return registrations;
 }
 
-/** Rejestruje handlery Danaco w rejestrze i zwraca funkcję wyrejestrowującą je wszystkie. */
 function registerDanacoHooks(
   registry: HookRegistry,
   runtime: DanacoHookRuntime,
@@ -223,13 +241,10 @@ function registerDanacoHooks(
   };
 }
 
-// --- Wykaz stanu przeniesienia ---
-/** Zwraca nazwy programów katalogu, które mają port w silniku. */
 function portedPrograms(): string[] {
   return hookPrograms().filter((program) => PORTS.has(program));
 }
 
-/** Zwraca nazwy programów katalogu, które nie mają jeszcze portu i nie działają w silniku. */
 function unportedPrograms(): string[] {
   return hookPrograms().filter((program) => !PORTS.has(program));
 }

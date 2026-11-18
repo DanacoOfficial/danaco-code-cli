@@ -2,11 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł stanu hooków konta. Odpowiada za katalog stanu, nazwę pliku z identyfikatora sesji, odcisk
-// wywołania narzędzia oraz odczyt i zapis stanu guarda sesji pod blokadą. Port `hook_state.py`.
+// Stan hooków konta: katalog stanu, nazwa pliku z identyfikatora sesji, odcisk wywołania
+// narzędzia oraz odczyt i zapis stanu guarda sesji pod blokadą. Port `hook_state.py`.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
@@ -15,7 +15,6 @@ import { flockFileLock } from "../../shared/file-lock.ts";
 import type { FileLock } from "../../shared/file-lock.ts";
 import { pythonJson } from "../../shared/python-json.ts";
 
-// --- Położenie katalogu stanu ---
 /** Grupa zmiennych HOOKS: zmienna `DANACO_HOOKS_STATE` wskazuje katalog stanu hooków. */
 const HOOKS = defineGroup("HOOKS", {
   STATE: { kind: "optional" },
@@ -23,6 +22,19 @@ const HOOKS = defineGroup("HOOKS", {
 
 /** Nazwa podkatalogu stanu hooków w katalogu konfiguracji konta. */
 const STATE_ROOT_NAME = "danaco-hook-state";
+
+// Jak os.makedirs w Pythonie: tryb dostaje tylko ostatni katalog, a brakujące katalogi nadrzędne
+// powstają z trybem domyślnym procesu, więc wspólne katalogi stanu zostają dostępne dla grupy.
+function makeDirectories(path: string, mode: number): void {
+  if (existsSync(path)) return;
+  const parent = dirname(path);
+  if (parent !== path) makeDirectories(parent, 0o777);
+  try {
+    mkdirSync(path, { mode });
+  } catch (error) {
+    if ((error as { code?: string }).code !== "EEXIST") throw error;
+  }
+}
 
 /** Nazwa pliku stanu używana, gdy identyfikator sesji jest pusty. */
 const NO_SESSION_NAME = "bez-sesji";
@@ -56,7 +68,6 @@ function hooksStateDirectory(env: EnvSource, configurationDirectory: string): st
   return realPath(join(configurationDirectory, STATE_ROOT_NAME));
 }
 
-// --- Nazwa pliku stanu i odcisk wywołania ---
 /**
  * Zwraca nazwę pliku stanu z identyfikatora: znaki spoza `A-Za-z0-9_.-` zastąpione podkreśleniem,
  * obcięcie do limitu, bez kropek na końcach; pusty wynik daje nazwę zastępczą.
@@ -76,7 +87,6 @@ function toolFingerprint(toolName: string, toolInput: unknown): string {
   return createHash("sha256").update(payload, "utf8").digest("hex").slice(0, 32);
 }
 
-// --- Stan guarda sesji ---
 /** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -93,12 +103,10 @@ class HookState {
     this.#lock = lock;
   }
 
-  /** Zwraca ścieżkę pliku stanu guarda dla sesji. */
   guardStatePath(sessionId: unknown): string {
     return join(this.directory, "guard", safeName(sessionId) + ".json");
   }
 
-  /** Odczytuje stan guarda sesji; brak pliku, błąd i treść niebędąca obiektem dają stan pusty. */
   readGuardState(sessionId: unknown): Record<string, unknown> {
     try {
       const state: unknown = JSON.parse(readFileSync(this.guardStatePath(sessionId), "utf8"));
@@ -114,7 +122,7 @@ class HookState {
    */
   updateGuardState(sessionId: unknown, mutate: (state: Record<string, unknown>) => void): Record<string, unknown> {
     const path = this.guardStatePath(sessionId);
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    makeDirectories(dirname(path), 0o700);
     return this.#lock.exclusive(path + ".lock", () => {
       const state = this.readGuardState(sessionId);
       mutate(state);

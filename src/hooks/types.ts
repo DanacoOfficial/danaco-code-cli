@@ -2,15 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kontraktów hooków. Odpowiada za kształt celu, kontekstu, decyzji, handlera
-// oraz wyniku złożonego z przebiegu całego łańcucha hooków.
+// Kontrakty hooków: cel, kontekst, decyzja, handler i wynik złożony z przebiegu całego łańcucha.
 
 import type { Clock } from "../shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
 import type { HookEvent } from "./events.ts";
 import type { HookSite } from "./sites.ts";
 
-// --- Cel, kontekst i decyzja pojedynczego hooka ---
 /** Cel hooka: zdarzenie cyklu pracy albo nazwa punktu rozszerzenia. */
 type HookTarget = HookEvent | HookSite;
 
@@ -37,9 +35,10 @@ interface HookDecision {
   view?: ViewModel;
   context?: string;
   notice?: string;
+  variables?: Record<string, string | null>;
+  title?: string;
 }
 
-// --- Handler, rejestracja i wynik łańcucha ---
 /** Handler hooka: nazwa, znacznik rdzenia, limit czasu i funkcja uruchamiana na ładunku. */
 interface HookHandler {
   name: string;
@@ -67,6 +66,8 @@ interface DispatchResult {
   contexts: string[];
   notices: string[];
   explicit: boolean;
+  variables?: Record<string, string | null>;
+  title?: string;
 }
 
 export type {

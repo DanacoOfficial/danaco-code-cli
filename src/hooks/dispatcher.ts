@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł dyspozytora hooków. Odpowiada za uruchomienie łańcucha handlerów z limitem czasu,
-// przeniesienie zmienionego wejścia do kolejnego handlera oraz złożenie rozstrzygnięcia.
+// Dyspozytor hooków uruchamia łańcuch handlerów z limitem czasu, przekazuje zmienione wejście do
+// kolejnego handlera i składa rozstrzygnięcie.
 
 import type { Clock } from "../shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
 import type { DispatchResult, HookAction, HookContext, HookHandler } from "./types.ts";
 
-// --- Limit czasu pojedynczego handlera ---
 /** Znacznik zwracany, gdy handler nie zdążył w swoim limicie czasu. */
 const TIMEOUT = Symbol("timeout");
 
@@ -42,16 +41,16 @@ function withTimeout<T>(work: Promise<T>, ms: number, clock: Clock): Promise<T |
   });
 }
 
-// --- Złożenie wyniku i przebieg łańcucha handlerów ---
 /** Zebrane dotąd wyniki łańcucha: widoki, konteksty, komunikaty i znacznik jawnej decyzji. */
 interface Collected {
   views: ViewModel[];
   contexts: string[];
   notices: string[];
   explicit: boolean;
+  variables?: Record<string, string | null>;
+  title?: string;
 }
 
-/** Składa wynik przebiegu, nie ustawiając powodu na wartość niezdefiniowaną. */
 function makeResult(
   action: HookAction,
   input: unknown,
@@ -88,6 +87,8 @@ async function dispatch(
     if (outcome.view !== undefined) collected.views.push(outcome.view);
     if (outcome.context !== undefined) collected.contexts.push(outcome.context);
     if (outcome.notice !== undefined) collected.notices.push(outcome.notice);
+    if (outcome.variables !== undefined) collected.variables = { ...collected.variables, ...outcome.variables };
+    if (outcome.title !== undefined) collected.title = outcome.title;
     if (outcome.mutatedInput !== undefined) input = outcome.mutatedInput;
     if (outcome.action !== undefined && outcome.action !== "passthrough") collected.explicit = true;
     if (outcome.action === "deny") return makeResult("deny", input, collected, outcome.reason);
