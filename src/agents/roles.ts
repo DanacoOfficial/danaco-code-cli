@@ -16,10 +16,10 @@ interface RoleDef {
 
 /** Startowy zestaw ról dostępny zanim operator doda własne. */
 const STARTER_ROLES: RoleDef[] = [
-  { name: "coordinator", description: "Plans the work and distributes tasks across the other agents." },
-  { name: "researcher", description: "Gathers and analyses information needed for the task." },
+  { name: "coordinator", description: "Plans the work and splits tasks across agents." },
+  { name: "researcher", description: "Gathers and analyses information for the task." },
   { name: "executor", description: "Carries out concrete tasks and changes." },
-  { name: "controller", description: "Checks that results conform to the requirements." },
+  { name: "controller", description: "Checks results against the requirements." },
   { name: "reviewer", description: "Assesses quality and proposes corrections." },
 ];
 

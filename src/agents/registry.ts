@@ -21,7 +21,7 @@ interface AgentEvent {
 }
 
 // --- Rejestr statusów agentów ---
-/** Rejestr statusów agentów z sygnałem zmian; obserwatorzy dostają zdarzenie przy każdej zmianie. */
+/** Rejestr statusów agentów z sygnałem zmian; obserwator dostaje zdarzenie przy każdej zmianie. */
 class AgentRegistry {
   private readonly agents: Map<AgentId, AgentStatus>;
   readonly changed: Signal<[AgentEvent]>;

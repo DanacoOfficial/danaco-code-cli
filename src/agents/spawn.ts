@@ -17,15 +17,17 @@ interface SpawnHook {
   apply(spec: AgentSpec): SpawnHookResult;
 }
 
-/** Decyzja końcowa: uruchom z finalną specyfikacją i listą przepisanych pól albo odmów z powodem. */
+/**
+ * Decyzja końcowa: uruchom z finalną specyfikacją i listą przepisanych pól albo odmów z powodem.
+ */
 type SpawnDecision =
   | { type: "spawn"; spec: AgentSpec; rewritten: string[] }
   | { type: "deny"; reason: string };
 
 // --- Rozstrzygnięcie uruchomienia ---
 /**
- * Przeprowadza specyfikację przez kolejne hooki. Odmowa przy przerwanym sygnale rzuca błąd przerwania;
- * hook, który nie przepuszcza i nie przepisuje, liczy się jak odmowa; przepisania są scalane kolejno.
+ * Przeprowadza specyfikację przez kolejne hooki. Odmowa przy przerwanym sygnale rzuca błąd;
+ * hook bez decyzji liczy się jak odmowa, a przepisania scalane są kolejno z zapisem zmian pól.
  */
 function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): SpawnDecision {
   let current = spec;
@@ -34,7 +36,8 @@ function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): Sp
     const result = hook.apply(current);
     if ("deny" in result) {
       if (aborted) {
-        throw new DanacoError("agent_spawn_aborted", "The spawn was aborted before a hook denial could resolve.");
+        const message = "The spawn was aborted before a hook denial could resolve.";
+        throw new DanacoError("agent_spawn_aborted", message);
       }
       return { type: "deny", reason: result.deny };
     }

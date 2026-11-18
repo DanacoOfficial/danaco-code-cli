@@ -10,7 +10,7 @@ import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 // --- Definicja wbudowanego typu agenta ---
 /**
  * Szablon wbudowanego typu agenta: nazwa, kiedy użyć, odebrane grupy narzędzi, model (często
- * "inherit"), opcjonalny pułap rodziny modelu, pominięcie CLAUDE.md oraz flaga trybu tylko do odczytu.
+ * "inherit"), pułap rodziny modelu, pominięcie CLAUDE.md oraz flaga trybu tylko do odczytu.
  */
 interface BuiltinAgentType {
   agentType: string;
@@ -24,12 +24,20 @@ interface BuiltinAgentType {
 }
 
 /** Grupy narzędzi odbierane agentom tylko do odczytu: wszystko, co tworzy lub zmienia stan. */
-const READ_ONLY_DISALLOWED: string[] = ["write", "edit", "create", "delete", "move", "copy", "shell_write"];
+const READ_ONLY_DISALLOWED: string[] = [
+  "write",
+  "edit",
+  "create",
+  "delete",
+  "move",
+  "copy",
+  "shell_write",
+];
 
 /** Wbudowany agent wyszukiwania: szybki, tylko do odczytu, model dziedziczony z pułapem do opus. */
 const EXPLORE: BuiltinAgentType = {
   agentType: "Explore",
-  whenToUse: "Fast read-only search agent for locating files, symbols and references across the codebase.",
+  whenToUse: "Fast read-only search agent for locating files and references.",
   disallowedTools: READ_ONLY_DISALLOWED,
   model: "inherit",
   modelInheritCap: "opus",
@@ -41,7 +49,7 @@ const EXPLORE: BuiltinAgentType = {
 /** Wbudowany agent planowania: architekt tylko do odczytu, bez jakichkolwiek zmian w plikach. */
 const PLAN: BuiltinAgentType = {
   agentType: "Plan",
-  whenToUse: "Read-only architect that explores the codebase and designs an implementation plan.",
+  whenToUse: "Read-only architect that explores the codebase and designs a plan.",
   disallowedTools: READ_ONLY_DISALLOWED,
   model: "inherit",
   omitClaudeMd: true,
@@ -55,7 +63,7 @@ const BUILTIN_AGENTS: BuiltinAgentType[] = [EXPLORE, PLAN];
 // --- Rozwiązanie modelu dziedziczonego ---
 /**
  * Rozwiązuje model agenta. Dla "inherit" przyjmuje model rodzica, lecz gdy ustawiono pułap i rodzic
- * jest wyższy niż pułap, obniża do rodziny-pulapu; dla modelu wprost zwraca go bez zmian.
+ * jest wyższy niż pułap, obniża do rodziny-pułapu; dla modelu wprost zwraca go bez zmian.
  */
 function resolveInheritedModel(
   modelCode: string,
@@ -69,7 +77,9 @@ function resolveInheritedModel(
 }
 
 // --- Budowa specyfikacji z wbudowanego typu ---
-/** Buduje specyfikację agenta z wbudowanego typu, dokładając rolę, prompt i kontekst uruchomienia. */
+/**
+ * Buduje specyfikację agenta z wbudowanego typu, dokładając rolę, prompt i kontekst uruchomienia.
+ */
 function specFromBuiltin(
   builtin: BuiltinAgentType,
   prompt: string,
@@ -90,5 +100,12 @@ function specFromBuiltin(
   };
 }
 
-export { EXPLORE, PLAN, BUILTIN_AGENTS, READ_ONLY_DISALLOWED, resolveInheritedModel, specFromBuiltin };
+export {
+  EXPLORE,
+  PLAN,
+  BUILTIN_AGENTS,
+  READ_ONLY_DISALLOWED,
+  resolveInheritedModel,
+  specFromBuiltin,
+};
 export type { BuiltinAgentType };

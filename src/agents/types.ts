@@ -12,7 +12,7 @@ type AgentId = string;
 /** Pochodzenie definicji agenta: wbudowany, od użytkownika, z wtyczki albo z projektu. */
 type AgentSource = "built-in" | "user" | "plugin" | "project";
 
-/** Tryb uruchomienia agenta: osobna sesja, sesja zagnieżdżona, fork sesji lub sąsiedni tor. */
+/** Tryb uruchomienia agenta: osobna sesja, zagnieżdżona, fork sesji lub sąsiedni tor. */
 type LaunchMode = "session" | "nested" | "fork" | "neighbor";
 
 /** Stopień izolacji wykonania agenta: osobny proces, wątek albo dziedziczenie po sesji. */
@@ -33,7 +33,7 @@ type AgentState =
   | "done";
 
 // --- Budżet i zużycie ---
-/** Budżet agenta; każde pole jest opcjonalne, a brak pola oznacza brak limitu dla tej miary. */
+/** Budżet agenta; każde pole jest opcjonalne, a brak pola oznacza brak limitu danej miary. */
 interface Budget {
   tokens?: number;
   costUsd?: number;
@@ -51,8 +51,9 @@ interface Spent {
 
 // --- Specyfikacja i status agenta ---
 /**
- * Specyfikacja agenta podawana przy tworzeniu. Pole modelCode to skrot na bramie albo "inherit";
- * modelInheritCap ogranicza odziedziczony model do rodziny-pulapu. tools zaweza, disallowedTools odbiera.
+ * Specyfikacja agenta podawana przy tworzeniu. Pole modelCode to skrót na bramie albo "inherit",
+ * a modelInheritCap obniża model dziedziczony do rodziny-pułapu. Pole tools zawęża zestaw narzędzi,
+ * a disallowedTools je odbiera.
  */
 interface AgentSpec {
   role: string;
@@ -85,4 +86,15 @@ interface AgentStatus {
   error?: string;
 }
 
-export type { AgentId, AgentSource, LaunchMode, IsolationMode, Effort, AgentState, Budget, Spent, AgentSpec, AgentStatus };
+export type {
+  AgentId,
+  AgentSource,
+  LaunchMode,
+  IsolationMode,
+  Effort,
+  AgentState,
+  Budget,
+  Spent,
+  AgentSpec,
+  AgentStatus,
+};
