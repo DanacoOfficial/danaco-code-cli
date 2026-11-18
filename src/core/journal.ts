@@ -1,11 +1,15 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł dziennika zdarzeń. Odpowiada za trwały zapis zdarzeń tylko przez dopisywanie (pamięć albo
+// plik JSONL), odtwarzanie od numeru sekwencji i wczytywanie dziennika z dysku.
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { EnvelopedEvent } from "./event.ts";
 import type { JournalBackend } from "./keys.ts";
 
+// --- Ujścia dziennika: pamięć i plik JSONL ---
 interface JournalSink {
   append(line: string): Promise<void>;
   readAll(): Promise<string[]>;
@@ -47,6 +51,7 @@ class JsonlFileSink implements JournalSink {
   }
 }
 
+// --- Dziennik tylko do dopisywania ---
 class AppendOnlyJournal {
   readonly #sink: JournalSink;
   readonly #events: EnvelopedEvent[] = [];
@@ -99,6 +104,7 @@ class AppendOnlyJournal {
   }
 }
 
+// --- Otwarcie dziennika według konfiguracji ---
 function openJournal(backend: JournalBackend, path: string): AppendOnlyJournal {
   if (backend === "jsonl" && path !== "") return new AppendOnlyJournal(new JsonlFileSink(path));
   return new AppendOnlyJournal(new MemorySink());

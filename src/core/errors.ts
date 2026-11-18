@@ -1,8 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł błędów rdzenia. Odpowiada za hierarchię błędów sektora: błąd bazowy z kodem, naruszenie
+// inwariantu store'a, niezgodność przy odtwarzaniu migawki, wycofanie sagi i nieznany store.
 import { DanacoError } from "../shared/index.ts";
 
+// --- Błąd bazowy rdzenia i błędy szczegółowe ---
 class CoreError extends DanacoError {
   constructor(code: string, message: string, options?: { cause?: unknown }) {
     super(code, message, options);

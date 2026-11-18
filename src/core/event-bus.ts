@@ -1,12 +1,16 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł magistrali zdarzeń. Odpowiada za nadawanie numerów i stempli czasu, zapis do dziennika
+// oraz dostarczanie zdarzeń subskrybentom z kolejką i polityką przeciwciśnienia.
 import type { EnvelopedEvent, EventInput, EventFilter } from "./event.ts";
 import type { AppendOnlyJournal } from "./journal.ts";
 import type { VirtualClock } from "./clock.ts";
 import type { Backpressure } from "./keys.ts";
 
 
+// --- Subskrypcja i statystyki magistrali ---
 type Handler = (event: EnvelopedEvent) => void | Promise<void>;
 
 interface Subscription {
@@ -27,6 +31,7 @@ interface BusStats {
   readonly subscribers: number;
 }
 
+// --- Magistrala zdarzeń ---
 class EventBus {
   readonly #journal: AppendOnlyJournal;
   readonly #clock: VirtualClock;

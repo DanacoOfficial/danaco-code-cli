@@ -1,160 +1,252 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł księgi kosztów sesji. Odpowiada za rozliczanie każdego żądania do modelu (ostatnie
+// zakończenie danego request_id), zużycie per model wraz z kosztem, czasy API i narzędzi, zmienione
+// linie, bezpieczniki, koszt zapytań pobocznych, bazę przywróconą z wcześniejszej sesji,
+// właściciela sesji oraz budżet operatora (domyślnie bez limitu).
+
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";
-import type { ModelPricing } from "./model-catalog.ts";
+import type { ModelPricing, OrgPricing, Usage, CostBreakdown, PricingBasis } from "./pricing.ts";
+import { UNPRICED, cacheWriteSplit, resolveCost } from "./pricing.ts";
 import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 
-interface Usage {
-  readonly input_tokens: number;
-  readonly output_tokens: number;
-  readonly cache_creation_input_tokens: number | null;
-  readonly cache_read_input_tokens: number | null;
-  readonly cache_creation?: { readonly ephemeral_5m_input_tokens: number; readonly ephemeral_1h_input_tokens: number };
-  readonly service_tier?: string;
-  readonly server_tool_use?: { readonly web_search_requests: number };
-  readonly iterations?: number | null;
+// --- Zużycie jednego modelu narastające przez całą sesję ---
+interface ModelUsage {
+  readonly model: string;
+  readonly requests: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly thinkingTokens: number;
+  readonly cacheReadInputTokens: number;
+  readonly cacheCreationInputTokens: number;
+  readonly cacheCreationEphemeral5mInputTokens: number;
+  readonly cacheCreationEphemeral1hInputTokens: number;
+  readonly webSearchRequests: number;
+  readonly costUSD: number;
+  readonly costBasis: PricingBasis | "unknown";
+  readonly contextWindow: number;
+  readonly maxOutputTokens: number;
 }
 
+interface TokenTotals {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadInputTokens: number;
+  readonly cacheCreationInputTokens: number;
+}
+
+// --- Wpis rozliczenia jednego żądania ---
 interface UsageSettled {
   readonly requestId: string;
   readonly model: string;
   readonly modelCode: string;
   readonly attempt: number;
   readonly usage: Usage;
-}
-
-interface CostBreakdown {
-  readonly inputUsd: number;
-  readonly outputUsd: number;
-  readonly cacheReadUsd: number;
-  readonly cacheWrite5mUsd: number;
-  readonly cacheWrite1hUsd: number;
-  readonly totalUsd: number;
-  readonly priced: boolean;
+  readonly contextWindow?: number;
+  readonly maxOutputTokens?: number;
+  readonly apiDurationMs?: number;
+  readonly apiDurationWithoutRetriesMs?: number;
 }
 
 interface CostEntry extends UsageSettled {
   readonly seq: number;
+  readonly at: number;
   readonly cost: CostBreakdown;
 }
 
-interface ModelTotals {
-  readonly model: string;
-  readonly requests: number;
-  readonly inputTokens: number;
-  readonly outputTokens: number;
-  readonly cacheReadTokens: number;
-  readonly cacheWriteTokens: number;
-  readonly totalUsd: number;
-}
-
+// --- Stan księgi ---
 interface CostState {
+  readonly ownerSessionId: string;
+  readonly startedAt: number;
+  readonly logicalStartAt: number | undefined;
   readonly pricing: Readonly<Record<string, ModelPricing>>;
+  readonly aliases: Readonly<Record<string, string>>;
+  readonly orgPricing: OrgPricing | undefined;
+  readonly fallbackToDefaultPricing: boolean;
   readonly entries: Readonly<Record<string, CostEntry>>;
+  readonly restoredCostUSD: number;
+  readonly restoredTokens: TokenTotals;
+  readonly sideQueryCostUSD: number;
+  readonly totalAPIDurationMs: number;
+  readonly totalAPIDurationWithoutRetriesMs: number;
+  readonly totalToolDurationMs: number;
+  readonly totalLinesAdded: number;
+  readonly totalLinesRemoved: number;
+  readonly safetyStops: number;
+  readonly hasUnknownModelCost: boolean;
+  readonly sinceLastResult: Readonly<Record<string, ModelUsage>> | undefined;
   readonly budgetUsd: number;
   readonly warnRatio: number;
-  readonly unpricedModels: readonly string[];
 }
 
+// --- Zdarzenia i komendy księgi ---
 type CostEvent =
-  | StoreEvent<UsageSettled> & { type: "usage.settled" }
-  | StoreEvent<{ pricing: Record<string, ModelPricing> }> & { type: "pricing.updated" }
-  | StoreEvent<{ budgetUsd: number; warnRatio: number }> & { type: "cost.budget.changed" }
-  | StoreEvent<null> & { type: "cost.reset" };
+  | (StoreEvent<UsageSettled> & { type: "usage.settled" })
+  | (StoreEvent<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string> }> & { type: "pricing.updated" })
+  | (StoreEvent<{ org: OrgPricing | undefined }> & { type: "pricing.org.updated" })
+  | (StoreEvent<{ budgetUsd: number; warnRatio: number }> & { type: "cost.budget.changed" })
+  | (StoreEvent<{ usd: number }> & { type: "cost.side_query" })
+  | (StoreEvent<{ ms: number }> & { type: "cost.tool_duration" })
+  | (StoreEvent<{ added: number; removed: number }> & { type: "cost.lines_changed" })
+  | (StoreEvent<null> & { type: "cost.safety_stop" })
+  | (StoreEvent<null> & { type: "cost.track_since_result" })
+  | (StoreEvent<null> & { type: "cost.take_since_result" })
+  | (StoreEvent<{ sessionId: string }> & { type: "cost.scoped" })
+  | (StoreEvent<{ snapshot: CostSnapshot; sessionId: string; lastDurationMs?: number }> & { type: "cost.restored" })
+  | (StoreEvent<{ logicalStartAt: number | undefined }> & { type: "cost.clock.anchored" })
+  | (StoreEvent<null> & { type: "cost.clock.restarted" })
+  | (StoreEvent<{ sessionId: string }> & { type: "cost.reset" });
 
 type CostCommand =
-  | StoreCommand<{ budgetUsd: number; warnRatio?: number }> & { type: "cost.setBudget" }
-  | StoreCommand<null> & { type: "cost.reset" }
-  | StoreCommand<{ pricing: Record<string, ModelPricing> }> & { type: "cost.loadPricing" };
+  | (StoreCommand<{ budgetUsd: number; warnRatio?: number }> & { type: "cost.setBudget" })
+  | (StoreCommand<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string> }> & { type: "cost.loadPricing" })
+  | (StoreCommand<{ org: OrgPricing | undefined }> & { type: "cost.setOrgPricing" })
+  | (StoreCommand<{ usd: number }> & { type: "cost.recordSideQuery" })
+  | (StoreCommand<{ ms: number }> & { type: "cost.recordToolDuration" })
+  | (StoreCommand<{ added: number; removed: number }> & { type: "cost.recordLinesChanged" })
+  | (StoreCommand<null> & { type: "cost.recordSafetyStop" })
+  | (StoreCommand<null> & { type: "cost.trackSinceResult" })
+  | (StoreCommand<null> & { type: "cost.takeSinceResult" })
+  | (StoreCommand<{ sessionId: string }> & { type: "cost.scopeTo" })
+  | (StoreCommand<{ snapshot: CostSnapshot; sessionId: string; lastDurationMs?: number }> & { type: "cost.restore" })
+  | (StoreCommand<{ logicalStartAt: number | undefined }> & { type: "cost.anchorLogicalStart" })
+  | (StoreCommand<null> & { type: "cost.restartClock" })
+  | (StoreCommand<{ sessionId: string }> & { type: "cost.reset" });
 
+// --- Migawka księgi zapisywana między sesjami ---
+interface CostSnapshot {
+  readonly ownerSessionId: string;
+  readonly totalCostUSD: number;
+  readonly totalAPIDuration: number;
+  readonly totalAPIDurationWithoutRetries: number;
+  readonly totalToolDuration: number;
+  readonly startTime: number;
+  readonly sessionLogicalStartTime: number | undefined;
+  readonly totalLinesAdded: number;
+  readonly totalLinesRemoved: number;
+  readonly restoredCostUSD: number;
+  readonly restoredTokens: TokenTotals;
+  readonly hasUnknownModelCost: boolean;
+  readonly safetyStops: number;
+  readonly modelUsage: Readonly<Record<string, ModelUsage>>;
+}
+
+// --- Model widoku panelu kosztów ---
 interface CostView extends ViewModel {
   readonly kind: "cost";
+  readonly ownerSessionId: string;
   readonly totalUsd: number;
+  readonly restoredUsd: number;
+  readonly sideQueryUsd: number;
   readonly requests: number;
   readonly budgetUsd: number;
   readonly budgetRatio: number | null;
   readonly level: "ok" | "warn" | "over";
-  readonly perModel: readonly ModelTotals[];
-  readonly unpricedModels: readonly string[];
+  readonly perModel: readonly ModelUsage[];
+  readonly totals: TokenTotals & { webSearchRequests: number };
   readonly cacheReadShare: number;
+  readonly unpricedModels: readonly string[];
+  readonly durations: { apiMs: number; apiWithoutRetriesMs: number; toolMs: number; sessionMs: number };
+  readonly lines: { added: number; removed: number };
+  readonly safetyStops: number;
 }
 
-const PER_MILLION = 1e-6;
+// --- Granice schematu stanu przeniesione z pierwowzoru ---
+const MAX_TOKENS = 1e15;
+const MAX_COST_USD = 1e9;
 const MESSAGE_STOP = "sdk.message_stop";
+const MODEL_KEY = /^[^\p{Cc}\p{Cf}]+$/u;
+const ZERO_TOTALS: TokenTotals = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
 
-function cacheWriteTokens(usage: Usage): { fiveMinutes: number; oneHour: number } {
-  if (usage.cache_creation) {
-    return { fiveMinutes: usage.cache_creation.ephemeral_5m_input_tokens, oneHour: usage.cache_creation.ephemeral_1h_input_tokens };
-  }
-  return { fiveMinutes: usage.cache_creation_input_tokens ?? 0, oneHour: 0 };
-}
-
-function computeCost(usage: Usage, pricing: ModelPricing | undefined): CostBreakdown {
-  if (!pricing) return { inputUsd: 0, outputUsd: 0, cacheReadUsd: 0, cacheWrite5mUsd: 0, cacheWrite1hUsd: 0, totalUsd: 0, priced: false };
-  const writes = cacheWriteTokens(usage);
-  const inputUsd = usage.input_tokens * pricing.inputPerM * PER_MILLION;
-  const outputUsd = usage.output_tokens * pricing.outputPerM * PER_MILLION;
-  const cacheReadUsd = (usage.cache_read_input_tokens ?? 0) * pricing.cacheReadPerM * PER_MILLION;
-  const cacheWrite5mUsd = writes.fiveMinutes * pricing.cacheWrite5mPerM * PER_MILLION;
-  const cacheWrite1hUsd = writes.oneHour * pricing.cacheWrite1hPerM * PER_MILLION;
+function emptyUsage(model: string): ModelUsage {
   return {
-    inputUsd,
-    outputUsd,
-    cacheReadUsd,
-    cacheWrite5mUsd,
-    cacheWrite1hUsd,
-    totalUsd: inputUsd + outputUsd + cacheReadUsd + cacheWrite5mUsd + cacheWrite1hUsd,
-    priced: true,
+    model,
+    requests: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    thinkingTokens: 0,
+    cacheReadInputTokens: 0,
+    cacheCreationInputTokens: 0,
+    cacheCreationEphemeral5mInputTokens: 0,
+    cacheCreationEphemeral1hInputTokens: 0,
+    webSearchRequests: 0,
+    costUSD: 0,
+    costBasis: "unknown",
+    contextWindow: 0,
+    maxOutputTokens: 0,
   };
 }
 
-function totalsByModel(entries: Readonly<Record<string, CostEntry>>): readonly ModelTotals[] {
-  const byModel = new Map<string, ModelTotals>();
-  for (const entry of Object.values(entries)) {
-    const previous = byModel.get(entry.model) ?? {
-      model: entry.model,
-      requests: 0,
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      totalUsd: 0,
-    };
-    const writes = cacheWriteTokens(entry.usage);
-    byModel.set(entry.model, {
-      model: entry.model,
-      requests: previous.requests + 1,
-      inputTokens: previous.inputTokens + entry.usage.input_tokens,
-      outputTokens: previous.outputTokens + entry.usage.output_tokens,
-      cacheReadTokens: previous.cacheReadTokens + (entry.usage.cache_read_input_tokens ?? 0),
-      cacheWriteTokens: previous.cacheWriteTokens + writes.fiveMinutes + writes.oneHour,
-      totalUsd: previous.totalUsd + entry.cost.totalUsd,
-    });
+// --- Akumulacja zużycia jednego wpisu do rekordu modelu ---
+function accumulate(previous: ModelUsage, entry: CostEntry): ModelUsage {
+  const writes = cacheWriteSplit(entry.usage);
+  return {
+    model: entry.model,
+    requests: previous.requests + 1,
+    inputTokens: previous.inputTokens + entry.usage.input_tokens,
+    outputTokens: previous.outputTokens + entry.usage.output_tokens,
+    thinkingTokens: previous.thinkingTokens + (entry.usage.output_tokens_details?.thinking_tokens ?? 0),
+    cacheReadInputTokens: previous.cacheReadInputTokens + (entry.usage.cache_read_input_tokens ?? 0),
+    cacheCreationInputTokens: previous.cacheCreationInputTokens + (entry.usage.cache_creation_input_tokens ?? 0),
+    cacheCreationEphemeral5mInputTokens: previous.cacheCreationEphemeral5mInputTokens + writes.fiveMinute,
+    cacheCreationEphemeral1hInputTokens: previous.cacheCreationEphemeral1hInputTokens + writes.oneHour,
+    webSearchRequests: previous.webSearchRequests + (entry.usage.server_tool_use?.web_search_requests ?? 0),
+    costUSD: previous.costUSD + entry.cost.totalUsd,
+    costBasis: entry.cost.priced ? entry.cost.basis : "unknown",
+    contextWindow: entry.contextWindow ?? previous.contextWindow,
+    maxOutputTokens: entry.maxOutputTokens ?? previous.maxOutputTokens,
+  };
+}
+
+function modelUsage(entries: Readonly<Record<string, CostEntry>>): Record<string, ModelUsage> {
+  const byModel: Record<string, ModelUsage> = {};
+  const ordered = Object.values(entries).sort((a, b) => a.seq - b.seq);
+  for (const entry of ordered) byModel[entry.model] = accumulate(byModel[entry.model] ?? emptyUsage(entry.model), entry);
+  return byModel;
+}
+
+function totalsOf(usages: Readonly<Record<string, ModelUsage>>): TokenTotals & { webSearchRequests: number; costUSD: number } {
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let cacheReadInputTokens = 0;
+  let cacheCreationInputTokens = 0;
+  let webSearchRequests = 0;
+  let costUSD = 0;
+  for (const usage of Object.values(usages)) {
+    inputTokens += usage.inputTokens;
+    outputTokens += usage.outputTokens;
+    cacheReadInputTokens += usage.cacheReadInputTokens;
+    cacheCreationInputTokens += usage.cacheCreationInputTokens;
+    webSearchRequests += usage.webSearchRequests;
+    costUSD += usage.costUSD;
   }
-  return [...byModel.values()].sort((a, b) => b.totalUsd - a.totalUsd);
+  return { inputTokens, outputTokens, cacheReadInputTokens, cacheCreationInputTokens, webSearchRequests, costUSD };
 }
 
-function totalUsd(entries: Readonly<Record<string, CostEntry>>): number {
-  let sum = 0;
-  for (const entry of Object.values(entries)) sum += entry.cost.totalUsd;
-  return sum;
+// --- Wycena wpisu w kontekście bieżącego stanu cennika ---
+function priceEntry(state: CostState, settled: UsageSettled): CostBreakdown {
+  return resolveCost(
+    {
+      catalog: (model) => state.pricing[model],
+      canonical: (model) => state.aliases[model] ?? (state.pricing[model] ? model : undefined),
+      org: state.orgPricing,
+      fallbackToDefault: state.fallbackToDefaultPricing,
+    },
+    settled.model,
+    settled.usage,
+  );
 }
 
-function repriced(entries: Readonly<Record<string, CostEntry>>, pricing: Readonly<Record<string, ModelPricing>>): Record<string, CostEntry> {
+function repriced(state: CostState): Record<string, CostEntry> {
   const next: Record<string, CostEntry> = {};
-  for (const [requestId, entry] of Object.entries(entries)) next[requestId] = { ...entry, cost: computeCost(entry.usage, pricing[entry.model]) };
+  for (const [requestId, entry] of Object.entries(state.entries)) next[requestId] = { ...entry, cost: priceEntry(state, entry) };
   return next;
-}
-
-function unpriced(entries: Readonly<Record<string, CostEntry>>): readonly string[] {
-  const set = new Set<string>();
-  for (const entry of Object.values(entries)) if (!entry.cost.priced) set.add(entry.model);
-  return [...set].sort();
 }
 
 function isUsageSettled(payload: unknown): payload is UsageSettled {
@@ -162,6 +254,7 @@ function isUsageSettled(payload: unknown): payload is UsageSettled {
   const candidate = payload as Record<string, unknown>;
   return (
     typeof candidate.requestId === "string" &&
+    candidate.requestId !== "" &&
     typeof candidate.model === "string" &&
     typeof candidate.modelCode === "string" &&
     typeof candidate.attempt === "number" &&
@@ -170,85 +263,233 @@ function isUsageSettled(payload: unknown): payload is UsageSettled {
   );
 }
 
+function liveCostUsd(state: CostState): number {
+  let sum = 0;
+  for (const entry of Object.values(state.entries)) sum += entry.cost.totalUsd;
+  return sum;
+}
+
+function totalCostUsd(state: CostState): number {
+  return state.restoredCostUSD + liveCostUsd(state);
+}
+
+// --- Store księgi kosztów ---
 const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> = {
   id: "cost",
-  schemaVersion: 1,
+  schemaVersion: 2,
 
   init(config: CoreConfig): CostState {
-    return { pricing: {}, entries: {}, budgetUsd: config.costBudgetUsd, warnRatio: config.costWarnRatio, unpricedModels: [] };
+    return {
+      ownerSessionId: "",
+      startedAt: 0,
+      logicalStartAt: undefined,
+      pricing: {},
+      aliases: {},
+      orgPricing: undefined,
+      fallbackToDefaultPricing: false,
+      entries: {},
+      restoredCostUSD: 0,
+      restoredTokens: ZERO_TOTALS,
+      sideQueryCostUSD: 0,
+      totalAPIDurationMs: 0,
+      totalAPIDurationWithoutRetriesMs: 0,
+      totalToolDurationMs: 0,
+      totalLinesAdded: 0,
+      totalLinesRemoved: 0,
+      safetyStops: 0,
+      hasUnknownModelCost: false,
+      sinceLastResult: undefined,
+      budgetUsd: config.costBudgetUsd,
+      warnRatio: config.costWarnRatio,
+    };
   },
 
   reduce(state: CostState, event: EnvelopedEvent): CostState {
+    const started = state.startedAt === 0 ? { ...state, startedAt: event.wallTs } : state;
     switch (event.type) {
       case MESSAGE_STOP:
       case "usage.settled": {
-        if (!isUsageSettled(event.payload)) return state;
+        if (!isUsageSettled(event.payload)) return started;
         const settled = event.payload;
-        const previous = state.entries[settled.requestId];
-        if (previous && previous.attempt > settled.attempt) return state;
-        const entry: CostEntry = { ...settled, seq: event.seq, cost: computeCost(settled.usage, state.pricing[settled.model]) };
-        const entries = { ...state.entries, [settled.requestId]: entry };
-        return { ...state, entries, unpricedModels: unpriced(entries) };
+        const previous = started.entries[settled.requestId];
+        if (previous && previous.attempt > settled.attempt) return started;
+        const cost = priceEntry(started, settled);
+        const entry: CostEntry = { ...settled, seq: event.seq, at: event.wallTs, cost };
+        const entries = { ...started.entries, [settled.requestId]: entry };
+        const apiMs = settled.apiDurationMs ?? 0;
+        const apiNoRetryMs = settled.apiDurationWithoutRetriesMs ?? apiMs;
+        const sinceLastResult = started.sinceLastResult === undefined ? undefined : { ...started.sinceLastResult, [settled.model]: accumulate(started.sinceLastResult[settled.model] ?? emptyUsage(settled.model), entry) };
+        return {
+          ...started,
+          entries,
+          totalAPIDurationMs: started.totalAPIDurationMs + apiMs - (previous?.apiDurationMs ?? 0),
+          totalAPIDurationWithoutRetriesMs: started.totalAPIDurationWithoutRetriesMs + apiNoRetryMs - (previous?.apiDurationWithoutRetriesMs ?? previous?.apiDurationMs ?? 0),
+          hasUnknownModelCost: started.hasUnknownModelCost || !cost.priced,
+          sinceLastResult,
+        };
       }
       case "pricing.updated": {
-        const pricing = { ...state.pricing, ...(event.payload as { pricing: Record<string, ModelPricing> }).pricing };
-        const entries = repriced(state.entries, pricing);
-        return { ...state, pricing, entries, unpricedModels: unpriced(entries) };
+        const payload = event.payload as { pricing: Record<string, ModelPricing>; aliases?: Record<string, string> };
+        const next = { ...started, pricing: { ...started.pricing, ...payload.pricing }, aliases: { ...started.aliases, ...(payload.aliases ?? {}) } };
+        const entries = repriced(next);
+        return { ...next, entries, hasUnknownModelCost: Object.values(entries).some((entry) => !entry.cost.priced) };
+      }
+      case "pricing.org.updated": {
+        const next = { ...started, orgPricing: (event.payload as { org: OrgPricing | undefined }).org };
+        return { ...next, entries: repriced(next) };
       }
       case "cost.budget.changed": {
         const payload = event.payload as { budgetUsd: number; warnRatio: number };
-        return { ...state, budgetUsd: payload.budgetUsd, warnRatio: payload.warnRatio };
+        return { ...started, budgetUsd: payload.budgetUsd, warnRatio: payload.warnRatio };
+      }
+      case "cost.side_query":
+        return { ...started, sideQueryCostUSD: started.sideQueryCostUSD + (event.payload as { usd: number }).usd };
+      case "cost.tool_duration":
+        return { ...started, totalToolDurationMs: started.totalToolDurationMs + (event.payload as { ms: number }).ms };
+      case "cost.lines_changed": {
+        const payload = event.payload as { added: number; removed: number };
+        return { ...started, totalLinesAdded: started.totalLinesAdded + payload.added, totalLinesRemoved: started.totalLinesRemoved + payload.removed };
+      }
+      case "cost.safety_stop":
+        return { ...started, safetyStops: started.safetyStops + 1 };
+      case "cost.track_since_result":
+        return started.sinceLastResult === undefined ? { ...started, sinceLastResult: {} } : started;
+      case "cost.take_since_result":
+        return started.sinceLastResult === undefined ? started : { ...started, sinceLastResult: {} };
+      case "cost.scoped":
+        return { ...started, ownerSessionId: (event.payload as { sessionId: string }).sessionId };
+      case "cost.clock.anchored": {
+        const at = (event.payload as { logicalStartAt: number | undefined }).logicalStartAt;
+        return { ...started, logicalStartAt: at === undefined ? undefined : Math.min(at, started.startedAt) };
+      }
+      case "cost.clock.restarted":
+        return { ...started, startedAt: event.wallTs, logicalStartAt: undefined };
+      case "cost.restored": {
+        const payload = event.payload as { snapshot: CostSnapshot; sessionId: string; lastDurationMs?: number };
+        const snapshot = payload.snapshot;
+        const totals = totalsOf(snapshot.modelUsage);
+        const startedAt = payload.lastDurationMs === undefined ? snapshot.startTime : event.wallTs - payload.lastDurationMs;
+        return {
+          ...started,
+          ownerSessionId: payload.sessionId,
+          entries: {},
+          restoredCostUSD: snapshot.totalCostUSD,
+          restoredTokens: { inputTokens: totals.inputTokens, outputTokens: totals.outputTokens, cacheReadInputTokens: totals.cacheReadInputTokens, cacheCreationInputTokens: totals.cacheCreationInputTokens },
+          totalAPIDurationMs: snapshot.totalAPIDuration,
+          totalAPIDurationWithoutRetriesMs: snapshot.totalAPIDurationWithoutRetries,
+          totalToolDurationMs: snapshot.totalToolDuration,
+          totalLinesAdded: snapshot.totalLinesAdded,
+          totalLinesRemoved: snapshot.totalLinesRemoved,
+          safetyStops: snapshot.safetyStops,
+          hasUnknownModelCost: snapshot.hasUnknownModelCost,
+          startedAt,
+          logicalStartAt: snapshot.sessionLogicalStartTime === undefined ? undefined : Math.min(snapshot.sessionLogicalStartTime, startedAt),
+        };
       }
       case "cost.reset":
-        return { ...state, entries: {}, unpricedModels: [] };
+        return {
+          ...costLedgerStore.init({ costBudgetUsd: started.budgetUsd, costWarnRatio: started.warnRatio } as CoreConfig),
+          ownerSessionId: (event.payload as { sessionId: string }).sessionId,
+          startedAt: event.wallTs,
+          pricing: started.pricing,
+          aliases: started.aliases,
+          orgPricing: started.orgPricing,
+          fallbackToDefaultPricing: started.fallbackToDefaultPricing,
+        };
       default:
-        return state;
+        return started;
     }
   },
 
   apply(state: CostState, command: CostCommand): Result<readonly CostEvent[], Error> {
     switch (command.type) {
       case "cost.setBudget": {
-        if (command.payload.budgetUsd < 0) return err(new Error("budgetUsd must be >= 0 (0 = no limit)"));
+        if (!Number.isFinite(command.payload.budgetUsd) || command.payload.budgetUsd < 0) return err(new Error("budgetUsd must be a finite number >= 0 (0 means no limit)"));
         const warnRatio = command.payload.warnRatio ?? state.warnRatio;
-        if (warnRatio <= 0 || warnRatio > 1) return err(new Error("warnRatio must be in (0, 1]"));
+        if (!(warnRatio > 0 && warnRatio <= 1)) return err(new Error("warnRatio must be within (0, 1]"));
         return ok([{ type: "cost.budget.changed", payload: { budgetUsd: command.payload.budgetUsd, warnRatio } }]);
       }
-      case "cost.reset":
-        return ok([{ type: "cost.reset", payload: null }]);
       case "cost.loadPricing":
-        return ok([{ type: "pricing.updated", payload: { pricing: command.payload.pricing } }]);
+        for (const key of Object.keys(command.payload.pricing)) if (!MODEL_KEY.test(key)) return err(new Error(`model key contains control characters: ${JSON.stringify(key)}`));
+        return ok([{ type: "pricing.updated", payload: { pricing: command.payload.pricing, ...(command.payload.aliases && { aliases: command.payload.aliases }) } }]);
+      case "cost.setOrgPricing":
+        return ok([{ type: "pricing.org.updated", payload: { org: command.payload.org } }]);
+      case "cost.recordSideQuery":
+        if (!Number.isFinite(command.payload.usd) || command.payload.usd < 0) return err(new Error("side query cost must be a finite number >= 0"));
+        return ok([{ type: "cost.side_query", payload: { usd: command.payload.usd } }]);
+      case "cost.recordToolDuration":
+        if (!Number.isFinite(command.payload.ms) || command.payload.ms < 0) return err(new Error("tool duration must be a finite number >= 0"));
+        return ok([{ type: "cost.tool_duration", payload: { ms: command.payload.ms } }]);
+      case "cost.recordLinesChanged":
+        if (command.payload.added < 0 || command.payload.removed < 0) return err(new Error("line counts must be >= 0"));
+        return ok([{ type: "cost.lines_changed", payload: command.payload }]);
+      case "cost.recordSafetyStop":
+        return ok([{ type: "cost.safety_stop", payload: null }]);
+      case "cost.trackSinceResult":
+        return ok([{ type: "cost.track_since_result", payload: null }]);
+      case "cost.takeSinceResult":
+        return ok([{ type: "cost.take_since_result", payload: null }]);
+      case "cost.scopeTo":
+        if (command.payload.sessionId === "") return err(new Error("sessionId must not be empty"));
+        return ok([{ type: "cost.scoped", payload: { sessionId: command.payload.sessionId } }]);
+      case "cost.restore": {
+        const snapshot = command.payload.snapshot;
+        if (!Number.isFinite(snapshot.totalCostUSD) || snapshot.totalCostUSD < 0 || snapshot.totalCostUSD > MAX_COST_USD) return err(new Error("snapshot.totalCostUSD out of range"));
+        for (const key of Object.keys(snapshot.modelUsage)) if (!MODEL_KEY.test(key)) return err(new Error(`snapshot model key contains control characters: ${JSON.stringify(key)}`));
+        return ok([{ type: "cost.restored", payload: command.payload }]);
+      }
+      case "cost.anchorLogicalStart":
+        return ok([{ type: "cost.clock.anchored", payload: { logicalStartAt: command.payload.logicalStartAt } }]);
+      case "cost.restartClock":
+        return ok([{ type: "cost.clock.restarted", payload: null }]);
+      case "cost.reset":
+        return ok([{ type: "cost.reset", payload: { sessionId: command.payload.sessionId } }]);
     }
   },
 
   selectView(state: CostState, _config: CoreConfig, seq: number): CostView {
-    const total = totalUsd(state.entries);
-    const perModel = totalsByModel(state.entries);
+    const usages = modelUsage(state.entries);
+    const totals = totalsOf(usages);
+    const total = state.restoredCostUSD + totals.costUSD;
     const ratio = state.budgetUsd > 0 ? total / state.budgetUsd : null;
     const level = ratio === null ? "ok" : ratio >= 1 ? "over" : ratio >= state.warnRatio ? "warn" : "ok";
-    let cacheRead = 0;
-    let inputAll = 0;
-    for (const totals of perModel) {
-      cacheRead += totals.cacheReadTokens;
-      inputAll += totals.inputTokens + totals.cacheReadTokens + totals.cacheWriteTokens;
-    }
+    const promptTokens = totals.inputTokens + totals.cacheReadInputTokens + totals.cacheCreationInputTokens;
+    const unpriced = [...new Set(Object.values(state.entries).filter((entry) => !entry.cost.priced).map((entry) => entry.model))].sort();
     return {
       kind: "cost",
       title: "Session cost",
       updatedSeq: seq,
+      ownerSessionId: state.ownerSessionId,
       totalUsd: total,
+      restoredUsd: state.restoredCostUSD,
+      sideQueryUsd: state.sideQueryCostUSD,
       requests: Object.keys(state.entries).length,
       budgetUsd: state.budgetUsd,
       budgetRatio: ratio,
       level,
-      perModel,
-      unpricedModels: state.unpricedModels,
-      cacheReadShare: inputAll === 0 ? 0 : cacheRead / inputAll,
+      perModel: Object.values(usages).sort((a, b) => b.costUSD - a.costUSD),
+      totals: {
+        inputTokens: state.restoredTokens.inputTokens + totals.inputTokens,
+        outputTokens: state.restoredTokens.outputTokens + totals.outputTokens,
+        cacheReadInputTokens: state.restoredTokens.cacheReadInputTokens + totals.cacheReadInputTokens,
+        cacheCreationInputTokens: state.restoredTokens.cacheCreationInputTokens + totals.cacheCreationInputTokens,
+        webSearchRequests: totals.webSearchRequests,
+      },
+      cacheReadShare: promptTokens === 0 ? 0 : totals.cacheReadInputTokens / promptTokens,
+      unpricedModels: unpriced,
+      durations: {
+        apiMs: state.totalAPIDurationMs,
+        apiWithoutRetriesMs: state.totalAPIDurationWithoutRetriesMs,
+        toolMs: state.totalToolDurationMs,
+        sessionMs: 0,
+      },
+      lines: { added: state.totalLinesAdded, removed: state.totalLinesRemoved },
+      safetyStops: state.safetyStops,
     };
   },
 
   snapshot(state: CostState): ContentBlob {
-    return { schemaVersion: 1, data: state };
+    return { schemaVersion: 2, data: state };
   },
 
   restore(blob: ContentBlob): CostState {
@@ -257,16 +498,49 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
 
   invariants(state: CostState) {
     const list: string[] = [];
-    if (state.budgetUsd < 0) list.push("budgetUsd < 0");
-    for (const entry of Object.values(state.entries)) if (entry.cost.totalUsd < 0) list.push(`negative cost for ${entry.requestId}`);
+    if (state.budgetUsd < 0) list.push("budgetUsd below zero");
+    if (totalCostUsd(state) > MAX_COST_USD) list.push("total cost exceeds the schema ceiling");
+    const totals = totalsOf(modelUsage(state.entries));
+    for (const [field, value] of Object.entries(totals)) if (value < 0 || value > MAX_TOKENS) list.push(`${field} out of range`);
+    for (const entry of Object.values(state.entries)) if (entry.cost.totalUsd < 0) list.push(`negative cost for request ${entry.requestId}`);
+    for (const model of Object.keys(modelUsage(state.entries))) if (!MODEL_KEY.test(model)) list.push(`model key contains control characters: ${JSON.stringify(model)}`);
     return violations(list);
   },
 
   healthProbe(state: CostState): HealthReport {
-    if (state.unpricedModels.length === 0) return HEALTH_OK;
-    return { level: "degraded", details: state.unpricedModels.map((model) => `no pricing for model ${model}`) };
+    const unpriced = [...new Set(Object.values(state.entries).filter((entry) => !entry.cost.priced).map((entry) => entry.model))];
+    if (unpriced.length === 0) return HEALTH_OK;
+    return { level: "degraded", details: unpriced.map((model) => `no pricing for model ${model}`) };
   },
 };
 
-export { costLedgerStore, computeCost, cacheWriteTokens, totalsByModel, MESSAGE_STOP };
-export type { Usage, UsageSettled, CostBreakdown, CostEntry, ModelTotals, CostState, CostEvent, CostCommand, CostView };
+// --- Eksport migawki w kształcie pierwowzoru do zapisu między sesjami ---
+function toSnapshot(state: CostState, now: number): CostSnapshot {
+  return {
+    ownerSessionId: state.ownerSessionId,
+    totalCostUSD: totalCostUsd(state),
+    totalAPIDuration: state.totalAPIDurationMs,
+    totalAPIDurationWithoutRetries: state.totalAPIDurationWithoutRetriesMs,
+    totalToolDuration: state.totalToolDurationMs,
+    startTime: state.startedAt === 0 ? now : state.startedAt,
+    sessionLogicalStartTime: state.logicalStartAt,
+    totalLinesAdded: state.totalLinesAdded,
+    totalLinesRemoved: state.totalLinesRemoved,
+    restoredCostUSD: state.restoredCostUSD,
+    restoredTokens: state.restoredTokens,
+    hasUnknownModelCost: state.hasUnknownModelCost,
+    safetyStops: state.safetyStops,
+    modelUsage: modelUsage(state.entries),
+  };
+}
+
+function sessionDurationMs(state: CostState, now: number): number {
+  return state.startedAt === 0 ? 0 : Math.max(0, now - state.startedAt);
+}
+
+function sessionStartTime(state: CostState): number {
+  return state.logicalStartAt ?? state.startedAt;
+}
+
+export { costLedgerStore, modelUsage, totalsOf, totalCostUsd, liveCostUsd, toSnapshot, sessionDurationMs, sessionStartTime, MESSAGE_STOP, MAX_TOKENS, MAX_COST_USD, UNPRICED };
+export type { ModelUsage, TokenTotals, UsageSettled, CostEntry, CostState, CostEvent, CostCommand, CostSnapshot, CostView };

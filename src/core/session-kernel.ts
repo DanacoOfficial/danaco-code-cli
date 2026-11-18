@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł rdzenia sesji. Odpowiada za rejestr store'ów w porządku zależności, wykonanie komend
+// (komenda → zdarzenia → redukcja wszystkich store'ów), przyjmowanie zdarzeń zewnętrznych,
+// odtwarzanie dziennika, inwarianty, zdrowie i modele widoku.
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
@@ -9,6 +13,7 @@ import type { EventBus } from "./event-bus.ts";
 import type { HealthReport, InvariantReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { InvariantViolation, UnknownStore } from "./errors.ts";
 
+// --- Typy pomocnicze rdzenia ---
 type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
 interface DispatchResult {
@@ -20,6 +25,7 @@ interface KernelHealth {
   readonly stores: Readonly<Record<string, HealthReport>>;
 }
 
+// --- Porządek store'ów według zależności ---
 function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   const byId = new Map(stores.map((store) => [store.id, store]));
   const visited = new Set<string>();
@@ -42,6 +48,7 @@ function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   return ordered;
 }
 
+// --- Rdzeń sesji ---
 class SessionKernel {
   readonly sessionId: string;
   readonly #bus: EventBus;
