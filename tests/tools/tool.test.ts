@@ -58,6 +58,7 @@ const echo: ToolDefinition = {
 
 const context: ToolContext = {
   config: resolveConfig({}),
+  env: {},
   clock: systemClock,
   signal: new AbortController().signal,
   cwd: "/",

@@ -10,7 +10,7 @@
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
-import type { Config } from "../config/index.ts";
+import type { Config, EnvSource } from "../config/index.ts";
 import type { ViewModel } from "../view/index.ts";
 
 // --- JSON Schema wejścia narzędzia (podzbiór używany przez silnik i upstream) ---
@@ -86,11 +86,13 @@ interface PermissionDecision {
 }
 
 /**
- * Kontekst jednego wywołania. Daje narzędziu konfigurację, zegar, sygnał anulowania, katalog
- * roboczy i sesję, kanał widoków częściowych (postęp) oraz bramkę uprawnień.
+ * Kontekst jednego wywołania. Daje narzędziu konfigurację, wstrzyknięte środowisko (jedyne
+ * źródło zmiennych dla narzędzi), zegar, sygnał anulowania, katalog roboczy i sesję, kanał
+ * widoków częściowych (postęp) oraz bramkę uprawnień.
  */
 interface ToolContext {
   config: Config;
+  env: EnvSource;
   clock: Clock;
   signal: AbortSignal;
   cwd: string;
