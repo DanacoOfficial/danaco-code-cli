@@ -15,6 +15,7 @@ import { validateForAcceptEdits } from "./command.ts";
 import type { SafetyClassifier } from "./classifier.ts";
 
 // --- Żądanie uprawnienia i kontekst bramki ---
+/** Żądanie uprawnienia: narzędzie, wejście oraz opcjonalny serwer MCP, polecenie i treść. */
 interface PermissionRequest {
   tool: string;
   input: unknown;
@@ -23,6 +24,7 @@ interface PermissionRequest {
   content?: string;
 }
 
+/** Kontekst bramki: tryb, reguły, always-allow, narzędzia edycji i klasyfikator bezpieczeństwa. */
 interface GateContext {
   mode: PermissionMode;
   isBypassAvailable: boolean;
@@ -34,6 +36,10 @@ interface GateContext {
 }
 
 // --- Rozstrzygnięcie uprawnienia dla jednego żądania ---
+/**
+ * Składa decyzję po kolei: bypass, always-allow, reguły odmowy i pytania, klasyfikator, reguły
+ * zezwolenia, tryb acceptEdits (edycje i bezpieczne polecenia), dontAsk, na końcu pytanie domyślne.
+ */
 async function evaluate(request: PermissionRequest, context: GateContext): Promise<PermissionDecision> {
   const tool = request.tool;
   if (bypassActive(context.mode, context.isBypassAvailable, context.forRemoteExecution))
