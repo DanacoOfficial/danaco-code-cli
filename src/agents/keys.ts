@@ -74,6 +74,8 @@ const JOB = defineGroup("JOB", {
   REPLY_ENTER_DELAY_MS: { kind: "number", fallback: 10 },
   TERMINAL_COLS: { kind: "number", fallback: 200 },
   TERMINAL_ROWS: { kind: "number", fallback: 50 },
+  BIND_RETRY_MS: { kind: "number", fallback: 10000 },
+  BIND_RETRY_STEP_MS: { kind: "number", fallback: 100 },
 });
 
 // --- Odczyt wartości grup ---
