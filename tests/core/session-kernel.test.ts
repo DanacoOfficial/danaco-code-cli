@@ -83,3 +83,72 @@ test("replaying journal events rebuilds the same state in a fresh kernel", () =>
   expect(Object.keys(second.views())).toEqual(["a"]);
   expect(second.health().level).toBe("ok");
 });
+
+test("a kernel snapshot is barrier-consistent, deduplicates unchanged stores and chains to the previous image", () => {
+  const { ContentStore } = require("../../src/core/content-store.ts") as typeof import("../../src/core/content-store.ts");
+  const k = kernel();
+  k.register(counterStore("a"));
+  k.register(counterStore("b"));
+  k.dispatch("a", { type: "add", payload: 2, actor: "operator" });
+  const store = new ContentStore("sha256");
+  const first = k.snapshot(store);
+  expect(first.seq).toBe(1);
+  expect(first.sessionId).toBe("session-k");
+  expect(first.parentImageHash).toBeNull();
+  expect(Object.keys(first.stores)).toEqual(["a", "b"]);
+  k.dispatch("b", { type: "add", payload: 1, actor: "operator" });
+  const second = k.snapshot(store);
+  expect(second.parentImageHash).toBe(first.imageHash);
+  expect(second.stores.a?.blobHash).toBe(first.stores.a?.blobHash);
+  expect(second.stores.b?.blobHash).not.toBe(first.stores.b?.blobHash);
+  expect(store.size).toBe(3);
+  expect(k.imageHistory()).toEqual([first.imageHash, second.imageHash]);
+  const explicit = k.snapshot(store, { parentImageHash: null });
+  expect(explicit.parentImageHash).toBeNull();
+});
+
+test("restoring an image replaces store states, raises lastSeq and rejects schema mismatches without a migration", () => {
+  const { ContentStore } = require("../../src/core/content-store.ts") as typeof import("../../src/core/content-store.ts");
+  const { RestoreMismatch } = require("../../src/core/errors.ts") as typeof import("../../src/core/errors.ts");
+  const source = kernel();
+  source.register(counterStore("a"));
+  source.dispatch("a", { type: "add", payload: 7, actor: "operator" });
+  const store = new ContentStore("sha256");
+  const image = source.snapshot(store);
+  const target = kernel();
+  target.register(counterStore("a"));
+  target.restore(image, store);
+  expect(target.state<CounterState>("a").count).toBe(7);
+  expect(target.lastSeq).toBe(1);
+  expect(target.imageHistory()).toEqual([image.imageHash]);
+  const partial = kernel();
+  partial.register(counterStore("a"));
+  partial.register(counterStore("b"));
+  expect(() => partial.restore(image, store)).toThrow(RestoreMismatch);
+  const upgraded = kernel();
+  upgraded.register({ ...counterStore("a"), schemaVersion: 2 });
+  expect(() => upgraded.restore(image, store)).toThrow(RestoreMismatch);
+  upgraded.restore(image, store, { migrations: { a: (blob) => ({ schemaVersion: 2, data: { count: (blob.data as CounterState).count * 10 } }) } });
+  expect(upgraded.state<CounterState>("a").count).toBe(70);
+  expect(() => upgraded.restore(image, store, { migrations: { a: (blob) => blob } })).toThrow(RestoreMismatch);
+});
+
+test("a fork shares the parent's blobs, starts with identical views and diverges on its own events", () => {
+  const { ContentStore } = require("../../src/core/content-store.ts") as typeof import("../../src/core/content-store.ts");
+  const parent = kernel();
+  parent.register(counterStore("a"));
+  parent.dispatch("a", { type: "add", payload: 3, actor: "operator" });
+  const store = new ContentStore("sha256");
+  const childBus = new EventBus(new AppendOnlyJournal(), new VirtualClock("virtual", systemClock), "block", 100);
+  const child = parent.fork("session-fork", childBus, store);
+  expect(child.sessionId).toBe("session-fork");
+  expect(child.view<CounterView>("a").count).toBe(parent.view<CounterView>("a").count);
+  expect(child.imageHistory()).toEqual(parent.imageHistory());
+  expect(store.size).toBe(1);
+  child.dispatch("a", { type: "add", payload: 4, actor: "model" });
+  expect(child.state<CounterState>("a").count).toBe(7);
+  expect(parent.state<CounterState>("a").count).toBe(3);
+  parent.dispatch("a", { type: "add", payload: 1, actor: "model" });
+  expect(parent.state<CounterState>("a").count).toBe(4);
+  expect(child.state<CounterState>("a").count).toBe(7);
+});
