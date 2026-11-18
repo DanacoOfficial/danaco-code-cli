@@ -234,6 +234,11 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
       headers.delete("authorization");
       headers.delete("x-api-key");
       if (credential.kind === "apiKey") headers.set("x-api-key", credential.apiKey);
+      else if (credential.kind === "apiKeyHelper") {
+        const apiKey = await credential.helper.getKey();
+        if (!apiKey) continue;
+        headers.set("x-api-key", apiKey);
+      }
       else headers.set("authorization", `Bearer ${await credential.provider.getToken()}`);
       pool.acquire(account);
       let response: Response;

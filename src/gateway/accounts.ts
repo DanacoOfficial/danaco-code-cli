@@ -9,6 +9,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { TokenProvider } from "../auth/token-provider.ts";
+import type { ApiKeyHelper } from "../auth/api-key-helper.ts";
 import { CACHED_TOKEN_SOURCES } from "../sdk/client.ts";
 import type { AuthSource } from "../sdk/transport.ts";
 import type { AccountPool, ExclusionView, RequestRole, Utilizations } from "./pool.ts";
@@ -29,7 +30,10 @@ interface AccountDescriptor {
 }
 
 /** Poświadczenie działające konta: dostawca tokenu albo klucz API. */
-type AccountCredential = { kind: "token"; provider: TokenProvider } | { kind: "apiKey"; apiKey: string };
+type AccountCredential =
+  | { kind: "token"; provider: TokenProvider }
+  | { kind: "apiKey"; apiKey: string }
+  | { kind: "apiKeyHelper"; helper: ApiKeyHelper };
 
 /** Zawartość pliku stanu: opisy kont i aktywne konto per grupa sesji. */
 interface AccountsState {
@@ -324,6 +328,11 @@ class AccountRegistry {
     const credential = this.#credentials.get(name);
     if (!credential) throw new AccountError("ACCOUNT_NOT_LOADED", `account has no usable credential: ${name}`);
     if (credential.kind === "apiKey") return { kind: "apiKey", apiKey: credential.apiKey };
+    if (credential.kind === "apiKeyHelper") {
+      const apiKey = await credential.helper.getKey();
+      if (!apiKey) throw new AccountError("ACCOUNT_API_KEY_HELPER_FAILED", "apiKeyHelper did not return a usable API key");
+      return { kind: "apiKey", apiKey };
+    }
     return { kind: "token", token: await credential.provider.getToken() };
   }
 
@@ -351,6 +360,7 @@ class AccountRegistry {
       invalidate: () => {
         const credential = last ? this.#credentials.get(last) : undefined;
         if (credential?.kind === "token") credential.provider.invalidate();
+        if (credential?.kind === "apiKeyHelper") credential.helper.invalidate();
       },
       lastAccount: () => last,
     };

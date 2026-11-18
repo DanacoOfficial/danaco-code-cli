@@ -17,19 +17,26 @@ import { OAuthTokenProvider, StaticTokenProvider } from "./token-provider.ts";
 import type { TokenProvider } from "./token-provider.ts";
 import { sessionCredentialProvider } from "./gateway-session.ts";
 import { resolveOAuthEndpoints } from "./endpoints.ts";
+import { ApiKeyHelper } from "./api-key-helper.ts";
 
 // --- Wynik wyboru i zależności wstrzykiwane do testów ---
 /** Rozstrzygnięte uwierzytelnienie: klucz API albo dostawca tokenu, zawsze z adresem bazowym. */
-type ResolvedAuth = { kind: "apiKey"; apiKey: string; url: string } | { kind: "token"; provider: TokenProvider; url: string };
+type ResolvedAuth =
+  | { kind: "apiKey"; apiKey: string; url: string }
+  | { kind: "apiKeyHelper"; helper: ApiKeyHelper; url: string }
+  | { kind: "token"; provider: TokenProvider; url: string };
 
 /** Nazwy źródeł uwierzytelnienia. */
-type AuthSourceName = "api-key" | "env" | "fd" | "credentials-store" | "gateway-session" | "none";
+type AuthSourceName = "api-key-helper" | "api-key" | "env" | "fd" | "credentials-store" | "gateway-session" | "none";
 
 /** Zależności zastępowalne w testach: odczyt deskryptora, katalog domowy, zegar. */
 interface SourceDeps {
   readFd?: (fd: number) => string;
   home?: () => string;
   now?: () => number;
+  /** Polecenie apiKeyHelper z ustawień; pierwszeństwo przed kluczem ze środowiska, jak w pierwowzorze. */
+  apiKeyHelper?: string;
+  cwd?: string;
 }
 
 /** Odczytuje token z deskryptora pliku; wartość musi być nieujemną liczbą całkowitą. */
@@ -47,6 +54,8 @@ function readDescriptor(raw: string, readFd: (fd: number) => string): string {
  */
 function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | null {
   const url = keys.apiUrl ?? keys.gatewayUrl;
+  if (deps.apiKeyHelper)
+    return { kind: "apiKeyHelper", helper: new ApiKeyHelper({ command: deps.apiKeyHelper, ...(deps.cwd !== undefined && { cwd: deps.cwd }) }), url };
   if (keys.apiKey) return { kind: "apiKey", apiKey: keys.apiKey, url };
   if (keys.token) return { kind: "token", provider: new StaticTokenProvider(keys.token, "env"), url };
   if (keys.tokenFd) {
@@ -84,6 +93,7 @@ function resolveAuth(keys: SectorKeys, deps: SourceDeps = {}): ResolvedAuth | nu
 /** Nazwa źródła rozstrzygniętego uwierzytelnienia. */
 function authSourceName(auth: ResolvedAuth | null): AuthSourceName {
   if (!auth) return "none";
+  if (auth.kind === "apiKeyHelper") return "api-key-helper";
   if (auth.kind === "apiKey") return "api-key";
   return auth.provider.source as AuthSourceName;
 }
