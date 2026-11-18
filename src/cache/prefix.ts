@@ -1,9 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł hashowania prefiksu. Odpowiada za kanoniczny hash bloku oraz łańcuch
+// hashy prefiksów, z którego wynika, od którego bloku prefiks przestał być stabilny.
+
 import type { Block } from "./block.ts";
 import type { HashName } from "./keys.ts";
 
+// --- Kontrakt hashera i węzeł łańcucha ---
 interface Hasher {
   hash(text: string): string;
 }
@@ -15,6 +20,7 @@ interface PrefixNode {
   tokens: number;
 }
 
+// --- Hasher i kanoniczna postać bloku ---
 const SEPARATOR = "\u0000";
 
 function createHasher(name: HashName): Hasher {
@@ -36,6 +42,7 @@ function blockHash(hasher: Hasher, kind: string, text: string): string {
   return hasher.hash(canonical(kind, text));
 }
 
+// --- Łańcuch hashy prefiksów i odczyt po indeksie ---
 function prefixChain(hasher: Hasher, blocks: readonly Block[]): PrefixNode[] {
   const chain: PrefixNode[] = [];
   let running = "";

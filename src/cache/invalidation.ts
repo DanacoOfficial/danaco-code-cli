@@ -1,8 +1,13 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł wyjaśniania unieważnień. Odpowiada za wskazanie pierwszego zmienionego
+// bloku między dwoma listami i powodu: edycja, wstawienie, usunięcie, zmiana kolejności.
+
 import type { Block } from "./block.ts";
 
+// --- Wynik porównania ---
 interface Invalidation {
   firstChanged: number;
   changedBlockId: string | undefined;
@@ -11,6 +16,7 @@ interface Invalidation {
   lostTokens: number;
 }
 
+// --- Porównanie list bloków po hashach ---
 function explainInvalidation(previous: readonly Block[], current: readonly Block[]): Invalidation {
   const length = Math.min(previous.length, current.length);
   let index = 0;

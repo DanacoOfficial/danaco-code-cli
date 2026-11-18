@@ -1,9 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł symulacji. Odpowiada za porównanie scenariuszy (przypięcia, polityka)
+// z planem bazowym bez wpływu na stan allocatora.
+
 import type { Allocator, AllocatorInput, CachePlan } from "./allocator.ts";
 import type { PolicyMode } from "./keys.ts";
 
+// --- Scenariusz, wiersz i wynik symulacji ---
 interface Scenario {
   label: string;
   pins?: readonly string[];
@@ -23,6 +28,7 @@ interface Simulation {
   rows: SimulationRow[];
 }
 
+// --- Symulacja scenariuszy względem planu bazowego ---
 function simulate(allocator: Allocator, input: AllocatorInput, scenarios: readonly Scenario[]): Simulation | undefined {
   const base = allocator.plan(input);
   if (!base.ok) return undefined;

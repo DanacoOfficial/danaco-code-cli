@@ -1,10 +1,15 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł księgi oszczędności. Odpowiada za zapis skutków planu z usage
+// (odczyty, zapisy 5m/1h, zaoszczędzone i wydane jednostki) per sesja i agent.
+
 import type { Usage } from "../sdk/types.ts";
 import type { CostModel } from "./cost-model.ts";
 import type { CachePlan } from "./allocator.ts";
 
+// --- Wpis, sumy, zakres i kontrakt księgi ---
 interface LedgerEntry {
   at: number;
   sessionId: string;
@@ -39,6 +44,7 @@ interface Ledger {
   stabilityOf(prefixHash: string): number;
 }
 
+// --- Filtrowanie wpisów po zakresie ---
 function matches(entry: LedgerEntry, filter: Partial<LedgerScope> | undefined): boolean {
   if (filter === undefined) return true;
   if (filter.sessionId !== undefined && entry.sessionId !== filter.sessionId) return false;
@@ -46,6 +52,7 @@ function matches(entry: LedgerEntry, filter: Partial<LedgerScope> | undefined): 
   return true;
 }
 
+// --- Księga w pamięci z retencją i stabilnością prefiksu ---
 class MemoryLedger implements Ledger {
   readonly #retention: number;
   readonly #cost: CostModel;
@@ -106,6 +113,7 @@ class MemoryLedger implements Ledger {
   }
 }
 
+// --- Fabryka ---
 function createLedger(cost: CostModel, retention: number): Ledger {
   return new MemoryLedger(cost, retention);
 }

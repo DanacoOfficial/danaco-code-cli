@@ -1,6 +1,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł bloku promptu. Odpowiada za typ bloku z segmentem T0/T1/T2, hashem,
+// liczbą tokenów i przypięciem oraz za pomocnicze predykaty segmentów.
+
+// --- Segmenty i rodzaje bloków ---
 type Segment = "T0" | "T1" | "T2";
 type BlockKind = "tool" | "system" | "context" | "turn";
 
@@ -23,6 +28,7 @@ interface BlockInput {
   pinned?: boolean;
 }
 
+// --- Porządek segmentów i predykaty ---
 const SEGMENT_ORDER: readonly Segment[] = ["T0", "T1", "T2"];
 
 function segmentRank(segment: Segment): number {

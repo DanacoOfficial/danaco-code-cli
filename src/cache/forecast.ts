@@ -1,6 +1,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł prognozy odstępów. Odpowiada za wygładzoną (EWMA) prognozę odstępu
+// między wywołaniami i liczbę oczekiwanych odczytów w oknie TTL.
+
+// --- Kontrakt prognozy ---
 interface Forecast {
   observe(nowMs: number): void;
   nextGapSeconds(): number;
@@ -8,6 +13,7 @@ interface Forecast {
   samples(): number;
 }
 
+// --- Prognoza EWMA z licznikiem obserwacji ---
 class EwmaForecast implements Forecast {
   readonly #alpha: number;
   #last: number | undefined;
@@ -42,6 +48,7 @@ class EwmaForecast implements Forecast {
   }
 }
 
+// --- Fabryka ---
 function createForecast(alpha: number): Forecast {
   return new EwmaForecast(alpha);
 }
