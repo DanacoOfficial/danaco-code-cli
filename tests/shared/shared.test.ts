@@ -22,8 +22,8 @@ import {
   truncateMiddle,
   truncateTail,
   unwrap,
-} from "./index.ts";
-import type { Clock } from "./index.ts";
+} from "../../src/shared/index.ts";
+import type { Clock } from "../../src/shared/index.ts";
 
 test("result: ok, err and unwrap", () => {
   expect(unwrap(ok(7))).toBe(7);

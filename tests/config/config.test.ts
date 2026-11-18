@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 import { expect, test } from "bun:test";
-import { API_GATEWAY, CACHE, defineGroup, envOptional, groupNames, readGroup, resolveConfig } from "./index.ts";
+import { API_GATEWAY, CACHE, defineGroup, envOptional, groupNames, readGroup, resolveConfig } from "../../src/config/index.ts";
 
 test("resolveConfig returns defaults for an empty environment", () => {
   const config = resolveConfig({});
