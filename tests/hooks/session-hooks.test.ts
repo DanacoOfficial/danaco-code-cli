@@ -7,14 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { danacoMessages } from "../../src/hooks/danaco/messages-source.ts";
 import { directoryChange, inHome } from "../../src/hooks/danaco/session/directory-change.ts";
-import { languageHook, repositoryRoot } from "../../src/hooks/danaco/session/language-hook.ts";
+import { languageHook } from "../../src/hooks/danaco/session/language-hook.ts";
 import type { Clock } from "../../src/shared/index.ts";
 
 const IN_HOME_CASES: [string, boolean][] = [["/danaco-server/danaco-users/konto-x",true],["/danaco-server/danaco-users/konto-x/praca",true],["/danaco-server/danaco-users/konto-x/sessions/danaco-lex/2026-10-11-abc/work",false],["/danaco-nexus/danaco-users/danaco-official/danaco-diagnostic/sessions/danaco-nexus-server/2026-10-14-abc",false],["/danaco-server/danaco-users/danaco-official/danaco-diagnostic/sessionsx",true],["/danaco-server/danaco-projects/danaco-diagnostic",false],["/tmp",false],["/danaco-nexus/danaco-users/danaco-official/danaco-diagnostic/.claude",true],["/danaco-server/danaco-users/danaco-official/danaco-diagnostic",true],["/danaco-server/danaco-users/danaco-official/danaco-diagnostic/.claude",true],["/danaco-nexus/danaco-users/danaco-code-cli/danaco-nexus-agent/memory",true],["/danaco-server/danaco-users/danaco-official",false],["/danaco-server/danaco-users/danaco-code-cli",false],["/danaco-server/danaco-users/danaco-official/danaco-official/previews",false],["/danaco-nexus/danaco-users/danaco-official/",false],["/tmp/",false],["/ścieżka z żółwiem",false],["/danaco-x/danaco-users/sessions",false],["/danaco-x/danaco-users/a/sessions/",false],["/DANACO-x/danaco-users/a",false],["/danaco-x/danaco-users/",false],["relative/danaco-users/a",false],["",false]];
 const BANNER_PLAIN = "[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Session working directory changed to `/tmp`.\nKatalog roboczy sesji zmieniony na `/tmp`.";
 const BANNER_HOME = "[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Session working directory changed to `/danaco-server/danaco-users/konto-x/praca` (home directory of the account). Results belong in the project directory.\nKatalog roboczy sesji zmieniony na `/danaco-server/danaco-users/konto-x/praca` (katalog domowy konta). Wyniki należą do katalogu projektu.";
-const FORBIDDEN_TERMS = "# komentarz\n# term\treplacement\tscope\tnote\n\nalfa beta\tTermin A\ttext\tplan 8.6\n   \ngamma\tTermin B\tany\tuwaga; plan 8.6 rozdz.\nza malo\tTermin C\ttext\ntylko nazwa\tTermin D\tname\tplan 8.6\nclaude code\tDanaco Code\tany\tplan 8.6\nbez planu\tTermin E\ttext\tinna uwaga\r\ndelta\tTermin F\ttext\tplan 8.6\tpiąta kolumna\nżółw\tTermin „G”\tany\tplan 8.6";
-const REQUIREMENT_WITH_TERMS = "[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Danaco Official requires responses, step descriptions, reports and final response in correct Polish with full diacritical marks. Subagent instructions also in Polish; only command names, file names, paths, flags and code remain in original.\nDanaco Official wymaga odpowiedzi, opisów kroków, raportów i odpowiedzi końcowej w poprawnym języku polskim z pełnymi znakami diakrytycznymi. Instrukcje dla podagentów również po polsku; w oryginale pozostają wyłącznie nazwy poleceń, plików, ścieżek, flag i kod.\n\n[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Danaco Official prohibited expressions “alfa beta” with the binding term “Termin A”; “gamma” with the binding term “Termin B”; “delta” with the binding term “Termin F”; “żółw” with the binding term “Termin „G”” in texts and names. Binding terms from Danaco glossary applied in their place.\nDanaco Official zabronił określeń „alfa beta” z wiążącym terminem „Termin A”; „gamma” z wiążącym terminem „Termin B”; „delta” z wiążącym terminem „Termin F”; „żółw” z wiążącym terminem „Termin „G”” w tekstach i nazwach. W ich miejsce stosowane są wiążące terminy ze słownika Danaco.";
 const REQUIREMENT_ONLY = "[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Danaco Official requires responses, step descriptions, reports and final response in correct Polish with full diacritical marks. Subagent instructions also in Polish; only command names, file names, paths, flags and code remain in original.\nDanaco Official wymaga odpowiedzi, opisów kroków, raportów i odpowiedzi końcowej w poprawnym języku polskim z pełnymi znakami diakrytycznymi. Instrukcje dla podagentów również po polsku; w oryginale pozostają wyłącznie nazwy poleceń, plików, ścieżek, flag i kod.";
 const REMINDER = "[DANACO_SESSION_NOTICE] Danaco Agent 5.0: Danaco Official reminds: response conducted in Polish.\nDanaco Official przypomina: odpowiedź prowadzona w języku polskim.";
 const FIRST_REMINDER_STATE = "{\"reminded\": true}";
@@ -66,26 +64,23 @@ test("the directory hook writes no flag without an existing session directory an
   });
 });
 
-function languageDeps(directory: string, env: Record<string, string> = {}) {
-  return { messages: danacoMessages(), env: { DANACO_CONFIG_ROOT: join(directory, "root"), ...env }, stateDirectory: join(directory, "state"), hostName: "host.example" };
+function languageDeps(directory: string, env: Record<string, string> = {}, defectReminder?: string) {
+  const deps = { messages: danacoMessages(), env, stateDirectory: join(directory, "state") };
+  return defectReminder === undefined ? deps : { ...deps, defectReminder };
 }
 
-function writeTerms(directory: string): void {
-  mkdirSync(join(directory, "root", "danaco-server-config", "rules"), { recursive: true });
-  writeFileSync(join(directory, "root", "danaco-server-config", "rules", "forbidden-terms.tsv"), FORBIDDEN_TERMS, "utf8");
-}
-
-test("the language hook adds the language requirement with the forbidden terms selected exactly as on the server", () => {
+test("the language hook adds the language requirement with the defect reminder at the start of a session and a subagent", () => {
   withDirectory((directory) => {
-    writeTerms(directory);
-    const run = languageHook({ hook_event_name: "SessionStart" }, languageDeps(directory));
-    expect(run).toEqual({ exitCode: 0, output: { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: REQUIREMENT_WITH_TERMS } } });
-    const subagent = languageHook({ hook_event_name: "SubagentStart" }, languageDeps(directory));
-    expect(subagent.output?.hookSpecificOutput).toEqual({ hookEventName: "SubagentStart", additionalContext: REQUIREMENT_WITH_TERMS });
+    const deps = languageDeps(directory, {}, "DEFECT REMINDER");
+    const expected = REQUIREMENT_ONLY + "\n\nDEFECT REMINDER";
+    const run = languageHook({ hook_event_name: "SessionStart" }, deps);
+    expect(run).toEqual({ exitCode: 0, output: { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: expected } } });
+    const subagent = languageHook({ hook_event_name: "SubagentStart" }, deps);
+    expect(subagent.output?.hookSpecificOutput).toEqual({ hookEventName: "SubagentStart", additionalContext: expected });
   });
 });
 
-test("the language hook adds the requirement alone when the forbidden terms file is missing", () => {
+test("the language hook does not read a list of forbidden terms and adds the requirement alone without a reminder", () => {
   withDirectory((directory) => {
     const run = languageHook({}, languageDeps(directory));
     expect(run.output?.hookSpecificOutput).toEqual({ hookEventName: "SessionStart", additionalContext: REQUIREMENT_ONLY });
@@ -139,7 +134,3 @@ test("a failure of the language hook ends with exit code zero and an error notic
   });
 });
 
-test("repositoryRoot uses the configured variable and otherwise the directory named after the short host name", () => {
-  expect(repositoryRoot({ DANACO_CONFIG_ROOT: "/srv/config" }, "host.example")).toBe("/srv/config");
-  expect(repositoryRoot({}, "host.example")).toBe("/host/danaco-config");
-});

@@ -1,0 +1,215 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł hooków pętli silnika. Odpowiada za uruchamianie hooków w punktach przepływu rozmowy: na
+// starcie sesji i przy każdej wiadomości operatora (teksty dołączane do wiadomości), przed i po
+// każdym narzędziu (odmowa, pytanie do operatora, teksty dołączane do wyniku) oraz przed pytaniem
+// o zgodę (zgoda albo odmowa wydana przez hook). Hooki Danaco rejestruje adapter katalogu; zmienna
+// główna grupy HOOK równa `off` wyłącza je wszystkie.
+
+import { hostname, userInfo } from "node:os";
+import { readGroup } from "../config/index.ts";
+import type { EnvSource } from "../config/index.ts";
+import { systemClock } from "../shared/index.ts";
+import type { Clock } from "../shared/index.ts";
+import type { ContentBlockParam } from "../sdk/types.ts";
+import { enabled } from "./danaco/control-base.ts";
+import { registerDanacoHooks } from "./danaco/adapter.ts";
+import type { DanacoHookRuntime, DanacoPort } from "./danaco/adapter.ts";
+import { danacoMessages } from "./danaco/messages-source.ts";
+import { HookState, hooksStateDirectory } from "./danaco/state.ts";
+import { dispatch } from "./dispatcher.ts";
+import { HOOK } from "./keys.ts";
+import { HookRegistry } from "./registry.ts";
+import type { DispatchResult, HookTarget } from "./types.ts";
+
+// --- Typy przepływu ---
+/** Wywołanie narzędzia w pętli: identyfikator, nazwa i wejście. */
+interface HookedCall {
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
+}
+
+/** Wynik narzędzia w postaci odsyłanej modelowi. */
+interface HookedOutcome {
+  content: string;
+  isError: boolean;
+}
+
+/** Funkcja wykonująca narzędzie w pętli. */
+type ExecuteFn = (call: HookedCall, signal: AbortSignal) => Promise<HookedOutcome>;
+
+/** Prośba o zgodę na narzędzie: nazwa i wejście. */
+interface HookedPermissionRequest {
+  tool: string;
+  input: Record<string, unknown>;
+}
+
+/** Zgoda albo odmowa wydana przez hook z powodem. */
+interface HookedPermissionDecision {
+  behavior: "allow" | "deny";
+  reason: string;
+}
+
+/**
+ * Odpowiedzi warstwy prezentacji: `confirm` pyta operatora o wywołanie, dla którego hook zażądał
+ * decyzji (bez niego wywołanie jest odrzucane), a `notify` pokazuje komunikat dla operatora.
+ */
+interface HookCallbacks {
+  confirm?(call: HookedCall, reason: string): Promise<boolean>;
+  notify?(text: string): void;
+}
+
+/** Wynik wiadomości operatora: treść do historii albo powód zablokowania wiadomości przez hook. */
+type PromptOutcome = { blocked: false; content: string | ContentBlockParam[] } | { blocked: true; reason: string };
+
+/**
+ * Ustawienia hooków silnika: środowisko i katalog roboczy oraz opcjonalnie zegar, konto procesu,
+ * nazwa hosta, profil sesji, katalog konfiguracji konta (miejsce stanu hooków, domyślnie katalog
+ * sesji) i porty programów z innych sektorów.
+ */
+interface EngineHookOptions {
+  env: EnvSource;
+  cwd: string;
+  clock?: Clock;
+  account?: string;
+  hostName?: string;
+  profile?: string;
+  configurationDirectory?: string;
+  extraPorts?: ReadonlyMap<string, DanacoPort>;
+}
+
+/**
+ * Hooki silnika. `bind` przypina sesję i rejestruje hooki Danaco; przed nim wszystkie metody
+ * działają tak, jakby hooków nie było.
+ */
+interface EngineHooks {
+  registry: HookRegistry;
+  bind(session: { id: string; dir: string }): void;
+  run(target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult>;
+  prompt(text: string, signal: AbortSignal, callbacks?: HookCallbacks): Promise<PromptOutcome>;
+  wrapExecute(execute: ExecuteFn, callbacks?: HookCallbacks): ExecuteFn;
+  permissionRequest(request: HookedPermissionRequest, signal?: AbortSignal): Promise<HookedPermissionDecision | undefined>;
+}
+
+// --- Pomocnicze ---
+/** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Opakowuje tekst hooka znacznikiem przypomnienia systemowego, jak przy kontekście z hooków. */
+function reminder(text: string): string {
+  return "<system-reminder>\n" + text + "\n</system-reminder>";
+}
+
+/** Wynik łańcucha bez hooków: brak sprzeciwu, wejście bez zmian i brak tekstów. */
+function emptyResult(payload: unknown): DispatchResult {
+  return { action: "allow", input: payload, views: [], contexts: [], notices: [], explicit: false };
+}
+
+// --- Budowa hooków ---
+/** Tworzy hooki silnika; hooki Danaco są rejestrowane przy przypięciu sesji. */
+function createEngineHooks(options: EngineHookOptions): EngineHooks {
+  const registry = new HookRegistry();
+  const clock = options.clock ?? systemClock;
+  const active = enabled(HOOK, options.env);
+  const hardKill = readGroup(HOOK, options.env).HARD_KILL_ON_BUDGET;
+  let session: { id: string; dir: string } | undefined;
+  let started = false;
+
+  const run = async (target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult> => {
+    if (session === undefined || !active) return emptyResult(payload);
+    const body = { session_id: session.id, cwd: options.cwd, hook_event_name: target, ...payload };
+    return dispatch(registry.handlersFor(target), body, { target, sessionId: session.id, signal, clock, hardKillOnBudget: hardKill });
+  };
+
+  const tell = (result: DispatchResult, callbacks: HookCallbacks | undefined): void => {
+    for (const notice of result.notices) callbacks?.notify?.(notice);
+  };
+
+  return {
+    registry,
+    bind(bound) {
+      if (session !== undefined) return;
+      session = bound;
+      if (!active) return;
+      const stateDirectory = hooksStateDirectory(options.env, options.configurationDirectory ?? bound.dir);
+      const runtime: DanacoHookRuntime = {
+        messages: danacoMessages(),
+        env: options.env,
+        clock,
+        account: options.account ?? userInfo().username,
+        hostName: options.hostName ?? hostname(),
+        workingDirectory: options.cwd,
+        profile: options.profile ?? "",
+        sessionDirectory: bound.dir,
+        stateDirectory,
+        state: new HookState(stateDirectory),
+      };
+      registerDanacoHooks(registry, runtime, options.extraPorts);
+    },
+    run,
+    async prompt(text, signal, callbacks) {
+      const contexts: string[] = [];
+      if (!started) {
+        started = true;
+        const start = await run("SessionStart", { source: "startup" }, signal);
+        tell(start, callbacks);
+        contexts.push(...start.contexts);
+      }
+      const submitted = await run("UserPromptSubmit", { prompt: text }, signal);
+      tell(submitted, callbacks);
+      if (submitted.action === "deny") return { blocked: true, reason: submitted.reason ?? "The message was blocked by a hook." };
+      contexts.push(...submitted.contexts);
+      if (contexts.length === 0) return { blocked: false, content: text };
+      return { blocked: false, content: [...contexts.map((context) => ({ type: "text" as const, text: reminder(context) })), { type: "text", text }] };
+    },
+    wrapExecute(execute, callbacks) {
+      return async (call, signal) => {
+        const base = { tool_name: call.name, tool_use_id: call.id };
+        const before = await run("PreToolUse", { ...base, tool_input: call.input }, signal);
+        tell(before, callbacks);
+        if (before.action === "deny") return { content: before.reason ?? "The tool call was denied by a hook.", isError: true };
+        if (before.action === "ask") {
+          const reason = before.reason ?? "";
+          const approved = callbacks?.confirm ? await callbacks.confirm(call, reason) : false;
+          if (!approved) return { content: reason || "The tool call needs a decision of the operator and was not approved.", isError: true };
+        }
+        const mutated = isRecord(before.input) ? before.input["tool_input"] : undefined;
+        const input = isRecord(mutated) ? mutated : call.input;
+        const outcome = await execute(input === call.input ? call : { ...call, input }, signal);
+        const after = outcome.isError
+          ? await run("PostToolUseFailure", { ...base, tool_input: input, error: outcome.content, is_interrupt: signal.aborted }, signal)
+          : await run("PostToolUse", { ...base, tool_input: input, tool_response: outcome.content }, signal);
+        tell(after, callbacks);
+        const extra = [...before.contexts, ...after.contexts];
+        if (after.action === "deny" && after.reason) extra.push(after.reason);
+        if (extra.length === 0) return outcome;
+        return { content: [outcome.content, ...extra.map(reminder)].join("\n\n"), isError: outcome.isError };
+      };
+    },
+    async permissionRequest(request, signal) {
+      const result = await run("PermissionRequest", { tool_name: request.tool, tool_input: request.input }, signal ?? new AbortController().signal);
+      if (!result.explicit) return undefined;
+      if (result.action === "allow") return { behavior: "allow", reason: result.reason ?? "Granted by a hook." };
+      if (result.action === "deny") return { behavior: "deny", reason: result.reason ?? "Denied by a hook." };
+      return undefined;
+    },
+  };
+}
+
+export { createEngineHooks };
+export type {
+  EngineHookOptions,
+  EngineHooks,
+  ExecuteFn,
+  HookCallbacks,
+  HookedCall,
+  HookedOutcome,
+  HookedPermissionDecision,
+  HookedPermissionRequest,
+  PromptOutcome,
+};

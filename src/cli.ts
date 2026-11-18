@@ -14,6 +14,8 @@ import { permissionFromEnv } from "./tools/permission-adapter.ts";
 import { resolveSettings } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
 import { readFileSync } from "node:fs";
+import { createEngineHooks } from "./hooks/engine-hooks.ts";
+import type { HookedPermissionDecision } from "./hooks/engine-hooks.ts";
 import { homedir } from "node:os";
 
 const VERSION = "1.1.0";
@@ -83,14 +85,20 @@ function summary(result: LoopResult): string {
 
 // --- Bramka uprawnień w terminalu ---
 /**
- * Bramka uprawnień z ustawień; decyzję „ask” rozstrzyga operator pytaniem tak/nie, a bez
- * terminala (tryb wydruku) wywołanie jest odrzucane z podaniem przyczyny.
+ * Bramka uprawnień z ustawień; decyzję „ask” najpierw może rozstrzygnąć hook zgody, potem operator
+ * pytaniem tak/nie, a bez terminala (tryb wydruku) wywołanie jest odrzucane z podaniem przyczyny.
  */
-function terminalPermission(env: EnvSource, ask: ((question: string) => Promise<string>) | undefined): PermissionFn {
+function terminalPermission(
+  env: EnvSource,
+  ask: ((question: string) => Promise<string>) | undefined,
+  beforeAsk?: (request: PermissionRequest) => Promise<HookedPermissionDecision | undefined>,
+): PermissionFn {
   const gate = permissionFromEnv(env);
   return async (request: PermissionRequest): Promise<PermissionDecision> => {
     const decision = await gate(request);
     if (decision.behavior !== "ask") return decision;
+    const hooked = beforeAsk ? await beforeAsk(request) : undefined;
+    if (hooked !== undefined) return hooked;
     if (!ask) return { behavior: "deny", reason: "No operator is available to approve this call in print mode." };
     const target = request.target ? ` on ${request.target}` : "";
     const answer = await ask(`Allow ${request.tool}${target}? [y/N] `);
@@ -171,7 +179,9 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
   try {
-    const options = { env: effectiveEnv, cwd, permission: terminalPermission(effectiveEnv, ask) };
+    const hooks = createEngineHooks({ env: effectiveEnv, cwd });
+    const beforeAsk = (request: PermissionRequest) => hooks.permissionRequest({ tool: request.tool, input: request.input });
+    const options = { env: effectiveEnv, cwd, permission: terminalPermission(effectiveEnv, ask, beforeAsk), hooks };
     const engine = await createEngine(args.model === undefined ? options : { ...options, model: args.model });
     if (reader) return await interactiveMode(engine, reader);
     const text = args.print ?? (await readPipedInput());

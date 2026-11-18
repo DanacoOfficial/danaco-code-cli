@@ -4,7 +4,8 @@
 //
 // Moduł złożenia silnika. Odpowiada za połączenie gotowych sektorów w jeden przepływ: ustawienia,
 // logowanie i klient API, wbudowane narzędzia z bramką uprawnień, plan cache żądania oraz
-// historia rozmowy prowadzona przez kolejne wiadomości operatora.
+// historia rozmowy prowadzona przez kolejne wiadomości operatora, z hookami na starcie sesji, przy
+// każdej wiadomości oraz przed i po każdym narzędziu.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +21,10 @@ import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
+import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
+import { createEngineHooks } from "../hooks/engine-hooks.ts";
+import type { EngineHooks } from "../hooks/engine-hooks.ts";
 import { DanacoError } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
@@ -33,7 +37,8 @@ type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
 
 /**
  * Ustawienia utworzenia silnika. `permission` rozstrzyga wywołania wymagające zgody (w terminalu
- * pyta operatora), `emit` odbiera widoki postępu narzędzi, `model` nadpisuje model z ustawień.
+ * pyta operatora), `emit` odbiera widoki postępu narzędzi i komunikaty hooków, `model` nadpisuje
+ * model z ustawień, a `hooks` to hooki utworzone wcześniej (np. na potrzeby bramki w terminalu).
  */
 interface EngineOptions {
   env: EnvSource;
@@ -41,16 +46,18 @@ interface EngineOptions {
   permission: PermissionFn;
   emit?(view: ViewModel): void;
   model?: string;
+  hooks?: EngineHooks;
 }
 
 /**
- * Uruchomiony silnik: model, sesja, nazwy narzędzi, przyjęcie kolejnej wiadomości operatora i
- * zmiana modelu dla kolejnych tur (żądanie `set_model` trybu usługi).
+ * Uruchomiony silnik: model, sesja, nazwy narzędzi, hooki, przyjęcie kolejnej wiadomości operatora
+ * i zmiana modelu dla kolejnych tur (żądanie `set_model` trybu usługi).
  */
 interface Engine {
   model: string;
   session: { id: string; dir: string };
   toolNames: string[];
+  hooks: EngineHooks;
   send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel(model: string): void;
 }
@@ -130,18 +137,31 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const session = prepareSession(keys);
   let model = options.model ?? keys.model;
   const history: MessageParam[] = [];
-  const execute = toolExecutor(registry, options, session, keys);
+  const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
+  hooks.bind(session);
+  const notify = (text: string): void => options.emit?.(viewModel(markdown(text)));
+  const confirm = async (call: ToolCall, reason: string): Promise<boolean> => {
+    if (reason) notify(reason);
+    return (await options.permission({ tool: call.name, sideEffects: "exec", input: call.input })).behavior === "allow";
+  };
+  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys), { confirm, notify });
   return {
     get model() {
       return model;
     },
     session,
     toolNames: registry.names(),
+    hooks,
     setModel(next) {
       model = next;
     },
-    send(text, events, signal) {
-      history.push({ role: "user", content: text });
+    async send(text, events, signal) {
+      const prompt = await hooks.prompt(text, signal, { notify });
+      if (prompt.blocked) {
+        notify(prompt.reason);
+        return { end: "completed", turns: 0, last: undefined };
+      }
+      history.push({ role: "user", content: prompt.content });
       return runLoop({
         model,
         maxTokens: keys.maxTokens,
