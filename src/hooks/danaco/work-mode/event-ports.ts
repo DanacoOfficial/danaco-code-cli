@@ -15,8 +15,17 @@ import type { CommandCatalog } from "./commands.ts";
 import type { ChatDeps, ChatEvidence } from "./chat-silence.ts";
 import type { ExecDeps } from "./command-exec.ts";
 import type { NoticeDeps } from "./notice.ts";
-import type { PyDict } from "./python-value.ts";
+import type { PyDict, PyValue } from "./python-value.ts";
 import type { StateDeps, Store } from "./state.ts";
+
+/** Moduł agentów w tle w zakresie wymaganym przez obsługę zdarzeń. */
+interface BackgroundAgentsFull extends BackgroundAgents {
+  readonly finalStates: readonly string[];
+  message(session: string, number: number, text: string, from: string): PyDict;
+  hasPendingMessage(session: string, number: number): boolean;
+  notifications(session: string): string;
+  sessionDir(session: string): string;
+}
 
 /** Dowody trybu z planem (moduł evidence). */
 interface EvidencePort extends ChatEvidence {
@@ -47,6 +56,9 @@ interface LoopGuardPort {
   isIssue(state: PyDict, argument: string): boolean;
   resolve(state: PyDict, accept: boolean, argument: string): string;
   messageDanacoOfficial(state: PyDict): boolean;
+  active(state: PyDict): boolean;
+  atStage(state: PyDict, transcript: string, sessionId: string): PyDict;
+  atTool(state: PyDict, tool: string, input: PyValue | undefined, transcript: string, sessionId: string): PyDict;
 }
 
 /** Notatki o decyzjach (moduł decisions). */
@@ -59,6 +71,8 @@ interface SupervisorPort {
   readonly NAME: string;
   parseArgument(argument: string): PyDict;
   settingsDescription(settings: PyDict): string;
+  atPrompt(event: PyDict, session: string, store: unknown): PyDict;
+  processSupervisor(): boolean;
   answersWithData(data: PyDict): string;
   enable(store: unknown, session: string, event: PyDict): void;
   askQuestion(store: unknown, session: string, question: string): [string, boolean];
@@ -79,6 +93,7 @@ interface DebuggerPort {
   enable(store: unknown, session: string): void;
   summary(store: unknown, session: string, settings: PyDict): string;
   configuration(): PyDict;
+  atTool(event: PyDict, session: string, store: unknown): PyDict;
   rootRepo(cwd: string): string;
   settingsDescription(settings: PyDict): string;
 }
@@ -87,6 +102,8 @@ interface DebuggerPort {
 interface TeamPort {
   start(state: PyDict, session: string, argument: string, cwd: string): [string, string];
   stop(state: PyDict, session: string): string;
+  view(session: string, action: string, argument: string): string;
+  refresh(session: string, profile: string): string[];
   isTeamError(failure: unknown): boolean;
 }
 
@@ -94,17 +111,21 @@ interface TeamPort {
 interface GoalPort {
   setWithWork(session: string, text: string): void;
   command(session: string, argument: string): [boolean, string, string];
+  sessionDir(sessionId: string): string;
 }
 
 /** Autopilot (moduł autopilot). */
 interface AutopilotPort {
   expand(argument: string, cwd: string): [[string, string][], string[]];
   setState(state: PyDict): void;
+  periodicReportDue(state: PyDict): boolean;
+  writeReportPeriodic(directory: string, report: string): void;
 }
 
 /** Weryfikacja doraźna (moduł adhoc_verify). */
 interface AdhocVerifyPort {
   prepare(state: PyDict, session: string, argument: string, cwd: string): PyDict;
+  receive(state: PyDict, store: unknown, session: string): string;
 }
 
 /** Wznowienie pracy (moduł resume) z wywołaniem ujętym w sesję i katalog. */
@@ -122,6 +143,7 @@ interface SupervisorDefaultPort {
   shouldEnable(state: PyDict): string | null;
   isIssue(state: PyDict, argument: string): boolean;
   resolve(state: PyDict, accept: boolean, argument: string): [string, string];
+  takeOver(store: unknown, session: string, state: PyDict): string;
 }
 
 /** Widoki i skutki uboczne obsługi UserPromptSubmit zależne od modułów raportów, sesji i procesów. */
@@ -143,6 +165,10 @@ interface PromptPort {
   initQueue(event: PyDict, session: string, store: unknown): void;
   armObserver(event: PyDict, session: string, store: unknown): void;
   agentsDirectory(session: string): string;
+  handleSubagentPrompt(event: PyDict): number;
+  markerRole(sessionId: string, event: PyDict): string;
+  isPasswordMessage(prompt: string): boolean;
+  passwordNotification(event: PyDict, store: unknown, session: string): void;
   armSupervisor(event: PyDict, session: string, store: unknown): void;
   armDebugger(event: PyDict, session: string, store: unknown): void;
   addNotice(store: unknown, session: string, text: string): void;
@@ -162,7 +188,7 @@ interface EventPorts {
   readonly adhoc: AdhocVerifyPort;
   readonly resume: ResumePort;
   readonly supervisorDefault: SupervisorDefaultPort;
-  readonly backgroundAgents: () => BackgroundAgents | null;
+  readonly backgroundAgents: () => BackgroundAgentsFull | null;
   readonly prompt: PromptPort;
 }
 
@@ -193,5 +219,5 @@ interface EventContext {
 
 export type {
   EvidencePort, LimitsPort, LoopGuardPort, DecisionsPort, SupervisorPort, DebuggerPort, TeamPort, GoalPort, AutopilotPort, AdhocVerifyPort, ResumePort,
-  SupervisorDefaultPort, PromptPort, EventPorts, EventDeps, EventContext,
+  SupervisorDefaultPort, PromptPort, BackgroundAgentsFull, EventPorts, EventDeps, EventContext,
 };

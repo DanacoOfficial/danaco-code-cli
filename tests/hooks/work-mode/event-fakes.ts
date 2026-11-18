@@ -75,6 +75,9 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] =
       ID_ISSUES: "k1",
       isIssue: (state, argument) => argument.trim().toLowerCase().startsWith("k1") && Boolean(state["loop_case"]),
       resolve: (_state, accept) => `LGRES:${accept ? "True" : "False"}`,
+      active: () => false,
+      atStage: () => ({}),
+      atTool: () => ({}),
       messageDanacoOfficial: (state) => {
         const had = Object.hasOwn(state, "loop_reset");
         delete state["loop_reset"];
@@ -102,6 +105,8 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] =
       waitOnAnswer: (_store, session, id, seconds) => (calls.push(["wait", session, id, pyFloat(seconds)]), Array.from(id).length % 3 ? "ans:" + id : null),
       waitingTime: () => 1.5,
       configuration: () => ({}),
+      atPrompt: () => ({}),
+      processSupervisor: () => false,
       load: () => ({ pytania: [{ odpowiedz: "a", pokazana: false }, { odpowiedz: "b", pokazana: true }] }),
       change: (_store, _session, mutate) => mutate({ a: 1 }),
     },
@@ -111,6 +116,7 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] =
         if (argument.includes("bad")) throw new PythonValueError("bad dbg " + argument);
         return { uwagi: argument.trim() };
       },
+      atTool: () => ({}),
       key: (session) => "dbg-" + session,
       enable: (_store, session) => void calls.push(["D.enable", session]),
       summary: (_store, session) => "DSUM:" + session,
@@ -125,18 +131,23 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] =
         (state["team"] as PyDict)["active"] = true;
         return ["TSTART:" + argument, "TGUIDE"];
       },
+      view: () => "",
+      refresh: () => [],
       stop: (state) => ((state["team"] as PyDict)["active"] = false, "TSTOP"),
       isTeamError: (failure) => failure instanceof TeamError,
     },
     goal: {
       setWithWork: (session, body) => void goalCalls.push([session, body]),
       command: (_session, argument) => [Boolean(argument), "GOFF:" + argument, argument === "m" ? "GMODEL" : ""],
+      sessionDir: () => "",
     },
     autopilot: {
       expand: (argument) => [[["danaco-work-on", "ap-zadanie"], ["danaco-subagent-startup-on", ""]], ["APNOTE:" + argument]],
       setState: (state) => void (state["autopilot"] = { x: 1 }),
+      periodicReportDue: () => false,
+      writeReportPeriodic: () => {},
     },
-    adhoc: { prepare: (_state, _session, argument, cwd) => ({ arg: argument, cwd }) },
+    adhoc: { prepare: (_state, _session, argument, cwd) => ({ arg: argument, cwd }), receive: () => "" },
     resume: {
       ID_ISSUES: "r1",
       isIssue: (_session, argument) => argument.trim().toLowerCase().startsWith("r1"),
@@ -152,6 +163,7 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] =
       shouldEnable: (state) => (state["nd_default"] ? "[5]" : null),
       isIssue: (state, argument) => argument.trim().toLowerCase().startsWith("e1") && Boolean(state["esc"]),
       resolve: (_state, accept) => [`ERES:${accept ? "True" : "False"}`, "EMODEL"],
+      takeOver: () => "",
     },
     backgroundAgents: () => null,
     prompt: prompt ?? ({} as PromptPort),
