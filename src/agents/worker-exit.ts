@@ -2,85 +2,64 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł decyzji po wyjściu procesu workera. Odpowiada za rachunek szybkich awarii, za wybór
-// reakcji na kod wyjścia i sygnał (rozliczenie, ponowny start po aktualizacji, zgłoszenie
-// zniknięcia katalogu roboczego, ponowne uruchomienie) oraz za treść szczegółów i komunikatów.
+// Decyzje podejmowane po zakończeniu procesu roboczego. Na podstawie kodu wyjścia, sygnału i serii
+// szybkich awarii wybieramy reakcję: rozliczenie zadania, ponowny start po aktualizacji albo
+// ponowne uruchomienie. Moduł tworzy też komunikaty i szczegóły stanu pokazywane użytkownikowi.
 
 import { isKillingPhase } from "./worker-phase.ts";
 import type { WorkerPhase } from "./worker-phase.ts";
 
-// --- Stałe protokołu i komunikaty ---
-/** Przyczyna wyjścia: identyfikator sesji należy już do innej rozmowy. */
 const CAUSE_SESSION_IN_USE = "session_in_use";
 
-/** Przyczyna wyjścia: profil logowania sesji jest niedostępny. */
 const CAUSE_SIGN_IN_UNAVAILABLE = "sign_in_unavailable";
 
-/** Przyczyna wyjścia: nie udało się wejść do katalogu roboczego. */
 const CAUSE_SETCWD = "setcwd";
 
-/** Przedrostek przyczyny wyjścia workera zapasowego po przejęciu zlecenia. */
 const CAUSE_SPARE_POSTCLAIM = "spare_postclaim:";
 
-/** Przedrostki przyczyn oznaczających własną awarię workera. */
 const OWN_CRASH_PREFIXES: readonly string[] = ["uncaught:", "unhandled:"];
 
-/** Kody wyjścia własnej awarii workera: błąd ogólny i błąd wewnętrzny oprogramowania. */
 const OWN_CRASH_CODES: readonly number[] = [1, 70];
 
-/** Kody wyjścia oznaczające zatrzymanie sygnałem z zewnątrz: SIGHUP i SIGTERM. */
+/** Kody 129 i 143 odpowiadają zatrzymaniu sygnałem z zewnątrz (SIGHUP i SIGTERM). */
 const EXTERNAL_STOP_CODES: readonly number[] = [129, 143];
 
-/** Sygnały, po których polecenie uznaje się za zatrzymane przez użytkownika. */
 const USER_STOP_SIGNALS: readonly string[] = ["SIGINT", "SIGQUIT"];
 
-/** Szczegół stanu po odrzuceniu zajętego identyfikatora sesji. */
 const SESSION_ID_TAKEN_DETAIL =
   "session ID already belongs to another conversation — open again to start with a new ID";
 
-/** Szczegół stanu, gdy profil logowania sesji jest niedostępny. */
 const SIGN_IN_UNAVAILABLE_DETAIL =
   "Nothing was sent: this session's profile isn't here, changed organization, or is overruled " +
   "by this folder's settings. Reopen it as you started it: same launcher, or same profile.";
 
-/** Szczegół stanu polecenia, które zakończyło się bez wypisania czegokolwiek. */
 const NO_OUTPUT_DETAIL = "(no output)";
 
-/** Dopisek o możliwym braku pamięci przy awarii przed inicjalizacją. */
 const LOW_MEMORY_HINT = " — possibly low memory — free some up and retry";
 
-// --- Pomocnicze operacje na tekście ---
-/** Wzorzec sekwencji sterujących terminala usuwanych z tekstu diagnostycznego. */
 const ESCAPES = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b./g;
 
-/** Usuwa sekwencje sterujące terminala z tekstu. */
 function stripEscapes(text: string): string {
   return text.replace(ESCAPES, "");
 }
 
-/** Czyści tekst diagnostyczny: usuwa sekwencje sterujące, zwija białe znaki i obcina brzegi. */
 function cleanText(text: string): string {
   return stripEscapes(text).replace(/\s+/g, " ").trim();
 }
 
-/** Skraca tekst do limitu znaków, kończąc wielokropkiem, gdy coś odcięto. */
 function clip(text: string, max: number): string {
   return text.length > max ? text.slice(0, Math.max(0, max - 1)) + "…" : text;
 }
 
-/** Skraca tekst w środku: zostawia początek i koniec, a wycięcie zaznacza wielokropkiem. */
 function clipMiddle(text: string, head: number, tail: number): string {
   if (text.length <= head + tail) return text;
   return text.slice(0, head) + " … " + text.slice(text.length - tail);
 }
 
-/** Opisuje zakończenie procesu: sygnał z kodem albo sam kod wyjścia. */
 function describeExit(code: number | null, signal: string | undefined): string {
   return signal ? signal + " (" + code + ")" : "exit " + code;
 }
 
-// --- Fakty o wyjściu procesu ---
-/** Progi rachunku awarii: okno szybkiej awarii, limit serii, stabilna praca, wyjście launchera. */
 interface ExitThresholds {
   fastCrashMs: number;
   fastCrashLimit: number;
@@ -90,7 +69,6 @@ interface ExitThresholds {
   causeDetailChars: number;
 }
 
-/** Fakty o wyjściu procesu workera zebrane przez uchwyt w chwili zdarzenia. */
 interface ExitFacts {
   code: number | null;
   signal: string | undefined;
@@ -115,7 +93,6 @@ interface ExitFacts {
   lowMemory: boolean;
 }
 
-/** Rachunek po wyjściu: seria szybkich awarii, ostatnia przyczyna i cechy tego wyjścia. */
 interface ExitAccounting {
   fast: boolean;
   fastCrashStreak: number;
@@ -128,9 +105,8 @@ interface ExitAccounting {
 }
 
 /**
- * Prowadzi rachunek awarii. Szybka awaria to niezerowy kod przed upływem okna od startu, o ile
- * host nie został właśnie wybudzony; seria rośnie przy szybkiej awarii, a inaczej się zeruje.
- * Przyczyna wyjścia liczy się tylko przy niezerowym kodzie.
+ * Szybka awaria to niezerowy kod wyjścia przed upływem okna od startu, o ile host nie został
+ * właśnie wybudzony. Seria rośnie przy szybkiej awarii, a w innym razie jest zerowana.
  */
 function accountExit(facts: ExitFacts, thresholds: ExitThresholds): ExitAccounting {
   const uptime = facts.uptimeMs;
@@ -152,8 +128,6 @@ function accountExit(facts: ExitFacts, thresholds: ExitThresholds): ExitAccounti
   };
 }
 
-// --- Teksty szczegółów ---
-/** Teksty wyprowadzone z wyjścia: ogon błędu, wskazanie launchera i dopisek do szczegółu. */
 interface ExitTexts {
   tail: string | undefined;
   launcherNote: string | undefined;
@@ -161,11 +135,7 @@ interface ExitTexts {
   suffix: string;
 }
 
-/**
- * Buduje teksty diagnostyczne. Ogon błędu liczy się tylko przed gotowością workera; wskazanie
- * launchera powstaje, gdy launcher jest ustawiony, worker nie był gotowy, nie ma ogona i host
- * wypisał błąd. Dopisek wybiera kolejno: opis przyczyny albo ogon, wskazanie launchera, przyczynę.
- */
+/** Ogon błędu uwzględniamy tylko dla procesu, który nie zgłosił jeszcze gotowości. */
 function exitTexts(facts: ExitFacts, cause: string | undefined, max: ExitThresholds): ExitTexts {
   const tail = facts.workerReady ? undefined : facts.preInitTail;
   const stderr = facts.hostStderr
@@ -188,24 +158,19 @@ function exitTexts(facts: ExitFacts, cause: string | undefined, max: ExitThresho
   return { tail, launcherNote, causeNote, suffix };
 }
 
-// --- Reakcja na wyjście ---
-/** Zmiana rekordu zadania towarzysząca rozliczeniu: stan i szczegół. */
 interface ExitPatch {
   state?: string;
   detail?: string;
 }
 
-/** Reakcja uchwytu na wyjście procesu workera. */
 type ExitAction =
   | { kind: "settle"; outcome: string; patch?: ExitPatch; notice?: string; sessionIdTaken?: true }
   | { kind: "upgrade-respawn" }
   | { kind: "cwd-gone"; via: "boot" | "spare"; cwd: string }
   | { kind: "respawn"; detail: string; notice: string; resetAttempt: boolean };
 
-/** Reakcja rozliczająca worker: wynik i towarzysząca zmiana rekordu. */
 type SettleAction = Extract<ExitAction, { kind: "settle" }>;
 
-/** Rozliczenie jako awaria ze szczegółem; komunikat trafia też do strumienia, gdy podany. */
 function crashed(detail: string, notice?: string): SettleAction {
   const patch = { state: "crashed", detail };
   return notice === undefined
@@ -213,7 +178,6 @@ function crashed(detail: string, notice?: string): SettleAction {
     : { kind: "settle", outcome: "crashed", patch, notice };
 }
 
-/** Reakcja dla polecenia: kod zero kończy sukcesem, sygnał użytkownika zatrzymaniem. */
 function execAction(facts: ExitFacts, exit: string, suffix: string): ExitAction {
   if (facts.code === 0) {
     const detail = facts.execLastLine || NO_OUTPUT_DETAIL;
@@ -229,7 +193,6 @@ function execAction(facts: ExitFacts, exit: string, suffix: string): ExitAction 
   };
 }
 
-/** Reakcja na przyczyny rozpoznane przed gotowością workera; `undefined`, gdy żadna nie pasuje. */
 function bootCauseAction(facts: ExitFacts, cause: string | undefined): ExitAction | undefined {
   if (!facts.workerReady && cause === CAUSE_SESSION_IN_USE) {
     return { ...crashed(SESSION_ID_TAKEN_DETAIL, SESSION_ID_TAKEN_DETAIL), sessionIdTaken: true };
@@ -245,7 +208,6 @@ function bootCauseAction(facts: ExitFacts, cause: string | undefined): ExitActio
   return undefined;
 }
 
-/** Reakcja na awarię sesji: przed inicjalizacją, w serii szybkich awarii albo do ponowienia. */
 function sessionCrashAction(
   facts: ExitFacts,
   accounting: ExitAccounting,
@@ -270,13 +232,7 @@ function sessionCrashAction(
   return { kind: "respawn", detail, notice, resetAttempt: accounting.stable };
 }
 
-/**
- * Wybiera reakcję na wyjście procesu w kolejności pierwowzoru: wycofywanie rozlicza wynikiem
- * zabicia albo sukcesem, aktualizacja uruchamia worker ponownie, launcher zakończony zerem przed
- * gotowością jest awarią, kod zero sukcesem, polecenie rozlicza się własną drogą, a sesja
- * przechodzi przez przyczyny startowe, awarię przed inicjalizacją, serię szybkich awarii i
- * ponowienie.
- */
+/** Kolejność sprawdzeń jest zgodna z oryginałem; jej zmiana zmieniłaby reakcję na wyjście. */
 function decideExit(
   facts: ExitFacts,
   accounting: ExitAccounting,

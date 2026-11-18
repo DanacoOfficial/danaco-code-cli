@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł plików zadań w tle. Odpowiada za odczyt i zapis pliku stanu zadania oraz rejestru
-// workerów: kontrolę pliku przed odczytem, odrzucanie i kwarantannę wadliwych zapisów, zapis
-// atomowy z prawami tylko dla właściciela i szeregowanie zapisów w jednym procesie.
+// Pliki stanu zadań w tle i rejestr procesów roboczych. Pliki mogą być uszkodzone lub podmienione,
+// więc przed odczytem sprawdzamy ich typ i rozmiar, a wadliwy rejestr odkładamy do kwarantanny.
+// Zapisy są atomowe, dostępne tylko dla właściciela i wykonywane kolejno w obrębie procesu.
 
 import { lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
@@ -17,34 +17,25 @@ import type { JobState, Tempo } from "./job-state.ts";
 import { emptyRoster, inspectRosterFile, parseRoster, stampRoster } from "./roster.ts";
 import type { Roster, RosterRead } from "./roster.ts";
 
-// --- Nazwy i prawa plików ---
-/** Nazwa pliku stanu w katalogu zadania. */
 const STATE_FILE = "state.json";
 
-/** Prawa pliku stanu i rejestru: odczyt i zapis tylko dla właściciela. */
 const FILE_MODE = 0o600;
 
-/** Prawa katalogu rejestru: dostęp tylko dla właściciela. */
 const DIRECTORY_MODE = 0o700;
 
-/** Klucz kolejki zapisów rejestru workerów. */
 const ROSTER_QUEUE_KEY = "roster";
 
-/** Zwraca kod błędu systemowego wyjątku albo `undefined`. */
 function systemCode(failure: unknown): string | undefined {
   const code = (failure as { code?: unknown } | null)?.code;
   return typeof code === "string" ? code : undefined;
 }
 
-// --- Odczyt stanu zadania ---
-/** Wynik odczytu stanu: stan, brak pliku, plik odrzucony z powodem albo błąd przejściowy. */
 type JobRead =
   | { kind: "ok"; job: JobState }
   | { kind: "absent" }
   | { kind: "rejected"; reason: string }
   | { kind: "unreadable"; code: string | undefined };
 
-/** Pola wymagane w pliku stanu; każde musi być napisem. */
 const REQUIRED_TEXT_FIELDS: readonly string[] = [
   "state",
   "detail",
@@ -56,15 +47,13 @@ const REQUIRED_TEXT_FIELDS: readonly string[] = [
   "updatedAt",
 ];
 
-/** Zwraca tempo z zapisu, gdy jest znaną wartością, a `undefined` w przeciwnym razie. */
 function knownTempo(value: unknown): Tempo | undefined {
   return value === "active" || value === "idle" || value === "blocked" ? value : undefined;
 }
 
 /**
- * Odczytuje stan zadania z surowego zapisu. Wymaga pól tekstowych stanu; brakujące tempo wyprowadza
- * ze starej flagi potrzeby, zaplecze zawsze ustawia na `daemon`, a brakujący czas ostatniego stanu
- * końcowego uzupełnia dla zadania rozliczonego. Pola nieznane tej wersji zachowuje bez zmian.
+ * Zapisy ze starszych wersji nie mają tempa ani czasu stanu końcowego, więc uzupełniamy je
+ * ze starej flagi potrzeby. Pola nieznane tej wersji zachowujemy, aby nie gubić danych.
  */
 function parseJobState(raw: unknown): JobState | undefined {
   if (!isRecord(raw)) return undefined;
@@ -91,9 +80,8 @@ function parseJobState(raw: unknown): JobState | undefined {
 }
 
 /**
- * Czyta stan zadania z katalogu zadania. Brak pliku zgłasza jako nieobecność; plik, który nie jest
- * zwykłym plikiem albo przekracza limit rozmiaru, odrzuca bez czytania; błędną treść odrzuca, a
- * pozostałe błędy odczytu zgłasza jako przejściowe.
+ * Plik, który nie jest zwykłym plikiem lub przekracza limit rozmiaru, odrzucamy bez czytania.
+ * Pozostałe błędy odczytu uznajemy za przejściowe, bo plik mógł być właśnie zapisywany.
  */
 async function readJobState(jobDirectory: string, maxBytes: number): Promise<JobRead> {
   const path = join(jobDirectory, STATE_FILE);
@@ -111,11 +99,7 @@ async function readJobState(jobDirectory: string, maxBytes: number): Promise<Job
   }
 }
 
-// --- Zapis stanu zadania ---
-/**
- * Zapisuje stan zadania do katalogu zadania. Przed zapisem doprowadza stan do postaci zapisywanej,
- * zapisuje atomowo z prawami tylko dla właściciela, a zapisy tego samego zadania szereguje.
- */
+/** Zapis jest atomowy, a zapisy jednego zadania są szeregowane, więc plik nie bywa niepełny. */
 function writeJobState(jobDirectory: string, job: JobState, queue: KeyedQueue): Promise<void> {
   const path = join(jobDirectory, STATE_FILE);
   return queue.run(path, async () => {
@@ -124,36 +108,30 @@ function writeJobState(jobDirectory: string, job: JobState, queue: KeyedQueue): 
   });
 }
 
-// --- Odczyt rejestru workerów ---
-/** Limity odczytu rejestru: rozmiar pliku i limit komórek terminala w zleceniach. */
 interface RosterLimits {
   maxBytes: number;
   maxCells: number;
 }
 
-/** Co zrobiono z wadliwym plikiem rejestru: nic, usunięto albo odłożono do kwarantanny. */
 type RosterAction = "none" | "removed" | "quarantined";
 
-/** Wynik odczytu pliku rejestru: rejestr, wyleczone pola, osierocone workery i los pliku. */
 interface RosterFileRead extends RosterRead {
   action: RosterAction;
 }
 
-/** Przenosi wadliwy plik rejestru pod nazwę z końcówką `.corrupt.<czas>`. */
+/** Wadliwy plik zachowujemy pod nazwą z końcówką `.corrupt.<czas>` na potrzeby diagnozy. */
 async function quarantine(path: string, now: number): Promise<void> {
   await rename(path, path + ".corrupt." + now).catch(() => {});
 }
 
-/** Buduje wynik dla nieczytelnego rejestru: pusty rejestr ze znacznikiem błędu odczytu. */
 function failedRead(supervisorPid: number, now: number, action: RosterAction): RosterFileRead {
   const roster: Roster = { ...emptyRoster(supervisorPid, now), parseFailed: true };
   return { roster, healed: [], orphaned: -1, action };
 }
 
 /**
- * Czyta plik rejestru workerów. Brak pliku daje pusty rejestr; plik, który nie jest zwykłym
- * plikiem, usuwa; plik ponad limit, o błędnej treści albo nieprzechodzący kontroli odkłada do
- * kwarantanny. W każdym z tych przypadków zwraca pusty rejestr ze znacznikiem błędu odczytu.
+ * Nieczytelny rejestr zastępujemy pustym, ze znacznikiem błędu odczytu, aby demon mógł działać.
+ * Plik niebędący zwykłym plikiem usuwamy, a pozostałe wadliwe odkładamy do kwarantanny.
  */
 async function readRosterFile(
   path: string,
@@ -189,8 +167,6 @@ async function readRosterFile(
   return { ...read, action: "none" };
 }
 
-// --- Zmiana rejestru workerów ---
-/** Zależności zmiany rejestru: kolejka zapisów, zegar, pid nadzorcy i limity odczytu. */
 interface RosterDeps {
   queue: KeyedQueue;
   clock: Clock;
@@ -198,10 +174,7 @@ interface RosterDeps {
   limits: RosterLimits;
 }
 
-/**
- * Zmienia rejestr workerów: czyta go, stosuje zmianę, stempluje pid nadzorcy i czas, po czym
- * zapisuje atomowo z prawami tylko dla właściciela. Zmiany rejestru wykonują się jedna po drugiej.
- */
+/** Zmiany rejestru wykonujemy kolejno, a zapis opatrujemy identyfikatorem nadzorcy i czasem. */
 function updateRoster(
   path: string,
   change: (roster: Roster) => Roster | void,
@@ -224,23 +197,16 @@ function updateRoster(
   });
 }
 
-// --- Pliki przyczyny wyjścia workera ---
-/** Nazwa pliku z przyczyną wyjścia workera w katalogu zadania. */
 const EXIT_CAUSE_FILE = "exit-cause";
 
-/** Nazwa pliku ze szczegółem przyczyny wyjścia workera w katalogu zadania. */
 const EXIT_DETAIL_FILE = "exit-detail";
 
-/** Limity plików przyczyny wyjścia: rozmiar czytanego pliku i długość zapisywanego szczegółu. */
 interface ExitFileLimits {
   maxBytes: number;
   maxDetailChars: number;
 }
 
-/**
- * Odbiera mały plik tekstowy: czyta go i usuwa. Wpis, który nie jest zwykłym plikiem albo
- * przekracza limit, usuwa bez czytania; każdy błąd daje `undefined`.
- */
+/** Plik znika po odczycie. Błąd daje `undefined`, bo przyczyna wyjścia jest opcjonalna. */
 function takeSmallFile(path: string, maxBytes: number): string | undefined {
   try {
     const info = lstatSync(path);
@@ -256,15 +222,11 @@ function takeSmallFile(path: string, maxBytes: number): string | undefined {
   }
 }
 
-/** Odbiera przyczynę wyjścia zapisaną przez workera; plik znika po odczycie. */
 function takeExitCause(jobDirectory: string, maxBytes: number): string | undefined {
   return takeSmallFile(join(jobDirectory, EXIT_CAUSE_FILE), maxBytes);
 }
 
-/**
- * Odbiera szczegół przyczyny wyjścia. Pierwszy wiersz pliku musi być równy podanej przyczynie;
- * w przeciwnym razie szczegół dotyczy innego wyjścia i jest pomijany.
- */
+/** Szczegół z innej przyczyny niż podana pochodzi z wcześniejszego wyjścia, więc go pomijamy. */
 function takeExitDetail(jobDirectory: string, cause: string, maxBytes: number): string | undefined {
   const text = takeSmallFile(join(jobDirectory, EXIT_DETAIL_FILE), maxBytes);
   if (!text) return undefined;
@@ -272,19 +234,16 @@ function takeExitDetail(jobDirectory: string, cause: string, maxBytes: number): 
   return lineEnd !== -1 && text.slice(0, lineEnd) === cause ? text.slice(lineEnd + 1) : undefined;
 }
 
-/** Usuwa pliki przyczyny wyjścia przed kolejnym startem workera. */
 function clearExitCause(jobDirectory: string, maxBytes: number): void {
   takeSmallFile(join(jobDirectory, EXIT_CAUSE_FILE), maxBytes);
   takeSmallFile(join(jobDirectory, EXIT_DETAIL_FILE), maxBytes);
 }
 
-/** Zapisuje plik od nowa z prawami tylko dla właściciela; istniejący wpis usuwa. */
 function replaceFile(path: string, text: string): void {
   rmSync(path, { force: true });
   writeFileSync(path, text, { mode: FILE_MODE, flag: "wx" });
 }
 
-/** Zapisuje przyczynę wyjścia po stronie workera; błąd zapisu jest pomijany. */
 function writeExitCause(jobDirectory: string, cause: string): void {
   try {
     replaceFile(join(jobDirectory, EXIT_CAUSE_FILE), cause);
@@ -293,10 +252,7 @@ function writeExitCause(jobDirectory: string, cause: string): void {
   }
 }
 
-/**
- * Zapisuje szczegół przyczyny wyjścia po stronie workera: pierwszy wiersz to przyczyna, dalej
- * szczegół. Pusty albo zbyt długi szczegół nie jest zapisywany, a błąd zapisu jest pomijany.
- */
+/** Błąd zapisu pomijamy, bo proces roboczy kończy pracę i nie ma już gdzie go zgłosić. */
 function writeExitDetail(
   jobDirectory: string,
   cause: string,

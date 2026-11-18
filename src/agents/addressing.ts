@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł adresowania i wiadomości agentów. Odpowiada za dwa rodzaje uchwytów agenta, dostępność
-// transkryptu, rozwiązywanie adresu celu, dostarczanie wiadomości oraz
-// wzbogacanie wyniku narzędzia.
+// Adresowanie wiadomości między agentami. Adres podany przez użytkownika lub model (nazwa,
+// identyfikator agenta albo sesji) zamieniamy na konkretny cel dostarczenia, a wynik wysłania
+// wiadomości sprowadzamy do jednolitej odpowiedzi z powodem niepowodzenia.
 
 import type { AgentId } from "./types.ts";
 
-// --- Uchwyty agenta ---
-/** Uchwyt lokalnego agenta procesu: identyfikator, typ, rodzic oraz czy jest to worker forka. */
+/** Agent uruchomiony w bieżącym procesie; agent wydzielony z rozmowy rodzica nie ma transkryptu. */
 interface LocalAgentHandle {
   kind: "local_agent";
   agentId: AgentId;
@@ -18,7 +17,7 @@ interface LocalAgentHandle {
   forkWorker: boolean;
 }
 
-/** Uchwyt kolegi-agenta w tym procesie: tożsamość, nazwa i opcjonalny wznawialny identyfikator. */
+/** Agent współpracujący, działający w tym samym procesie i adresowany nazwą. */
 interface TeammateHandle {
   kind: "in_process_teammate";
   agentId: AgentId;
@@ -28,25 +27,19 @@ interface TeammateHandle {
   parentId?: AgentId;
 }
 
-/** Uchwyt agenta: lokalny agent procesu albo kolega-agent w tym samym procesie. */
 type AgentHandle = LocalAgentHandle | TeammateHandle;
 
-// --- Dostępność transkryptu i dostęp do rozmowy ---
 /**
- * Zwraca, czy transkrypt agenta jest czytelny; worker forka i teammate bez wznowienia go nie dają.
+ * Transkrypt mają agenci z własną rozmową oraz agenci współpracujący z identyfikatorem wznowienia.
  */
 function transcriptAvailable(handle: AgentHandle): boolean {
   if (handle.kind === "local_agent") return !handle.forkWorker;
   return handle.resumableAgentId !== undefined;
 }
 
-/** Wynik próby odczytu rozmowy agenta: dostępna albo odmowa z powodem. */
 type ConversationAccess = { available: true } | { available: false; reason: string };
 
-/**
- * Rozstrzyga dostęp do rozmowy agenta. Odmawia, gdy agent nie należy do sesji, działa w innym
- * procesie albo zakończył się bez zapisanego transkryptu, który ta sesja odczytuje.
- */
+/** Odmawia dostępu do rozmowy agenta spoza sesji lub bez odczytywalnego transkryptu. */
 function conversationAccess(
   handle: AgentHandle | undefined,
   ownedBySession: boolean,
@@ -60,19 +53,16 @@ function conversationAccess(
   return { available: true };
 }
 
-// --- Rozwiązywanie adresu celu ---
-/** Adres celu: nazwa, agent po identyfikatorze albo sesja po identyfikatorze. */
 type Address =
   | { kind: "name"; name: string }
   | { kind: "agent"; agentId: AgentId }
   | { kind: "session"; sessionId: string };
 
-/** Wynik rozwiązania adresu: cel do dostarczenia albo powód niepowodzenia. */
 type Resolution = { to: string } | { reason: string };
 
 /**
- * Rozwiązuje adres sesji. Zwraca gniazdo żywej sesji lokalnej, przepuszcza identyfikator zdalny lub
- * chmurowy z przedrostkiem session_ albo cse_, a nieznany odrzuca z powodem.
+ * Sesję lokalną adresujemy przez jej gniazdo. Identyfikatory sesji zdalnych i chmurowych
+ * (przedrostki session_ i cse_) przekazujemy bez zmian, bo rozstrzyga je odbiorca.
  */
 function resolveSessionAddress(
   sessionId: string,
@@ -84,7 +74,6 @@ function resolveSessionAddress(
   return { reason: "no live session on this machine has id " + sessionId };
 }
 
-/** Rozwiązuje adres: nazwę i agenta zwraca wprost, sesję przez resolveSessionAddress. */
 function resolveAddress(
   address: Address,
   liveLocal: (id: string) => string | undefined,
@@ -94,7 +83,7 @@ function resolveAddress(
   return resolveSessionAddress(address.sessionId, liveLocal);
 }
 
-/** Rozwiązuje kolegę-agenta po referencji; adres z @ bez żywego kolegi odrzuca z powodem. */
+/** Agenta współpracującego wskazuje jego identyfikator, identyfikator wznowienia lub adres. */
 function resolveTeammate(reference: string, teammates: TeammateHandle[]): Resolution {
   const match = teammates.find((t) => t.agentId === reference || t.resumableAgentId === reference);
   if (match) return { to: match.agentName };
@@ -104,11 +93,8 @@ function resolveTeammate(reference: string, teammates: TeammateHandle[]): Resolu
   return { reason: "no live teammate matches " + reference };
 }
 
-// --- Dostarczanie wiadomości ---
-/** Wynik dostarczenia wiadomości: dostarczono albo nie z powodem. */
 type Delivery = { delivered: true } | { delivered: false; reason: string };
 
-/** Surowy wynik narzędzia SendMessage przekazany do oceny dostarczenia. */
 interface DeliveryInput {
   deny?: string;
   isError?: boolean;
@@ -117,10 +103,7 @@ interface DeliveryInput {
   text?: string;
 }
 
-/**
- * Ocenia dostarczenie wiadomości. Odmowa daje powód odmowy, brak błędu i sukces daje dostarczenie,
- * a w pozostałych razach powód to komunikat, tekst albo domyślne niedostarczenie.
- */
+/** Wiadomość jest dostarczona tylko po jawnym sukcesie SendMessage, bez odmowy i błędu. */
 function deliveryResult(input: DeliveryInput): Delivery {
   if (input.deny !== undefined) return { delivered: false, reason: input.deny };
   if (input.isError !== true && input.success === true) return { delivered: true };
@@ -133,13 +116,10 @@ function deliveryResult(input: DeliveryInput): Delivery {
   return { delivered: false, reason };
 }
 
-/** Zwraca, czy w sesji włączono wymianę wiadomości, czyli czy wystawiono narzędzie SendMessage. */
 function messagingEnabled(toolNames: string[]): boolean {
   return toolNames.includes("SendMessage");
 }
 
-// --- Wzbogacanie wyniku narzędzia ---
-/** Zapisany wynik narzędzia pobierany przy wzbogacaniu użycia narzędzia. */
 interface StoredResult {
   result?: unknown;
   text?: string;
@@ -148,16 +128,12 @@ interface StoredResult {
   durationMs?: number;
 }
 
-/** Użycie narzędzia wiązane z zapisanym wynikiem. */
 interface ToolUse {
   toolUseId: string;
   tool: string;
 }
 
-/**
- * Wzbogaca użycie narzędzia o zapisany wynik: tekst, flagę błędu i metadane; dla narzędzia Task
- * dokłada identyfikator agenta i czas trwania, gdy są znane.
- */
+/** Dla narzędzi uruchamiających agenta (taskTools) dodajemy identyfikator agenta i czas trwania. */
 function enrichToolUse(
   use: ToolUse,
   stored: StoredResult | undefined,

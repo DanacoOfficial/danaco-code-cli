@@ -2,26 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł typów fabryki agentów. Odpowiada za wspólne pojęcia agenta: identyfikator, pochodzenie,
-// tryb uruchomienia i izolację, model, budżet, zużycie oraz specyfikację i status agenta.
+// Typy wspólne dla sektora agentów. Pozostałe pliki sektora opisują agenta przez te definicje,
+// co zapewnia jednolite nazwy trybów uruchomienia, izolacji i stanów.
 
-// --- Identyfikatory i wyliczenia opisujące agenta ---
-/** Identyfikator agenta w postaci "agent-a" i 16 znaków szesnastkowych. */
+/** Identyfikator ma postać "agent-a" z 16 znakami szesnastkowymi. */
 type AgentId = string;
 
-/** Pochodzenie definicji agenta: wbudowany, od użytkownika, z wtyczki albo z projektu. */
 type AgentSource = "built-in" | "user" | "plugin" | "project";
 
-/** Tryb uruchomienia agenta: osobna sesja, zagnieżdżona, fork sesji lub sąsiedni tor. */
 type LaunchMode = "session" | "nested" | "fork" | "neighbor";
 
-/** Stopień izolacji wykonania agenta: osobny proces, wątek albo dziedziczenie po sesji. */
 type IsolationMode = "process" | "thread" | "inherit";
 
-/** Poziom wysiłku modelu przekazywany na bramę przy wywołaniu. */
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
-/** Stan agenta w cyklu życia, od utworzenia do zakończenia lub błędu. */
 type AgentState =
   | "created"
   | "queued"
@@ -32,8 +26,7 @@ type AgentState =
   | "failed"
   | "done";
 
-// --- Budżet i zużycie ---
-/** Budżet agenta; każde pole jest opcjonalne, a brak pola oznacza brak limitu danej miary. */
+/** Brak pola oznacza brak limitu danej miary. */
 interface Budget {
   tokens?: number;
   costUsd?: number;
@@ -41,7 +34,6 @@ interface Budget {
   wallclockSeconds?: number;
 }
 
-/** Zużycie agenta liczone narastająco dla każdej miary budżetu. */
 interface Spent {
   tokens: number;
   costUsd: number;
@@ -49,11 +41,9 @@ interface Spent {
   wallclockSeconds: number;
 }
 
-// --- Specyfikacja i status agenta ---
 /**
- * Specyfikacja agenta podawana przy tworzeniu. Pole modelCode to skrót na bramie albo "inherit",
- * a modelInheritCap obniża model dziedziczony do rodziny-pułapu. Pole tools zawęża zestaw narzędzi,
- * a disallowedTools je odbiera.
+ * Pole modelCode to skrót modelu w bramie gateway albo "inherit", a modelInheritCap ogranicza model
+ * dziedziczony do danej rodziny. Pole tools zawęża zestaw narzędzi, a disallowedTools go ogranicza.
  */
 interface AgentSpec {
   role: string;
@@ -73,7 +63,6 @@ interface AgentSpec {
   budget?: Budget;
 }
 
-/** Bieżący status agenta w rejestrze wraz z zużyciem i znacznikami czasu. */
 interface AgentStatus {
   id: AgentId;
   state: AgentState;

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt zbiorczy sektora agentów. Odpowiada za ponowny eksport publicznych typów i klas fabryki
-// agentów: typów, kluczy, budżetu, ról, cyklu życia, rejestru, torów, adresowania, sesji i spawnu.
+// Publiczny interfejs sektora agentów. Pozostałe sektory importują agentów wyłącznie z tego pliku,
+// dzięki czemu układ plików sektora można zmieniać bez wpływu na resztę kodu.
 
 export * from "./types.ts";
 export * from "./keys.ts";

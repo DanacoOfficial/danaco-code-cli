@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł gniazda sterującego demona zadań w tle. Odpowiada za nasłuch na gnieździe lokalnym, odczyt
-// żądania w postaci jednego wiersza JSON i odesłanie odpowiedzi wyznaczonej przez serwer
-// sterujący; strumienie dołączenia i subskrypcji przekazuje portom nadzorcy.
+// Gniazdo lokalne, przez które klienci sterują demonem zadań w tle. Każde żądanie to jeden wiersz
+// JSON, a odpowiedź wyznacza serwer sterujący. Strumienie dołączenia i subskrypcji moduł
+// przekazuje nadzorcy.
 
 import { unlink } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -34,8 +34,6 @@ import type {
 } from "./control-server.ts";
 import type { DaemonOp, Dispatch, LeaseClient } from "./daemon-protocol.ts";
 
-// --- Limity i porty gniazda ---
-/** Limity gniazda sterującego: rozmiar i bezczynność żądania, ponawianie wiązania i czekanie. */
 interface SocketLimits {
   requestMaxBytes: number;
   requestIdleMs: number;
@@ -47,14 +45,9 @@ interface SocketLimits {
   ack: AckLimits;
 }
 
-/** Żądanie `attach` po odczycie i sprawdzeniu poprawności. */
 type AttachOp = Extract<DaemonOp, { op: "attach" }>;
 
-/**
- * Porty nadzorcy używane przez gniazdo: kontekst serwera, żądania wczesne i `reply`, kontrola
- * tożsamości klienta, rejestr dzierżaw, uruchomienie zlecenia oraz strumienie dołączenia i
- * subskrypcji.
- */
+/** Operacje nadzorcy, z których gniazdo korzysta, nie znając jego implementacji. */
 interface SocketPorts {
   context: ServerContext;
   hooks: EarlyHooks;
@@ -68,23 +61,17 @@ interface SocketPorts {
   onSubscribe(socket: Socket, handle: WorkerHandle): void;
 }
 
-// --- Zapis odpowiedzi ---
-/** Zapisuje obiekt jako jeden wiersz JSON i zostawia gniazdo otwarte; pomija gniazdo zniszczone. */
 function writeLine(socket: Socket, value: unknown): void {
   if (socket.destroyed) return;
   socket.write(JSON.stringify(value) + "\n");
 }
 
-/** Odsyła odpowiedź jako jeden wiersz JSON i kończy połączenie; pomija gniazdo zniszczone. */
 function endWith(socket: Socket, response: ControlResponse): void {
   if (socket.destroyed) return;
   socket.end(JSON.stringify(response) + "\n");
 }
 
-/**
- * Zapisuje ramkę strumienia subskrypcji. Gniazdo, które zalega z odbiorem ponad limit żądania,
- * niszczy, zamiast buforować dalej.
- */
+/** Wolnego odbiorcę subskrypcji odłączamy, zamiast bez końca buforować dla niego ramki. */
 function writeFrame(socket: Socket, frame: unknown, maxBufferedBytes: number): void {
   if (socket.destroyed) return;
   if (socket.writableLength > maxBufferedBytes) {
@@ -94,8 +81,6 @@ function writeFrame(socket: Socket, frame: unknown, maxBufferedBytes: number): v
   socket.write(JSON.stringify(frame) + "\n");
 }
 
-// --- Obsługa jednego żądania ---
-/** Obsługuje `attach`: bramki, restart zadania starego typu albo przekazanie strumienia. */
 async function serveAttach(
   socket: Socket,
   op: AttachOp,
@@ -116,7 +101,6 @@ async function serveAttach(
   ports.onAttach(socket, op, gate, rest);
 }
 
-/** Obsługuje `subscribe`: odmowa albo ramki początkowe, po których strumień trwa lub się kończy. */
 function serveSubscribe(
   socket: Socket,
   op: Extract<DaemonOp, { op: "subscribe" }>,
@@ -131,7 +115,6 @@ function serveSubscribe(
   else ports.onSubscribe(socket, opening.handle);
 }
 
-/** Obsługuje `dispatch`: klucz sterujący, porzucenie zerwanego połączenia i czekanie na worker. */
 async function serveDispatch(
   socket: Socket,
   op: Extract<DaemonOp, { op: "dispatch" }>,
@@ -159,7 +142,6 @@ async function serveDispatch(
   if (response) endWith(socket, response);
 }
 
-/** Zależności czekania na potwierdzenie oparte na zegarze i stanie gniazda klienta. */
 function ackDeps(socket: Socket, clock: Clock) {
   return {
     now: (): number => clock.now(),
@@ -168,10 +150,7 @@ function ackDeps(socket: Socket, clock: Clock) {
   };
 }
 
-/**
- * Obsługuje jedno żądanie w kolejności pierwowzoru: odczyt wiersza, żądania wczesne, czekanie na
- * gotowość przy `attach`, bramki, a potem żądanie właściwe. Dzierżawa zostawia gniazdo otwarte.
- */
+/** Kolejność obsługi zgodna z oryginałem. Gniazdo dzierżawy pozostaje otwarte po odpowiedzi. */
 async function serveLine(
   socket: Socket,
   line: string,
@@ -222,29 +201,21 @@ async function serveLine(
   }
 }
 
-// --- Serwer gniazda ---
-/** Opis błędu do odpowiedzi: komunikat wyjątku albo jego postać tekstowa. */
 function errorText(failure: unknown): string {
   return failure instanceof Error ? failure.message : String(failure);
 }
 
-/** Zwraca kod błędu systemowego wyjątku albo `undefined`. */
 function errorCode(failure: unknown): string | undefined {
   const code = (failure as { code?: unknown } | null)?.code;
   return typeof code === "string" ? code : undefined;
 }
 
-/** Uchwyt uruchomionego gniazda sterującego: zamknięcie i liczba otwartych połączeń. */
 interface ControlSocket {
   close(options?: { skipUnlink?: boolean }): Promise<void>;
   connectionCount(): number;
 }
 
-/**
- * Przyjmuje połączenie: po błędzie i po okresie bezczynności je niszczy, odrzuca klienta o obcej
- * tożsamości, zbiera dane do znaku końca wiersza i przekazuje żądanie do obsługi. Żądanie ponad
- * limit bez końca wiersza odrzuca jako zbyt duże.
- */
+/** Połączenia bezczynne, błędne lub od klienta o obcej tożsamości są zamykane bez odpowiedzi. */
 function acceptConnection(
   socket: Socket,
   ports: SocketPorts,
@@ -281,7 +252,7 @@ function acceptConnection(
   socket.on("data", onData);
 }
 
-/** Wiąże serwer z gniazdem; zajęty adres ponawia co krok aż do limitu, inne błędy zgłasza. */
+/** Zajęty adres może zwolnić poprzedni demon, więc wiązanie ponawiamy do limitu prób. */
 async function bindWithRetry(
   server: Server,
   path: string,
@@ -308,9 +279,8 @@ async function bindWithRetry(
 }
 
 /**
- * Uruchamia gniazdo sterujące pod podaną ścieżką. Przed wiązaniem usuwa pozostały plik gniazda.
- * Zamknięcie niszczy otwarte połączenia; z opcją `skipUnlink` przestaje przyjmować nowe i zostawia
- * plik gniazda następcy, a bez niej zamyka serwer i usuwa plik.
+ * Przed wiązaniem usuwamy pozostały plik gniazda. Opcja `skipUnlink` pozostawia ten plik następcy,
+ * który przejmuje nasłuchiwanie; bez niej zamknięcie usuwa plik.
  */
 async function startControlSocket(
   path: string,

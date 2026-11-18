@@ -2,16 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy konfiguracji sektora agentów. Odpowiada za definicje grup zmiennych DANACO_AGENT,
-// DANACO_AGENTS, DANACO_WORKFLOW i DANACO_JOB oraz za odczyt ich wartości; grupę DANACO_SESSION
-// bierze z rdzenia, gdzie jest jej jedyna definicja.
+// Klucze konfiguracji sektora agentów (grupy zmiennych DANACO_AGENT, DANACO_AGENTS, DANACO_WORKFLOW
+// i DANACO_JOB). Grupa DANACO_SESSION ma jedyną definicję w rdzeniu i stamtąd jest odczytywana.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { SESSION } from "../core/index.ts";
 
-// --- Definicje grup zmiennych ---
-/** Grupa pojedynczego agenta: model, wysiłek, tryb uruchomienia, izolacja, biblioteka ról, puls. */
 const AGENT = defineGroup("AGENT", {
   DEFAULT_MODEL: { kind: "string", fallback: "s1" },
   DEFAULT_EFFORT: { kind: "string", fallback: "medium" },
@@ -22,7 +19,7 @@ const AGENT = defineGroup("AGENT", {
   HEARTBEAT_MS: { kind: "number", fallback: 15000 },
 });
 
-/** Grupa floty agentów; wartość zero oznacza brak limitu dla danej miary. */
+/** Dla grupy zespołu agentów wartość zero oznacza brak limitu danej miary. */
 const AGENTS = defineGroup("AGENTS", {
   TREE_LAYOUT: { kind: "string", fallback: "vertical" },
   ROLE_PALETTE: { kind: "optional" },
@@ -32,10 +29,6 @@ const AGENTS = defineGroup("AGENTS", {
   MAX_LANES: { kind: "number", fallback: 0 },
 });
 
-/**
- * Grupa workflow: domyślna strategia, limit iteracji pętli, wzorce jakości, wznawianie i ścieżka
- * pamięci adresowanej treścią.
- */
 const WORKFLOW = defineGroup("WORKFLOW", {
   DEFAULT_STRATEGY: { kind: "string", fallback: "pipeline" },
   MAX_LOOP_ITERATIONS: { kind: "number", fallback: 0 },
@@ -44,12 +37,7 @@ const WORKFLOW = defineGroup("WORKFLOW", {
   CAS_PATH: { kind: "optional" },
 });
 
-/**
- * Grupa zadań w tle: okres łaski sieroty, wiek martwej epoki, limity rozmiaru plików i żądań,
- * limit komórek terminala, czasy serwera sterującego (potwierdzenia, dołączanie, zastój) oraz progi
- * uchwytu workera (ponowne uruchamianie, szybkie awarie, sondy procesu, bufor strumienia);
- * wartości domyślne jak w pierwowzorze.
- */
+/** Wartości domyślne grupy zadań w tle są zgodne z oryginałem. */
 const JOB = defineGroup("JOB", {
   ORPHAN_GRACE_MS: { kind: "number", fallback: 5000 },
   DEAD_EPOCH_MS: { kind: "number", fallback: 172800000 },
@@ -108,28 +96,23 @@ const JOB = defineGroup("JOB", {
   KEEP_EMPTY_SESSIONS: { kind: "boolean", fallback: false },
 });
 
-// --- Odczyt wartości grup ---
-/** Odczytuje wartości grupy pojedynczego agenta; bez środowiska używa domyślnego z src/config. */
+/** Bez przekazanego środowiska używamy środowiska domyślnego z src/config. */
 function readAgentConfig(env?: EnvSource) {
   return readGroup(AGENT, env);
 }
 
-/** Odczytuje wartości grupy floty agentów. */
 function readAgentsConfig(env?: EnvSource) {
   return readGroup(AGENTS, env);
 }
 
-/** Odczytuje wartości grupy workflow. */
 function readWorkflowConfig(env?: EnvSource) {
   return readGroup(WORKFLOW, env);
 }
 
-/** Odczytuje wartości grupy sesji zdefiniowanej w rdzeniu. */
 function readSessionConfig(env?: EnvSource) {
   return readGroup(SESSION, env);
 }
 
-/** Odczytuje wartości grupy zadań w tle. */
 function readJobConfig(env?: EnvSource) {
   return readGroup(JOB, env);
 }
