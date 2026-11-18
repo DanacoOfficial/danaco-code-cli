@@ -15,6 +15,7 @@ import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { ViewModel } from "../view/index.ts";
 import type { HookRegistry } from "../hooks/registry.ts";
 import { registerClientHooks } from "./client-hooks.ts";
+import { filterApplicationRequest } from "./app-filter.ts";
 import { createSdkMcpClient } from "./sdk-mcp.ts";
 import { registerSdkMcpTools } from "./sdk-mcp-tools.ts";
 import type { ToolRegistry } from "../tools/tool.ts";
@@ -105,6 +106,7 @@ interface ServiceOptions {
   runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
   announceAtStart?: boolean;
   agents?: AgentsPort;
+  applicationServers?: readonly string[] | null;
   accounts?: AccountsPort;
 }
 
@@ -387,7 +389,9 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   /** Obsługuje żądanie sterujące klienta. */
+  const allowedServers = options.applicationServers ? new Set(options.applicationServers) : null;
   const onControlRequest = (row: ControlRequestRow<Record<string, unknown>>): void => {
+    if (allowedServers) filterApplicationRequest(row.request, allowedServers);
     const subtype = String(row.request.subtype);
     if (AGENT_SUBTYPES.includes(subtype)) {
       respond(row.request_id, handleAgentsRequest(row.request, options.agents));
