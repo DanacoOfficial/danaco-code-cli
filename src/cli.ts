@@ -22,6 +22,10 @@ import { homedir } from "node:os";
 import { readEngineKeys } from "./engine/keys.ts";
 import { checkStreamOptions, parseCliArguments, usesServiceFlags } from "./service/cli-args.ts";
 import { startPrintMode } from "./service/start.ts";
+import { prepareProfileLaunch } from "./launcher/start.ts";
+import { localServer } from "./launcher/profiles.ts";
+import { readLauncherConfig } from "./launcher/keys.ts";
+import { userInfo } from "node:os";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -184,7 +188,11 @@ function readSettingsFile(path: string): string | undefined {
  * Uruchamia tryb wydruku nad pętlą usługi, gdy argumenty podają format wejścia albo wyjścia lub
  * inne flagi trybu strumieniowego; zwraca `undefined`, gdy wywołanie zostaje w trybie terminala.
  */
-async function serviceMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+async function serviceMode(
+  argv: string[],
+  env: EnvSource,
+  applicationServers: string[] | null = null,
+): Promise<number | undefined> {
   const options = parseCliArguments(argv);
   if (options.version || !usesServiceFlags(options)) return undefined;
   const checked = checkStreamOptions(options);
@@ -204,17 +212,50 @@ async function serviceMode(argv: string[], env: EnvSource): Promise<number | und
     model: options.model,
     sessionId: options.sessionId,
     ...(options.resume !== undefined ? { resume: options.resume } : {}),
+    ...(options.resume !== undefined ? { resume: options.resume } : {}),
     defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
     stdin: process.stdin,
     stdout: (text) => process.stdout.write(text),
     stderr: (text) => process.stderr.write(text),
     baseGate: permissionFromEnv(effectiveEnv),
     hooks: createEngineHooks({ env: effectiveEnv, cwd, profile }),
+    applicationServers,
   });
 }
 
 /** Uruchamia CLI: wersja, tryb wydruku albo sesja interaktywna; zwraca kod wyjścia. */
+// --- Start z profilem ---
+/** Opcje launchera stoją przed argumentami silnika, więc profil rozpoznaje się po pierwszym tokenie. */
+const PROFILE_OPTIONS = ["--profile", "--check", "--role", "--background-env"];
+
+/**
+ * Start z profilem zastępuje osobny launcher: profil daje środowisko, argumenty i katalog startowy
+ * silnika, a jego lista serwerów aplikacji trafia do filtra trybu usługi.
+ */
+async function profileMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  if (!PROFILE_OPTIONS.includes(argv[0] ?? "")) return undefined;
+  try {
+    const prepared = prepareProfileLaunch(["danaco-code", ...argv], {
+      account: userInfo().username,
+      home: homedir(),
+      server: localServer(),
+      cwd: process.cwd(),
+      configRoot: readLauncherConfig(env).CONFIG_ROOT ?? "/etc/danaco",
+    });
+    for (const note of prepared.notes) process.stderr.write(`${note}\n`);
+    process.chdir(prepared.cwd);
+    const profileEnv: EnvSource = { ...env, ...prepared.environment };
+    const service = await serviceMode(prepared.arguments, profileEnv, prepared.applicationServers);
+    return service ?? (await main(prepared.arguments, profileEnv));
+  } catch (failure) {
+    process.stderr.write(`launcher: ${failure instanceof Error ? failure.message : String(failure)}\n`);
+    return 1;
+  }
+}
+
 async function main(argv: string[], env: EnvSource): Promise<number> {
+  const profiled = await profileMode(argv, env);
+  if (profiled !== undefined) return profiled;
   const service = await serviceMode(argv, env);
   if (service !== undefined) return service;
   const args = parseArguments(argv);
