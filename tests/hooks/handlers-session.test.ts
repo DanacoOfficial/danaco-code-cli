@@ -21,8 +21,8 @@ test("sessionContext reports the session directory and adds the title and work d
 test("secretsListing lists only key names and redactSecrets never emits a secret value", () => {
   const listing = secretsListing(["B_KEY", "A_KEY"]);
   expect(listing.notice).toContain("A_KEY, B_KEY");
-  const redacted = redactSecrets("token=sk-ant-oat01-abcdef", ["sk-ant-oat01-abcdef"]);
-  expect(redacted).not.toContain("sk-ant-oat01-abcdef");
+  const redacted = redactSecrets("token=test-secret-value", ["test-secret-value"]);
+  expect(redacted).not.toContain("test-secret-value");
   expect(redacted).toContain("[REDACTED:");
 });
 

@@ -61,9 +61,9 @@ function argumentAlias(argument: string): string {
   return HOOK_ARGUMENT_ALIASES[argument] ?? argument;
 }
 
-/** Klucz rejestracji: zdarzenie, wzorzec (pusty i `*` równoważne), program i argumenty. */
+/** Klucz rejestracji: zdarzenie, wzorzec (`null`, pusty i `*` równoważne), program, argument. */
 function hookKey(entry: DanacoHookEntry): string {
-  const matcher = entry.matcher === "*" ? "" : entry.matcher;
+  const matcher = entry.matcher === null || entry.matcher === "*" ? "" : entry.matcher;
   const argument = entry.argument === undefined ? "" : argumentAlias(entry.argument);
   return [entry.event, matcher, canonicalProgram(entry.program), argument].join("|");
 }

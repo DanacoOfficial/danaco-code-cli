@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Moduł wbudowanego handlera katalogu Danaco (odpowiednik `danaco-directory-hook`). Odpowiada za
-// reakcję na zmianę katalogu roboczego sesji. Odtworzone z dokumentacji, nie z kodu usługi.
+// reakcję na zmianę katalogu roboczego. Podstawa: rejestracja pod `CwdChanged`; komunikat własny.
 
 // --- Reakcja na zmianę katalogu roboczego ---
 import { allow, context } from "./outcome.ts";

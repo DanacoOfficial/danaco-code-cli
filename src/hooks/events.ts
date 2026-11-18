@@ -17,6 +17,9 @@ type HookEvent =
   | "SessionEnd"
   | "Stop"
   | "SubagentStop"
+  | "SubagentStart"
+  | "StopFailure"
+  | "PermissionRequest"
   | "PreCompact"
   | "Notification"
   | "InstructionsLoaded"
@@ -36,6 +39,9 @@ const HOOK_EVENTS: readonly HookEvent[] = [
   "SessionEnd",
   "Stop",
   "SubagentStop",
+  "SubagentStart",
+  "StopFailure",
+  "PermissionRequest",
   "PreCompact",
   "Notification",
   "InstructionsLoaded",
