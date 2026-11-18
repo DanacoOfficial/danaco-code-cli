@@ -62,7 +62,10 @@ async function authIdentity(auth: ResolvedAuth): Promise<AuthIdentity> {
   return { kind: "token", source: auth.provider.source, fingerprint: fingerprint(await auth.provider.getToken()), url: auth.url };
 }
 
-/** Zwraca prawdę, gdy klient wymaga odtworzenia: zmienił się rodzaj, źródło, adres albo odcisk tokenu. */
+/**
+ * Zwraca prawdę, gdy klient wymaga odtworzenia: zmienił się rodzaj, źródło, adres albo odcisk
+ * tokenu.
+ */
 function needsRecreate(previous: AuthIdentity | undefined, next: AuthIdentity): boolean {
   if (!previous) return true;
   return previous.kind !== next.kind || previous.source !== next.source || previous.url !== next.url || previous.fingerprint !== next.fingerprint;

@@ -106,7 +106,7 @@ interface SectorKeys {
 }
 
 // --- Odczyt ustawień ze środowiska z wartościami domyślnymi ---
-function readSectorKeys(env: EnvSource = process.env): SectorKeys {
+function readSectorKeys(env: EnvSource): SectorKeys {
   const config = resolveConfig(env);
   const wire = readGroup(SDK_WIRE, env);
   const request = readGroup(REQUEST, env);

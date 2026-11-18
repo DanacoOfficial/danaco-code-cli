@@ -11,6 +11,7 @@ type CacheTtl = "5m" | "1h";
 interface CacheControl {
   type: "ephemeral";
   ttl?: CacheTtl;
+  scope?: "global";
 }
 
 interface TextBlockParam {
