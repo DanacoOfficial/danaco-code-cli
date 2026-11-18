@@ -11,7 +11,10 @@
 /** Rodzaj błędu drutu rozpoznany z kodu statusu i komunikatu. */
 type WireErrorKind = "cache_control_field" | "mid_conv_system" | "prompt_too_long";
 
-/** Komunikat mówi o odrzuconym polu cache_control, a nie o TTL, bloku systemu, wyniku narzędzia ani pustym tekście. */
+/**
+ * Komunikat mówi o odrzuconym polu cache_control, a nie o TTL, bloku systemu, wyniku narzędzia ani
+ * pustym tekście.
+ */
 function isCacheControlFieldError(message: string): boolean {
   if (!message.includes("cache_control")) return false;
   if (message.includes("empty text block")) return false;
@@ -40,7 +43,10 @@ function isPromptTooLong(message: string): boolean {
   return /prompt is too long|too many tokens|exceeds the maximum|context window/i.test(message);
 }
 
-/** Klasyfikuje błąd drutu; 413 → zbyt długi prompt, 400 → system w środku rozmowy albo pole cache_control. */
+/**
+ * Klasyfikuje błąd drutu; 413 → zbyt długi prompt, 400 → system w środku rozmowy albo pole
+ * cache_control.
+ */
 function classifyWireError(status: number, message: string): WireErrorKind | undefined {
   if (status === 413) return isPromptTooLong(message) ? "prompt_too_long" : undefined;
   if (status !== 400) return undefined;
