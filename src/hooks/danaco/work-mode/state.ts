@@ -733,7 +733,7 @@ function removeQuietly(path: string): void {
 
 /** Dekodowanie UTF-8 w trybie ścisłym (błąd jak UnicodeDecodeError Pythona). */
 function decodeUtf8(bytes: Uint8Array): string {
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 }
 
 /** Podział na wiersze jak iteracja pliku tekstowego Pythona (uniwersalne końce wierszy). */

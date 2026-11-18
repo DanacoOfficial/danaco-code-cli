@@ -102,9 +102,14 @@ function toNumber(value: PyValue | undefined): number | null {
   return decimal.test(text) ? Number(text.replaceAll("_", "")) : null;
 }
 
+/** Odpowiednik OverflowError Pythona. */
+class PythonOverflowError extends Error {
+  override name = "OverflowError";
+}
+
 /** Część całkowita liczby jak `int()`; liczba nieskończona zgłasza błąd. */
 function truncated(value: number): number {
-  if (!Number.isFinite(value)) throw new RangeError("cannot convert float to integer");
+  if (!Number.isFinite(value)) throw new PythonOverflowError("cannot convert float infinity to integer");
   return Math.trunc(value);
 }
 
@@ -143,5 +148,5 @@ function checkWait(deps: WaitDeps, tool: string, input: unknown, path: string = 
   return null;
 }
 
-export { WAIT_SWITCH, MAIN_AGENT, DEFAULT, limitsWaiting, waitLimits, toNumber, checkWait };
+export { WAIT_SWITCH, MAIN_AGENT, DEFAULT, PythonOverflowError, limitsWaiting, waitLimits, toNumber, checkWait };
 export type { Limits, WaitDenial, WaitRules, WaitDeps };

@@ -41,7 +41,7 @@ function osErrorName(failure: unknown): string {
 /** Dekodowanie ścisłe UTF-8. */
 function decodeUtf8(bytes: Uint8Array): string {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     throw new PythonDecodeError("'utf-8' codec can't decode bytes");
   }
@@ -49,7 +49,7 @@ function decodeUtf8(bytes: Uint8Array): string {
 
 /** Dekodowanie z zastępowaniem błędów. */
 function decodeReplace(bytes: Uint8Array): string {
-  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  return new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
 }
 
 /** Bajty niepełnej sekwencji na końcu. */
@@ -66,7 +66,7 @@ function incompleteTail(bytes: Uint8Array): number {
 
 /** Dekodowanie z pominięciem niepełnego końca. */
 function decodeIgnoreTail(bytes: Uint8Array): string {
-  return new TextDecoder("utf-8", { fatal: false }).decode(bytes.subarray(0, bytes.length - incompleteTail(bytes)));
+  return new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes.subarray(0, bytes.length - incompleteTail(bytes)));
 }
 
 /** Końce wierszy `\r\n` i `\r` na `\n`. */
@@ -76,6 +76,7 @@ function translateNewlines(text: string): string {
 
 /** Wiersze jak iteracja pliku tekstowego, z `\n`. */
 function universalLines(text: string): string[] {
+  if (text === "") return [];
   const lines = text.split("\n");
   const ends = text.endsWith("\n");
   if (ends) lines.pop();
@@ -96,7 +97,7 @@ function headCodePoints(text: string, count: number): string {
 function readChars(path: string, count: number): string {
   const descriptor = openSync(path, "r");
   try {
-    const decoder = new TextDecoder("utf-8", { fatal: true });
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
     const buffer = Buffer.alloc(8192);
     let text = "";
     let carry = "";
@@ -124,7 +125,7 @@ function readChars(path: string, count: number): string {
 function readFirstLines(path: string, limit: number): string[] {
   const descriptor = openSync(path, "r");
   try {
-    const decoder = new TextDecoder("utf-8", { fatal: false });
+    const decoder = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true });
     const buffer = Buffer.alloc(65536);
     let text = "";
     for (;;) {
