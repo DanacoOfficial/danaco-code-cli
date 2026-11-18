@@ -184,7 +184,7 @@ function oneOf<T extends string>(value: string, allowed: readonly T[], fallback:
  * Czyta wszystkie grupy sektora ze środowiska (skrócone nazwy pod zmienną główną) i składa
  * `CoreConfig`; niepoprawne wyliczenia wracają do wartości domyślnych.
  */
-function resolveCoreConfig(env: EnvSource = process.env): CoreConfig {
+function resolveCoreConfig(env: EnvSource): CoreConfig {
   const eventbus = readGroup(EVENTBUS, env);
   const clock = readGroup(CLOCK, env);
   const snapshot = readGroup(SNAPSHOT, env);
