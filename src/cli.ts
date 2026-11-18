@@ -220,6 +220,7 @@ async function serviceMode(
     baseGate: permissionFromEnv(effectiveEnv),
     hooks: createEngineHooks({ env: effectiveEnv, cwd, profile }),
     applicationServers,
+    ...(options.attachServe && options.socket ? { serveSocket: options.socket } : {}),
   });
 }
 
