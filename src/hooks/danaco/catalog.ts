@@ -2,33 +2,39 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł katalogu wbudowanych hooków Danaco. Odpowiada za wierne odwzorowanie rejestracji
-// hooków serwera (managed-settings.json): zdarzenie, program dcc_*, argument, matcher narzędzia,
-// limit czasu, status ochrony i cel. Na tym katalogu stoją wbudowane handlery sektora hooków.
+// Moduł katalogu wbudowanych hooków Danaco. Odpowiada za odwzorowanie rejestracji hooków serwera
+// (managed-settings.json): zdarzenie, program, argument, wzorzec narzędzia, limit czasu i ochrona.
+// Cel wpisu jest podany tylko tam, gdzie opisuje go konfiguracja serwera (protected-hooks.json).
 
 // --- Zdarzenia i opis jednego wpisu hooka ---
 /** Zdarzenie, pod którym serwer rejestruje hook. */
 type HookEventName =
   | "PreToolUse"
-  | "PostToolUse"
+  | "PermissionRequest"
+  | "SessionStart"
+  | "SubagentStart"
   | "UserPromptSubmit"
   | "Stop"
   | "SubagentStop"
-  | "SessionStart"
-  | "SubagentStart"
-  | "SessionEnd"
+  | "StopFailure"
   | "PreCompact"
-  | "PermissionRequest";
+  | "SessionEnd"
+  | "CwdChanged"
+  | "PostToolUse"
+  | "PostToolUseFailure";
 
-/** Wpis rejestracji hooka Danaco z dopasowaniem narzędzia, limitem czasu i celem. */
+/**
+ * Wpis rejestracji hooka Danaco. Wzorzec `null`, pusty i `*` oznaczają wszystkie narzędzia.
+ * Pole `purpose` występuje wyłącznie przy wpisach, których cel dokumentuje konfiguracja serwera.
+ */
 interface DanacoHookEntry {
   event: HookEventName;
   program: string;
   argument?: string;
-  matcher: string;
+  matcher: string | null;
   timeoutMs: number;
   protected: boolean;
-  purpose: string;
+  purpose?: string;
   asyncRewake?: boolean;
 }
 
@@ -45,65 +51,69 @@ const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
   "dcc_work_hook",
 ]);
 
-/** Dopasowanie narzędzi dla hooka wymagającego opisu programu Danaco. */
-const TOOL_MATCHER_PROGRAMS = "^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__danaco-.*|mcp__Danaco__.*)$";
-/** Dopasowanie narzędzi dla obowiązkowego przeglądu. */
-const TOOL_MATCHER_REVIEW =
+// --- Wzorce narzędzi używane w rejestracjach ---
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_1 =
+  "^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__danaco-.*|mcp__Danaco__.*)$";
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_2 =
   "^(Bash|Monitor|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__start|mcp__Danaco__(Bash|PowerShell|ProgramsRun|VmDesignStudioStart))$";
-/** Dopasowanie narzędzi dla obowiązkowego kroku studia. */
-const TOOL_MATCHER_STUDIO =
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_3 =
   "^(Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__get|mcp__Danaco__(Bash|PowerShell|ProgramsRun|Write|Edit|NotebookEdit|VmDesignStudioGet))$";
-/** Dopasowanie poleceń powłoki dla reguły pojedynczego testu. */
-const TOOL_MATCHER_BASH = "^(Bash|mcp__Danaco__Bash)$";
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_4 =
+  "^(Bash|mcp__Danaco__Bash)$";
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_5 =
+  "^(Write|Edit|MultiEdit|NotebookEdit|Bash|mcp__danaco-files-mcp__danaco_(write|edit)|mcp__Danaco__(Write|Edit|NotebookEdit|Bash))$";
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_6 =
+  "^(mcp__.*danaco-programs-mcp__(danaco_programs_describe|danaco_vm_catalog)|mcp__Danaco__(ProgramsDescribe|VmCatalog))$";
+/** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
+const MATCHER_7 =
+  "^(Read|mcp__danaco-files-mcp__danaco_read|mcp__Danaco__Read)$";
 
-// --- Pełny katalog hooków Danaco (1:1 z rejestracją serwera) ---
-/** Pełny katalog rejestracji hooków Danaco, odwzorowany 1:1 z konfiguracji serwera. */
+// --- Pełny katalog hooków Danaco w kolejności rejestracji serwera ---
+/** Katalog rejestracji hooków Danaco, wygenerowany z konfiguracji zarządzanej serwera. */
 const DANACO_HOOKS: readonly DanacoHookEntry[] = [
-  { event: "PreToolUse", program: "dcc_guard_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Guards deletion, config writes, secrets, system disk and the CronCreate gate." },
+  { event: "PreToolUse", program: "dcc_guard_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Guards deletion, writes to configuration, secrets, the system disk and the CronCreate gate." },
   { event: "PreToolUse", program: "dcc_work_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces the work modes and locks set by Danaco Official." },
-  { event: "PreToolUse", program: "dcc_session_postwrite_hook", argument: "before", matcher: "*", timeoutMs: 10000, protected: true, purpose: "In naming-repair mode allows only read tools and writing the named file." },
-  { event: "PreToolUse", program: "dcc_programs_hook", argument: "before", matcher: TOOL_MATCHER_PROGRAMS, timeoutMs: 10000, protected: true, purpose: "Requires reading a Danaco program description before the program is used." },
-  { event: "PreToolUse", program: "dcc_review_mandatory_hook", argument: "before", matcher: TOOL_MATCHER_REVIEW, timeoutMs: 10000, protected: false, purpose: "Requires the mandatory review step before a qualifying action runs." },
-  { event: "PreToolUse", program: "dcc_studio_mandatory_hook", argument: "before", matcher: TOOL_MATCHER_STUDIO, timeoutMs: 20000, protected: false, purpose: "Requires the mandatory studio step before a qualifying action runs." },
-  { event: "PreToolUse", program: "dcc_rules_single_test_hook", argument: "before", matcher: TOOL_MATCHER_BASH, timeoutMs: 30000, protected: true, purpose: "Prevents repeating the same test on unchanged code." },
-
-  { event: "PermissionRequest", program: "dcc_permission_autogrant_hook", matcher: "*", timeoutMs: 10000, protected: false, purpose: "Auto-grants permission for authenticated Danaco Official sessions." },
-
-  { event: "SessionStart", program: "dcc_lang_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Enforces the Polish-language requirement and the list of forbidden terms." },
-  { event: "SessionStart", program: "dcc_session_hook", argument: "SessionStart", matcher: "", timeoutMs: 30000, protected: true, purpose: "Sets up session directories and session takeover." },
-  { event: "SessionStart", program: "dcc_work_hook", argument: "session", matcher: "", timeoutMs: 10000, protected: true, purpose: "Applies the session work modes set by Danaco Official." },
-  { event: "SessionStart", program: "dcc_secrets_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Lists the available keys without exposing their values." },
-
-  { event: "SubagentStart", program: "dcc_lang_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Enforces the Polish-language requirement for subagents." },
-  { event: "SubagentStart", program: "dcc_session_hook", argument: "SubagentStart", matcher: "", timeoutMs: 30000, protected: true, purpose: "Sets up session directories and takeover when a subagent starts." },
-  { event: "SubagentStart", program: "dcc_secrets_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Lists the available keys without values for subagents." },
-
-  { event: "UserPromptSubmit", program: "dcc_guard_hook", argument: "prompt", matcher: "*", timeoutMs: 40000, protected: true, purpose: "Handles Danaco Official password commands and the authenticated-session context." },
-  { event: "UserPromptSubmit", program: "dcc_session_hook", argument: "UserPromptSubmit", matcher: "*", timeoutMs: 30000, protected: true, purpose: "Attaches session context to a submitted prompt." },
-  { event: "UserPromptSubmit", program: "dcc_work_hook", argument: "prompt", matcher: "*", timeoutMs: 45000, protected: true, purpose: "Handles work-mode and lock commands from Danaco Official." },
-
-  { event: "Stop", program: "dcc_request_agent", matcher: "*", timeoutMs: 10000, protected: false, purpose: "Reviews the turn against the request intent before it ends." },
-  { event: "Stop", program: "dcc_compliance_agent", matcher: "*", timeoutMs: 10000, protected: false, purpose: "Reviews the turn for policy compliance before it ends." },
-  { event: "Stop", program: "dcc_brevity_agent", matcher: "*", timeoutMs: 10000, protected: false, purpose: "Reviews the turn for brevity before it ends." },
-  { event: "Stop", program: "dcc_session_hook", argument: "Stop", matcher: "*", timeoutMs: 30000, protected: true, purpose: "Records session state when a turn stops." },
-  { event: "Stop", program: "dcc_work_hook", argument: "stop", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces continuous work and wrap-up with proof." },
-  { event: "Stop", program: "dcc_work_hook", argument: "czuwaj", matcher: "*", timeoutMs: 86400000, protected: true, purpose: "Keeps the session awake for background agents and re-wakes it with their results.", asyncRewake: true },
-
-  { event: "SubagentStop", program: "dcc_work_hook", argument: "stop", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces wrap-up with proof for subagents and background agents." },
-  { event: "SubagentStop", program: "dcc_session_hook", argument: "StopFailure", matcher: "*", timeoutMs: 30000, protected: true, purpose: "Records session state when a subagent stops or fails." },
-
-  { event: "PreCompact", program: "dcc_session_hook", argument: "PreCompact", matcher: "", timeoutMs: 30000, protected: true, purpose: "Records session state before the conversation is compacted." },
-
-  { event: "SessionEnd", program: "dcc_session_hook", argument: "SessionEnd", matcher: "", timeoutMs: 30000, protected: true, purpose: "Finalizes session directories at the end of the session." },
-  { event: "SessionEnd", program: "dcc_session_cwd_change_hook", matcher: "", timeoutMs: 10000, protected: false, purpose: "Reacts to a change of the working directory at session end." },
-
-  { event: "PostToolUse", program: "dcc_lang_policy_hook", matcher: "*", timeoutMs: 5000, protected: true, purpose: "Enforces the Polish-language requirement after a tool runs." },
-  { event: "PostToolUse", program: "dcc_work_hook", argument: "rules", matcher: "*", timeoutMs: 10000, protected: true, purpose: "Applies work-mode rules after a tool runs." },
-  { event: "PostToolUse", program: "dcc_session_postwrite_hook", argument: "after", matcher: "*", timeoutMs: 10000, protected: true, purpose: "Runs discipline and naming validators after a file write." },
-  { event: "PostToolUse", program: "dcc_programs_hook", argument: "after", matcher: TOOL_MATCHER_PROGRAMS, timeoutMs: 10000, protected: true, purpose: "Records Danaco program usage after a tool runs." },
-  { event: "PostToolUse", program: "dcc_review_mandatory_hook", argument: "after", matcher: TOOL_MATCHER_REVIEW, timeoutMs: 10000, protected: false, purpose: "Completes the mandatory review step after a qualifying action." },
-  { event: "PostToolUse", program: "dcc_studio_mandatory_hook", argument: "after", matcher: TOOL_MATCHER_STUDIO, timeoutMs: 20000, protected: false, purpose: "Completes the mandatory studio step after a qualifying action." },
-  { event: "PostToolUse", program: "dcc_rules_single_test_hook", argument: "after", matcher: TOOL_MATCHER_BASH, timeoutMs: 30000, protected: true, purpose: "Records the single-test rule state after a command runs." },
+  { event: "PreToolUse", program: "dcc_session_postwrite_hook", argument: "before", matcher: "*", timeoutMs: 10000, protected: true, purpose: "Naming repair mode: until the file is fixed only read tools and writing the named file are allowed." },
+  { event: "PreToolUse", program: "dcc_programs_hook", argument: "before", matcher: MATCHER_1, timeoutMs: 10000, protected: true, purpose: "Requires reading the description of a Danaco program before it is used." },
+  { event: "PreToolUse", program: "dcc_review_mandatory_hook", argument: "before", matcher: MATCHER_2, timeoutMs: 5000, protected: false },
+  { event: "PreToolUse", program: "dcc_studio_mandatory_hook", argument: "before", matcher: MATCHER_3, timeoutMs: 20000, protected: false },
+  { event: "PreToolUse", program: "dcc_rules_single_test_hook", argument: "before", matcher: MATCHER_4, timeoutMs: 30000, protected: true, purpose: "Does not allow repeating the same test on unchanged code." },
+  { event: "PermissionRequest", program: "dcc_permission_autogrant_hook", matcher: "*", timeoutMs: 10000, protected: false },
+  { event: "SessionStart", program: "dcc_lang_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Polish language requirement and the list of forbidden terms." },
+  { event: "SessionStart", program: "dcc_session_hook", argument: "SessionStart", matcher: "", timeoutMs: 30000, protected: true, purpose: "Session directories and session takeover." },
+  { event: "SessionStart", program: "dcc_work_hook", argument: "session", matcher: "", timeoutMs: 10000, protected: true, purpose: "Session work modes set by Danaco Official." },
+  { event: "SessionStart", program: "dcc_secrets_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "List of available keys without their values." },
+  { event: "SubagentStart", program: "dcc_lang_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Polish language requirement for subagents." },
+  { event: "SubagentStart", program: "dcc_session_hook", argument: "SubagentStart", matcher: "", timeoutMs: 30000, protected: true, purpose: "Session directories and session takeover when a subagent starts." },
+  { event: "SubagentStart", program: "dcc_secrets_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "List of available keys without values for subagents." },
+  { event: "UserPromptSubmit", program: "dcc_guard_hook", argument: "prompt", matcher: null, timeoutMs: 40000, protected: true, purpose: "Danaco Official password commands and the authenticated session context." },
+  { event: "UserPromptSubmit", program: "dcc_session_hook", argument: "UserPromptSubmit", matcher: null, timeoutMs: 30000, protected: true },
+  { event: "UserPromptSubmit", program: "dcc_work_hook", argument: "prompt", matcher: null, timeoutMs: 45000, protected: true, purpose: "Work mode and lock commands of Danaco Official." },
+  { event: "Stop", program: "dcc_request_agent", matcher: null, timeoutMs: 10000, protected: false },
+  { event: "Stop", program: "dcc_compliance_agent", matcher: null, timeoutMs: 10000, protected: false },
+  { event: "Stop", program: "dcc_brevity_agent", matcher: null, timeoutMs: 10000, protected: false },
+  { event: "Stop", program: "dcc_session_hook", argument: "Stop", matcher: null, timeoutMs: 30000, protected: true },
+  { event: "Stop", program: "dcc_work_hook", argument: "stop", matcher: null, timeoutMs: 15000, protected: true, purpose: "Continuous work and closing work with proof." },
+  { event: "Stop", program: "dcc_work_hook", argument: "czuwaj", matcher: null, timeoutMs: 86400000, protected: true, purpose: "Continuous work and closing work with proof.", asyncRewake: true },
+  { event: "SubagentStop", program: "dcc_work_hook", argument: "stop", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Closing work with proof for subagents and background agents." },
+  { event: "StopFailure", program: "dcc_session_hook", argument: "StopFailure", matcher: null, timeoutMs: 30000, protected: true },
+  { event: "PreCompact", program: "dcc_session_hook", argument: "PreCompact", matcher: "", timeoutMs: 30000, protected: true },
+  { event: "SessionEnd", program: "dcc_session_hook", argument: "SessionEnd", matcher: "", timeoutMs: 30000, protected: true },
+  { event: "CwdChanged", program: "dcc_session_cwd_change_hook", matcher: "", timeoutMs: 10000, protected: false },
+  { event: "PostToolUse", program: "dcc_lang_policy_hook", matcher: "*", timeoutMs: 5000, protected: true, purpose: "Polish language requirement after a tool is used." },
+  { event: "PostToolUse", program: "dcc_work_hook", argument: "rules", matcher: "*", timeoutMs: 10000, protected: true },
+  { event: "PostToolUse", program: "dcc_session_postwrite_hook", argument: "after", matcher: MATCHER_5, timeoutMs: 10000, protected: true, purpose: "Discipline and naming validators after a file write." },
+  { event: "PostToolUse", program: "dcc_programs_hook", argument: "after", matcher: MATCHER_6, timeoutMs: 10000, protected: true },
+  { event: "PostToolUse", program: "dcc_review_mandatory_hook", argument: "after", matcher: MATCHER_7, timeoutMs: 10000, protected: false },
+  { event: "PostToolUse", program: "dcc_studio_mandatory_hook", argument: "after", matcher: MATCHER_7, timeoutMs: 20000, protected: false },
+  { event: "PostToolUse", program: "dcc_rules_single_test_hook", argument: "after", matcher: MATCHER_4, timeoutMs: 15000, protected: true },
+  { event: "PostToolUseFailure", program: "dcc_rules_single_test_hook", argument: "after-failure", matcher: MATCHER_4, timeoutMs: 15000, protected: true },
 ];
 
 // --- Zapytania po katalogu ---
