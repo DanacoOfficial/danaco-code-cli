@@ -64,9 +64,12 @@ interface KeptBy {
   procStart?: string;
 }
 
-/** Stan zadania w tle zapisywany w pliku stanu zadania. */
+/**
+ * Stan zadania w tle zapisywany w pliku stanu zadania. Pole `state` jest napisem, bo plik może
+ * zawierać stan nieznany tej wersji; znane wartości wymienia `JobStateName`.
+ */
 interface JobState {
-  state: JobStateName;
+  state: string;
   detail: string;
   tempo: Tempo;
   template: string;
