@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł zbiorczy sektora rdzenia. Odpowiada za jedno wejście do store'ów, kontraktów i narzędzi
-// src/core dla pozostałych sektorów silnika.
+// Moduł zbiorczy sektora rdzenia.
 
-// --- Eksport wszystkich modułów rdzenia ---
 export * from "./keys.ts";
 export * from "./errors.ts";
 export * from "./event.ts";

@@ -1,11 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł plików instrukcji. Odpowiada za odkrywanie plików instrukcji projektu, użytkownika,
-// lokalnych i zarządzanych w hierarchii katalogów, rozwiązywanie importów @ścieżka z limitem
-// głębokości i wykrywaniem cykli, limity rozmiaru, reguły warunkowe z frontmatteru, wykluczenia,
-// hash treści do cache oraz zdarzenie o załadowaniu instrukcji.
+// Pliki instrukcji: odkrywanie w hierarchii katalogów, importy @ścieżka, limity i reguły warunkowe.
 
 import { createHash } from "node:crypto";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
@@ -13,17 +11,9 @@ import { basename, dirname, extname, isAbsolute, join, parse, resolve, sep } fro
 import type { EventInput } from "../core/index.ts";
 import type { MemoryConfig } from "./keys.ts";
 
-// --- Typy plików instrukcji i wynik ładowania ---
-/**
- * Pochodzenie pliku instrukcji: użytkownika, projektu, lokalne nadpisanie, zarządzane przez
- * administratora albo indeks pamięci automatycznej.
- */
 type InstructionType = "User" | "Project" | "Local" | "Managed" | "AutoMem";
 
-/**
- * Jeden załadowany plik instrukcji. `globs` oznacza regułę warunkową, `parent` plik, który
- * zaimportował ten plik, `contentDiffersFromDisk` przetworzenie treści względem pliku.
- */
+/** `globs` oznacza regułę warunkową, `parent` plik, który zaimportował ten plik. */
 interface InstructionFile {
   readonly path: string;
   readonly type: InstructionType;
@@ -35,26 +25,19 @@ interface InstructionFile {
   readonly rawContent?: string;
 }
 
-/**
- * Plik pominięty podczas ładowania wraz z przyczyną zrozumiałą dla operatora.
- */
+/** `why` jest przyczyną zrozumiałą dla operatora. */
 interface WithheldFile {
   readonly path: string;
   readonly why: string;
 }
 
-/**
- * Wynik ładowania instrukcji: pliki w kolejności scalania, pliki pominięte i statystyki.
- */
+/** Pliki `loaded` są w kolejności scalania. */
 interface InstructionsResult {
   readonly loaded: readonly InstructionFile[];
   readonly withheld: readonly WithheldFile[];
   readonly stats: InstructionStats;
 }
 
-/**
- * Statystyki ładowania: liczba plików, długości treści i liczby per typ.
- */
 interface InstructionStats {
   readonly fileCount: number;
   readonly totalChars: number;
@@ -63,15 +46,8 @@ interface InstructionStats {
   readonly durationMs: number;
 }
 
-// --- Abstrakcja systemu plików wstrzykiwana do ładowania ---
-/**
- * Rodzaj wpisu w systemie plików widziany przez ładowanie instrukcji.
- */
 type EntryKind = "file" | "directory" | "absent" | "other";
 
-/**
- * Metadane wpisu: rodzaj, rozmiar, czy to dowiązanie i gdzie prowadzi, liczba twardych dowiązań.
- */
 interface EntryInfo {
   readonly kind: EntryKind;
   readonly bytes: number;
@@ -80,20 +56,14 @@ interface EntryInfo {
   readonly links: number;
 }
 
-/**
- * Minimalny interfejs systemu plików potrzebny do odkrywania i czytania instrukcji; pozwala
- * testować ładowanie bez dysku.
- */
+/** Wstrzykiwany, żeby ładowanie dawało się testować bez dysku. */
 interface InstructionFs {
   info(path: string): Promise<EntryInfo>;
   read(path: string): Promise<string>;
   list(path: string): Promise<readonly { name: string; kind: EntryKind }[]>;
 }
 
-/**
- * Implementacja na node:fs/promises. Dowiązania są rozwiązywane przez realpath; brak pliku daje
- * rodzaj "absent", a błąd uprawnień rodzaj "other".
- */
+/** Brak pliku daje rodzaj "absent", a błąd uprawnień "other". */
 const nodeInstructionFs: InstructionFs = {
   async info(path) {
     try {
@@ -117,11 +87,7 @@ const nodeInstructionFs: InstructionFs = {
   },
 };
 
-// --- Nazwy plików instrukcji i katalogi hierarchii ---
-/**
- * Nazwy plików projektu sprawdzane w jednym katalogu, w kolejności scalania: plik główny, plik
- * w katalogu konfiguracji, pliki dodatkowe (np. AGENTS.md) również w katalogu konfiguracji.
- */
+/** Kolejność odpowiada kolejności scalania. */
 function projectFileCandidates(dir: string, config: MemoryConfig): readonly string[] {
   return [
     join(dir, config.instructionsFile),
@@ -130,17 +96,11 @@ function projectFileCandidates(dir: string, config: MemoryConfig): readonly stri
   ];
 }
 
-/**
- * Katalog reguł warunkowych w katalogu projektu lub użytkownika.
- */
 function rulesDirOf(dir: string, config: MemoryConfig): string {
   return join(dir, config.configDirName, config.rulesDirName);
 }
 
-/**
- * Katalogi od korzenia projektu (lub korzenia systemu plików) do bieżącego katalogu, w porządku
- * od najwyższego do najniższego, z pominięciem katalogów wykluczonych.
- */
+/** Porządek od najwyższego katalogu do bieżącego; bez korzenia projektu idą aż do korzenia systemu plików. */
 function directoryChain(cwd: string, projectRoot: string | undefined, excluded: (dir: string) => boolean): readonly string[] {
   const chain: string[] = [];
   const stop = projectRoot === undefined ? parse(cwd).root : dirname(projectRoot);
@@ -151,33 +111,21 @@ function directoryChain(cwd: string, projectRoot: string | undefined, excluded: 
   return chain;
 }
 
-// --- Importy @ścieżka i frontmatter ---
-/**
- * Usuwa z treści bloki kodu i kod w linii, a z komentarzy HTML zostawia ich wnętrze, tak aby
- * importy były rozpoznawane wyłącznie w tekście zwykłym — jak skan tokenów markdown w pierwowzorze.
- */
+/** Importy są rozpoznawane tylko w tekście zwykłym (poza kodem), jak skan tokenów markdown w pierwowzorze. */
 function scannableText(text: string): string {
   const withoutFences = text.replace(/```[\s\S]*?```/g, " ");
   const withoutInline = withoutFences.replace(/`[^`\n]*`/g, " ");
   return withoutInline.replace(/<!--([\s\S]*?)-->/g, (_match, inner: string) => " " + inner + " ");
 }
 
-/**
- * Czy odwołanie po znaku @ jest ścieżką do zaimportowania: ./, ~/, bezwzględna (poza samym "/")
- * albo względna zaczynająca się literą, cyfrą, kropką, podkreśleniem lub myślnikiem; odrzuca
- * uchwyty @@ oraz symbole #%^&*().
- */
+/** Odrzuca uchwyty @@ i symbole #%^&*(), żeby wzmianki typu @użytkownik nie były importem. */
 function isImportTarget(target: string): boolean {
   if (target.startsWith("@")) return false;
   if (/^[#%^&*()]+/.test(target)) return false;
   return target.startsWith("./") || target.startsWith("~/") || (target.startsWith("/") && target !== "/") || /^[a-zA-Z0-9._-]/.test(target);
 }
 
-/**
- * Wyciąga importy @ścieżka z treści pliku: wzorzec z pierwowzoru, ucięcie po "#", odescape
- * "\ ", rozwiązanie względem katalogu pliku i rozwinięcie "~/" do katalogu domowego. Zwraca
- * ścieżki bezwzględne bez duplikatów, w kolejności wystąpienia.
- */
+/** Wzorzec i obróbka (ucięcie po "#", odescape spacji) pochodzą z pierwowzoru; wynik bez duplikatów. */
 function parseImports(text: string, filePath: string, homeDir: string): readonly string[] {
   const found = new Set<string>();
   const pattern = /(?:^|\s)@((?:[^\s\\]|\\ )+)/g;
@@ -194,11 +142,7 @@ function parseImports(text: string, filePath: string, homeDir: string): readonly
   return [...found];
 }
 
-/**
- * Rozdziela frontmatter YAML (między wierszami "---") od treści i zwraca listę globów z pola
- * "paths"; "/**" na końcu jest obcinane, a samo "**" oznacza brak warunku. Frontmatter bez pola
- * paths zwraca tylko treść.
- */
+/** Samo "**" w polu paths oznacza brak warunku, więc reguła jest bezwarunkowa. */
 function parseFrontmatter(text: string): { content: string; paths?: readonly string[] } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (!match) return { content: text };
@@ -223,10 +167,6 @@ function parseFrontmatter(text: string): { content: string; paths?: readonly str
   return { content, paths };
 }
 
-// --- Rozszerzenia tekstowe dozwolone w importach ---
-/**
- * Rozszerzenia uznawane za tekstowe przy @include; inne pliki są pomijane z komunikatem.
- */
 const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".md", ".txt", ".text", ".json", ".yaml", ".yml", ".toml", ".xml", ".csv", ".html", ".htm", ".css", ".scss",
   ".sass", ".less", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".py", ".pyi", ".rb", ".go",
@@ -236,19 +176,13 @@ const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".gradle", ".sbt",
 ]);
 
-/**
- * Czy plik ma rozszerzenie tekstowe albo nie ma rozszerzenia (np. plik LICENSE).
- */
+/** Brak rozszerzenia (np. LICENSE) jest traktowany jak plik tekstowy. */
 function isTextLike(path: string): boolean {
   const ext = extname(path).toLowerCase();
   return ext === "" || TEXT_EXTENSIONS.has(ext);
 }
 
-// --- Wykluczenia i granice projektu ---
-/**
- * Dopasowanie globów wykluczeń z konfiguracji (segmenty **, * i ?) do ścieżki pliku. Wykluczenia
- * dotyczą wyłącznie plików User, Project i Local.
- */
+/** Wykluczenia dotyczą wyłącznie plików User, Project i Local. */
 function excludeMatcher(config: MemoryConfig): (path: string, type: InstructionType) => boolean {
   const patterns = config.excludes.map((glob) => {
     const normalized = glob.replaceAll("\\", "/");
@@ -258,19 +192,12 @@ function excludeMatcher(config: MemoryConfig): (path: string, type: InstructionT
   return (path, type) => (type === "User" || type === "Project" || type === "Local") && patterns.some((pattern) => pattern.test(path.replaceAll("\\", "/")));
 }
 
-/**
- * Czy ścieżka leży wewnątrz katalogu (po normalizacji separatora).
- */
 function isWithin(path: string, dir: string): boolean {
   const base = dir.endsWith(sep) ? dir : dir + sep;
   return path === dir || path.startsWith(base);
 }
 
-// --- Ładowanie jednego pliku z importami ---
-/**
- * Kontekst jednego przebiegu ładowania: konfiguracja, system plików, katalog domowy, korzenie
- * projektu, zbiory odwiedzonych ścieżek i zebrane pominięcia.
- */
+/** Stan jednego przebiegu ładowania; `fileBudget` jest zużywany przez każdy załadowany plik. */
 interface LoadContext {
   readonly config: MemoryConfig;
   readonly fs: InstructionFs;
@@ -282,18 +209,13 @@ interface LoadContext {
   fileBudget: number;
 }
 
-/**
- * Czy plik leży w jednym z korzeni projektu albo w katalogu domowym użytkownika.
- */
 function inProject(ctx: LoadContext, path: string): boolean {
   return ctx.projectRoots.some((root) => isWithin(path, root));
 }
 
 /**
- * Ładuje plik instrukcji i rekurencyjnie jego importy: pomija ścieżki już przetworzone, pliki
- * wykluczone, pliki specjalne, pliki za duże (limit bajtów) i nietekstowe importy; importy spoza
- * projektu tylko z włączoną zgodą albo dla plików użytkownika; głębokość ograniczona konfiguracją,
- * cykle wykrywane przez zbiór przetworzonych ścieżek rzeczywistych.
+ * Cykle wykrywa zbiór przetworzonych ścieżek rzeczywistych. Importy spoza projektu są ładowane
+ * tylko za zgodą w konfiguracji albo dla plików użytkownika.
  */
 async function loadInstructionFile(ctx: LoadContext, path: string, type: InstructionType, depth: number, parent?: string): Promise<InstructionFile[]> {
   if (depth >= ctx.config.maxImportDepth) return [];
@@ -352,10 +274,7 @@ async function loadInstructionFile(ctx: LoadContext, path: string, type: Instruc
   return result;
 }
 
-/**
- * Ładuje reguły z katalogu reguł rekurencyjnie (tylko pliki .md), oznaczając je jako reguły;
- * `conditional` wybiera reguły z globami (warunkowe) albo bez (bezwarunkowe).
- */
+/** `conditional` wybiera reguły z globami (warunkowe) albo bez nich (bezwarunkowe). */
 async function loadRulesDir(ctx: LoadContext, dir: string, type: InstructionType, conditional: boolean, visited = new Set<string>()): Promise<InstructionFile[]> {
   if (visited.has(dir)) return [];
   visited.add(dir);
@@ -374,11 +293,7 @@ async function loadRulesDir(ctx: LoadContext, dir: string, type: InstructionType
   return out.filter((file) => (conditional ? file.globs !== undefined : file.globs === undefined));
 }
 
-// --- Pełne ładowanie hierarchii ---
-/**
- * Źródła ładowania: bieżący katalog, korzeń projektu, katalog użytkownika, katalog zarządzany,
- * dodatkowe katalogi traktowane jak projekt, treść zarządzana z polityki oraz katalog domowy.
- */
+/** Dodatkowe katalogi są traktowane jak projekt. */
 interface InstructionSources {
   readonly cwd: string;
   readonly projectRoot?: string;
@@ -391,16 +306,12 @@ interface InstructionSources {
   readonly now?: () => number;
 }
 
-/**
- * Nazwa wirtualnego pliku z treścią zarządzaną pochodzącą z polityki, a nie z dysku.
- */
+/** Wirtualna ścieżka treści zarządzanej z polityki, a nie z dysku. */
 const MANAGED_POLICY_PATH = "<managed-settings>";
 
 /**
- * Ładuje wszystkie pliki instrukcji w porządku pierwowzoru: zarządzane, użytkownika (plik +
- * reguły),
- * potem każdy katalog hierarchii od korzenia do cwd (pliki projektu, reguły bezwarunkowe, plik
- * lokalny), na końcu dodatkowe katalogi. Wyłączenie konfiguracją zwraca pusty wynik.
+ * Kolejność jak w pierwowzorze: zarządzane, użytkownika, katalogi od korzenia do cwd, na końcu
+ * dodatkowe katalogi.
  */
 async function loadInstructions(sources: InstructionSources, config: MemoryConfig, fs: InstructionFs = nodeInstructionFs): Promise<InstructionsResult> {
   const now = sources.now ?? (() => Date.now());
@@ -448,10 +359,6 @@ async function loadInstructions(sources: InstructionSources, config: MemoryConfi
   return { loaded, withheld: ctx.withheld.slice(0, config.withheldReportLimit), stats: statsOf(loaded, now() - started) };
 }
 
-// --- Statystyki, limity treści, segmenty cache i hash ---
-/**
- * Liczy statystyki zestawu plików: liczbę, sumę i maksimum długości treści, liczby per typ.
- */
 function statsOf(files: readonly InstructionFile[], durationMs: number): InstructionStats {
   const byType: Record<InstructionType, number> = { User: 0, Project: 0, Local: 0, Managed: 0, AutoMem: 0 };
   let total = 0;

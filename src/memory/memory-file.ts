@@ -1,10 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł plików pamięci. Odpowiada za trwałość pamięci w plikach markdown: frontmatter wpisu
-// (nazwa, opis, typ), indeks pamięci z jednowierszowymi wskaźnikami, przycinanie indeksu do limitów
-// z ostrzeżeniem, walidację ścieżek i rozmiaru oraz zapis atomowy przez plik tymczasowy i rename.
+// Pliki pamięci w markdown: frontmatter wpisu, indeks ze wskaźnikami, walidacja i zapis atomowy.
 
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -12,47 +11,26 @@ import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { MemoryConfig } from "./keys.ts";
 
-// --- Typy pamięci i frontmatter pliku ---
-/**
- * Typ pamięci z pierwowzoru: o użytkowniku, zwrotna (feedback), o projekcie, odwołanie do systemu
- * zewnętrznego (reference).
- */
 type MemoryType = "user" | "feedback" | "project" | "reference";
 
-/**
- * Lista typów pamięci w kolejności prezentacji.
- */
 const MEMORY_TYPES: readonly MemoryType[] = ["user", "feedback", "project", "reference"];
 
-/**
- * Frontmatter pliku pamięci: nazwa, jednowierszowy opis i typ.
- */
 interface MemoryFrontmatter {
   readonly name: string;
   readonly description: string;
   readonly type: MemoryType;
 }
 
-/**
- * Plik pamięci po odczycie: nazwa pliku, frontmatter i treść.
- */
 interface MemoryFile {
   readonly fileName: string;
   readonly frontmatter: MemoryFrontmatter;
   readonly body: string;
 }
 
-/**
- * Serializuje frontmatter i treść do postaci zapisywanej w pliku markdown.
- */
 function serializeMemoryFile(frontmatter: MemoryFrontmatter, body: string): string {
   return ["---", `name: ${frontmatter.name}`, `description: ${frontmatter.description}`, `type: ${frontmatter.type}`, "---", body.trim(), ""].join("\n");
 }
 
-/**
- * Parsuje plik pamięci: frontmatter między wierszami "---" z polami name, description i type;
- * brak frontmatteru albo nieznany typ daje błąd.
- */
 function parseMemoryFile(fileName: string, text: string): Result<MemoryFile, Error> {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
   if (!match) return err(new Error(`${fileName}: memory file has no frontmatter`));
@@ -66,27 +44,17 @@ function parseMemoryFile(fileName: string, text: string): Result<MemoryFile, Err
   return ok({ fileName, frontmatter: { name: fields.get("name") ?? basename(fileName, ".md"), description: fields.get("description") ?? "", type: type as MemoryType }, body: match[2] ?? "" });
 }
 
-// --- Indeks pamięci: wpisy jednowierszowe i przycinanie ---
-/**
- * Jeden wpis indeksu: tytuł, nazwa pliku i jednowierszowy opis.
- */
 interface IndexEntry {
   readonly title: string;
   readonly file: string;
   readonly hook: string;
 }
 
-/**
- * Buduje wiersz indeksu w formacie "- [Title](file.md) — hook" i przycina go do limitu znaków.
- */
 function formatIndexEntry(entry: IndexEntry, config: MemoryConfig): string {
   const line = `- [${entry.title}](${entry.file}) — ${entry.hook}`;
   return line.length <= config.indexEntryMaxChars ? line : line.slice(0, config.indexEntryMaxChars - 1) + "…";
 }
 
-/**
- * Parsuje wiersze indeksu w formacie wskaźnika; wiersze w innym formacie są pomijane.
- */
 function parseIndex(text: string): readonly IndexEntry[] {
   const entries: IndexEntry[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -96,9 +64,6 @@ function parseIndex(text: string): readonly IndexEntry[] {
   return entries;
 }
 
-/**
- * Wynik przycięcia indeksu: treść (z ostrzeżeniem, gdy ucięto), liczby wierszy i bajtów oraz flagi.
- */
 interface TruncatedIndex {
   readonly content: string;
   readonly lineCount: number;
@@ -107,11 +72,7 @@ interface TruncatedIndex {
   readonly wasByteTruncated: boolean;
 }
 
-/**
- * Przycina indeks pamięci do limitu wierszy i bajtów jak pierwowzór: ucięcie po ostatnim końcu
- * wiersza przed limitem bajtów, ostrzeżenie z liczbą uciętych wierszy i pierwszym uciętym
- * wierszem (do 80 znaków), bez zmian gdy mieści się w limitach.
- */
+/** Jak pierwowzór: cięcie po ostatnim końcu wiersza przed limitem bajtów, ostrzeżenie wskazuje pierwszy ucięty wiersz. */
 function truncateIndex(text: string, config: MemoryConfig, indexName: string): TruncatedIndex {
   const trimmed = text.trim();
   const lines = trimmed === "" ? [] : trimmed.split("\n");
@@ -132,16 +93,10 @@ function truncateIndex(text: string, config: MemoryConfig, indexName: string): T
   return { content: `${kept}\n\n> WARNING: ${warning}`, lineCount: lines.length, byteCount, wasLineTruncated, wasByteTruncated };
 }
 
-// --- Walidacja ścieżek i treści wpisów ---
-/**
- * Przyczyny odrzucenia zapisu pamięci, zgodne z kodami pierwowzoru.
- */
+/** Kody zgodne z pierwowzorem. */
 type RejectReason = "content_too_large" | "invalid_path" | "content_secret";
 
-/**
- * Sprawdza ścieżkę względną wpisu: limit bajtów, limit segmentów, brak segmentów "." i "..",
- * brak znaków sterujących i formatujących, normalizacja NFC.
- */
+/** Ścieżka musi być już w NFC, bo normalizacja po zapisie rozjechałaby nazwę pliku z indeksem. */
 function validateEntryPath(path: string, config: MemoryConfig): Result<string, RejectReason> {
   if (Buffer.byteLength(path, "utf8") > config.pathMaxBytes) return err("invalid_path");
   const segments = path.split("/");
@@ -152,25 +107,14 @@ function validateEntryPath(path: string, config: MemoryConfig): Result<string, R
   return ok(path);
 }
 
-/**
- * Wzorce wyglądające na poświadczenia: klucze API i tokeny; dopasowanie odrzuca zapis.
- */
 const SECRET_PATTERNS: readonly RegExp[] = [/sk-[A-Za-z0-9_-]{16,}/, /AKIA[0-9A-Z]{16}/, /ghp_[A-Za-z0-9]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 
-/**
- * Sprawdza treść wpisu: limit bajtów i brak poświadczeń.
- */
 function validateEntryContent(content: string, config: MemoryConfig): Result<string, RejectReason> {
   if (Buffer.byteLength(content, "utf8") > config.entryMaxBytes) return err("content_too_large");
   if (SECRET_PATTERNS.some((pattern) => pattern.test(content))) return err("content_secret");
   return ok(content);
 }
 
-// --- Zapis atomowy i odczyt katalogu pamięci ---
-/**
- * Zapisuje plik atomowo: treść trafia do pliku tymczasowego obok celu, potem rename; katalog
- * jest tworzony w razie potrzeby.
- */
 async function writeAtomic(path: string, content: string): Promise<void> {
   await mkdir(join(path, ".."), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -178,20 +122,13 @@ async function writeAtomic(path: string, content: string): Promise<void> {
   await rename(temporary, path);
 }
 
-/**
- * Zawartość katalogu pamięci: indeks (po przycięciu) oraz poprawne pliki pamięci i błędy
- * parsowania.
- */
 interface MemoryDirectory {
   readonly index: TruncatedIndex | null;
   readonly files: readonly MemoryFile[];
   readonly errors: readonly { file: string; error: string }[];
 }
 
-/**
- * Czyta katalog pamięci: indeks według nazwy z konfiguracji i wszystkie pliki .md poza indeksem;
- * nieistniejący katalog daje pusty wynik.
- */
+/** Nieistniejący katalog daje pusty wynik. */
 async function readMemoryDirectory(dir: string, config: MemoryConfig): Promise<MemoryDirectory> {
   let names: string[];
   try {
@@ -215,10 +152,7 @@ async function readMemoryDirectory(dir: string, config: MemoryConfig): Promise<M
   return { index, files, errors };
 }
 
-/**
- * Zapisuje wpis pamięci dwuetapowo jak pierwowzór: plik tematyczny z frontmatterem, potem wskaźnik
- * w indeksie (dopisany, gdy go nie ma). Zwraca ścieżkę pliku albo przyczynę odrzucenia.
- */
+/** Dwuetapowo jak pierwowzór: najpierw plik tematyczny, potem wskaźnik w indeksie (gdy go nie ma). */
 async function saveMemoryEntry(dir: string, fileName: string, frontmatter: MemoryFrontmatter, body: string, config: MemoryConfig): Promise<Result<string, RejectReason>> {
   const path = validateEntryPath(fileName, config);
   if (!path.ok) return path;

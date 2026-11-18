@@ -2,17 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy konfiguracji sektora rdzenia. Odpowiada za grupy zmiennych DANACO_* używane przez
-// src/core (dziennik, zegar, migawki, magazyn treści, koszt, modele, kontekst, historia,
-// rejestrator)
-// oraz za ich odczyt do typowanego obiektu CoreConfig z walidacją wartości wyliczanych.
+// Moduł kluczy konfiguracji sektora rdzenia.
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
 // --- Definicje grup zmiennych sektora ---
-/**
- * Grupa EVENTBUS: ścieżka i rodzaj dziennika, polityka przeciwciśnienia i limit kolejki.
- */
 const EVENTBUS = defineGroup("EVENTBUS", {
   JOURNAL_PATH: { kind: "string", fallback: "" },
   JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
@@ -20,32 +14,20 @@ const EVENTBUS = defineGroup("EVENTBUS", {
   QUEUE_MAX: { kind: "number", fallback: 10000 },
 });
 
-/**
- * Grupa CLOCK: tryb zegara rdzenia (`wall` albo `virtual`).
- */
 const CLOCK = defineGroup("CLOCK", {
   MODE: { kind: "string", fallback: "wall" },
 });
 
-/**
- * Grupa SNAPSHOT: co ile tur robić migawkę i czy zapisywać ją przyrostowo.
- */
 const SNAPSHOT = defineGroup("SNAPSHOT", {
   EVERY_N_TURNS: { kind: "number", fallback: 10 },
   INCREMENTAL: { kind: "boolean", fallback: true },
 });
 
-/**
- * Grupa CONTENT: ścieżka magazynu treści i funkcja skrótu bloków.
- */
 const CONTENT = defineGroup("CONTENT", {
   STORE_PATH: { kind: "string", fallback: "" },
   HASH: { kind: "string", fallback: "sha256" },
 });
 
-/**
- * Grupa COST: budżet w USD (0 = bez limitu) i próg ostrzeżenia jako ułamek budżetu.
- */
 const COST = defineGroup("COST", {
   BUDGET_USD: { kind: "number", fallback: 0 },
   WARN_RATIO: { kind: "number", fallback: 0.8 },
@@ -70,10 +52,6 @@ const MODEL = defineGroup("MODEL", {
   LEGACY_MEDIUM_OUTPUT_TOKENS: { kind: "number", fallback: 8192 },
 });
 
-/**
- * Grupa CONTEXT: okno i progi kompaktacji, limity przypięć, parametry mikrokompaktacji oraz granice
- * walidacji zmiennej okna autokompaktacji.
- */
 const CONTEXT = defineGroup("CONTEXT", {
   WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
   COMPACT_TRIGGER_RATIO: { kind: "number", fallback: 0.85 },
@@ -105,54 +83,30 @@ const CONTEXT = defineGroup("CONTEXT", {
   PRECOMPUTE_ARM_TOKENS: { kind: "optional" },
 });
 
-/**
- * Grupa HISTORY: liczba tur trzymanych w historii (0 = bez ograniczenia).
- */
 const HISTORY = defineGroup("HISTORY", {
   RETENTION_TURNS: { kind: "number", fallback: 0 },
 });
 
-/**
- * Grupa RECORDER: liczba wpisów trzymanych przez rejestrator osi czasu.
- */
 const RECORDER = defineGroup("RECORDER", {
   RETENTION: { kind: "number", fallback: 100000 },
 });
 
-/**
- * Grupa CORE: limit czasu sagi i odstęp sond zdrowia.
- */
 const CORE = defineGroup("CORE", {
   SAGA_TIMEOUT_MS: { kind: "number", fallback: 30000 },
   HEALTH_PROBE_MS: { kind: "number", fallback: 5000 },
 });
 
-/**
- * Wszystkie grupy sektora w kolejności, do inspektora konfiguracji.
- */
 const CORE_GROUPS = [EVENTBUS, CLOCK, SNAPSHOT, CONTENT, COST, MODEL, CONTEXT, HISTORY, RECORDER, CORE] as const;
 
 // --- Typy wartości wyliczanych i typowana konfiguracja rdzenia ---
-/**
- * Rodzaj dziennika: plik JSONL albo pamięć.
- */
 type JournalBackend = "jsonl" | "memory";
 /**
  * Polityka pełnej kolejki subskrypcji: usuń najstarsze, blokuj bez limitu albo odrzucaj nowe.
  */
 type Backpressure = "drop-oldest" | "block" | "sample";
-/**
- * Tryb zegara rdzenia.
- */
 type ClockMode = "wall" | "virtual";
-/**
- * Funkcja skrótu bloków magazynu treści.
- */
 type ContentHash = "sha256" | "blake3";
 
-/**
- * Typowana konfiguracja sektora po odczycie grup i walidacji wyliczeń.
- */
 interface CoreConfig {
   journalPath: string;
   journalBackend: JournalBackend;
@@ -213,17 +167,10 @@ interface CoreConfig {
 }
 
 // --- Odczyt konfiguracji ze środowiska z walidacją wyliczeń ---
-/**
- * Zwraca wartość, jeśli należy do dozwolonych, inaczej wartość domyślną.
- */
 function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
   return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-/**
- * Czyta wszystkie grupy sektora ze środowiska (skrócone nazwy pod zmienną główną) i składa
- * `CoreConfig`; niepoprawne wyliczenia wracają do wartości domyślnych.
- */
 function resolveCoreConfig(env: EnvSource): CoreConfig {
   const eventbus = readGroup(EVENTBUS, env);
   const clock = readGroup(CLOCK, env);

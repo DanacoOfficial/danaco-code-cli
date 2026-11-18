@@ -2,19 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł środowiska sesji. Odpowiada za fakty o sesji, które pierwowzór czyta ze środowiska
-// procesu: rodzaj sesji (sesja w tle) oraz identyfikatory kontenera i sesji zdalnej, podawane
-// warstwie SDK do nagłówków aplikacji.
+// Moduł środowiska sesji.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupa zmiennych środowiska sesji ---
-/**
- * Grupa SESSION: rodzaj sesji (domyślnie interactive; wartość równa BACKGROUND_KIND oznacza
- * sesję w tle), wartość oznaczająca sesję w tle oraz identyfikatory kontenera i sesji zdalnej.
- * Jedyna definicja grupy w silniku; pozostałe sektory importują ją z rdzenia.
- */
 const SESSION = defineGroup("SESSION", {
   KIND: { kind: "string", fallback: "interactive" },
   BACKGROUND_KIND: { kind: "string", fallback: "bg" },
@@ -22,21 +14,13 @@ const SESSION = defineGroup("SESSION", {
   REMOTE_SESSION_ID: { kind: "optional" },
 });
 
-// --- Kontekst aplikacji wyprowadzany ze środowiska sesji ---
-/**
- * Fakty o sesji dla nagłówków aplikacji: czy sesja działa w tle oraz identyfikatory zdalne.
- * Pole nieobecne oznacza, że odpowiadającego nagłówka nie wysyła się.
- */
 interface SessionAppContext {
   readonly background: boolean;
   readonly remoteContainerId?: string;
   readonly remoteSessionId?: string;
 }
 
-/**
- * Odczytuje kontekst aplikacji ze wstrzykniętego środowiska. Sesja jest w tle, gdy rodzaj sesji
- * po obcięciu białych znaków równa się wartości BACKGROUND_KIND, tak jak w pierwowzorze.
- */
+// Jak w pierwowzorze: tło rozpoznaje rodzaj sesji po obcięciu białych znaków.
 function resolveSessionAppContext(env: EnvSource): SessionAppContext {
   const values = readGroup(SESSION, env);
   return {
@@ -46,10 +30,6 @@ function resolveSessionAppContext(env: EnvSource): SessionAppContext {
   };
 }
 
-/**
- * Zwraca katalog roboczy sesji albo null dla sesji w tle; pierwowzór ukrywa katalog roboczy
- * procesu w sesji w tle, a pusty katalog wejściowy również daje null.
- */
 function sessionWorkingDirectory(env: EnvSource, processCwd: string | null): string | null {
   if (processCwd === null) return null;
   return resolveSessionAppContext(env).background ? null : processCwd;

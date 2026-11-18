@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -120,11 +121,8 @@ function writable(state: MemoryState): boolean {
 
 // --- Store pamięci ---
 /**
- * Buduje store "memory" dla konfiguracji pamięci: limit przypięć z konfiguracji rdzenia, limit
- * długości wpisu i tryb początkowy (wyłączony, gdy pamięć automatyczna jest wyłączona) z grupy
- * MEMORY. Pamięć wyłączona albo wstrzymana odrzuca zapisy komendami (bez zdarzeń); wyciąg
- * automatyczny wymaga włączonej pamięci automatycznej i pomija wpisy o znanych identyfikatorach.
- * Czyszczenie nie usuwa wpisów przypiętych.
+ * Pamięć wyłączona albo wstrzymana odrzuca zapisy komendami bez zdarzeń. Wyciąg automatyczny
+ * pomija wpisy o znanych identyfikatorach, a czyszczenie nie usuwa wpisów przypiętych.
  */
 function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, MemoryEvent, MemoryCommand, MemoryView> {
   return {

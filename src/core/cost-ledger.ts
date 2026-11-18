@@ -2,10 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł księgi kosztów sesji. Odpowiada za rozliczanie każdego żądania do modelu (ostatnie
-// zakończenie danego request_id), zużycie per model wraz z kosztem, czasy API i narzędzi, zmienione
-// linie, bezpieczniki, koszt zapytań pobocznych, bazę przywróconą z wcześniejszej sesji,
-// właściciela sesji oraz budżet operatora (domyślnie bez limitu).
+// Moduł księgi kosztów sesji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -54,9 +51,6 @@ type CostBasis = "managed" | "unknown" | "list";
  */
 const DEFAULT_PROVIDER = "firstParty";
 
-/**
- * Sumy tokenów czterech rodzajów używane dla bazy przywróconej i widoku.
- */
 interface TokenTotals {
   readonly inputTokens: number;
   readonly outputTokens: number;
@@ -65,10 +59,6 @@ interface TokenTotals {
 }
 
 // --- Wpis rozliczenia jednego żądania ---
-/**
- * Rozliczenie jednego żądania: identyfikator żądania, model i jego skrót, numer próby, zużycie z
- * drutu oraz opcjonalnie okno, limit wyjścia i czasy API.
- */
 interface UsageSettled {
   readonly requestId: string;
   readonly model: string;
@@ -83,9 +73,6 @@ interface UsageSettled {
   readonly apiDurationWithoutRetriesMs?: number;
 }
 
-/**
- * Wpis księgi: rozliczenie z numerem zdarzenia, czasem i wyliczonym kosztem.
- */
 interface CostEntry extends UsageSettled {
   readonly seq: number;
   readonly at: number;
@@ -93,11 +80,6 @@ interface CostEntry extends UsageSettled {
 }
 
 // --- Stan księgi ---
-/**
- * Stan księgi: sesja i start, cenniki i aliasy, nadpisania organizacji, wpisy po `requestId`, baza
- * przywrócona, koszt poboczny, czasy, linie, bezpieczniki, flaga nieznanego modelu, okno „od
- * ostatniego wyniku” i budżet.
- */
 interface CostState {
   readonly ownerSessionId: string;
   readonly startedAt: number;
@@ -124,11 +106,6 @@ interface CostState {
 }
 
 // --- Zdarzenia i komendy księgi ---
-/**
- * Zdarzenia księgi: rozliczenie zużycia, aktualizacje cennika i nadpisań, zmiana budżetu, koszt
- * poboczny, czasy narzędzi, linie, bezpiecznik, okno wyników, zakres sesji, przywrócenie, zegar i
- * reset.
- */
 type CostEvent =
   | (StoreEvent<UsageSettled> & { type: "usage.settled" })
   | (StoreEvent<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "pricing.updated" })
@@ -146,9 +123,6 @@ type CostEvent =
   | (StoreEvent<null> & { type: "cost.clock.restarted" })
   | (StoreEvent<{ sessionId: string }> & { type: "cost.reset" });
 
-/**
- * Komendy księgi odpowiadające zdarzeniom; walidowane w `apply` i zamieniane na zdarzenia.
- */
 type CostCommand =
   | (StoreCommand<{ budgetUsd: number; warnRatio?: number }> & { type: "cost.setBudget" })
   | (StoreCommand<{ pricing: Record<string, ModelPricing>; aliases?: Record<string, string>; defaultModel?: string }> & { type: "cost.loadPricing" })
@@ -187,10 +161,6 @@ interface CostSnapshot {
 }
 
 // --- Model widoku panelu kosztów ---
-/**
- * Model widoku panelu kosztów: sumy, budżet z poziomem, zużycie per model, udział odczytu cache,
- * modele bez cennika, czasy, linie i bezpieczniki.
- */
 interface CostView extends ViewModel {
   readonly kind: "cost";
   readonly ownerSessionId: string;
@@ -211,30 +181,12 @@ interface CostView extends ViewModel {
 }
 
 // --- Granice schematu stanu przeniesione z pierwowzoru ---
-/**
- * Górna granica sumy tokenów jednego rodzaju dopuszczana przez schemat.
- */
 const MAX_TOKENS = 1e15;
-/**
- * Górna granica łącznego kosztu dopuszczana przez schemat.
- */
 const MAX_COST_USD = 1e9;
-/**
- * Typ zdarzenia z SDK kończącego odpowiedź; niesie ostateczne zużycie żądania.
- */
 const MESSAGE_STOP = "sdk.message_stop";
-/**
- * Dozwolony kształt klucza modelu: bez znaków sterujących i formatujących.
- */
 const MODEL_KEY = /^[^\p{Cc}\p{Cf}]+$/u;
-/**
- * Zerowe sumy tokenów.
- */
 const ZERO_TOTALS: TokenTotals = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
 
-/**
- * Pusty rekord zużycia dla modelu.
- */
 function emptyUsage(model: string): ModelUsage {
   return {
     model,
@@ -291,9 +243,6 @@ function costBasisOf(cost: CostBreakdown): CostBasis {
   return cost.basis === "configured" ? "managed" : "list";
 }
 
-/**
- * Buduje zużycie per model z wpisów w kolejności numerów zdarzeń.
- */
 function modelUsage(entries: Readonly<Record<string, CostEntry>>, base: Readonly<Record<string, ModelUsage>> = {}): Record<string, ModelUsage> {
   const byModel: Record<string, ModelUsage> = { ...base };
   const ordered = Object.values(entries).sort((a, b) => a.seq - b.seq);
@@ -301,9 +250,6 @@ function modelUsage(entries: Readonly<Record<string, CostEntry>>, base: Readonly
   return byModel;
 }
 
-/**
- * Sumuje tokeny, wyszukiwania i koszt po wszystkich modelach.
- */
 function totalsOf(usages: Readonly<Record<string, ModelUsage>>): TokenTotals & { webSearchRequests: number; costUSD: number } {
   let inputTokens = 0;
   let outputTokens = 0;
@@ -333,9 +279,6 @@ function normalizedUsage(records: Readonly<Record<string, ModelUsage>>): Record<
   return out;
 }
 
-/**
- * Wycenia rozliczenie w kontekście cenników, aliasów i nadpisań trzymanych w stanie.
- */
 function priceEntry(state: CostState, settled: UsageSettled): CostBreakdown {
   return resolveCost(
     {
@@ -349,18 +292,12 @@ function priceEntry(state: CostState, settled: UsageSettled): CostBreakdown {
   );
 }
 
-/**
- * Przelicza koszt wszystkich wpisów po zmianie cennika.
- */
 function repriced(state: CostState): Record<string, CostEntry> {
   const next: Record<string, CostEntry> = {};
   for (const [requestId, entry] of Object.entries(state.entries)) next[requestId] = { ...entry, cost: priceEntry(state, entry) };
   return next;
 }
 
-/**
- * Sprawdza, czy ładunek zdarzenia ma kształt rozliczenia z niepustym `requestId`.
- */
 function isUsageSettled(payload: unknown): payload is UsageSettled {
   if (typeof payload !== "object" || payload === null) return false;
   const candidate = payload as Record<string, unknown>;
@@ -375,35 +312,21 @@ function isUsageSettled(payload: unknown): payload is UsageSettled {
   );
 }
 
-/**
- * Koszt wpisów bieżącej sesji bez bazy przywróconej.
- */
 function liveCostUsd(state: CostState): number {
   let sum = 0;
   for (const entry of Object.values(state.entries)) sum += entry.cost.totalUsd;
   return sum;
 }
 
-/**
- * Koszt łączny: baza przywrócona plus wpisy bieżące.
- */
 function totalCostUsd(state: CostState): number {
   return state.restoredCostUSD + liveCostUsd(state);
 }
 
 // --- Store księgi kosztów ---
-/**
- * Store księgi kosztów. Rozlicza ostatnie zakończenie każdego `requestId` (starsza próba nie
- * nadpisuje nowszej), przecenia wpisy po zmianie cennika, utrzymuje budżet domyślnie bez limitu i
- * pilnuje granic schematu.
- */
 const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> = {
   id: "cost",
   schemaVersion: 2,
 
-  /**
-   * Stan początkowy: brak sesji i wpisów, budżet i próg ostrzeżenia z konfiguracji.
-   */
   init(config: CoreConfig): CostState {
     return {
       ownerSessionId: "",
@@ -431,11 +354,6 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
     };
   },
 
-  /**
-   * Redukuje zdarzenia księgi; pierwsze zdarzenie ustala start sesji, rozliczenie starszej próby
-   * jest pomijane, zmiana cennika przecenia wpisy, przywrócenie zastępuje bazę, reset zachowuje
-   * cenniki i budżet.
-   */
   reduce(state: CostState, event: EnvelopedEvent): CostState {
     const started = state.startedAt === 0 ? { ...state, startedAt: event.wallTs } : state;
     switch (event.type) {
@@ -533,10 +451,6 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
     }
   },
 
-  /**
-   * Waliduje komendy: budżet skończony i nieujemny, próg w (0, 1], koszty i czasy nieujemne, klucze
-   * modeli bez znaków sterujących, koszt migawki w granicy schematu.
-   */
   apply(state: CostState, command: CostCommand): Result<readonly CostEvent[], Error> {
     switch (command.type) {
       case "cost.setBudget": {
@@ -583,10 +497,6 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
     }
   },
 
-  /**
-   * Buduje panel kosztów: suma z bazą przywróconą, poziom budżetu, zużycie per model malejąco po
-   * koszcie, udział odczytu cache i modele bez cennika.
-   */
   selectView(state: CostState, _config: CoreConfig, seq: number): CostView {
     const usages = modelUsage(state.entries, state.restoredModelUsage);
     const totals = totalsOf(usages);
@@ -628,23 +538,14 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
     };
   },
 
-  /**
-   * Migawka pełnego stanu księgi.
-   */
   snapshot(state: CostState): ContentBlob {
     return { schemaVersion: 2, data: state };
   },
 
-  /**
-   * Odtworzenie stanu z migawki.
-   */
   restore(blob: ContentBlob): CostState {
     return blob.data as CostState;
   },
 
-  /**
-   * Sprawdza budżet, granice kosztu i tokenów, brak ujemnych kosztów i poprawność kluczy modeli.
-   */
   invariants(state: CostState) {
     const list: string[] = [];
     if (state.budgetUsd < 0) list.push("budgetUsd below zero");
@@ -696,9 +597,6 @@ function sessionDurationMs(state: CostState, now: number): number {
   return state.startedAt === 0 ? 0 : Math.max(0, now - state.startedAt);
 }
 
-/**
- * Początek sesji: zakotwiczony start logiczny albo start faktyczny.
- */
 function sessionStartTime(state: CostState): number {
   return state.logicalStartAt ?? state.startedAt;
 }

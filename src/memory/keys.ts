@@ -1,21 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł kluczy sektora pamięci. Odpowiada za grupę zmiennych MEMORY: nazwy plików instrukcji
-// (pliki instrukcji DANACO.md i DANACO.local.md, katalog .danaco), katalog pamięci, limity rozmiaru
-// i głębokości importów, przełączniki pamięci automatycznej oraz wykluczenia. Środowisko jest
-// zawsze wstrzykiwane jako parametr; moduł nie czyta process.env.
+// Klucze sektora pamięci: grupa MEMORY i jej odczyt ze wstrzykiwanego środowiska.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-// --- Grupa MEMORY: zmienna główna DANACO_CODE_CLI_MEMORY, człony DANACO_MEMORY_<NAZWA> ---
-/**
- * Definicja grupy zmiennych pamięci. Każda wartość ma domyślną przeniesioną z pierwowzoru
- * (limity 4 MiB na plik, głębokość importów 5, indeks 200 linii / 25000 bajtów) albo ustaloną
- * dla nowego produktu (nazwy plików DANACO.md, DANACO.local.md, katalog .danaco).
- */
+/** Limity (4 MiB na plik, importów 5, indeks 200 linii / 25000 bajtów) pochodzą z pierwowzoru. */
 const MEMORY = defineGroup("MEMORY", {
   INSTRUCTIONS_FILE: { kind: "string", fallback: "DANACO.md" },
   LOCAL_INSTRUCTIONS_FILE: { kind: "string", fallback: "DANACO.local.md" },
@@ -46,11 +39,7 @@ const MEMORY = defineGroup("MEMORY", {
   WITHHELD_REPORT_LIMIT: { kind: "number", fallback: 200 },
 });
 
-// --- Typowana konfiguracja pamięci ---
-/**
- * Konfiguracja sektora pamięci po odczycie grupy MEMORY. Pola odpowiadają członom grupy;
- * listy są kopiowane, więc modyfikacja wyniku nie zmienia wartości domyślnych.
- */
+/** Listy są kopiowane, więc modyfikacja wyniku nie zmienia wartości domyślnych. */
 interface MemoryConfig {
   instructionsFile: string;
   localInstructionsFile: string;
@@ -81,11 +70,6 @@ interface MemoryConfig {
   withheldReportLimit: number;
 }
 
-// --- Odczyt konfiguracji ze wstrzykniętego środowiska ---
-/**
- * Czyta grupę MEMORY ze wskazanego środowiska i zwraca typowaną konfigurację. Środowisko jest
- * obowiązkowym parametrem: wartości nie są pobierane z process.env.
- */
 function resolveMemoryConfig(env: EnvSource): MemoryConfig {
   const values = readGroup(MEMORY, env);
   return {

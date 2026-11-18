@@ -2,10 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł okna kontekstu. Odpowiada za rozwiązanie okna autokompaktacji (sufit, zmienna operatora,
-// ustawienia, dane klienta, eksperyment, domyślne modelu), progi warn/compact/blocked z udziałem
-// pozostałego miejsca, zużycie okna z odpowiedzi API oraz bloki kontekstu operatora (segmenty
-// T0/T1/T2, przypinanie, edycja, usuwanie) z pilnowaniem limitu przypięć.
+// Moduł okna kontekstu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -17,17 +14,8 @@ import { compactThreshold, precomputeThreshold, resolveAutoCompactWindow, thresh
 import type { ContextLevelReport, ModelWindowInfo, WindowResolution, WindowSetting } from "./autocompact.ts";
 
 // --- Wejścia rozwiązania okna przechowywane w stanie ---
-/**
- * Dane rozwiązania okna trzymane w stanie: wszystkie pola opisu modelu poza oknem, limitem wyjścia
- * i kluczem ustawień (te są osobno) oraz ustawienie okna operatora. Brak pola oznacza brak źródła.
- */
 type WindowInputs = Partial<Omit<ModelWindowInfo, "contextWindow" | "maxOutputTokens" | "settingsKey">> & { readonly settings?: WindowSetting };
 
-/**
- * Składa pełny opis modelu z okna, limitu wyjścia, klucza ustawień i wejść stanu. Brakujące okno
- * API bez opcji 1M przyjmuje okno modelu, brakujący długi kontekst wartość 0, model uznaje się za
- * rozpoznany, a opcję 1M za nieuhonorowaną.
- */
 function modelWindowInfo(contextWindow: number, maxOutputTokens: number, settingsKey: string, inputs: WindowInputs): ModelWindowInfo {
   const { settings: _settings, ...rest } = inputs;
   return {
@@ -43,15 +31,8 @@ function modelWindowInfo(contextWindow: number, maxOutputTokens: number, setting
 }
 
 // --- Progi okna i poziom zapełnienia w kształcie pierwowzoru ---
-/**
- * Poziom zapełnienia okna.
- */
 type ContextLevel = "ok" | "warn" | "compact" | "blocked";
 
-/**
- * Progi okna: okno autokompaktacji, okno efektywne (okno minus zapas na odpowiedź), okno efektywne
- * modelu (podstawa blokady), próg kompaktacji, ostrzeżenia, blokady, próg precompute i włączenie.
- */
 interface Thresholds {
   readonly window: number;
   readonly effective: number;
@@ -64,10 +45,8 @@ interface Thresholds {
 }
 
 /**
- * Wylicza progi dla okna autokompaktacji `window` i pełnego okna modelu `modelContextWindow`
- * (domyślnie równe), z nadpisaniami procentowym i blokady z konfiguracji. Ostrzeżenie leży o zapas
- * ostrzeżenia przed progiem kompaktacji (albo przed oknem, gdy autokompaktacja jest wyłączona),
- * blokada o zapas blokady przed oknem efektywnym modelu, chyba że nadpisano ją wprost.
+ * Ostrzeżenie leży o zapas przed progiem kompaktacji (przed oknem, gdy autokompaktacja jest
+ * wyłączona), a blokada o zapas przed oknem efektywnym modelu, chyba że nadpisano ją wprost.
  */
 function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConfig, modelContextWindow: number = window): Thresholds {
   const options = thresholdOptions(config);
@@ -88,9 +67,6 @@ function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConf
   };
 }
 
-/**
- * Raport poziomu: `pctLeft` tylko dla poziomów innych niż `ok`.
- */
 type LevelReport = ContextLevelReport;
 
 /**
@@ -108,18 +84,12 @@ function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
 }
 
 // --- Zużycie okna liczone z odpowiedzi API ---
-/**
- * Tokeny z odpowiedzi API liczone do zapełnienia okna.
- */
 interface ApiUsageTokens {
   readonly input_tokens: number;
   readonly cache_creation_input_tokens: number;
   readonly cache_read_input_tokens: number;
 }
 
-/**
- * Zużycie okna: wejście plus zapis i odczyt cache; 0 bez odpowiedzi.
- */
 function usedTokensOf(usage: ApiUsageTokens | null): number {
   return usage === null ? 0 : usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens;
 }
@@ -135,19 +105,9 @@ function usagePercent(usage: ApiUsageTokens | null, window: number): { used: num
 }
 
 // --- Bloki kontekstu sterowane przez operatora ---
-/**
- * Segment cache bloku: T0 stabilny, T1 półstabilny, T2 zmienny.
- */
 type Segment = "T0" | "T1" | "T2";
-/**
- * Rodzaj bloku kontekstu.
- */
 type BlockKind = "system" | "tools" | "instructions" | "memory" | "message" | "tool_result" | "attachment" | "summary" | "custom";
 
-/**
- * Blok kontekstu widoczny dla operatora: segment, tokeny, przypięcie, etykieta, źródło i numery
- * zdarzeń dodania i edycji.
- */
 interface ContextBlock {
   readonly id: string;
   readonly kind: BlockKind;
@@ -160,10 +120,6 @@ interface ContextBlock {
   readonly editedSeq?: number;
 }
 
-/**
- * Stan okna: bloki, okno i limit wyjścia modelu, klucz ustawień, wejścia rozwiązania okna oraz
- * ostatnie zużycie z API.
- */
 interface ContextState {
   readonly blocks: readonly ContextBlock[];
   readonly contextWindow: number;
@@ -174,9 +130,6 @@ interface ContextState {
   readonly lastUsageSeq: number;
 }
 
-/**
- * Zdarzenia okna kontekstu.
- */
 type ContextEvent =
   | (StoreEvent<Omit<ContextBlock, "addedSeq" | "editedSeq">> & { type: "context.block.added" })
   | (StoreEvent<{ id: string; tokens?: number; label?: string; segment?: Segment }> & { type: "context.block.edited" })
@@ -187,9 +140,6 @@ type ContextEvent =
   | (StoreEvent<{ usage: ApiUsageTokens | null }> & { type: "context.usage.observed" })
   | (StoreEvent<{ keepPinned: boolean; summaryTokens: number; summaryId: string }> & { type: "context.compacted" });
 
-/**
- * Komendy okna kontekstu.
- */
 type ContextCommand =
   | (StoreCommand<Omit<ContextBlock, "addedSeq" | "editedSeq">> & { type: "context.addBlock" })
   | (StoreCommand<{ id: string; tokens?: number; label?: string; segment?: Segment }> & { type: "context.editBlock" })
@@ -200,10 +150,6 @@ type ContextCommand =
   | (StoreCommand<{ usage: ApiUsageTokens | null }> & { type: "context.observeUsage" })
   | (StoreCommand<{ keepPinned?: boolean; summaryTokens: number; summaryId: string }> & { type: "context.compact" });
 
-/**
- * Model widoku okna: rozwiązanie, progi, poziom, zużycie, segmenty, przypięcia, bloki i komunikat o
- * zmiennej okna.
- */
 interface ContextView extends ViewModel {
   readonly kind: "context";
   readonly window: WindowResolution;
@@ -219,47 +165,26 @@ interface ContextView extends ViewModel {
   readonly envNotice: string | undefined;
 }
 
-/**
- * Dozwolone segmenty.
- */
 const SEGMENTS: readonly Segment[] = ["T0", "T1", "T2"];
 
-/**
- * Suma tokenów bloków.
- */
 function blockTokens(blocks: readonly ContextBlock[]): number {
   let sum = 0;
   for (const block of blocks) sum += block.tokens;
   return sum;
 }
 
-/**
- * Rozwiązane okno autokompaktacji dla stanu: opis modelu ze stanu i ustawienie okna operatora.
- */
 function windowOf(state: ContextState, config: CoreConfig): WindowResolution {
   return resolveAutoCompactWindow(modelWindowInfo(state.contextWindow, state.maxOutputTokens, state.settingsKey, state.windowInputs), state.windowInputs.settings, config);
 }
 
-/**
- * Store okna kontekstu. Pilnuje unikalności bloków, limitu przypięć i poprawności segmentów;
- * kompaktacja zachowuje T0 i (domyślnie) bloki przypięte, dokłada blok podsumowania w T1 i zeruje
- * zużycie z API.
- */
 const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand, ContextView> = {
   id: "context",
   schemaVersion: 1,
 
-  /**
-   * Stan początkowy: brak bloków, okno i rezerwa wyjścia z konfiguracji.
-   */
   init(config: CoreConfig): ContextState {
     return { blocks: [], contextWindow: config.contextWindowTokens, maxOutputTokens: config.outputReserveTokens, settingsKey: "", windowInputs: {}, lastUsage: null, lastUsageSeq: 0 };
   },
 
-  /**
-   * Redukuje zdarzenia okna; powtórzone dodanie bloku jest ignorowane, kompaktacja zostawia T0 i
-   * przypięte bloki oraz dokłada podsumowanie.
-   */
   reduce(state: ContextState, event: EnvelopedEvent): ContextState {
     switch (event.type) {
       case "context.block.added": {
@@ -303,10 +228,6 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
     }
   },
 
-  /**
-   * Waliduje komendy: identyfikatory niepuste i unikalne, tokeny nieujemne, segment z listy, limit
-   * przypięć, okno i limit wyjścia dodatnie.
-   */
   apply(state: ContextState, command: ContextCommand, config: CoreConfig): Result<readonly ContextEvent[], Error> {
     switch (command.type) {
       case "context.addBlock": {
@@ -347,10 +268,6 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
     }
   },
 
-  /**
-   * Buduje panel okna: rozwiązanie, progi, poziom, zużycie z API albo z bloków, segmenty i
-   * komunikat o zmiennej okna.
-   */
   selectView(state: ContextState, config: CoreConfig, seq: number): ContextView {
     const window = windowOf(state, config);
     const thresholds = thresholdsFor(window.window, state.maxOutputTokens, config, state.contextWindow);
@@ -378,23 +295,14 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
     };
   },
 
-  /**
-   * Migawka stanu okna.
-   */
   snapshot(state: ContextState): ContentBlob {
     return { schemaVersion: 1, data: state };
   },
 
-  /**
-   * Odtworzenie stanu z migawki.
-   */
   restore(blob: ContentBlob): ContextState {
     return blob.data as ContextState;
   },
 
-  /**
-   * Sprawdza unikalność bloków, nieujemne tokeny i dodatnie okno.
-   */
   invariants(state: ContextState) {
     const list: string[] = [];
     const ids = new Set<string>();

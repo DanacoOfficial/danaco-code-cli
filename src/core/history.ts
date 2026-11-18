@@ -2,10 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł tożsamości sesji i historii tur. Odpowiada za identyfikator sesji, relację root/fork,
-// katalogi projektu, listę wcześniejszych identyfikatorów przekazywanych dalej, zapis przejść
-// (clear, fork, resume…), oraz za historię tur z dowiązaniem żądań, kompaktacją, rozgałęzieniem
-// w wybranej turze, cofnięciem ostatniej tury i retencją.
+// Moduł tożsamości sesji i historii tur.
 
 import { err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -31,23 +28,18 @@ const TRANSITION_KINDS = [
   "compact",
 ] as const;
 
-/** Jeden z dopuszczalnych rodzajów przejścia sesji. */
 type TransitionKind = (typeof TRANSITION_KINDS)[number];
 
-/** Domyślny limit wcześniejszych identyfikatorów sesji przekazywanych dalej (pierwowzór: 8). */
 const DEFAULT_EARLIER_IDS_LIMIT = 8;
 
-/** Prefiks identyfikatorów sesji nadawanych przy clear i fork. */
 const SESSION_ID_PREFIX = "session-";
 
-/** Trzy katalogi projektu: pierwotny katalog roboczy, korzeń projektu i bieżący katalog. */
 interface Project {
   readonly originalCwd: string;
   readonly projectRoot: string;
   readonly cwd: string;
 }
 
-/** Częściowa zmiana katalogów projektu; pola pominięte zachowują poprzednią wartość. */
 interface ProjectPatch {
   readonly originalCwd?: string;
   readonly projectRoot?: string;
@@ -87,7 +79,6 @@ function mergeProject(previous: Project | null, patch: ProjectPatch): Project | 
 }
 
 // --- Stan tożsamości sesji, jej zdarzenia, komendy i widok ---
-/** Stan tożsamości sesji wraz z listą wcześniejszych identyfikatorów i dziennikiem przejść. */
 interface SessionIdentityState {
   readonly id: string;
   readonly parentId: string | undefined;
@@ -100,7 +91,6 @@ interface SessionIdentityState {
   readonly transitions: readonly Transition[];
 }
 
-/** Zdarzenia tożsamości sesji zapisywane w dzienniku. */
 type SessionIdentityEvent =
   | (StoreEvent<{ id: string; parentId: string | undefined }> & { type: "session.identified" })
   | (StoreEvent<{ project: Project | null }> & { type: "session.project.changed" })
@@ -110,7 +100,6 @@ type SessionIdentityEvent =
     })
   | (StoreEvent<{ disabled: boolean }> & { type: "session.hand_on.changed" });
 
-/** Komendy operatora i rdzenia dotyczące tożsamości sesji. */
 type SessionIdentityCommand =
   | (StoreCommand<{ id: string; parentId?: string }> & { type: "session.identify" })
   | (StoreCommand<ProjectPatch> & { type: "session.setProject" })
@@ -120,7 +109,6 @@ type SessionIdentityCommand =
     })
   | (StoreCommand<{ disabled: boolean }> & { type: "session.setHandOnDisabled" });
 
-/** Model widoku panelu tożsamości sesji. */
 interface SessionIdentityView extends ViewModel {
   readonly kind: "session";
   readonly id: string;
@@ -140,10 +128,6 @@ function handedOnSessionIds(state: SessionIdentityState): readonly string[] {
   return state.handOnDisabled ? [] : [...state.earlierSessionIds, state.id];
 }
 
-/**
- * Buduje widok forka dzielącego korzeń z podaną sesją: nowy identyfikator, rodzic równy bieżącej
- * sesji, ten sam rootId, projekt i katalog izolacji; dziennik przejść zaczyna się od zera.
- */
 function forkOf(state: SessionIdentityState, id: string = newId(SESSION_ID_PREFIX)): SessionIdentityState {
   return {
     id,
@@ -158,19 +142,16 @@ function forkOf(state: SessionIdentityState, id: string = newId(SESSION_ID_PREFI
   };
 }
 
-/** Dopisuje identyfikatory do listy wcześniejszych bez duplikatów i przycina od lewej do limitu. */
 function appendEarlierIds(current: readonly string[], added: readonly string[], limit: number): readonly string[] {
   const merged: string[] = [];
   for (const id of [...current, ...added]) if (!merged.includes(id)) merged.push(id);
   return limit <= 0 ? [] : merged.slice(-limit);
 }
 
-/** Sprawdza, czy napis jest jednym z dopuszczalnych rodzajów przejścia. */
 function isTransitionKind(value: string): value is TransitionKind {
   return (TRANSITION_KINDS as readonly string[]).includes(value);
 }
 
-/** Store tożsamości sesji: identyfikacja, projekt, izolacja, przejścia i przekazywane id. */
 const sessionIdentityStore: StateStore<
   SessionIdentityState,
   SessionIdentityEvent,
@@ -302,7 +283,6 @@ const sessionIdentityStore: StateStore<
 };
 
 // --- Historia tur: zapis, dowiązanie żądań, kompaktacja, rozgałęzienie, cofnięcie, retencja ---
-/** Jedna tura rozmowy: numer sekwencji początku i końca, żądania w turze i znacznik kompaktacji. */
 interface Turn {
   readonly turnId: string;
   readonly startedSeq: number;
@@ -311,13 +291,11 @@ interface Turn {
   readonly compacted: boolean;
 }
 
-/** Stan historii tur z licznikiem rozgałęzień. */
 interface HistoryState {
   readonly turns: readonly Turn[];
   readonly forks: number;
 }
 
-/** Zdarzenia historii tur. */
 type HistoryEvent =
   | (StoreEvent<{ turnId: string }> & { type: "history.turn.begun" })
   | (StoreEvent<{ turnId: string; retentionLimit: number }> & { type: "history.turn.ended" })
@@ -326,7 +304,6 @@ type HistoryEvent =
   | (StoreEvent<{ turnId: string; branchId: string; replay: readonly Turn[] }> & { type: "history.forked" })
   | (StoreEvent<{ turnId: string }> & { type: "history.undone" });
 
-/** Komendy historii tur. */
 type HistoryCommand =
   | (StoreCommand<{ turnId?: string }> & { type: "history.beginTurn" })
   | (StoreCommand<{ turnId?: string }> & { type: "history.endTurn" })
@@ -335,7 +312,6 @@ type HistoryCommand =
   | (StoreCommand<{ turnId: string; branchId?: string }> & { type: "history.forkAt" })
   | (StoreCommand<null> & { type: "history.undo" });
 
-/** Model widoku historii tur. */
 interface HistoryView extends ViewModel {
   readonly kind: "history";
   readonly turns: readonly Turn[];
@@ -345,33 +321,27 @@ interface HistoryView extends ViewModel {
   readonly forks: number;
 }
 
-/** Prefiks identyfikatorów tur i gałęzi. */
 const TURN_ID_PREFIX = "turn-";
 const BRANCH_ID_PREFIX = "branch-";
 
-/** Zwraca ostatnią niezakończoną turę albo `undefined`. */
 function openTurnOf(state: HistoryState): Turn | undefined {
   const last = state.turns.at(-1);
   return last !== undefined && last.endedSeq === undefined ? last : undefined;
 }
 
-/** Zwraca ostatnią zakończoną turę albo `undefined` (kandydat do cofnięcia). */
 function lastEndedTurn(state: HistoryState): Turn | undefined {
   return [...state.turns].reverse().find((turn) => turn.endedSeq !== undefined);
 }
 
-/** Przycina historię do limitu retencji; zero oznacza brak limitu. */
 function retain(turns: readonly Turn[], limit: number): readonly Turn[] {
   return limit > 0 && turns.length > limit ? turns.slice(-limit) : turns;
 }
 
-/** Zwraca tury do odtworzenia w gałęzi: od początku do wskazanej tury włącznie. */
 function replayUpTo(state: HistoryState, turnId: string): readonly Turn[] | undefined {
   const index = state.turns.findIndex((turn) => turn.turnId === turnId);
   return index === -1 ? undefined : state.turns.slice(0, index + 1);
 }
 
-/** Store historii tur z fork/wznowieniem/cofnięciem i retencją z konfiguracji HISTORY. */
 const historyStore: StateStore<HistoryState, HistoryEvent, HistoryCommand, HistoryView> = {
   id: "history",
   schemaVersion: 1,

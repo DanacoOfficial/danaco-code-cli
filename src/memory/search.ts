@@ -1,33 +1,22 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł wyszukiwania w pamięci. Odpowiada za tokenizację tekstu z pełnym Unicode, indeks
-// odwrócony z rankingiem BM25, podświetlenie trafień oraz interfejs retrievera, pod który można
-// podłączyć w przyszłości wyszukiwanie wektorowe bez zmiany wywołujących.
+// Wyszukiwanie w pamięci: indeks BM25 za interfejsem retrievera (pod wyszukiwanie wektorowe).
 
-// --- Dokument, wynik i interfejs retrievera ---
-/**
- * Dokument indeksowany: identyfikator, tekst i opcjonalne pola dodatkowe do filtrowania.
- */
 interface SearchDocument {
   readonly id: string;
   readonly text: string;
   readonly fields?: Readonly<Record<string, string>>;
 }
 
-/**
- * Trafienie: dokument, wynik rankingu i fragmenty tekstu z podświetlonymi tokenami.
- */
 interface SearchHit {
   readonly id: string;
   readonly score: number;
   readonly highlights: readonly string[];
 }
 
-/**
- * Wspólny interfejs retrieverów: leksykalnego (BM25) i przyszłego wektorowego.
- */
 interface Retriever {
   add(document: SearchDocument): void;
   remove(id: string): boolean;
@@ -35,40 +24,22 @@ interface Retriever {
   readonly size: number;
 }
 
-/**
- * Parametry BM25 z domyślnymi wartościami literaturowymi; eksportowane, żeby operator mógł je
- * zmienić bez edycji kodu.
- */
 interface Bm25Params {
   readonly k1: number;
   readonly b: number;
 }
 
-/**
- * Domyślne parametry BM25: k1 = 1.2, b = 0.75.
- */
+/** Wartości literaturowe: k1 = 1.2, b = 0.75. */
 const DEFAULT_BM25: Bm25Params = { k1: 1.2, b: 0.75 };
 
-/**
- * Domyślna liczba wyników i długość fragmentu podświetlenia w znakach.
- */
 const DEFAULT_LIMIT = 10;
 const SNIPPET_RADIUS = 40;
 
-// --- Tokenizacja ---
-/**
- * Dzieli tekst na tokeny liter i cyfr dowolnego alfabetu, sprowadzone do małych liter; znaki
- * interpunkcyjne i białe są separatorami.
- */
 function tokenize(text: string): readonly string[] {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-// --- Indeks BM25 ---
-/**
- * Retriever leksykalny z rankingiem BM25 nad indeksem odwróconym. Dodanie dokumentu o istniejącym
- * identyfikatorze zastępuje poprzedni; wyszukiwanie zwraca wyniki posortowane malejąco.
- */
+/** Dodanie dokumentu o istniejącym identyfikatorze zastępuje poprzedni. */
 class Bm25Index implements Retriever {
   readonly #params: Bm25Params;
   readonly #documents = new Map<string, SearchDocument>();
@@ -79,16 +50,10 @@ class Bm25Index implements Retriever {
     this.#params = params;
   }
 
-  /**
-   * Liczba dokumentów w indeksie.
-   */
   get size(): number {
     return this.#documents.size;
   }
 
-  /**
-   * Dodaje albo zastępuje dokument i aktualizuje indeks odwrócony.
-   */
   add(document: SearchDocument): void {
     this.remove(document.id);
     const tokens = tokenize(document.text);
@@ -101,9 +66,6 @@ class Bm25Index implements Retriever {
     }
   }
 
-  /**
-   * Usuwa dokument i jego wpisy z indeksu odwróconego; zwraca, czy dokument istniał.
-   */
   remove(id: string): boolean {
     if (!this.#documents.has(id)) return false;
     this.#documents.delete(id);
@@ -115,10 +77,6 @@ class Bm25Index implements Retriever {
     return true;
   }
 
-  /**
-   * Szuka dokumentów dla zapytania: BM25 po tokenach zapytania, wyniki posortowane malejąco,
-   * ograniczone do limitu; puste zapytanie daje pustą listę.
-   */
   search(query: string, limit = DEFAULT_LIMIT): readonly SearchHit[] {
     const terms = [...new Set(tokenize(query))];
     if (terms.length === 0 || this.#documents.size === 0) return [];
@@ -144,11 +102,7 @@ class Bm25Index implements Retriever {
   }
 }
 
-// --- Podświetlenie trafień ---
-/**
- * Buduje fragmenty tekstu wokół pierwszego wystąpienia każdego tokenu zapytania, z tokenem
- * ujętym w podwójne gwiazdki; fragmenty są przycinane do promienia i oznaczone wielokropkiem.
- */
+/** Token trafienia jest ujmowany w podwójne gwiazdki, a przycięte brzegi oznaczane wielokropkiem. */
 function highlight(text: string, terms: readonly string[]): readonly string[] {
   const lower = text.toLowerCase();
   const snippets: string[] = [];

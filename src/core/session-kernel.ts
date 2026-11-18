@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł rdzenia sesji. Odpowiada za rejestr store'ów w porządku zależności, wykonanie komend
-// (komenda → zdarzenia → redukcja wszystkich store'ów), przyjmowanie zdarzeń zewnętrznych,
-// odtwarzanie dziennika, inwarianty, zdrowie i modele widoku.
+// Moduł rdzenia sesji.
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
@@ -20,45 +18,26 @@ import { buildDerivationGraph, explainDerivation, runDerivations } from "./deriv
 import type { DerivationGraph } from "./derivation.ts";
 
 // --- Typy pomocnicze rdzenia ---
-/**
- * Store o wymazanych parametrach typów, trzymany w rejestrze rdzenia.
- */
 type AnyStore = StateStore<unknown, StoreEvent, StoreCommand, ViewModel>;
 
-/**
- * Wynik komendy: zdarzenia nadane na magistralę w jej następstwie.
- */
 interface DispatchResult {
   readonly events: readonly EnvelopedEvent[];
 }
 
-/**
- * Opcje migawki: hash obrazu-rodzica; bez niego rodzicem jest ostatni obraz zbudowany przez
- * rdzeń albo null.
- */
 interface SnapshotOptions {
   readonly parentImageHash?: string | null;
 }
 
-/**
- * Opcje odtwarzania: migracje blobów per store dla stanów zapisanych w starszej wersji schematu.
- */
 interface RestoreOptions {
   readonly migrations?: Readonly<Record<string, (blob: ContentBlob) => ContentBlob>>;
 }
 
-/**
- * Zdrowie rdzenia: najgorszy poziom spośród store'ów i raporty per store.
- */
 interface KernelHealth {
   readonly level: "ok" | "degraded" | "failing";
   readonly stores: Readonly<Record<string, HealthReport>>;
 }
 
 // --- Porządek store'ów według zależności ---
-/**
- * Sortuje store'y topologicznie po `dependsOn`. Cykl albo nieznana zależność kończą się błędem.
- */
 function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   const byId = new Map(stores.map((store) => [store.id, store]));
   const visited = new Set<string>();
@@ -98,32 +77,20 @@ class SessionKernel {
   #lastSeq = 0;
   readonly #images: string[] = [];
 
-  /**
-   * Tworzy rdzeń dla sesji nad magistralą i konfiguracją sektora.
-   */
   constructor(sessionId: string, bus: EventBus, config: CoreConfig) {
     this.sessionId = sessionId;
     this.#bus = bus;
     this.#config = config;
   }
 
-  /**
-   * Magistrala zdarzeń rdzenia.
-   */
   get bus(): EventBus {
     return this.#bus;
   }
 
-  /**
-   * Konfiguracja sektora przekazywana store'om.
-   */
   get config(): CoreConfig {
     return this.#config;
   }
 
-  /**
-   * Numer ostatniego zredukowanego zdarzenia.
-   */
   get lastSeq(): number {
     return this.#lastSeq;
   }
@@ -140,9 +107,6 @@ class SessionKernel {
     this.#graph = buildDerivationGraph(this.#ordered);
   }
 
-  /**
-   * Identyfikatory store'ów w porządku redukcji.
-   */
   storeIds(): readonly string[] {
     return this.#ordered.map((store) => store.id);
   }
@@ -155,18 +119,12 @@ class SessionKernel {
     return this.#states.get(storeId) as S;
   }
 
-  /**
-   * Model widoku store'a wyliczony z bieżącego stanu.
-   */
   view<V extends ViewModel>(storeId: string): V {
     const store = this.#stores.get(storeId);
     if (!store) throw new UnknownStore(storeId);
     return store.selectView(this.#states.get(storeId), this.#config, this.#lastSeq) as V;
   }
 
-  /**
-   * Modele widoku wszystkich store'ów w porządku redukcji.
-   */
   views(): Readonly<Record<string, ViewModel>> {
     const out: Record<string, ViewModel> = {};
     for (const store of this.#ordered) out[store.id] = this.view(store.id);
@@ -199,16 +157,10 @@ class SessionKernel {
     return ok({ events });
   }
 
-  /**
-   * Przyjmuje zdarzenie zewnętrzne (np. z SDK), nadaje je i redukuje we wszystkich store'ach.
-   */
   ingest<P>(input: EventInput<P>): EnvelopedEvent<P> {
     return this.#publishAndReduce(input);
   }
 
-  /**
-   * Odtwarza zdarzenia z dziennika bez ponownego nadawania.
-   */
   replay(events: readonly EnvelopedEvent[]): void {
     for (const event of events) this.#reduceAll(event);
   }
@@ -225,9 +177,6 @@ class SessionKernel {
     return list.length === 0 ? { ok: true, violations: [] } : { ok: false, violations: list };
   }
 
-  /**
-   * Agreguje sondy zdrowia: `failing` wygrywa z `degraded`, `degraded` z `ok`.
-   */
   health(): KernelHealth {
     const stores: Record<string, HealthReport> = {};
     let level: KernelHealth["level"] = "ok";
@@ -240,11 +189,6 @@ class SessionKernel {
     return { level, stores };
   }
 
-  /**
-   * Migawka barierowa: zbiera `snapshot()` każdego store'a synchronicznie przy bieżącym `lastSeq`
-   * (żadne zdarzenie nie wchodzi między store'ami), wkłada bloby do magazynu i zapamiętuje hash
-   * obrazu w historii rdzenia. Rodzicem jest wskazany hash, a domyślnie poprzedni obraz rdzenia.
-   */
   snapshot(contentStore: ContentStore, options: SnapshotOptions = {}): SessionImage {
     const blobs: Record<string, ContentBlob> = {};
     for (const store of this.#ordered) blobs[store.id] = store.snapshot(this.#states.get(store.id));
@@ -259,10 +203,8 @@ class SessionKernel {
   }
 
   /**
-   * Odtwarza stany store'ów z obrazu. Każdy zarejestrowany store musi mieć wpis w obrazie, a
-   * wersja schematu bloba musi zgadzać się z wersją store'a — inaczej blob przechodzi przez
-   * migrację z `options.migrations`, a bez niej wywołanie kończy się `RestoreMismatch`. Po
-   * odtworzeniu `lastSeq` rośnie do numeru obrazu, nigdy nie maleje.
+   * Blob o innej wersji schematu przechodzi migrację z `options.migrations`; bez niej kończy się
+   * `RestoreMismatch`. `lastSeq` rośnie do numeru obrazu i nigdy nie maleje.
    */
   restore(image: SessionImage, contentStore: ContentStore, options: RestoreOptions = {}): void {
     const blobs = restoreImage(image, contentStore);
@@ -284,12 +226,6 @@ class SessionKernel {
     if (this.#images.at(-1) !== image.imageHash) this.#images.push(image.imageHash);
   }
 
-  /**
-   * Rozgałęzia sesję: buduje obraz bieżącego rdzenia i tworzy nowy rdzeń o podanym
-   * identyfikatorze, z tymi samymi store'ami i stanami odtworzonymi z obrazu. Bloby są
-   * współdzielone przez magazyn, więc fork nie kopiuje stanu; dalsze zdarzenia rozjeżdżają obie
-   * sesje niezależnie.
-   */
   fork(newSessionId: string, bus: EventBus, contentStore: ContentStore): SessionKernel {
     const image = this.snapshot(contentStore);
     const child = new SessionKernel(newSessionId, bus, this.#config);
@@ -298,35 +234,20 @@ class SessionKernel {
     return child;
   }
 
-  /**
-   * Hashe obrazów zbudowanych albo odtworzonych przez ten rdzeń, w kolejności.
-   */
   imageHistory(): readonly string[] {
     return [...this.#images];
   }
 
-  /**
-   * Nadaje zdarzenie na magistralę i od razu redukuje je we wszystkich store'ach.
-   */
   #publishAndReduce<P>(input: EventInput<P>): EnvelopedEvent<P> {
     const event = this.#bus.publish(input);
     this.#reduceAll(event);
     return event;
   }
 
-  /**
-   * Objaśnia łańcuchy zależności wskazanego store'a do korzeni grafu derywacji (dla panelu
-   * operatora „dlaczego ten store się przeliczył”); nieznany store zgłasza UnknownStore.
-   */
   explain(storeId: string): readonly (readonly string[])[] {
     return explainDerivation(this.#graph, this.#ordered, storeId);
   }
 
-  /**
-   * Redukuje zdarzenie w każdym store w porządku zależności, a potem w jednym takcie przelicza
-   * derywacje store'ów, których zależności zmieniły się przez redukcję lub wcześniejszą derywację.
-   * Zapisuje numer zdarzenia jako ostatni przetworzony.
-   */
   #reduceAll(event: EnvelopedEvent): void {
     const changed: string[] = [];
     for (const store of this.#ordered) {

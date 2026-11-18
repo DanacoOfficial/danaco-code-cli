@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł składania promptu. Odpowiada za sekcje konfiguracji systemowej z przypisaniem do segmentów
-// cache T0/T1/T2, epokę unieważnień z przyczyną, marker granicy części dynamicznej oraz złożenie
-// promptu na część stabilną (z hashem bajtowym) i dynamiczną.
+// Moduł składania promptu.
 
 import { createHash } from "node:crypto";
 import { err, ok } from "../shared/index.ts";
@@ -21,7 +19,6 @@ import { HEALTH_OK, violations } from "./store.ts";
  */
 const SYSTEM_PROMPT_DYNAMIC_BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
 
-/** Segment cache, do którego należy sekcja: T0 niezmienne, T1 pół-stabilne, T2 zmienne. */
 type PromptSegment = "T0" | "T1" | "T2";
 
 /**
@@ -30,7 +27,6 @@ type PromptSegment = "T0" | "T1" | "T2";
  */
 type InvalidationReason = string;
 
-/** Jedna sekcja promptu: treść, szacunek tokenów, segment i czy jest stabilna między żądaniami. */
 interface PromptSection {
   readonly text: string;
   readonly tokens: number;
@@ -38,7 +34,6 @@ interface PromptSection {
   readonly stable: boolean;
 }
 
-/** Stan składania: sekcje w kolejności dodania, epoka unieważnień i ostatnia przyczyna. */
 interface PromptAssemblyState {
   readonly sections: Readonly<Record<string, PromptSection>>;
   readonly order: readonly string[];
@@ -47,21 +42,18 @@ interface PromptAssemblyState {
 }
 
 // --- Zdarzenia i komendy ---
-/** Zdarzenia zmian sekcji i unieważnień. */
 type PromptEvent =
   | (StoreEvent<{ name: string; section: PromptSection }> & { type: "prompt.section.recorded" })
   | (StoreEvent<{ name: string }> & { type: "prompt.section.forgotten" })
   | (StoreEvent<null> & { type: "prompt.sections.cleared" })
   | (StoreEvent<{ reason: InvalidationReason }> & { type: "prompt.invalidated" });
 
-/** Komendy rejestrowania sekcji i unieważniania promptu. */
 type PromptCommand =
   | (StoreCommand<{ name: string; section: PromptSection }> & { type: "prompt.recordSection" })
   | (StoreCommand<{ name: string }> & { type: "prompt.forgetSection" })
   | (StoreCommand<{ reason?: InvalidationReason } | null> & { type: "prompt.forgetAll" })
   | (StoreCommand<{ reason?: InvalidationReason }> & { type: "prompt.invalidate" });
 
-/** Model widoku: lista sekcji z segmentami, epoka, hash części stabilnej i tokeny per segment. */
 interface PromptAssemblyView extends ViewModel {
   readonly kind: "prompt-assembly";
   readonly epoch: number;
@@ -71,7 +63,6 @@ interface PromptAssemblyView extends ViewModel {
   readonly tokensBySegment: Readonly<Record<PromptSegment, number>>;
 }
 
-/** Wynik złożenia promptu: część stabilna, dynamiczna, hash i tokeny per segment. */
 interface AssembledPrompt {
   readonly stablePart: string;
   readonly dynamicPart: string;
@@ -86,15 +77,10 @@ const REASONS: readonly InvalidationReason[] = ["compaction", "settings", "tools
 const DEFAULT_INVALIDATION_REASON: InvalidationReason = "other";
 
 // --- Złożenie promptu ---
-/** Hash SHA-256 (hex) treści; identyczna treść daje identyczny hash. */
 function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/**
- * Składa sekcje w kolejności rejestracji: sekcje stabilne tworzą część stabilną, pozostałe część
- * dynamiczną za markerem. Pusta część dynamiczna nie dodaje markera.
- */
 function assemble(state: PromptAssemblyState): AssembledPrompt {
   const stable: string[] = [];
   const dynamic: string[] = [];
@@ -113,7 +99,6 @@ function assemble(state: PromptAssemblyState): AssembledPrompt {
 const INITIAL: PromptAssemblyState = { sections: {}, order: [], epoch: 0, lastInvalidationReason: undefined };
 
 // --- Store składania promptu ---
-/** Store „prompt-assembly”: sekcje, epoka i unieważnienia jako czyste zdarzenia. */
 const promptAssemblyStore: StateStore<PromptAssemblyState, PromptEvent, PromptCommand, PromptAssemblyView> = {
   id: "prompt-assembly",
   schemaVersion: 1,
