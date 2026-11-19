@@ -29,6 +29,7 @@ import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
 import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
 import { nativeSessions } from "../tools/bridge/session.ts";
+import type { Delivered } from "../tools/bridge/contract.ts";
 import { catalogWire, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
@@ -126,6 +127,8 @@ interface Engine {
   resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake: WakePort;
+  /** Zdarzenia doręczenia kontekstu agenta w chwili nadejścia, dla warstwy prezentacji. */
+  onDelivery(listener: (delivered: Delivered) => void): () => void;
   signals: LoopSignals;
   turns(): readonly TurnRecord[];
   /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
@@ -496,6 +499,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     resume: (events, signal) => driver.resume(events, signal),
     settle: (events, signal) => driver.settle(events, signal),
     wake: driver.wake,
+    onDelivery: (listener) => native.watch(listener),
     signals,
     turns: () => driver.turns(),
     async close(reason) {

@@ -23,6 +23,8 @@ interface NativeLinkOptions {
 interface NativeLink {
   /** Zadania utracone przy wznowieniu wchodzą do skrzynki. */
   attach(): NativeSession;
+  /** Odbiorca dostaje każde zdarzenie kontekstu agenta w chwili doręczenia, także między turami. */
+  watch(listener: (delivered: Delivered) => void): () => void;
   background(): number;
   compacted(): void;
   turnEnded(turn: FinishedTurn): Promise<void>;
@@ -34,6 +36,7 @@ const ACTIVE = new Set(["queued", "running"]);
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
   let reviewing = 0;
+  const watchers = new Set<(delivered: Delivered) => void>();
   let order: Promise<void> = Promise.resolve();
   /** Wynik czekający na hooki zatrzymuje za sobą późniejsze zdarzenia, więc kolejność doręczenia zostaje. */
   const enter = (delivered: Delivered): void => {
@@ -52,7 +55,10 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     if (attached?.session === session) return session;
     attached?.detach();
     const collect = (): void => {
-      for (const delivered of session.drain()) enter(delivered);
+      for (const delivered of session.drain()) {
+        for (const watcher of [...watchers]) watcher(delivered);
+        enter(delivered);
+      }
     };
     collect();
     const detach = session.subscribe(collect);
@@ -61,6 +67,10 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
   };
   return {
     attach,
+    watch(listener) {
+      watchers.add(listener);
+      return () => void watchers.delete(listener);
+    },
     background() {
       const native = attached?.session.native;
       if (native === undefined) return 0;
@@ -78,6 +88,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
       attached?.detach();
       attached = undefined;
       options.inbox.close();
+      watchers.clear();
       if (session !== undefined) await options.sessions.shutdown(session.dir, reason);
     },
   };

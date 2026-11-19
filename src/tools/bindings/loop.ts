@@ -8,7 +8,7 @@ import { conversationFor } from "../../engine/conversation.ts";
 import { findLoopSignals } from "../../engine/signals.ts";
 import type { NativeBinding } from "./index.ts";
 
-/** Sesja prowadzona przez pętlę agenta zleca punkt kontrolny po każdej turze i podaje sterowanie rozmową. */
+/** Dotyczy wyłącznie sesji prowadzonej przez pętlę agenta. */
 const loopBinding: NativeBinding = {
   name: "loop",
   services(context) {
