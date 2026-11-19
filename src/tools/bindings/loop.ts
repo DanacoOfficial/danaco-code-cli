@@ -4,8 +4,20 @@
 //
 // Połączenie obszaru „loop”: pętla agenta, kanał doręczeń, sygnał końca tury, sterowanie rozmową i zamknięcie sesji narzędzi.
 
+import { conversationFor } from "../../engine/conversation.ts";
+import { loopSignals } from "../../engine/signals.ts";
 import type { NativeBinding } from "./index.ts";
 
-const loopBinding: NativeBinding = { name: "loop" };
+/** Koniec każdej tury agenta głównego zleca punkt kontrolny sesji; sterowanie rozmową podaje sesja Code CLI, gdy istnieje. */
+const loopBinding: NativeBinding = {
+  name: "loop",
+  services(context) {
+    const conversation = conversationFor(context.session.id);
+    return conversation === undefined ? {} : { conversation };
+  },
+  options: (context) => ({
+    turnSignal: { onTurnEnd: (listener) => loopSignals(context.session.id).on("turn_end", (signal) => listener({ number: signal.turn })) },
+  }),
+};
 
 export { loopBinding };

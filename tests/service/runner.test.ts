@@ -685,3 +685,75 @@ test("a tool call emits a summary row and compaction emits a boundary row", asyn
   const boundary = rows.find((row) => row.subtype === "compact_boundary") as Row;
   expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000 });
 });
+
+/** Sesja z portem wybudzeń: `arrive` zgłasza zdarzenie doręczenia zadania w tle. */
+function wakingEngine(closed: string[], follow: unknown[]) {
+  let pending = false;
+  let background = 1;
+  const listeners = new Set<() => void>();
+  const engine: ServiceEngine = {
+    model: "s1",
+    session: { id: "session-1", dir: "/tmp" },
+    toolNames: [],
+    send: (text, events, signal, options) => {
+      follow.push(options?.follow);
+      return replyOk(text, events, signal, {} as EngineHooks);
+    },
+    resume: async (events) => {
+      if (!pending) return undefined;
+      pending = false;
+      background = 0;
+      const reply = message("woken by a result");
+      events.message?.(reply, "req_2");
+      return { end: "completed", turns: 1, last: reply };
+    },
+    wake: {
+      pending: () => pending,
+      background: () => background,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+      next: async () => pending,
+    },
+    close: async (reason) => void closed.push(reason ?? ""),
+  };
+  const arrive = (): void => {
+    pending = true;
+    for (const listener of [...listeners]) listener();
+  };
+  return { engine, arrive };
+}
+
+test("a delivery event of background work starts a turn of its own while the session is idle", async () => {
+  const closed: string[] = [];
+  const follow: unknown[] = [];
+  const { engine, arrive } = wakingEngine(closed, follow);
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  input.push(user("start"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(rows.filter((row) => row.type === "result")).toHaveLength(1);
+  arrive();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(rows.filter((row) => row.type === "result").map((row) => row.result)).toEqual(["echo: start", "woken by a result"]);
+  input.close();
+  expect(await done).toBe(0);
+  expect(follow).toEqual([false]);
+  expect(closed).toEqual(["service ended"]);
+});
+
+test("a delivery event that arrived during a turn starts the next turn right after it and before the session ends", async () => {
+  const closed: string[] = [];
+  const { engine, arrive } = wakingEngine(closed, []);
+  const send = engine.send;
+  engine.send = (text, events, signal, options) => {
+    arrive();
+    return send(text, events, signal, options);
+  };
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  input.push(user("start"));
+  input.close();
+  expect(await done).toBe(0);
+  expect(rows.filter((row) => row.type === "result").map((row) => row.result)).toEqual(["echo: start", "woken by a result"]);
+  expect(closed).toEqual(["service ended"]);
+});

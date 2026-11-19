@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -48,5 +49,17 @@ test("a file holding JSON null is refused as an unsupported format", () => {
     const path = join(dir, "null.json");
     writeFileSync(path, "null");
     expect(() => loadTranscript(path)).toThrow("unsupported format");
+  });
+});
+
+test("the turns of the conversation are saved with the history and a transcript without them is still read", () => {
+  withDir((dir) => {
+    const path = transcriptPath(dir, "history.json");
+    const messages = [{ role: "user" as const, content: "hello" }];
+    const turns = [{ number: 1, message: "hello", startedAt: 10, endedAt: 20, index: 0 }];
+    saveTranscript(path, { sessionId: "s-1", model: "m-1", cwd: "/work", savedAt: "2026-11-19T00:00:00Z", messages, turns });
+    expect(loadTranscript(path).turns).toEqual(turns);
+    saveTranscript(path, { sessionId: "s-1", model: "m-1", cwd: "/work", savedAt: "2026-11-19T00:00:00Z", messages });
+    expect(loadTranscript(path).turns).toBeUndefined();
   });
 });

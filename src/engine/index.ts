@@ -7,3 +7,8 @@ export * from "./loop.ts";
 export * from "./engine.ts";
 export * from "./transcript.ts";
 export * from "./instructions.ts";
+export * from "./signals.ts";
+export * from "./deliveries.ts";
+export * from "./turns.ts";
+export * from "./native-link.ts";
+export * from "./conversation.ts";

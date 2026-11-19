@@ -1,0 +1,325 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Tury rozmowy: wiadomość Operatora albo zdarzenia doręczenia zaczynają turę, a po turze zakończonej
+// raportem zdarzenia zadań w tle zaczynają kolejną. Model nie ma drogi oczekiwania na koniec zadania.
+
+import type { ContentBlockParam, MessageParam } from "../sdk/types.ts";
+import type { DeliveryBatch, DeliveryInbox } from "./deliveries.ts";
+import { replyText } from "./loop.ts";
+import type { LoopEvents, LoopResult } from "./loop.ts";
+import type { LoopSignals, TurnOrigin } from "./signals.ts";
+
+type PromptContent = { blocked: false; content: string | ContentBlockParam[] } | { blocked: true; reason: string };
+
+interface TurnRecord {
+  number: number;
+  message: string;
+  startedAt: number;
+  endedAt: number | null;
+  /** Pozycja pierwszej wiadomości tury w historii; `null` po kompakcji, która ją usunęła. */
+  index: number | null;
+}
+
+/** `final` oznacza raport końcowy bez zadań w tle i bez zdarzeń czekających na wejście do rozmowy. */
+interface FinishedTurn {
+  id: string;
+  number: number;
+  origin: TurnOrigin;
+  result: LoopResult;
+  report: string;
+  background: number;
+  final: boolean;
+}
+
+interface TurnHost {
+  history: MessageParam[];
+  inbox: DeliveryInbox;
+  signals: LoopSignals;
+  now(): number;
+  loop(events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
+  prompt(text: string, signal: AbortSignal): Promise<PromptContent>;
+  blocked(reason: string): void;
+  finished(turn: FinishedTurn, signal: AbortSignal): Promise<void>;
+  saved(): Promise<void>;
+  /** Liczba niezakończonych zadań agenta w tle. */
+  background(): number;
+  compacted?(): void;
+  turns?: TurnRecord[];
+  pollMs?: number;
+  graceMs?: number;
+}
+
+interface SendOptions {
+  /** `false` kończy `send` po jednej turze; kolejne tury ze zdarzeń prowadzi wtedy host przez `wake` i `resume`. */
+  follow?: boolean;
+}
+
+interface WakePort {
+  pending(): boolean;
+  background(): number;
+  subscribe(listener: () => void): () => void;
+  /** Czeka po stronie hosta: `true`, gdy zdarzenia czekają na turę; `false`, gdy nic nie działa w tle albo przerwano. */
+  next(signal: AbortSignal): Promise<boolean>;
+}
+
+interface ConversationCut {
+  index: number;
+  messages: MessageParam[];
+  turns: TurnRecord[];
+}
+
+interface TurnStart {
+  origin: TurnOrigin;
+  text: string;
+  content: string | ContentBlockParam[];
+  operator: string[];
+  batch?: DeliveryBatch;
+}
+
+const NOTHING: LoopResult = { end: "completed", turns: 0, last: undefined };
+
+function blocks(content: string | ContentBlockParam[]): ContentBlockParam[] {
+  return typeof content === "string" ? [{ type: "text", text: content }] : content;
+}
+
+class TurnDriver {
+  readonly #host: TurnHost;
+  readonly #turns: TurnRecord[];
+  #chain: Promise<unknown> = Promise.resolve();
+  readonly #interrupts = new Set<AbortController>();
+  #runs = 0;
+
+  constructor(host: TurnHost) {
+    this.#host = host;
+    this.#turns = host.turns ?? [];
+  }
+
+  get wake(): WakePort {
+    const inbox = this.#host.inbox;
+    return {
+      pending: () => inbox.wakeful,
+      background: () => this.#host.background(),
+      subscribe: (listener) => inbox.subscribe(listener),
+      next: (signal) => this.#awaitWake(signal),
+    };
+  }
+
+  turns(): readonly TurnRecord[] {
+    return this.#turns;
+  }
+
+  /** Liczba wiadomości historii rozmowy. */
+  get length(): number {
+    return this.#host.history.length;
+  }
+
+  /** Tura z wiadomości Operatora; domyślnie po niej biegną tury ze zdarzeń zadań w tle aż do ich wyczerpania. */
+  send(text: string, events: LoopEvents, signal: AbortSignal, options: SendOptions = {}): Promise<LoopResult> {
+    return this.#exclusive(signal, async (linked) => {
+      const first = await this.#operatorTurn(text, events, linked);
+      if (options.follow === false || first.end !== "completed" || first.turns === 0) return first;
+      return this.#follow(first, events, linked);
+    });
+  }
+
+  /** Jedna tura ze zdarzeń czekających w skrzynce; brak zdarzeń daje `undefined`. */
+  resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
+    return this.#exclusive(signal, (linked) => this.#deliveryTurn(events, linked));
+  }
+
+  /** Tury ze zdarzeń aż do chwili, w której nic nie działa w tle i skrzynka jest pusta. */
+  settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
+    return this.#exclusive(signal, async (linked) => {
+      const last = await this.#follow(undefined, events, linked);
+      return last.turns === 0 && last.last === undefined ? undefined : last;
+    });
+  }
+
+  /** Zdarzenia zebrane od poprzedniego kroku jako jedna treść dla pętli. */
+  step(): string[] {
+    const batch = this.#host.inbox.take();
+    if (batch === undefined) return [];
+    this.#announce(batch);
+    return [batch.text];
+  }
+
+  /** Przerywa turę w toku oraz tury czekające na swoją kolej i czeka na ich zakończenie. */
+  async interrupt(reason: string): Promise<void> {
+    for (const controller of this.#interrupts) controller.abort(new DOMException(reason, "AbortError"));
+    await this.#chain.catch(() => undefined);
+  }
+
+  /** Usuwa z historii turę `turn` i późniejsze; `undefined`, gdy tury nie ma albo usunęła ją kompakcja. */
+  truncate(turn: number): ConversationCut | undefined {
+    const index = this.#turns.find((record) => record.number === turn)?.index;
+    return index === null || index === undefined ? undefined : this.cut(index);
+  }
+
+  /** Odcina koniec rozmowy od pozycji `index` razem z turami, które się w nim zaczynają. */
+  cut(index: number): ConversationCut {
+    const kept = this.#turns.filter((record) => record.index === null || record.index < index);
+    const turns = this.#turns.filter((record) => !kept.includes(record));
+    this.#turns.splice(0, this.#turns.length, ...kept);
+    return { index, messages: this.#host.history.splice(index), turns };
+  }
+
+  /** Dokłada odcięty koniec rozmowy na końcu historii. */
+  graft(cut: ConversationCut): void {
+    const shift = this.#host.history.length - cut.index;
+    this.#host.history.push(...cut.messages);
+    this.#turns.push(...cut.turns.map((record) => ({ ...record, index: record.index === null ? null : record.index + shift })));
+  }
+
+  #exclusive<T>(signal: AbortSignal, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    this.#interrupts.add(controller);
+    const next = this.#chain
+      .catch(() => undefined)
+      .then(() => run(AbortSignal.any([signal, controller.signal])))
+      .finally(() => void this.#interrupts.delete(controller));
+    this.#chain = next;
+    return next;
+  }
+
+  async #operatorTurn(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
+    this.#host.inbox.release();
+    const prompt = await this.#host.prompt(text, signal);
+    if (prompt.blocked) {
+      this.#host.blocked(prompt.reason);
+      return NOTHING;
+    }
+    return this.#run({ origin: "operator", text, content: prompt.content, operator: [text] }, events, signal);
+  }
+
+  /** Wiadomość Operatora ze skrzynki przechodzi przez hook jak wpisana; same zdarzenia narzędzi jako powiadomienie. */
+  async #deliveryTurn(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
+    const batch = this.#host.inbox.take();
+    if (batch === undefined) return undefined;
+    const operator = batch.operator.join("\n\n");
+    const prompt = await this.#host.prompt(operator === "" ? batch.notification : operator, signal);
+    if (prompt.blocked) {
+      this.#host.inbox.restore(batch);
+      this.#host.inbox.hold();
+      this.#host.blocked(prompt.reason);
+      return NOTHING;
+    }
+    const lead: ContentBlockParam[] = operator === "" || batch.notification === "" ? [] : [{ type: "text", text: batch.notification }];
+    const content = lead.length === 0 ? prompt.content : [...lead, ...blocks(prompt.content)];
+    return this.#run({ origin: operator === "" ? "delivery" : "operator", text: batch.text, content, operator: batch.operator, batch }, events, signal);
+  }
+
+  async #run(start: TurnStart, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
+    const host = this.#host;
+    const record = this.#open(start);
+    host.history.push({ role: "user", content: start.content });
+    host.signals.emit({ type: "turn_start", turn: record.number, at: host.now(), origin: start.origin, text: start.text });
+    if (start.batch === undefined) host.signals.emit({ type: "operator_message", turn: record.number, at: host.now(), text: start.text });
+    else this.#announce(start.batch);
+    let result: LoopResult = { end: "aborted", turns: 0, last: undefined };
+    try {
+      result = await host.loop(this.#observed(events), signal);
+      const turn = this.#close(start.origin, record, result);
+      await host.finished(turn, signal);
+      return result;
+    } catch (failure) {
+      if (record.endedAt === null) this.#close(start.origin, record, result);
+      throw failure;
+    } finally {
+      await host.saved();
+    }
+  }
+
+  #open(start: TurnStart): TurnRecord {
+    this.#runs += 1;
+    const last = this.#turns.at(-1);
+    if (start.origin === "delivery" && last !== undefined) return last;
+    const record: TurnRecord = {
+      number: (last?.number ?? 0) + 1,
+      message: start.operator.join("\n\n"),
+      startedAt: this.#host.now(),
+      endedAt: null,
+      index: this.#host.history.length,
+    };
+    this.#turns.push(record);
+    return record;
+  }
+
+  #close(origin: TurnOrigin, record: TurnRecord, result: LoopResult): FinishedTurn {
+    const host = this.#host;
+    record.endedAt = host.now();
+    const report = result.end === "completed" && result.last !== undefined ? replyText(result.last) : "";
+    const background = host.background();
+    const final = result.end === "completed" && background === 0 && !host.inbox.wakeful;
+    const turn: FinishedTurn = { id: "turn-" + String(record.startedAt) + "-" + String(this.#runs), number: record.number, origin, result, report, background, final };
+    host.signals.emit({ type: "turn_end", turn: record.number, at: host.now(), origin, end: result.end, report, steps: result.turns, background });
+    return turn;
+  }
+
+  #announce(batch: DeliveryBatch): void {
+    const host = this.#host;
+    const turn = this.#turns.at(-1)?.number ?? 0;
+    if (batch.notification !== "") host.signals.emit({ type: "delivery", turn, at: host.now(), text: batch.notification, events: batch.items.length - batch.operator.length });
+    for (const text of batch.operator) host.signals.emit({ type: "operator_message", turn, at: host.now(), text });
+  }
+
+  #observed(events: LoopEvents): LoopEvents {
+    const host = this.#host;
+    const turn = (): number => this.#turns.at(-1)?.number ?? 0;
+    return {
+      ...events,
+      toolStart: (call) => {
+        events.toolStart?.(call);
+        host.signals.emit({ type: "tool_call", turn: turn(), at: host.now(), call });
+      },
+      toolEnd: (call, outcome) => {
+        events.toolEnd?.(call, outcome);
+        host.signals.emit({ type: "tool_result", turn: turn(), at: host.now(), call, outcome });
+      },
+      message: (message, requestId) => {
+        events.message?.(message, requestId);
+        const text = replyText(message);
+        if (text !== "") host.signals.emit({ type: "agent_text", turn: turn(), at: host.now(), text, final: message.stop_reason !== "tool_use" });
+      },
+      compacted: (before) => {
+        events.compacted?.(before);
+        for (const record of this.#turns) record.index = null;
+        host.compacted?.();
+      },
+    };
+  }
+
+  async #follow(first: LoopResult | undefined, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
+    let last = first ?? NOTHING;
+    let steps = last.turns;
+    while (await this.#awaitWake(signal)) {
+      const next = await this.#deliveryTurn(events, signal);
+      if (next === undefined) continue;
+      if (next.turns === 0) break;
+      steps += next.turns;
+      last = next;
+      if (next.end !== "completed") break;
+    }
+    return { ...last, turns: steps };
+  }
+
+  /** Po zakończeniu ostatniego zadania jedno krótkie oczekiwanie odbiera zdarzenie będące jeszcze w drodze. */
+  async #awaitWake(signal: AbortSignal): Promise<boolean> {
+    const { inbox } = this.#host;
+    let grace = false;
+    for (;;) {
+      if (signal.aborted) return false;
+      if (inbox.wakeful) return true;
+      if (inbox.held) return false;
+      const idle = this.#host.background() === 0;
+      if (idle && grace) return false;
+      grace = idle;
+      await inbox.arrival(signal, idle ? (this.#host.graceMs ?? 50) : (this.#host.pollMs ?? 250));
+    }
+  }
+}
+
+export { TurnDriver };
+export type { ConversationCut, FinishedTurn, PromptContent, SendOptions, TurnHost, TurnRecord, WakePort };
