@@ -6,6 +6,7 @@
 // Połączenie sesji Code CLI z narzędziami natywnymi.
 
 import type { BindingContext } from "../tools/bindings/index.ts";
+import type { Delivered } from "../tools/bridge/contract.ts";
 import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
 import type { FinishedTurn } from "./turns.ts";
@@ -15,6 +16,8 @@ interface NativeLinkOptions {
   inbox: DeliveryInbox;
   /** Katalog sesji może zmienić hook pierwszej wiadomości. */
   context(): BindingContext;
+  /** Hooki wyniku zadania w tle; zwrócone teksty wchodzą do rozmowy razem z wynikiem. */
+  review?(delivered: Delivered): Promise<string[]>;
 }
 
 interface NativeLink {
@@ -30,12 +33,26 @@ const ACTIVE = new Set(["queued", "running"]);
 
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
+  let reviewing = 0;
+  let order: Promise<void> = Promise.resolve();
+  /** Wynik czekający na hooki zatrzymuje za sobą późniejsze zdarzenia, więc kolejność doręczenia zostaje. */
+  const enter = (delivered: Delivered): void => {
+    const review = delivered.event.type === "result" ? options.review : undefined;
+    if (review === undefined && reviewing === 0) return options.inbox.accept(delivered);
+    reviewing += 1;
+    order = order
+      .then(async () => {
+        const notes = review === undefined ? [] : await review(delivered).catch(() => []);
+        options.inbox.accept(notes.length === 0 ? delivered : { event: delivered.event, text: [delivered.text, ...notes].join("\n\n") });
+      })
+      .finally(() => void (reviewing -= 1));
+  };
   const attach = (): NativeSession => {
     const session = options.sessions.for(options.context());
     if (attached?.session === session) return session;
     attached?.detach();
     const collect = (): void => {
-      for (const delivered of session.drain()) options.inbox.accept(delivered);
+      for (const delivered of session.drain()) enter(delivered);
     };
     collect();
     const detach = session.subscribe(collect);
@@ -47,7 +64,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     background() {
       const native = attached?.session.native;
       if (native === undefined) return 0;
-      return native.executor.works().filter((work) => ACTIVE.has(work.state) && work.role !== "operator" && !native.assistants.owns(work.id)).length;
+      return reviewing + native.executor.works().filter((work) => ACTIVE.has(work.state) && work.role !== "operator" && !native.assistants.owns(work.id)).length;
     },
     compacted() {
       attached?.session.native.executor.compacted();

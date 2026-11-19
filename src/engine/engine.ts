@@ -371,6 +371,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const native = createNativeLink({
     sessions: nativeSessions,
     inbox,
+    // Hooki `PostToolUse` i `PostToolUseFailure` widzą wynik zadania w tle, a ich treści wchodzą do rozmowy z wynikiem.
+    async review(delivered) {
+      const event = delivered.event;
+      if (event.type !== "result") return [];
+      const notes = await hooks.delivered({ workId: event.id, tool: event.tool, text: delivered.text, isError: event.isError }, new AbortController().signal, { notify });
+      return notes.map((note) => "<system-reminder>\n" + note + "\n</system-reminder>");
+    },
     context: () => ({
       env: { ...options.env, ...hooks.variables() },
       cwd: options.cwd,
