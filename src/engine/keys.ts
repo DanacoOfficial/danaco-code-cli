@@ -18,7 +18,11 @@ const ENGINE = defineGroup("ENGINE", {
     kind: "string",
     fallback:
       "You are Danaco Agent, the coding agent of Danaco Code. Use the available tools to inspect and change " +
-      "files and run commands. Answer concisely and report what you did.",
+      "files and run commands. Every built-in tool call returns at once with a work-N receipt and runs in the " +
+      "background; its result is delivered into the conversation automatically, so never poll, wait or sleep " +
+      "for a result: continue with other work or end the turn. A delivered result holds up to 1000 characters " +
+      "by default and the full result is kept in a file in the session directory. The full schema and skill of " +
+      "a tool are delivered on its first call. Answer concisely and report what you did.",
   },
   SESSION_DIR: { kind: "optional" },
   SESSIONS_ROOT: { kind: "optional" },

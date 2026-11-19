@@ -27,7 +27,7 @@ function start(): { sim: Simulated; operator: OperatorAttestation } {
 }
 
 function resultOf(current: Simulated, id: string | null) {
-  return current.until(() => current.client.flatMap((event) => (event.channel === "result" && event.event.id === id ? [event.event] : []))[0]);
+  return current.result(id);
 }
 
 function operatorMessages(current: Simulated): DeliveryEvent[] {
@@ -47,13 +47,13 @@ test("the Operator role comes only from an attested channel, never from a forged
   expect(denied.text).toContain("operator_required");
   const accepted = current.session.call(operator, "PromptQuery", { action: "add", content: "od Operatora" });
   expect(accepted.accepted).toBe(true);
-  expect((await resultOf(current, accepted.id)).is_error).toBe(false);
+  expect((await resultOf(current, accepted.id)).isError).toBe(false);
   expect(current.agent.some((event) => event.id === accepted.id)).toBe(false);
   const rewind = current.native.submit("SessionRewind", { action: "retry", hint: "inaczej" });
   expect(rewind.accepted).toBe(false);
   expect(rewind.text).toContain("operator_required");
   const listed = current.session.call(operator, "SessionRewind", { action: "list" });
-  expect((await resultOf(current, listed.id)).is_error).toBe(false);
+  expect((await resultOf(current, listed.id)).isError).toBe(false);
 });
 
 test("a queue change by the Operator is reported with the idle state of the main agent and stays out of the agent context", async () => {
@@ -83,7 +83,7 @@ test("stopping background work on behalf of an assistant leaves Operator work un
   await control.stopBackground("naruszenie zakresu", { window: "subcor", intervention_id: "intervention-1", agreement_id: null });
   const stopped = await current.until(() => current.agent.find((event) => event.type === "result" && event.id === background.id));
   expect(stopped.type === "result" && stopped.state).toBe("stopped");
-  expect((await resultOf(current, queued.id)).is_error).toBe(false);
+  expect((await resultOf(current, queued.id)).isError).toBe(false);
 });
 
 test("a file attached by the Operator reaches the agent as an Operator event and the window as attach events", async () => {

@@ -29,8 +29,11 @@ interface Simulated {
   loop: LoopStub;
   /** Zdarzenia, które trafiłyby do kontekstu agenta. */
   agent: DeliveryEvent[];
+  /** Zdarzenia zadań Operatora i okien asystentów z kanału doręczeń. */
+  operator: DeliveryEvent[];
   /** Zdarzenia dla okien klienta. */
   client: OperatorEvent[];
+  result(id: string | null): Promise<Extract<DeliveryEvent, { type: "result" }>>;
   until<T>(read: () => T | undefined): Promise<T>;
   close(): Promise<void>;
 }
@@ -79,13 +82,14 @@ function simulate(extra: { model?: ModelPort; env?: Record<string, string>; opti
   const loop = loopStub();
   const agent: DeliveryEvent[] = [];
   const client: OperatorEvent[] = [];
+  const operator: DeliveryEvent[] = [];
   let native: Native | undefined;
   session.connect({ ...(extra.loop === false ? {} : { loop }), ...(extra.model === undefined ? {} : { model: extra.model }), native: () => native, voiceClient: true, sideEffects: (tool) => (tool === "Write" ? "write" : tool === "Read" ? "read" : undefined) });
   session.subscribe((event) => void client.push(event));
   const deliver = (event: DeliveryEvent): void => {
-    const operator = event.type !== "operator" && native !== undefined && (native.isOperatorWork(event.id) || native.assistants.owns(event.id));
-    if (operator) session.operatorEvent(event);
-    else agent.push(event);
+    if (event.type === "operator" || native === undefined || !(native.isOperatorWork(event.id) || native.assistants.owns(event.id))) return void agent.push(event);
+    operator.push(event);
+    session.operatorEvent(event);
   };
   native = createNative({
     env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: dir, DANACO_SESSION: dir, ...extra.env },
@@ -104,6 +108,10 @@ function simulate(extra: { model?: ModelPort; env?: Record<string, string>; opti
     loop,
     agent,
     client,
+    operator,
+    result(id) {
+      return this.until(() => operator.flatMap((event) => (event.type === "result" && event.id === id ? [event] : []))[0]);
+    },
     async until(read) {
       for (let attempt = 0; attempt < 400; attempt += 1) {
         const value = read();
