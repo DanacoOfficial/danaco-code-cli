@@ -231,9 +231,9 @@ Pliki wspólne, zmieniane tylko przez wskazanego agenta: `src/tools/bindings/ind
 | `native.promptRelease.turnEnded` | `native/prompt-query` | `src/engine/engine.ts` po hooku `Stop` | `loop` | niepodłączone |
 | `conversation` (`turns`, `stop`, `truncate`, `inject`, `restore`) | `SessionRewind` | historia rozmowy w `src/engine/engine.ts`, `src/engine/transcript.ts` | `loop` | niepodłączone: `ERR service_missing` |
 | Wykaz startowy i definicje na żądanie | `native/core/catalog.ts`, `definitions.ts` | `src/tools/bridge/tools.ts`, `src/core/prompt-assembly.ts` | `catalog` | częściowo: opis krótki i schemat otwarty w polu `tools`, definicja zdarzeniem `definition` |
-| `permission` | każde narzędzie zgłaszające zgodę | `src/tools/permission-adapter.ts` | `permissions` | wykonane w zakresie funkcji zgody z kontekstu |
-| `permissionPreview` (interfejs `permissions`) | `SessionPolicy` | `src/permissions/gate.ts` | `permissions` | niepodłączone: ocena częściowa |
-| `secrets` | strażnica rdzenia | `src/permissions`, `src/auth/redact.ts` | `permissions` | niepodłączone: strażnica domyślna rdzenia |
+| `permission` | każde narzędzie zgłaszające zgodę | `src/tools/permission-adapter.ts` | `permissions` | wykonane: ocena przed przyjęciem i prośba zadania w tle (`docs/tools/native-permissions.md`) |
+| `permissionPreview` (interfejs `permissions`) | `SessionPolicy` | `src/permissions/gate.ts` | `permissions` | wykonane: `previewFromGate`, bez pytania Operatora |
+| `secrets` | strażnica rdzenia | `src/permissions`, `src/auth/redact.ts` | `permissions` | wykonane: lista złączona z regułami sekretów hooków (`src/permissions/protected-paths.ts`) |
 | `native.operator`, `native.isOperatorWork`, `native.assistants` | `PromptQuery`, `SubpromAssist`, `SubcorAssist`, `SubverAssist`, `SessionRewind`, `MediaVoice`, `SessionAttach` | `src/commands`, `src/launcher/slash.ts`, `src/service` | `operator` | rozdział zdarzeń wykonany w `openSession`; wywołań z rolą Operatora brak |
 | `sub_assist_model`, `sub_assist_main_context`, `sub_assist_window`, `sub_assist_main_stream`, `sub_assist_main_control` | asystenci boczni | `src/sdk` (model), `src/service` (okna), `src/core/event-bus.ts` (strumień) | `operator` | niepodłączone: asystenci działają na żądanie |
 | `attach_source`, `attach_window` | `SessionAttach` | `src/service` | `operator` | niepodłączone |
