@@ -98,16 +98,6 @@ const LAUNCHER_VARIABLES: readonly string[] = [
   "DANACO_PROJECT_HOME",
   ...GATEWAY_VARIABLES,
 ];
-// Lista zmiennych, które rola w tle może przekazać procesowi podagenta. Nazwy pochodzą
-// z pierwowzoru i pozostają w tej postaci, dopóki silnik nie wprowadzi własnych zmiennych
-// sterowania podagentem i workflow; wtedy lista przejdzie na nazwy natywne.
-const BACKGROUND_VARIABLES: readonly string[] = [
-  "CLAUDE_CODE_SUBAGENT_MODEL",
-  "CLAUDE_CODE_SUBAGENT_MODEL_FORCE",
-  "CLAUDE_CODE_DISABLE_WORKFLOWS",
-  "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
-  "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS",
-];
 
 type Launch = Record<string, Json>;
 
@@ -347,7 +337,6 @@ export {
   SETTING_SOURCES_FLAG,
   GATEWAY_VARIABLES,
   LAUNCHER_VARIABLES,
-  BACKGROUND_VARIABLES,
   LAUNCH_SCHEMA,
   sectionDigests,
   pluginFilesDigest,
