@@ -23,6 +23,9 @@ function host(models: string[] = []): SlashHost {
     command("expand", { text: "expanded body" }, "prompt"),
     command("silent", { text: "" }),
     command("wipe", { text: "", effect: { kind: "clear" } }),
+    command("refresh-plugins", { text: "", effect: { kind: "reload", target: "plugins" } }),
+    command("refresh-skills", { text: "", effect: { kind: "reload", target: "skills" } }),
+    command("refresh-unknown", { text: "", effect: { kind: "reload", target: "other" } }),
   ]);
   return {
     engine: {
@@ -30,8 +33,19 @@ function host(models: string[] = []): SlashHost {
       session: { id: "s-1", dir: "/tmp/s-1" },
       toolNames: ["read"],
       skills: [],
-      programs: { tools: [], failures: { broken: "exit 1" }, settled: async () => {}, close() {} },
+      programs: {
+        tools: [],
+        failures: { broken: "exit 1" },
+        servers: [
+          { name: "live", kind: "stdio", status: "connected" },
+          { name: "broken", kind: "http", status: "failed", detail: "exit 1" },
+        ],
+        settled: async () => {},
+        close() {},
+      },
       setModel: (next: string) => models.push(next),
+      reloadPlugins: () => "Reloaded 2 plugin(s); 0 failed.",
+      reloadSkills: () => "Reloaded 3 skill(s).",
     } as unknown as SlashHost["engine"],
     registry,
     version: "1.1.0",
@@ -75,10 +89,21 @@ test("an effect unsupported in the terminal is reported", async () => {
   expect(outcome?.kind).toBe("text");
 });
 
-test("the snapshot lists the commands, tools and failed programs of the session", () => {
+test("the reload effect calls the engine reload for plugins, skills and an unknown target", async () => {
+  expect(await runSlash(host(), "/refresh-plugins")).toEqual({ kind: "text", text: "Reloaded 2 plugin(s); 0 failed." });
+  expect(await runSlash(host(), "/refresh-skills")).toEqual({ kind: "text", text: "Reloaded 3 skill(s)." });
+  const unknown = await runSlash(host(), "/refresh-unknown");
+  expect(unknown?.kind).toBe("text");
+  if (unknown?.kind === "text") expect(unknown.text).toContain("Unknown reload target");
+});
+
+test("the snapshot lists the commands, tools and every MCP server of the session, connected and failed", () => {
   const context = snapshot(host());
   expect(context.slashCommands).toContain("hello");
   expect(context.tools).toEqual(["read"]);
-  expect(context.mcpServers).toEqual([{ name: "broken", status: "failed" }]);
+  expect(context.mcpServers).toEqual([
+    { name: "live", status: "connected" },
+    { name: "broken", status: "failed" },
+  ]);
   expect(context.sessionId).toBe("s-1");
 });

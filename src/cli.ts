@@ -31,9 +31,38 @@ import { runSlash } from "./launcher/slash.ts";
 import type { SlashHost } from "./launcher/slash.ts";
 import { runLogin } from "./launcher/login.ts";
 import { createBuiltinRegistry } from "./commands/index.ts";
+import { runMcpCommand, defaultMcpCliDeps } from "./programs/index.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
+
+/** Scala istniejącą listę katalogów pluginów z katalogami podanymi flagą `--plugin-dir`. */
+function mergeDirs(existing: string | undefined, dirs: readonly string[]): string {
+  return [existing, ...dirs].filter((value): value is string => value !== undefined && value !== "").join(",");
+}
+
+/** Wyodrębnia powtarzalną flagę `--plugin-dir <ścieżka>` z argumentów, by nie trafiła do innych parserów. */
+function extractPluginDirs(argv: readonly string[]): { argv: string[]; pluginDirs: string[] } {
+  const rest: string[] = [];
+  const pluginDirs: string[] = [];
+  for (let index = 0; index < argv.length; index++) {
+    if (argv[index] === "--plugin-dir") {
+      const value = argv[++index];
+      if (value !== undefined) pluginDirs.push(value);
+    } else rest.push(argv[index] ?? "");
+  }
+  return { argv: rest, pluginDirs };
+}
+
+/** Obsługuje polecenie wiersza `mcp <podkomenda>`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
+function mcpMode(argv: string[], env: EnvSource): number | undefined {
+  if (argv[0] !== "mcp") return undefined;
+  const cwd = process.cwd();
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  const result = runMcpCommand(argv.slice(1), defaultMcpCliDeps(effectiveEnv, cwd));
+  for (const line of result.lines) process.stdout.write(line + "\n");
+  return result.code;
+}
 
 /** Odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
 interface CliArguments {
@@ -278,7 +307,11 @@ async function profileMode(argv: string[], env: EnvSource): Promise<number | und
   }
 }
 
-async function main(argv: string[], env: EnvSource): Promise<number> {
+async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
+  const { argv, pluginDirs } = extractPluginDirs(rawArgv);
+  const env = pluginDirs.length > 0 ? { ...baseEnv, DANACO_PLUGINS_DIRS: mergeDirs(baseEnv["DANACO_PLUGINS_DIRS"], pluginDirs) } : baseEnv;
+  const mcp = mcpMode(argv, env);
+  if (mcp !== undefined) return mcp;
   const profiled = await profileMode(argv, env);
   if (profiled !== undefined) return profiled;
   const service = await serviceMode(argv, env);

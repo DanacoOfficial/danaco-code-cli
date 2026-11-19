@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -100,6 +101,31 @@ test("without a connection file nothing is started and entries of other transpor
   const path = join(workspace, "mixed.json");
   writeFileSync(path, JSON.stringify({ mcpServers: { web: { type: "http", url: "http://x" }, local: { command: "run", args: ["a", 1], env: { A: "1", B: 2 } } } }));
   expect(readServers(path)).toEqual({ local: { command: "run", args: ["a"], env: { A: "1" } } });
+});
+
+test("a corrupt connection file is recorded as a failure instead of crashing connectPrograms (F1)", async () => {
+  const badPath = join(workspace, "corrupt-servers.json");
+  writeFileSync(badPath, "{ this is not valid json ");
+  const registry = new ToolRegistry();
+  const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_CONFIG: badPath });
+  try {
+    expect(connectors.failures[badPath]).toContain("not valid JSON");
+    expect(connectors.tools).toEqual([]);
+  } finally {
+    connectors.close();
+  }
+});
+
+test("a missing connection file is ignored without a failure (F1)", async () => {
+  const missing = join(workspace, "no-such-servers.json");
+  const registry = new ToolRegistry();
+  const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_CONFIG: missing });
+  try {
+    expect(connectors.failures).toEqual({});
+    expect(connectors.tools).toEqual([]);
+  } finally {
+    connectors.close();
+  }
 });
 
 test("contentText joins text blocks and names the other block types", () => {
