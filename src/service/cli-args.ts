@@ -193,7 +193,7 @@ function checkStreamOptions(options: CliOptions): CheckResult {
   if (input === "stream-json" && output !== "stream-json") {
     return failure("Error: --input-format=stream-json requires output-format=stream-json.");
   }
-  if (input === "stream-json" && !options.print) {
+  if (input === "stream-json" && !options.print && !options.attachServe) {
     return failure("Error: --input-format=stream-json requires --print.");
   }
   if (options.replayUserMessages && (input !== "stream-json" || output !== "stream-json")) {
