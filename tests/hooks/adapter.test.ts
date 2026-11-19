@@ -5,7 +5,7 @@
 // Testy adaptera hooków Danaco: rejestracja programów, tłumaczenie wyników i łańcuch dispatchera.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -241,4 +241,25 @@ test("the handler name carries the program and its argument", () => {
   const handlers: HookHandler[] = danacoHookRegistrations(runtimeFor()).map((item) => item.handler);
   expect(handlers.map((handler) => handler.budgetMs).every((budget) => budget > 0)).toBe(true);
   expect(handlers[0]?.name).toBe("dcc_rules_single_test_hook:before");
+});
+
+test("matcherCovers applies a pattern written for the Danaco MCP server to the native tool of the same or renamed name", () => {
+  const review = "^(Bash|Monitor|mcp__Danaco__(Bash|PowerShell|ProgramsRun|VmDesignStudioStart))$";
+  expect(matcherCovers(review, "ProgramsRun")).toBe(true);
+  expect(matcherCovers(review, "PowerShell")).toBe(true);
+  expect(matcherCovers(review, "Write")).toBe(false);
+  expect(matcherCovers("^(mcp__Danaco__Jobs)$", "Work")).toBe(true);
+  expect(matcherCovers("^(Jobs)$", "Work")).toBe(true);
+  expect(matcherCovers("^(mcp__Danaco__Jobs)$", "Monitor")).toBe(false);
+  expect(matcherCovers("^(mcp__Danaco__.*)$", "Delete")).toBe(true);
+  expect(matcherCovers("^(mcp__Danaco__.*)$", "Workflow")).toBe(false);
+  expect(matcherCovers("^(mcp__Danaco__.*)$", "mcp__other__tool")).toBe(false);
+});
+
+test("every native tool is covered by the program-use pattern of the catalog and by no pattern of a foreign server", () => {
+  const record = JSON.parse(readFileSync(join(import.meta.dir, "..", "..", "src", "tools", "native", "IMPORT.json"), "utf8")) as { tools: { name: string }[] };
+  const programUse = DANACO_HOOKS.find((entry) => entry.program === "dcc_programs_hook" && entry.event === "PreToolUse")?.matcher ?? null;
+  expect(programUse).not.toBeNull();
+  expect(record.tools.filter((tool) => !matcherCovers(programUse, tool.name)).map((tool) => tool.name)).toEqual([]);
+  expect(record.tools.some((tool) => matcherCovers("^(mcp__danaco-files-mcp__.*)$", tool.name))).toBe(false);
 });
