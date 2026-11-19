@@ -127,3 +127,13 @@ test("the session has one task list: the native store with its board, shown by S
   const status = await session.run("Status", { sections: ["tasks"] });
   expect(status.text).toContain("tasks: open 1, ready 1");
 });
+
+test("Report and SessionAudit read the task list and the audit journal of the session", async () => {
+  await session.run("TaskCreate", { subject: "Zadanie próbne", description: "Opis zadania próbnego" });
+  const audit = await session.run("SessionAudit", {});
+  expect(audit.text).toContain("OK łańcuch skrótów spójny");
+  const report = await session.run("Report", {});
+  expect(report.text).toContain("Do podjęcia 1: Zadanie próbne");
+  expect(report.text).toContain("TaskCreate ×1");
+  expect(existsSync(join(session.dir, "native", "session", "report", "report.md"))).toBe(true);
+});
