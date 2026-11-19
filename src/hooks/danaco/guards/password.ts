@@ -1025,6 +1025,7 @@ export {
   saveHash,
   sendTo,
   unlockSession,
+  unlockPath,
   unlockedByParent,
   unlockedFlag,
   unlockedForGuard,

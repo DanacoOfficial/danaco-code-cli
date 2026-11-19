@@ -52,6 +52,11 @@ function removeFormatting(text: string): string {
   }).join("");
 }
 
+/** Czy wiadomość jest poleceniem hasła, którego treść nie trafia do modelu. */
+function isPasswordMessage(prompt: string): boolean {
+  return MESSAGE_PASSWORDS.test(removeFormatting(prompt));
+}
+
 /** Ograniczenie powodu do liczby znaków zapisywanej w dzienniku. */
 function clip(text: string, limit: number): string {
   return Array.from(text).slice(0, limit).join("");
@@ -452,5 +457,5 @@ function handleTool(deps: HandleDeps, event: PyDict): number {
   return 0;
 }
 
-export { OUTPUT, largeResult, forceBackground, forAgent, limitMeasurement, passwordNotice, takeFirstPrompt, handleSubagentPrompt, handleToolAgent, handleTool };
+export { OUTPUT, isPasswordMessage, largeResult, forceBackground, forAgent, limitMeasurement, passwordNotice, passwordNoticeSafely, takeFirstPrompt, handleSubagentPrompt, handleToolAgent, handleTool };
 export type { HandlePorts, HandleDeps, Additions };

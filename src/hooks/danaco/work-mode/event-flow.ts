@@ -180,8 +180,8 @@ async function beforeEvent(ctx: EventContext, event: PyDict, mode: string): Prom
   return result;
 }
 
-/** Wykrywacz pętli na narzędziu albo Stop agenta głównego: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
-async function loopAtEvent(ctx: EventContext, event: PyDict, session: string, store: PromptStore, stateIn: PyDict, stop = false): Promise<[PyDict, PyDict]> {
+/** Pomiar wykrywacza pętli bez zapisu raportu kosztu: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
+function measureLoop(ctx: EventContext, event: PyDict, session: string, store: PromptStore, stateIn: PyDict, stop = false): [PyDict, PyDict] {
   const ports = ctx.deps.ports;
   const none: PyDict = { kontekst: "", komunikat: "", odmowa: "", stop: "" };
   let state = stateIn;
@@ -202,10 +202,19 @@ async function loopAtEvent(ctx: EventContext, event: PyDict, session: string, st
     ctx.deps.diagnostics(`wykrywacz petli: stan niedostepny: ${(failure as Error).message}`);
     return [state, none];
   }
-  if (pyTruthy(result["stop"])) {
-    const path = await writeCostReport(ctx, event, session, route(ctx, "work_mode.event.cost_reason_loop", { signal: pyStr(result["stop"]).toUpperCase() }));
-    if (path) result["komunikat"] = pyStr(result["komunikat"]) + route(ctx, "work_mode.event.cost_report_suffix", { path });
-  }
+  return [state, result];
+}
+
+/** Powód raportu kosztu przy zatrzymaniu pętli i dopisek ze ścieżką raportu do komunikatu. */
+async function loopCostReport(ctx: EventContext, event: PyDict, session: string, result: PyDict): Promise<void> {
+  const path = await writeCostReport(ctx, event, session, route(ctx, "work_mode.event.cost_reason_loop", { signal: pyStr(result["stop"]).toUpperCase() }));
+  if (path) result["komunikat"] = pyStr(result["komunikat"]) + route(ctx, "work_mode.event.cost_report_suffix", { path });
+}
+
+/** Wykrywacz pętli na narzędziu albo Stop agenta głównego: stan po pomiarze i wynik z kontekstem, komunikatem, odmową i stopem. */
+async function loopAtEvent(ctx: EventContext, event: PyDict, session: string, store: PromptStore, stateIn: PyDict, stop = false): Promise<[PyDict, PyDict]> {
+  const [state, result] = measureLoop(ctx, event, session, store, stateIn, stop);
+  if (pyTruthy(result["stop"])) await loopCostReport(ctx, event, session, result);
   return [state, result];
 }
 
@@ -283,4 +292,4 @@ async function handleCommands(ctx: EventContext, event: PyDict): Promise<number>
   return code;
 }
 
-export { SUBAGENT_WAIT_S, HOOK_LABEL, STOP_LINE, isSubagent, agentsDirectoryBackground, writeCostReport, backgroundAgentsView, teamAtEvent, agentNotifications, stopContext, execContext, beforeEvent, loopAtEvent, handleCommands };
+export { SUBAGENT_WAIT_S, HOOK_LABEL, STOP_LINE, isSubagent, agentsDirectoryBackground, writeCostReport, backgroundAgentsView, teamAtEvent, agentNotifications, stopContext, execContext, beforeEvent, measureLoop, loopCostReport, loopAtEvent, handleCommands };

@@ -27,8 +27,8 @@ type ModeHandler = (ctx: MainContext, event: PyDict) => number | Promise<number>
 interface MainPorts {
   readonly handlers: { readonly prompt: ModeHandler; readonly narzedzie: ModeHandler; readonly obserwuj: (ctx: MainContext, event: PyDict, client: number | null) => number | Promise<number> };
   instantCli(args: readonly string[]): number;
-  armWhenSupervisionEnabled(event: PyDict): void;
-  beforeEvent(event: PyDict, mode: string): { komunikat: string; praca_przed: PyValue };
+  armWhenSupervisionEnabled(event: PyDict): void | Promise<void>;
+  beforeEvent(event: PyDict, mode: string): { komunikat: string; praca_przed: PyValue } | Promise<{ komunikat: string; praca_przed: PyValue }>;
   costReportWritten(): boolean;
   writeCostReport(event: PyDict, session: string, reason: string): void | Promise<void>;
   resumeEnabled(state: PyDict): boolean;
@@ -112,7 +112,7 @@ async function main(ctx: MainContext, argv: readonly string[]): Promise<number> 
   };
   if (["narzedzie", "stop", "sesja"].includes(mode)) {
     try {
-      ports.armWhenSupervisionEnabled(event);
+      await ports.armWhenSupervisionEnabled(event);
     } catch (failure) {
       deps.diagnostics("uzbrojenie nadzorcy: wyjatek\n" + failureTrace(failure));
     }
@@ -128,7 +128,7 @@ async function main(ctx: MainContext, argv: readonly string[]): Promise<number> 
   let before: { komunikat: string; praca_przed: PyValue } = { komunikat: "", praca_przed: null };
   if (mainAgent) {
     try {
-      before = ports.beforeEvent(event, mode);
+      before = await ports.beforeEvent(event, mode);
       if (before.komunikat) ctx.addition.komunikat = [ctx.addition.komunikat, tagged("GUARD", before.komunikat)].filter(Boolean).join("\n\n");
     } catch (failure) {
       deps.diagnostics("krok przed zdarzeniem: wyjatek\n" + failureTrace(failure));
