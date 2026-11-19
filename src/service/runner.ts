@@ -10,6 +10,8 @@
 import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
 import type { WakePort } from "../engine/turns.ts";
+import type { Delivered } from "../tools/bridge/contract.ts";
+import { toolDeliveryRow } from "./tool-events.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
 import type { CommandEffect } from "../commands/index.ts";
 import type { Usage } from "../sdk/types.ts";
@@ -69,6 +71,7 @@ interface ServiceEngine {
   /** Tura ze zdarzeń doręczenia narzędzi w tle; `undefined`, gdy nic nie czeka na agenta. */
   resume?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake?: WakePort;
+  onDelivery?(listener: (delivered: Delivered) => void): () => void;
   close?(reason?: string): Promise<void>;
   setModel?(model: string): void;
   accountControl?: AccountsPort;
@@ -488,6 +491,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     schedule({ uuid: options.newUuid(), text: "", row: { type: "user", message: { role: "user", content: "" }, parent_tool_use_id: null, isSynthetic: true }, delivery: true });
   };
   const stopWake = engine.wake?.subscribe(wakeAgent);
+  // Wiersz `tool_delivery` trafia do klienta także między turami, gdy widok narzędzia nie ma tury, do której należy.
+  const stopDeliveries = engine.onDelivery?.((delivered) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId })));
   const closing = new AbortController();
 
   const context: ControlContext = {
@@ -760,6 +765,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     await drain;
   }
   stopWake?.();
+  stopDeliveries?.();
   await Promise.all(pendingTools);
   await engine.close?.(fatal === undefined ? "service ended" : "service input failed");
   keepAlive?.();

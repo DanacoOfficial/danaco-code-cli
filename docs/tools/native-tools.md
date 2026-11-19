@@ -90,7 +90,7 @@ Kolejność rozstrzygania wyniku: `alarm`, `rollback`, `plan`, `tasks`, `vm`, `d
 | Wiersz | Pola | Stan |
 |---|---|---|
 | `system` / `tool_view` | `tool_use_id`, `view`, `uuid`, `session_id` | działa: `src/service/runner.ts` wysyła każdy widok z `emit(view)`, także widok zdarzenia doręczenia, w czasie trwającej tury |
-| `system` / `tool_delivery` | `work_id`, `tool`, `command`, `event`, `view_kind`, `state`, `is_error`, `result_path`, `in_context`, `at`, `view`, `uuid`, `session_id` | typ `ToolDeliveryRow` w `src/service/protocol.ts` i funkcja `toolDeliveryRow` w `src/service/tool-events.ts`; wysyłanie wiersza z `src/service/runner.ts` nie jest jeszcze podłączone |
+| `system` / `tool_delivery` | `work_id`, `tool`, `command`, `event`, `view_kind`, `state`, `is_error`, `result_path`, `in_context`, `at`, `view`, `uuid`, `session_id` | typ `ToolDeliveryRow` w `src/service/protocol.ts` i funkcja `toolDeliveryRow` w `src/service/tool-events.ts`; `src/service/runner.ts` wysyła wiersz dla każdego zdarzenia kontekstu agenta w chwili doręczenia (`Engine.onDelivery`), także między turami; zdarzenia zadań Operatora i okien asystentów (`in_context: false`) nie mają jeszcze źródła w `Engine` |
 
 Pole `in_context` ma wartość `false` dla zdarzeń zadań Operatora i okien asystentów, które nie wchodzą do kontekstu agenta.
 

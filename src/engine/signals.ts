@@ -103,7 +103,7 @@ class LoopSignals {
 
 const hubs = new Map<string, LoopSignals>();
 
-/** Sygnały pętli sesji o podanym identyfikatorze; pierwsze użycie je tworzy. */
+/** Pierwsze użycie tworzy sygnały sesji. */
 function loopSignals(sessionId: string): LoopSignals {
   const known = hubs.get(sessionId) ?? new LoopSignals();
   hubs.set(sessionId, known);
