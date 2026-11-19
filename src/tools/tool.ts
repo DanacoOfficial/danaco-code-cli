@@ -1,11 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Kontrakt narzędzia wbudowanego: definicja (nazwa, opis, schemat wejścia JSON Schema, skutki
-// uboczne, wykonanie), wynik jako model widoku z danymi i tekstem zapasowym, kontekst wywołania,
-// walidacja wejścia według schematu, błąd narzędzia z kodem, rejestr narzędzi i postać definicji
-// wysyłana w żądaniu API.
+// Kontrakt narzędzia wbudowanego: definicja, wynik (model widoku), kontekst, walidacja, rejestr.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -16,10 +14,7 @@ import type { ViewModel } from "../view/index.ts";
 /** Typ wartości dopuszczany w schemacie wejścia; tablica typów oznacza alternatywę. */
 type JsonSchemaType = "string" | "number" | "integer" | "boolean" | "array" | "object" | "null";
 
-/**
- * Pojedyncze pole schematu wejścia. Pola liczbowe mogą nieść zakres, tekstowe długość i wzorzec,
- * tablice schemat elementu, obiekty zagnieżdżone właściwości. Opis jest zdaniem dla modelu.
- */
+/** Pole schematu wejścia: typ, zakres, długość, wzorzec, elementy tablicy, właściwości obiektu. */
 interface JsonSchemaProperty {
   type?: JsonSchemaType | JsonSchemaType[];
   description?: string;
@@ -56,11 +51,7 @@ interface ToolAnnotations {
   openWorldHint?: boolean;
 }
 
-/**
- * Wynik narzędzia. Widok jest obowiązkowy i trafia do operatora; dane strukturalne są dla
- * innych modułów, tekst zapasowy dla modelu, gdy powierzchnia nie renderuje widoku. Błąd
- * wykonania oznacza `isError`, a widok wtedy opisuje błąd.
- */
+/** Wynik narzędzia: obowiązkowy widok dla operatora, dane dla modułów, tekst zapasowy, `isError`. */
 interface ToolResult {
   view: ViewModel;
   data?: unknown;
@@ -83,11 +74,7 @@ interface PermissionDecision {
   updatedInput?: Record<string, unknown>;
 }
 
-/**
- * Kontekst jednego wywołania. Daje narzędziu konfigurację, wstrzyknięte środowisko (jedyne
- * źródło zmiennych dla narzędzi), zegar, sygnał anulowania, katalog roboczy i sesję, kanał
- * widoków częściowych (postęp) oraz bramkę uprawnień.
- */
+/** Kontekst wywołania: konfiguracja, środowisko, zegar, sygnał, cwd, sesja, kanał widoków, bramka. */
 interface ToolContext {
   config: Config;
   env: EnvSource;
@@ -99,11 +86,7 @@ interface ToolContext {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
 }
 
-/**
- * Definicja narzędzia wbudowanego. Nazwa jest unikalna w rejestrze (PascalCase, jak w
- * oryginale MCP), schemat wejścia idzie 1:1 do żądania API, `run` dostaje wejście już
- * zwalidowane i zwraca wynik z widokiem.
- */
+/** Definicja narzędzia: unikalna nazwa, schemat wejścia 1:1 do API, `run` na zwalidowanym wejściu. */
 interface ToolDefinition<I extends Record<string, unknown> = Record<string, unknown>> {
   name: string;
   title?: string;
@@ -114,10 +97,7 @@ interface ToolDefinition<I extends Record<string, unknown> = Record<string, unkn
   run(input: I, context: ToolContext): Promise<ToolResult>;
 }
 
-/**
- * Błąd zgłaszany przez narzędzie: kod maszynowy (np. not_found, invalid_argument,
- * protected_path), komunikat i podpowiedź, jak poprawić wywołanie.
- */
+/** Błąd narzędzia: kod maszynowy (not_found, invalid_argument, protected_path), komunikat, podpowiedź. */
 class ToolError extends Error {
   readonly code: string;
   readonly hint: string;
@@ -202,10 +182,7 @@ function describe(value: unknown): string {
   return typeof value;
 }
 
-/**
- * Waliduje wejście narzędzia względem schematu. Wejście niebędące obiektem jest błędem; wynik
- * zawiera listę wszystkich naruszeń, nie tylko pierwszego, żeby model poprawił wywołanie raz.
- */
+/** Waliduje wejście względem schematu; zwraca listę wszystkich naruszeń, nie tylko pierwszego. */
 function validateInput(schema: JsonSchemaObject, input: unknown): Result<Record<string, unknown>, SchemaIssue[]> {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return err([{ path: "", message: "input must be an object" }]);
   const issues: SchemaIssue[] = [];
@@ -224,10 +201,7 @@ function toolToWire(tool: ToolDefinition): WireTool {
   return { name: tool.name, description: tool.description, input_schema: tool.inputSchema };
 }
 
-/**
- * Rejestr narzędzi wbudowanych. Nazwa jest kluczem; rejestracja powtórzonej nazwy jest błędem,
- * bo oryginał traktuje kolizję nazw jako błąd budowy serwera.
- */
+/** Rejestr narzędzi: nazwa jest kluczem; powtórzona nazwa to błąd rejestracji. */
 class ToolRegistry {
   readonly #tools = new Map<string, ToolDefinition>();
 
@@ -253,10 +227,7 @@ class ToolRegistry {
     return this.list().map(toolToWire);
   }
 
-  /**
-   * Waliduje wejście i uruchamia narzędzie; nieznana nazwa i naruszenia schematu wracają jako
-   * błąd narzędzia bez wywołania `run`.
-   */
+  /** Waliduje wejście i uruchamia narzędzie (zgodę zgłasza samo narzędzie); błędy wracają bez `run`. */
   async call(name: string, input: unknown, context: ToolContext): Promise<Result<ToolResult, ToolError>> {
     const tool = this.#tools.get(name);
     if (tool === undefined) return err(new ToolError("unknown_tool", "tool " + name + " is not registered"));
