@@ -193,16 +193,16 @@ function checkStreamOptions(options: CliOptions): CheckResult {
   if (input === "stream-json" && output !== "stream-json") {
     return failure("Error: --input-format=stream-json requires output-format=stream-json.");
   }
-  if (input === "stream-json" && !options.print && !options.attachServe) {
-    return failure("Error: --input-format=stream-json requires --print.");
-  }
+  // Wejście stream-json razem z wyjściem stream-json bez --print to dwukierunkowa sesja usługi
+  // (tryb serwowania klienta okienkowego); wymóg --print dotyczy tylko trybu jednorazowego.
+  const serveMode = !options.print && input === "stream-json" && output === "stream-json";
   if (options.replayUserMessages && (input !== "stream-json" || output !== "stream-json")) {
     return failure(
       "Error: --replay-user-messages requires both --input-format=stream-json and " +
         "--output-format=stream-json.",
     );
   }
-  if (options.includePartialMessages && (!options.print || output !== "stream-json")) {
+  if (options.includePartialMessages && (!(options.print || serveMode) || output !== "stream-json")) {
     return failure(
       "Error: --include-partial-messages requires --print and --output-format=stream-json.",
     );

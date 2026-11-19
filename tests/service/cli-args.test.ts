@@ -39,12 +39,18 @@ test("only stream-related flags route the call to the service loop", () => {
   expect(usesServiceFlags(parseCliArguments(["--verbose"]))).toBe(true);
 });
 
-test("stream input requires stream output and print mode", () => {
+test("stream input requires stream output", () => {
   expect(error(["--input-format", "stream-json"])).toBe(
     "Error: --input-format=stream-json requires output-format=stream-json.",
   );
-  const noPrint = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"];
-  expect(error(noPrint)).toBe("Error: --input-format=stream-json requires --print.");
+});
+
+test("stream input and output without print is accepted as the serve mode", () => {
+  const serve = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"];
+  expect(error(serve)).toBeUndefined();
+  expect(error([...serve, "--attach-serve"])).toBeUndefined();
+  expect(error([...serve, "--include-partial-messages"])).toBeUndefined();
+  expect(error(["--input-format", "stream-json", "--output-format", "stream-json"])).toBeUndefined();
 });
 
 test("an unknown input format is refused", () => {
