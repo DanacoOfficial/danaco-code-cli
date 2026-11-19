@@ -2607,6 +2607,54 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_PLUGINS_CACHE_DIR",
+    kind: "string",
+    fallback: "~/.danaco/plugins",
+    tab: "Code CLI / Pluginy",
+    program: "danaco-code-cli",
+    description:
+      "Katalog instalacji pluginów i lokalnych indeksów marketplace. Plugin z marketplace jest kopiowany tutaj, a jego katalog staje się kontenerem rozpoznawanym przy odkrywaniu. Tylda na początku oznacza katalog domowy konta.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ katalog jest odczytywany jednorazowo przy odkrywaniu pluginów.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PLUGINS_DIRS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Pluginy",
+    program: "danaco-code-cli",
+    description:
+      "Lista katalogów pluginów wskazanych wprost, oddzielonych przecinkami; spacje wokół pozycji są pomijane. Plugin z takiego katalogu jest włączony zawsze (pochodzenie katalogowe), w odróżnieniu od pluginu z kontenera, który wymaga wpisu na liście włączeń. Katalogi nieistniejące są pomijane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi są odczytywane jednorazowo przy odkrywaniu pluginów.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PLUGINS_ENABLED",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Pluginy",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw pluginów włączanych z kontenerów (cache i marketplace), oddzielonych przecinkami. Wpis ma postać nazwy albo nazwa@marketplace; przedrostek - albo ! wyłącza, a ostatnie dopasowanie przeważa. Plugin spoza listy i spoza katalogów wskazanych wprost nie jest ładowany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji albo po poleceniu przeładowania pluginów.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PLUGINS_MARKETPLACES",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Pluginy",
+    program: "danaco-code-cli",
+    description:
+      "Lista znanych źródeł marketplace z indeksem pluginów, oddzielonych przecinkami. Indeks jest odczytywany lokalnie; pobranie z sieci przechodzi przez wstrzykiwany kanał sieciowy. Źródło na liście blokad nie jest brane pod uwagę.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ wykaz marketplace jest budowany jednorazowo przy odkrywaniu pluginów.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PROCESS_NAME",
     kind: "string",
     fallback: "danaco-code-cli",
@@ -2640,6 +2688,42 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Nazwa produktu wyświetlana przez opcję `--version` w terminalu.",
     effect:
       "Zmiana obowiązuje od następnego wywołania.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_ALLOWED_SERVERS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Lista dozwolonych nazw serwerów MCP (polityka zarządzana), oddzielonych przecinkami. Lista pusta oznacza brak aktywnej listy dozwolonych, czyli każdy serwer jest dopuszczony. Gdy lista jest niepusta, serwer spoza niej nie jest ładowany. Lista zabronionych ma pierwszeństwo.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ polityka serwerów jest rozstrzygana jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_APPROVALS_STORE",
+    kind: "string",
+    fallback: "~/.danaco/mcp-approvals.json",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku JSON ze stanem zatwierdzeń serwerów z projektowego pliku .mcp.json, utrwalanym per katalog projektu. Serwer projektu bez zatwierdzenia i bez włączenia wszystkich serwerów projektu nie jest ładowany. Polecenie mcp reset-project-choices zeruje wybór. Tylda oznacza katalog domowy konta.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ magazyn zatwierdzeń jest otwierany jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_BUILTIN_SERVERS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw serwerów wbudowanych do włączenia (na przykład browser, chrome), oddzielonych przecinkami. Serwer wbudowany jest ładowany tylko wtedy, gdy jego zasoby środowiska są dostępne; w przeciwnym razie jest pomijany z podaniem powodu. Lista pusta oznacza brak serwerów wbudowanych.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ serwery wbudowane są wybierane jednorazowo przy łączeniu z serwerami.",
     execution: "brak",
   },
   {
@@ -2703,6 +2787,128 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_PROGRAMS_DENIED_SERVERS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Lista zabronionych nazw serwerów MCP (polityka zarządzana), oddzielonych przecinkami. Serwer z tej listy nie jest ładowany niezależnie od innych ustawień. Lista zabronionych ma pierwszeństwo nad listą dozwolonych.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ polityka serwerów jest rozstrzygana jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_DISABLED_JSON_SERVERS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw serwerów z projektowego pliku .mcp.json odrzuconych przez użytkownika, oddzielonych przecinkami. Serwer z tej listy jest pomijany przy ładowaniu. Lista odejmująca działa w kaskadzie zakresów user, project, local.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ wybór serwerów projektu jest rozstrzygany jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_ENABLED_JSON_SERVERS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw serwerów z projektowego pliku .mcp.json zatwierdzonych przez użytkownika, oddzielonych przecinkami. Serwer z tej listy jest traktowany jak zatwierdzony i może zostać załadowany. Lista zabronionych nadal ma pierwszeństwo.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ wybór serwerów projektu jest rozstrzygany jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_ENABLE_ALL_PROJECT",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik automatycznego zatwierdzania wszystkich serwerów z projektowego pliku .mcp.json. Przy wartości prawda serwery projektu są ładowane bez osobnego zatwierdzenia; przy fałszu każdy wymaga zatwierdzenia. Serwer zabroniony polityką nie jest ładowany mimo tego przełącznika.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ zatwierdzenie serwerów projektu jest rozstrzygane jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_MAX_OUTPUT_TOKENS",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Górny limit rozmiaru wyniku narzędzia MCP wyrażony w tokenach, przeliczany na bajty. Wartość większa od zera ma pierwszeństwo; wartość zero oznacza użycie limitu wyniku narzędzi z klucza DANACO_TOOLS_CORE_OUTPUT_TOKENS. Wynik ponad limit jest odrzucany jako zbyt duży, a nie cicho obcinany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ limit jest odczytywany jednorazowo przy budowaniu limitów transportu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_OAUTH_CALLBACK_PORT",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Port pętli zwrotnej dla odbioru kodu autoryzacji w przepływie OAuth serwera MCP. Wartość zero oznacza port efemeryczny wybierany przez system. Wartość spoza zakresu jest traktowana jak port efemeryczny.",
+    effect:
+      "Zmiana obowiązuje przy następnym uruchomieniu przepływu OAuth serwera MCP.",
+    execution: "brak",
+    range: [0, 65535],
+  },
+  {
+    name: "DANACO_PROGRAMS_OAUTH_CLIENT_METADATA_URL",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Adres metadanych klienta OAuth używanych przy rejestracji klienta wobec serwera autoryzacji MCP. Brak wartości oznacza pominięcie metadanych klienta w przepływie.",
+    effect:
+      "Zmiana obowiązuje przy następnym uruchomieniu przepływu OAuth serwera MCP.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_OAUTH_CLIENT_SECRET",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Sekret klienta OAuth serwera MCP. Wartość jest poufna i podlega redakcji w dziennikach i w podglądzie. Brak wartości oznacza klienta publicznego bez sekretu.",
+    effect:
+      "Zmiana obowiązuje przy następnym uruchomieniu przepływu OAuth serwera MCP.",
+    execution: "brak",
+    sensitive: true,
+  },
+  {
+    name: "DANACO_PROGRAMS_OAUTH_TOKEN_STORE",
+    kind: "string",
+    fallback: "~/.danaco/mcp-tokens.json",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku magazynu tokenów OAuth serwerów MCP, zapisywanego z prawami 0600. Token przechowywany jest tutaj i odświeżany po wygaśnięciu. Tylda na początku oznacza katalog domowy konta.",
+    effect:
+      "Zmiana obowiązuje przy następnym odczycie albo zapisie tokenów OAuth serwera MCP.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_PROJECT_CONFIG_NAME",
+    kind: "string",
+    fallback: ".mcp.json",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku konfiguracji serwerów MCP w katalogu projektu, poszukiwanego obok pliku ze zmiennej DANACO_PROGRAMS_CONFIG. Plik zawiera sekcję mcpServers. Serwer z tego pliku wymaga zatwierdzenia, zanim zostanie załadowany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ konfiguracja projektu jest wyszukiwana jednorazowo przy łączeniu z serwerami.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PROGRAMS_PROTOCOL_VERSION",
     kind: "string",
     fallback: "2025-06-18",
@@ -2712,6 +2918,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Wersja protokołu przekazywana serwerom programów w żądaniu inicjalizacji jako wersja obsługiwana przez klienta. Wartość ma postać daty w formacie RRRR-MM-DD.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Kod nie sprawdza poprawności zapisu; serwer, który nie obsługuje podanej wersji, może odrzucić inicjalizację, co kończy się niepowodzeniem połączenia z tym serwerem.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_PROXY_URL",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Adres proxy łączników MCP (abstrakcja bez adresu dostawcy). Transport proxy kieruje przez ten adres ruch łącznika zdalnego. Brak wartości oznacza wyłączenie transportu proxy.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ adres proxy jest odczytywany jednorazowo przy budowaniu łączników.",
     execution: "brak",
   },
   {
@@ -3184,6 +3402,42 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Lista katalogów z umiejętnościami, oddzielonych przecinkami; spacje wokół pozycji są pomijane. Każdy podkatalog zawierający plik SKILL.md jest wczytywany jako umiejętność. Przy powtórzonej nazwie obowiązuje umiejętność z katalogu wymienionego wcześniej. Pusta lista oznacza brak umiejętności, a katalogi nieistniejące są pomijane. Gdy wczytano co najmniej jedną umiejętność, silnik rejestruje narzędzie umiejętności.",
     effect:
       "Zmiana obowiązuje od następnej sesji, ponieważ umiejętności są wczytywane jednorazowo przy tworzeniu silnika.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SKILLS_DISABLED",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Umiejętności",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw umiejętności wyłączonych, oddzielonych przecinkami; skrót trybu off z mapy nadpisań umiejętności. Umiejętność z tej listy nie jest dostępna ani dla modelu, ani jako polecenie, a próba użycia daje czytelny komunikat. Pełna mapa trybów nadpisań pochodzi z ustawień.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji albo po poleceniu przeładowania umiejętności.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SKILLS_PROJECT_DIR_NAME",
+    kind: "string",
+    fallback: ".danaco/skills",
+    tab: "Code CLI / Umiejętności",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa katalogu umiejętności projektu, odczytywanego w katalogu roboczym jako pierwsze źródło odkrywania. Umiejętność projektu przesłania umiejętność użytkownika o tej samej nazwie. Katalog nieistniejący jest pomijany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy tworzeniu silnika.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SKILLS_USER_DIR",
+    kind: "string",
+    fallback: "~/.danaco/skills",
+    tab: "Code CLI / Umiejętności",
+    program: "danaco-code-cli",
+    description:
+      "Katalog umiejętności użytkownika, odczytywany jako drugie źródło odkrywania, po katalogu projektu. Tylda na początku oznacza katalog domowy konta. Katalog nieistniejący jest pomijany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji, ponieważ katalogi umiejętności są odkrywane jednorazowo przy tworzeniu silnika.",
     execution: "brak",
   },
   {

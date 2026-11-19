@@ -211,6 +211,10 @@ class ToolRegistry {
     return ok(undefined);
   }
 
+  unregister(name: string): boolean {
+    return this.#tools.delete(name);
+  }
+
   get(name: string): ToolDefinition | undefined {
     return this.#tools.get(name);
   }

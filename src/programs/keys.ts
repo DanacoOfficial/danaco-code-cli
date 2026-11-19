@@ -1,11 +1,8 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Zmienne `DANACO_PROGRAMS_*` połączeń MCP.
-
 import { defineGroup } from "../config/index.ts";
-
 const PROGRAMS = defineGroup("PROGRAMS", {
   CONFIG: { kind: "optional" },
   CONNECT_TIMEOUT_MS: { kind: "number", fallback: 30000 },
@@ -14,5 +11,4 @@ const PROGRAMS = defineGroup("PROGRAMS", {
   CLIENT_NAME: { kind: "string", fallback: "danaco-code" },
   CLIENT_VERSION: { kind: "string", fallback: "1.1.0" },
 });
-
 export { PROGRAMS };

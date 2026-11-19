@@ -1,21 +1,54 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Połączenie z serwerami MCP z pliku połączeń przy starcie i rejestracja ich narzędzi pod nazwą
-// `mcp__<serwer>__<narzędzie>`, aby model wywoływał programy Danaco tak samo jak narzędzia
-// wbudowane. Awaria jednego serwera nie zatrzymuje Code CLI; trafia do wykazu błędów połączeń.
-// Serwer Danaco udostępnia narzędzia na żądanie, dlatego po powiadomieniu o zmianie wykazu
-// rejestrowane są narzędzia, które się w nim pojawiły.
+// Łączy Code CLI z serwerami MCP wybranymi przez odkrywanie konfiguracji i politykę, a potem
+// rejestruje ich narzędzia pod nazwą `mcp__<serwer>__<narzędzie>`. Serwer stdio działa na dawnym
+// kliencie procesu potomnego, a serwery sieciowe, sdk i proxy przez transport z kontraktu i klienta
+// korelującego identyfikatory. Awaria jednego serwera trafia do wykazu błędów i nie zatrzymuje reszty.
 
 import { readFileSync } from "node:fs";
 import { readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import type { JsonSchemaObject, ToolDefinition, ToolRegistry } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
+import { err, systemClock } from "../shared/index.ts";
+import type { Clock } from "../shared/index.ts";
 import { PROGRAMS } from "./keys.ts";
 import { StdioMcpConnection } from "./stdio-client.ts";
 import type { StdioServer } from "./stdio-client.ts";
+import { discoverServers, parseServerSpec } from "./config-discovery.ts";
+import { openApprovalStore } from "./scopes.ts";
+import { buildPolicyContext, selectServers } from "./policy.ts";
+import { buildTransportLimits } from "./limits.ts";
+import { createMcpClient } from "./client.ts";
+import { createHttpTransport } from "./transport-http.ts";
+import { createSseTransport } from "./transport-sse.ts";
+import { createWsTransport } from "./transport-ws.ts";
+import { createIdeTransport } from "./transport-ide.ts";
+import { createSdkTransport, createInProcessRegistry } from "./transport-sdk.ts";
+import { createProxyTransport } from "./proxy.ts";
+import { resourceTools } from "./resources.ts";
+import type { McpClientProvider } from "./resources.ts";
+import { listAllPrompts, promptCommands } from "./prompts.ts";
+import type { PromptCommand } from "./prompts.ts";
+import { registerElicitation } from "./elicitation.ts";
+import type { ElicitationPort } from "./elicitation.ts";
+import { registerSampling } from "./sampling.ts";
+import type { SamplingPort } from "./sampling.ts";
+import { registerRoots } from "./roots.ts";
+import type { Root } from "./mcp-types.ts";
+import type { ServerRequestConsent } from "./mcp-types.ts";
+import type { ListToolsResult, McpToolSpec } from "./mcp-types.ts";
+import type { McpClient } from "./transport-types.ts";
+import type {
+  InProcessRegistry,
+  NetworkPort,
+  TransportDeps,
+  TransportError,
+  TransportSpec,
+} from "./transport-types.ts";
 
 interface McpTool {
   name: string;
@@ -31,15 +64,41 @@ interface McpContent {
   name?: string;
 }
 
+/** Stan jednego serwera dla widoku `/mcp`: nazwa, rodzaj transportu i tekstowy stan połączenia. */
+interface ProgramServerStatus {
+  name: string;
+  kind: string;
+  status: string;
+  detail?: string;
+}
+
 /**
- * Wynik połączenia: zarejestrowane narzędzia, błędy serwerów według nazwy, obietnica zakończenia
- * trwających odświeżeń wykazu narzędzi i zamknięcie połączeń.
+ * Wynik połączenia: zarejestrowane narzędzia, błędy serwerów według nazwy, stan serwerów, polecenia
+ * z promptów serwera, dostawca klientów dla narzędzi zasobów, oczekiwanie na odświeżenia, ponowne
+ * pobranie wykazu narzędzi i zamknięcie połączeń.
  */
 interface ProgramConnectors {
   tools: string[];
   failures: Record<string, string>;
+  servers: ProgramServerStatus[];
+  promptCommands: PromptCommand[];
+  provider: McpClientProvider;
   settled(): Promise<void>;
+  refresh(): Promise<string[]>;
   close(): void;
+}
+
+/** Zależności i zgody transportów sieciowych wstrzykiwane przez integratora; test podaje mocki. */
+interface ConnectOptions {
+  cwd?: string;
+  pluginServers?: Record<string, unknown>;
+  consent?: ServerRequestConsent;
+  roots?: () => Root[];
+  samplingPort?: SamplingPort;
+  elicitationPort?: ElicitationPort;
+  network?: NetworkPort;
+  clock?: Clock;
+  inProcess?: InProcessRegistry;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -47,8 +106,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 // Format pliku jest ten sam co w ustawieniach serwerów MCP klienta: sekcja `mcpServers`, a w niej
-// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu są
-// pomijane, ponieważ Code CLI nie ma jeszcze transportu sieciowego MCP.
+// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu pomijamy,
+// bo ten pojedynczy plik obsługuje transport stdio; serwery sieciowe wchodzą przez odkrywanie.
 function readServers(path: string): Record<string, StdioServer> {
   const data: unknown = JSON.parse(readFileSync(path, "utf8"));
   const section = isRecord(data) && isRecord(data["mcpServers"]) ? data["mcpServers"] : {};
@@ -62,8 +121,24 @@ function readServers(path: string): Record<string, StdioServer> {
   return servers;
 }
 
-// Bloki inne niż tekst (obraz, odnośnik do zasobu) są przekazywane modelowi jako krótka wzmianka,
-// ponieważ wynik narzędzia jest odsyłany jako tekst.
+/** Rozpoznaje brak pliku (ENOENT), aby pusty wskaźnik konfiguracji nie był raportowany jako błąd. */
+function isMissingFile(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: unknown }).code === "ENOENT";
+}
+
+// Odczyt odporny: uszkodzony plik konfiguracji zapisuje błąd i nie zatrzymuje ładowania pozostałych
+// serwerów (tak jak odkrywanie `.mcp.json`); brak pliku jest pomijany bez błędu.
+function readServersSafe(path: string): { servers: Record<string, StdioServer>; error?: string } {
+  try {
+    return { servers: readServers(path) };
+  } catch (error) {
+    if (isMissingFile(error)) return { servers: {} };
+    return { servers: {}, error: error instanceof Error ? `config file is not valid JSON: ${error.message}` : "config file is not valid JSON" };
+  }
+}
+
+// Bloki inne niż tekst (obraz, odnośnik do zasobu) model dostaje jako krótką wzmiankę, bo pętla
+// Code CLI odsyła wynik narzędzia jako tekst.
 function contentText(content: unknown): string {
   if (!Array.isArray(content)) return "";
   return content
@@ -98,46 +173,250 @@ function programTool(server: string, tool: McpTool, connection: StdioMcpConnecti
   };
 }
 
-/**
- * Łączy Code CLI z serwerami z pliku wskazanego zmienną `DANACO_PROGRAMS_CONFIG` i rejestruje ich
- * narzędzia; bez tej zmiennej nie robi nic. Narzędzie o nazwie już zajętej w rejestrze jest pomijane.
- */
-async function connectPrograms(registry: ToolRegistry, env: EnvSource): Promise<ProgramConnectors> {
-  const values = readGroup(PROGRAMS, env);
-  const connections: StdioMcpConnection[] = [];
-  const tools: string[] = [];
-  const failures: Record<string, string> = {};
-  let refreshing: Promise<void> = Promise.resolve();
-  const servers = values.CONFIG ? readServers(values.CONFIG) : {};
-  const info = { protocolVersion: values.PROTOCOL_VERSION, name: values.CLIENT_NAME, version: values.CLIENT_VERSION, callTimeoutMs: values.CALL_TIMEOUT_MS };
-  await Promise.all(
-    Object.entries(servers).map(async ([name, server]) => {
-      let connection: StdioMcpConnection | undefined;
-      try {
-        connection = new StdioMcpConnection(server, env, info);
-        connections.push(connection);
-        const opened = connection;
-        const register = async (): Promise<void> => {
-          for (const tool of await opened.listTools()) {
-            if (!isRecord(tool) || typeof tool["name"] !== "string") continue;
-            const definition = programTool(name, tool as unknown as McpTool, opened);
-            if (registry.get(definition.name) === undefined && registry.register(definition).ok) tools.push(definition.name);
-          }
-        };
-        await opened.initialize(values.CONNECT_TIMEOUT_MS);
-        await register();
-        opened.onNotification = (method) => {
-          if (method === "notifications/tools/list_changed") refreshing = refreshing.then(register).catch(() => undefined);
-        };
-      } catch (error) {
-        failures[name] = error instanceof Error ? error.message : String(error);
-        connection?.close();
+// Narzędzie serwera sieciowego woła klienta korelującego i zwraca wynik jako Result: błąd protokołu
+// albo zbyt duży wynik wraca jako wynik z oznaczeniem błędu, a nie jako wyjątek.
+function networkTool(server: string, spec: McpToolSpec, client: McpClient): ToolDefinition {
+  const schema = { type: "object", properties: {}, ...spec.inputSchema } as unknown as JsonSchemaObject;
+  return {
+    name: `mcp__${server}__${spec.name}`,
+    ...(spec.title !== undefined ? { title: spec.title } : {}),
+    description: spec.description ?? "",
+    inputSchema: schema,
+    sideEffects: spec.annotations?.readOnlyHint === true ? "read" : "exec",
+    async run(input) {
+      const result = await client.request("tools/call", { name: spec.name, arguments: input });
+      if (!result.ok) {
+        const text = `MCP server ${server} call failed: ${result.error.message}`;
+        return { view: viewModel(markdown(text)), text, isError: true };
       }
-    }),
-  );
-  tools.sort();
-  return { tools, failures, settled: () => refreshing, close: () => connections.forEach((connection) => connection.close()) };
+      const record = isRecord(result.value) ? result.value : {};
+      const text = contentText(record["content"]);
+      return { view: viewModel(markdown(text)), text, isError: record["isError"] === true, ...(record["structuredContent"] !== undefined ? { data: record["structuredContent"] } : {}) };
+    },
+  };
 }
 
-export { connectPrograms, contentText, readServers };
-export type { ProgramConnectors };
+/** Domyślny port sieciowy na globalnym `fetch` i `WebSocket`; transporty nie wołają I/O wprost. */
+function nodeNetworkPort(): NetworkPort {
+  return {
+    async fetch(url, init) {
+      const response = await fetch(url, {
+        method: init.method,
+        headers: init.headers,
+        ...(init.body !== undefined ? { body: init.body } : {}),
+        ...(init.signal !== undefined ? { signal: init.signal } : {}),
+      });
+      return {
+        status: response.status,
+        header: (name) => response.headers.get(name) ?? undefined,
+        text: () => response.text(),
+        stream: () => streamChunks(response.body),
+      };
+    },
+    async connectWebSocket(url, protocols) {
+      try {
+        const socket = new WebSocket(url, protocols);
+        return {
+          ok: true,
+          value: {
+            send: (data) => socket.send(data),
+            close: (code, reason) => socket.close(code, reason),
+            onMessage: (handler) => socket.addEventListener("message", (event) => handler(String(event.data))),
+            onClose: (handler) => socket.addEventListener("close", (event) => handler({ reason: event.reason, code: event.code })),
+          },
+        };
+      } catch (error) {
+        return { ok: false, error: { code: "network", message: error instanceof Error ? error.message : String(error) } };
+      }
+    },
+  };
+}
+
+function streamChunks(body: ReadableStream<Uint8Array> | null): AsyncIterable<string> | undefined {
+  if (body === null) return undefined;
+  return (async function* decode() {
+    const decoder = new TextDecoder();
+    for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) yield decoder.decode(chunk, { stream: true });
+  })();
+}
+
+/** Wybiera fabrykę transportu po rodzaju serwera; proxy opakowuje wewnętrzny transport sieciowy. */
+function buildTransport(spec: TransportSpec, deps: TransportDeps) {
+  switch (spec.kind) {
+    case "http":
+    case "streamable-http":
+      return createHttpTransport(spec, deps);
+    case "sse":
+      return createSseTransport(spec, deps);
+    case "ws":
+      return createWsTransport(spec, deps);
+    case "sse-ide":
+    case "ws-ide":
+      return createIdeTransport(spec, deps);
+    case "sdk":
+      return createSdkTransport(spec, deps);
+    case "proxy":
+      return createProxyTransport(spec, deps, { inner: createHttpTransport });
+    default:
+      return { ok: false as const, error: { code: "config" as const, message: `stdio server reaches the dedicated path, not the transport dispatch` } satisfies TransportError };
+  }
+}
+
+// Porty zastępcze używane, gdy zgoda jest ustawiona, lecz integrator nie wstrzyknął prawdziwego
+// kanału; przy domyślnej odmowie nigdy nie zostają wywołane, a gdy zgoda zezwoli, odmawiają bezpiecznie.
+const denyElicitationPort: ElicitationPort = { request: async () => ({ action: "cancel" }) };
+const denySamplingPort: SamplingPort = { complete: async () => err({ code: -32001, message: "no sampling channel is configured for this session" }) };
+
+// Zdolności żądań serwera są rejestrowane zawsze, gdy podano zgodę, aby ogłoszone w `initialize`
+// `elicitation` i `sampling` były spójne z obsługą (zamiast method-not-found). Zgoda rozstrzyga dostęp.
+function registerServerRequests(client: McpClient, name: string, options: ConnectOptions): void {
+  const consent = options.consent;
+  if (consent !== undefined) {
+    registerElicitation(client, { serverName: name, consent, port: options.elicitationPort ?? denyElicitationPort });
+    registerSampling(client, { serverName: name, consent, port: options.samplingPort ?? denySamplingPort });
+  }
+  if (options.roots !== undefined) registerRoots(client, { serverName: name, roots: options.roots });
+}
+
+/** Zbiera specyfikacje serwerów: dawny pojedynczy plik (stdio), odkrywanie projektu i serwery pluginów. */
+function collectSpecs(env: EnvSource, configPath: string | undefined, options: ConnectOptions): { specs: Map<string, TransportSpec>; failures: Record<string, string> } {
+  const specs = new Map<string, TransportSpec>();
+  const failures: Record<string, string> = {};
+  if (configPath !== undefined) {
+    const read = readServersSafe(configPath);
+    if (read.error !== undefined) failures[configPath] = read.error;
+    for (const [name, server] of Object.entries(read.servers)) specs.set(name, { kind: "stdio", command: server.command, args: server.args ?? [], env: server.env ?? {}, ...(server.cwd !== undefined ? { cwd: server.cwd } : {}) });
+  }
+  if (options.cwd !== undefined) {
+    const discovery = discoverServers({ cwd: options.cwd, env });
+    const context = buildPolicyContext(env, openApprovalStore(env), options.cwd);
+    for (const server of selectServers(discovery, context).load) if (!specs.has(server.name)) specs.set(server.name, server.spec);
+  }
+  for (const [name, raw] of Object.entries(options.pluginServers ?? {})) {
+    const parsed = parseServerSpec(raw);
+    if (!parsed.ok) failures[name] = parsed.error;
+    else if (!specs.has(name)) specs.set(name, parsed.value);
+  }
+  return { specs, failures };
+}
+
+/**
+ * Łączy Code CLI z wybranymi serwerami i rejestruje ich narzędzia; bez źródeł nie robi nic. Narzędzie
+ * o nazwie już zajętej w rejestrze jest pomijane. Serwery sieciowe, sdk i proxy używają klienta MCP.
+ */
+async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: ConnectOptions = {}): Promise<ProgramConnectors> {
+  const values = readGroup(PROGRAMS, env);
+  const info = { protocolVersion: values.PROTOCOL_VERSION, name: values.CLIENT_NAME, version: values.CLIENT_VERSION, callTimeoutMs: values.CALL_TIMEOUT_MS };
+  const deps: TransportDeps = {
+    limits: buildTransportLimits(env),
+    network: options.network ?? nodeNetworkPort(),
+    clock: options.clock ?? systemClock,
+    inProcess: options.inProcess ?? createInProcessRegistry(),
+  };
+  const stdioConnections: StdioMcpConnection[] = [];
+  const networkClients = new Map<string, McpClient>();
+  const tools: string[] = [];
+  const servers: ProgramServerStatus[] = [];
+  const registrations: (() => Promise<void>)[] = [];
+  const promptList: PromptCommand[] = [];
+  let refreshing: Promise<void> = Promise.resolve();
+  const collected = collectSpecs(env, values.CONFIG, options);
+  const failures: Record<string, string> = { ...collected.failures };
+
+  const addTool = (definition: ToolDefinition): void => {
+    if (registry.get(definition.name) === undefined && registry.register(definition).ok && !tools.includes(definition.name)) tools.push(definition.name);
+  };
+
+  const connectStdio = async (name: string, spec: TransportSpec & { kind: "stdio" }): Promise<void> => {
+    let connection: StdioMcpConnection | undefined;
+    try {
+      const server: StdioServer = { command: spec.command, args: spec.args ?? [], env: spec.env ?? {}, ...(spec.cwd !== undefined ? { cwd: spec.cwd } : {}) };
+      connection = new StdioMcpConnection(server, env, info);
+      stdioConnections.push(connection);
+      const opened = connection;
+      const register = async (): Promise<void> => {
+        for (const tool of await opened.listTools()) if (isRecord(tool) && typeof tool["name"] === "string") addTool(programTool(name, tool as unknown as McpTool, opened));
+      };
+      await opened.initialize(values.CONNECT_TIMEOUT_MS);
+      registrations.push(register);
+      await register();
+      opened.onNotification = (method) => {
+        if (method === "notifications/tools/list_changed") refreshing = refreshing.then(register).catch(() => undefined);
+      };
+      servers.push({ name, kind: "stdio", status: "connected" });
+    } catch (error) {
+      failures[name] = error instanceof Error ? error.message : String(error);
+      connection?.close();
+      servers.push({ name, kind: "stdio", status: "failed", detail: failures[name] });
+    }
+  };
+
+  const connectNetwork = async (name: string, spec: TransportSpec): Promise<void> => {
+    const transport = buildTransport(spec, deps);
+    if (!transport.ok) {
+      failures[name] = transport.error.message;
+      servers.push({ name, kind: spec.kind, status: "failed", detail: transport.error.message });
+      return;
+    }
+    const client = createMcpClient(name, transport.value, deps);
+    // Zdolności żądań serwera rejestrujemy przed `initialize`, aby obsługa była gotowa, gdy serwer
+    // odezwie się zaraz po `notifications/initialized`, a nie trafiał na method-not-found.
+    registerServerRequests(client, name, options);
+    const initialized = await client.initialize();
+    if (!initialized.ok) {
+      failures[name] = initialized.error.message;
+      client.close();
+      servers.push({ name, kind: spec.kind, status: "failed", detail: initialized.error.message });
+      return;
+    }
+    networkClients.set(name, client);
+    const register = async (): Promise<void> => {
+      let cursor: string | undefined;
+      do {
+        const listed = await client.request("tools/list", cursor !== undefined ? { cursor } : undefined);
+        if (!listed.ok) break;
+        const result = listed.value as ListToolsResult;
+        for (const tool of result.tools ?? []) addTool(networkTool(name, tool, client));
+        cursor = result.nextCursor;
+      } while (cursor !== undefined);
+    };
+    registrations.push(register);
+    await register();
+    client.onNotification("notifications/tools/list_changed", () => {
+      refreshing = refreshing.then(register).catch(() => undefined);
+    });
+    if (client.capabilities.prompts !== undefined) {
+      const prompts = await listAllPrompts(client);
+      if (prompts.ok) for (const command of promptCommands(name, prompts.value, client)) promptList.push(command);
+    }
+    servers.push({ name, kind: spec.kind, status: "connected", ...(spec.kind === "proxy" || spec.kind.startsWith("http") || spec.kind === "streamable-http" ? { detail: (spec as { url?: string }).url } : {}) });
+  };
+
+  await Promise.all(
+    [...collected.specs].map(([name, spec]) => (spec.kind === "stdio" ? connectStdio(name, spec) : connectNetwork(name, spec))),
+  );
+
+  const provider: McpClientProvider = { serverNames: () => [...networkClients.keys()], getClient: (name) => networkClients.get(name) };
+  if (networkClients.size > 0) for (const tool of resourceTools(provider)) if (registry.get(tool.name) === undefined) registry.register(tool);
+  tools.sort();
+  return {
+    tools,
+    failures,
+    servers,
+    promptCommands: promptList,
+    provider,
+    settled: () => refreshing,
+    refresh: async () => {
+      await Promise.all(registrations.map((register) => register().catch(() => undefined)));
+      tools.sort();
+      return [...tools];
+    },
+    close: () => {
+      for (const connection of stdioConnections) connection.close();
+      for (const client of networkClients.values()) client.close();
+    },
+  };
+}
+
+export { connectPrograms, contentText, readServers, nodeNetworkPort };
+export type { ProgramConnectors, ProgramServerStatus, ConnectOptions };
