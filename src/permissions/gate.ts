@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -36,21 +37,19 @@ interface GateContext {
   classifier: SafetyClassifier;
 }
 
-/**
- * Składa decyzję po kolei: bypass, always-allow, reguły odmowy i pytania, klasyfikator, reguły
- * zezwolenia, tryb acceptEdits (edycje i bezpieczne polecenia), dontAsk, na końcu pytanie
- * domyślne.
- */
+/** Decyzja po kolei: bypass, deny, always-allow, ask, klasyfikator, allow, acceptEdits, dontAsk, pytanie. */
 async function evaluate(request: PermissionRequest, context: GateContext): Promise<PermissionDecision> {
   const tool = request.tool;
   if (bypassActive(context.mode, context.isBypassAvailable, context.forRemoteExecution))
     return allow(reason("mode", "bypassPermissions skips the permission gate"));
 
+  // Reguła deny ma pierwszeństwo nad wpisami always-allow — odmowa wygrywa.
+  const ruled = evaluateRules(context.rules, tool, request.content);
+  if (ruled === "deny") return deny(reason("rule", "denied by a permission rule"));
+
   for (const pattern of context.alwaysAllow)
     if (matchesPattern(pattern, tool)) return allow(reason("rule", "matched an always-allow entry"));
 
-  const ruled = evaluateRules(context.rules, tool, request.content);
-  if (ruled === "deny") return deny(reason("rule", "denied by a permission rule"));
   if (ruled === "ask") return ask(reason("rule", "a permission rule requires confirmation"));
 
   if (context.classifier.enabled) {
