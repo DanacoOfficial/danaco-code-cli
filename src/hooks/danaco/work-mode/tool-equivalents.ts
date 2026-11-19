@@ -2,10 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Równoważniki narzędzi MCP Danaco.
 
-/** Równoważniki narzędzi MCP. */
 const EQUIVALENTS: ReadonlyMap<string, string> = new Map([
   ["mcp__Danaco__Bash", "Bash"],
   ["mcp__Danaco__PowerShell", "PowerShell"],
@@ -20,7 +17,7 @@ const EQUIVALENTS: ReadonlyMap<string, string> = new Map([
   ["mcp__Danaco__SearchWeb", "WebSearch"],
 ]);
 
-/** Nazwa wbudowana. */
+/** Zwraca nazwę narzędzia wbudowanego odpowiadającego narzędziu MCP, a dla nazwy nieznanej samą nazwę. */
 function nativeToolName(name: string): string {
   return EQUIVALENTS.get(name) ?? name;
 }
