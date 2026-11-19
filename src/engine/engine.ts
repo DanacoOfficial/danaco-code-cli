@@ -24,6 +24,9 @@ import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
+import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
+import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
+import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
@@ -192,6 +195,19 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const withheldNotice = describeWithheld(loadedInstructions);
   if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
   const session = prepareSession(keys, options.resume);
+  configureWorkflow({
+    scripts: builtinWorkflowScripts(),
+    runner: workflowRunnerFor(
+      createToolContext({
+        env: options.env,
+        cwd: options.cwd,
+        signal: new AbortController().signal,
+        session,
+        emit: options.emit ?? (() => {}),
+        permission: options.permission,
+      }),
+    ),
+  });
   const historyFile = transcriptPath(session.dir, keys.transcriptFile);
   const restored = options.resume === undefined ? undefined : loadTranscript(historyFile);
   let model = options.model ?? restored?.model ?? keys.model;

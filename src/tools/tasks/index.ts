@@ -1,9 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje narzędzi TaskCreate, TaskGet, TaskList i TaskUpdate oraz ich rejestracja w rejestrze
-// narzędzi wbudowanych.
+// Definicje narzędzi zadań i ich rejestracja w rejestrze narzędzi wbudowanych.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { TASK_CREATE } from "./create.ts";
@@ -11,7 +11,6 @@ import { TASK_GET } from "./get.ts";
 import { TASK_LIST } from "./list.ts";
 import { TASK_UPDATE } from "./update.ts";
 
-/** Narzędzia podsystemu zadań w kolejności oryginału. */
 const TASKS_TOOLS: ToolDefinition[] = [TASK_CREATE, TASK_GET, TASK_LIST, TASK_UPDATE];
 
 function registerTasks(registry: ToolRegistry): void {
@@ -22,6 +21,7 @@ function registerTasks(registry: ToolRegistry): void {
 }
 
 export { TASKS_TOOLS, registerTasks };
+export { TASK_STOP } from "./stop.ts";
 export { TASKS_SETTINGS, readTasksSettings } from "./settings.ts";
 export type { TasksSettings } from "./settings.ts";
 export { TaskStore } from "./store.ts";

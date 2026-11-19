@@ -248,5 +248,5 @@ function agentStartTool(settings: AgentsSettings): ToolDefinition {
   };
 }
 
-export { EFFORTS, NOTIFY_VALUES, ROLES, agentStartTool, expandHome, normalizeScope, overlap, readParameters, runStart, scopeCollision };
+export { EFFORTS, NOTIFY_VALUES, ROLES, agentStartTool, expandHome, launch, normalizeScope, overlap, readParameters, runStart, scopeCollision };
 export type { StartParameters };
