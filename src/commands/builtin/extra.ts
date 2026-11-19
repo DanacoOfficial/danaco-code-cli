@@ -6,7 +6,8 @@
 // Dalsze polecenia lokalne: ustawienia sesji, katalogi robocze, zapis i podgląd rozmowy oraz
 // otwarcie widoków zadań i agentów. Zmiany zlecają efekt hostowi, a odczyty budują tekst z kontekstu.
 
-import type { Command } from "../types.ts";
+import { parseWorkPanelAction } from "../../view/work-panel.ts";
+import type { Command, CommandResult } from "../types.ts";
 
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
 const THEMES = ["dark", "light"];
@@ -125,13 +126,21 @@ const init: Command = {
   run: () => ({ text: "Tworzenie pliku instrukcji projektu.", effect: { kind: "init" } }),
 };
 
+/** Bez argumentów otwiera panel; z argumentami zleca hostowi sterowanie Operatora zadaniami w tle. */
+function runTasks(args: string): CommandResult {
+  if (args.trim() === "") return { text: "Otwieranie widoku zadań.", effect: { kind: "openView", view: "tasks" } };
+  const parsed = parseWorkPanelAction(args);
+  if (!parsed.ok) return { text: parsed.error };
+  return { text: "", effect: { kind: "workPanel", action: parsed.action } };
+}
+
 const tasks: Command = {
   name: "tasks",
   aliases: [],
-  description: "Otwiera widok zadań działających w tle.",
-  argumentHint: "",
+  description: "Pokazuje panel zadań w tle work-N: stan, limity równoległości i priorytety; zatrzymuje zadanie i zmienia limity.",
+  argumentHint: "[stop work-N | parallel [Narzędzie] N | priority work-N|Narzędzie P | queue N]",
   kind: "local",
-  run: () => ({ text: "Otwieranie widoku zadań.", effect: { kind: "openView", view: "tasks" } }),
+  run: (args) => runTasks(args),
 };
 
 const agents: Command = {
