@@ -143,8 +143,9 @@ function buildEnvironment(
     );
     Object.assign(environment, context.extraEnvironment);
   }
-  // Zmienna wskazuje katalog, bo Code CLI dopisuje do niej nazwę pliku `managed-settings.json`.
-  const managed = context.sessionDir;
+  // Zmienna wskazuje plik konfiguracji zarządzanej sesji; silnik odczytuje jej katalog, aby
+  // odnaleźć sąsiednie pliki sesji zapisane w tym samym katalogu wykonawczym.
+  const managedSource = join(context.sessionDir, MANAGED_SETTINGS_FILE);
   Object.assign(environment, {
     PATH: composePath(context),
     HOME: context.home,
@@ -154,9 +155,8 @@ function buildEnvironment(
     TMPDIR: context.tmpdir,
     // Katalog konfiguracji konta jest wspólny dla sesji konta i leży obok jego katalogu
     // tymczasowego.
-    CLAUDE_CONFIG_DIR: join(dirname(context.tmpdir), CODE_CLI_DIRECTORY),
-    CLAUDE_CODE_MANAGED_SETTINGS_PATH: managed,
-    DANACO_MANAGED_SOURCE: managed,
+    DANACO_ACCOUNT_CONFIG_DIR: join(dirname(context.tmpdir), CODE_CLI_DIRECTORY),
+    DANACO_MANAGED_SOURCE: managedSource,
     DANACO_PROFILE: launch.profile as string,
     DANACO_CODE_SESSIONS_ID: context.sessionId,
     DANACO_SESSION_ROLE: context.role,
@@ -164,10 +164,10 @@ function buildEnvironment(
   if (context.parentSession) environment.DANACO_PARENT_SESSION = context.parentSession;
   if (context.parentScope) environment.DANACO_PARENT_SCOPE = context.parentScope;
   if (context.gatewayAddress) {
-    environment.ANTHROPIC_BASE_URL = context.gatewayAddress;
-    environment.CLAUDE_CODE_CUSTOM_OAUTH_URL = context.gatewayAddress;
+    environment.DANACO_AUTH_API_URL = context.gatewayAddress;
+    environment.DANACO_OAUTH_BASE_URL = context.gatewayAddress;
   }
-  if (context.credential) environment.CLAUDE_CODE_OAUTH_TOKEN = context.credential;
+  if (context.credential) environment.DANACO_AUTH_TOKEN = context.credential;
   for (const name of launch.unset_environment as string[]) {
     if (!GATEWAY_VARIABLES.includes(name)) delete environment[name];
   }

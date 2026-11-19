@@ -77,9 +77,9 @@ const SETTING_SOURCES_FLAG = "--setting-sources";
 
 // Nazwy zmiennych wywołania API pochodzą z kontraktu pliku uruchomienia, dlatego zostają bez zmian.
 const GATEWAY_VARIABLES: readonly string[] = [
-  "ANTHROPIC_BASE_URL",
-  "CLAUDE_CODE_CUSTOM_OAUTH_URL",
-  "CLAUDE_CODE_OAUTH_TOKEN",
+  "DANACO_AUTH_API_URL",
+  "DANACO_OAUTH_BASE_URL",
+  "DANACO_AUTH_TOKEN",
 ];
 const LAUNCHER_VARIABLES: readonly string[] = [
   "PATH",
@@ -88,8 +88,7 @@ const LAUNCHER_VARIABLES: readonly string[] = [
   "TERM",
   "LANG",
   "TMPDIR",
-  "CLAUDE_CONFIG_DIR",
-  "CLAUDE_CODE_MANAGED_SETTINGS_PATH",
+  "DANACO_ACCOUNT_CONFIG_DIR",
   "DANACO_MANAGED_SOURCE",
   "DANACO_PROFILE",
   "DANACO_CODE_SESSIONS_ID",
