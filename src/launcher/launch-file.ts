@@ -98,6 +98,9 @@ const LAUNCHER_VARIABLES: readonly string[] = [
   "DANACO_PROJECT_HOME",
   ...GATEWAY_VARIABLES,
 ];
+// Lista zmiennych, które rola w tle może przekazać procesowi podagenta. Nazwy pochodzą
+// z pierwowzoru i pozostają w tej postaci, dopóki silnik nie wprowadzi własnych zmiennych
+// sterowania podagentem i workflow; wtedy lista przejdzie na nazwy natywne.
 const BACKGROUND_VARIABLES: readonly string[] = [
   "CLAUDE_CODE_SUBAGENT_MODEL",
   "CLAUDE_CODE_SUBAGENT_MODEL_FORCE",
