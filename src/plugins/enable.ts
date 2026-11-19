@@ -9,7 +9,7 @@
 
 import { parsePluginRef } from "./marketplace.ts";
 
-type PluginOrigin = "dir" | "container";
+type PluginOrigin = "dir" | "container" | "builtin";
 
 interface EnableInput {
   name: string;
@@ -33,6 +33,7 @@ function entryMatches(entry: string, name: string, marketplace?: string): { matc
 
 function decideEnable(input: EnableInput): EnableDecision {
   if (input.origin === "dir") return { enabled: true, reason: "explicit plugin directory" };
+  if (input.origin === "builtin") return { enabled: true, reason: "built-in tool plugin" };
   let decision: EnableDecision = { enabled: false, reason: "not listed in enabledPlugins" };
   for (const entry of input.enabled) {
     const match = entryMatches(entry, input.name, input.marketplace);
