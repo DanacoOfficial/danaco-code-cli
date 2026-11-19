@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -211,7 +212,6 @@ async function serviceMode(
     prompt: options.prompt,
     model: options.model,
     sessionId: options.sessionId,
-    ...(options.resume !== undefined ? { resume: options.resume } : {}),
     ...(options.resume !== undefined ? { resume: options.resume } : {}),
     defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
     stdin: process.stdin,
