@@ -5,9 +5,10 @@
 //
 // Definicje narzędzi natywnych dla rejestru Code CLI i narzędzia nierejestrowane.
 
-import { join } from "node:path";
 import type { EnvSource } from "../../config/index.ts";
+import { BUILTIN_PLUGINS_DIRECTORY } from "../../plugins/discovery.ts";
 import { ToolCatalog } from "../native/core/index.ts";
+import type { ToolDefinition as NativeDefinition } from "../native/core/index.ts";
 import { createRegistry } from "../native/index.ts";
 import type { ToolDefinition } from "../tool.ts";
 import { adaptNativeTool } from "./contract.ts";
@@ -15,24 +16,40 @@ import type { Submit } from "./contract.ts";
 import { nativeSessions } from "./session.ts";
 import type { NativeSessions } from "./session.ts";
 
-const NATIVE_PLUGINS_DIRECTORY = join(import.meta.dir, "..", "native", "plugins");
+const NATIVE_PLUGINS_DIRECTORY = BUILTIN_PLUGINS_DIRECTORY;
 
 /** Narzędzia natywne pominięte w rejestrze: nazwa i powód. */
 const NATIVE_WITHHELD: Readonly<Record<string, string>> = {};
+
+/** Okna Operatora bez znacznika `operator` w `tool.json`: każde polecenie wymaga roli Operatora. */
+const OPERATOR_WINDOWS: readonly string[] = ["SubcorAssist", "SubpromAssist", "SubverAssist"];
 
 const REMAINING_WITHHELD: Readonly<Record<string, string>> = {
   ListAgents: "alias dawnego portu AgentList; wykaz agentów sesji podaje natywne AgentList",
   TaskStop: "zmienia magazyn dawnego portu zadań; status cancelled ustawia natywne TaskUpdate",
 };
 
-function nativeToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
-  const registry = createRegistry(env);
-  const catalog = new ToolCatalog(registry);
-  const submit: Submit = (name, input, context) => sessions.for(context).native.submit(name, input);
-  return registry
-    .list()
-    .filter((tool) => !Object.hasOwn(NATIVE_WITHHELD, tool.name))
-    .map((tool) => adaptNativeTool(tool, catalog.short(tool), submit));
+/** Narzędzie Operatora nie jest oferowane modelowi; Operator wywołuje je przez `native.operator`. */
+function operatorOnly(tool: NativeDefinition): boolean {
+  return tool.operator === true || OPERATOR_WINDOWS.includes(tool.name);
 }
 
-export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, REMAINING_WITHHELD, nativeToolDefinitions };
+function operatorCommands(tool: NativeDefinition): string[] {
+  return Object.entries(tool.commands?.entries ?? {})
+    .filter(([, entry]) => entry.operator === true)
+    .map(([name]) => name);
+}
+
+function offeredNativeTools(env: EnvSource): { catalog: ToolCatalog; tools: NativeDefinition[] } {
+  const registry = createRegistry(env);
+  const tools = registry.list().filter((tool) => !Object.hasOwn(NATIVE_WITHHELD, tool.name) && !operatorOnly(tool));
+  return { catalog: new ToolCatalog(registry, NATIVE_PLUGINS_DIRECTORY), tools };
+}
+
+function nativeToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
+  const { catalog, tools } = offeredNativeTools(env);
+  const submit: Submit = (name, input, context) => sessions.for(context).native.submit(name, input);
+  return tools.map((tool) => adaptNativeTool(tool, catalog.short(tool), submit));
+}
+
+export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, OPERATOR_WINDOWS, REMAINING_WITHHELD, nativeToolDefinitions, offeredNativeTools, operatorCommands, operatorOnly };

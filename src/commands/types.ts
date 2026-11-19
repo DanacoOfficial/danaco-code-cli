@@ -6,6 +6,8 @@
 // Typy poleceń „/” Danaco Code. Polecenie otrzymuje migawkę stanu sesji i zwraca tekst oraz
 // opcjonalny efekt wykonywany przez hosta, bez dostępu do rdzenia Code CLI.
 
+import type { WorkPanelAction } from "../view/work-panel.ts";
+
 /** Rodzaj polecenia: lokalne wykonuje host, promptowe rozwija się w treść dla modelu. */
 type CommandKind = "local" | "prompt";
 
@@ -31,6 +33,7 @@ type CommandEffect =
   | { kind: "setTheme"; theme: string }
   | { kind: "setOutputStyle"; style: string }
   | { kind: "openView"; view: string }
+  | { kind: "workPanel"; action: WorkPanelAction }
   | { kind: "toggle"; feature: string }
   | { kind: "reload"; target: string }
   | { kind: "setGoal"; goal: string }
