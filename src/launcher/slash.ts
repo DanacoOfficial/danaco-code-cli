@@ -1,0 +1,97 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Host poleceń ukośnikowych sesji terminala: buduje migawkę stanu dla poleceń z rejestru
+// `src/commands`, uruchamia je i realizuje efekty możliwe w terminalu.
+
+import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
+import type { Engine } from "../engine/index.ts";
+import type { PermissionRuntime } from "../permissions/context.ts";
+
+interface SlashRegistry {
+  list(): Command[];
+  parse(input: string): { command: Command; args: string } | undefined;
+}
+
+type SlashOutcome =
+  | { kind: "none" }
+  | { kind: "text"; text: string }
+  | { kind: "prompt"; text: string }
+  | { kind: "quit" };
+
+interface SlashHost {
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel">;
+  registry: SlashRegistry;
+  version: string;
+  cwd: string;
+  permissionMode?: string;
+  permissions?: Pick<PermissionRuntime, "mode" | "setMode" | "leavePlan" | "addDirectory">;
+}
+
+function snapshot(host: SlashHost): CommandContext {
+  return {
+    model: host.engine.model,
+    permissionMode: host.permissions?.mode() ?? host.permissionMode ?? "default",
+    cwd: host.cwd,
+    sessionId: host.engine.session.id,
+    danacoVersion: host.version,
+    protocolVersion: "",
+    tools: host.engine.toolNames,
+    skills: host.engine.skills,
+    slashCommands: host.registry.list().map((command) => command.name),
+    mcpServers: Object.keys(host.engine.programs.failures).map((name) => ({ name, status: "failed" })),
+    memoryFiles: [],
+    hooks: [],
+    models: [],
+    costUsd: 0,
+    turns: 0,
+    contextTokens: 0,
+    contextLimit: 0,
+  };
+}
+
+/** Efekty sektora uprawnień: zmiana trybu z kontrolą dostępności, wyjście z planu i katalog roboczy. */
+function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
+  const permissions = host.permissions;
+  if (permissions === undefined) return undefined;
+  if (effect.kind === "setPermissionMode") {
+    const changed = permissions.setMode(effect.mode);
+    return { kind: "text", text: changed.ok ? `Permission mode set to ${changed.value}.` : `Permission mode not changed: ${changed.error.message}.` };
+  }
+  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${permissions.leavePlan()}.` };
+  if (effect.kind !== "addDir") return undefined;
+  const added = permissions.addDirectory(effect.path);
+  return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
+}
+
+/** Efekt możliwy w terminalu zmienia stan hosta; pozostałe zwracają komunikat o braku obsługi. */
+function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashOutcome | undefined {
+  if (!effect || effect.kind === "none") return undefined;
+  const permitted = applyPermissionEffect(host, effect);
+  if (permitted !== undefined) return permitted;
+  if (effect.kind === "quit") return { kind: "quit" };
+  if (effect.kind === "setModel") {
+    host.engine.setModel(effect.model);
+    return { kind: "text", text: `Model set to ${effect.model}.` };
+  }
+  if (effect.kind === "sendPrompt") return { kind: "prompt", text: effect.prompt };
+  return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
+}
+
+/** Zwraca `undefined`, gdy wiersz nie jest znanym poleceniem i trafia do modelu jako zwykła wiadomość. */
+async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | undefined> {
+  if (!line.trimStart().startsWith("/")) return undefined;
+  const parsed = host.registry.parse(line);
+  if (!parsed) return undefined;
+  const result = await parsed.command.run(parsed.args, snapshot(host));
+  if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
+  const effect = applyEffect(host, result.effect);
+  if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
+  const text = [result.text, effect?.kind === "text" ? effect.text : ""].filter((part) => part !== "").join("\n");
+  return text === "" ? { kind: "none" } : { kind: "text", text };
+}
+
+export { runSlash, snapshot };
+export type { SlashHost, SlashOutcome, SlashRegistry };

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,9 +6,8 @@
 // Polecenia sterujące zmieniają stan sesji za pośrednictwem efektu zwracanego hostowi. Same nie
 // dotykają rdzenia silnika, ponieważ sposób wykonania zależy od trybu uruchomienia.
 
+import { EXTERNAL_PERMISSION_MODES, parseExternalMode } from "../../permissions/modes.ts";
 import type { Command } from "../types.ts";
-
-const PERMISSION_MODES = ["default", "acceptEdits", "plan", "dontAsk", "bypassPermissions", "auto"];
 
 const clear: Command = {
   name: "clear",
@@ -47,13 +47,14 @@ const model: Command = {
 const permissions: Command = {
   name: "permissions",
   aliases: ["permission"],
-  description: "Pokazuje tryb uprawnień albo ustawia nowy po podaniu nazwy.",
+  description: "Pokazuje tryb uprawnień albo ustawia nowy po podaniu nazwy; zapis manual oznacza default.",
   argumentHint: "[tryb]",
   kind: "local",
   run: (args, ctx) => {
-    if (args === "") return { text: "Tryb uprawnień: " + (ctx.permissionMode || "—") + ". Dostępne: " + PERMISSION_MODES.join(", ") + "." };
-    if (!PERMISSION_MODES.includes(args)) return { text: "Nieznany tryb uprawnień: " + args + "." };
-    return { text: "Zmieniono tryb uprawnień na " + args + ".", effect: { kind: "setPermissionMode", mode: args } };
+    if (args === "") return { text: "Tryb uprawnień: " + (ctx.permissionMode || "—") + ". Dostępne: " + EXTERNAL_PERMISSION_MODES.join(", ") + "." };
+    const mode = parseExternalMode(args);
+    if (mode === undefined) return { text: "Nieznany tryb uprawnień: " + args + "." };
+    return { text: "Tryb uprawnień: " + mode + " (o ile jest dostępny w tej sesji).", effect: { kind: "setPermissionMode", mode } };
   },
 };
 

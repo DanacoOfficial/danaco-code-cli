@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -117,7 +118,6 @@ const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
   ],
 ]);
 
-/** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -194,6 +194,19 @@ function withEventName(payload: unknown, event: string): unknown {
   return { ...payload, hook_event_name: event };
 }
 
+function grantPayload(payload: unknown, run: HookRun): Record<string, unknown> | undefined {
+  const decision = run.output?.hookSpecificOutput?.["decision"];
+  if (!isRecord(payload) || !isRecord(decision) || decision["behavior"] !== "allow") return undefined;
+  const input = decision["updatedInput"];
+  const updates = decision["updatedPermissions"];
+  if (!isRecord(input) && !Array.isArray(updates)) return undefined;
+  return {
+    ...payload,
+    ...(isRecord(input) ? { tool_input: input } : {}),
+    ...(Array.isArray(updates) ? { updated_permissions: updates } : {}),
+  };
+}
+
 function handlerFor(entry: DanacoHookEntry, port: DanacoPort, runtime: DanacoHookRuntime): HookHandler {
   const argument = entry.argument === undefined ? "" : ":" + entry.argument;
   return {
@@ -203,7 +216,10 @@ function handlerFor(entry: DanacoHookEntry, port: DanacoPort, runtime: DanacoHoo
     run(payload: unknown, context: HookContext): HookDecision | undefined {
       const tool = isRecord(payload) ? payload["tool_name"] : undefined;
       if (!matcherCovers(entry.matcher, tool)) return undefined;
-      return decisionFromRun(port(withEventName(payload, context.target), entry, runtime));
+      const result = port(withEventName(payload, context.target), entry, runtime);
+      const decision = decisionFromRun(result);
+      const granted = context.target === "PermissionRequest" ? grantPayload(payload, result) : undefined;
+      return decision !== undefined && granted !== undefined ? { ...decision, mutatedInput: granted } : decision;
     },
   };
 }

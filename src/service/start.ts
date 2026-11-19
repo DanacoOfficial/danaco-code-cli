@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -20,7 +21,9 @@ import { readSectorKeys } from "../sdk/keys.ts";
 import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
 import type { EnvSource } from "../config/index.ts";
 import { systemClock } from "../shared/index.ts";
-import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
+import type { PermissionRuntime } from "../permissions/context.ts";
+import type { ClassifierModelPort } from "../permissions/types.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
 import type { StreamSettings } from "./cli-args.ts";
 import { readServiceConfig } from "./keys.ts";
@@ -51,35 +54,27 @@ interface StartOptions {
   serveSocket?: string;
   stdout(text: string): void;
   stderr(text: string): void;
-  baseGate(request: PermissionRequest): Promise<PermissionDecision>;
+  permissions: PermissionRuntime;
+  onClassifierPort?: (port: ClassifierModelPort) => void;
   hooks?: DanacoHooks;
   applicationServers?: readonly string[] | null;
 }
 
 /**
- * Tworzy wykonawcę narzędzi na żądanie klienta nad rejestrem narzędzi wbudowanych. Bramka
- * uprawnień przechodzi tę samą kolejność co wywołania modelu: ustawienia, hook PermissionRequest,
- * a na końcu pytanie do klienta.
+ * Tworzy wykonawcę narzędzi na żądanie klienta nad rejestrem narzędzi wbudowanych. Zgodę wydaje ta
+ * sama bramka co dla wywołań modelu: sektor uprawnień z hookiem PermissionRequest, a potem klient.
  */
 function toolRunner(options: StartOptions): (request: ToolRunRequest) => Promise<ToolRunOutcome> {
   const registered = createBuiltinRegistry(options.env);
   return async (request) => {
     if (!registered.ok) return { ok: false, error: registered.error.message };
-    const danaco = options.hooks;
-    const permission = async (asked: PermissionRequest): Promise<PermissionDecision> => {
-      const decision = await options.baseGate(asked);
-      if (decision.behavior !== "ask") return decision;
-      const input = { tool: asked.tool, input: asked.input };
-      const hooked = danaco ? await danaco.permissionRequest(input) : undefined;
-      return hooked ?? request.permission(asked);
-    };
     const context = createToolContext({
       env: options.env,
       cwd: options.cwd,
       signal: request.signal,
       session: request.session,
       emit: request.emit,
-      permission,
+      permission: request.permission,
     });
     const result = await runBuiltinTool(registered.value, request.name, request.input, context);
     if (!result.ok) return { ok: false, error: `${result.error.code}: ${result.error.message}` };
@@ -166,7 +161,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const meter = await loadCostMeter(options.env);
   const prompt = options.prompt ?? "";
   const stdinInput = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
-  const mode: PermissionMode = settings.permissionMode ?? "default";
+  const mode: PermissionMode = parseExternalMode(options.permissions.mode()) ?? "default";
+  for (const note of options.permissions.notes) options.stderr(`[permissions] ${note}\n`);
   // Stan logowania OAuth żyje w pamięci jednej instancji, więc tworzy się ją raz na proces
   // usługi.
   const filter = chatFilter(options.env);
@@ -186,6 +182,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     apiKeySource: "none",
     cwd: options.cwd,
     permissionMode: mode,
+    permissions: options.permissions,
     includePartialMessages: settings.includePartialMessages,
     replayUserMessages: settings.replayUserMessages,
     maxTurns: settings.maxTurns ?? options.defaultMaxTurns,
@@ -201,13 +198,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     ...(filter ? { outputFilter: filter } : {}),
     createEngine: async (hooks) => {
       const danaco = options.hooks;
-      const permission = async (request: PermissionRequest): Promise<PermissionDecision> => {
-        const decision = await options.baseGate(request);
-        if (decision.behavior !== "ask") return decision;
-        const input = { tool: request.tool, input: request.input };
-        const hooked = danaco ? await danaco.permissionRequest(input) : undefined;
-        return hooked ?? hooks.permission(request);
-      };
+      const permission = hooks.permission;
       // Usługa startuje bez konta, bo klient okienkowy loguje użytkownika po starcie. Tura bez
       // konta kończy się wynikiem błędu, a proces działa dalej.
       const shared = {
@@ -217,6 +208,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
         permission,
         emit: hooks.emit,
         allowNoAuth: true,
+        ...(options.onClassifierPort ? { onClassifierPort: options.onClassifierPort } : {}),
       };
       const base = danaco ? { ...shared, hooks: danaco } : shared;
       const engine = await createEngine(

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -41,6 +42,22 @@ test("entering plan mode derives a slug and file path, arms a full reminder and 
   expect(k.dispatch(ID, { type: "plan.exit", payload: {}, actor: "operator" }).ok).toBe(true);
   expect(state(k).pendingAttachment?.type).toBe("plan_mode_exit");
   expect(k.dispatch(ID, { type: "plan.exit", payload: {}, actor: "operator" }).ok).toBe(false);
+});
+
+test("entering plan mode remembers the previous permission mode and leaving reports it for restoring", () => {
+  const k = kernel();
+  k.dispatch(ID, { type: "plan.enter", payload: { returnMode: "acceptEdits" }, actor: "operator" });
+  expect(state(k).returnMode).toBe("acceptEdits");
+  k.dispatch(ID, { type: "plan.exit", payload: {}, actor: "operator" });
+  expect(view(k).returnMode).toBe("acceptEdits");
+  for (const invalid of ["plan", "bubble", "wild"]) {
+    const other = kernel({ DANACO_PLAN_RETURN_MODE: "dontAsk" });
+    other.dispatch(ID, { type: "plan.enter", payload: { returnMode: invalid }, actor: "operator" });
+    expect(state(other).returnMode).toBe("dontAsk");
+  }
+  const aliased = kernel();
+  aliased.dispatch(ID, { type: "plan.enter", payload: { returnMode: "manual" }, actor: "operator" });
+  expect(state(aliased).returnMode).toBe("default");
 });
 
 test("an explicit slug must be valid and re-entering with an existing file arms the re-entry attachment", () => {

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -33,7 +34,10 @@ import type { ControlContext, ControlResult } from "./control.ts";
 import type { ServiceConfig } from "./keys.ts";
 import { InputFatalError, createRowWriter, parseInputLine, readInputLines } from "./ndjson.ts";
 import type { InputSource, RowWriter } from "./ndjson.ts";
-import { createPermissionGate } from "./permissions.ts";
+import { createPermissionGate, sectorPort } from "./permissions.ts";
+import { createPermissionRuntime, defaultGateHost } from "../permissions/context.ts";
+import type { PermissionRuntime } from "../permissions/context.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
 import type {
   ControlRequestBody,
   ControlRequestRow,
@@ -102,6 +106,7 @@ interface ServiceOptions {
   apiKeySource: string;
   cwd: string;
   permissionMode: PermissionMode;
+  permissions?: PermissionRuntime;
   includePartialMessages: boolean;
   replayUserMessages: boolean;
   maxTurns: number;
@@ -179,7 +184,11 @@ async function runService(options: ServiceOptions): Promise<number> {
         },
       }
     : rows;
-  const state: SessionState = createSessionState("", options.permissionMode);
+  const permissions =
+    options.permissions ?? createPermissionRuntime({}, { ...defaultGateHost({}, options.cwd), cli: { mode: options.permissionMode } });
+  const sessionMode = (): PermissionMode => parseExternalMode(permissions.mode()) ?? "default";
+  const state: SessionState = createSessionState("", sessionMode());
+  const sector = sectorPort(permissions);
   let current: CurrentTurn | undefined;
   const requests = createControlRequests({
     write: (row) => writer.write(row),
@@ -192,6 +201,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     requests,
     currentToolUseId: () => current?.toolUseId ?? "",
     signal: () => current?.controller.signal,
+    sector,
+    logError: options.logError,
   });
   let sessionId = options.sessionId ?? options.newUuid();
   let engine: ServiceEngine;
@@ -272,6 +283,12 @@ async function runService(options: ServiceOptions): Promise<number> {
         context,
       ) as ControlResult;
       if (!result.ok) options.logError(`[service] ${result.error}\n`);
+    } else if (effect.kind === "toggle" && effect.feature === "plan") {
+      permissions.leavePlan();
+      state.permissionMode = sessionMode();
+    } else if (effect.kind === "addDir") {
+      const added = permissions.addDirectory(effect.path);
+      if (!added.ok) options.logError(`[service] ${added.error.message}\n`);
     } else if (effect.kind === "quit") {
       context.endSession();
     } else if (effect.kind === "sendPrompt") {
@@ -462,6 +479,8 @@ async function runService(options: ServiceOptions): Promise<number> {
       queue.length = 0;
     },
     setModel: (model) => engine.setModel?.(model),
+    setPermissionMode: (mode) => permissions.setMode(mode),
+    setMcpOverride: (server, mode) => permissions.setMcpOverride(server, mode),
     contextUsage: () => ({
       totalTokens: lastContextTokens,
       maxTokens: options.limits(state.model).contextWindow,
@@ -523,6 +542,8 @@ async function runService(options: ServiceOptions): Promise<number> {
       requests,
       currentToolUseId: () => requestId,
       signal: () => controller.signal,
+      sector,
+      logError: options.logError,
     });
     const outcome = await options.runTool({
       name: body.name,

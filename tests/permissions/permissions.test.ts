@@ -1,30 +1,22 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { evaluate } from "../../src/permissions/gate.ts";
-import type { GateContext, PermissionRequest } from "../../src/permissions/gate.ts";
+import type { GateContext } from "../../src/permissions/gate.ts";
 import { disabledClassifier } from "../../src/permissions/classifier.ts";
 import type { SafetyClassifier } from "../../src/permissions/classifier.ts";
 import type { PermissionRule } from "../../src/permissions/rules.ts";
 import { evaluateRules } from "../../src/permissions/rules.ts";
 import { validateForAcceptEdits } from "../../src/permissions/command.ts";
+import { contextIn, createWorkspace, request } from "./gate-fixture.ts";
+
+const workspace = createWorkspace();
+afterAll(() => workspace.cleanup());
 
 function gate(overrides?: Partial<GateContext>): GateContext {
-  return {
-    mode: "default",
-    isBypassAvailable: false,
-    forRemoteExecution: false,
-    rules: [],
-    alwaysAllow: [],
-    editTools: new Set(["Write", "Edit", "NotebookEdit"]),
-    classifier: disabledClassifier,
-    ...overrides,
-  };
-}
-
-function request(overrides?: Partial<PermissionRequest>): PermissionRequest {
-  return { tool: "Bash", input: {}, ...overrides };
+  return contextIn(workspace, overrides);
 }
 
 test("the gate allows without prompting when bypass mode is active and available off remote", async () => {
@@ -86,7 +78,7 @@ test("an enabled classifier that rejects the request denies it and forwards sugg
     enabled: true,
     classify: async () => ({ approvable: false, reason: "looks destructive", suggestions: ["narrow the command"] }),
   };
-  const decision = await evaluate(request(), gate({ classifier }));
+  const decision = await evaluate(request(), gate({ classifier, classifierScope: "all" }));
   expect(decision.behavior).toBe("deny");
   expect(decision.reason.type).toBe("safetyCheck");
   expect(decision.suggestions).toEqual(["narrow the command"]);
@@ -94,7 +86,7 @@ test("an enabled classifier that rejects the request denies it and forwards sugg
 
 test("an enabled classifier that cannot complete asks with the incomplete-check flag set", async () => {
   const classifier: SafetyClassifier = { enabled: true, classify: async () => ({ approvable: false, incomplete: true }) };
-  const decision = await evaluate(request(), gate({ classifier }));
+  const decision = await evaluate(request(), gate({ classifier, classifierScope: "all" }));
   expect(decision.behavior).toBe("ask");
   expect(decision.checkIncomplete).toBe(true);
 });
@@ -117,10 +109,11 @@ test("accept-edits mode accepts a simple touch but defers a touch with a command
   expect(validateForAcceptEdits("touch $(rm -rf /)")).toBe("passthrough");
 });
 
-test("dont-ask mode allows without prompting", async () => {
+test("dont-ask mode denies a call that would need a prompt", async () => {
   const decision = await evaluate(request(), gate({ mode: "dontAsk" }));
-  expect(decision.behavior).toBe("allow");
-  expect(decision.reason.detail).toContain("dontAsk");
+  expect(decision.behavior).toBe("deny");
+  expect(decision.reason.type).toBe("mode");
+  expect(decision.reason.mode).toBe("dontAsk");
 });
 
 test("the default mode asks for confirmation", async () => {
@@ -162,7 +155,8 @@ test("a content-scoped rule matches only when the request content is identical",
   expect(ruleMatches(rule, "Bash")).toBe(false);
 });
 
-test("the disabled classifier approves every request", async () => {
+test("the disabled classifier never approves a request", async () => {
   const verdict = await disabledClassifier.classify(request());
-  expect(verdict.approvable).toBe(true);
+  expect(verdict.approvable).toBe(false);
+  expect(verdict.incomplete).toBe(true);
 });

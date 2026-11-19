@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Wybór konta dla każdego żądania i przejście do następnego konta po odrzuceniu przez dostawcę,
-// przeniesione z bramy. Silnik wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu
+// przeniesione z bramy. Code CLI wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu
 // bramy.
 
 import type { FetchFunction } from "../sdk/middleware.ts";
@@ -11,13 +11,24 @@ import type { AccountLimitsState } from "./account-limits.ts";
 import type { AccountRegistry } from "./accounts.ts";
 import { providerRejection, rejectionReason } from "./exclusion.ts";
 import type { LowerHeaders } from "./exclusion.ts";
+import { filterResponseHeaders, sanitizeRequestHeaders } from "./headers.ts";
+import type { SanitizeOptions } from "./headers.ts";
 import type { UsageLedger } from "./ledger.ts";
 import type { LimitsLog, RequestLog } from "./log.ts";
 import { isoTime, systemEvent } from "./log.ts";
 import type { AccountPool, RequestRole } from "./pool.ts";
-import { providerError, requestModel, requestShape } from "./request-info.ts";
+import { aliasResponseStream, providerError, requestModel, requestShape, rewriteModelInPlace } from "./request-info.ts";
+
+/** Przedrostki aliasu modelu: klient → dostawca (tłumaczenie tylko na wyjściu do upstreamu). */
+interface ModelAlias {
+  clientPrefix: string;
+  upstreamPrefix: string;
+}
 
 interface RotationOptions {
+  modelAlias?: ModelAlias;
+  requestHeaders?: SanitizeOptions;
+  responseHeadersAllowed?: readonly string[];
   registry: AccountRegistry;
   pool: AccountPool;
   group: string;
@@ -210,9 +221,27 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
     return new Response(wrapped, { status: response.status, statusText: response.statusText, headers: response.headers });
   };
 
+  const alias = options.modelAlias?.clientPrefix && options.modelAlias.upstreamPrefix ? options.modelAlias : undefined;
+
+  /** Nagłówki dla klienta i odwrócony alias w treści; treść z kodowaniem pozostaje bez zmian. */
+  const present = (response: Response): Response => {
+    const encoding = (response.headers.get("content-encoding") ?? "identity").toLowerCase();
+    const rewrite = alias !== undefined && response.body !== null && encoding === "identity";
+    if (!rewrite && !options.responseHeadersAllowed) return response;
+    const headers = options.responseHeadersAllowed ? filterResponseHeaders(response.headers, options.responseHeadersAllowed) : new Headers(response.headers);
+    if (rewrite) headers.delete("content-length");
+    const body =
+      rewrite && alias && response.body
+        ? aliasResponseStream(response.body, alias.upstreamPrefix, alias.clientPrefix, (response.headers.get("content-type") ?? "").includes("text/event-stream"))
+        : response.body;
+    return new Response(body, { status: response.status, statusText: response.statusText, headers });
+  };
+
   return async (url: string, init: RequestInit): Promise<Response> => {
-    const bodyText = typeof init.body === "string" ? init.body : init.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : "";
+    const bodyBytes = typeof init.body === "string" ? new TextEncoder().encode(init.body) : init.body instanceof Uint8Array ? init.body : undefined;
+    const bodyText = bodyBytes ? new TextDecoder().decode(bodyBytes) : "";
     const model = requestModel(bodyText);
+    const outgoing = alias && bodyBytes ? rewriteModelInPlace(bodyBytes, alias.clientPrefix, alias.upstreamPrefix) : undefined;
     const tried = new Set<string>();
     const refreshed = new Set<string>();
     const started = clock();
@@ -231,7 +260,8 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
       tried.add(account);
       const credential = registry.credential(account);
       if (!credential) continue;
-      const headers = new Headers(init.headers);
+      const headers = options.requestHeaders ? sanitizeRequestHeaders(new Headers(init.headers), options.requestHeaders) : new Headers(init.headers);
+      if (alias) headers.set("accept-encoding", "identity");
       headers.delete("authorization");
       headers.delete("x-api-key");
       if (credential.kind === "apiKey") headers.set("x-api-key", credential.apiKey);
@@ -244,7 +274,7 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
       pool.acquire(account);
       let response: Response;
       try {
-        response = await send(url, { ...init, headers });
+        response = await send(url, { ...init, headers, ...(outgoing !== undefined && { body: outgoing }) });
       } catch (error) {
         pool.release(account);
         throw error;
@@ -253,7 +283,7 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
       if (!providerRejection(response.status, lower, codes)) {
         options.limits?.recordResponse(account, response.status, lower, "traffic", model);
         pool.accepted(account, role, options.session);
-        return track(response, account, model, started, url, method);
+        return present(track(response, account, model, started, url, method));
       }
       pool.release(account);
       const errorText = (await response.text().catch(() => "")).slice(0, ERROR_READ_LIMIT);
@@ -284,4 +314,4 @@ function createRotatingFetch(options: RotationOptions): FetchFunction {
 }
 
 export { UsageScanner, createRotatingFetch };
-export type { RotationOptions };
+export type { ModelAlias, RotationOptions };
