@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -60,6 +61,8 @@ interface LoopOptions {
   compaction?: CompactionOptions;
   classifier?(): OutputCheck;
   events?: LoopEvents;
+  /** Treści zdarzeń doręczenia narzędzi w tle oczekujące na wejście do rozmowy; odbiór opróżnia kolejkę. */
+  deliveries?(): string[];
   signal: AbortSignal;
 }
 
@@ -198,6 +201,20 @@ async function compactIfNeeded(options: LoopOptions, message: Message): Promise<
   options.events?.compacted?.(used);
 }
 
+/** Zdarzenia doręczenia dołączają do ostatniej wiadomości użytkownika, aby role w historii się przeplatały. */
+function injectDeliveries(options: LoopOptions): void {
+  const texts = options.deliveries?.() ?? [];
+  if (texts.length === 0) return;
+  const blocks: ContentBlockParam[] = texts.map((text) => ({ type: "text", text }));
+  const last = options.history.at(-1);
+  if (last === undefined || last.role !== "user") {
+    options.history.push({ role: "user", content: blocks });
+    return;
+  }
+  const own: ContentBlockParam[] = typeof last.content === "string" ? [{ type: "text", text: last.content }] : last.content;
+  last.content = [...own, ...blocks];
+}
+
 /**
  * Historia jest uzupełniana w miejscu, aby kolejna wiadomość operatora kontynuowała tę samą rozmowę.
  */
@@ -205,6 +222,7 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
   let last: Message | undefined;
   for (let turn = 1; turn <= options.maxTurns; turn++) {
     if (options.signal.aborted) return { end: "aborted", turns: turn - 1, last };
+    injectDeliveries(options);
     const turnResult = await requestTurn(options);
     if ("stopped" in turnResult) {
       const partial = turnResult.text.trim() === "" ? "" : turnResult.text + "\n\n";
@@ -230,5 +248,5 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
   return { end: "max_turns", turns: options.maxTurns, last };
 }
 
-export { compactHistory, contextTokens, runLoop, toParam, toolCalls, toolResult };
+export { compactHistory, contextTokens, injectDeliveries, runLoop, toParam, toolCalls, toolResult };
 export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };

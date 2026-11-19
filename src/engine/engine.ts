@@ -28,6 +28,7 @@ import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
 import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
 import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
+import { nativeSessions } from "../tools/bridge/session.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
@@ -409,6 +410,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
           },
           classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
           events: recording,
+          deliveries: () => nativeSessions.get(session.dir)?.drain().map((delivered) => delivered.text) ?? [],
           signal,
         });
         // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.

@@ -1,0 +1,95 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Narzędzia natywne jednej sesji Code CLI: `createNative` z katalogiem sesji, kanał doręczeń i kolejka zdarzeń dla pętli agenta.
+
+import { composeBindings } from "../bindings/index.ts";
+import type { BindingContext } from "../bindings/index.ts";
+import type { DeliveryEvent } from "../native/core/index.ts";
+import { createNative } from "../native/index.ts";
+import type { Native } from "../native/index.ts";
+import { toDelivered } from "./contract.ts";
+import type { Delivered } from "./contract.ts";
+
+type Listener = (delivered: Delivered) => void;
+
+interface NativeSession {
+  native: Native;
+  dir: string;
+  /** Zdarzenia dla kontekstu agenta od ostatniego odbioru; odbiór opróżnia kolejkę. */
+  drain(): Delivered[];
+  subscribe(listener: Listener): () => void;
+  shutdown(reason?: string): Promise<void>;
+}
+
+function openSession(context: BindingContext): NativeSession {
+  const pending: Delivered[] = [];
+  const listeners = new Set<Listener>();
+  const composed = composeBindings(context);
+  let native: Native | undefined;
+  /** Zdarzenia zadań Operatora i okien asystentów trafiają do widoku, nie do kontekstu agenta. */
+  const forOperator = (event: DeliveryEvent): boolean =>
+    event.type !== "operator" && native !== undefined && (native.isOperatorWork(event.id) || native.assistants.owns(event.id));
+  const deliver = (event: DeliveryEvent): void => {
+    const delivered = toDelivered(event);
+    context.emit(delivered.view);
+    if (forOperator(event)) return;
+    pending.push(delivered);
+    for (const listener of listeners) listener(delivered);
+  };
+  native = createNative({
+    ...composed.options,
+    env: { ...context.env, DANACO_SESSION: context.session.dir },
+    cwd: context.cwd,
+    origin: context.session.id,
+    permission: composed.options.permission ?? context.permission,
+    channel: { deliver },
+    services: composed.services,
+  });
+  const created = native;
+  return {
+    native: created,
+    dir: context.session.dir,
+    drain: () => pending.splice(0, pending.length),
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    shutdown: (reason) => created.shutdown(reason),
+  };
+}
+
+/** Sesje narzędzi według katalogu sesji; sesja powstaje przy pierwszym wywołaniu narzędzia natywnego. */
+class NativeSessions {
+  readonly #sessions = new Map<string, NativeSession>();
+
+  for(context: BindingContext): NativeSession {
+    const existing = this.#sessions.get(context.session.dir);
+    if (existing !== undefined) return existing;
+    const opened = openSession(context);
+    this.#sessions.set(context.session.dir, opened);
+    return opened;
+  }
+
+  get(dir: string): NativeSession | undefined {
+    return this.#sessions.get(dir);
+  }
+
+  async shutdown(dir: string, reason?: string): Promise<void> {
+    const session = this.#sessions.get(dir);
+    if (session === undefined) return;
+    this.#sessions.delete(dir);
+    await session.shutdown(reason);
+  }
+
+  async shutdownAll(reason?: string): Promise<void> {
+    await Promise.all([...this.#sessions.keys()].map((dir) => this.shutdown(dir, reason)));
+  }
+}
+
+const nativeSessions = new NativeSessions();
+
+export { NativeSessions, nativeSessions, openSession };
+export type { NativeSession };
