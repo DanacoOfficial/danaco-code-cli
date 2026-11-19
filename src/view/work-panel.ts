@@ -1,0 +1,245 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Panel zadań w tle dla Operatora: wykaz `work-N` ze stanem, limity równoległości i priorytety oraz
+// sterowanie (zatrzymanie, limit, priorytet). Sterowanie wywołuje wyłącznie kod Code CLI na polecenie
+// Operatora; model nie ma do niego dostępu.
+
+import { cards, keyValue, viewModel } from "./builders.ts";
+import { NATIVE_VIEW_SOURCE, duration } from "./native-view.ts";
+import type { Card, KeyValueEntry, PanelNode, Severity, ViewAction, ViewModel } from "./view-model.ts";
+import type { OperatorLimits, StopOutcome, WorkRecord } from "../tools/native/core/index.ts";
+
+const WORK_PANEL_ID = "native-works";
+
+const WORK_ID = /^work-\d+$/;
+
+const TOOL_NAME = /^[A-Z][A-Za-z0-9]*$/;
+
+const USAGE = "Użycie: /tasks | /tasks stop work-N [powód] | /tasks parallel [Narzędzie] N | /tasks priority work-N|Narzędzie P | /tasks queue N";
+
+/** Limity rdzenia pokazywane i zmieniane w panelu. */
+interface WorkLimits {
+  parallel: number;
+  parallelPerTool: Record<string, number>;
+  priorities: Record<string, number>;
+  queueMax: number;
+}
+
+/** Część wykonawcy rdzenia natywnego potrzebna panelowi; spełnia ją `Executor`. */
+interface WorkPanelControl {
+  readonly settings: WorkLimits;
+  works(): WorkRecord[];
+  stop(id: string, reason?: string): StopOutcome;
+  configure(limits: OperatorLimits): void;
+  prioritize(id: string, priority: number): boolean;
+}
+
+type WorkPanelAction =
+  | { kind: "show" }
+  | { kind: "stop"; id: string; reason: string }
+  | { kind: "parallel"; tool: string | null; value: number }
+  | { kind: "priority"; target: string; value: number }
+  | { kind: "queue"; value: number };
+
+type ParsedAction = { ok: true; action: WorkPanelAction } | { ok: false; error: string };
+
+interface WorkPanelOutcome {
+  ok: boolean;
+  text: string;
+  view: ViewModel;
+}
+
+function isActive(work: WorkRecord): boolean {
+  return work.state === "queued" || work.state === "running";
+}
+
+function severityOf(work: WorkRecord): Severity {
+  if (work.state === "error") return "error";
+  if (work.state === "stopped" || work.state === "lost") return "warning";
+  return work.state === "done" ? "success" : "info";
+}
+
+function elapsed(work: WorkRecord, now: number): number {
+  const from = work.startedAt ?? work.acceptedAt;
+  return Math.max(0, (work.endedAt ?? now) - from);
+}
+
+function nameOf(work: WorkRecord): string {
+  return work.command === null ? work.tool : work.tool + " " + work.command;
+}
+
+function numberOf(work: WorkRecord): number {
+  return Number(work.id.slice(work.id.indexOf("-") + 1));
+}
+
+/** Zadania w toku przed zakończonymi; w grupie od najnowszego. */
+function ordered(works: readonly WorkRecord[]): WorkRecord[] {
+  return [...works].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || numberOf(b) - numberOf(a));
+}
+
+function stopAction(id: string): ViewAction {
+  return { id: "stop-" + id, label: "stop", intent: "danger", args: { panel: "tasks", action: "stop", id } };
+}
+
+function workCard(work: WorkRecord, now: number): Card {
+  const severity = severityOf(work);
+  const fields: KeyValueEntry[] = [
+    { key: "stan", value: work.state, severity },
+    { key: "czas", value: duration(elapsed(work, now)) },
+    { key: "priorytet", value: String(work.priority) },
+  ];
+  if (work.pool !== undefined && work.pool !== "") fields.push({ key: "pula", value: work.pool });
+  if (work.role !== undefined && work.role !== null) fields.push({ key: "rola", value: work.role });
+  if (work.note !== "") fields.push({ key: "notatka", value: work.note });
+  if (work.resultPath !== "") fields.push({ key: "wynik", value: work.resultPath });
+  const card: Card = { title: work.id + " " + nameOf(work), id: work.id, severity, fields };
+  if (isActive(work)) card.actions = [stopAction(work.id)];
+  return card;
+}
+
+function pairs(map: Readonly<Record<string, number>>): string {
+  const rows = Object.entries(map).map(([name, value]) => name + "=" + String(value));
+  return rows.length === 0 ? "brak" : rows.join(", ");
+}
+
+function limitEntries(limits: WorkLimits, works: readonly WorkRecord[]): KeyValueEntry[] {
+  const running = works.filter((work) => work.state === "running").length;
+  const queued = works.filter((work) => work.state === "queued").length;
+  return [
+    { key: "działa", value: String(running) + " z " + String(limits.parallel), severity: running >= limits.parallel ? "warning" : "info" },
+    { key: "w kolejce", value: String(queued) + " z " + String(limits.queueMax) },
+    { key: "limit na narzędzie", value: pairs(limits.parallelPerTool) },
+    { key: "priorytety narzędzi", value: pairs(limits.priorities) },
+  ];
+}
+
+/** Model panelu: limity jako pary klucz–wartość, zadania jako karty z akcją zatrzymania dla zadań w toku. */
+function workPanelView(control: WorkPanelControl, now: number): ViewModel {
+  const works = ordered(control.works());
+  const root: PanelNode = {
+    kind: "panel",
+    id: WORK_PANEL_ID,
+    title: "Zadania w tle",
+    props: works.length === 0 ? { body: "Brak zadań w tle w tej sesji." } : {},
+    children: [keyValue(limitEntries(control.settings, works)), cards(works.map((work) => workCard(work, now)))],
+  };
+  return viewModel(root, { source: NATIVE_VIEW_SOURCE, createdAtMs: now });
+}
+
+function workLine(work: WorkRecord, now: number): string {
+  const note = work.note === "" ? "" : " — " + work.note;
+  return work.id + " " + work.state + " " + duration(elapsed(work, now)) + " p=" + String(work.priority) + " " + nameOf(work) + note;
+}
+
+/** Panel w postaci wierszy tekstu dla sesji terminalowej. */
+function workPanelText(control: WorkPanelControl, now: number): string {
+  const works = ordered(control.works());
+  const head = limitEntries(control.settings, works).map((entry) => entry.key + ": " + entry.value);
+  const rows = works.length === 0 ? ["Brak zadań w tle w tej sesji."] : works.map((work) => workLine(work, now));
+  return ["Zadania w tle", ...head, ...rows].join("\n");
+}
+
+function wholeNumber(text: string | undefined, min: number): number | null {
+  if (text === undefined || !/^-?\d+$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value >= min ? value : null;
+}
+
+function refuse(error: string): ParsedAction {
+  return { ok: false, error: error + "\n" + USAGE };
+}
+
+function parseStop(words: string[]): ParsedAction {
+  const id = words[1];
+  if (id === undefined || !WORK_ID.test(id)) return refuse("Polecenie stop wymaga identyfikatora zadania work-N.");
+  const reason = words.slice(2).join(" ");
+  return { ok: true, action: { kind: "stop", id, reason: reason === "" ? "zatrzymane przez Operatora" : reason } };
+}
+
+function parseParallel(words: string[]): ParsedAction {
+  const tool = words.length > 2 ? words[1] : undefined;
+  const value = wholeNumber(words[tool === undefined ? 1 : 2], 1);
+  if (value === null) return refuse("Limit równoległości jest liczbą całkowitą od 1.");
+  if (tool !== undefined && !TOOL_NAME.test(tool)) return refuse("Nazwa narzędzia zaczyna się wielką literą i składa się z liter i cyfr.");
+  return { ok: true, action: { kind: "parallel", tool: tool ?? null, value } };
+}
+
+function parsePriority(words: string[]): ParsedAction {
+  const target = words[1];
+  const value = wholeNumber(words[2], -1000);
+  if (target === undefined || (!WORK_ID.test(target) && !TOOL_NAME.test(target))) return refuse("Priorytet dotyczy zadania work-N albo narzędzia.");
+  if (value === null || value > 1000) return refuse("Priorytet jest liczbą całkowitą od -1000 do 1000.");
+  return { ok: true, action: { kind: "priority", target, value } };
+}
+
+function parseQueue(words: string[]): ParsedAction {
+  const value = wholeNumber(words[1], 1);
+  return value === null ? refuse("Limit kolejki jest liczbą całkowitą od 1.") : { ok: true, action: { kind: "queue", value } };
+}
+
+/** Rozbiór argumentów polecenia Operatora; puste argumenty oznaczają sam wykaz. */
+function parseWorkPanelAction(args: string): ParsedAction {
+  const words = args.trim().split(/\s+/).filter((word) => word !== "");
+  const verb = words[0];
+  if (verb === undefined || verb === "list") return { ok: true, action: { kind: "show" } };
+  if (verb === "stop") return parseStop(words);
+  if (verb === "parallel") return parseParallel(words);
+  if (verb === "priority") return parsePriority(words);
+  if (verb === "queue") return parseQueue(words);
+  return refuse("Nieznane polecenie panelu zadań: " + verb + ".");
+}
+
+function stopText(outcome: StopOutcome): { ok: boolean; text: string } {
+  if (!outcome.found) return { ok: false, text: "Nie ma zadania " + outcome.id + " w tej sesji." };
+  if (!outcome.stopping) return { ok: false, text: "Zadanie " + outcome.id + " jest już zakończone (" + String(outcome.state) + ")." };
+  return { ok: true, text: "Zatrzymywanie zadania " + outcome.id + "." };
+}
+
+/** Rdzeń trzyma limity i priorytety narzędzi pod nazwą wielkimi literami (jak przyrostek zmiennej środowiska). */
+function settingKey(tool: string): string {
+  return tool.toUpperCase();
+}
+
+function applyPriority(control: WorkPanelControl, target: string, value: number): { ok: boolean; text: string } {
+  if (!WORK_ID.test(target)) {
+    control.configure({ priorities: { ...control.settings.priorities, [settingKey(target)]: value } });
+    return { ok: true, text: "Priorytet narzędzia " + target + ": " + String(value) + "." };
+  }
+  const changed = control.prioritize(target, value);
+  return changed ? { ok: true, text: "Priorytet zadania " + target + ": " + String(value) + "." } : { ok: false, text: "Zadanie " + target + " nie czeka w kolejce; priorytet zmienia się tylko zadaniom oczekującym." };
+}
+
+function applyAction(control: WorkPanelControl, action: WorkPanelAction): { ok: boolean; text: string } {
+  switch (action.kind) {
+    case "show":
+      return { ok: true, text: "" };
+    case "stop":
+      return stopText(control.stop(action.id, action.reason));
+    case "queue":
+      control.configure({ queueMax: action.value });
+      return { ok: true, text: "Limit kolejki: " + String(action.value) + "." };
+    case "priority":
+      return applyPriority(control, action.target, action.value);
+    case "parallel":
+      if (action.tool === null) control.configure({ parallel: action.value });
+      else control.configure({ parallelPerTool: { ...control.settings.parallelPerTool, [settingKey(action.tool)]: action.value } });
+      return { ok: true, text: "Limit równoległości" + (action.tool === null ? "" : " narzędzia " + action.tool) + ": " + String(action.value) + "." };
+  }
+}
+
+/** Wykonuje polecenie Operatora i zwraca panel po zmianie; bez sesji narzędzi panel jest pusty. */
+function runWorkPanel(control: WorkPanelControl | undefined, action: WorkPanelAction, now: number): WorkPanelOutcome {
+  if (control === undefined) {
+    const text = "Brak zadań w tle: w tej sesji nie wywołano jeszcze narzędzia.";
+    return { ok: action.kind === "show", text, view: viewModel({ kind: "panel", id: WORK_PANEL_ID, title: "Zadania w tle", props: { body: text } }, { source: NATIVE_VIEW_SOURCE, createdAtMs: now }) };
+  }
+  const applied = applyAction(control, action);
+  const text = [applied.text, workPanelText(control, now)].filter((part) => part !== "").join("\n");
+  return { ok: applied.ok, text, view: workPanelView(control, now) };
+}
+
+export { USAGE as WORK_PANEL_USAGE, WORK_PANEL_ID, parseWorkPanelAction, runWorkPanel, workPanelText, workPanelView };
+export type { ParsedAction, WorkLimits, WorkPanelAction, WorkPanelControl, WorkPanelOutcome };
