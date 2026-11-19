@@ -208,8 +208,11 @@ test("native-gate: the operator role cannot be obtained from the tool input and 
     expect(refused.ok).toBe(false);
     expect(native.executor.works().some((work) => work.role === "operator")).toBe(false);
   }
-  expect((await call("SessionRewind", { action: "list" })).text).toContain("operator_required");
   expect(submitAsAgent(native, "SessionRewind", { action: "list" }).error?.code).toBe("operator_required");
+  expect(submitAsAgent(native, "SessionRewind", { action: "list", role: "operator" }).accepted).toBe(false);
+  const paused = await finished("Work", { action: "pause", all: true });
+  expect(paused.isError).toBe(true);
+  expect(paused.text).toContain("operator control requires the operator role");
   const attestation = attestOperatorChannel({ kind: "terminal", account: "tester" });
   const forged = JSON.parse(JSON.stringify(attestation)) as unknown;
   expect(() => submitAsOperator(native, forged, "SessionRewind", { action: "list" })).toThrow("attested channel");
