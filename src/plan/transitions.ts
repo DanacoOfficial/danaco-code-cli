@@ -7,6 +7,7 @@
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
 
 /**
  * W trybie planning poza plikiem planu dozwolony jest tylko odczyt; rejected wraca do planowania.
@@ -197,6 +198,12 @@ function bindApproval(pending: ApprovalRequest | undefined, response: ApprovalRe
   return requireDigest && response.approved && !digestMatches ? "plan_digest_mismatch" : "bound";
 }
 
+/** Tryb uprawnień przywracany po wyjściu z planu: poprawny tryb zewnętrzny inny niż plan, inaczej wartość zapasowa. */
+function planReturnMode(candidate: string | undefined, fallback: string): string {
+  const mode = candidate === undefined ? undefined : parseExternalMode(candidate);
+  return mode === undefined || mode === "plan" ? fallback : mode;
+}
+
 type ReminderKind = "full" | "sparse";
 
 /** Pierwsze przypomnienie jest zawsze pełne, kolejne pełne co fullReminderEvery. */
@@ -226,6 +233,7 @@ export {
   currentStep,
   progressOf,
   bindApproval,
+  planReturnMode,
   reminderFor,
 };
 export type { PlanMode, StepStatus, PlanStep, PlanDocument, ApprovalRequest, ApprovalResponse, ApprovalBinding, ReminderKind };

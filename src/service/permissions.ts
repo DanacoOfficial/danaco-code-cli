@@ -1,19 +1,22 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Bramka uprawnień trybu usługi rozstrzyga wywołania narzędzi według trybu uprawnień sesji. Gdy
-// tryb wymaga zgody, pyta klienta żądaniem sterującym `can_use_tool`, odczytuje odpowiedź i
-// zapisuje odmowy do wyniku tury.
+// Bramka uprawnień trybu usługi: decyzję wydaje bramka sektora uprawnień, a pytanie trafia do klienta
+// żądaniem sterującym `can_use_tool` z sugestiami. Odpowiedź klienta stosuje aktualizacje uprawnień,
+// a odmowy są zapisywane do wyniku tury.
 
+import type { PermissionRuntime } from "../permissions/context.ts";
+import { formatWireUpdate } from "../permissions/updates.ts";
+import { permissionFromRuntime } from "../tools/permission-adapter.ts";
+import type { GatedDecision } from "../tools/permission-adapter.ts";
 import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { PermissionResult } from "./protocol.ts";
 import type { ControlRequests } from "./requests.ts";
 import type { SessionState } from "./state.ts";
 
 const PLAN_REASON = "Plan mode does not allow tools that change state.";
-
-const DONT_ASK_REASON = "This tool needs approval and permission prompts are off.";
 
 const PERMISSION_FAILED = "Tool permission request failed";
 
@@ -27,30 +30,35 @@ function parsePermissionResult(value: unknown): PermissionResult {
   throw new Error("Invalid permission response");
 }
 
+/** Port sektora uprawnień: decyzja bramki, aktualizacje z odpowiedzi klienta i decyzja operatora. */
+interface SectorPort {
+  evaluate(request: PermissionRequest): Promise<GatedDecision>;
+  applyOperatorUpdates(raw: unknown): string | undefined;
+  recordOperatorDecision(approved: boolean): void;
+}
+
 interface GateDeps {
   state: SessionState;
   requests: ControlRequests;
   currentToolUseId: () => string;
   signal: () => AbortSignal | undefined;
+  sector: SectorPort;
+  logError?: (text: string) => void;
 }
 
-function decideByMode(
-  state: SessionState,
-  request: PermissionRequest,
-): PermissionDecision | undefined {
-  if (request.sideEffects === "read") return { behavior: "allow" };
-  switch (state.permissionMode) {
-    case "bypassPermissions":
-      return { behavior: "allow" };
-    case "acceptEdits":
-      return request.sideEffects === "write" ? { behavior: "allow" } : undefined;
-    case "plan":
-      return { behavior: "deny", reason: PLAN_REASON };
-    case "dontAsk":
-      return { behavior: "deny", reason: DONT_ASK_REASON };
-    default:
-      return undefined;
-  }
+/** Aktualizacje klienta przechodzą rozbiór i walidację sektora; zwracany jest opis błędu albo nic. */
+function sectorPort(runtime: PermissionRuntime): SectorPort {
+  return {
+    evaluate: permissionFromRuntime(runtime),
+    applyOperatorUpdates(raw) {
+      if (raw === undefined || raw === null) return undefined;
+      const parsed = runtime.parseUpdates(raw);
+      if (!parsed.ok) return parsed.error.message;
+      const applied = runtime.applyUpdates(parsed.value, "operator");
+      return applied.ok ? undefined : applied.error.message;
+    },
+    recordOperatorDecision: (approved) => runtime.context.autoMode.recordOperatorDecision(approved),
+  };
 }
 
 function recordDenial(state: SessionState, request: PermissionRequest, toolUseId: string): void {
@@ -58,31 +66,50 @@ function recordDenial(state: SessionState, request: PermissionRequest, toolUseId
   state.denials.push(denial);
 }
 
+/** Podłoga trybu plan pozostaje w usłudze odmową bez pytania klienta. */
+function planFloor(decision: GatedDecision): boolean {
+  return decision.reasonType === "mode" && decision.mode === "plan";
+}
+
+function askBody(request: PermissionRequest, decision: GatedDecision, toolUseId: string) {
+  const suggestions = (decision.permissionSuggestions ?? []).map(formatWireUpdate);
+  return {
+    subtype: "can_use_tool" as const,
+    tool_name: request.tool,
+    input: request.input,
+    tool_use_id: toolUseId,
+    ...(suggestions.length > 0 ? { permission_suggestions: suggestions } : {}),
+    ...(decision.blockedPath !== undefined ? { blocked_path: decision.blockedPath } : {}),
+    ...(decision.reason !== undefined ? { decision_reason: decision.reason } : {}),
+  };
+}
+
+async function askClient(deps: GateDeps, request: PermissionRequest, decision: GatedDecision, toolUseId: string): Promise<PermissionDecision> {
+  const signal = deps.signal();
+  const options = { parse: parsePermissionResult, ...(signal ? { signal } : {}) };
+  const answer = await deps.requests.send(askBody(request, decision, toolUseId), options);
+  deps.sector.recordOperatorDecision(answer.behavior === "allow");
+  if (answer.behavior !== "allow") {
+    recordDenial(deps.state, request, toolUseId);
+    return { behavior: "deny", reason: answer.message };
+  }
+  const failure = deps.sector.applyOperatorUpdates(answer.updatedPermissions);
+  if (failure !== undefined) deps.logError?.(`[service] permission updates were not applied: ${failure}\n`);
+  return answer.updatedInput ? { behavior: "allow", updatedInput: answer.updatedInput } : { behavior: "allow" };
+}
+
 function createPermissionGate(deps: GateDeps) {
   return async (request: PermissionRequest): Promise<PermissionDecision> => {
-    const decided = decideByMode(deps.state, request);
     const toolUseId = deps.currentToolUseId();
-    if (decided) {
-      if (decided.behavior === "deny") recordDenial(deps.state, request, toolUseId);
-      return decided;
-    }
     try {
-      const signal = deps.signal();
-      const body = {
-        subtype: "can_use_tool" as const,
-        tool_name: request.tool,
-        input: request.input,
-        tool_use_id: toolUseId,
-      };
-      const options = { parse: parsePermissionResult, ...(signal ? { signal } : {}) };
-      const answer = await deps.requests.send(body, options);
-      if (answer.behavior === "allow") {
-        return answer.updatedInput
-          ? { behavior: "allow", updatedInput: answer.updatedInput }
-          : { behavior: "allow" };
+      const decision = await deps.sector.evaluate(request);
+      if (decision.behavior === "allow") {
+        return decision.updatedInput ? { behavior: "allow", updatedInput: decision.updatedInput } : { behavior: "allow" };
       }
+      if (decision.behavior === "ask" && !planFloor(decision)) return await askClient(deps, request, decision, toolUseId);
       recordDenial(deps.state, request, toolUseId);
-      return { behavior: "deny", reason: answer.message };
+      const reason = decision.behavior === "ask" ? PLAN_REASON : decision.reason;
+      return reason === undefined ? { behavior: "deny" } : { behavior: "deny", reason };
     } catch (failure) {
       recordDenial(deps.state, request, toolUseId);
       const name = failure instanceof Error ? `${failure.name}: ${failure.message}` : `${failure}`;
@@ -91,12 +118,5 @@ function createPermissionGate(deps: GateDeps) {
   };
 }
 
-export {
-  PLAN_REASON,
-  DONT_ASK_REASON,
-  PERMISSION_FAILED,
-  parsePermissionResult,
-  decideByMode,
-  createPermissionGate,
-};
-export type { GateDeps };
+export { PLAN_REASON, PERMISSION_FAILED, parsePermissionResult, sectorPort, createPermissionGate };
+export type { GateDeps, SectorPort };

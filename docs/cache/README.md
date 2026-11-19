@@ -1,3 +1,4 @@
+<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 # Sektor cache (`src/cache`) — mapa modułów i użycie
 
 Jedyne ulepszenie potoku API: inteligentny podział cache promptu. Drut pozostaje bajtowo zgodny
@@ -42,7 +43,7 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
 
 Bazowe (konfiguracja): `MAX_BREAKPOINTS=4`, `TTL_SHORT=5m`, `TTL_LONG=1h`, `SEGMENTS=T0,T1,T2`.
 Polityka sektora: `READ_MULTIPLIER=0.1`, `WRITE_5M_MULTIPLIER=1.25`, `WRITE_1H_MULTIPLIER=2`,
-`POLICY=balanced`, `T1_MIN_AGE_TURNS=3`, `FORECAST_ALPHA=0.3`, `STABILITY_WINDOW=20`,
+`POLICY=balanced`, `PROTECT_LEADING_BLOCKS=1`, `T1_MIN_AGE_TURNS=3`, `FORECAST_ALPHA=0.3`, `STABILITY_WINDOW=20`,
 `STABILITY_T0=0.95`, `STABILITY_T1=0.8`, `STABILITY_T2=0.4`, `LEDGER_RETENTION=1000`,
 `ESTIMATOR_CHARS_PER_TOKEN=3.6`, `PANEL_REFRESH_MS=500`, `EXPLAIN=true`, `HASH=sha256|blake2b256`,
 `TTL_FORCE_5M=false`, `TTL_MAIN`, `TTL_SUBAGENT`, `TTL_MESSAGES`, `ENABLE_1H=false`,

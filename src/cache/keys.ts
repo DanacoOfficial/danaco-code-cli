@@ -50,6 +50,7 @@ const CACHE_POLICY = defineGroup("CACHE", {
   HASH_SAMPLE_CHARS: { kind: "number", fallback: 4096 },
   DISABLED_MODEL_FAMILIES: { kind: "list", fallback: [] },
   SIMULATE_PROXY: { kind: "boolean", fallback: false },
+  PROTECT_LEADING_BLOCKS: { kind: "number", fallback: 1 },
 });
 
 interface CacheKeys {
@@ -92,6 +93,8 @@ interface CacheKeys {
   hashSampleChars: number;
   disabledModelFamilies: string[];
   simulateProxy: boolean;
+  /** Liczba początkowych bloków (literał tożsamości), na których nie stawiamy znacznika. */
+  protectLeadingBlocks: number;
 }
 
 /** Wartość TTL spoza zbioru 5m i 1h zastępujemy domyślną. */
@@ -157,6 +160,7 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
     hashSampleChars: policy.HASH_SAMPLE_CHARS,
     disabledModelFamilies: policy.DISABLED_MODEL_FAMILIES,
     simulateProxy: policy.SIMULATE_PROXY,
+    protectLeadingBlocks: Math.max(0, Math.floor(policy.PROTECT_LEADING_BLOCKS)),
   };
 }
 

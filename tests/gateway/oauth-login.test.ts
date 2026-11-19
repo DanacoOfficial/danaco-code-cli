@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
 import { AccountRegistry, MemoryStateStore, OAuthLoginFlow, handleAccountControl } from "../../src/gateway/index.ts";
+import { createOAuthLoginFlow } from "../../src/gateway/oauth-login.ts";
 
 const ENV = {
   DANACO_OAUTH_CLIENT_ID: "client-test",
@@ -97,4 +99,14 @@ describe("two-step OAuth login for the desktop client", () => {
     const response = await handleAccountControl({ type: "account_login", method: "oauth" }, { registry, group: "g" });
     expect(response.error?.code).toBe("ACCOUNT_LOGIN_UNAVAILABLE");
   });
+});
+
+test("createOAuthLoginFlow falls back to the sanctioned Claude Code client when no OAuth settings are given", async () => {
+  const flow = createOAuthLoginFlow({}, readSectorKeys({}));
+  expect(flow).toBeDefined();
+  const started = await (flow as OAuthLoginFlow).begin("default");
+  const url = new URL(started.url);
+  expect(url.origin).toBe("https://platform.claude.com");
+  expect(url.searchParams.get("client_id")).toBe("9d1c250a-e61b-44d9-88ed-5944d1962f5e");
+  expect(url.searchParams.get("scope")).toBe("org:create_api_key user:profile user:inference");
 });

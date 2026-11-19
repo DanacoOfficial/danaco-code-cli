@@ -85,7 +85,7 @@ describe("account exclusion compared with the original gateway", () => {
 
   test("a 401 or 403 without a permission error blocks the account without an end date", () => {
     for (const status of [401, 403]) {
-      const result = exclusionFor(status, {}, 100, "claude-opus-4-1", 0);
+      const result = exclusionFor(status, {}, 100, "danaco-opus-4-1", 0);
       expect(result.kind).toBe("replace");
       expect(result.until).toBe(Number.POSITIVE_INFINITY);
       expect(result.model).toBe("");

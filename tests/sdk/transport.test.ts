@@ -172,7 +172,7 @@ test("Transport layers headers in the prototype order, counts retries in the hea
     "x-danaco-request-id",
   ]);
   expect(headers.authorization).toBe("Bearer T");
-  expect(headers["anthropic-beta"]).toBe("context-1m");
+  expect(headers["anthropic-beta"]).toBe("oauth-2025-04-20,context-1m");
   expect(headers["x-default"]).toBe("2");
   expect(headers["x-danaco-sdk-retry-count"]).toBe("0");
   expect(headers["x-danaco-sdk-arch"]).toBe("arm64");

@@ -13,7 +13,7 @@ import { StaticTokenProvider } from "../../src/auth/token-provider.ts";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
 import { createEngineGateway, runGatewayCommand } from "../../src/gateway/index.ts";
 
-const BODY = JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 5, messages: [] });
+const BODY = JSON.stringify({ model: "danaco-haiku-4-5", max_tokens: 5, messages: [] });
 
 describe("engine gateway assembly", () => {
   test("the environment token is used directly and usage reaches the log, the ledger and the status command", async () => {
@@ -57,7 +57,7 @@ describe("engine gateway assembly", () => {
       const env = { DANACO_AUTH_ACCOUNTS_DIR: directory };
       const auth = { kind: "apiKey" as const, apiKey: "sk-test", url: "https://api.example.test" };
       const gateway = await createEngineGateway({ env, keys: readSectorKeys(env), auth, group: "default", fetch: async () => new Response("{}") });
-      gateway.pool.reject("environment", 401, {}, "claude-haiku-4-5");
+      gateway.pool.reject("environment", 401, {}, "danaco-haiku-4-5");
       expect(runGatewayCommand("status", gateway).text).toContain("needs new login");
       expect(runGatewayCommand("clear environment", gateway).text).toBe("Removed 1 exclusion(s) of account environment.");
       expect(gateway.pool.excluded("environment")).toBe(false);

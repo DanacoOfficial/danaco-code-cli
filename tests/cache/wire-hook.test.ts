@@ -41,6 +41,14 @@ test("wire-hook: applies markers only at located blocks and leaves the rest unto
   expect(second[1]?.cache_control).toBeUndefined();
 });
 
+test("wire-hook: the leading identity block never receives a marker when it is protected", () => {
+  const next = applyCachePlan(params, plan, { system: { kind: "system", index: 0 } }, { protectLeadingSystem: 1 });
+  const system = next.system as Array<{ text: string; cache_control?: unknown }>;
+  expect(system[0]?.cache_control).toBeUndefined();
+  expect(system[0]?.text).toBe("sys-a");
+  expect(system.length).toBe(2);
+});
+
 test("wire-hook: does not mutate the input params", () => {
   const before = JSON.stringify(params);
   applyCachePlan(params, plan, { system: { kind: "system", index: 0 } });

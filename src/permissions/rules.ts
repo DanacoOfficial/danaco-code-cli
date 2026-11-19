@@ -1,49 +1,37 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Dopasowanie reguł uprawnień do narzędzia i treści. Rozstrzygnięcie ma ustaloną precedencję:
-// odmowa, potem pytanie, potem zezwolenie.
+// Warstwa zgodności dotychczasowego interfejsu reguł; dopasowanie wykonuje rule-match.ts.
 
-/** Źródło reguły: sesja, projekt, użytkownik albo konfiguracja zarządzana. */
-type RuleSource = "session" | "project" | "user" | "managed";
+import { ok } from "../shared/index.ts";
+import { matchRules } from "./rule-match.ts";
+import type { MatchEnvironment, PermissionRule, RuleEffect, RuleSource, RuleSubject } from "./types.ts";
 
-/** Skutek reguły wobec dopasowanego żądania: zezwól, odmów albo zapytaj. */
-type RuleEffect = "allow" | "deny" | "ask";
+const CONTENT_ENVIRONMENT: MatchEnvironment = {
+  cwd: "/",
+  home: "/",
+  resolver: { normalize: String, canonicalize: ok },
+};
 
-/** Reguła uprawnień: źródło, dopasowanie narzędzia, skutek i opcjonalna treść. */
-interface PermissionRule {
-  source: RuleSource;
-  tool: string;
-  effect: RuleEffect;
-  content?: string;
+function subjectOf(tool: string, content?: string): RuleSubject {
+  return content === undefined ? { tool } : { tool, content };
 }
 
-/** Dopasowuje wzorzec do wartości: pełna gwiazdka, przedrostek z gwiazdką albo równość. */
 function matchesPattern(pattern: string, value: string): boolean {
   if (pattern === "*") return true;
   if (pattern.endsWith("*")) return value.startsWith(pattern.slice(0, -1));
   return pattern === value;
 }
 
-/** Czy reguła pasuje do narzędzia i treści; brak treści w regule pasuje do każdej treści. */
 function ruleMatches(rule: PermissionRule, tool: string, content?: string): boolean {
-  if (!matchesPattern(rule.tool, tool)) return false;
-  if (rule.content === undefined) return true;
-  if (content === undefined) return false;
-  return rule.content === content;
+  return matchRules([rule], subjectOf(tool, content), CONTENT_ENVIRONMENT) !== undefined;
 }
 
-/** Rozstrzyga zbiór reguł z precedencją: odmowa, potem pytanie, potem zezwolenie. */
+/** Precedencja: odmowa, pytanie, zezwolenie. */
 function evaluateRules(rules: readonly PermissionRule[], tool: string, content?: string): RuleEffect | undefined {
-  let resolved: RuleEffect | undefined;
-  for (const rule of rules) {
-    if (!ruleMatches(rule, tool, content)) continue;
-    if (rule.effect === "deny") return "deny";
-    if (rule.effect === "ask") resolved = "ask";
-    else if (resolved === undefined) resolved = "allow";
-  }
-  return resolved;
+  return matchRules(rules, subjectOf(tool, content), CONTENT_ENVIRONMENT)?.effect;
 }
 
 export { matchesPattern, ruleMatches, evaluateRules };

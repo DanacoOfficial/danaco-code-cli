@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -13,6 +14,9 @@ import type { EnvSource } from "../config/index.ts";
 import { systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { ContentBlockParam } from "../sdk/types.ts";
+import { PERMISSION } from "../permissions/keys.ts";
+import { formatWireUpdate, parseWireUpdates } from "../permissions/updates.ts";
+import type { PermissionHookPort } from "../permissions/types.ts";
 import { enabled } from "./danaco/control-base.ts";
 import { registerDanacoHooks } from "./danaco/adapter.ts";
 import type { DanacoHookRuntime, DanacoPort } from "./danaco/adapter.ts";
@@ -39,16 +43,19 @@ interface HookedOutcome {
 /** Funkcja wykonująca narzędzie w pętli. */
 type ExecuteFn = (call: HookedCall, signal: AbortSignal) => Promise<HookedOutcome>;
 
-/** Prośba o zgodę na narzędzie: nazwa i wejście. */
+/** Prośba o zgodę na narzędzie: nazwa, wejście i sugestie uprawnień w postaci protokołu. */
 interface HookedPermissionRequest {
   tool: string;
   input: Record<string, unknown>;
+  suggestions?: Record<string, unknown>[];
 }
 
-/** Zgoda albo odmowa wydana przez hook z powodem. */
+/** Zgoda albo odmowa hooka z powodem; zgoda może nieść zmienione wejście i aktualizacje w postaci protokołu. */
 interface HookedPermissionDecision {
   behavior: "allow" | "deny";
   reason: string;
+  updatedInput?: Record<string, unknown>;
+  updatedPermissions?: unknown[];
 }
 
 /**
@@ -129,6 +136,42 @@ function sessionDefaults(env: EnvSource): DanacoHookRuntime["session"] {
 /** Wynik łańcucha bez hooków: brak sprzeciwu, wejście bez zmian i brak tekstów. */
 function emptyResult(payload: unknown): DispatchResult {
   return { action: "allow", input: payload, views: [], contexts: [], notices: [], explicit: false };
+}
+
+/** Zgoda hooka ze zmienionym wejściem i aktualizacjami uprawnień odczytanymi z końcowego ładunku łańcucha. */
+function grantedBy(result: DispatchResult, request: HookedPermissionRequest): HookedPermissionDecision {
+  const carried = isRecord(result.input) ? result.input : {};
+  const input = carried["tool_input"];
+  const updates = carried["updated_permissions"];
+  return {
+    behavior: "allow",
+    reason: result.reason ?? "Granted by a hook.",
+    ...(isRecord(input) && input !== request.input ? { updatedInput: input } : {}),
+    ...(Array.isArray(updates) ? { updatedPermissions: updates } : {}),
+  };
+}
+
+/**
+ * Port hooka zgody dla bramki uprawnień: sugestie idą do hooka w postaci protokołu, a aktualizacje
+ * wracają po rozbiorze; aktualizacje o błędnym zapisie unieważniają zgodę hooka.
+ */
+function permissionHookPort(hooks: Pick<EngineHooks, "permissionRequest">, env: EnvSource): PermissionHookPort {
+  const limit = readGroup(PERMISSION, env).UPDATE_MAX_ITEMS;
+  return async (request, signal, suggestions) => {
+    const offered = (suggestions ?? []).map(formatWireUpdate);
+    const asked = { tool: request.tool, input: isRecord(request.input) ? request.input : {}, ...(offered.length > 0 ? { suggestions: offered } : {}) };
+    const hooked = await hooks.permissionRequest(asked, signal);
+    if (hooked === undefined) return undefined;
+    if (hooked.behavior === "deny") return { behavior: "deny", reason: hooked.reason };
+    const updates = parseWireUpdates(hooked.updatedPermissions ?? [], limit);
+    if (!updates.ok) return undefined;
+    return {
+      behavior: "allow",
+      reason: hooked.reason,
+      ...(hooked.updatedInput !== undefined ? { updatedInput: hooked.updatedInput } : {}),
+      ...(updates.value.length > 0 ? { updatedPermissions: updates.value } : {}),
+    };
+  };
 }
 
 function createEngineHooks(options: EngineHookOptions): EngineHooks {
@@ -228,16 +271,18 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
       transcript = path;
     },
     async permissionRequest(request, signal) {
-      const result = await run("PermissionRequest", { tool_name: request.tool, tool_input: request.input }, signal ?? new AbortController().signal);
+      const suggested = request.suggestions !== undefined && request.suggestions.length > 0 ? { permission_suggestions: request.suggestions } : {};
+      const payload = { tool_name: request.tool, tool_input: request.input, ...suggested };
+      const result = await run("PermissionRequest", payload, signal ?? new AbortController().signal);
       if (!result.explicit) return undefined;
-      if (result.action === "allow") return { behavior: "allow", reason: result.reason ?? "Granted by a hook." };
+      if (result.action === "allow") return grantedBy(result, request);
       if (result.action === "deny") return { behavior: "deny", reason: result.reason ?? "Denied by a hook." };
       return undefined;
     },
   };
 }
 
-export { createEngineHooks };
+export { createEngineHooks, permissionHookPort };
 export type {
   EngineHookOptions,
   EngineHooks,

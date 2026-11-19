@@ -1,8 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Rejestr kont dla silnika; logowanie ze środowiska dołączamy jako konto tymczasowe.
+// Rejestr kont dla Code CLI; logowanie ze środowiska dołączamy jako konto tymczasowe.
 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -12,7 +13,7 @@ import type { ResolvedAuth } from "../auth/sources.ts";
 import { FileCredentialStore } from "../auth/store.ts";
 import { OAuthClient } from "../auth/oauth.ts";
 import { OAuthTokenProvider } from "../auth/token-provider.ts";
-import { resolveOAuthEndpoints } from "../auth/endpoints.ts";
+import { resolveOAuthEndpoints, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES } from "../auth/endpoints.ts";
 import type { SectorKeys } from "../sdk/keys.ts";
 import { AccountRegistry, FileStateStore } from "./accounts.ts";
 import type { AccountCredential, AccountDescriptor, CredentialFactory } from "./accounts.ts";
@@ -50,8 +51,16 @@ function validAccountName(name: string): boolean {
  */
 function oauthCredentialFactory(keys: SectorKeys, directory: string): CredentialFactory {
   return (descriptor: AccountDescriptor): AccountCredential | undefined => {
-    if (descriptor.kind !== "oauth" || !keys.oauthClientId || !validAccountName(descriptor.name)) return undefined;
-    const endpoints = resolveOAuthEndpoints(keys);
+    const clientId = keys.oauthClientId || SANCTIONED_OAUTH_CLIENT_ID;
+    if (descriptor.kind !== "oauth" || !clientId || !validAccountName(descriptor.name)) return undefined;
+    const augmented: SectorKeys = {
+      ...keys,
+      oauthClientId: clientId,
+      oauthScopes: keys.oauthScopes.length > 0 ? keys.oauthScopes : [...SANCTIONED_OAUTH_SCOPES],
+      oauthAuthorizeUrl: keys.oauthAuthorizeUrl || SANCTIONED_OAUTH_AUTHORIZE_URL,
+      oauthRedirectUrl: keys.oauthRedirectUrl || SANCTIONED_OAUTH_REDIRECT_URL,
+    };
+    const endpoints = resolveOAuthEndpoints(augmented);
     const path = descriptor.credentialsPath ?? accountCredentialsPath(directory, descriptor.name);
     const provider = new OAuthTokenProvider({
       store: new FileCredentialStore(path),
@@ -59,7 +68,7 @@ function oauthCredentialFactory(keys: SectorKeys, directory: string): Credential
       oauth: new OAuthClient({
         tokenUrl: endpoints.tokenUrl,
         revokeUrl: endpoints.revokeUrl,
-        clientId: keys.oauthClientId,
+        clientId,
         scopes: endpoints.scopes,
         timeoutMs: keys.oauthTimeoutSeconds * 1000,
         revokeTimeoutMs: keys.oauthRevokeTimeoutSeconds * 1000,

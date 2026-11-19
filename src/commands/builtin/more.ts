@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -23,10 +24,13 @@ const usage: Command = {
 const plan: Command = {
   name: "plan",
   aliases: [],
-  description: "Włącza tryb planu z akceptacją działań.",
+  description: "Włącza tryb planu z akceptacją działań, a wywołane w trybie planu przywraca tryb poprzedni.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Włączono tryb planu.", effect: { kind: "setPermissionMode", mode: "plan" } }),
+  run: (_args, ctx) =>
+    ctx.permissionMode === "plan"
+      ? { text: "Wyłączono tryb planu.", effect: { kind: "toggle", feature: "plan" } }
+      : { text: "Włączono tryb planu.", effect: { kind: "setPermissionMode", mode: "plan" } },
 };
 
 const fast: Command = {

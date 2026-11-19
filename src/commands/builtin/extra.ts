@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -78,7 +79,7 @@ const addDir: Command = {
   kind: "local",
   run: (args) => {
     if (args === "") return { text: "Podaj ścieżkę katalogu." };
-    return { text: "Dodano katalog roboczy " + args + ".", effect: { kind: "addDir", path: args } };
+    return { text: "Katalog roboczy do dodania: " + args + ".", effect: { kind: "addDir", path: args } };
   },
 };
 

@@ -11,7 +11,8 @@ import type { Config, EnvSource } from "../config/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { ToolError, ToolRegistry } from "./tool.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "./tool.ts";
-import { permissionFromEnv } from "./permission-adapter.ts";
+import { defaultGateHost } from "../permissions/context.ts";
+import { needsGateBeforeRun, permissionFromEnv } from "./permission-adapter.ts";
 import { agentsToolsFromEnv } from "./agents/index.ts";
 import { createCronTools } from "./cron/tools.ts";
 import { FILES_TOOLS } from "./files/index.ts";
@@ -70,17 +71,30 @@ function createToolContext(options: ToolContextOptions): ToolContext {
     cwd: options.cwd,
     session: options.session,
     emit: options.emit,
-    permission: options.permission ?? permissionFromEnv(options.env),
+    permission: options.permission ?? permissionFromEnv(options.env, undefined, undefined, defaultGateHost(options.env, options.cwd)),
   };
 }
 
+/** Odmowa albo pytanie bez zgody dla narzędzia, które samo nie prosi o zgodę. */
+async function refusedBeforeRun(tool: ToolDefinition, input: Record<string, unknown>, context: ToolContext): Promise<ToolError | undefined> {
+  const decision = await context.permission({ tool: tool.name, sideEffects: tool.sideEffects, input });
+  if (decision.behavior === "allow") return undefined;
+  const head = decision.behavior === "deny" ? "permission denied for " : "operator confirmation required for ";
+  return new ToolError("permission", head + tool.name + (decision.reason ? ": " + decision.reason : ""), "Ask the operator to allow this call.");
+}
+
 /** Wykonuje narzędzie po nazwie; błędy wracają jako Result. */
-function runBuiltinTool(
+async function runBuiltinTool(
   registry: ToolRegistry,
   name: string,
   input: unknown,
   context: ToolContext,
 ): Promise<Result<ToolResult, ToolError>> {
+  const tool = registry.get(name);
+  if (tool !== undefined && needsGateBeforeRun(tool) && typeof input === "object" && input !== null && !Array.isArray(input)) {
+    const refused = await refusedBeforeRun(tool, input as Record<string, unknown>, context);
+    if (refused !== undefined) return err(refused);
+  }
   return registry.call(name, input, context);
 }
 

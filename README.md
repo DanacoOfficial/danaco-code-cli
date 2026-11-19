@@ -28,7 +28,7 @@ Rdzeń i potok:
 - `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, backoff, zapis atomowy, blokada pliku.
 
 Sterowanie i bezpieczeństwo:
-- `permissions/` — bramka uprawnień: tryby (`default`, `acceptEdits`, `dontAsk`, `bypassPermissions`), reguły, klasyfikator bezpieczeństwa, decyzje.
+- `permissions/` — bramka uprawnień: tryby (`default`, `plan`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` oraz wewnętrzny `bubble`; alias `manual`), reguły ze specyfikatorem z warstw ustawień, zakres katalogów, narzędzia MCP, klasyfikator bezpieczeństwa i tryb auto, aktualizacje i sugestie. Opis: `docs/permissions.md`.
 - `hooks/` — framework hooków oraz katalog wbudowanych hooków Danaco (`dcc_*`) i ich handlery.
 - `plan/` — tryb planu z akceptacją operatora.
 - `memory/` — pamięć i instrukcje projektu (pliki `DANACO.md`).
@@ -43,7 +43,7 @@ Narzędzia wbudowane (`src/tools/`): `files`, `git`, `shell`, `web`, `vm`, `lsp`
 Punkt wejścia: `src/cli.ts`.
 
 ## Stan
-Silnik jest w budowie. Sektory wymienione wyżej są zaimplementowane jako biblioteki wraz z testami; złożenie ich w uruchamialne CLI (launcher, montaż narzędzi w rejestrze, wykonanie hooków, most MCP do programów Danaco) jest w toku. Obecny punkt wejścia `src/cli.ts` zgłasza wersję produktu.
+Silnik jest złożony w uruchamialne CLI. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: rozruch bramy lokalnej, utworzenie silnika, montaż narzędzi w rejestrze, wiązanie hooków, podłączenie widoku i poleceń „/” oraz most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem (`--version`, tryby, polecenia „/”, wznowienie `--resume <id>`). Potok API wstrzykuje sankcjonowaną tożsamość w pierwszy blok `system` na torze subskrypcyjnym (niezmiennik bajtowy) i egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony.
 
 ## Wymagania
 - Bun ≥ 1.4.0 (środowisko uruchomieniowe i menedżer pakietów)

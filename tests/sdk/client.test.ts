@@ -47,7 +47,7 @@ test("Messages.create posts the canonical body with betas in the header and maps
   expect(message.model_upstream).toBe("claude-haiku-4-5");
   expect(calls[0]?.url).toBe("http://127.0.0.1:18480/v1/messages");
   expect(calls[0]?.body).toBe('{"model":"danaco-haiku-4-5","max_tokens":16,"messages":[{"role":"user","content":"hi"}],"stream":false}');
-  expect((calls[0]?.init.headers as Record<string, string>)["anthropic-beta"]).toBe("effort");
+  expect((calls[0]?.init.headers as Record<string, string>)["anthropic-beta"]).toBe("oauth-2025-04-20,effort");
 });
 
 test("calculateNonstreamingTimeoutMs returns the default timeout and throws the literal message when max_tokens is too large", () => {

@@ -117,9 +117,9 @@ describe("multiple user accounts", () => {
     await registry.add({ name: "account-1", kind: "oauth" });
     await registry.add({ name: "account-2", kind: "oauth" });
     expect(registry.select("g")).toBe("account-1");
-    pool.reject("account-1", 429, { "retry-after": "60" }, "claude-haiku-4-5");
-    expect(registry.select("g", { model: "claude-haiku-4-5" })).toBeUndefined();
-    expect(registry.select("g", { model: "claude-haiku-4-5", rotate: true })).toBe("account-2");
+    pool.reject("account-1", 429, { "retry-after": "60" }, "danaco-haiku-4-5");
+    expect(registry.select("g", { model: "danaco-haiku-4-5" })).toBeUndefined();
+    expect(registry.select("g", { model: "danaco-haiku-4-5", rotate: true })).toBe("account-2");
     expect(registry.view().find((entry) => entry.name === "account-1")?.exclusions[0]?.kind).toBe("limit");
   });
 

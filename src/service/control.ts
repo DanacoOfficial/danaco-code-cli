@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6,6 +7,11 @@
 // przerwanie tury, zakończenie sesji, zmiana trybu uprawnień, modelu i budżetu myślenia oraz
 // zapytania o stan.
 
+import type { Result } from "../shared/index.ts";
+import type { ModeChangeError } from "../permissions/context.ts";
+import { validateModeOverride } from "../permissions/mcp.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
+import type { UpdateError } from "../permissions/types.ts";
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { ControlRequestBody, PermissionMode } from "./protocol.ts";
 import type { HookMatcher, SessionState } from "./state.ts";
@@ -26,6 +32,8 @@ interface ControlContext {
   dropQueued(): string[];
   endSession(): void;
   setModel(model: string): void;
+  setPermissionMode?(mode: string): Result<PermissionMode, ModeChangeError>;
+  setMcpOverride?(server: string, mode: string | null): Result<void, UpdateError>;
   contextUsage(): Record<string, unknown>;
   sessionCost(): Record<string, unknown>;
   settings(): Record<string, unknown>;
@@ -135,13 +143,19 @@ const INVALID_MODE = `Cannot set permission mode: must be one of ${[...PERMISSIO
   .sort()
   .join(", ")}`;
 
-/** Zmienia tryb uprawnień; tryb spoza listy kończy się odmową z kodem `invalid_mode`. */
+/**
+ * Zmienia tryb uprawnień; zapis `manual` oznacza `default`. Tryb spoza listy kończy się odmową z
+ * kodem `invalid_mode`, a tryb wyłączony ustawieniami albo niedostępny kodem `mode_unavailable`.
+ */
 function setPermissionMode(mode: unknown, context: ControlContext): ControlResult {
-  if (typeof mode !== "string" || !PERMISSION_MODES.includes(mode as PermissionMode)) {
-    return refuse(INVALID_MODE, "invalid_mode");
+  const parsed = typeof mode === "string" ? parseExternalMode(mode) : undefined;
+  if (parsed === undefined) return refuse(INVALID_MODE, "invalid_mode");
+  const changed = context.setPermissionMode?.(parsed);
+  if (changed !== undefined && !changed.ok) {
+    return refuse(`Cannot set permission mode to ${parsed}: ${changed.error.message}`, "mode_unavailable");
   }
-  context.state.permissionMode = mode as PermissionMode;
-  return accept({ mode });
+  context.state.permissionMode = parsed;
+  return accept({ mode: parsed });
 }
 
 /** Zmienia model sesji; pusty model kończy się odmową. */
@@ -177,10 +191,11 @@ function setMcpOverride(
   if (typeof body.serverName !== "string" || body.serverName === "") {
     return refuse("set_mcp_permission_mode_override: serverName must be a non-empty string");
   }
-  if (body.mode !== null && !PERMISSION_MODES.includes(body.mode)) {
-    return refuse(INVALID_MODE, "invalid_mode");
-  }
-  context.state.mcpPermissionOverrides[body.serverName] = body.mode;
+  const checked = validateModeOverride(body.mode);
+  if (!checked.ok) return refuse(INVALID_MODE, "invalid_mode");
+  const applied = context.setMcpOverride?.(body.serverName, body.mode);
+  if (applied !== undefined && !applied.ok) return refuse(applied.error.message, "invalid_mode");
+  context.state.mcpPermissionOverrides[body.serverName] = checked.value ?? null;
   return accept();
 }
 
