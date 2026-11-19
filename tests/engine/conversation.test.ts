@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DeliveryInbox, LoopSignals, TurnDriver, conversationFor, createConversation, registerConversation, releaseConversation } from "../../src/engine/index.ts";
+import { DeliveryInbox, LoopSignals, TurnDriver, conversationFor, createConversation, loopSignals, registerConversation, releaseConversation, releaseLoopSignals } from "../../src/engine/index.ts";
 import type { ConversationControl, LoopEvents, LoopResult } from "../../src/engine/index.ts";
 import type { MessageParam } from "../../src/sdk/types.ts";
 import { loopBinding } from "../../src/tools/bindings/loop.ts";
@@ -139,4 +139,17 @@ test("the loop binding offers the conversation of a registered session only", ()
   expect(loopBinding.services?.(context)).toEqual({ conversation });
   releaseConversation("conversation-test-session");
   expect(loopBinding.services?.(context)).toEqual({});
+});
+
+test("the loop binding passes the end of a turn on only for a session led by the agent loop", () => {
+  const context = { env: {}, cwd: dir, session: { dir, id: "turn-signal-test-session" }, permission: async () => ({ behavior: "allow" as const }), emit: () => {} };
+  expect(loopBinding.options?.(context)).toEqual({});
+  const signals = loopSignals("turn-signal-test-session");
+  const ended: number[] = [];
+  const off = loopBinding.options?.(context).turnSignal?.onTurnEnd((turn) => void ended.push(turn.number));
+  signals.emit({ type: "turn_end", turn: 4, at: 1, origin: "operator", end: "completed", report: "done", steps: 1, background: 0 });
+  off?.();
+  signals.emit({ type: "turn_end", turn: 5, at: 2, origin: "operator", end: "completed", report: "done", steps: 1, background: 0 });
+  releaseLoopSignals("turn-signal-test-session");
+  expect(ended).toEqual([4]);
 });
