@@ -11,19 +11,12 @@ import type { PermissionResult } from "./protocol.ts";
 import type { ControlRequests } from "./requests.ts";
 import type { SessionState } from "./state.ts";
 
-/** Powód odmowy w trybie planowania, który nie pozwala na narzędzia zmieniające stan. */
 const PLAN_REASON = "Plan mode does not allow tools that change state.";
 
-/** Powód odmowy w trybie bez pytań, gdy narzędzie wymaga zgody. */
 const DONT_ASK_REASON = "This tool needs approval and permission prompts are off.";
 
-/** Komunikat odmowy, gdy żądanie o zgodę nie dostało poprawnej odpowiedzi. */
 const PERMISSION_FAILED = "Tool permission request failed";
 
-/**
- * Sprawdza odpowiedź klienta na `can_use_tool`. Zgoda wymaga zachowania `allow`, odmowa
- * zachowania `deny` z komunikatem; każdy inny kształt jest błędem odpowiedzi.
- */
 function parsePermissionResult(value: unknown): PermissionResult {
   if (typeof value !== "object" || value === null) throw new Error("Invalid permission response");
   const answer = value as Record<string, unknown>;
@@ -34,7 +27,6 @@ function parsePermissionResult(value: unknown): PermissionResult {
   throw new Error("Invalid permission response");
 }
 
-/** Zależności bramki: stan sesji, menedżer żądań i identyfikator wykonywanego narzędzia. */
 interface GateDeps {
   state: SessionState;
   requests: ControlRequests;
@@ -42,7 +34,6 @@ interface GateDeps {
   signal: () => AbortSignal | undefined;
 }
 
-/** Zwraca decyzję wynikającą wyłącznie z trybu uprawnień albo `undefined`, gdy trzeba zapytać. */
 function decideByMode(
   state: SessionState,
   request: PermissionRequest,
@@ -67,11 +58,6 @@ function recordDenial(state: SessionState, request: PermissionRequest, toolUseId
   state.denials.push(denial);
 }
 
-/**
- * Tworzy bramkę uprawnień. Tryb sesji rozstrzyga sam, gdy może; w pozostałych razach bramka pyta
- * klienta i tłumaczy jego odpowiedź na decyzję, a odpowiedź błędna, odmowna albo brak odpowiedzi
- * po zamknięciu wejścia kończą się odmową z opisem.
- */
 function createPermissionGate(deps: GateDeps) {
   return async (request: PermissionRequest): Promise<PermissionDecision> => {
     const decided = decideByMode(deps.state, request);

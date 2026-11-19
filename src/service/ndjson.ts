@@ -11,19 +11,16 @@ import { DanacoError } from "../shared/index.ts";
 import type { ServiceConfig } from "./keys.ts";
 import type { InputRow, OutputRow, UserInputRow } from "./protocol.ts";
 
-/** Wzorzec separatorów wiersza i akapitu, które psują czytniki oparte na JavaScripcie. */
 const LINE_SEPARATORS = /\u2028|\u2029/g;
 
 function escapeSeparator(separator: string): string {
   return separator === "\u2028" ? "\\u2028" : "\\u2029";
 }
 
-/** Koduje wiersz wyjścia jako jeden wiersz JSON zakończony znakiem nowego wiersza. */
 function encodeRow(row: OutputRow | Record<string, unknown>): string {
   return JSON.stringify(row).replace(LINE_SEPARATORS, escapeSeparator) + "\n";
 }
 
-/** Pisarz wierszy: kodowanie jednego wiersza i przekazanie go do ujścia tekstu. */
 interface RowWriter {
   write(row: OutputRow | Record<string, unknown>): void;
 }
@@ -32,7 +29,6 @@ function createRowWriter(sink: (text: string) => void): RowWriter {
   return { write: (row) => sink(encodeRow(row)) };
 }
 
-/** Wzorzec znaków sterujących i niewidocznych zamienianych na zapis ucieczkowy w cytatach. */
 const UNSAFE_CHARS = /[\u007F-\u009F\u2028\u2029\p{Cf}]/gu;
 
 function escapeChar(char: string): string {
@@ -42,29 +38,23 @@ function escapeChar(char: string): string {
     .join("");
 }
 
-/** Zastępuje znaki sterujące zapisem ucieczkowym i obcina wynik do limitu jednostek kodu. */
 function sanitize(text: string, maxUnits: number, readLimit: number): string {
   const escaped = text.slice(0, readLimit).replace(UNSAFE_CHARS, escapeChar);
   return escaped.length > maxUnits ? escaped.slice(0, maxUnits) : escaped;
 }
 
-/**
- * Cytuje fragment cudzego tekstu do komunikatu; dłuższy tekst dostaje dopisek z jego długością.
- */
 function quote(text: string, config: ServiceConfig): string {
   const clipped = sanitize(text, config.ERROR_SNIPPET_CHARS, 4096);
   if (text.length <= config.ERROR_SNIPPET_CHARS) return clipped;
   return `${clipped}… [${text.length} chars total]`;
 }
 
-/** Cytuje pole błędu; wartość niebędąca napisem jest zastępowana opisem. */
 function quoteField(value: unknown, config: ServiceConfig): string {
   return typeof value === "string"
     ? sanitize(value, config.ERROR_FIELD_CHARS, 4096)
     : "a non-string error field";
 }
 
-/** Zwraca komunikat o nieczytelnym wierszu: typ wiersza, jego długość i nazwę błędu. */
 function describeInputFailure(line: string, failure: unknown, config: ServiceConfig): string {
   const limit = config.ERROR_TYPE_CHARS;
   const pattern = new RegExp(`"type"\\s*:\\s*"([\\w-]{1,${limit}})"`);
@@ -73,7 +63,6 @@ function describeInputFailure(line: string, failure: unknown, config: ServiceCon
   return `Error parsing streaming input line (type=${type}, ${line.length} chars): ${name}`;
 }
 
-/** Zwraca komunikat o wierszu wejścia przekraczającym limit długości bez znaku nowego wiersza. */
 function oversizeLineMessage(maxChars: number): string {
   const megabytes = Math.round(maxChars / 1024 / 1024);
   return (
@@ -83,14 +72,11 @@ function oversizeLineMessage(maxChars: number): string {
   );
 }
 
-/** Komunikat zgłaszany, gdy żądanie sterujące nie ma treści. */
 const MISSING_REQUEST_MESSAGE = "Error: Missing request on control_request";
 
-/** Komunikat o niepoprawnych wartościach aktualizacji środowiska. */
 const ENVIRONMENT_NOT_STRINGS =
   "update_environment_variables: variables must be an object of string values";
 
-/** Wynik rozbioru jednego wiersza wejścia. */
 type ParsedInput =
   | { kind: "ignored" }
   | { kind: "row"; row: InputRow }
@@ -100,7 +86,6 @@ type ParsedInput =
   | { kind: "dropped"; reason: string }
   | { kind: "fatal"; message: string };
 
-/** Typy wierszy, które rozbiór zwraca jako wiersze protokołu po sprawdzeniu kształtu. */
 const ROW_TYPES: readonly string[] = [
   "user",
   "bash_command",
@@ -112,22 +97,18 @@ const ROW_TYPES: readonly string[] = [
   "session_notice",
 ];
 
-/** Zdejmuje znacznik kolejności bajtów z początku tekstu. */
 function stripBom(text: string): string {
   return text.startsWith("\uFEFF") ? text.slice(1) : text;
 }
 
-/** Zwraca, czy wartość jest napisem. */
 function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
-/** Zwraca, czy wartość jest zwykłym obiektem: nie `null` i nie tablicą. */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Zwraca identyfikator żądania w postaci `request_id`; wariant `late-bind-` jest odrzucany. */
 function requestIdOf(row: Record<string, unknown>): unknown {
   if ("request_id" in row) return row.request_id;
   const camel = "requestId" in row ? row.requestId : undefined;
@@ -135,7 +116,6 @@ function requestIdOf(row: Record<string, unknown>): unknown {
   return late ? undefined : camel;
 }
 
-/** Przepisuje pole `requestId` na `request_id` w obiekcie, o ile `request_id` jeszcze nie ma. */
 function renameRequestId(row: Record<string, unknown>): void {
   if (!("requestId" in row) || "request_id" in row) return;
   const id = requestIdOf(row);
@@ -143,7 +123,6 @@ function renameRequestId(row: Record<string, unknown>): void {
   if (id !== undefined) row.request_id = id;
 }
 
-/** Ujednolica nazwę pola identyfikatora żądania w wierszu i w jego polu `response`. */
 function normalizeRequestIds(row: unknown): unknown {
   if (!isPlainObject(row)) return row;
   renameRequestId(row);
@@ -151,12 +130,10 @@ function normalizeRequestIds(row: unknown): unknown {
   return row;
 }
 
-/** Opisuje typ wiersza do komunikatu o nieznanym typie. */
 function describeType(type: unknown, config: ServiceConfig): string {
   return typeof type === "string" ? quote(type, config) : `(a value of JSON type ${typeof type})`;
 }
 
-/** Rozbiera aktualizację zmiennych środowiska; błędny kształt daje odmowę z identyfikatorem. */
 function parseEnvironment(row: Record<string, unknown>): ParsedInput {
   const requestId =
     typeof row.request_id === "string" && row.request_id !== "" ? row.request_id : undefined;
@@ -166,7 +143,6 @@ function parseEnvironment(row: Record<string, unknown>): ParsedInput {
   return { kind: "environment", variables: variables as Record<string, string>, requestId };
 }
 
-/** Rozbiera odpowiedź sterującą; odpowiedź bez obiektu `response` jest porzucana. */
 function parseControlResponse(row: Record<string, unknown>): ParsedInput {
   if (!isPlainObject(row.response)) {
     return { kind: "dropped", reason: "dropped control_response with malformed response payload" };
@@ -174,7 +150,6 @@ function parseControlResponse(row: Record<string, unknown>): ParsedInput {
   return { kind: "row", row: row as unknown as InputRow };
 }
 
-/** Rozbiera wiersz użytkownika: rola wiadomości musi być `user`, inaczej błąd krytyczny. */
 function parseUser(row: Record<string, unknown>, config: ServiceConfig): ParsedInput {
   const message = isPlainObject(row.message) ? row.message : undefined;
   if (message?.role !== "user") {
@@ -184,7 +159,6 @@ function parseUser(row: Record<string, unknown>, config: ServiceConfig): ParsedI
   return { kind: "row", row: row as unknown as UserInputRow };
 }
 
-/** Rozbiera wiersz o typie z listy wierszy protokołu i sprawdza jego kształt. */
 function parseTypedRow(
   type: string,
   row: Record<string, unknown>,
@@ -207,11 +181,6 @@ function fatal(message: string): ParsedInput {
   return { kind: "fatal", message };
 }
 
-/**
- * Rozbiera jeden wiersz wejścia. Pusty wiersz i puls są pomijane, aktualizacja środowiska i
- * odpowiedź sterująca są sprawdzane osobno, nieznany typ jest zgłaszany do pominięcia, a błąd
- * składni, brak treści żądania albo zła rola wiadomości kończą się błędem krytycznym.
- */
 function parseInputLine(line: string, config: ServiceConfig): ParsedInput {
   if (!line.trim()) return { kind: "ignored" };
   const text = stripBom(line);
@@ -230,31 +199,22 @@ function parseInputLine(line: string, config: ServiceConfig): ParsedInput {
   }
 }
 
-/** Źródło wejścia: kolejne fragmenty tekstu albo bajtów. */
 type InputSource = AsyncIterable<string | Uint8Array>;
 
-/** Oddaje sterowanie pętli zdarzeń na jedną turę. */
 function yieldTurn(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-/** Zależności czytnika wierszy: źródło tury pętli zdarzeń, wymieniane w testach. */
 interface ReaderOptions {
   yieldTurn?: () => Promise<void>;
 }
 
-/** Błąd krytyczny wejścia: komunikat wypisywany na stderr, po czym proces kończy się kodem 1. */
 class InputFatalError extends DanacoError {
   constructor(message: string) {
     super("ERR_SERVICE_INPUT", message);
   }
 }
 
-/**
- * Czyta wiersze z wejścia. Wiersz kończy znak nowego wiersza; niedokończony ostatni wiersz jest
- * zwracany po zamknięciu wejścia. Wiersz dłuższy niż limit bez znaku nowego wiersza zgłasza błąd
- * krytyczny. Po serii wierszy ponad progi liczby albo długości czytnik oddaje sterowanie.
- */
 async function* readInputLines(
   input: InputSource,
   config: ServiceConfig,
