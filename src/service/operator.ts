@@ -59,7 +59,7 @@ interface OperatorContractRequest {
 
 type OperatorRequest = OperatorToolRequest | OperatorAssistantRequest | OperatorAttachRequest | OperatorUploadChunkRequest | OperatorVoiceFrameRequest | OperatorContractRequest;
 
-/** Wiersz zdarzenia dla klienta: okno asystenta, załączniki, głos albo wynik wywołania Operatora. */
+/** Wiersz zdarzenia dla klienta: okno asystenta, załączniki albo głos; wynik wywołania niesie wiersz `tool_delivery`. */
 type OperatorEventRow = {
   type: "system";
   subtype: "operator_event";
@@ -120,7 +120,7 @@ function contract(): Record<string, unknown> {
     switches: { subcor: { ...guard, trigger: ["parallel", "periodic"] }, subver: { ...guard, trigger: ["turn_end", "periodic"] } },
     tools: OPERATOR_TOOLS,
     requests: OPERATOR_SUBTYPES,
-    event_row: { type: "system", subtype: "operator_event", channels: ["assistant", "attach", "voice", "result"] },
+    event_row: { type: "system", subtype: "operator_event", channels: ["assistant", "attach", "voice"] },
   };
 }
 

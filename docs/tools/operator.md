@@ -54,7 +54,6 @@ Wiersz zdarzenia wysyłany do klienta: `{ "type": "system", "subtype": "operator
 | `assistant` | `WindowEvent` okna bocznego: `seq`, `at`, `window`, `type`, `subject_id`, `work_id`, `data` |
 | `attach` | `AttachEvent`: `progress`, `stored`, `duplicate`, `rejected`, `done` |
 | `voice` | `VoiceEvent`: `state`, `transcript`, `reply`, `audio`, `interrupted`, `error` |
-| `result` | wynik wywołania Operatora: `id`, `tool`, `command`, `text`, `is_error`, `result_path` |
 
 ## 4. Kontrakt z pętlą agenta
 

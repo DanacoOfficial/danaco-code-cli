@@ -18,22 +18,11 @@ import { assistantModel, sessionModel } from "./models.ts";
 import { MainStream, requireAttested } from "./signals.ts";
 import type { LoopPort, LoopSignal, ModelPort, OperatorAttestation, SideEffects, SignalSource } from "./signals.ts";
 
-/** Wynik wywołania z rolą Operatora w kształcie dla okna klienta. */
-interface OperatorResult {
-  id: string;
-  tool: string;
-  command: string | null;
-  text: string;
-  is_error: boolean;
-  result_path: string;
-}
-
 /** Zdarzenie dla klienta; pole `channel` wskazuje okno albo panel. */
 type OperatorEvent =
   | { channel: "assistant"; event: WindowEvent }
   | { channel: "attach"; event: AttachEvent }
-  | { channel: "voice"; event: VoiceEvent }
-  | { channel: "result"; event: OperatorResult };
+  | { channel: "voice"; event: VoiceEvent };
 
 type OperatorListener = (event: OperatorEvent) => void;
 
@@ -264,10 +253,9 @@ class OperatorSession {
     return native.assistants.submit((tool, call) => native.operator(tool, call), input, window);
   }
 
-  /** Zdarzenie zadania Operatora z kanału doręczeń: wynik dla okna, załącznik także dla agenta. */
+  /** Zdarzenie zadania Operatora z kanału doręczeń: załącznik trafia do agenta, zmiana kolejki do odbiorców. */
   operatorEvent(event: DeliveryEvent): void {
     if (event.type !== "result") return;
-    this.#publish({ channel: "result", event: { id: event.id, tool: event.tool, command: event.command, text: event.text, is_error: event.isError, result_path: event.resultPath } });
     if (this.#attachments.delete(event.id) && !event.isError) {
       this.#native()?.executor.operatorMessage({ id: event.id, text: event.text, tool: ATTACH_TOOL, command: ATTACH_COMMAND, messagePath: event.resultPath, data: { kind: "operator_attachment", origin: "operator" } });
     }
@@ -299,4 +287,4 @@ class OperatorSessions {
 const operatorSessions = new OperatorSessions();
 
 export { OPERATOR_TOOLS, OperatorSession, OperatorSessions, operatorSessions };
-export type { Connections, OperatorEvent, OperatorListener, OperatorResult };
+export type { Connections, OperatorEvent, OperatorListener };

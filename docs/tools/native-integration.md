@@ -166,10 +166,12 @@ Każde pozostające narzędzie Code CLI wykonuje się w turze: pętla czeka na `
 
 Załadowanie pluginów natywnych (zasada 4): manifest źródłowy `native/plugins/<plugin>/plugin.json` ma pole `skills` jako tablicę i mechanizm Code CLI go odrzuca, dlatego skrypt przenoszenia generuje dla każdego z 19 pluginów plik `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json` (`name`, `version`, `description`, `displayName`, `author`, `keywords` z nazwami narzędzi, `skills: "tools"`). Katalog `src/tools/native/plugins` jest kontenerem (stała `NATIVE_PLUGINS_DIRECTORY` w `src/tools/bridge/tools.ts`). Test `tests/tools/bridge/contract.test.ts` potwierdza: `loadPlugins` ładuje 19 pluginów bez błędów, każdy z jednym katalogiem skilla na narzędzie (razem 130), a bez listy włączonych nie ładuje żadnego.
 
-Kontener nie jest jeszcze podłączony w `src/engine/engine.ts`. Podłącza go agent `catalog`, z dwoma zastrzeżeniami:
+Kontener jest podłączony przez agenta `catalog` w mechanizmie wykrywania (`src/plugins/discovery.ts`: `buildSources` dodaje `builtinDirs`, pochodzenie `builtin` jest włączone bez listy `DANACO_PLUGINS_ENABLED`), bez zmiany w `src/engine/engine.ts`. Rozstrzygnięcia obu zastrzeżeń etapu podstawy:
 
-1. Narzędzie `Skill` wpisałoby do opisu 130 skilli z opisami do 1024 znaków, co łamie wymaganie 4. Skille narzędzi natywnych muszą pozostać poza opisem narzędzia `Skill` (tryb `off` albo `name-only` w `src/skills/overrides.ts`), a ich treść dociąga zdarzenie `definition` rdzenia.
-2. Usterka przebudowy (zgłoszenie): `components.skillDirs` zawiera katalogi pojedynczych skilli, a `loadSkills` traktuje każdy katalog jako korzeń i szuka w nim `<nazwa>/SKILL.md`, więc `skillDirectoriesFromEnv(cwd, env, pluginSkillSource)` nie ładuje skilli z pluginów. Do `loadSkills` trzeba przekazać katalog `skills` pluginu (dla pluginów natywnych: `tools`).
+1. Skill narzędzia natywnego niesie pole `tool` (z `metadata.tool` nagłówka) i nie wchodzi do opisu narzędzia `Skill`; treść dociąga zdarzenie `definition` rdzenia, a skill pozostaje wywoływalny po nazwie i widoczny w `ListSkills` jednym wierszem.
+2. Usterka przebudowy jest usunięta w `src/skills/loader.ts`: katalog z własnym plikiem `SKILL.md` jest ładowany jako jeden skill, więc katalogi `components.skillDirs` pluginów działają bez zmiany w `src/engine/engine.ts`.
+
+Wykaz startowy, sposób wywołania narzędzia przed załadowaniem schematu, koszt rozwiązania, pomiar i zmiana do wykonania w `src/engine/engine.ts` są opisane w `/danaco-nexus/danaco-projects/danaco-code/docs/tools/native-catalog.md`. Narzędzia sterowane wyłącznie przez Operatora (`SessionRewind`, `SubpromAssist`, `SubcorAssist`, `SubverAssist`) nie są rejestrowane w rejestrze Code CLI, więc rejestr ma 135 narzędzi (126 natywnych i 9 pozostających).
 
 ## 5. Sektor uprawnień: punkt wpięcia
 
