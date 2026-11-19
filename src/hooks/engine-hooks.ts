@@ -40,6 +40,15 @@ interface HookedOutcome {
   isError: boolean;
 }
 
+/** Wynik zadania w tle narzędzia natywnego doręczony po potwierdzeniu przyjęcia. */
+interface HookedDelivery {
+  workId: string;
+  tool: string;
+  text: string;
+  isError: boolean;
+  input?: Record<string, unknown>;
+}
+
 /** Funkcja wykonująca narzędzie w pętli. */
 type ExecuteFn = (call: HookedCall, signal: AbortSignal) => Promise<HookedOutcome>;
 
@@ -101,6 +110,7 @@ interface EngineHooks {
   run(target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult>;
   prompt(text: string, signal: AbortSignal, callbacks?: HookCallbacks): Promise<PromptOutcome>;
   wrapExecute(execute: ExecuteFn, callbacks?: HookCallbacks): ExecuteFn;
+  delivered(delivery: HookedDelivery, signal: AbortSignal, callbacks?: HookCallbacks): Promise<string[]>;
   permissionRequest(request: HookedPermissionRequest, signal?: AbortSignal): Promise<HookedPermissionDecision | undefined>;
   variables(): Record<string, string>;
   attachTranscript(path: string): void;
@@ -264,6 +274,14 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
         return { content: [outcome.content, ...extra.map(reminder)].join("\n\n"), isError: outcome.isError };
       };
     },
+    async delivered(delivery, signal, callbacks) {
+      const base = { tool_name: delivery.tool, tool_use_id: delivery.workId, work_id: delivery.workId, tool_input: delivery.input ?? {} };
+      const after = delivery.isError
+        ? await run("PostToolUseFailure", { ...base, error: delivery.text, is_interrupt: signal.aborted }, signal)
+        : await run("PostToolUse", { ...base, tool_response: delivery.text }, signal);
+      tell(after, callbacks);
+      return after.action === "deny" && after.reason ? [...after.contexts, after.reason] : after.contexts;
+    },
     variables() {
       return { ...variables };
     },
@@ -289,6 +307,7 @@ export type {
   ExecuteFn,
   HookCallbacks,
   HookedCall,
+  HookedDelivery,
   HookedOutcome,
   HookedPermissionDecision,
   HookedPermissionRequest,

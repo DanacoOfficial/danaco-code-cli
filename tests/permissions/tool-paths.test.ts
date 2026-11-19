@@ -100,7 +100,7 @@ describe("map entries", () => {
 
 describe("resolve", () => {
   test("a tool outside the map gets no result", () => {
-    for (const tool of ["PowerShell", "read", "Read ", "mcp__files__Read", "__proto__", "constructor", "toString", ""]) {
+    for (const tool of ["Monitor", "read", "Read ", "mcp__files__Read", "__proto__", "constructor", "toString", ""]) {
       expect(resolve(DEFAULT_ENTRIES, tool, { file_path: "/etc/passwd", path: "/etc/passwd" })).toBeUndefined();
     }
   });

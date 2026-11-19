@@ -6,18 +6,21 @@
 // Testy poleceń Operatora, ich wykonania w terminalu i w trybie usługi oraz kontraktu okien w protokole usługi.
 
 import { afterEach, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBuiltinRegistry } from "../../src/commands/index.ts";
 import type { CommandContext, CommandEffect } from "../../src/commands/index.ts";
 import { runSlash } from "../../src/launcher/slash.ts";
 import type { SlashHost } from "../../src/launcher/slash.ts";
+import { operatorHost } from "../../src/operator/host.ts";
 import type { OperatorHost } from "../../src/operator/host.ts";
 import { sessionModel } from "../../src/operator/models.ts";
-import { OPERATOR_TOOLS } from "../../src/operator/session.ts";
+import { OPERATOR_TOOLS, operatorSessions } from "../../src/operator/session.ts";
 import { attestOperatorChannel } from "../../src/operator/signals.ts";
 import type { MessageCreateParams } from "../../src/sdk/types.ts";
 import { OPERATOR_SUBTYPES, UploadFeed, contract, createOperatorRequests, isOperatorRow, operatorEventRow } from "../../src/service/operator.ts";
+import { nativeSessions } from "../../src/tools/bridge/session.ts";
 import type { Receipt } from "../../src/tools/native/core/index.ts";
 import { modelStub, reply, simulate } from "./support.ts";
 import type { Simulated } from "./support.ts";
@@ -87,6 +90,27 @@ test("the terminal runs an Operator command through the Operator host and report
   expect(outcome).toEqual({ kind: "text", text: "work-1 PromptQuery.pause" });
   expect(commands).toEqual([{ kind: "operatorTool", tool: "PromptQuery", input: { action: "pause" } }]);
   expect(await runSlash(base, "/queue pause")).toEqual({ kind: "text", text: "Operator commands are not available in this session." });
+});
+
+test("the Operator host opens the native session of Code CLI and runs commands and window actions with the Operator role", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "danaco-operator-host-"));
+  const views: unknown[] = [];
+  try {
+    const host = operatorHost({ env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: dir }, cwd: dir, session: { dir, id: "host-session" }, permission: async () => ({ behavior: "allow" }), emit: (view) => void views.push(view) }, "terminal");
+    expect(host.session).toBe(operatorSessions.for(dir));
+    const queued = host.command({ kind: "operatorTool", tool: "PromptQuery", input: { action: "add", content: "z terminala" } });
+    expect(queued).toMatchObject({ accepted: true, tool: "PromptQuery", command: "add" });
+    const window = host.command({ kind: "operatorTool", tool: "SubcorAssist", input: { action: "status" }, window: "subcor" });
+    expect(window).toMatchObject({ accepted: true, tool: "SubcorAssist" });
+    const native = nativeSessions.get(dir)?.native;
+    expect(native?.isOperatorWork(queued.id ?? "")).toBe(true);
+    expect(native?.assistants.owns(window.id ?? "")).toBe(true);
+    expect(host.run("Write", { file_path: join(dir, "x"), content: "x" }).accepted).toBe(false);
+  } finally {
+    await nativeSessions.shutdown(dir, "test");
+    operatorSessions.close(dir);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the service protocol exposes window actions, switches and attachments as attested Operator requests", async () => {

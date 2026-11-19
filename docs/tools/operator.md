@@ -90,4 +90,4 @@ Blokadę końca tury agenta debugowania w pętli Code CLI daje `runLockedLoop(op
 
 ## 5. Testy
 
-`bun test tests/operator tests/service/operator.test.ts` — 23 testy w 5 plikach: `tests/operator/session.test.ts`, `assistants.test.ts`, `commands.test.ts`, `debug-lock.test.ts` oraz `tests/service/operator.test.ts`; symulowana sesja i zaślepki pętli oraz modelu w `tests/operator/support.ts`.
+`bun test tests/operator tests/service/operator.test.ts` — 24 testy w 5 plikach: `tests/operator/session.test.ts`, `assistants.test.ts`, `commands.test.ts`, `debug-lock.test.ts` oraz `tests/service/operator.test.ts`; symulowana sesja i zaślepki pętli oraz modelu w `tests/operator/support.ts`.
