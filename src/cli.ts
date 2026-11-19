@@ -9,7 +9,6 @@
 
 import { createInterface } from "node:readline/promises";
 import type { Interface } from "node:readline/promises";
-import { createEngine } from "./engine/index.ts";
 import type { Engine, LoopEvents, LoopResult, PermissionFn, ToolCall, ToolOutcome } from "./engine/index.ts";
 import type { PermissionDecision, PermissionRequest } from "./tools/tool.ts";
 import { permissionFromEnv } from "./tools/permission-adapter.ts";
@@ -27,6 +26,11 @@ import { prepareProfileLaunch } from "./launcher/start.ts";
 import { localServer } from "./launcher/profiles.ts";
 import { readLauncherConfig } from "./launcher/keys.ts";
 import { userInfo } from "node:os";
+import { bootSession } from "./launcher/boot.ts";
+import { runSlash } from "./launcher/slash.ts";
+import type { SlashHost } from "./launcher/slash.ts";
+import { runLogin } from "./launcher/login.ts";
+import { createBuiltinRegistry } from "./commands/index.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -37,17 +41,23 @@ interface CliArguments {
   print: string | undefined;
   model: string | undefined;
   resume: string | undefined;
+  login: boolean;
+  loginName: string | undefined;
 }
 
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined };
+  const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined, login: false, loginName: undefined };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
     if (value === "--version" || value === "-v") result.version = true;
     else if (value === "--model") result.model = argv[++index];
     else if (value === "--resume" || value === "-r") result.resume = argv[++index];
-    else if (value === "-p" || value === "--print") result.print = argv[++index] ?? "";
+    else if (value === "--login") {
+      result.login = true;
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith("-")) result.loginName = argv[++index];
+    } else if (value === "-p" || value === "--print") result.print = argv[++index] ?? "";
     else rest.push(value);
   }
   if (result.print === undefined && rest.length > 0) result.print = rest.join(" ");
@@ -142,11 +152,11 @@ async function printMode(engine: Engine, text: string, tty: boolean): Promise<nu
 }
 
 /** Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. */
-async function interactiveMode(engine: Engine, reader: Interface): Promise<number> {
+async function interactiveMode(engine: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>): Promise<number> {
   const color = palette(true);
   process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
   process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
-  process.stdout.write(`${color.dim}Type a message, /exit to quit.${color.reset}\n`);
+  process.stdout.write(`${color.dim}Type a message, /login <name> to add an account, /exit to quit.${color.reset}\n`);
   for (;;) {
     let line: string;
     try {
@@ -157,11 +167,25 @@ async function interactiveMode(engine: Engine, reader: Interface): Promise<numbe
     const text = line.trim();
     if (text === "") continue;
     if (text === "/exit" || text === "/quit") return 0;
+    if (text === "/login" || text.startsWith("/login ")) {
+      const note = await login(text.slice("/login".length).trim()).catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
+      process.stdout.write(`${note}\n`);
+      continue;
+    }
+    let message = text;
+    const slash = await runSlash(host, text).catch((failure: unknown) => ({
+      kind: "text" as const,
+      text: failure instanceof Error ? failure.message : String(failure),
+    }));
+    if (slash?.kind === "quit") return 0;
+    if (slash?.kind === "text") process.stdout.write(`${slash.text}\n`);
+    if (slash?.kind === "text" || slash?.kind === "none") continue;
+    if (slash?.kind === "prompt") message = slash.text;
     const controller = new AbortController();
     const onInterrupt = (): void => controller.abort();
     reader.once("SIGINT", onInterrupt);
     try {
-      const result = await engine.send(text, terminalEvents((chunk) => process.stdout.write(chunk), true), controller.signal);
+      const result = await engine.send(message, terminalEvents((chunk) => process.stdout.write(chunk), true), controller.signal);
       process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
     } catch (failure) {
       process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);
@@ -266,20 +290,46 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
   }
   const cwd = process.cwd();
   const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  if (args.login) {
+    const loginReader = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      const outcome = await runLogin({
+        env: effectiveEnv,
+        name: args.loginName ?? "default",
+        io: { write: (text) => process.stdout.write(text), prompt: (question) => loginReader.question(question) },
+      });
+      process.stdout.write(`${outcome.message}\n`);
+      return outcome.ok ? 0 : 1;
+    } finally {
+      loginReader.close();
+    }
+  }
   const interactive = args.print === undefined && process.stdin.isTTY === true;
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
+  let booted: Awaited<ReturnType<typeof bootSession>> | undefined;
   try {
     const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile: effectiveEnv["DANACO_PROFILE"] ?? "" });
     const beforeAsk = (request: PermissionRequest) => hooks.permissionRequest({ tool: request.tool, input: request.input });
     const permission = terminalPermission(effectiveEnv, ask, beforeAsk);
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true) };
-    const engine = await createEngine({
+    booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
       ...(args.resume === undefined ? {} : { resume: args.resume }),
+      onSignal: () => process.exit(130),
     });
-    if (reader) return await interactiveMode(engine, reader);
+    const engine = booted.engine;
+    if (reader) {
+      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd };
+      const login = (name: string): Promise<string> =>
+        runLogin({
+          env: effectiveEnv,
+          name: name === "" ? "default" : name,
+          io: { write: (text) => process.stdout.write(text), prompt: (question) => reader.question(question) },
+        }).then((outcome) => outcome.message);
+      return await interactiveMode(engine, reader, slashHost, login);
+    }
     const text = args.print ?? (await readPipedInput());
     if (text.trim() === "") {
       process.stderr.write("No message given: pass it with -p, as arguments or on standard input.\n");
@@ -291,6 +341,7 @@ async function main(argv: string[], env: EnvSource): Promise<number> {
     return 1;
   } finally {
     reader?.close();
+    booted?.close();
   }
 }
 

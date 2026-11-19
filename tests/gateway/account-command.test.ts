@@ -73,7 +73,7 @@ describe("account registry setup for the engine", () => {
       auth: { kind: "accounts", source: registry.authSourceFor("g"), url: "https://example.test" },
       fetch: fetch as unknown as typeof globalThis.fetch,
     });
-    const params = { model: "claude-haiku-4-5", messages: [{ role: "user" as const, content: "hi" }] };
+    const params = { model: "danaco-haiku-4-5", messages: [{ role: "user" as const, content: "hi" }] };
     await client.messages.countTokens(params);
     await registry.switchTo("g", "home");
     await client.messages.countTokens(params);

@@ -23,6 +23,8 @@ interface BreakpointOptions {
   expectedReads: number;
   pins: readonly number[];
   writeTtl: Ttl;
+  /** Bloki o indeksie poniżej tej wartości nie niosą znacznika (literał tożsamości). */
+  minPosition?: number;
 }
 
 function segmentStability(table: Record<Segment, number>): StabilityModel {
@@ -48,14 +50,15 @@ function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost
   const k = Math.min(options.maxBreakpoints, n);
   if (n === 0 || k === 0) return { positions: [], expectedGain: 0 };
   const reads = Math.max(1, options.expectedReads);
-  const pins = new Set(options.pins.filter((p) => p >= 0 && p < n));
+  const floor = Math.max(0, options.minPosition ?? 0);
+  const pins = new Set(options.pins.filter((p) => p >= floor && p < n));
   const gain = (from: number, to: number): number => spanGain(blocks, from, to, model, cost, reads, options.writeTtl);
   const best: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(Number.NEGATIVE_INFINITY));
   const prev: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(-1));
-  for (let i = 0; i < n; i++) best[1]![i] = gain(0, i);
+  for (let i = floor; i < n; i++) best[1]![i] = gain(0, i);
   for (let j = 2; j <= k; j++)
-    for (let i = j - 1; i < n; i++)
-      for (let p = j - 2; p < i; p++) {
+    for (let i = Math.max(j - 1, floor); i < n; i++)
+      for (let p = Math.max(j - 2, floor); p < i; p++) {
         const candidate = best[j - 1]![p]! + gain(p + 1, i);
         if (candidate > best[j]![i]!) {
           best[j]![i] = candidate;
@@ -66,7 +69,7 @@ function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost
   let bestI = -1;
   let bestValue = 0;
   for (let j = 1; j <= k; j++)
-    for (let i = 0; i < n; i++) {
+    for (let i = floor; i < n; i++) {
       const value = best[j]![i]!;
       const covers = [...pins].every((pin) => pin <= i);
       if (covers && value > bestValue) {

@@ -128,7 +128,7 @@ function utilization(entry: AccountEntry, now: number): number | undefined {
 /**
  * Stan jest prowadzony wyłącznie z odpowiedzi na żądania użytkownika. Zapytania kontrolne bramy
  * nie zostały przeniesione celowo: na kontach wspólnych odpowiedź 401 albo 403 wyklucza konto dla
- * wszystkich sesji, więc silnik nie wysyła żądań, o które użytkownik nie prosił.
+ * wszystkich sesji, więc Code CLI nie wysyła żądań, o które użytkownik nie prosił.
  */
 class AccountLimitsState {
   readonly #replaceCodes: readonly number[];

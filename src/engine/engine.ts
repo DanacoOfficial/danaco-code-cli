@@ -39,6 +39,7 @@ import type { ProgramConnectors } from "../programs/connectors.ts";
 import { loadSkills, skillTool, SKILLS } from "../skills/index.ts";
 import { readGroup } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
+import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
@@ -140,8 +141,13 @@ function wireTools(registry: ToolRegistry): WireToolDefinition[] {
   }));
 }
 
-function systemPrompt(keys: EngineKeys, cwd: string): string {
-  return `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+/**
+ * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
+ * pierwszy blok `system`. Instrukcje projektu (`DANACO.md`) wchodzą na końcu, o ile istnieją.
+ */
+function systemPrompt(keys: EngineKeys, cwd: string, instructions = ""): string {
+  const base = `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+  return instructions.trim() === "" ? base : `${base}\n\nProject instructions:\n\n${instructions}`;
 }
 
 /** Brak jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`. */
@@ -177,6 +183,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   if (skills.length > 0) registry.register(skillTool(skills));
   const programs = await connectPrograms(registry, options.env);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
+  const instructions = loadedInstructions.text;
+  const withheldNotice = describeWithheld(loadedInstructions);
+  if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
   const session = prepareSession(keys, options.resume);
   const historyFile = transcriptPath(session.dir, keys.transcriptFile);
   const restored = options.resume === undefined ? undefined : loadTranscript(historyFile);
@@ -269,7 +279,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
           model,
           maxTokens: keys.maxTokens,
           maxTurns: keys.maxTurns,
-          system: systemPrompt(keys, options.cwd),
+          system: systemPrompt(keys, options.cwd, instructions),
           tools: wireTools(registry),
           history,
           send: (params, abort) => client.messages.stream(params, { signal: abort }),

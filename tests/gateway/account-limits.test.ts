@@ -28,9 +28,9 @@ describe("account limit measurement compared with the original gateway", () => {
       "anthropic-ratelimit-unified-opus-reset": "2000",
       "anthropic-ratelimit-unified-opus-utilization": "1",
     };
-    const entry = state.recordResponse("account-1", 429, headers, "traffic", "claude-opus-4-1");
+    const entry = state.recordResponse("account-1", 429, headers, "traffic", "danaco-opus-4-1");
     expect(entry?.state).toBe("ok");
-    expect(entry?.model_limits?.["claude-opus-4-1"]).toEqual({ http: 429, reset: 2000, checked_at: 1000 });
+    expect(entry?.model_limits?.["danaco-opus-4-1"]).toEqual({ http: 429, reset: 2000, checked_at: 1000 });
     expect(state.recordResponse("account-1", 500, {}, "traffic")).toBeUndefined();
   });
 });
