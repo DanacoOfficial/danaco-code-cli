@@ -2,8 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Składanie guardów pomocniczych w obiekt `GuardModules` oraz komunikaty z banerem, jak podmiana
-// `N.text = N.notice` w oryginalnym `guard.py`.
+// `N.text = N.notice` w pierwowzorze `guard.py`.
 
 import { readFileSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";

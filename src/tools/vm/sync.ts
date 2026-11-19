@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Własna kopia katalogu programów: odświeżanie w tle pliku vms.json i skilli maszyn poleceniem
-// rsync z nexusa w trybie remote bez programu Programs.
+// Własna kopia katalogu programów odświeżana w tle poleceniem rsync.
 
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,11 +12,8 @@ import { catalogDir, isLocal, programsEnabled, SKILLS_DIR, VMS_FILE } from "./ca
 import { commandEnvironment } from "./client.ts";
 import type { VmRuntime } from "./types.ts";
 
-/** Plik znacznika udanej synchronizacji w katalogu kopii. */
 const STAMP_FILE = ".synced-vm";
-/** Polecenie synchronizacji plików. */
 const SYNC_PROGRAM = "rsync";
-/** Polecenie powłoki zdalnej przekazywane rsync. */
 const REMOTE_SHELL: readonly string[] = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=30"];
 /** Wzorce plików kopii: vms.json, pliki SKILL.md i katalogi references skilli. */
 const INCLUDES: readonly string[] = [
@@ -34,13 +30,9 @@ interface SyncState {
   pending: Promise<void> | undefined;
 }
 
-/** Stan synchronizacji wspólny dla wywołań narzędzia. */
 const SYNC_STATE: SyncState = { failedAt: Number.NEGATIVE_INFINITY, pending: undefined };
 
-/**
- * Wykonuje rsync z nexusa do katalogu kopii i dotyka znacznika po powodzeniu; zwraca, czy
- * synchronizacja się udała. Limit czasu odlicza przekazany zegar.
- */
+/** Wykonuje rsync z nexusa do katalogu kopii i dotyka znacznika po powodzeniu; zwraca, czy się udało. */
 async function syncWorker(runtime: VmRuntime, clock: Clock, directory: string, stamp: string): Promise<boolean> {
   const { settings } = runtime;
   const env = commandEnvironment(runtime.env);
@@ -69,11 +61,7 @@ async function syncWorker(runtime: VmRuntime, clock: Clock, directory: string, s
   }
 }
 
-/**
- * Remote bez programu Programs: odświeża w tle własną kopię vms.json i skilli, z odstępem po
- * udanej synchronizacji i po porażce. Połączenie wymaga zgody bramki uprawnień; brak zgody
- * liczy się jak porażka i zostawia istniejącą kopię.
- */
+/** Odświeża w tle własną kopię (tryb remote bez programu Programs) z odstępem po sukcesie i porażce; brak zgody bramki liczy się jak porażka. */
 async function syncOwnCopy(runtime: VmRuntime, ctx: ToolContext, tool: string): Promise<void> {
   if (isLocal(runtime) || programsEnabled(runtime.env)) return;
   const { settings } = runtime;

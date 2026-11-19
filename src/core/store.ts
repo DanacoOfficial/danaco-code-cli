@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Kontrakt magazynu stanu sesji: zdarzenia i komendy, widok, migawka, niezmienniki oraz raport stanu zdrowia.
+
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent } from "./event.ts";

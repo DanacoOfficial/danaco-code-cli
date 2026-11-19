@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Funkcje pomocnicze launchera mają przypadki brzegowe, których nie pokrywają pliki próbne,
-// dlatego sprawdzamy je osobno na małych danych.
+// dlatego są sprawdzane osobno na małych danych.
 
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";

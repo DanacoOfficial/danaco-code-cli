@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Publiczny interfejs wsparcia rdzenia dla narzędzi (polityka ścieżek, maskowanie, podgląd, zapis
-// wyniku, cache, przelew, renderowanie, ustawienia). Podsystem nie wystawia żadnego narzędzia
-// MCP, dlatego jego lista narzędzi jest pusta.
+// Publiczny interfejs rdzenia; podsystem nie wystawia narzędzi MCP.
 
 import { ok } from "../../shared/index.ts";
 import type { Result } from "../../shared/index.ts";
@@ -22,7 +20,7 @@ export * from "./render.ts";
 export * from "./results-output.ts";
 export * from "./preview.ts";
 
-/** Narzędzia podsystemu core: brak, bo rdzeń jest wsparciem dla pozostałych podsystemów. */
+/** Lista narzędzi jest pusta. */
 const CORE_TOOLS: ToolDefinition[] = [];
 
 function registerCore(registry: ToolRegistry): Result<void, ToolError> {

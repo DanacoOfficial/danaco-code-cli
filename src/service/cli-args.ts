@@ -1,11 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Argumenty trybu wydruku i trybu strumieniowego: flagi formatu wejścia i wyjścia, wiadomości
-// częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur i sesje. Sprawdzamy je
-// w kolejności i z komunikatami oryginału.
+// częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur i sesje. Są sprawdzane
+// w kolejności i z komunikatami pierwowzoru.
 
+import type { GateHost } from "../permissions/context.ts";
+import { resolveModeAlias } from "../permissions/modes.ts";
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { PermissionMode } from "./protocol.ts";
 
@@ -32,12 +35,29 @@ interface CliOptions {
   resume: string | undefined;
   appendSystemPrompt: string | undefined;
   managedSettings: string | undefined;
+  settings: string | undefined;
+  addDirs: string[];
+  allowedTools: string[];
+  disallowedTools: string[];
   mcpConfig: string | undefined;
   tools: string | undefined;
   style: string | undefined;
   socket: string | undefined;
   attachServe: boolean;
 }
+
+type ListKey = "addDirs" | "allowedTools" | "disallowedTools";
+
+type PermissionFlags = Pick<GateHost, "cli" | "addDirectories" | "settingsFlag" | "managedSettingsFlag">;
+
+/** Flagi powtarzalne: każde wystąpienie niesie jedną wartość, osobno albo w postaci `flaga=wartość`. */
+const LIST_FLAGS: Record<string, ListKey> = {
+  "--add-dir": "addDirs",
+  "--allowedTools": "allowedTools",
+  "--allowed-tools": "allowedTools",
+  "--disallowedTools": "disallowedTools",
+  "--disallowed-tools": "disallowedTools",
+};
 
 /** Flagi z wartością w osobnym argumencie albo po znaku równości. */
 const VALUE_FLAGS: Record<string, keyof CliOptions> = {
@@ -51,13 +71,14 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "-r": "resume",
   "--append-system-prompt": "appendSystemPrompt",
   "--managed-settings": "managedSettings",
+  "--settings": "settings",
   "--mcp-config": "mcpConfig",
   "--tools": "tools",
   "--style": "style",
   "--socket": "socket",
 };
 
-// Flagi z wartością, których jeszcze nie używamy; wartość pochłaniamy, bo profil ustawia launcher.
+// Flagi z wartością, które nie są jeszcze używane; wartość jest pomijana, ponieważ profil ustawia launcher.
 const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--fallback-model",
   "--effort",
@@ -65,7 +86,6 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--max-budget-usd",
   "--betas",
   "--setting-sources",
-  "--add-dir",
   "--agent",
   "--permission-prompt-tool",
   "--sdk-url",
@@ -74,7 +94,7 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--resume-drops-turn",
 ]);
 
-// Flagi powłoki bez wartości, które przyjmujemy i pomijamy, bo pierwowzór też ich nie odrzuca.
+// Flagi bez wartości, które są przyjmowane i pomijane, ponieważ pierwowzór ich nie odrzuca.
 const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
   "--include-hook-events",
   "--await-initialize",
@@ -114,6 +134,10 @@ function emptyOptions(): CliOptions {
     resume: undefined,
     appendSystemPrompt: undefined,
     managedSettings: undefined,
+    settings: undefined,
+    addDirs: [],
+    allowedTools: [],
+    disallowedTools: [],
     mcpConfig: undefined,
     tools: undefined,
     style: undefined,
@@ -124,6 +148,31 @@ function emptyOptions(): CliOptions {
 
 function assign(options: CliOptions, key: keyof CliOptions, value: string | boolean): void {
   (options as unknown as Record<string, unknown>)[key] = value;
+}
+
+/** Dzieli listę reguł na przecinkach i odstępach poza nawiasami, bo specyfikator reguły może zawierać oba znaki. */
+function splitRules(text: string): string[] {
+  const rules: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const char of text) {
+    if (char === "(") depth++;
+    if (char === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && (char === "," || /\s/.test(char))) {
+      if (current !== "") rules.push(current);
+      current = "";
+    } else current += char;
+  }
+  return current === "" ? rules : [...rules, current];
+}
+
+/** Dopisuje wartość flagi powtarzalnej i zwraca indeks ostatniego zużytego argumentu. */
+function readList(options: CliOptions, key: ListKey, argv: readonly string[], index: number, inline: string | undefined): number {
+  const next = argv[index + 1];
+  const separate = inline === undefined && next !== undefined && !next.startsWith("-");
+  const value = inline ?? (separate ? next : undefined);
+  if (value !== undefined && value !== "") options[key].push(...(key === "addDirs" ? [value] : splitRules(value)));
+  return separate ? index + 1 : index;
 }
 
 /**
@@ -140,7 +189,10 @@ function parseCliArguments(argv: readonly string[]): CliOptions {
     const name = equals === -1 ? arg : arg.slice(0, equals);
     const valueKey = VALUE_FLAGS[name];
     const booleanKey = BOOLEAN_FLAGS[arg];
-    if (arg === "-p" || arg === "--print") {
+    const listKey = LIST_FLAGS[name];
+    if (listKey) {
+      index = readList(options, listKey, argv, index, equals === -1 ? undefined : arg.slice(equals + 1));
+    } else if (arg === "-p" || arg === "--print") {
       options.print = true;
       const next = argv[index + 1];
       if (next !== undefined && !next.startsWith("-")) rest.push(argv[++index] ?? "");
@@ -180,7 +232,7 @@ function failure(error: string): CheckResult {
   return { ok: false, error };
 }
 
-// Zgodność flag jest sprawdzana w kolejności oryginału, z jego komunikatami.
+// Zgodność flag jest sprawdzana w kolejności pierwowzoru, z jego komunikatami.
 function checkStreamOptions(options: CliOptions): CheckResult {
   const input = options.inputFormat;
   const output = options.outputFormat;
@@ -210,7 +262,7 @@ function checkStreamOptions(options: CliOptions): CheckResult {
   if (options.print && output === "stream-json" && !options.verbose) {
     return failure("Error: When using --print, --output-format=stream-json requires --verbose");
   }
-  const mode = options.permissionMode;
+  const mode = options.permissionMode === undefined ? undefined : resolveModeAlias(options.permissionMode);
   if (mode !== undefined && !PERMISSION_MODES.includes(mode as PermissionMode)) {
     const allowed = PERMISSION_MODES.join(", ");
     const head = `error: option '--permission-mode <mode>' argument '${mode}' is invalid.`;
@@ -254,5 +306,19 @@ function usesServiceFlags(options: CliOptions): boolean {
   );
 }
 
-export { parseCliArguments, checkStreamOptions, usesServiceFlags };
-export type { InputFormat, OutputFormat, CliOptions, StreamSettings, CheckResult };
+/** Flagi uprawnień wiersza poleceń w postaci danych hosta dla sektora uprawnień. */
+function permissionFlags(options: CliOptions): PermissionFlags {
+  return {
+    cli: {
+      ...(options.permissionMode !== undefined ? { mode: options.permissionMode } : {}),
+      ...(options.allowedTools.length > 0 ? { allow: options.allowedTools } : {}),
+      ...(options.disallowedTools.length > 0 ? { deny: options.disallowedTools } : {}),
+    },
+    addDirectories: options.addDirs,
+    ...(options.settings !== undefined ? { settingsFlag: options.settings } : {}),
+    ...(options.managedSettings !== undefined ? { managedSettingsFlag: options.managedSettings } : {}),
+  };
+}
+
+export { parseCliArguments, checkStreamOptions, usesServiceFlags, permissionFlags };
+export type { InputFormat, OutputFormat, CliOptions, StreamSettings, CheckResult, PermissionFlags };

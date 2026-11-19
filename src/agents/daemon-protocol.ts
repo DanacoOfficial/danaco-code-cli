@@ -269,8 +269,8 @@ function parseDispatch(raw: unknown, maxCells: number): Dispatch | undefined {
 }
 
 /**
- * Etykieta klienta może mieć najwyżej 64 znaki. Błędny katalog i identyfikator procesu zastępujemy
- * wartościami neutralnymi, aby niepełne dane klienta nie blokowały dzierżawy.
+ * Etykieta klienta może mieć najwyżej 64 znaki. Błędny katalog i identyfikator procesu są
+ * zastępowane wartościami neutralnymi, aby niepełne dane klienta nie blokowały dzierżawy.
  */
 function parseLeaseClient(raw: unknown): LeaseClient | undefined {
   if (!isRecord(raw) || typeof raw.label !== "string" || raw.label.length > 64) return undefined;
@@ -390,7 +390,7 @@ function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoE
   if (raw.proto !== PROTOCOL_VERSION) {
     return opError("daemon_proto_unsupported", "The daemon request uses an unsupported protocol.");
   }
-  const specs = OP_FIELDS[raw.op];
+  const specs = Object.hasOwn(OP_FIELDS, raw.op) ? OP_FIELDS[raw.op] : undefined;
   if (specs === undefined) {
     return opError("daemon_op_unknown", "The daemon op is not recognised: " + raw.op);
   }

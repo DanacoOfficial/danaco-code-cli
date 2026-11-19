@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pomocniki testów podsystemu session: kontekst narzędzia z zegarem wirtualnym, katalog tymczasowy
-// sesji, zapis zdarzeń dziennika i pliku stanu zadań jak w pierwowzorze.
+// Funkcje wspierające testy podsystemu session: kontekst narzędzia z zegarem wirtualnym, katalog
+// tymczasowy sesji, zapis zdarzeń dziennika i pliku stanu zadań jak w pierwowzorze.
 
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +18,6 @@ import type { ActivityEvent } from "../../../src/tools/session/activity.ts";
 const NOW_MS = 1_793_000_000_000;
 /** Identyfikator sesji testowej. */
 const SESSION = "sess-session";
-/** Katalog tymczasowy systemu, w którym powstają korzenie środowisk testowych. */
 const BASE_TMP = tmpdir();
 
 /** Zegar wirtualny z ręcznym przesuwaniem czasu. */

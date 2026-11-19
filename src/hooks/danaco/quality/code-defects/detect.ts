@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykrywanie wad kodowania: reguły komentarzy, oznaczeń i kodu składają się w jedno sprawdzenie.
-// Wejściem jest tekst z językiem, ścieżką i zbiorem wierszy dodanych, a wyjściem lista trafień
-// posortowana po wierszu. Osobna funkcja sprawdza treść commitu.
+// Wykrywanie wad kodowania: reguły komentarzy, oznaczeń i kodu składają się w jedno sprawdzenie
+// i dają listę trafień posortowaną po wierszu. Osobna funkcja sprawdza treść commitu.
 
 import { scanSource } from "./comments.ts";
 import type { CommentBlock, SourceStyle } from "./comments.ts";
@@ -22,11 +21,9 @@ import { labelHits, labelledFileName, numberedListStarts } from "./labels.ts";
 import { imageWordDefect, moduleTemplateDefect, verblessDefect } from "./prose-rules.ts";
 import type { Defect, DefectSettings } from "./types.ts";
 
-// --- Wejście sprawdzenia ---
 /**
- * Wejście sprawdzenia treści: tekst, ścieżka, styl komentarzy, znacznik nowego pliku, znacznik
- * repozytorium ze standardem Danaco Code, znacznik pliku wyjścia terminala i zbiór numerów
- * wierszy dodanych (`null` oznacza, że cała treść jest dodana).
+ * Wejście sprawdzenia treści; `added` jest zbiorem numerów wierszy dodanych, a `null` oznacza,
+ * że cała treść jest dodana.
  */
 interface DetectInput {
   text: string;
@@ -39,8 +36,6 @@ interface DetectInput {
   before?: string;
 }
 
-// --- Pomocnicze ---
-/** Zwraca fragment wiersza tekstu do pokazania w komunikacie. */
 function excerpt(text: string): string {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > 80 ? flat.slice(0, 77) + "..." : flat;
@@ -60,7 +55,6 @@ function depthBefore(masked: string): (line: number) => number {
   return (line) => depths[line] ?? 0;
 }
 
-// --- Trafienia z komentarzy ---
 /** Zwraca trafienia oznaczeń i numeracji w wierszach jednego komentarza. */
 function commentLabelDefects(block: CommentBlock, settings: DefectSettings): Defect[] {
   if (isDirective(block)) return [];
@@ -101,7 +95,6 @@ function commentDefects(
   return found;
 }
 
-// --- Trafienia z nazw testów ---
 /** Wywołanie `test`, `it` albo `describe` z literałem tekstowym jako pierwszym argumentem. */
 const TEST_CALL = /\b(?:test|it|describe)(?:\.\w+)?\s*\(\s*(["'`])/g;
 
@@ -130,7 +123,7 @@ function testTitleDefects(masked: string, code: string, settings: DefectSettings
   return found;
 }
 
-// Udział liczymy jak walidator style_guard: znaki wszystkich komentarzy razem z nagłówkiem
+// Udział jest liczony jak w walidatorze style_guard: znaki wszystkich komentarzy razem z nagłówkiem
 // i znakami nowego wiersza wewnątrz bloków, podzielone przez długość całego pliku.
 function commentShare(text: string, comments: readonly CommentBlock[]): number {
   const size = comments.reduce((sum, block) => {
@@ -140,7 +133,6 @@ function commentShare(text: string, comments: readonly CommentBlock[]): number {
   return size / Math.max(text.length, 1);
 }
 
-// --- Sprawdzenie treści ---
 function tidy(defects: Defect[]): Defect[] {
   const seen = new Set<string>();
   return defects
@@ -190,7 +182,7 @@ function detectDefects(input: DetectInput, settings: DefectSettings): Defect[] {
 /** Zakres w nagłówku commitu w formacie Conventional Commits: `typ(zakres): opis`. */
 const COMMIT_SCOPE = /^[a-z]+\(([^)\n]*)\)!?:/;
 
-/** Oznaczenie zapisane jako cały zakres nagłówka commitu (`G01`, `W-42`). */
+/** Oznaczenie z liter i numeru zapisane jako cały zakres nagłówka commitu. */
 const SCOPE_LABEL = /^[A-Z]{1,3}-?\d{1,3}$/;
 
 /** Zwraca trafienie, gdy zakres nagłówka commitu jest wymyślonym oznaczeniem. */

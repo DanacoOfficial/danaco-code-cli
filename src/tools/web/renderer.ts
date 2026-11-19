@@ -22,23 +22,18 @@ function renderBlock(block: Block, markdown: boolean): string {
   return block.level && markdown ? "#".repeat(block.level) + " " + block.text : block.text;
 }
 
-/** Łączy bloki pustym wierszem. */
 function joinBlocks(blocks: Block[], markdown: boolean): string {
   return blocks.map((block) => renderBlock(block, markdown)).join("\n\n");
 }
 
-/** Znaczniki śródwierszowe z zapisem markdown. */
 const INLINE_MARKS: Record<string, string> = { strong: "**", b: "**", em: "*", i: "*", code: "`" };
-/** Białe znaki zwijane do jednej spacji. */
 const WS = /\s+/g;
-/** Odnośnik odrzucany: pusty, kotwica albo schemat skryptowy. */
+/** Odnośnik odrzucany: schemat skryptowy. */
 const UNSAFE_HREF = /^(javascript|data|vbscript|blob):/i;
-/** Schematy odnośników dopuszczone w wyniku. */
 const SAFE_SCHEME = /^(https?|mailto|tel):/i;
 /** Znaki `¶` i `#` na końcu nagłówka (kotwice) usuwane z tekstu. */
 const HEADING_ANCHOR = /\s*[¶#]+\s*$/;
 
-/** Tryby renderowania: adres bazowy, markdown czy tekst, odnośniki, obrazy. */
 interface RenderModes {
   base: string;
   markdown: boolean;
@@ -66,9 +61,8 @@ function tableRows(table: HtmlNode): [HtmlNode[], boolean] {
 }
 
 /**
- * Zamienia drzewo HTML na listę bloków. Odnośniki, przypisy i ich numery są dzielone z
- * rendererami potomnymi (`sub`), aby lista przypisów była jedna dla całej strony; `noLinks` > 0
- * wyłącza zapis adresów (w nagłówkach).
+ * Zamienia drzewo HTML na bloki; odnośniki i przypisy są dzielone z rendererami potomnymi (`sub`),
+ * a `noLinks` > 0 wyłącza zapis adresów (w nagłówkach).
  */
 class Renderer {
   readonly modes: RenderModes;
@@ -87,14 +81,12 @@ class Renderer {
     this.noteNumbers = shared ? shared.noteNumbers : new Map();
   }
 
-  /** Renderer potomny dzielący odnośniki i przypisy z bieżącym. */
   sub(): Renderer {
     const child = new Renderer(this.modes, this);
     child.noLinks = this.noLinks;
     return child;
   }
 
-  /** Dopisuje tekst do bufora ze zwiniętymi białymi znakami. */
   text(value: string): void {
     this.buf.push(value.replace(WS, " "));
   }
@@ -111,7 +103,6 @@ class Renderer {
     if (text) this.blocks.push({ level, text });
   }
 
-  /** Przechodzi dzieci węzła: tekst do bufora, elementy do `element`. */
   walk(node: HtmlNode): void {
     for (const child of node.children) {
       if (typeof child === "string") this.text(child);
@@ -337,7 +328,6 @@ class Renderer {
     this.blocks.push({ level: 0, text: lines.join("\n") });
   }
 
-  /** Zamyka bufor i zwraca wszystkie bloki. */
   finish(): Block[] {
     this.flush();
     return this.blocks;

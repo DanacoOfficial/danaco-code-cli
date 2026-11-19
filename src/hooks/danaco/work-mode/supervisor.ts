@@ -6,6 +6,7 @@
 // Nadzorca pracy agenta głównego. Hook nigdy nie czeka na model: czyta skrzynkę i wstawia uwagi
 // do kontekstu, a ocenę wykonuje osobny proces w tle (`loop`), który dostaje wynik od modelu
 // tylko do odczytu.
+
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { joinPath } from "../python-path.ts";
@@ -497,7 +498,7 @@ function atPrompt(deps: SupervisorDeps, event: PyDict, session: string, store: M
 }
 
 /**
- * Czyste początki nadzoru po włączeniu: pierwszy przegląd obejmie całość transkryptów, a
+ * Zakłada czystą skrzynkę po włączeniu nadzoru: pierwszy przegląd obejmie całość transkryptów, a
  * poprzednie blokady i uwagi znikają.
  */
 function enable(deps: SupervisorDeps, store: MailboxStore, session: string, event: PyDict): void {

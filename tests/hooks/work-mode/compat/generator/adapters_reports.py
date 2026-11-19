@@ -1,4 +1,10 @@
-import os, sys, types, json
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Adaptery modułu reports: wywołania funkcji pierwowzoru dla nagrywania wyników.
+
+import os, types
 import gateway_accounts as GA
 import gateway_runner
 for name in ("accounts_snapshot", "rows_of_accounts", "ACCOUNT_STATE_NAMES", "GatewayError", "accounts_state", "gateway_view", "describe_error"):
@@ -32,6 +38,16 @@ def store(path):
     return types.SimpleNamespace(log=path)
 
 
+def written_text(case, sandbox):
+    if not case.get("written"):
+        return None
+    path = os.path.join(sandbox, "sess", case["written"])
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 ADAPTERS = {
     "shorten": wrap(lambda R, a, c, sb: R._shorten(*a)),
     "usd": wrap(lambda R, a, c, sb: R._usd(*a)),
@@ -48,7 +64,7 @@ ADAPTERS = {
     "cost_rows": wrap(lambda R, a, c, sb: R.cost_rows(*a)),
     "total": wrap(lambda R, a, c, sb: R.total(*a)),
     "cost_text": wrap(lambda R, a, c, sb: R.cost_text(*a)),
-    "write_cost_report": wrap(lambda R, a, c, sb: [R.write_cost_report(*a), open(os.path.join(sb, "sess", c["written"]), encoding="utf-8").read() if c.get("written") and os.path.exists(os.path.join(sb, "sess", c["written"])) else None]),
+    "write_cost_report": wrap(lambda R, a, c, sb: [R.write_cost_report(*a), written_text(c, sb)]),
     "refusals": wrap(lambda R, a, c, sb: R.refusals(store(a[0]), a[1], a[2])),
     "last_action": wrap(lambda R, a, c, sb: R._ostatnia_czynnosc(*a)),
     "report_view": wrap(lambda R, a, c, sb: R.report_view(a[0], a[1], a[2], a[3], a[4], store(a[5]), a[6], *a[7:])),

@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Stan trybów pracy: podpisany HMAC-SHA256 plik sesji, dziennik z migawkami, odtwarzanie i stan
 // bezpieczny, ustawienia podagentów, zgoda na agentów w tle i tabele stanu. Port `state.py`.
 
@@ -185,7 +186,7 @@ const ALWAYS_LOCKED: readonly string[] = [];
 /** Nazwa stanu sesji bez identyfikatora. */
 const NO_SESSION = "bez-sesji";
 
-/** Napis z pozycją liczoną w punktach kodowych, jak wycinek tekst[:n] Pythona. */
+/** Pierwsze `count` punktów kodowych tekstu, jak wycinek tekst[:n] Pythona. */
 function headCodePoints(text: string, count: number): string {
   return Array.from(text).slice(0, count).join("");
 }

@@ -1,15 +1,19 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy katalogu modeli: aliasy, okna kontekstu, limity wyjścia, walidacja, wczytywanie z pliku
+// oraz decyzje o pamięci podręcznej.
+
 import { expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ModelCatalog, catalogDefaults } from "../../src/core/model-catalog.ts";
+import type { ModelRecord } from "../../src/core/model-catalog.ts";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
 
 const defaults = catalogDefaults(resolveCoreConfig({}));
-import type { ModelRecord } from "../../src/core/model-catalog.ts";
 
 const opus: ModelRecord = {
   id: "claude-opus-4-8",

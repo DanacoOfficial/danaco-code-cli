@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Magazyn treściowo-adresowany: bloby w kanonicznym JSON adresowane skrótem treści, z deduplikacją
+// oraz opcjonalnym zapisem w pamięci albo w katalogu.
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";

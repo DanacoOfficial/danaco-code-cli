@@ -2,15 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pamięć podręczna odpowiedzi HTTP na dysku: pliki metadanych i treści o prawach 0600 w katalogu
-// 0700, klucz wpisu, odczyt nagłówka Cache-Control, czas ważności wpisu i przycinanie katalogu do
-// limitu rozmiaru.
+// Pamięć podręczna odpowiedzi HTTP na dysku (pliki 0600 w katalogu 0700): klucz wpisu,
+// Cache-Control, czas ważności i przycinanie do limitu rozmiaru.
 
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, openSync, closeSync, writeSync, renameSync, unlinkSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/** Metadane wpisu pamięci podręcznej zapisywane obok treści jako JSON. */
+/** Metadane wpisu zapisywane obok treści jako JSON. */
 interface CacheMeta {
   fetched_at: number;
   ttl: number;
@@ -27,7 +26,7 @@ interface CacheMeta {
   size?: number;
 }
 
-/** Wykonuje działanie porządkowe i pomija jego błąd (zamknięcie deskryptora, usunięcie pliku). */
+/** Wykonuje działanie porządkowe i pomija jego błąd. */
 function quietly(action: () => void): void {
   try {
     action();
@@ -51,10 +50,9 @@ function writePrivate(path: string, data: Uint8Array): void {
 }
 
 /**
- * Pamięć podręczna na dysku: dla klucza plik `<klucz>.json` z metadanymi i `<klucz>.bin` z
- * treścią. Katalog musi należeć do bieżącego konta i nie być dowiązaniem; szersze prawa są
- * zacieśniane do 0700. Każdy błąd wejścia-wyjścia wyłącza pamięć albo jest pomijany: pamięć nie
- * zmienia wyniku.
+ * Pamięć podręczna na dysku: `<klucz>.json` z metadanymi i `<klucz>.bin` z treścią. Katalog musi
+ * należeć do bieżącego konta i nie być dowiązaniem. Błąd wejścia-wyjścia wyłącza pamięć albo jest
+ * pomijany, więc pamięć nie zmienia wyniku.
  */
 class DiskCache {
   readonly directory: string;
@@ -62,9 +60,7 @@ class DiskCache {
   readonly pruneShare: number;
   usable: boolean;
 
-  /**
-   * Tworzy katalog 0700 (albo zacieśnia prawa istniejącego) i ustala, czy pamięć jest użyteczna.
-   */
+  /** Tworzy katalog 0700 albo zacieśnia jego prawa i ustala użyteczność pamięci. */
   constructor(directory: string, maxBytes: number, pruneShare: number) {
     this.directory = directory;
     this.maxBytes = maxBytes;
@@ -82,16 +78,12 @@ class DiskCache {
     }
   }
 
-  /** Ścieżki pliku metadanych i pliku treści dla klucza. */
   #paths(key: string): [string, string] {
     const base = join(this.directory, key);
     return [base + ".json", base + ".bin"];
   }
 
-  /**
-   * Zwraca wpis (metadane, treść) albo `undefined` dla braku, uszkodzenia albo niezgodnego
-   * rozmiaru.
-   */
+  /** Zwraca wpis albo `undefined` dla braku, uszkodzenia lub niezgodnego rozmiaru. */
   get(key: string): [CacheMeta, Uint8Array] | undefined {
     if (!this.usable) return undefined;
     const [metaPath, bodyPath] = this.#paths(key);
@@ -127,10 +119,7 @@ class DiskCache {
     }
   }
 
-  /**
-   * Usuwa najstarsze pliki, gdy suma rozmiarów przekracza limit, aż do udziału `pruneShare`
-   * limitu.
-   */
+  /** Usuwa najstarsze pliki ponad limit rozmiaru, do udziału `pruneShare` limitu. */
   prune(): void {
     try {
       const entries: Array<{ mtime: number; size: number; path: string }> = [];
@@ -154,15 +143,12 @@ class DiskCache {
   }
 }
 
-/**
- * Klucz wpisu: SHA-256 z metody, adresu znormalizowanego, zgody na adresy lokalne i nagłówka
- * Accept.
- */
+/** Klucz wpisu: SHA-256 z metody, adresu, zgody na adresy lokalne i nagłówka Accept. */
 function cacheKey(method: string, url: string, allowLocal: boolean, accept: string): string {
   return createHash("sha256").update(method + "\0" + url + "\0" + (allowLocal ? 1 : 0) + "\0" + accept).digest("hex").slice(0, 40);
 }
 
-/** Rozkłada nagłówek Cache-Control na mapę dyrektywa → wartość (małe litery, bez cudzysłowów). */
+/** Rozkłada Cache-Control na mapę dyrektywa → wartość (małe litery, bez cudzysłowów). */
 function cacheControl(headers: Record<string, string>): Record<string, string> {
   const result: Record<string, string> = {};
   for (const part of (headers["cache-control"] ?? "").toLowerCase().split(",")) {
@@ -176,10 +162,7 @@ function cacheControl(headers: Record<string, string>): Record<string, string> {
   return result;
 }
 
-/**
- * Czas ważności wpisu według Cache-Control odpowiedzi: `undefined`, gdy odpowiedź zabrania zapisu
- * (`no-store`), 0 dla `no-cache`, `max-age` skraca domyślny TTL.
- */
+/** Czas ważności według Cache-Control: `undefined` dla `no-store`, 0 dla `no-cache`, `max-age` skraca domyślny TTL. */
 function cacheTtl(headers: Record<string, string>, fallback: number): number | undefined {
   const control = cacheControl(headers);
   if ("no-store" in control) return undefined;

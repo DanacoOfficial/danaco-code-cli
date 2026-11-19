@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Katalog modeli: walidacja i wczytywanie rekordów, rozwiązywanie aliasów, okna kontekstu, limity
+// wyjścia oraz decyzje o pamięci podręcznej promptu.
 
 import { readFile } from "node:fs/promises";
 import { err, ok } from "../shared/index.ts";
@@ -43,8 +46,8 @@ interface ModelRecord {
 }
 
 /**
- * Dawne modele mają jeden limit wyjścia; dopasowujemy je po dokładnej nazwie kanonicznej, jak w
- * oryginale.
+ * Dawne modele mają jeden limit wyjścia; są dopasowywane po dokładnej nazwie kanonicznej, zgodnie
+ * z pierwowzorem.
  */
 interface LegacyOutputGroup {
   readonly models: readonly string[];
@@ -116,7 +119,7 @@ function validateRecord(value: unknown, index: number): Result<ModelRecord, Erro
   return ok(value as unknown as ModelRecord);
 }
 
-// Nieznany model spoza list jest dozwolony, a nazwy porównujemy bez względu na wielkość liter.
+/** Polityka pamięci podręcznej: nazwy są porównywane bez względu na wielkość liter, a model spoza list jest dozwolony. */
 interface CachePolicy {
   readonly disabledFamilies: readonly string[];
   readonly disabledModels: readonly string[];

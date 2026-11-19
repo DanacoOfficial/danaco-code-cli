@@ -1,5 +1,11 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-import copy, hashlib, json, os
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Generator przypadków modułu supervisor: zapisuje cases-supervisor.json dla nagrywania pierwowzoru.
+
+import copy, hashlib, json
 
 cases = []
 T0 = 1763460000.25
@@ -29,8 +35,7 @@ def remark(i="r1", issue="test:abc", status="czeka", **kw):
     return d
 
 
-CONF = json.loads(json.dumps({}))
-BASE_CONF = {"model_domyslny": "opus-5-5", "miejsca": {"danaco-official": "danaco-official/subagent-verifier-danaco-official"}, "czas_przegladu_s": 2, "oczekiwanie_na_odpowiedz_s": 38,
+BASE_CONF ={"model_domyslny": "opus-5-5", "miejsca": {"danaco-official": "danaco-official/subagent-verifier-danaco-official"}, "czas_przegladu_s": 2, "oczekiwanie_na_odpowiedz_s": 38,
              "odpytywanie_s": 5, "ponowienie_po_bledzie_s": 90, "skrot_znakow": 60000, "zdarzenia_pamiec": 600, "uwag_na_cykl": 3, "odstep_uwag_s": 300, "czas_na_poprawe_s": 240,
              "kroki_na_poprawe": 3, "zignorowane_do_blokady": 2, "eskalacja_po": 3,
              "progi": {"powtorzony_test": 3, "powtorzony_agent": 2, "podobienstwo_agentow": 0.8, "powtorzony_blad": 3, "kroki_bez_zmian": 40, "minuty_bez_zmian": 20, "bezpieczenstwo_okno": 30,
@@ -72,9 +77,9 @@ for arg in ["", "5", "5 min", "1,5m", "1.5 minuty", "opus-4-8", "claude-opus-4-8
     add("parse_argument", [arg], id="parse-" + arg)
 add("parse_argument", ["[5]", {"model_domyslny": "sonnet-5-5"}])
 add("parse_argument", ["x" * 3000])
-for ust in [{}, {"minuty": 5, "model_nazwa": "opus-5-5", "wytyczne": "  dbaj  "}, {"minuty": 2.5, "model": "m", "nacisk": "stare"}, {"minuty": 0.0, "model_nazwa": ""}, {"minuty": 1e-7, "model": "x"}]:
-    add("settings_description", [ust])
-    add("guidelines", [ust])
+for settings in [{}, {"minuty": 5, "model_nazwa": "opus-5-5", "wytyczne": "  dbaj  "}, {"minuty": 2.5, "model": "m", "nacisk": "stare"}, {"minuty": 0.0, "model_nazwa": ""}, {"minuty": 1e-7, "model": "x"}]:
+    add("settings_description", [settings])
+    add("guidelines", [settings])
 add("empty_mailbox")
 
 # --- skrzynka ---
@@ -290,21 +295,21 @@ for body, name in [('cat >/dev/null; printf \'%s\' \'{"ocena": "z programu"}\'',
 add("transcript_path", ["/orig", "abcd1234xx"], env=ENV_SESS, dirs=sess_dirs, files={"sessions/2026-11-18-abcd1234/transkrypt.jsonl": "x"})
 add("transcript_path", ["/orig", "abcd1234xx"], env=ENV_SESS, dirs=sess_dirs)
 state = {"praca": {"zlecenie": "Zrób  to " + "x" * 2000}}
-ust = {"wlaczony": True, "model": "claude-opus-5-5", "model_nazwa": "opus-5-5", "minuty": 5, "wytyczne": "wytyczne X"}
+settings = {"wlaczony": True, "model": "claude-opus-5-5", "model_nazwa": "opus-5-5", "minuty": 5, "wytyczne": "wytyczne X"}
 pd = mailbox(transkrypt="{SB}/tr/main.jsonl", cwd="/w", cykl=3, od=T0 - 3600, wskazowki=["w1", "w2"], ocena="poprzednia", uwagi=[remark("r%d" % i) for i in range(10)],
              pytania=[{"id": "p", "klucz": "k", "czas": 1.0, "tekst": "pytanie " * 50, "odpowiedz": "odpowiedź " * 50, "pokazana": True}])
 pfiles = {"tr/main.jsonl": "x", "tr/transcript-files/subagents/a.jsonl": "x", "sessions/2026-11-18-abcd1234/work/plan-dowod.md": "plan", "rej.md": "x", "ev.json": json.dumps({"rejestr_decyzji": "{SB}/rej.md"})}
 penv = ENV_SESS | {"DANACO_EVIDENCE_CONFIG": "{SB}/ev.json"}
-add("prompt_review", [pd, ust, state, issues[:2], ["linia 1", "linia 2"], BASE_CONF, "abcd1234xx"], env=penv, files=pfiles, dirs=sess_dirs, id="prompt-review-full")
+add("prompt_review", [pd, settings, state, issues[:2], ["linia 1", "linia 2"], BASE_CONF, "abcd1234xx"], env=penv, files=pfiles, dirs=sess_dirs, id="prompt-review-full")
 add("prompt_review", [mailbox(), {}, {}, [], [], BASE_CONF, "zzzz9999"], env=ENV_SESS, id="prompt-review-empty")
-add("prompt_questions", [pd, ust, {"tekst": "Jak idzie?"}, "abcd1234xx"], env=penv, files=pfiles, dirs=sess_dirs, id="prompt-questions-full")
+add("prompt_questions", [pd, settings, {"tekst": "Jak idzie?"}, "abcd1234xx"], env=penv, files=pfiles, dirs=sess_dirs, id="prompt-questions-full")
 add("prompt_questions", [mailbox(), {}, {"tekst": "Jak?"}, "zzzz9999"], env=ENV_SESS, id="prompt-questions-empty")
 
 # --- obrót pętli ---
 rot_files = {"tr/main.jsonl": T1, "prog.sh": '#!/bin/sh\ncat >/dev/null\nprintf \'%s\' \'{"ocena": "dobrze", "wskazowka": "wsk", "uwagi": [{"sprawa": "test:%s", "tresc": "popraw", "nakaz": "zrób"}], "ocena_uwag": []}\'\n'}
 renv = ENV_SESS | override | {"DANACO_SUPERVISOR_CONFIG": "{SB}/sup.json"}
 rot_files["sup.json"] = json.dumps({"czas_przegladu_s": 3, "odpytywanie_s": 0, "ponowienie_po_bledzie_s": 90})
-rstate = {"nadzor": ust, "praca": {"zlecenie": "z"}}
+rstate = {"nadzor": settings, "praca": {"zlecenie": "z"}}
 revent = {"session_id": "abcd1234xx", "transcript_path": "{SB}/tr/main.jsonl", "cwd": "/w"}
 for name, box, st, extra in [("disabled", None, {"nadzor": {"wlaczony": False}}, {}), ("nodata", None, {}, {}), ("first-review", None, rstate, {}),
                              ("question", mailbox(pytania=[{"id": "p1", "klucz": "k", "czas": T0, "tekst": "Jak?", "odpowiedz": None, "pokazana": False}]), rstate, {}),

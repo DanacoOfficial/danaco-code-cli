@@ -47,11 +47,11 @@ interface PlannedRequest {
   requiredBetas: string[];
 }
 
-/** Nazwa bety wymaganej dla godzinnego TTL; wartość z oryginału można nadpisać parametrem. */
+/** Nazwa bety wymaganej dla godzinnego TTL; wartość z pierwowzoru można nadpisać parametrem. */
 const ONE_HOUR_BETA = "extended-cache-ttl-2025-04-11";
 
 /**
- * Wpisy api_system zwracamy jako indeksy, bo układa je sdk. Wyłączone cache oznacza brak
+ * Wpisy api_system są zwracane jako indeksy, ponieważ układa je sdk. Wyłączone cache oznacza brak
  * znaczników i bet.
  */
 function planRequest(input: PlanRequestInput, keys: CacheKeys, oneHourBeta: string = ONE_HOUR_BETA): PlannedRequest {

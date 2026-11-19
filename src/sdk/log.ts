@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Logowanie potoku API: poziom z opcji albo zmiennej środowiska, maskowanie nagłówków sekretnych
-// i identyfikatory żądań w dzienniku. Token nigdy nie trafia do logu.
+// Logowanie potoku API: poziomy, maskowanie nagłówków sekretnych i identyfikatory wpisów.
 
-/** Cztery metody dziennika; każda przyjmuje komunikat i opcjonalne pola dodatkowe. */
 interface Logger {
   error(message: string, ...rest: unknown[]): void;
   warn(message: string, ...rest: unknown[]): void;
@@ -13,33 +11,24 @@ interface Logger {
   debug(message: string, ...rest: unknown[]): void;
 }
 
-/** Poziomy dziennika; `off` wyłącza wszystko, wyższa liczba oznacza więcej szczegółów. */
+/** Poziomy dziennika; `off` wyłącza wszystko. */
 const LOG_LEVELS = { off: 0, error: 200, warn: 300, info: 400, debug: 500 } as const;
 
-/** Nazwa poziomu dziennika. */
 type LogLevel = keyof typeof LOG_LEVELS;
 
-/** Poziom przyjmowany, gdy nie ustawiono żadnego. */
 const DEFAULT_LOG_LEVEL: LogLevel = "warn";
 
-/**
- * Sprawdza nazwę poziomu. Pusta wartość daje `undefined`, znana wraca bez zmian, nieznana zostaje
- * zgłoszona ostrzeżeniem (jeśli jest logger) i również daje `undefined`.
- */
+/** Sprawdza nazwę poziomu; nieznana wartość jest zgłaszana ostrzeżeniem i daje `undefined`. */
 function resolveLogLevel(value: string | undefined, source: string, logger: Logger | undefined): LogLevel | undefined {
   if (!value) return undefined;
-  if (value in LOG_LEVELS) return value as LogLevel;
+  if (Object.hasOwn(LOG_LEVELS, value)) return value as LogLevel;
   logger?.warn(`${source} was set to ${JSON.stringify(value)}, expected one of ${JSON.stringify(Object.keys(LOG_LEVELS))}`);
   return undefined;
 }
 
-/** Logger pomijający wszystko; używany, gdy wybrany poziom nie obejmuje danej metody. */
 const noopLogger: Logger = { error() {}, warn() {}, info() {}, debug() {} };
 
-/**
- * Zwraca logger, którego metody poniżej progu są puste, a pozostałe związane z oryginałem.
- * Brak loggera albo poziom `off` daje logger pusty.
- */
+/** Zwraca logger z pustymi metodami poniżej progu; brak loggera albo poziom `off` daje logger pusty. */
 function leveledLogger(logger: Logger | undefined, level: LogLevel): Logger {
   if (!logger || level === "off") return noopLogger;
   const threshold = LOG_LEVELS[level];
@@ -48,13 +37,8 @@ function leveledLogger(logger: Logger | undefined, level: LogLevel): Logger {
   return { error: pick("error"), warn: pick("warn"), info: pick("info"), debug: pick("debug") };
 }
 
-/** Nazwy nagłówków, których wartości w dzienniku są zastępowane trzema gwiazdkami. */
 const SECRET_HEADER_NAMES: ReadonlySet<string> = new Set(["authorization", "api-key", "x-api-key", "cookie", "set-cookie"]);
 
-/**
- * Zwraca kopię nagłówków z zamaskowanymi wartościami sekretnymi; nazwy porównywane bez
- * rozróżniania wielkości liter.
- */
 function maskHeaders(headers: Record<string, string> | Headers | undefined): Record<string, string> {
   const result: Record<string, string> = {};
   if (!headers) return result;
@@ -63,10 +47,7 @@ function maskHeaders(headers: Record<string, string> | Headers | undefined): Rec
   return result;
 }
 
-/**
- * Buduje identyfikator wpisu dziennika: przedrostek `log_` i sześć szesnastkowych cyfr z losowej
- * liczby poniżej 16777216, dopełnionych zerami.
- */
+/** Identyfikator wpisu: `log_` i sześć cyfr szesnastkowych z liczby losowej. */
 function requestLogId(random: () => number = Math.random): string {
   return "log_" + ((random() * 16777216) | 0).toString(16).padStart(6, "0");
 }
@@ -75,10 +56,7 @@ function retryOfSuffix(retryOfRequestLogId: string | undefined): string {
   return retryOfRequestLogId ? `, retryOf: ${retryOfRequestLogId}` : "";
 }
 
-/**
- * Dokleja do prefiksu dziennika nagłówki `request-id` i `anthropic-workspace-id` w kolejności
- * iteracji obiektu Headers (alfabetycznej), każdy jako `, nazwa: "wartość"`.
- */
+/** Dokleja do prefiksu dziennika nagłówki `request-id` i `anthropic-workspace-id` w kolejności alfabetycznej. */
 function correlationSuffix(headers: Headers): string {
   let suffix = "";
   for (const [name, value] of headers.entries())

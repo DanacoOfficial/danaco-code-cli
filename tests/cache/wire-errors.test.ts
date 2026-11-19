@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy klasyfikacji błędów 400 i 413 oraz degradacji znaczników.
+
 import { expect, test } from "bun:test";
 import { MarkerDegradation, classifyWireError, isCacheControlFieldError } from "../../src/cache/wire-errors.ts";
 

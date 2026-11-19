@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Postać plikowa raportu: Markdown z oznaczeniem, jeden plik HTML bez skryptów i zasobów
-// zewnętrznych oraz koperta JSON akcji render.
+// Postać plikowa raportu: Markdown z oznaczeniem, plik HTML bez skryptów oraz koperta JSON.
 
 import type { ActivityEvent, RowLayout } from "./activity.ts";
 import { formatRow } from "./activity.ts";
@@ -12,13 +11,13 @@ import { KINDS, SECTION_TITLES } from "./report-build.ts";
 import type { Report } from "./report-build.ts";
 import type { TaskRecord } from "./taskfiles.ts";
 
-/** Oznaczenie PEŁNE modelu i środowiska zapisywane w plikach raportu. */
+/** Pełne oznaczenie modelu i środowiska zapisywane w plikach raportu. */
 const MARK_FULL = "Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official";
 /** Postacie pliku eksportu. */
 const EXPORT_FORMATS = ["md", "html", "json"] as const;
 /** Postać eksportu. */
 type ExportFormat = (typeof EXPORT_FORMATS)[number];
-/** Arkusz stylów osadzony w pliku HTML (bez zasobów zewnętrznych). */
+/** Arkusz stylów osadzony w pliku HTML. */
 const EXPORT_STYLE =
   "body{font:14px/1.5 sans-serif;max-width:60em;margin:2em auto;padding:0 1em}" +
   "table{border-collapse:collapse}td,th{border:1px solid #999;padding:.2em .6em;text-align:left}" +
@@ -28,9 +27,7 @@ const TASK_PROGRESS: Record<string, string> = { completed: "100%", in_progress: 
 /** Typy MIME plików eksportu. */
 const EXPORT_MIME: Record<ExportFormat, string> = { md: "text/markdown", html: "text/html", json: "application/json" };
 
-/**
- * Raport do pliku: pierwszy wiersz z komentarzem oznaczenia i stopka `Zapisał …`; idempotentnie.
- */
+/** Raport do pliku: komentarz oznaczenia w pierwszym wierszu i stopka `Saved by …`; idempotentnie. */
 function markMarkdown(markdown: string): string {
   if (markdown.includes(MARK_FULL)) return markdown;
   return "<!-- " + MARK_FULL + " -->\n" + markdown.replace(/\n+$/, "") + "\n\nSaved by " + MARK_FULL + ".\n";
@@ -51,10 +48,7 @@ function taskRows(tasks: TaskRecord[]): string[][] {
   return ordered.map((task) => [String(task.id ?? ""), String(task.status ?? ""), String(task.subject ?? ""), TASK_PROGRESS[String(task.status ?? "")] ?? "0%", String(task.due || "—")]);
 }
 
-/**
- * Jeden plik HTML bez skryptów i zasobów zewnętrznych; każda treść przechodzi przez maskowanie i
- * ucieczkę.
- */
+/** Jeden plik HTML bez skryptów i zasobów zewnętrznych; treść jest maskowana i zabezpieczana. */
 function renderHtml(report: Report, tasks: TaskRecord[], events: ActivityEvent[], generated: string, session: string, eventsMax: number, layout: RowLayout): string {
   const title = report.title || "Session report";
   const parts = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">', "<title>" + escapeHtml(title) + "</title>", "<style>" + EXPORT_STYLE + "</style></head><body>", "<h1>" + escapeHtml(title) + "</h1>"];
@@ -78,10 +72,7 @@ function renderHtml(report: Report, tasks: TaskRecord[], events: ActivityEvent[]
   return parts.join("\n") + "\n";
 }
 
-/**
- * Koperta `render` jako JSON: ok, sekcje, tytuł, streszczenie, źródła, `generated_at` i
- * `session`.
- */
+/** Koperta `render` jako JSON: ok, sekcje, tytuł, streszczenie, źródła, `generated_at`, `session`. */
 function renderJson(report: Report, generated: string, session: string): string {
   return JSON.stringify({ ok: true, ...report, generated_at: generated, session }, null, 1) + "\n";
 }

@@ -2,17 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wbudowany handler sesji Danaco (odpowiednik `danaco-session-hook`): wstrzykuje kontekst sesji,
-// czyli katalog sesji, tytuł i różnicę katalogu roboczego. Zachowanie odtworzono z dokumentacji i
-// obserwowanego kontraktu.
+// Handler sesji Danaco (odpowiednik `danaco-session-hook`).
 
 import { context } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 
-/** Nazwy zmiennych środowiska zapisywanych przez handler sesji (start i wysłanie promptu). */
+/** Zmienne środowiska zapisywane przez handler sesji. */
 const SESSION_ENV_VARIABLES: readonly string[] = ["DANACO_CODE_CLI_SESSION_ID", "DANACO_SESSION_TITLE"];
 
-/** Dane sesji: identyfikator, katalog sesji oraz opcjonalny tytuł i katalog roboczy. */
 interface SessionContextInput {
   sessionId: string;
   sessionDir: string;
@@ -20,10 +17,6 @@ interface SessionContextInput {
   workDir?: string;
 }
 
-/**
- * Składa komunikat kontekstu sesji: katalog sesji oraz, gdy podane, tytuł i różnicę katalogu
- * roboczego względem katalogu sesji. Zawsze zwraca wynik wstrzyknięcia kontekstu.
- */
 function sessionContext(input: SessionContextInput): DanacoHookOutcome {
   const parts = [`[DANACO_SESSION_NOTICE] Session ${input.sessionId} directory ${input.sessionDir}.`];
   if (input.title !== undefined) parts.push(`Session title: ${input.title}.`);

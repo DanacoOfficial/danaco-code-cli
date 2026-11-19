@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy estymatora tokenów: szacowanie i kalibracja.
+
 import { expect, test } from "bun:test";
 import { createEstimator } from "../../src/cache/estimator.ts";
 

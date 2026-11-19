@@ -1,15 +1,16 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Logowanie kolejnego konta OAuth bez terminala. Klient okienkowy nie może przekazać kodu przez
-// standardowe wejście, dlatego logowanie przebiega w dwóch żądaniach: silnik wydaje adres
+// standardowe wejście, dlatego logowanie przebiega w dwóch żądaniach: Code CLI wydaje adres
 // autoryzacji, a klient po powrocie z przeglądarki odsyła kod i stan.
 
 import { homedir } from "node:os";
 import { dirname } from "node:path";
 import type { EnvSource } from "../config/index.ts";
-import { resolveOAuthEndpoints } from "../auth/endpoints.ts";
+import { resolveOAuthEndpoints, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES } from "../auth/endpoints.ts";
 import type { OAuthEndpoints } from "../auth/endpoints.ts";
 import { OAuthClient } from "../auth/oauth.ts";
 import type { FetchLike } from "../auth/oauth.ts";
@@ -55,7 +56,7 @@ interface OAuthLoginOptions {
 }
 
 /**
- * Weryfikator PKCE nigdy nie opuszcza procesu silnika: klient zna tylko stan, a weryfikator jest
+ * Weryfikator PKCE nigdy nie opuszcza procesu Code CLI: klient zna tylko stan, a weryfikator jest
  * dobierany po stanie dopiero przy wymianie kodu. Stan jest jednorazowy i wygasa po dziesięciu
  * minutach, więc przechwycony adres nie pozwala dokończyć logowania później.
  */
@@ -105,8 +106,8 @@ class OAuthLoginFlow {
   }
 
   /**
-   * Strona przekierowania ręcznego pokazuje kod w postaci `kod#stan`, jak w oryginale; taki
-   * napis jest przyjmowany także wtedy, gdy klient nie wydzielił stanu do osobnego pola.
+   * Strona przekierowania ręcznego pokazuje kod w postaci `kod#stan`; taki napis jest
+   * przyjmowany także wtedy, gdy klient nie wydzielił stanu do osobnego pola.
    */
   async complete(rawCode: string, rawState: string | undefined): Promise<CompletedLogin> {
     const [code = "", embedded] = rawCode.trim().split("#", 2);
@@ -151,8 +152,17 @@ class OAuthLoginFlow {
 
 /** Bez identyfikatora klienta OAuth logowanie nie jest możliwe i tryb usługi zgłasza ten brak. */
 function createOAuthLoginFlow(env: EnvSource, keys: SectorKeys, home: string = homedir()): OAuthLoginFlow | undefined {
-  if (!keys.oauthClientId) return undefined;
-  return new OAuthLoginFlow({ keys, directory: accountsDirectory(env, home) });
+  const clientId = keys.oauthClientId || SANCTIONED_OAUTH_CLIENT_ID;
+  if (!clientId) return undefined;
+  const scopes = keys.oauthScopes.length > 0 ? keys.oauthScopes : [...SANCTIONED_OAUTH_SCOPES];
+  const augmented: SectorKeys = {
+    ...keys,
+    oauthClientId: clientId,
+    oauthScopes: scopes,
+    oauthAuthorizeUrl: keys.oauthAuthorizeUrl || SANCTIONED_OAUTH_AUTHORIZE_URL,
+    oauthRedirectUrl: keys.oauthRedirectUrl || SANCTIONED_OAUTH_REDIRECT_URL,
+  };
+  return new OAuthLoginFlow({ keys: augmented, directory: accountsDirectory(env, home) });
 }
 
 export { OAuthLoginFlow, createOAuthLoginFlow };

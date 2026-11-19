@@ -2,22 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Czyszczenie wyjścia terminala (sekwencje ANSI, przerysowania, powtórzenia), cięcie na głowę i
-// ogon, wybór wierszy błędów, filtrowanie oraz procent postępu czytany z tekstu.
+// Czyszczenie wyjścia terminala, cięcie na głowę i ogon, wybór wierszy błędów, filtrowanie i procent postępu.
 
-/**
- * Sekwencje sterujące terminala: CSI (kolory, kursor), OSC (tytuł okna), wybór zestawu znaków.
- */
+/** Sekwencje sterujące terminala: CSI, OSC i wybór zestawu znaków. */
 const ANSI_RE = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[()][A-Za-z0-9]|\x1b[@-Z\\-_=>]/g;
 
 function stripAnsi(text: string): string {
   return text.includes("\x1b") ? text.replace(ANSI_RE, "") : text;
 }
 
-/**
- * Zwija przerysowania `\r` jak terminal: późniejszy odcinek nadpisuje początek wiersza (paski
- * postępu, `curl`); `\r\n` jest zwykłym końcem wiersza.
- */
+/** Zwija przerysowania `\r` jak terminal: późniejszy odcinek nadpisuje początek wiersza. */
 function collapseCr(text: string): string {
   if (!text.includes("\r")) return text;
   const lines: string[] = [];
@@ -32,9 +26,7 @@ function collapseCr(text: string): string {
   return lines.join("\n");
 }
 
-/**
- * Kolejne identyczne niepuste wiersze zamienia na `wiersz (×N)`; puste wiersze zostają osobno.
- */
+/** Kolejne identyczne niepuste wiersze zamienia na `wiersz (×N)`. */
 function collapseRepeats(text: string, minimum = 2): string {
   const lines = text.split("\n");
   const out: string[] = [];
@@ -50,7 +42,6 @@ function collapseRepeats(text: string, minimum = 2): string {
   return out.join("\n");
 }
 
-/** Które kroki czyszczenia stosować. */
 interface CleanOptions {
   ansi?: boolean;
   cr?: boolean;
@@ -65,9 +56,7 @@ function cleanText(text: string, options: CleanOptions = {}): string {
   return options.repeats !== false ? collapseRepeats(result) : result;
 }
 
-/**
- * Czas trwania do wiersza wyniku: `<0.1s` poniżej 50 ms, inaczej jedno miejsce po kropce i `s`.
- */
+/** Czas trwania: `<0.1s` poniżej 50 ms, inaczej sekundy z jednym miejscem po kropce. */
 function formatDurationCompact(milliseconds: number): string {
   return milliseconds < 50 ? "<0.1s" : (milliseconds / 1000).toFixed(1) + "s";
 }
@@ -79,17 +68,13 @@ function hhmmss(seconds: number): string {
   return pad(Math.floor(total / 3600)) + ":" + pad(Math.floor((total % 3600) / 60)) + ":" + pad(total % 60);
 }
 
-/** Wynik cięcia: głowa, ogon i liczba pominiętych wierszy. */
 interface HeadTail {
   head: string;
   tail: string;
   omitted: number;
 }
 
-/**
- * Tekst w granicach `limit` wraca w całości; inaczej głowa (`headRatio` limitu) i ogon, cięte na
- * granicach wierszy, z liczbą pominiętych wierszy środka.
- */
+/** Tekst w granicach `limit` wraca w całości; inaczej głowa (`headRatio` limitu) i ogon cięte na granicach wierszy. */
 function splitHeadTail(text: string, limit: number, headRatio = 0.375): HeadTail {
   if (text.length <= limit) return { head: text, tail: "", omitted: 0 };
   const headSize = Math.floor(limit * headRatio);
@@ -103,19 +88,15 @@ function splitHeadTail(text: string, limit: number, headRatio = 0.375): HeadTail
   return { head, tail, omitted: middle === "" ? 0 : middle.split("\n").length };
 }
 
-/** Wzorzec wiersza z błędem (angielskie i polskie słowa kluczowe). */
+/** Wzorzec wiersza z błędem (słowa angielskie i polskie). */
 const ERROR_RE =
   /\b(error|errors|fail|failed|failure|fatal|exception|traceback|panic|denied|cannot|unable|błąd|błędy|niepowodzenie)\b|\bnot found\b|command not found|No such file/i;
 
-/** Zwraca wiersze tekstu pasujące do wzorca błędu. */
 function errorLines(text: string): string[] {
   return text.split("\n").filter((line) => ERROR_RE.test(line));
 }
 
-/**
- * Wiersze pasujące do wzorca z `context` wierszami otoczenia; osobne odcinki rozdziela `--`;
- * liczba trafień ograniczona do `maxMatches`.
- */
+/** Wiersze pasujące do wzorca z `context` wierszami otoczenia; odcinki rozdziela `--`. */
 function filterText(text: string, pattern: RegExp, context = 0, maxMatches = 2000): string {
   const lines = text.split("\n");
   const keep = new Set<number>();
@@ -136,13 +117,10 @@ function filterText(text: string, pattern: RegExp, context = 0, maxMatches = 200
   return out.join("\n");
 }
 
-/** Liczba z grupy 1 wyrażenia postępu: cyfry z opcjonalną częścią po kropce albo przecinku. */
+/** Liczba z grupy 1 wyrażenia postępu. */
 const NUMBER_RE = /^\d+(?:[.,]\d+)?$/;
 
-/**
- * Procent z ostatniego wiersza zawierającego `NN%` wśród ostatnich pięciu niepustych wierszy
- * każdego tekstu po kolei (plik postępu, potem koniec wyjścia); poza 0–100 pomijane.
- */
+/** Procent z ostatniego wiersza z `NN%` wśród pięciu ostatnich niepustych wierszy każdego tekstu; poza 0–100 pomijane. */
 function percentFrom(...texts: string[]): number | null {
   for (const text of texts) {
     const lines = text.replace(/\r/g, "\n").split("\n").filter((line) => line.trim() !== "").slice(-5);
@@ -158,7 +136,7 @@ function percentFrom(...texts: string[]): number | null {
   return null;
 }
 
-/** Kompiluje `progress_regex`: puste, dłuższe niż `maxChars` albo niepoprawne daje `null`. */
+/** Kompiluje `progress_regex`; puste, za długie albo niepoprawne daje `null`. */
 function compileProgressRegex(source: string, maxChars: number): RegExp | null {
   if (source === "" || source.length > maxChars) return null;
   try {
@@ -168,10 +146,7 @@ function compileProgressRegex(source: string, maxChars: number): RegExp | null {
   }
 }
 
-/**
- * Procent z ostatniego trafienia wzorca: grupa 1 musi być liczbą (przecinek dopuszczony), wartość
- * ponad 100 daje 100; wzorzec bez grupy 1 nie niesie procentu.
- */
+/** Procent z ostatniego trafienia: grupa 1 musi być liczbą (dopuszczony przecinek), ponad 100 daje 100. */
 function regexPercent(text: string, pattern: RegExp): number | null {
   let last: number | null = null;
   const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g");
@@ -183,10 +158,7 @@ function regexPercent(text: string, pattern: RegExp): number | null {
   return last;
 }
 
-/**
- * Wartość do wiersza listy: w cudzysłowie, gdy pusta albo zawiera biały znak, `=` lub `"`;
- * wartość logiczna jako 1 albo 0.
- */
+/** Wartość do wiersza listy: w cudzysłowie, gdy pusta albo zawiera biały znak, `=` lub `"`. */
 function kvValue(value: unknown): string {
   if (typeof value === "boolean") return value ? "1" : "0";
   const text = String(value);

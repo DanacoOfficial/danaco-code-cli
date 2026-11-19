@@ -1,0 +1,104 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Kontrakt torów uwierzytelnienia: subskrypcyjnego (Bearer) i platformowego (x-api-key).
+
+import type { TextBlockParam } from "./types.ts";
+
+type AuthPathKind = "subscription" | "platform";
+
+type CredentialKind = "token" | "bearer" | "oauth" | "apiKey" | "apiKeyHelper" | "x-api-key";
+
+const LEGACY_API_VERSION = "2023-06-01";
+
+const STRICT_API_VERSION = "2026-10-21";
+
+const STRICT_FORBIDDEN_FIELDS: readonly string[] = ["temperature", "top_p", "top_k"];
+
+const SUBSCRIPTION_BETA_FALLBACK: readonly string[] = ["oauth-2025-04-20"];
+
+// Literały tożsamości sankcjonowane w treści żądania; porównywane bajtowo, bez normalizacji.
+const IDENTITY_CLI = "You are Claude Code, Anthropic's official CLI for Claude.";
+const IDENTITY_AGENT_SDK = "You are a Claude agent, built on Anthropic's Claude Agent SDK.";
+const IDENTITY_CLI_IN_SDK = "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.";
+
+const IDENTITY_LITERALS: readonly string[] = [IDENTITY_CLI, IDENTITY_AGENT_SDK, IDENTITY_CLI_IN_SDK];
+
+const IDENTITY_SET: ReadonlySet<string> = new Set(IDENTITY_LITERALS);
+
+type SystemParam = string | TextBlockParam[] | undefined;
+
+interface WireContract {
+  apiVersion: string;
+  requiredBetas: string[];
+  identityRequired: boolean;
+}
+
+interface WireContractInput {
+  pathKind: AuthPathKind;
+  apiVersion: string;
+  configuredBetas: readonly string[];
+  subscriptionBetas: readonly string[];
+}
+
+/** Token i Bearer dają tor subskrypcyjny; klucze API tor platformowy. */
+function pathKindForAuthKind(kind: CredentialKind): AuthPathKind {
+  return kind === "token" || kind === "bearer" || kind === "oauth" ? "subscription" : "platform";
+}
+
+/** Wymusza flagi toru subskrypcyjnego tylko pod wersją "2023-06-01"; `configuredBetas` informacyjne. */
+function resolveWireContract(input: WireContractInput): WireContract {
+  const identityRequired = input.pathKind === "subscription";
+  if (!identityRequired || input.apiVersion !== LEGACY_API_VERSION) {
+    return { apiVersion: input.apiVersion, requiredBetas: [], identityRequired };
+  }
+  const source = input.subscriptionBetas.length > 0 ? input.subscriptionBetas : SUBSCRIPTION_BETA_FALLBACK;
+  const requiredBetas = [...new Set([...source, ...SUBSCRIPTION_BETA_FALLBACK].filter((beta) => beta.length > 0))];
+  return { apiVersion: input.apiVersion, requiredBetas, identityRequired };
+}
+
+/** Prawda, gdy pierwszy blok tekstowy `system` jest bajtowo jednym z literałów (Set.has). */
+function hasSanctionedIdentity(system: SystemParam): boolean {
+  if (system === undefined) return false;
+  if (typeof system === "string") return IDENTITY_SET.has(system);
+  const first = system[0];
+  return first !== undefined && first.type === "text" && IDENTITY_SET.has(first.text);
+}
+
+/** Zwraca `system` jako bloki z literałem na pozycji 0; bez duplikatu i bez mutacji wejścia. */
+function ensureSanctionedIdentity(system: SystemParam, literal: string): TextBlockParam[] {
+  if (typeof system === "string") {
+    if (IDENTITY_SET.has(system)) return [{ type: "text", text: system }];
+    return system.length === 0 ? [{ type: "text", text: literal }] : [{ type: "text", text: literal }, { type: "text", text: system }];
+  }
+  if (system === undefined || system.length === 0) return [{ type: "text", text: literal }];
+  return hasSanctionedIdentity(system) ? [...system] : [{ type: "text", text: literal }, ...system];
+}
+
+/** Nazwa pierwszego pola zakazanego pod wersją ścisłą albo `undefined`. */
+function forbiddenFieldFor(apiVersion: string, params: Record<string, unknown>): string | undefined {
+  if (apiVersion !== STRICT_API_VERSION) return undefined;
+  for (const field of STRICT_FORBIDDEN_FIELDS) if (params[field] !== undefined) return field;
+  const thinking = params.thinking as { budget_tokens?: unknown } | null | undefined;
+  if (thinking && typeof thinking === "object" && thinking.budget_tokens !== undefined) return "thinking.budget_tokens";
+  return undefined;
+}
+
+export type { AuthPathKind, CredentialKind, SystemParam, WireContract, WireContractInput };
+export {
+  pathKindForAuthKind,
+  resolveWireContract,
+  hasSanctionedIdentity,
+  ensureSanctionedIdentity,
+  forbiddenFieldFor,
+  LEGACY_API_VERSION,
+  STRICT_API_VERSION,
+  STRICT_FORBIDDEN_FIELDS,
+  SUBSCRIPTION_BETA_FALLBACK,
+  IDENTITY_CLI,
+  IDENTITY_AGENT_SDK,
+  IDENTITY_CLI_IN_SDK,
+  IDENTITY_LITERALS,
+  IDENTITY_SET,
+};

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Poświadczenie sesji bramy: czas wygaśnięcia czytamy z pola exp tokenu JWT (bez weryfikacji
-// podpisu), a odnowienie przebiega tokenem odświeżenia na punkcie końcowym bramy.
+// Poświadczenie sesji bramy: czas wygaśnięcia jest odczytywany z pola exp tokenu JWT (bez
+// weryfikacji podpisu), a odnowienie przebiega tokenem odświeżenia na punkcie końcowym bramy.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -17,7 +17,7 @@ function isSessionCredential(credential: string, prefix: string | undefined): bo
   return prefix === undefined || prefix === "" || credential.startsWith(prefix);
 }
 
-/** Podpisu nie weryfikujemy, bo token służy tylko do odczytu czasu wygaśnięcia. */
+/** Podpis nie jest weryfikowany, bo token służy tylko do odczytu czasu wygaśnięcia. */
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -65,9 +65,9 @@ function isGatewayTokenResponse(value: unknown): value is GatewayTokenResponse {
 }
 
 /**
- * Odnawiamy tylko przy tokenie odświeżenia i gdy do wygaśnięcia zostało mniej niż margines (lub
- * wymuszono). Żądanie nie podąża za przekierowaniami, a zmiana poświadczenia w trakcie odrzuca
- * wynik.
+ * Odnowienie następuje tylko przy tokenie odświeżenia i gdy do wygaśnięcia zostało mniej niż
+ * margines (lub wymuszono). Żądanie nie podąża za przekierowaniami, a zmiana poświadczenia w
+ * trakcie odrzuca wynik.
  */
 class GatewaySessionProvider implements TokenProvider {
   readonly source = "gateway-session";
@@ -123,7 +123,9 @@ class GatewaySessionProvider implements TokenProvider {
       let body: unknown = await response.text().catch(() => "");
       try {
         body = JSON.parse(body as string);
-      } catch {}
+      } catch {
+        // Treść błędu nie jest JSON-em: zostaje tekst, a kod błędu pozostaje nieustalony.
+      }
       const code = body && typeof body === "object" ? (body as { error?: unknown }).error : undefined;
       if (code === "invalid_grant") {
         if (this.#session !== session) {

@@ -105,7 +105,7 @@ const ERRNO_TEXT: Readonly<Record<string, string>> = {
   EISDIR: "Is a directory",
 };
 
-/** Zapis błędu systemowego jak `repr` wyjątku w pierwowzorze; opis tekstowy znamy tylko dla częstych kodów. */
+/** Zapis błędu systemowego jak `repr` wyjątku w pierwowzorze; opis tekstowy jest dostępny tylko dla częstych kodów. */
 function reprOsError(failure: unknown): string {
   const error = failure as NodeJS.ErrnoException;
   const code = typeof error.code === "string" ? error.code : "";

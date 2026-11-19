@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Błędy odpowiedzi 400 i 413 związane ze znacznikami cache oraz maszyna degradacji z oryginału:
+// Błędy odpowiedzi 400 i 413 związane ze znacznikami cache oraz maszyna degradacji z pierwowzoru:
 // jedno ponowienie bez znacznika końca promptu i trwałe zdjęcie znacznika z ogona api_system.
 
 type WireErrorKind = "cache_control_field" | "mid_conv_system" | "prompt_too_long";

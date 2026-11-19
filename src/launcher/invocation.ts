@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Opcje launchera stoją przed argumentami silnika i kończą się na `--` albo na pierwszym tokenie,
-// który nie jest opcją launchera. Fazy roota i programy sesji launchera w Pythonie nie są tu
-// przeniesione, bo silnik przenośny nie uruchamia fazy hosta.
+// Opcje launchera stoją przed argumentami Code CLI i kończą się na `--` albo na pierwszym tokenie,
+// który nie jest opcją launchera. Faza roota i programy sesji nie są obsługiwane, bo Code CLI
+// nie uruchamia fazy hosta.
 
 import { GATEWAY_VARIABLES, LAUNCHER_VARIABLES } from "./launch-file.ts";
 
@@ -12,7 +12,7 @@ const PROFILE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VERSION_NAME = /^([0-9]+\.[0-9]+\.[0-9]+)(?:-[0-9A-Za-z]+)?$/;
 const BACKGROUND_ENV_ENTRY = /^([A-Z][A-Z0-9_]*)=([\s\S]*)$/;
 const ROLES = ["main", "background"] as const;
-// Konto bez opcji `--profile` dostaje profil z tej mapy, jak w launcherze w Pythonie.
+// Konto bez opcji `--profile` dostaje profil z tej mapy.
 const ACCOUNT_PROFILES: Record<string, string> = {
   "danaco-official": "danaco-official/danaco-official",
 };
@@ -35,7 +35,7 @@ class InvocationError extends Error {
   }
 }
 
-/** Aplikacja desktop wywołuje silnik nazwą wersji, a usługa podaje profil bez opcji `--check`. */
+/** Aplikacja desktop wywołuje Code CLI nazwą wersji, a usługa podaje profil bez opcji `--check`. */
 function invocationKind(invocation: Invocation): InvocationKind {
   if (invocation.profile && !invocation.check) return "service";
   return VERSION_NAME.test(invocation.name) ? "application" : "terminal";

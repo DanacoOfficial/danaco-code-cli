@@ -267,8 +267,11 @@ function writeOutput(path: string, text: string): boolean {
     writeFileSync(temporary, text, { mode: OUTPUT_FILE_MODE });
     chmodSync(temporary, OUTPUT_FILE_MODE);
     const descriptor = openSync(temporary, "r");
-    fsyncSync(descriptor);
-    closeSync(descriptor);
+    try {
+      fsyncSync(descriptor);
+    } finally {
+      closeSync(descriptor);
+    }
     renameSync(temporary, path);
   } catch (error) {
     if (existsSync(temporary)) unlinkSync(temporary);

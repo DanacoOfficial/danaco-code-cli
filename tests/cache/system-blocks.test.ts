@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy podziału promptu systemowego na bloki z zasięgiem.
+
 import { expect, test } from "bun:test";
 import { splitSystemBlocks, systemBlocksToParams } from "../../src/cache/system-blocks.ts";
 

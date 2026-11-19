@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wiadomości systemowe w środku rozmowy (wpisy api_system), zgodnie z regułami oryginału. Sufiks
+// Wiadomości systemowe w środku rozmowy (wpisy api_system), zgodnie z regułami pierwowzoru. Sufiks
 // efemeryczny staje się osobną wiadomością, czyszczoną przy następnej wiadomości użytkownika.
 
 import type { TranscriptEntry } from "./placement.ts";

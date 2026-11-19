@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Guard celu rm (wołany przez guard narzędzi, grupa GUARD) zawraca do modelu polecenie `rm` lub
+// Guard celu rm (wywoływany przez guard narzędzi, grupa GUARD) zawraca do modelu polecenie `rm` lub
 // `rmdir` z celem, którego nie da się ustalić bez wykonania (podstawienie, zmienna, symbol
 // wieloznaczny przy zmiennej, `~`, `..`, cel po `cd`). Model zapisuje wtedy cel pełną dosłowną
-// ścieżką. Port `guards/rm_target_guard.py`.
+// ścieżką. Port skryptu `rm_target_guard.py`.
 
 import { lastPart, properCommand, pyMatch, pyRe, segments, withoutHeredoc } from "./secrets-guard.ts";
 import type { GuardContext } from "./secrets-guard.ts";

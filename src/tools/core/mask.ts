@@ -2,17 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Maskowanie poświadczeń: klucze prywatne, nagłówki autoryzacji, tokeny znanych dostawców, dane w
-// adresach URL, hasła w poleceniach i pary nazwa=wartość są zastępowane znacznikiem. Wynik
-// narzędzia dostaje znacznik z rodzajem i listę rodzajów.
+// Maskowanie poświadczeń w dzienniku, nagłówkach i wynikach narzędzi.
 
 import type { CoreRuntime } from "./environment.ts";
 import { coreSettings } from "./settings.ts";
 
-/** Znacznik zastępujący poświadczenie w dzienniku i nagłówkach. */
+/** Znacznik w dzienniku i nagłówkach. */
 const MASK = "[MASKED]";
 
-/** Rodzaj zamaskowanej treści podawany w znaczniku wyniku i w dzienniku bezpieczeństwa. */
+/** Rodzaj zamaskowanej treści. */
 type MaskKind =
   | "private key"
   | "authorization header"
@@ -23,22 +21,15 @@ type MaskKind =
   | "key header"
   | "credential value";
 
-/** Blok klucza prywatnego do znacznika końca albo do końca tekstu. */
+// Wzorce poświadczeń; blok klucza prywatnego sięga do znacznika końca albo końca tekstu.
 const BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$(?![\s\S]))/g;
-/** Wiersz nagłówka `Authorization` albo `Proxy-Authorization` z całą wartością. */
 const AUTH_HEADER = /^(\s*(?:proxy-)?authorization\s*:\s*)(?:(?:bearer|basic|token|digest)\s+)?\S+.*$/gim;
-/** Token po słowie `bearer`. */
 const BEARER = /\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-/** Fragment nazwy niosącej poświadczenie (także nazwy polskie). */
 const FRAGMENT =
   "[A-Za-z0-9_]*(?:TOKEN|SECRET|SEKRET|KLUCZ|HASLO|HASŁO|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE_KEY|" +
   "AUTH(?:ORIZATION)?(?![A-Za-z]))[A-Za-z0-9_]*";
-/** Para nazwa=wartość z nazwą niosącą poświadczenie. */
 const PAIR = new RegExp("(?<name>\\b" + FRAGMENT + ")(?<sep>[\"']?\\s*[=:]\\s*)(?<value>\"[^\"\\n]*\"|'[^'\\n]*'|[^\\s\"',;]+)", "gi");
-/**
- * Znane formaty tokenów dostawców: JWT, GitHub, OpenAI, AWS, Slack, GitLab, Google, Hugging Face,
- * npm, Stripe, SendGrid.
- */
+// Formaty tokenów dostawców (JWT, GitHub, OpenAI, AWS, Slack, Stripe i inne).
 const KNOWN = new RegExp(
   "\\b(?:eyJ[A-Za-z0-9_-]{15,}\\.[A-Za-z0-9_-]{15,}\\.[A-Za-z0-9_-]{5,}|gh[pousr]_[A-Za-z0-9]{20,}|" +
     "github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|" +
@@ -46,32 +37,25 @@ const KNOWN = new RegExp(
     "(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|SG\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,})",
   "g",
 );
-/** Hasło w części użytkownika adresu URL. */
 const URL_USERINFO = /(?<head>\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:)(?<value>[^\s/@]+)(?<tail>@)/gi;
-/** Hasło albo token podany flagą polecenia. */
 const CLI_SECRET = /(?<head>--(?:password|passwd|pass|token|secret|api-?key|access-?token|auth-?token)(?:=|\s+))(?<value>"[^"\n]*"|'[^'\n]*'|[^\s"']+)/gi;
-/** Hasło klienta bazy danych albo `sshpass` podane flagą `-p`. */
+/** Flaga `-p` klienta bazy danych albo `sshpass`. */
 const DATABASE_PASSWORD = /(?<head>\b(?:mysql|mysqldump|mysqladmin|mariadb|sshpass)\b[^\n|;&]*?\s-p\s?)(?<value>(?!-)[^\s'"]+)/gi;
-/** Nagłówek HTTP `x-…-key`, `x-…-token`, `x-…-secret`, `x-…-auth`. */
 const KEY_HEADER = /(?<head>\bx-[a-z0-9-]*(?:key|token|secret|auth)[a-z0-9-]*\s*:\s*)(?<value>[^\s'"]{6,})/gi;
-/** Sufiks nazwy wskazujący ścieżkę albo listę, a nie poświadczenie. */
+/** Sufiks nazwy wskazujący ścieżkę albo listę. */
 const PATH_SUFFIX = /(?:_FILE|_PATH|_PATHS|_DIR|_PLIK|_SCIEZKA|_KATALOG|_TOKENS|_SECRETS)(?:_[A-Z]+)?$/i;
-/** Odwołanie z kropką (`config.token`) traktowane jako wyrażenie kodu. */
+/** Odwołanie z kropką, traktowane jako kod. */
 const DOTTED = /^[A-Za-z_]\w*(?:\.\w+)+$/;
 
-/**
- * Progi: wartość krótsza niż `minValue` w dzienniku i nie dłuższa niż `minResultValue` w wyniku
- * nie jest sekretem.
- */
+/** Progi długości wartości: krótsza wartość nie jest sekretem. */
 interface Thresholds {
   minValue: number;
   minResultValue: number;
 }
 
 /**
- * Zamiennik pary nazwa=wartość. W wyniku narzędzia (`strict`) maskowane są wartości dłuższe niż
- * próg wyniku, a niecytowane wyrażenia kodu (wywołanie, odwołanie z kropką, podstawienie) nie są
- * zasłaniane; nazwa z sufiksem ścieżki i krótka wartość (liczba, flaga) zostają bez zmian.
+ * Zamiennik pary nazwa=wartość: krótka wartość, nazwa z sufiksem ścieżki i (w wyniku narzędzia)
+ * niecytowane wyrażenie kodu zostają bez zmian.
  */
 function pairReplacement(match: RegExpExecArray, marker: string, strict: boolean, thresholds: Thresholds): string {
   const groups = match.groups ?? {};
@@ -85,13 +69,9 @@ function pairReplacement(match: RegExpExecArray, marker: string, strict: boolean
   return name + (groups["sep"] ?? "") + marker;
 }
 
-/** Funkcja budująca zamiennik dopasowania z gotowego znacznika. */
 type Builder = (match: RegExpExecArray, marker: string) => string;
 
-/**
- * Zamienia dopasowania wzorca budowanym zamiennikiem; rodzaj trafia do `found` tylko wtedy, gdy
- * zamiennik różni się od dopasowania (para z krótką wartością pozostaje bez zmian).
- */
+/** Zamienia dopasowania wzorca; rodzaj trafia do `found`, gdy zamiennik zmienia dopasowanie. */
 function apply(kind: MaskKind, pattern: RegExp, build: Builder, source: string, marker: (kind: MaskKind) => string, found: MaskKind[] | null): string {
   let output = "";
   let last = 0;
@@ -106,10 +86,7 @@ function apply(kind: MaskKind, pattern: RegExp, build: Builder, source: string, 
   return output + source.slice(last);
 }
 
-/**
- * Stosuje reguły maskowania w stałej kolejności; `marker(rodzaj)` daje zamiennik, `found` zbiera
- * rodzaje.
- */
+/** Stosuje reguły maskowania w stałej kolejności. */
 function masked(text: string, marker: (kind: MaskKind) => string, strict: boolean, found: MaskKind[] | null, thresholds: Thresholds): string {
   let result = text;
   result = apply("private key", BLOCK, (_match, mark) => mark, result, marker, found);
@@ -123,24 +100,20 @@ function masked(text: string, marker: (kind: MaskKind) => string, strict: boolea
   return apply("credential value", PAIR, (match, mark) => pairReplacement(match, mark, strict, thresholds), result, marker, found);
 }
 
-/** Progi długości z ustawień rdzenia. */
 function thresholdsFrom(runtime: CoreRuntime): Thresholds {
   const settings = coreSettings(runtime.env);
   return { minValue: settings.MASK_MIN_VALUE, minResultValue: settings.MASK_MIN_RESULT_VALUE };
 }
 
-/**
- * Zastępuje poświadczenia znacznikiem `[MASKED]`; pusty tekst wraca bez zmian. Używane w
- * dzienniku i nagłówkach żądań.
- */
+/** Zastępuje poświadczenia znacznikiem `[MASKED]`; używane w dzienniku i nagłówkach. */
 function mask(text: string, runtime: CoreRuntime): string {
   if (!text) return text;
   return masked(text, () => MASK, false, null, thresholdsFrom(runtime));
 }
 
 /**
- * Maskuje treść wyniku narzędzia znacznikiem `[MASKED: <rodzaj>]` i zwraca listę rodzajów
- * (po jednym wpisie na zamaskowany fragment); próg długości wartości pary wynosi 16 znaków.
+ * Maskuje wynik narzędzia znacznikiem `[MASKED: <rodzaj>]` i zwraca rodzaje zamaskowanych
+ * fragmentów; próg długości wartości pary pochodzi z `MASK_MIN_RESULT_VALUE`.
  */
 function maskResult(text: string, runtime: CoreRuntime): [string, MaskKind[]] {
   if (!text) return [text, []];
@@ -148,10 +121,7 @@ function maskResult(text: string, runtime: CoreRuntime): [string, MaskKind[]] {
   return [masked(text, (kind) => "[MASKED: " + kind + "]", true, found, thresholdsFrom(runtime)), found];
 }
 
-/**
- * Maskuje poświadczenia w napisach, tablicach i obiektach rekurencyjnie; rodzaje zamaskowanych
- * treści dopisuje do `found`; inne wartości wracają bez zmian.
- */
+/** Maskuje napisy w tablicach i obiektach rekurencyjnie; rodzaje trafiają do `found`. */
 function maskValue(value: unknown, found: MaskKind[], runtime: CoreRuntime): unknown {
   if (typeof value === "string") {
     const [text, kinds] = maskResult(value, runtime);

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenie `/gateway`, które zastępuje polecenia stanu dawnego procesu bramy: pokazuje blokady
-// kont, zużycie okien limitów, dzisiejsze zużycie tokenów i zajętość limitów żądań.
+// Polecenie `/gateway`: pokazuje blokady kont, zużycie okien limitów, dzisiejsze zużycie tokenów
+// i zajętość limitów żądań.
 
 import { keyValue, markdown, panel, table, viewModel } from "../view/index.ts";
 import type { TableCell, ViewModel } from "../view/index.ts";

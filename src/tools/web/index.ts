@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje narzędzi `Fetch` i `SearchWeb` (zależnie od ustawienia SEARCH_ENABLED) oraz ich
-// rejestracja w rejestrze narzędzi wbudowanych.
+// Definicje narzędzi `Fetch` i `SearchWeb` (zależnie od SEARCH_ENABLED) i ich rejestracja.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import type { EnvSource } from "../../config/index.ts";
@@ -11,10 +10,7 @@ import { fetchTool } from "./fetch.ts";
 import type { FetchDeps } from "./fetch.ts";
 import { searchEnabled, searchTool } from "./search.ts";
 
-/**
- * Definicje narzędzi podsystemu dla środowiska z zależności; `SearchWeb` znika przy
- * SEARCH_ENABLED=0. Bez środowiska obowiązują wartości domyślne grupy.
- */
+/** Definicje narzędzi podsystemu; `SearchWeb` znika przy SEARCH_ENABLED=0. */
 function webTools(deps: FetchDeps = {}): ToolDefinition[] {
   const env: EnvSource = deps.env ?? {};
   const tools = [fetchTool(deps)];
@@ -22,10 +18,7 @@ function webTools(deps: FetchDeps = {}): ToolDefinition[] {
   return tools;
 }
 
-/**
- * Narzędzia podsystemu web z wartościami domyślnymi grupy; wywołanie czyta środowisko
- * kontekstu.
- */
+/** Narzędzia z wartościami domyślnymi grupy. */
 const WEB_TOOLS: ToolDefinition[] = webTools();
 
 function registerWeb(registry: ToolRegistry, deps: FetchDeps = {}): number {

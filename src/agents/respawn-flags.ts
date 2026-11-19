@@ -15,7 +15,7 @@ function flagArgs(flag: string, value: string | null | undefined): string[] {
   return standsAlone(value) ? [flag, value] : [flag + "=" + value];
 }
 
-/** Po fladze bez znaku równości usuwamy także następny argument, bo jest jej wartością. */
+/** Po fladze bez znaku równości usuwany jest także następny argument, ponieważ jest jej wartością. */
 function withoutFlags(flags: readonly string[], names: readonly string[]): string[] {
   const kept: string[] = [];
   for (let index = 0; index < flags.length; index++) {

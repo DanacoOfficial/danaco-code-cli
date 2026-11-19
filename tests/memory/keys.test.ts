@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy kluczy sektora pamięci: nazwy grupy, wartości domyślne i nadpisania ze środowiska.
+
 import { expect, test } from "bun:test";
 import { groupNames } from "../../src/config/index.ts";
 import { MEMORY, resolveMemoryConfig } from "../../src/memory/keys.ts";

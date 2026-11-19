@@ -170,5 +170,4 @@ function makePorts(goalCalls: PyValue[], prompt?: PromptPort, calls: PyValue[] =
   };
 }
 
-
 export { makePorts };

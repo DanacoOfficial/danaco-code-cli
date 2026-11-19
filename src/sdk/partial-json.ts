@@ -2,38 +2,28 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Parser częściowego JSON odczytuje niedokończone wejście narzędzia ze strumienia: tokenizuje
-// tekst, przycina urwany ogon i domyka otwarte nawiasy. Reguły zgadywania są identyczne jak w
-// oryginale.
+// Parser częściowego JSON odczytuje niedokończone wejście narzędzia ze strumienia: tokenizuje,
+// przycina urwany ogon i domyka nawiasy; reguły jak w oryginale.
 
-/** Rodzaj tokenu częściowego JSON. */
 type TokenType = "brace" | "paren" | "separator" | "delimiter" | "string" | "number" | "name";
 
-/** Token: rodzaj i surowa wartość tekstowa (napisy bez cudzysłowów, z sekwencjami ucieczki). */
+/** Token: rodzaj i surowa wartość (napisy bez cudzysłowów, z sekwencjami ucieczki). */
 interface Token {
   type: TokenType;
   value: string;
 }
 
-/** Słowa dopuszczone jako tokeny nazw. */
 const NAME_WORDS: ReadonlySet<string> = new Set(["true", "false", "null"]);
 
-/** Zwraca prawdę dla cyfry ASCII. */
 function isDigit(char: string): boolean {
   return char >= "0" && char <= "9";
 }
 
-/** Zwraca prawdę dla litery ASCII. */
 function isLetter(char: string): boolean {
   return (char >= "a" && char <= "z") || (char >= "A" && char <= "Z");
 }
 
-/**
- * Tokenizuje tekst: nawiasy i separatory jako tokeny strukturalne; napisy z zachowaniem sekwencji
- * ucieczki (niedomknięty napis nie daje tokenu); liczby z cyfr, kropki, e/E oraz znaku tuż po
- * e/E; słowa `true`, `false`, `null` jako nazwy, inne słowa odrzucane razem z kolejnym znakiem;
- * odwrotny ukośnik poza napisem i inne znaki pomijane.
- */
+/** Tokenizuje tekst; niedomknięty napis nie daje tokenu, nieznane słowa są odrzucane razem z kolejnym znakiem. */
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   let index = 0;
@@ -123,9 +113,8 @@ function tokenize(text: string): Token[] {
 }
 
 /**
- * Usuwa z końca tokeny, które nie mogą zamknąć poprawnej struktury: separator; liczbę urwaną na
- * kropce, znaku albo e/E; napis lub liczbę stojącą po przecinku albo po otwierającej klamrze;
- * przecinek. Każde usunięcie powtarza przycinanie.
+ * Usuwa z końca tokeny niezdolne zamknąć poprawnej struktury (separator, urwana liczba, napis lub
+ * liczba po przecinku albo `{`, przecinek); każde usunięcie powtarza przycinanie.
  */
 function trimTokens(tokens: Token[]): Token[] {
   if (tokens.length === 0) return tokens;
@@ -141,11 +130,7 @@ function trimTokens(tokens: Token[]): Token[] {
   return tokens;
 }
 
-/**
- * Domyka otwarte nawiasy: stos domknięć dla `{` i `[`; token zamykający usuwa ze stosu ostatnie
- * dopasowanie (brak dopasowania usuwa szczyt stosu); brakujące domknięcia dopisywane od
- * najgłębszego.
- */
+/** Domyka otwarte nawiasy od najgłębszego; token zamykający bez dopasowania usuwa szczyt stosu. */
 function closeTokens(tokens: Token[]): Token[] {
   const stack: string[] = [];
   for (const token of tokens) {
@@ -160,10 +145,7 @@ function closeTokens(tokens: Token[]): Token[] {
   return [...tokens, ...closers];
 }
 
-/**
- * Składa tokeny w tekst: napisy w cudzysłowach z surową wartością, pozostałe bez zmian, bez
- * separatorów.
- */
+/** Składa tokeny w tekst: napisy w cudzysłowach, pozostałe bez zmian, bez znaków rozdzielających. */
 function serializeTokens(tokens: Token[]): string {
   return tokens.map((token) => (token.type === "string" ? `"${token.value}"` : token.value)).join("");
 }

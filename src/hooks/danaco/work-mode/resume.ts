@@ -89,7 +89,7 @@ function save(file: string, data: PyDict, deps: Pick<ResumeDeps, "pid">): void {
   }
 }
 
-/** Pola zapisywane przez hook; `ANTHROPIC_MODEL` z oryginału zastąpiła zmienna `DANACO_MODEL`. */
+/** Pola zapisywane przez hook; model pochodzi ze zmiennej środowiska `DANACO_MODEL`. */
 function fieldsHook(state: PyDict, sessionId: string, cwd: string, deps: Pick<ResumeDeps, "env" | "userName">): PyDict {
   const work = dictStrict(subscript(state, "praca"));
   const proof = isPyDict(work["dowod"]) ? work["dowod"] : {};

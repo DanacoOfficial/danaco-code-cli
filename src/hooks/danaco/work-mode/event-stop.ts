@@ -22,7 +22,7 @@ import type { PyDict, PyValue } from "./python-value.ts";
 import { agentState, safeSession } from "./state.ts";
 import type { Store } from "./state.ts";
 
-/** Ile znaków wyniku dowodu zostaje w stanie; pełny wynik jest w katalogu wyników dowodów. */
+/** Liczba znaków wyniku dowodu przechowywana w stanie; pełny wynik jest w katalogu wyników dowodów. */
 const RESULT_LIMIT_IN_STATE = 1500;
 const ORDER_LIMIT_IN_REASON = 1500;
 const FAILURE_LIMIT = 300;

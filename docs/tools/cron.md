@@ -1,3 +1,4 @@
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Podsystem narzędzi `cron`
 
 Port programu `danaco_cron` (pakiet Python w `/danaco-nexus/danaco-projects/danaco-code-mcp/cron`) do narzędzi wbudowanych Danaco Code. Katalog kodu: `/danaco-nexus/danaco-projects/danaco-code/src/tools/cron/`, testy: `/danaco-nexus/danaco-projects/danaco-code/tests/tools/cron/`.

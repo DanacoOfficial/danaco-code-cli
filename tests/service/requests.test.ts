@@ -102,6 +102,19 @@ test("aborting the signal writes a cancel row and rejects the pending request", 
   expect(requests.has("req-1")).toBe(false);
 });
 
+test("aborting the signal after the response was received writes no cancel row", async () => {
+  const { written, requests } = setup();
+  const controller = new AbortController();
+  const answer = requests.send(TOOL, { signal: controller.signal });
+  requests.receive({
+    type: "control_response",
+    response: { subtype: "success", request_id: "req-1" },
+  });
+  await answer;
+  controller.abort();
+  expect(written.length).toBe(1);
+});
+
 test("a request with an already aborted signal is refused without being written", async () => {
   const { written, requests } = setup();
   const controller = new AbortController();

@@ -39,7 +39,7 @@ import type { RenderOptions, Section } from "./status-render.ts";
 const TOOL_NAME = "Status";
 /** Lista dozwolonych sekcji w komunikatach. */
 const ALLOWED_TEXT = SECTIONS.join(", ");
-/** Opis narzędzia dla modelu (wierne tłumaczenie treści oryginału). */
+/** Opis narzędzia dla modelu. */
 const DESCRIPTION =
   "Returns the session dashboard: open tasks, background shell jobs, agents, recent log events, the results directory and warnings.\n\n" +
   "# Instructions\n" +
@@ -101,10 +101,7 @@ function titled(title: string, entries: KeyValueEntry[]): ViewNode {
   return { ...keyValue(entries), title };
 }
 
-/**
- * Widok pulpitu: panel z węzłami wybranych sekcji (zadania, joby, agenci, dziennik, wyniki,
- * ostrzeżenia).
- */
+/** Widok pulpitu: panel z węzłami wybranych sekcji i odnośników. */
 function statusView(summary: SessionSummary, sections: readonly Section[], links: FileLink[], quiet: string): ViewNode {
   const children: ViewNode[] = [];
   for (const name of sections) {

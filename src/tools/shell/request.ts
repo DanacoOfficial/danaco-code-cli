@@ -30,8 +30,8 @@ function invalid(message: string, hint = ""): never {
 }
 
 /**
- * Pole tekstowe: brak albo puste daje `""` (chyba że wymagane); długość po przycięciu w `[low,
- * high]`.
+ * Pole tekstowe: brak albo puste daje `""` (chyba że wymagane); długość po przycięciu mieści się
+ * w przedziale `[low, high]`.
  */
 function textArgument(input: Input, name: string, options: { required?: boolean; low?: number; high?: number } = {}): string {
   const value = input[name];

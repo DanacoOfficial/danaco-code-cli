@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klient danaco-vm: identyfikator zadania, budowa i uruchomienie polecenia `danaco-vm [--zadanie
-// ID] <pula> <operacja> …`, limit czasu, przycięcie długiego wyniku do pliku i środowisko procesu
-// bez zmiennych niosących poświadczenia.
+// Klient danaco-vm: identyfikator zadania, uruchomienie polecenia, limit czasu, przycięcie wyniku i środowisko bez poświadczeń.
 
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -17,33 +15,25 @@ import { CLIENT_FLAGS, STUDIO_PROFILES } from "./names.ts";
 import type { Pool } from "./names.ts";
 import type { Call, ClientResult, Outcome, VmRuntime } from "./types.ts";
 
-/** Zmienna identyfikatora sesji Code CLI ustawiana przez launcher. */
 const SESSION_VARIABLE = "DANACO_CODE_CLI_SESSION_ID";
-/** Wzorzec UUID identyfikatora sesji. */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** Zmienne systemowe przekazywane procesowi klienta. */
 const COMMAND_NAMES: readonly string[] = ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"];
-/** Przedrostki nazw zmiennych przekazywanych procesowi klienta. */
 const COMMAND_PREFIXES: readonly string[] = ["LC_"];
-/** Nazwy przepuszczane mimo fragmentu poświadczenia: limit wyniku Code CLI jest liczbą. */
+/** Nazwy przepuszczane mimo fragmentu poświadczenia (limit wyniku Code CLI). */
 const PASSTHROUGH_NAMES: readonly string[] = ["MAX_MCP_OUTPUT_TOKENS"];
-/** Przedrostki rodziny zmiennych narzędzi, w której fragment liczy się tylko jako cały człon. */
+/** Rodzina zmiennych narzędzi: fragment liczy się tylko jako cały człon. */
 const FAMILY_PREFIXES: readonly string[] = ["DCC_TOOLS_", "DANACO_CODE_CLI_TOOLS_", "DANACO_TOOLS_"];
-/** Fragmenty nazw zmiennych niosących poświadczenia, usuwanych ze środowiska klienta. */
+/** Fragmenty nazw zmiennych z poświadczeniami, usuwanych ze środowiska. */
 const BLOCKED_FRAGMENTS: readonly string[] = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"];
-/** Katalog plików tymczasowych, gdy środowisko nie wskazuje żadnego. */
 const TEMP_FALLBACK = "/tmp";
 
-/** UUID sesji Code CLI ze zmiennej sesji; pusty napis, gdy wartość nie jest UUID. */
+/** UUID sesji Code CLI; pusty napis, gdy wartość nie jest UUID. */
 function codeCliSessionId(env: EnvSource): string {
   const value = (env[SESSION_VARIABLE] ?? "").trim().toLowerCase();
   return UUID_PATTERN.test(value) ? value : "";
 }
 
-/**
- * Identyfikator zadania: pole `job`, a bez niego początek identyfikatora sesji Code CLI
- * (UUID ze zmiennej sesji albo jej surowa wartość).
- */
+/** Identyfikator zadania: pole `job`, a bez niego początek identyfikatora sesji Code CLI. */
 function jobId(input: Input, runtime: VmRuntime): string {
   const job = textArg(input, "job", runtime.settings.JOB_MAX_CHARS);
   if (job !== "") return job;
@@ -51,15 +41,13 @@ function jobId(input: Input, runtime: VmRuntime): string {
   return session.slice(0, runtime.settings.JOB_SESSION_CHARS);
 }
 
-/** Przedrostek `--zadanie ID` polecenia albo pusta lista bez identyfikatora. */
+/** Przedrostek `--zadanie ID` albo pusta lista. */
 function jobPrefix(input: Input, runtime: VmRuntime): string[] {
   const job = jobId(input, runtime);
   return job === "" ? [] : [CLIENT_FLAGS.job, job];
 }
 
-/**
- * Argumenty `--profil P` sandboxa studia z pola `profile`; wartość spoza wyliczenia jest błędem.
- */
+/** Argumenty `--profil P` sandboxa studia z pola `profile`; wartość spoza wyliczenia to błąd. */
 function profileArgs(input: Input, runtime: VmRuntime): string[] {
   const profile = textArg(input, "profile", runtime.settings.PROFILE_MAX_CHARS);
   if (profile === "") return [];
@@ -68,10 +56,7 @@ function profileArgs(input: Input, runtime: VmRuntime): string[] {
   return [CLIENT_FLAGS.profile, value];
 }
 
-/**
- * Czy nazwa zmiennej niesie poświadczenie; w rodzinie zmiennych narzędzi liczy się tylko cały
- * człon nazwy, więc `BUDGET_TOKENS` przechodzi.
- */
+/** Czy nazwa zmiennej niesie poświadczenie; w rodzinie narzędzi liczy się cały człon (`BUDGET_TOKENS` przechodzi). */
 function isCredentialName(name: string): boolean {
   if (PASSTHROUGH_NAMES.includes(name)) return false;
   const upper = name.toUpperCase();
@@ -86,10 +71,7 @@ function isCredentialName(name: string): boolean {
   return false;
 }
 
-/**
- * Środowisko procesu klienta: zestaw zmiennych systemowych i zmienne `LC_*` z przekazanego
- * środowiska, bez nazw niosących poświadczenia.
- */
+/** Środowisko procesu klienta: zmienne systemowe i `LC_*`, bez nazw niosących poświadczenia. */
 function commandEnvironment(env: EnvSource): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [name, value] of Object.entries(env)) {
@@ -99,25 +81,19 @@ function commandEnvironment(env: EnvSource): Record<string, string> {
   return result;
 }
 
-/** Katalog plików tymczasowych z przekazanego środowiska: `TMPDIR`, `TEMP`, `TMP` albo `/tmp`. */
+/** Katalog plików tymczasowych: `TMPDIR`, `TEMP`, `TMP` albo `/tmp`. */
 function tempDir(env: EnvSource): string {
   return env["TMPDIR"] || env["TEMP"] || env["TMP"] || TEMP_FALLBACK;
 }
 
-/**
- * Nowa nazwa pliku w `$TMPDIR` (wspólnym dla sesji konta): znacznik czasu zegara i losowy sufiks,
- * więc równoległe operacje nie nadpisują się.
- */
+/** Nowa nazwa pliku w `$TMPDIR`: znacznik czasu i losowy sufiks chronią przed nadpisaniem przez równoległe operacje. */
 function uniquePath(runtime: VmRuntime, clock: Clock, pool: Pool, label: string, extension: string): string {
   const directory = tempDir(runtime.env);
   const stamp = Math.floor(clock.now() / 1000);
   return join(directory, "danaco-vm-" + pool + "-" + label + "-" + stamp + "-" + randomBytes(4).toString("hex") + "." + extension);
 }
 
-/**
- * Tekst w granicach `RESULT_LIMIT`; dłuższy jest ucięty, a całość zapisana w pliku, którego
- * ścieżkę podaje dopisek. Nieudany zapis zostawia sam ucięty tekst z informacją.
- */
+/** Tekst w granicach `RESULT_LIMIT`; dłuższy jest ucięty, a całość trafia do pliku, którego ścieżkę podaje dopisek. */
 function clipResult(text: string, call: Pick<Call, "runtime" | "ctx" | "pool">, label: string): string {
   const limit = call.runtime.settings.RESULT_LIMIT;
   if (text.length <= limit) return text;
@@ -135,11 +111,7 @@ async function readStream(stream: ReadableStream<Uint8Array> | number | null | u
   return new Response(stream).text();
 }
 
-/**
- * Wywołuje `danaco-vm [--zadanie ID] <pula> <operacja> …` ze stdin zamkniętym i zwraca kod wraz
- * z połączonym wyjściem. Brak polecenia w PATH daje kod 127, przekroczenie limitu czasu kod 124
- * z częściowym wyjściem; limit czasu odlicza zegar kontekstu.
- */
+/** Wywołuje `danaco-vm` ze stdin zamkniętym; brak polecenia daje kod 127, limit czasu kod 124. */
 async function runVm(call: Call, operation: string[], timeoutS: number): Promise<ClientResult> {
   const { settings } = call.runtime;
   const env = commandEnvironment(call.runtime.env);
@@ -160,10 +132,7 @@ async function runVm(call: Call, operation: string[], timeoutS: number): Promise
   return { code, output };
 }
 
-/**
- * Składa wynik operacji z odpowiedzi klienta: kod różny od zera otwiera tekst wierszem
- * `exit code: N` i oznacza błąd; kod zero daje samo wyjście albo `exit code: 0`, gdy jest puste.
- */
+/** Składa wynik operacji: kod różny od zera otwiera tekst wierszem `exit code: N` i oznacza błąd. */
 function outcome(call: Call, result: ClientResult, label: string): Outcome {
   const body = clipResult(result.output.replace(/\s+$/, ""), call, label);
   const text = result.code !== 0 ? "exit code: " + result.code + "\n" + body : body || "exit code: 0";

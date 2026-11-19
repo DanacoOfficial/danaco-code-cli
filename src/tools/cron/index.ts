@@ -2,24 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzia CronCreate, CronList i CronDelete, ich rejestracja w rejestrze narzędzi oraz nazwane
-// eksporty podsystemu cron.
+// Narzędzia cron, ich rejestracja i nazwane eksporty podsystemu.
 
 import type { Result } from "../../shared/index.ts";
 import { ok } from "../../shared/index.ts";
 import type { ToolDefinition, ToolError, ToolRegistry } from "../tool.ts";
 import { createCronTools } from "./tools.ts";
 
-/**
- * Narzędzia podsystemu cron na domyślnej usłudze: katalog sesji i środowisko z kontekstu
- * wywołania, granice schematu z wartości domyślnych grupy `TOOLS_CRON`.
- */
+/** Narzędzia cron na domyślnej usłudze; granice schematu z domyślnych wartości grupy `TOOLS_CRON`. */
 const CRON_TOOLS: ToolDefinition[] = createCronTools({});
 
-/**
- * Rejestruje narzędzia cron w rejestrze; zatrzymuje się na pierwszej kolizji nazwy i zwraca jej
- * błąd.
- */
+/** Rejestruje narzędzia cron; zatrzymuje się na pierwszej kolizji nazwy i zwraca jej błąd. */
 function registerCron(registry: ToolRegistry, tools: ToolDefinition[] = CRON_TOOLS): Result<void, ToolError> {
   for (const tool of tools) {
     const result = registry.register(tool);

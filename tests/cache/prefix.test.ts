@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy skrótów bloków i łańcucha prefiksów.
+
 import { expect, test } from "bun:test";
 import { blockHash, createHasher, prefixChain } from "../../src/cache/prefix.ts";
 import type { Block } from "../../src/cache/block.ts";

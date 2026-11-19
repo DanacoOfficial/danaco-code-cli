@@ -3,7 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Uruchamia zapisane przypadki na adapterach modułów i zwraca wyniki w postaci porównywalnej z wynikami oryginału w Pythonie.
+// Uruchamia zapisane przypadki na adapterach modułów i zwraca wyniki w postaci porównywalnej z
+// wynikami oryginału w Pythonie.
+
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -44,7 +46,7 @@ function plain(value: unknown): PyValue {
   return value as PyValue;
 }
 
-/** Wykonuje przypadki po kolei, każdy w osobnym katalogu `root/<numer>`; zwraca wyniki w tej samej kolejności. */
+/** Wykonuje przypadki po kolei, każdy w osobnym podkatalogu katalogu `root` o nazwie równej numerowi przypadku; zwraca wyniki w tej samej kolejności. */
 async function runCases(adapters: Adapters, cases: PyValue[], root: string): Promise<CaseResult[]> {
   const results: CaseResult[] = [];
   for (const [index, raw] of cases.entries()) {

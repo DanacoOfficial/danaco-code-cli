@@ -43,7 +43,7 @@ describe("registration and settings", () => {
     expect(!duplicate.ok && duplicate.error.code).toBe("duplicate_tool");
   });
 
-  test("Descriptions follow the house style and the schemas carry the original fields and limits.", () => {
+  test("Descriptions follow the product style and the schemas carry the original fields and limits.", () => {
     for (const tool of CRON_TOOLS) {
       expect(tool.description).toContain("# Instrukcje");
       expect(tool.description).toContain("NIE należy używać");
@@ -170,7 +170,7 @@ describe("tool calls", () => {
     expect(String(row[root.props.columns.findIndex((column) => column.key === "action")])).not.toContain(token);
   });
 
-  test("It reports a corrupted store as unavailable-style tool failure once and recovers on the next call.", async () => {
+  test("It reports a corrupted store as a tool failure once and recovers on the next call.", async () => {
     session = makeSession();
     const registry = registryFor(session);
     const context = makeContext(session);

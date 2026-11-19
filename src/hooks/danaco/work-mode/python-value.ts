@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Wartości Pythona dla stanu trybów pracy: odczyt i zapis JSON jak `json.load` i `json.dump`, z
 // zachowaniem liczb zmiennoprzecinkowych o wartości całkowitej (0.0 zostaje 0.0), kopia głęboka,
 // prawdziwość wartości, formatowanie `:g` i `str()`.

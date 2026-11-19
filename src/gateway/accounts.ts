@@ -208,8 +208,7 @@ class AccountRegistry {
 
   /**
    * Dołącza konto tymczasowe (np. token albo klucz ze środowiska), które nie trafia do pliku
-   * stanu. Konto tymczasowe jest kontem domyślnym grup bez jawnie ustawionego konta, jak
-   * pojedyncza ścieżka logowania przed wprowadzeniem rejestru.
+   * stanu. Konto tymczasowe jest kontem domyślnym grup bez jawnie ustawionego konta.
    */
   attachTransient(descriptor: AccountDescriptor, credential: AccountCredential): void {
     this.#descriptors.set(descriptor.name, { ...descriptor });
@@ -308,7 +307,7 @@ class AccountRegistry {
   /**
    * Zwraca źródło uwierzytelnienia grupy sesji dla transportu: każda próba czyta aktywne konto
    * grupy na nowo, a unieważnienie trafia do dostawcy konta użytego w ostatniej próbie. Reguła
-   * odświeżenia po 401 obowiązuje tylko konto z tokenem z magazynu, jak przy jednej ścieżce.
+   * odświeżenia po 401 obowiązuje tylko konto z tokenem z magazynu.
    */
   authSourceFor(group: string): AuthSource & { lastAccount(): string | undefined } {
     let last: string | undefined;

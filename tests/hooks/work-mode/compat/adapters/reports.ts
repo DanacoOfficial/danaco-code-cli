@@ -1,6 +1,11 @@
-import { join } from "node:path";
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Adapter testów zgodności: przekłada przypadki z nagrań wzorca na wywołania modułu raportów.
+
+import { basename, join } from "node:path";
 import { readFileSync, existsSync } from "node:fs";
-import { basename } from "node:path";
 import * as R from "../../../../../src/hooks/danaco/work-mode/reports.ts";
 import * as E from "../../../../../src/hooks/danaco/work-mode/evidence.ts";
 import { accountsSnapshot } from "../../../../../src/hooks/danaco/work-mode/gateway-accounts.ts";
@@ -42,33 +47,33 @@ function build(sandbox: string, env: Record<string, string>, item: any): R.Repor
   };
 }
 
-const num = (x: any) => (x instanceof PythonFloat ? x.value : x);
+const plainNumber = (x: any) => (x instanceof PythonFloat ? x.value : x);
 type A = any[];
 const store = (path: string) => ({ log: path }) as never;
 export const ADAPTERS: Record<string, (a: A, item: any, sb: string, env: Record<string, string>) => unknown> = {
   shorten: (a) => R.shorten(a[0], a[1]),
-  usd: (a) => R.usdText(num(a[0])),
+  usd: (a) => R.usdText(plainNumber(a[0])),
   hours: (a) => R.hoursWithArgument(a[0]),
   number_text: (a) => R.numberText(a[0]),
   percent: (a) => R.percent(a[0]),
-  renewal: (a, c, sb, env) => R.renewal(build(sb, env, c), a[0], num(a[1])),
+  renewal: (a, c, sb, env) => R.renewal(build(sb, env, c), a[0], plainNumber(a[1])),
   usage_cost: (a, c, sb, env) => R.usageCost(build(sb, env, c), a[0], a[1]),
   period_totals: (a, c, sb, env) => R.periodTotals(build(sb, env, c), a[0], a[1]),
   period_note: (a, c, sb, env) => R.periodNote(build(sb, env, c), a[0], a[1]),
   monthly_line: (a, c, sb, env) => R.monthlyLine(build(sb, env, c), a[0]),
-  accounts_row: (a, c, sb, env) => R.accountsRow(build(sb, env, c), num(a[0])),
-  accounts_view: (a, c, sb, env) => R.accountsView(build(sb, env, c), num(a[0])),
+  accounts_row: (a, c, sb, env) => R.accountsRow(build(sb, env, c), plainNumber(a[0])),
+  accounts_view: (a, c, sb, env) => R.accountsView(build(sb, env, c), plainNumber(a[0])),
   cost_rows: (a, c, sb, env) => R.costRows(build(sb, env, c), a[0], a[1]),
   total: (a) => R.total(a[0]),
-  cost_text: (a, c, sb, env) => R.costText(build(sb, env, c), a[0], a[1], num(a[2])),
+  cost_text: (a, c, sb, env) => R.costText(build(sb, env, c), a[0], a[1], plainNumber(a[2])),
   write_cost_report: async (a, c, sb, env) => {
     const path = await R.writeCostReport(build(sb, env, c), a[0], a[1], a[2], a[3]);
     const written = c.written && existsSync(join(sb, "sess", c.written)) ? readFileSync(join(sb, "sess", c.written), "utf-8") : null;
     return [path, written];
   },
-  refusals: (a) => R.refusals(store(a[0]), a[1], num(a[2])),
+  refusals: (a) => R.refusals(store(a[0]), a[1], plainNumber(a[2])),
   last_action: (a) => R.lastAction(a[0]),
-  report_view: (a, c, sb, env) => R.reportView(build(sb, env, c), a[0], a[1], a[2], a[3], a[4], store(a[5]), a[6], a[7], num(a[8])),
+  report_view: (a, c, sb, env) => R.reportView(build(sb, env, c), a[0], a[1], a[2], a[3], a[4], store(a[5]), a[6], a[7], plainNumber(a[8])),
   sessions_hash: (a, c, sb, env) => R.sessionsHash(build(sb, env, c), a[0], a[1]),
   subagents: (a) => R.subagentsFiles(a[0]),
   background_agents: (a) => R.agentsFilesInBackground(a[0]),

@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje narzędzi GitStatus, GitDiff, GitLog, GitShow, GitBranch i GitCommit, ich rejestracja
-// w rejestrze oraz instrukcje podsystemu.
+// Definicje i rejestracja narzędzi git oraz instrukcje podsystemu.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { FOOTER } from "./policy.ts";
@@ -17,7 +16,7 @@ function registerGit(registry: ToolRegistry): void {
   for (const tool of GIT_TOOLS) registry.register(tool);
 }
 
-/** Instrukcje podsystemu dla modelu: wykaz narzędzi, zakres polityki i stopka autorstwa. */
+/** Instrukcje dla modelu: narzędzia, zakres polityki i stopka autorstwa. */
 function gitInstructions(): string {
   return "Repozytorium git w Danaco: GitStatus (stan), GitDiff (zmiany), GitLog (historia), GitShow (rewizja), GitBranch (gałęzie) "
     + "i GitCommit (rewizja pod polityką: bez gałęzi chronionych, bez poświadczeń, bez push i force). Stopka autorstwa: " + FOOTER;

@@ -17,7 +17,7 @@ type SpawnDecision =
   | { type: "spawn"; spec: AgentSpec; rewritten: string[] }
   | { type: "deny"; reason: string };
 
-/** Hook bez decyzji traktujemy jak odmowę. */
+/** Hook bez decyzji jest traktowany jak odmowa. */
 function resolveSpawn(spec: AgentSpec, hooks: SpawnHook[], aborted: boolean): SpawnDecision {
   let current = spec;
   const rewritten: string[] = [];

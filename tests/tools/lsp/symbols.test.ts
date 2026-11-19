@@ -1,6 +1,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -188,7 +189,7 @@ describe("local index", () => {
     expect(wordAt(text, 9, 1)).toBe("");
   });
 
-  test("find uses lists whole-word occurrences with file, line and column and honours limit and language", () => {
+  test("find uses returns whole-word occurrences with file, line and column and honours limit and language", () => {
     const context = localContext(project.root);
     const uses = findUses(project.root, "Alpha", context);
     expect(uses.map((use) => [path.basename(use.path), use.line, use.column])).toEqual([["other.py", 1, 24], ["other.py", 3, 9], ["sample.py", 4, 7]]);

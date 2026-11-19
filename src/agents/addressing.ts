@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Adresowanie wiadomości między agentami: adres (nazwa, agent lub sesja) zamieniamy na cel
+// Adresowanie wiadomości między agentami: adres (nazwa, agent lub sesja) jest zamieniany na cel
 // dostarczenia, a wynik wysłania na odpowiedź z powodem niepowodzenia.
 
 import type { AgentId } from "./types.ts";
@@ -57,8 +57,8 @@ type Address =
 type Resolution = { to: string } | { reason: string };
 
 /**
- * Sesję lokalną adresujemy przez jej gniazdo. Identyfikatory sesji zdalnych i chmurowych
- * (przedrostki session_ i cse_) przekazujemy bez zmian, bo rozstrzyga je odbiorca.
+ * Sesja lokalna jest adresowana przez jej gniazdo. Identyfikatory sesji zdalnych i chmurowych
+ * (przedrostki session_ i cse_) są przekazywane bez zmian, ponieważ rozstrzyga je odbiorca.
  */
 function resolveSessionAddress(
   sessionId: string,
@@ -128,7 +128,7 @@ interface ToolUse {
   tool: string;
 }
 
-/** Dla narzędzi uruchamiających agenta (taskTools) dodajemy identyfikator agenta i czas trwania. */
+/** Dla narzędzi uruchamiających agenta (taskTools) dołączany jest identyfikator agenta i czas trwania. */
 function enrichToolUse(
   use: ToolUse,
   stored: StoredResult | undefined,

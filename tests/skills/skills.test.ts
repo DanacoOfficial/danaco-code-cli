@@ -1,7 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+//
+// Testy ładowania umiejętności z katalogów i narzędzia Skill.
+
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -36,6 +39,18 @@ test("skills are loaded from every directory and the earlier directory wins a re
     ["plain", "", []],
     ["review", "Przegląd: zmiany", ["Read", "Grep"]],
   ]);
+});
+
+test("a directory without read permission is skipped and the remaining directories are still loaded", () => {
+  const locked = join(workspace, "locked");
+  mkdirSync(locked, { recursive: true });
+  chmodSync(locked, 0o000);
+  try {
+    const skills = loadSkills([locked, join(workspace, "general")]);
+    expect(skills.map((item) => item.name)).toEqual(["coding", "plain", "review"]);
+  } finally {
+    chmodSync(locked, 0o700);
+  }
 });
 
 test("the front matter reads folded and literal blocks, quoted values and lists", () => {

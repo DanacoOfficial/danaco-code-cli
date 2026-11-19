@@ -80,7 +80,7 @@ function entriesOf(data: Record<string, unknown>, keys: string[]): KeyValueEntry
 
 /**
  * Wynik zakończonego polecenia pierwszego planu: tekst = wyjście (albo wiersz OK przy
- * `quiet_on_success` i pustym wyjściu) z notkami `[…]`; niepowodzenie zaczyna się wierszem
+ * `quiet_on_success` lub pustym wyjściu) z notkami `[…]`; niepowodzenie zaczyna się wierszem
  * TIMEOUT/SIG/LOST/EXIT i ma `isError`.
  */
 function finishedResult(runtime: ShellRuntime, job: Job, request: ShellRequest, notes: string[], tool: string): ToolResult {
@@ -136,10 +136,7 @@ function backgroundResult(job: Job, request: ShellRequest, tool: string): ToolRe
   return toolResult(noticeView(tool + " · " + mask(request.command).slice(0, 80), line), line, data);
 }
 
-/**
- * Wywołanie anulowane przez klienta: grupa procesów zatrzymana; tekst `STOP job-N cancelled by
- * client`.
- */
+/** Wywołanie anulowane przez klienta: grupa procesów zatrzymana; tekst `STOP job-N cancelled by client`. */
 async function cancelledResult(runtime: ShellRuntime, job: Job, request: ShellRequest, tool: string): Promise<ToolResult> {
   await runtime.manager.stop(job, "TERM", runtime.settings.CANCEL_GRACE_S);
   const line = "STOP " + job.jobId + " cancelled by client";

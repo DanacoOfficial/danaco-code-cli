@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy wzorca: treść żądania zgodna bajtowo z pierwowzorem poza polami cache_control.
+
 import { expect, test } from "bun:test";
 import { applyCachePlan, stripCacheControl } from "../../src/cache/wire-hook.ts";
 import type { CachePlan } from "../../src/cache/allocator.ts";

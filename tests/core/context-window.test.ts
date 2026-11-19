@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy magazynu okna kontekstu: progi, poziom zajętości, procent zużycia, bloki i kompaktacja.
+
 import { expect, test } from "bun:test";
 import { systemClock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";
@@ -78,7 +81,7 @@ test("operator blocks can be added, edited, pinned within the limit and removed"
 test("observed api usage drives the level and compaction keeps T0 and pinned blocks and adds a summary", () => {
   const k = kernel();
   k.dispatch(ID, { type: "context.setModel", payload: { contextWindow: 200000, maxOutputTokens: 32000, settingsKey: "opus" }, actor: "system" });
-  k.dispatch(ID, { type: "context.setWindowInputs", payload: { longContextOptedIn: true }, actor: "system" });
+  k.dispatch(ID, { type: "context.setWindowInputs", payload: { optIn1mHonored: true }, actor: "system" });
   k.dispatch(ID, { type: "context.addBlock", payload: { id: "sys", kind: "system", segment: "T0", tokens: 3000, pinned: false, label: "system", source: "engine" }, actor: "system" });
   k.dispatch(ID, { type: "context.addBlock", payload: { id: "pin", kind: "memory", segment: "T1", tokens: 500, pinned: true, label: "memory", source: "operator" }, actor: "operator" });
   k.dispatch(ID, { type: "context.addBlock", payload: { id: "chat", kind: "message", segment: "T2", tokens: 90000, pinned: false, label: "chat", source: "model" }, actor: "model" });

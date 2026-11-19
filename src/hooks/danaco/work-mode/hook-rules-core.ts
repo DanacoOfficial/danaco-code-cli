@@ -109,7 +109,7 @@ const EVENTS_PROTECTED: readonly PyDict[] = [
 function anyCase(word: string): string {
   const extra: Record<string, string> = { k: "\\u212a", s: "\\u017f", i: "\\u0131\\u0130" };
   return Array.from(word)
-    .map((letter) => (letter.toLowerCase() === letter.toUpperCase() ? (letter === "_" ? "_" : letter) : `[${letter.toLowerCase()}${letter.toUpperCase()}${extra[letter.toLowerCase()] ?? ""}]`))
+    .map((letter) => (letter.toLowerCase() === letter.toUpperCase() ? letter : `[${letter.toLowerCase()}${letter.toUpperCase()}${extra[letter.toLowerCase()] ?? ""}]`))
     .join("");
 }
 
@@ -178,8 +178,8 @@ function search(pattern: string, text: string): boolean {
   return pythonRegex(pattern).test(text);
 }
 
-function isoTimestamp(chwila: number): string {
-  const date = new Date(Math.floor(chwila) * 1000);
+function isoTimestamp(moment: number): string {
+  const date = new Date(Math.floor(moment) * 1000);
   const pad = (value: number): string => String(value).padStart(2, "0");
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}Z`;
 }

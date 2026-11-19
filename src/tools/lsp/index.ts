@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje narzędzi Lsp i SearchCode, ich rejestracja w rejestrze narzędzi i ponowny eksport
-// modułów podsystemu.
+// Definicje narzędzi Lsp i SearchCode, ich rejestracja i eksport modułów podsystemu.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { createLspTool } from "./lsp-tool.ts";

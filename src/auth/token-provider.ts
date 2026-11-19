@@ -101,8 +101,8 @@ class OAuthTokenProvider implements TokenProvider {
   }
 
   /**
-   * Równoległe wywołania korzystają z jednego żądania. Token zmieniony przez inny proces uznajemy
-   * za odświeżony, a błąd sieci zostawia dotychczasowe poświadczenia.
+   * Równoległe wywołania korzystają z jednego żądania. Token zmieniony przez inny proces jest
+   * uznawany za odświeżony, a błąd sieci zostawia dotychczasowe poświadczenia.
    */
   refresh(force = false): Promise<RefreshOutcome> {
     if (this.#inflight) return this.#inflight;

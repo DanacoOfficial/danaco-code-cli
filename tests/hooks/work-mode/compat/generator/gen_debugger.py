@@ -1,4 +1,10 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Generator przypadków modułu debugger: zapisuje cases-debugger.json dla nagrywania pierwowzoru.
+
 import json
 
 cases = []
@@ -49,15 +55,14 @@ for text in ['{"proby_pliku": 5, "x": 1}', "zły", "[1]", '{"rozszerzenia": [".z
 for arg in ["", "opus-4-8", "[opus-4-8]", "[opus-4-8]+[uwagi]", "[src/]", "[src/ lib/*.py]", "[x y]", "[nieznany]", "[]+[src/a.py, b.ts uwaga tu]", "uwagi bez nawiasów", "a.py b.py", "src/ z uwagami",
             "[opus-5-5]+[src/a.py;]", "[ opus-4-8 ] + [ a/b ]", "[a]+[b]+[c]", "[x" , "[claude-opus-4-8]+[docs/**/*.md ważne]", " [opus-4-8]\n"]:
     add("parse_argument", [arg], id="parse-" + arg)
-for ust in [{}, {"model": "m"}, {"model_nazwa": "opus-4-8", "zakres": ["a", "b"], "uwagi": "dużo"}, {"model_nazwa": "x", "zakres": [], "uwagi": ""}]:
-    add("settings_description", [ust])
+for settings in [{}, {"model": "m"}, {"model_nazwa": "opus-4-8", "zakres": ["a", "b"], "uwagi": "dużo"}, {"model_nazwa": "x", "zakres": [], "uwagi": ""}]:
+    add("settings_description", [settings])
 
 # --- ścieżki i pliki ---
 for path in ["/danaco-nexus/danaco-projects/foo/bar", "/danaco-nexus/danaco-projects/foo", "/danaco-nexus/danaco-projects", "/tmp/x/y", "/a/danaco-projects/p/q/r"]:
     add("directory", [path])
 add("directory", ["{SB}/danaco-projects/proj/repo"], dirs=["danaco-projects/proj/repo"])
 add("directory", ["{SB}/link"], setup=["mkdir -p real/danaco-projects/p/repo && ln -s real/danaco-projects/p/repo link"])
-conf = None
 for rel in ["a.py", "src/m.ts", "node_modules/x.js", "a/node_modules/b/c.js", "build/x.py", "x.min.js", "Dockerfile", "Makefile", "a/Dockerfile", "readme.md", "x.PY", "dir/x.generated.go", "a_pb2.py", "f.lock", ".git/x.py", "debugowanie/x.py", "noext", "a.b.c.ts"]:
     add("code_file", [rel, {"rozszerzenia": [".py", ".ts", ".js", ".go"], "bez_rozszerzenia": ["Dockerfile", "Makefile"], "wykluczone_katalogi": ["node_modules", "build", ".git", "debugowanie"],
                           "wykluczone_pliki": ["*.min.js", "*.generated.*", "*_pb2.py", "*.lock"]}])
@@ -95,7 +100,7 @@ add("prepare_tree", ["{SB}/repo"], setup=SETUP_REPO + ["cd repo && git branch de
 add("prepare_tree", ["{SB}/emptyrepo"], setup=["mkdir emptyrepo && cd emptyrepo && git init -q -b main"], env=GIT_ENV, id="tree-no-commit")
 add("prepare_tree", ["{SB}/repo"], setup=SETUP_REPO + ["cd repo && mkdir -p .git/danaco-debugowanie/drzewo && echo x > .git/danaco-debugowanie/drzewo/f"], env=GIT_ENV, id="tree-failure")
 add("queue", ["{SB}/repo", ["src"]], setup=SETUP_REPO + ["cd repo && git worktree add -q -b debugowanie .git/danaco-debugowanie/drzewo HEAD"], env=GIT_ENV, id="queue-fresh")
-state_known = {"wersja": 1, "pliki": {"a.py": {"hash": hashlib_hex if False else "0" * 40, "wynik": "ok"}, "late.py": {"hash": "x", "wynik": "niepelny"}, "bad.py": {"hash": "x", "wynik": "blad"}}, "przebiegi": []}
+state_known = {"wersja": 1, "pliki": {"a.py": {"hash": "0" * 40, "wynik": "ok"}, "late.py": {"hash": "x", "wynik": "niepelny"}, "bad.py": {"hash": "x", "wynik": "blad"}}, "przebiegi": []}
 add("queue", ["{SB}/repo", []], setup=SETUP_REPO, env=GIT_ENV, files={"repo/.git/danaco-debugowanie/stan.json": json.dumps(state_known)}, id="queue-known")
 
 # --- model: prompt, zdarzenia, pokrycie ---
@@ -148,18 +153,17 @@ add("at_tool", [{}, "s1", "{SB}/store"], read=["store/nadzor/debug-s1.json"], id
 quiet = dict(box, pytania=[], wpisy=[{"czas": 1.0, "tekst": "x", "pokazany": True}], zgloszenia=[])
 add("at_tool", [{}, "s1", "{SB}/store"], files={"store/nadzor/debug-s1.json": json.dumps(quiet)}, read=["store/nadzor/debug-s1.json"], id="at-tool-quiet")
 add("enable", ["{SB}/store", "s1"], files={"store/nadzor/debug-s1.json": json.dumps(box)}, read=["store/nadzor/debug-s1.json"])
-ust = {"model": "claude-opus-4-8", "model_nazwa": "opus-4-8", "wlaczony": True, "zakres": ["src"], "uwagi": "u", "repo": "{SB}/repo"}
-add("summary", ["{SB}/store", "s1", ust], setup=SETUP_REPO[:1], env=GIT_ENV, files={"store/nadzor/debug-s1.json": json.dumps(box)}, read=["store/nadzor/debug-s1.json"], id="summary-with-repo")
+settings = {"model": "claude-opus-4-8", "model_nazwa": "opus-4-8", "wlaczony": True, "zakres": ["src"], "uwagi": "u", "repo": "{SB}/repo"}
+add("summary", ["{SB}/store", "s1", settings], setup=SETUP_REPO[:1], env=GIT_ENV, files={"store/nadzor/debug-s1.json": json.dumps(box)}, read=["store/nadzor/debug-s1.json"], id="summary-with-repo")
 add("summary", ["{SB}/store", "s1", {}], files={"store/nadzor/debug-s1.json": json.dumps(box)}, read=["store/nadzor/debug-s1.json"], id="summary-no-repo")
-add("state_summary", [None, box, ust])
-add("state_summary", ["{SB}/repo", box, ust], setup=SETUP_REPO[:1], env=GIT_ENV, files={"repo/.git/danaco-debugowanie/stan.json": json.dumps({"pliki": {"a": {"wynik": "poprawiony"}, "b": {"wynik": "ok"}}, "przebiegi": []})}, id="state-summary-repo")
+add("state_summary", [None, box, settings])
+add("state_summary", ["{SB}/repo", box, settings], setup=SETUP_REPO[:1], env=GIT_ENV, files={"repo/.git/danaco-debugowanie/stan.json": json.dumps({"pliki": {"a": {"wynik": "poprawiony"}, "b": {"wynik": "ok"}}, "przebiegi": []})}, id="state-summary-repo")
 add("state_summary", [None, {}, {}], id="state-summary-never")
-add("prompt_questions", [None, box, ust, {"tekst": "Jak?"}])
-add("prompt_questions", ["{SB}/repo", box, ust, {"tekst": "Jak?"}], setup=SETUP_REPO[:1], env=GIT_ENV, files={"repo/.git/danaco-debugowanie/historia.md": "x"}, id="prompt-questions-history")
+add("prompt_questions", [None, box, settings, {"tekst": "Jak?"}])
+add("prompt_questions", ["{SB}/repo", box, settings, {"tekst": "Jak?"}], setup=SETUP_REPO[:1], env=GIT_ENV, files={"repo/.git/danaco-debugowanie/historia.md": "x"}, id="prompt-questions-history")
 
 # --- odpowiedź na pytanie ---
 qbox = dict(box, pytania=[{"id": "p9", "klucz": "k", "czas": 1.0, "tekst": "Jak idzie?", "odpowiedz": None, "pokazana": False}])
-qprog = {"qprog.sh": '#!/bin/sh\ncat >/dev/null\nprintf \'%s\' \'{"odpowiedz": "idzie dobrze"}\'\n'}
 for body, name in [('printf \'%s\' \'{"odpowiedz": " dobrze "}\'', "json"), ("echo zwykły tekst", "text"), ("printf '%s' '{\"result\": \"z koperty\"}'", "envelope"), ("exit 3", "exit"), ("sleep 5", "timeout"), ("true", "empty")]:
     add("answer_question", ["{SB}/store", "s1", None, {"model": "mm", "wlaczony": True}, {"czas_pytania_s": 1}, {"id": "p9", "tekst": "Jak?"}], env={"DANACO_DEBUG_PROGRAM": "{SB}/qprog.sh"},
         files={"qprog.sh": "#!/bin/sh\ncat >/dev/null\n" + body + "\n", "store/nadzor/debug-s1.json": json.dumps(qbox)}, executable=["qprog.sh"], read=["store/nadzor/debug-s1.json"], id="answer-" + name)

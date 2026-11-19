@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy konfiguracji sektora planu: grupa PLAN i wartości domyślne.
+
 import { expect, test } from "bun:test";
 import { groupNames } from "../../src/config/index.ts";
 import { PLAN, resolvePlanConfig } from "../../src/plan/keys.ts";

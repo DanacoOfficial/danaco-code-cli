@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzia VmCatalog i Vm<Pula><Operacja> składane z katalogu pul, wykaz widoczny w przydziale
-// maszyn i rejestracja w rejestrze narzędzi.
+// Narzędzia VmCatalog i Vm<Pula><Operacja> oraz ich rejestracja.
 
 import type { EnvSource } from "../../config/index.ts";
 import { ok } from "../../shared/index.ts";
@@ -15,25 +14,19 @@ import { buildPoolTools } from "./factory.ts";
 import { POOLS, toolName, OPERATIONS } from "./names.ts";
 import { allowedPools } from "./zones.ts";
 
-/**
- * Buduje wszystkie narzędzia podsystemu: VmCatalog, potem narzędzia pul w kolejności katalogu.
- * Przekazane środowisko wyznacza tylko limity schematów wejścia; wykonanie czyta kontekst.
- */
+/** Buduje narzędzia podsystemu: VmCatalog i narzędzia pul; środowisko wyznacza tylko limity schematów wejścia. */
 function buildVmTools(env: EnvSource): ToolDefinition[] {
   return [buildCatalogTool(), ...buildPoolTools(readVmSettings(env))];
 }
 
-/**
- * Narzędzia widoczne w przydziale maszyn profilu: VmCatalog oraz narzędzia pul objętych
- * przydziałem (plik DANACO_ASSIGNMENT czytany przy każdym wywołaniu).
- */
+/** Narzędzia widoczne w przydziale maszyn (plik DANACO_ASSIGNMENT czytany przy każdym wywołaniu). */
 function visibleVmTools(env: EnvSource, tools: ToolDefinition[] = buildVmTools(env)): ToolDefinition[] {
   const visible = new Set<string>([CATALOG_TOOL]);
   for (const pool of allowedPools(env, POOLS)) for (const operation of OPERATIONS[pool]) visible.add(toolName(pool, operation));
   return tools.filter((tool) => visible.has(tool.name));
 }
 
-/** Narzędzia podsystemu vm ze schematami o domyślnych limitach grupy TOOLS_VM. */
+/** Narzędzia vm z domyślnymi limitami TOOLS_VM. */
 const VM_TOOLS: ToolDefinition[] = buildVmTools({});
 
 function registerVm(registry: ToolRegistry, tools: ToolDefinition[] = VM_TOOLS): Result<void, ToolError> {

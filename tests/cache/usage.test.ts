@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy normalizacji i scalania liczników użycia cache.
+
 import { expect, test } from "bun:test";
 import { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, reportsCache } from "../../src/cache/usage.ts";
 import type { Usage } from "../../src/sdk/types.ts";

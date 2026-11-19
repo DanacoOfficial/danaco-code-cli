@@ -24,7 +24,7 @@ import type { Member } from "../../config/index.ts";
 const ACTIONS_BASE = ["add", "show", "render", "stats", "config"] as const;
 /** Wszystkie akcje raportu. */
 const ACTIONS = [...ACTIONS_BASE, "activity", "export"] as const;
-/** Opis narzędzia dla modelu (wierne tłumaczenie treści oryginału). */
+/** Opis narzędzia dla modelu. */
 const DESCRIPTION =
   "Builds the session report (done, problems, decisions, next) from the activity log, tasks and manual entries without the model.\n\n" +
   "# Instructions\n" +

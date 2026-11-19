@@ -2,17 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy poleceń „/” silnika. Polecenie dostaje tylko migawkę stanu sesji i zwraca tekst albo model
-// widoku do pokazania oraz opcjonalny efekt, który host (tryb interaktywny lub usługa) wykonuje.
-// Dzięki temu polecenia nie sięgają bezpośrednio do rdzenia silnika i dają się testować osobno.
+// Typy poleceń „/” Danaco Code. Polecenie otrzymuje migawkę stanu sesji i zwraca tekst oraz
+// opcjonalny efekt wykonywany przez hosta, bez dostępu do rdzenia Code CLI.
 
-/** Rodzaj polecenia: lokalne wykonuje host, a polecenie promptu rozwija się w treść dla modelu. */
+/** Rodzaj polecenia: lokalne wykonuje host, promptowe rozwija się w treść dla modelu. */
 type CommandKind = "local" | "prompt";
 
-/**
- * Efekt zlecany hostowi po wykonaniu polecenia. Host zna sposób realizacji każdego efektu, na
- * przykład wyczyszczenie rozmowy albo zmianę modelu, ponieważ zależy on od trybu uruchomienia.
- */
+/** Efekt zlecany hostowi; sposób realizacji zależy od trybu uruchomienia. */
 type CommandEffect =
   | { kind: "none" }
   | { kind: "clear" }
@@ -53,10 +49,7 @@ interface CommandResult {
   effect?: CommandEffect;
 }
 
-/**
- * Migawka stanu sesji przekazywana poleceniu. Zawiera wartości tylko do odczytu, których polecenia
- * potrzebują do zbudowania odpowiedzi; zmianę stanu zleca się przez efekt, a nie przez tę migawkę.
- */
+/** Migawka stanu sesji tylko do odczytu; zmianę stanu zleca się przez efekt. */
 interface CommandContext {
   model: string;
   permissionMode: string;

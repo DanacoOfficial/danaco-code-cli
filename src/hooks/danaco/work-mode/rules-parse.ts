@@ -22,7 +22,7 @@ import { globPaths, lastSegment, leftStripChars } from "./rules-text.ts";
 /** Wynik rozbioru: rdzeń polecenia, przedrostki i surowe słowa odcinka. */
 type ParsedCommand = readonly [core: string[], prefixes: string[], words: string[]];
 
-/** Katalog sesji i środowisko używane przy odczycie plików skryptów. */
+/** Środowisko i zaufane skróty treści używane przy odczycie plików skryptów. */
 interface ParseDeps {
   readonly env: EnvSource;
   readonly trustedContent?: Readonly<Record<string, string>>;
@@ -203,8 +203,8 @@ function subcommands(words: readonly string[]): string[][] {
 }
 
 /**
- * Rdzeń, przedrostki i surowe słowa każdego polecenia, także z `bash -c`, `ssh`, `$(…)`, `find
- * -exec`, `xargs`.
+ * Rdzeń, przedrostki i surowe słowa każdego polecenia, także z `bash -c`, `ssh`, `$(…)`,
+ * `find -exec` oraz `xargs`.
  */
 function commands(text: string): ParsedCommand[] {
   const result: ParsedCommand[] = [];

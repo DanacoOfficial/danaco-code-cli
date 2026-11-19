@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy nakładania planu cache na parametry żądania bez mutacji wejścia.
+
 import { expect, test } from "bun:test";
 import { applyCachePlan, stripCacheControl } from "../../src/cache/wire-hook.ts";
 import type { CachePlan } from "../../src/cache/allocator.ts";
@@ -39,6 +42,14 @@ test("wire-hook: applies markers only at located blocks and leaves the rest unto
   const second = next.messages[1]!.content as Array<{ cache_control?: unknown }>;
   expect(second[0]?.cache_control).toBeUndefined();
   expect(second[1]?.cache_control).toBeUndefined();
+});
+
+test("wire-hook: the leading identity block never receives a marker when it is protected", () => {
+  const next = applyCachePlan(params, plan, { system: { kind: "system", index: 0 } }, { protectLeadingSystem: 1 });
+  const system = next.system as Array<{ text: string; cache_control?: unknown }>;
+  expect(system[0]?.cache_control).toBeUndefined();
+  expect(system[0]?.text).toBe("sys-a");
+  expect(system.length).toBe(2);
 });
 
 test("wire-hook: does not mutate the input params", () => {

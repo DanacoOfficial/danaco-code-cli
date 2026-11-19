@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy audytu ogona: powody tokenów wysyłanych po ostatnim znaczniku.
+
 import { expect, test } from "bun:test";
 import { auditTail } from "../../src/cache/tail-audit.ts";
 import type { TranscriptEntry } from "../../src/cache/placement.ts";

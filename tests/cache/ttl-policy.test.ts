@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy polityki TTL: wybór TTL, źródła zapytań, TTL wiadomości, bety i rodziny modeli.
+
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
 import { cachingDisabledForModel, matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl } from "../../src/cache/ttl-policy.ts";

@@ -23,7 +23,7 @@ import { safeSession } from "./state.ts";
 /** Obsługa trybu zdarzenia na kontekście, do którego trafia jej wyjście; zwraca kod wyjścia. */
 type ModeHandler = (ctx: MainContext, event: PyDict) => number | Promise<number>;
 
-/** Obsługa trybów, których jeszcze nie przeniesiono (wiadomość, narzędzie, obserwator) i kroki wspólne. */
+/** Obsługa trybów przekazywana z zewnątrz (wiadomość, narzędzie, obserwator) i kroki wspólne. */
 interface MainPorts {
   readonly handlers: { readonly prompt: ModeHandler; readonly narzedzie: ModeHandler; readonly obserwuj: (ctx: MainContext, event: PyDict, client: number | null) => number | Promise<number> };
   instantCli(args: readonly string[]): number;

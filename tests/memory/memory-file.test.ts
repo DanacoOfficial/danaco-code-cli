@@ -1,12 +1,15 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy plików pamięci: frontmatter, indeks, ucinanie indeksu, walidacja wpisów i zapis atomowy.
+
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { resolveMemoryConfig } from "../../src/memory/keys.ts";
-import { formatIndexEntry, parseIndex, parseMemoryFile, readMemoryDirectory, saveMemoryEntry, serializeMemoryFile, truncateIndex, validateEntryContent, validateEntryPath } from "../../src/memory/memory-file.ts";
+import { formatIndexEntry, parseIndex, parseMemoryFile, readMemoryDirectory, saveMemoryEntry, serializeMemoryFile, truncateIndex, validateEntryContent, validateEntryPath, writeAtomic } from "../../src/memory/memory-file.ts";
 
 const config = resolveMemoryConfig({});
 
@@ -42,7 +45,7 @@ test("the index is truncated by line count or byte count with a warning naming t
   expect(byBytes.content).toContain("everything after the first 100 characters of line 1 was cut off");
 });
 
-test("entry paths and contents are validated like the memory store of the original engine", () => {
+test("entry paths and contents are validated like the memory store of the prototype", () => {
   expect(validateEntryPath("notes/topic.md", config).ok).toBe(true);
   expect(validateEntryPath("../escape.md", config)).toEqual({ ok: false, error: "invalid_path" });
   expect(validateEntryPath("a//b.md", config).ok).toBe(false);
@@ -68,4 +71,15 @@ test("saving an entry writes the topic file and appends a pointer to the index o
   expect(await saveMemoryEntry(dir, "../x.md", { name: "x", description: "", type: "user" }, "b", config)).toEqual({ ok: false, error: "invalid_path" });
   expect((await readMemoryDirectory(join(dir, "missing"), config)).files).toEqual([]);
   await rm(dir, { recursive: true, force: true });
+});
+
+test("a failed atomic write leaves no temporary file behind", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "danaco-memory-"));
+  try {
+    await mkdir(join(dir, "target.md"));
+    await expect(writeAtomic(join(dir, "target.md"), "text")).rejects.toThrow();
+    expect((await readdir(dir)).filter((name) => name.endsWith(".tmp"))).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

@@ -2,28 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wybór treści głównej: pomiar tekstu poddrzewa, usuwanie elementów ukrytych i szablonowych
-// (nawigacja, stopki, formularze, bloki reklamowe) oraz wskazanie węzła `main`, pojedynczego
-// `article` albo bloku o największej gęstości tekstu.
+// Wybór treści głównej: pomiar tekstu poddrzewa, usuwanie elementów ukrytych i szablonowych oraz
+// wskazanie węzła `main`, pojedynczego `article` albo bloku dominującego.
 
 import { HEADINGS, INLINE_TAGS } from "./html.ts";
 import type { HtmlDocument, HtmlNode } from "./html.ts";
 
-/** Znaczniki usuwane przy wyborze treści głównej. */
+/** Znaczniki, role ARIA i tokeny klas wskazujące elementy usuwane przy wyborze treści głównej. */
 const BOILER_TAGS = new Set(["nav", "aside", "footer", "dialog", "menu"]);
-/** Role ARIA usuwane przy wyborze treści głównej. */
 const BOILER_ROLES = new Set(["navigation", "banner", "contentinfo", "complementary", "search", "dialog", "alertdialog"]);
-/** Tokeny klas i identyfikatorów wskazujące elementy szablonowe. */
 const BOILER_TOKENS = new Set(["nav", "navbar", "navigation", "menu", "sidebar", "footer", "cookie", "cookies", "consent", "gdpr", "banner", "breadcrumb", "breadcrumbs", "share", "sharing", "social", "related", "comments", "comment", "advert", "ads", "ad", "promo", "popup", "modal", "newsletter", "subscribe", "skip", "toolbar", "masthead", "pagination"]);
-/** Styl ukrywający element. */
 const HIDDEN_STYLE = /display\s*:\s*none|visibility\s*:\s*hidden/i;
-/** Znaczniki, przy których schodzenie do bloku dominującego się kończy. */
+/** Bloki kończące schodzenie do dominującego. */
 const LEAF_BLOCKS = new Set(["p", "li", "pre", "table", "ul", "ol", "blockquote"]);
-/**
- * Progi wyboru treści głównej: najmniejszy tekst `main` i `article`, udział tekstu całości, do
- * którego element szablonowy jest usuwany, udział wyniku rodzica wymagany do zejścia do dziecka
- * oraz waga tekstu w odnośnikach odejmowana od wyniku bloku.
- */
+/** Progi wyboru treści głównej: minimalne teksty, udziały i waga tekstu w odnośnikach. */
 interface MainThresholds {
   mainMinChars: number;
   articleMinChars: number;
@@ -32,10 +24,9 @@ interface MainThresholds {
   linkWeight: number;
 }
 
-/** Pamięć wyników pomiaru tekstu po węźle. */
 type TextMemo = Map<HtmlNode, [number, number]>;
 
-/** Zwraca (długość tekstu, długość tekstu w odnośnikach) poddrzewa; wyniki trafiają do `memo`. */
+/** Zwraca (tekst, tekst w odnośnikach) poddrzewa; wyniki trafiają do `memo`. */
 function textOf(node: HtmlNode, memo: TextMemo): [number, number] {
   const cached = memo.get(node);
   if (cached) return cached;
@@ -75,16 +66,14 @@ function hasInputs(node: HtmlNode): boolean {
   return false;
 }
 
-/** Czy zbiory mają wspólny element. */
 function intersects(a: Set<string>, b: Set<string>): boolean {
   for (const item of a) if (b.has(item)) return true;
   return false;
 }
 
 /**
- * Usuwa z poddrzewa elementy ukryte oraz (przy `boilerplate`) nawigację, stopki, formularze z
- * polami
- * i bloki o klasach szablonowych, o ile ich tekst nie przekracza udziału `boilerShare` całości.
+ * Usuwa elementy ukryte oraz (przy `boilerplate`) nawigację, stopki, formularze z polami i bloki
+ * o klasach szablonowych, o ile ich tekst nie przekracza udziału `boilerShare` całości.
  */
 function removeBoilerplate(root: HtmlNode, boilerplate: boolean, boilerShare: number): void {
   const memo: TextMemo = new Map();
@@ -121,7 +110,6 @@ function findAll(node: HtmlNode, predicate: (candidate: HtmlNode) => boolean, ou
   return out;
 }
 
-/** Przodkowie węzła od rodzica do korzenia. */
 function ancestors(node: HtmlNode): HtmlNode[] {
   const out: HtmlNode[] = [];
   for (let parent = node.parent; parent !== null; parent = parent.parent) out.push(parent);
@@ -129,9 +117,8 @@ function ancestors(node: HtmlNode): HtmlNode[] {
 }
 
 /**
- * Schodzi od `start` do dziecka o największym wyniku (tekst minus dwukrotny tekst odnośników),
- * gdy dziecko ma co najmniej 70 % wyniku rodzica; zatrzymuje się na blokach liściowych i
- * nagłówkach. Wraca do `start`, gdy znaleziony blok ma mniej niż `minChars` tekstu.
+ * Schodzi od `start` do dziecka o największym wyniku, gdy ma co najmniej `dominantShare` wyniku
+ * rodzica; wraca do `start`, gdy blok ma mniej niż `articleMinChars` tekstu.
  */
 function dominant(start: HtmlNode, thresholds: MainThresholds): HtmlNode {
   const memo: TextMemo = new Map();
@@ -158,11 +145,7 @@ function dominant(start: HtmlNode, thresholds: MainThresholds): HtmlNode {
   return textOf(current, memo)[0] >= thresholds.articleMinChars ? current : start;
 }
 
-/**
- * Węzeł treści głównej: po usunięciu elementów ukrytych (i szablonowych przy `mainOnly`) wybiera
- * `main`/`[role=main]` z największym tekstem, pojedynczy najwyższy `article` albo blok
- * dominujący; bez `mainOnly` zwraca całe `body`.
- */
+/** Węzeł treści głównej: `main`, pojedynczy `article` albo blok dominujący; bez `mainOnly` zwraca `body`. */
 function selectMain(doc: HtmlDocument, mainOnly: boolean, thresholds: MainThresholds): HtmlNode {
   const body = doc.body ?? doc.root;
   removeBoilerplate(body, mainOnly, thresholds.boilerShare);

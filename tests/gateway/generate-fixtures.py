@@ -3,7 +3,7 @@
 # Version: 1.1.0
 #
 # Generator wzorców porównawczych: uruchamia funkcje oryginalnej bramy na ustalonych danych
-# wejściowych i zapisuje wejścia z wynikami do fixtures/original-outputs.json.
+# wejściowych i zapisuje wejścia z wynikami do pliku wyjściowego original-outputs.json.
 # Użycie: python3 -I generate-fixtures.py <katalog-biblioteki-bramy> <plik-wyjściowy>
 
 import ast
@@ -18,7 +18,8 @@ sys.path.insert(0, LIB)
 import gateway_account_rotation as rot  # noqa: E402
 import gateway_headers as hdr  # noqa: E402
 
-source = open(LIB + "/gateway_server.py", encoding="utf-8").read()
+with open(LIB + "/gateway_server.py", encoding="utf-8") as handle:
+    source = handle.read()
 scope = {"json": json, "re": re}
 for node in ast.parse(source).body:
     if isinstance(node, ast.FunctionDef) and node.name in ("alias_request_model", "alias_response_pattern"):
@@ -156,9 +157,10 @@ internals = {"headers": pairs, "output": hdr.internal_headers([tuple(p) for p in
 org = [{"input": n, "output": hdr.organization_header(n)} for n in
        ("anthropic-organization-id", "X-Organization-Id", "openai-organization", "anthropic-org-x", "x-other", "My-Organization-Thing")]
 
-json.dump({"exclusions": exclusions, "rejections": rejections, "reasons": reasons, "bodies": body_results,
-           "errors": error_results, "organization": organization, "aliases": aliases, "aliasResponses": alias_responses,
-           "providerHeaders": provider_headers, "clientHeaders": client_headers, "accepts": accepts,
-           "upgrades": upgrades, "internals": internals, "organizationHeaders": org},
-          open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+result = {"exclusions": exclusions, "rejections": rejections, "reasons": reasons, "bodies": body_results,
+          "errors": error_results, "organization": organization, "aliases": aliases, "aliasResponses": alias_responses,
+          "providerHeaders": provider_headers, "clientHeaders": client_headers, "accepts": accepts,
+          "upgrades": upgrades, "internals": internals, "organizationHeaders": org}
+with open(OUT, "w", encoding="utf-8") as handle:
+    json.dump(result, handle, ensure_ascii=False, indent=1)
 print("ok", len(exclusions), "exclusion cases")

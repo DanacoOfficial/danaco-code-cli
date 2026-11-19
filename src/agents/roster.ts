@@ -104,7 +104,7 @@ function stampRoster(roster: Roster, supervisorPid: number, now: number): Stampe
 
 type FileVerdict = "proceed" | "remove" | "quarantine";
 
-/** Plik niebędący zwykłym plikiem usuwamy, a zwykły plik ponad limit odkładamy do kwarantanny. */
+/** Plik niebędący zwykłym plikiem jest usuwany, a zwykły plik ponad limit trafia do kwarantanny. */
 function inspectRosterFile(isFile: boolean, size: number, maxBytes: number): FileVerdict {
   if (!isFile) return "remove";
   return size > maxBytes ? "quarantine" : "proceed";
@@ -120,7 +120,7 @@ function optionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-/** Klucze spoza tej listy przenosimy do kolejnego zapisu bez zmian. */
+/** Klucze spoza tej listy są przenoszone do kolejnego zapisu bez zmian. */
 const KNOWN_WORKER_FIELDS: readonly string[] = [
   "pid",
   "procStart",
@@ -163,7 +163,7 @@ function parseInteractiveMark(raw: unknown): InteractiveMark | undefined {
   };
 }
 
-/** Błędne pozycje listy znaczników pomijamy, a z poprawnych zachowujemy najwyżej dwie pierwsze. */
+/** Błędne pozycje listy znaczników są pomijane, a z poprawnych zachowywane są najwyżej dwie pierwsze. */
 function parseMarks(raw: unknown): InteractiveMark[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const marks: InteractiveMark[] = [];
@@ -255,8 +255,8 @@ function parseWorkers(raw: unknown, maxCells: number): Record<string, WorkerReco
 }
 
 /**
- * Błędny zapis zastępujemy pustym rejestrem ze znacznikiem błędu i liczbą osieroconych procesów.
- * Nieskończone pola stempla zerujemy i zgłaszamy ich nazwy.
+ * Błędny zapis jest zastępowany pustym rejestrem ze znacznikiem błędu i liczbą osieroconych procesów.
+ * Nieskończone pola stempla są zerowane, a ich nazwy zgłaszane.
  */
 function parseRoster(
   raw: unknown,
@@ -299,7 +299,7 @@ interface PrunedWorker {
   reason: Liveness;
 }
 
-/** Przejmujemy tylko procesy bez stanu zadania, niezamykane i niebędące procesem zapasowym. */
+/** Przejmowane są tylko procesy bez stanu zadania, niezamykane i niebędące procesem zapasowym. */
 function adoptionCandidates(
   entries: readonly RosterEntry[],
   known: ReadonlySet<string>,

@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy konektorów programów Danaco: rejestracja narzędzi serwerów MCP, odświeżanie wykazu,
+// wyniki wywołań, awarie serwerów i odczyt pliku połączeń.
+
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

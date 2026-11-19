@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy faz i decyzji uchwytu workera: przejścia faz, zabicie, zatrzymanie, restart przestarzałej
-// wersji, droga odpowiedzi i kontrola procesu terminala.
+// Testy faz i decyzji uchwytu procesu roboczego: przejścia faz, zakończenie sygnałem, zatrzymanie,
+// restart przestarzałej wersji, droga odpowiedzi i kontrola procesu terminala.
 
 import { expect, test } from "bun:test";
 import {

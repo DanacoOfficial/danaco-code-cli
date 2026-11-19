@@ -49,7 +49,7 @@ interface Fixture {
   cleanup(): void;
 }
 
-/** Tworzy repozytorium na gałęzi `work` z jedną rewizją (a.txt, src/b.py) i kontekst narzędzia. */
+/** Tworzy repozytorium na gałęzi `work` z jedną rewizją (dwa pliki tekstowe) i kontekst narzędzia. */
 function makeFixture(extraEnv: Record<string, string> = {}, branch = "work"): Fixture {
   const base = realpathSync(mkdtempSync(join(tmpdir(), "danaco-git-")));
   const root = join(base, "repo");

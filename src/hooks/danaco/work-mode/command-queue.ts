@@ -16,11 +16,11 @@ import { isPyDict, pyStr, pyTruthy } from "./python-value.ts";
 import type { PyDict } from "./python-value.ts";
 import { timeIso } from "./state.ts";
 
-/** Ile bajtów końca transkryptu przeglądamy. */
+/** Liczba bajtów końca transkryptu poddawanych przeglądowi. */
 const READ_WINDOW = 8 * 1024 * 1024;
-/** Ponowny `enqueue` tej samej treści do tylu sekund po przekazaniu to ta sama wiadomość. */
+/** Czas w sekundach po przekazaniu, w którym ponowny `enqueue` tej samej treści jest tą samą wiadomością. */
 const REPEATED_ENTRY = 2.0;
-/** Ile bajtów końca transkryptu wystarcza, by znaleźć ostatni wpis rozmowy agenta głównego. */
+/** Liczba bajtów końca transkryptu wystarczająca do znalezienia ostatniego wpisu rozmowy agenta głównego. */
 const TOOLS_WINDOW = 512 * 1024;
 
 /** Treści kolejki spoza Danaco Official: powiadomienia i komunikaty systemowe. */

@@ -86,10 +86,14 @@ async function runnerMain(directory: string, clock: Clock = systemClock): Promis
   const result: JobResult = { exitCode: 127, signal: "", timedOut: false, stopped: false, usage: {}, ended: 0, durationMs: 0 };
   let interrupted = false;
   const cancels: Array<() => void> = [];
+  const descriptors: number[] = [];
   try {
     const stdoutFd = fs.openSync(spec.stdout, "a", 0o600);
+    descriptors.push(stdoutFd);
     const stderrFd = spec.merge ? stdoutFd : fs.openSync(spec.stderr, "a", 0o600);
+    if (!spec.merge) descriptors.push(stderrFd);
     const stdinFd = fs.openSync(spec.stdin !== "" ? spec.stdin : "/dev/null", "r");
+    descriptors.push(stdinFd);
     const argv = buildArgv(spec);
     const child = spawn(argv[0] ?? "bash", argv.slice(1), {
       cwd: spec.cwd !== "" ? spec.cwd : undefined,
@@ -117,9 +121,6 @@ async function runnerMain(directory: string, clock: Clock = systemClock): Promis
         );
     });
     for (const cancel of cancels) cancel();
-    fs.closeSync(stdinFd);
-    fs.closeSync(stdoutFd);
-    if (!spec.merge) fs.closeSync(stderrFd);
     const [code, name] = decodeExit(exit);
     result.exitCode = result.timedOut ? TIMEOUT_EXIT : code;
     result.signal = name;
@@ -131,6 +132,8 @@ async function runnerMain(directory: string, clock: Clock = systemClock): Promis
     const error = failure as Error;
     result.exitCode = 127;
     result.runnerError = error.name + ": " + error.message;
+  } finally {
+    for (const descriptor of descriptors) fs.closeSync(descriptor);
   }
   result.ended = clock.now();
   result.durationMs = Math.floor(result.ended - started);

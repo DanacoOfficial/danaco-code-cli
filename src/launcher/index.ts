@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -11,3 +12,6 @@ export * from "./launch-file.ts";
 export * from "./system-prompt.ts";
 export * from "./session.ts";
 export * from "./arguments.ts";
+export * from "./boot.ts";
+export * from "./slash.ts";
+export * from "./login.ts";

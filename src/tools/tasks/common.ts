@@ -2,12 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólne elementy narzędzi zadań: odczyt argumentów (liczba, przełącznik, wybór, tekst),
-// identyfikatory z `taskId` i `ids`, ścieżka pliku stanu, fabryka magazynu, etag, wiersze
-// ostrzeżeń, bramka uprawnień i wspólne kształty schematu wejścia.
+// Wspólne elementy narzędzi zadań: argumenty, identyfikatory, ścieżki stanu, magazyn, etag,
+// bramka uprawnień i kształty schematu wejścia.
 
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaProperty, SideEffects, ToolContext } from "../tool.ts";
@@ -75,7 +73,6 @@ function tasksDir(ctx: ToolContext, settings: TasksSettings): string {
   return settings.DIR ? settings.DIR : join(ctx.session.dir, "tasks");
 }
 
-/** Ścieżka pliku stanu sesji. */
 function storePath(ctx: ToolContext, settings: TasksSettings): string {
   return join(tasksDir(ctx, settings), safeSession(ctx.session.id, settings.SESSION_NAME_MAX) + ".json");
 }
@@ -103,7 +100,7 @@ function makeStore(ctx: ToolContext, settings: TasksSettings): TaskStore {
   });
 }
 
-/** Ustawienia podsystemu dla wywołania, czytane ze środowiska kontekstu. */
+/** Ustawienia podsystemu ze środowiska kontekstu. */
 function settingsFor(ctx: ToolContext): TasksSettings {
   return readTasksSettings(ctx.env);
 }
@@ -118,10 +115,9 @@ function warnLines(warnings: string[], settings: TasksSettings): string[] {
   return warnings.map((text) => "warn: " + text.slice(0, settings.WARN_CLIP));
 }
 
-/** Magazyny kursorów na zegar (jeden na proces i zegar). */
+/** Magazyny kursorów: jeden na zegar kontekstu, tworzony przy pierwszym użyciu. */
 const cursorStores = new WeakMap<object, CursorStore>();
 
-/** Magazyn kursorów dla zegara kontekstu; powstaje przy pierwszym użyciu. */
 function cursorStore(ctx: ToolContext, settings: TasksSettings): CursorStore {
   let store = cursorStores.get(ctx.clock);
   if (!store) {
@@ -138,19 +134,13 @@ async function requirePermission(ctx: ToolContext, tool: string, sideEffects: Si
   if (decision.behavior === "ask") throw new ToolError("permission_required", decision.reason ?? "The " + tool + " action requires operator confirmation.", "Repeat the call after the operator confirms.");
 }
 
-/** Pole tekstowe schematu. */
 function textProperty(description: string, extra: Partial<JsonSchemaProperty> = {}): JsonSchemaProperty {
   return { type: "string", description, ...extra };
 }
 
-/** Pole listy identyfikatorów (napisy) schematu. */
+/** Pole schematu: lista napisów. */
 function idListProperty(description: string): JsonSchemaProperty {
   return { type: "array", items: { type: "string" }, description };
 }
 
-/** Czy ścieżka istnieje (pomocnicze dla kopii tablicy). */
-function pathExists(path: string): boolean {
-  return existsSync(path);
-}
-
-export { integerArgument, booleanArgument, optionalBoolean, choiceArgument, textArgument, taskIds, safeSession, tasksDir, storePath, nativeDir, makeStore, settingsFor, etag, warnLines, cursorStore, requirePermission, textProperty, idListProperty, pathExists };
+export { integerArgument, booleanArgument, optionalBoolean, choiceArgument, textArgument, taskIds, safeSession, tasksDir, storePath, nativeDir, makeStore, settingsFor, etag, warnLines, cursorStore, requirePermission, textProperty, idListProperty };

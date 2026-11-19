@@ -2,17 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klient API składa transport i zasób wiadomości z ustawień sektora i rozstrzygniętej ścieżki
-// logowania. Ustala nagłówki domyślne (własne operatora i metadane sesji) i decyduje, czy po
-// zmianie tożsamości uwierzytelnienia odtworzyć klienta.
+// Klient API: składa transport i zasób wiadomości, ustala nagłówki domyślne i tor uwierzytelnienia.
 
-import { systemClock } from "../shared/index.ts";
+import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { ResolvedAuth } from "../auth/sources.ts";
 import type { SectorKeys } from "./keys.ts";
 import { Transport } from "./transport.ts";
 import type { AuthSource } from "./transport.ts";
 import type { AuthPath } from "./headers.ts";
+import { pathKindForAuthKind } from "./auth-contract.ts";
+import type { AuthPathKind } from "./auth-contract.ts";
 import { Messages } from "./messages.ts";
 import type { FetchFunction, Middleware } from "./middleware.ts";
 import { DEFAULT_LOG_LEVEL, leveledLogger, noopLogger, resolveLogLevel } from "./log.ts";
@@ -20,12 +20,8 @@ import type { Logger } from "./log.ts";
 import { baseUrlFor, parseCustomHeaders, splitAuthorization } from "./gateway.ts";
 import { appHeaders } from "./app-headers.ts";
 import type { AppHeaderContext } from "./app-headers.ts";
-import { DanacoError } from "../shared/index.ts";
 
-/**
- * Uwierzytelnienie przez rejestr kont: źródło transportu czyta aktywne konto grupy przy każdej
- * próbie, więc przełączenie konta nie wymaga odtwarzania klienta.
- */
+/** Uwierzytelnienie przez rejestr kont; źródło czyta aktywne konto przy każdej próbie. */
 interface AccountsAuth {
   kind: "accounts";
   source: AuthSource;
@@ -35,14 +31,10 @@ interface AccountsAuth {
 /** Uwierzytelnienie klienta: pojedyncza ścieżka logowania albo rejestr kont. */
 type ClientAuth = ResolvedAuth | AccountsAuth;
 
-/** Źródło tokenu, którego źródłem jest magazyn z odświeżaniem (włącza regułę 401). */
+/** Nazwy źródeł tokenu pochodzącego z magazynu z odświeżaniem; tylko dla nich działa reguła odświeżenia po 401. */
 const CACHED_TOKEN_SOURCES: ReadonlySet<string> = new Set(["credentials-store"]);
 
-/**
- * Zamienia rozstrzygnięte uwierzytelnienie na źródło transportu: klucz API daje stałą ścieżkę
- * `x-api-key`; dostawca tokenu daje `Bearer` z bieżącym tokenem, a unieważnienie przechodzi do
- * dostawcy. Regułę jednorazowego odświeżenia po 401 włącza tylko token z magazynu.
- */
+/** Zamienia uwierzytelnienie na źródło transportu; regułę odświeżenia po 401 włącza tylko token z magazynu. */
 function authSourceFor(auth: ClientAuth): AuthSource {
   if (auth.kind === "accounts") return auth.source;
   if (auth.kind === "apiKeyHelper") {
@@ -76,7 +68,7 @@ interface AuthIdentity {
   url: string;
 }
 
-/** Odcisk sekretu do porównań: długość i skrót sumy znaków, bez treści sekretu. */
+/** Odcisk sekretu do porównań: długość i prosty skrót wielomianowy znaków, bez treści sekretu. */
 function fingerprint(secret: string): string {
   let hash = 0;
   for (let index = 0; index < secret.length; index += 1) hash = (hash * 31 + secret.charCodeAt(index)) >>> 0;
@@ -88,6 +80,16 @@ async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
   if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", source: "api-key-helper", fingerprint: "", url: auth.url };
   if (auth.kind === "apiKey") return { kind: "apiKey", source: "api-key", fingerprint: fingerprint(auth.apiKey), url: auth.url };
   return { kind: "token", source: auth.provider.source, fingerprint: fingerprint(await auth.provider.getToken()), url: auth.url };
+}
+
+/** Tor z rodzaju poświadczenia; dla rejestru kont z aktywnego konta. */
+async function authPathKind(auth: ClientAuth): Promise<AuthPathKind | undefined> {
+  if (auth.kind !== "accounts") return pathKindForAuthKind(auth.kind);
+  try {
+    return pathKindForAuthKind((await auth.source.path()).kind);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -118,13 +120,11 @@ interface Client {
   messages: Messages;
   logger: Logger;
   identity: AuthIdentity;
+  pathKind: AuthPathKind | undefined;
   baseUrl: string;
 }
 
-/**
- * Buduje nagłówki domyślne klienta: nagłówki aplikacji x-danaco-*, potem nagłówki własne
- * operatora z ustawień (bez autoryzacji, którą obsługuje ścieżka logowania), na końcu jawne.
- */
+/** Nagłówki domyślne: x-danaco-*, własne operatora (bez autoryzacji), na końcu jawne. */
 function defaultHeadersFor(
   keys: SectorKeys,
   explicit: Record<string, string | null> | undefined,
@@ -134,11 +134,7 @@ function defaultHeadersFor(
   return { ...appHeaders(app), ...rest, ...explicit };
 }
 
-/**
- * Składa klienta: poziom dziennika z ustawień (nieznany poziom daje ostrzeżenie i poziom
- * domyślny), transport z adresem bazowym bramy albo własnym, zasób wiadomości oraz migawkę
- * tożsamości do późniejszej decyzji o odtworzeniu.
- */
+/** Składa klienta: dziennik, transport, zasób wiadomości, migawkę tożsamości i tor uwierzytelnienia. */
 async function createClient(options: ClientOptions): Promise<Client> {
   const rawLogger = options.logger ?? noopLogger;
   const level = resolveLogLevel(options.keys.logLevel, "DANACO_SDK_LOG_LEVEL", rawLogger) ?? DEFAULT_LOG_LEVEL;
@@ -154,8 +150,10 @@ async function createClient(options: ClientOptions): Promise<Client> {
     ...(options.middleware && { middleware: options.middleware }),
     defaultHeaders: defaultHeadersFor(options.keys, options.defaultHeaders, options.app),
   });
-  return { transport, messages: new Messages(transport, options.keys, logger), logger, identity: await authIdentity(options.auth), baseUrl };
+  const pathKind = await authPathKind(options.auth);
+  const messages = new Messages(transport, options.keys, logger, { pathKind, identityGateEnabled: options.keys.identityGateEnabled });
+  return { transport, messages, logger, identity: await authIdentity(options.auth), pathKind, baseUrl };
 }
 
 export type { AccountsAuth, AuthIdentity, ClientAuth, ClientOptions, Client };
-export { authSourceFor, authIdentity, needsRecreate, fingerprint, defaultHeadersFor, createClient, CACHED_TOKEN_SOURCES };
+export { authSourceFor, authIdentity, authPathKind, needsRecreate, fingerprint, defaultHeadersFor, createClient, CACHED_TOKEN_SOURCES };

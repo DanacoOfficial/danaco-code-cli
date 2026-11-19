@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Magazyn stanu okna kontekstu: bloki kontekstu w segmentach T0/T1/T2, progi ostrzeżenia, kompaktacji
+// i blokady, poziom zajętości oraz zużycie zgłaszane przez API.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -66,7 +69,7 @@ function thresholdsFor(window: number, maxOutputTokens: number, config: CoreConf
 type LevelReport = ContextLevelReport;
 
 /**
- * Procent miejsca liczymy do progu kompaktacji, a przy wyłączonej autokompaktacji do okna
+ * Procent miejsca jest liczony do progu kompaktacji, a przy wyłączonej autokompaktacji do okna
  * efektywnego.
  */
 function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
@@ -88,7 +91,7 @@ function usedTokensOf(usage: ApiUsageTokens | null): number {
   return usage === null ? 0 : usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens;
 }
 
-/** Procenty ograniczamy do 0–100; brak odpowiedzi lub okno niedodatnie daje `null`. */
+/** Procenty są ograniczane do 0–100; brak odpowiedzi lub okno niedodatnie daje `null`. */
 function usagePercent(usage: ApiUsageTokens | null, window: number): { used: number | null; remaining: number | null } {
   if (usage === null || window <= 0) return { used: null, remaining: null };
   const used = Math.min(100, Math.max(0, Math.round((usedTokensOf(usage) / window) * 100)));

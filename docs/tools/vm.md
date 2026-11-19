@@ -1,3 +1,4 @@
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Podsystem narzędzi `vm` — maszyny wirtualne Danaco
 
 Port programu `vm` serwera MCP Danaco (`/danaco-nexus/danaco-projects/danaco-code-mcp/vm`) do narzędzi wbudowanych
@@ -76,6 +77,21 @@ oraz sheet, render, preview, profile (13). Razem 42 narzędzia pul i `VmCatalog`
 | `DANACO_TOOLS_VM_SAMPLES_MAX` | 100000 | największa liczba próbek renderu |
 | `DANACO_TOOLS_VM_FPS_MAX` | 240 | największe `fps` |
 | `DANACO_TOOLS_VM_CRF_MAX` | 63 | największe `crf` |
+| `DANACO_TOOLS_VM_PAUSE_DEFAULT_S` | 1 | domyślny czas akcji `pause` |
+| `DANACO_TOOLS_VM_CLICK_BUTTON_MAX` | 3 | największy numer przycisku akcji `click` |
+| `DANACO_TOOLS_VM_TYPE_MAX_CHARS` | 5000 | długość tekstu akcji `type` i `paste` (vnc) |
+| `DANACO_TOOLS_VM_TOUCH_TYPE_MAX_CHARS` | 2000 | długość tekstu akcji `type` (android) |
+| `DANACO_TOOLS_VM_KEY_MAX_CHARS` | 60 | długość nazwy klawisza i nazwy puli w `VmCatalog` |
+| `DANACO_TOOLS_VM_PACKAGE_MAX_CHARS` | 300 | długość pól `package` i `activity` |
+| `DANACO_TOOLS_VM_FILTER_MAX_CHARS` | 500 | długość pola `filter` |
+| `DANACO_TOOLS_VM_PROFILE_MAX_CHARS` | 40 | długość pól `profile` i `new_profile` |
+| `DANACO_TOOLS_VM_ANDROID_PROFILE_MAX_CHARS` | 20 | długość pola `profile` puli android |
+| `DANACO_TOOLS_VM_FRAMES_MAX_CHARS` | 40 | długość pola `frames` |
+| `DANACO_TOOLS_VM_RESOLUTION_MAX_CHARS` | 20 | długość pola `resolution` |
+| `DANACO_TOOLS_VM_FORMAT_MAX_CHARS` | 10 | długość pola `format` |
+| `DANACO_TOOLS_VM_QUALITY_MAX_CHARS` | 20 | długość pola `quality` |
+| `DANACO_TOOLS_VM_TIMEOUT_EXIT_CODE` | 124 | kod wyniku po przekroczeniu czasu klienta |
+| `DANACO_TOOLS_VM_MISSING_CLIENT_EXIT_CODE` | 127 | kod wyniku przy braku polecenia klienta |
 | `DANACO_TOOLS_VM_CATALOG_DIR` | brak | katalog programów z `vms.json` i skillami (odpowiednik `DANACO_CATALOG`) |
 | `DANACO_TOOLS_VM_CATALOG_MODE` | brak (`local`, gdy nazwa hosta równa `NEXUS_HOST`, inaczej `remote`) | tryb katalogu (odpowiednik `DANACO_PROGRAMS_MODE`) |
 | `DANACO_TOOLS_VM_NEXUS_HOST` | `danaco-nexus` | nazwa hosta nexusa |
@@ -225,7 +241,7 @@ katalog domowy z wpisu konta w systemie).
 ### VmCatalog
 
 53. Bez `pool`: tekst zasad wspólnych (czysty wzorzec, zniknięcie po stop, kolejka priorytetów, obowiązek odczytu skilla)
-    i jeden wiersz na maszynę: `- <pula> — <system>, N slots[, profiles …], skill \`…\`[, wrapper \`…\`]: <opis do 500 znaków>`;
+    i jeden wiersz na maszynę: ``- <pula> — <system>, N slots[, profiles …], skill `…`[, wrapper `…`]: <opis do 500 znaków>``;
     pule wspólnej nazwy (`groups`) tworzą jeden wiersz `- <grupa> — <system>, pools: a (profiles …); b, N slots each,
     skill …: opis`. Nagłówek `Machines (N):`.
 54. Wzmianka o `ProgramsDescribe` w zasadach tylko, gdy zmienna główna `DANACO_CODE_CLI_TOOLS_PROGRAMS` nie ma wartości

@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy serwera sterującego demona: ramka żądania, bramki, klucz sterujący i żądania o workerach.
+// Testy serwera sterującego demona: ramka żądania, bramki, klucz sterujący i żądania dotyczące procesów roboczych.
 
 import { expect, test } from "bun:test";
 import {
@@ -123,7 +123,8 @@ test("a request line that is not a JSON object is answered with bad json and EUN
   const broken = parseRequestLine("{nope");
   expect(broken.ok).toBe(false);
   const expected = { ok: false, error: "bad json", code: "EUNKNOWN" };
-  if (!broken.ok) expect(broken.response).toEqual(expected);
+  if (broken.ok) throw new Error("expected a failure");
+  expect(broken.response).toEqual(expected);
   expect(parseRequestLine("7").ok).toBe(false);
   expect(parseRequestLine("null").ok).toBe(false);
   expect(parseRequestLine('{"op":"ping"}').ok).toBe(true);
@@ -171,7 +172,8 @@ test("shutdown reaps workers unless reapWorkers is explicitly false", async () =
   const defaults = hooks();
   const first = await earlyOp({ op: "shutdown" }, context(), defaults);
   expect(defaults.reapCalls).toEqual([true]);
-  if (first.kind === "response") expect(first.response.reaped).toBe(3);
+  if (first.kind !== "response") throw new Error("expected a response");
+  expect(first.response.reaped).toBe(3);
   const explicit = hooks();
   await earlyOp({ op: "shutdown", reapWorkers: false }, context(), explicit);
   expect(explicit.reapCalls).toEqual([false]);
@@ -180,27 +182,28 @@ test("shutdown reaps workers unless reapWorkers is explicitly false", async () =
 test("a lease registers a parsed client and registers null for a malformed client", async () => {
   const client = { label: "cli", cwd: "/w", pid: 9 };
   const good = await earlyOp({ op: "lease", client }, context(), hooks());
-  expect(good.kind).toBe("lease");
-  if (good.kind === "lease") expect(good.client).toEqual(client);
+  if (good.kind !== "lease") throw new Error("expected a lease");
+  expect(good.client).toEqual(client);
   const bad = await earlyOp({ op: "lease", client: 5 }, context(), hooks());
-  if (bad.kind === "lease") expect(bad.client).toBeNull();
+  if (bad.kind !== "lease") throw new Error("expected a lease");
+  expect(bad.client).toBeNull();
 });
 
 test("yield and leases are answered early and every other op is left to the gates", async () => {
   const yielded = await earlyOp({ op: "yield" }, context(), hooks());
-  if (yielded.kind === "response") expect(yielded.response.yielding).toBe(true);
+  if (yielded.kind !== "response") throw new Error("expected a response");
+  expect(yielded.response.yielding).toBe(true);
   const leases = await earlyOp({ op: "leases" }, context(), hooks());
-  if (leases.kind === "response") expect(leases.response.clients).toHaveLength(1);
+  if (leases.kind !== "response") throw new Error("expected a response");
+  expect(leases.response.clients).toHaveLength(1);
   expect((await earlyOp({ op: "kill" }, context(), hooks())).kind).toBe("none");
 });
 
 test("a daemon that is not ready refuses the remaining ops with ESTARTING", () => {
   const gate = gateOp({ proto: 1, op: "list" }, context({ ready: () => false }), MAX_CELLS);
-  expect(gate.ok).toBe(false);
-  if (!gate.ok) {
-    expect(gate.response.code).toBe("ESTARTING");
-    expect(gate.response.error).toBe("daemon starting (adoption in progress)");
-  }
+  if (gate.ok) throw new Error("expected a refusal");
+  expect(gate.response.code).toBe("ESTARTING");
+  expect(gate.response.error).toBe("daemon starting (adoption in progress)");
 });
 
 test("an unsupported protocol is refused with EPROTO and the server protocol and version", () => {
@@ -210,7 +213,8 @@ test("an unsupported protocol is refused with EPROTO and the server protocol and
   expect(gate.response.serverProto).toBe(1);
   expect(gate.response.serverVersion).toBe("1.1.0");
   const missing = gateOp({ op: "list" }, context(), MAX_CELLS);
-  if (!missing.ok) expect(missing.response.code).toBe("EPROTO");
+  if (missing.ok) throw new Error("expected a refusal");
+  expect(missing.response.code).toBe("EPROTO");
 });
 
 test("a request that fails validation is refused as a malformed request with EUNKNOWN", () => {
@@ -331,7 +335,8 @@ test("subscribe sends a snapshot with the default tail and ends at once for a fi
   const server = context();
   const op = { proto: 1, op: "subscribe" as const, short: SHORT };
   const missing = subscribeOpening(op, server, 200);
-  if (!missing.ok) expect(missing.response.code).toBe("ENOJOB");
+  if (missing.ok) throw new Error("expected a refusal");
+  expect(missing.response.code).toBe("ENOJOB");
   server.handles.set(SHORT, handle());
   const live = subscribeOpening(op, server, 200);
   if (!live.ok) throw new Error("expected an opening");

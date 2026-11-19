@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Katalog komunikatów wykrywacza zbudowany z danych wbudowanych w silnik. Osobny moduł danych
+// Katalog komunikatów wykrywacza zbudowany z danych wbudowanych w Code CLI. Osobny moduł danych
 // oddziela te treści od kopii `messages.json` serwera.
 
 import { HookMessages } from "../../messages.ts";
 import { CODE_DEFECTS_MESSAGES } from "./messages-data.ts";
 
-// --- Katalog komunikatów ---
-/** Zwraca katalog komunikatów wykrywacza zbudowany z danych wbudowanych w silnik. */
+/** Zwraca katalog komunikatów wykrywacza zbudowany z danych wbudowanych w Code CLI. */
 function codeDefectsMessages(): HookMessages {
   return new HookMessages(CODE_DEFECTS_MESSAGES);
 }

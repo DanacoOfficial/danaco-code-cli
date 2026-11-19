@@ -5,9 +5,8 @@
 // Allocator składa segmentację, hash prefiksu, dobór znaczników i TTL w jeden plan cache
 // wraz z uzasadnieniem każdej decyzji.
 
-import { err, ok } from "../shared/index.ts";
+import { DanacoError, err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
-import { DanacoError } from "../shared/index.ts";
 import { classifyKind, orderedBySegment } from "./segments.ts";
 import { blockHash, createHasher, prefixChain } from "./prefix.ts";
 import { segmentStability, selectBreakpoints } from "./breakpoints.ts";
@@ -43,9 +42,6 @@ interface Allocator {
   plan(input: AllocatorInput): Result<CachePlan, DanacoError>;
 }
 
-const SHORT_WINDOW_SECONDS = 300;
-const LONG_WINDOW_SECONDS = 3600;
-
 /** Limity znaczników: oszczędny dwa, zbalansowany trzy, agresywny pełny limit. */
 function limitForPolicy(mode: PolicyMode, max: number): number {
   if (mode === "economical") return Math.min(max, 2);
@@ -76,14 +72,15 @@ function createAllocator(keys: CacheKeys, estimator: Estimator, forecast: Foreca
       if (!orderedBySegment(blocks)) return err(new DanacoError("cache.segment-order", "blocks must be ordered T0 -> T1 -> T2"));
       const mode = input.policy ?? keys.policy;
       const pinIds = new Set(input.pins ?? []);
-      const pins = blocks.flatMap((block, index) => (block.pinned || pinIds.has(block.id) ? [index] : []));
-      const readsInShort = forecast.expectedReads(SHORT_WINDOW_SECONDS);
-      const readsInLong = forecast.expectedReads(LONG_WINDOW_SECONDS);
+      const pins = blocks.flatMap((block, index) => (index >= keys.protectLeadingBlocks && (block.pinned || pinIds.has(block.id)) ? [index] : []));
+      const readsInShort = forecast.expectedReads(keys.ttlMs[keys.ttlShort] / 1000);
+      const readsInLong = forecast.expectedReads(keys.ttlMs[keys.ttlLong] / 1000);
       const selected = selectBreakpoints(blocks, stability, cost, {
         maxBreakpoints: limitForPolicy(mode, keys.maxBreakpoints),
         expectedReads: Math.max(readsInShort, readsInLong),
         pins,
         writeTtl: keys.ttlShort,
+        minPosition: keys.protectLeadingBlocks,
       });
       const chain = prefixChain(hasher, blocks);
       const reasons: string[] = [];

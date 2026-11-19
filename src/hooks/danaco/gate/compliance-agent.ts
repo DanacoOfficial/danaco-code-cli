@@ -8,7 +8,7 @@
 // leksykalna.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
-import { enabled, fingerprint, isOperatorMessage, lastAssistantText, messageText, stripQuotes } from "../control-base.ts";
+import { enabled, fingerprint, lastAssistantText, messageText, stripQuotes } from "../control-base.ts";
 import type { JsonObject } from "../control-base.ts";
 import { answered, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
@@ -21,7 +21,7 @@ import { COMPLIANCE_VECTORS } from "./compliance-vectors.ts";
 import { ZERO_WIDTH, developerAccounts, homoglyphFolder, pythonInt, pythonLength, readTranscript, sessionAccount, withholdEvent } from "./stop-support.ts";
 import type { StopAgentDeps } from "./stop-support.ts";
 
-/** Wyłącznik agenta (`DANACO_CODE_CLI_COMPLIANCE_AGENT`, dawniej `DCC_COMPLIANCE_AGENT`). */
+/** Wyłącznik agenta (`DANACO_CODE_CLI_COMPLIANCE_AGENT`). */
 const COMPLIANCE_AGENT = defineGroup("COMPLIANCE_AGENT", {});
 
 /** Zmienna trybu pracy ciągłej `DANACO_WORK_CONTINUOUS`. */

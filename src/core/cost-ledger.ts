@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Księga kosztów sesji: rozliczenie zużycia per żądanie i model, wycena z cennika, budżet z progiem
+// ostrzeżenia, czasy trwania, zmienione wiersze oraz przywracanie stanu z migawki.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -241,8 +244,8 @@ function totalsOf(usages: Readonly<Record<string, ModelUsage>>): TokenTotals & {
 }
 
 /**
- * Zapis z oryginału nie zawiera liczby żądań, nazwy kanonicznej ani dostawcy, więc je
- * uzupełniamy.
+ * Zapis z pierwowzoru nie zawiera liczby żądań, nazwy kanonicznej ani dostawcy, więc są one
+ * uzupełniane wartościami domyślnymi.
  */
 function normalizedUsage(records: Readonly<Record<string, ModelUsage>>): Record<string, ModelUsage> {
   const out: Record<string, ModelUsage> = {};
@@ -441,7 +444,7 @@ const costLedgerStore: StateStore<CostState, CostEvent, CostCommand, CostView> =
         if (!Number.isFinite(command.payload.ms) || command.payload.ms < 0) return err(new Error("tool duration must be a finite number >= 0"));
         return ok([{ type: "cost.tool_duration", payload: { ms: command.payload.ms } }]);
       case "cost.recordLinesChanged":
-        if (command.payload.added < 0 || command.payload.removed < 0) return err(new Error("line counts must be >= 0"));
+        if (!Number.isFinite(command.payload.added) || !Number.isFinite(command.payload.removed) || command.payload.added < 0 || command.payload.removed < 0) return err(new Error("line counts must be finite numbers >= 0"));
         return ok([{ type: "cost.lines_changed", payload: command.payload }]);
       case "cost.recordSafetyStop":
         return ok([{ type: "cost.safety_stop", payload: null }]);

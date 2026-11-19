@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Normalizacja odpowiedzi serwera języka: przeliczanie kolumn między znakami i jednostkami
-// UTF-16, lokalizacje, tekst hover, płaska lista symboli i diagnostyka w kształcie wyniku
-// narzędzia. Pozycje z plików chronionych są odrzucane.
+// Normalizacja odpowiedzi serwera języka: kolumny, lokalizacje, hover, symbole i diagnostyka.
+// Pozycje z plików chronionych są odrzucane.
 
 import { isProtected } from "./guard.ts";
 import { uriToPath } from "./protocol.ts";

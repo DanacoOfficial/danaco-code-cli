@@ -96,7 +96,7 @@ class TestServer {
   /** Licznik odpowiedzi niestabilnej trasy. */
   flaky = 0;
 
-  /** Tworzy obiekt z podanymi parametrami. */
+  /** Tworzy serwer HTTP obsługujący trasy testowe; nasłuch rozpoczyna `start`. */
   constructor() {
     this.server = http.createServer((req, res) => this.handle(req, res));
   }
@@ -168,7 +168,7 @@ class TestEnv {
   /** Zmienne środowiska przekazywane narzędziom. */
   readonly env: EnvSource;
 
-  /** Tworzy obiekt z podanymi parametrami. */
+  /** Tworzy katalog tymczasowy i środowisko testowe; `extra` nadpisuje zmienne domyślne. */
   constructor(extra: Record<string, string> = {}) {
     this.root = mkdtempSync(join(tmpdir(), "danaco-web-"));
     this.env = {

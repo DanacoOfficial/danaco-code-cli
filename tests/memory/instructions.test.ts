@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy ładowania instrukcji projektu: hierarchia katalogów, importy, reguły, limity treści,
+// segmenty cache, skróty i zdarzenia o załadowaniu.
+
 import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -123,15 +127,18 @@ test("imports stop at the configured depth, excluded globs and disabled sources 
 
 test("the real file system loader skips oversized files and symlinked user files", async () => {
   const dir = await mkdtemp(join(tmpdir(), "danaco-instr-"));
-  await mkdir(join(dir, "home", ".danaco"), { recursive: true });
-  await mkdir(join(dir, "repo"), { recursive: true });
-  await writeFile(join(dir, "repo", "DANACO.md"), "project text", "utf8");
-  await writeFile(join(dir, "home", "target.md"), "target", "utf8");
-  await symlink(join(dir, "home", "target.md"), join(dir, "home", ".danaco", "DANACO.md"));
-  const result = await loadInstructions({ cwd: join(dir, "repo"), projectRoot: join(dir, "repo"), userConfigDir: join(dir, "home", ".danaco"), homeDir: join(dir, "home") }, resolveMemoryConfig({ DANACO_MEMORY_MAX_FILE_BYTES: "5" }));
-  expect(result.loaded).toEqual([]);
-  expect(result.withheld.map((file) => file.why).sort()).toEqual(["exceeds 5 bytes", "user file is a link or has multiple hard links"]);
-  await rm(dir, { recursive: true, force: true });
+  try {
+    await mkdir(join(dir, "home", ".danaco"), { recursive: true });
+    await mkdir(join(dir, "repo"), { recursive: true });
+    await writeFile(join(dir, "repo", "DANACO.md"), "project text", "utf8");
+    await writeFile(join(dir, "home", "target.md"), "target", "utf8");
+    await symlink(join(dir, "home", "target.md"), join(dir, "home", ".danaco", "DANACO.md"));
+    const result = await loadInstructions({ cwd: join(dir, "repo"), projectRoot: join(dir, "repo"), userConfigDir: join(dir, "home", ".danaco"), homeDir: join(dir, "home") }, resolveMemoryConfig({ DANACO_MEMORY_MAX_FILE_BYTES: "5" }));
+    expect(result.loaded).toEqual([]);
+    expect(result.withheld.map((file) => file.why).sort()).toEqual(["exceeds 5 bytes", "user file is a link or has multiple hard links"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("content limits, segments, hashes, merged text and loaded events are derived from the files", () => {

@@ -55,7 +55,7 @@ function imageSize(raw: Uint8Array): [number, number] | undefined {
     const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     const head = Buffer.from(raw.subarray(0, 12)).toString("latin1");
     if (head.startsWith("\x89PNG\r\n\x1a\n")) return [view.getUint32(16), view.getUint32(20)];
-    if (head.startsWith("GIF87a") || head.startsWith("GIF89a")) return [view.getUint16(6, true), view.getUint16(10 - 2, true)];
+    if (head.startsWith("GIF87a") || head.startsWith("GIF89a")) return [view.getUint16(6, true), view.getUint16(8, true)];
     if (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") return webpSize(raw);
     if (raw[0] === 0xff && raw[1] === 0xd8) return jpegSize(raw);
     return undefined;

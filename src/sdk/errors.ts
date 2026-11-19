@@ -2,21 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Hierarchia błędów klienta API: błąd z kodem HTTP, treścią i nagłówkami, podklasy dla kodów,
-// błędy połączenia, limitu czasu, przerwania i ponawialne. Komunikat składamy jak w oryginale, a
-// serializacja pomija nagłówki.
+// Hierarchia błędów klienta API: błąd HTTP z treścią i nagłówkami, podklasy dla kodów oraz błędy
+// połączenia, limitu czasu, przerwania i ponawialne.
 
 import { DanacoError } from "../shared/index.ts";
 import { isAbortLike, normalizeError } from "./error-normalize.ts";
 
-/** Treść błędu dostawcy: komunikat na szczycie albo zagnieżdżony obiekt `error` z typem. */
+/** Treść błędu dostawcy: komunikat albo zagnieżdżony obiekt `error`. */
 interface ApiErrorBody {
   type?: string;
   error?: { type?: string; message?: string };
   message?: unknown;
 }
 
-/** Postać serializowana błędu API: pola proste, bez obiektu nagłówków. */
+/** Postać serializowana błędu API, bez nagłówków. */
 interface ApiErrorJson {
   status: number | null;
   requestId: string | null;
@@ -27,10 +26,8 @@ interface ApiErrorJson {
 }
 
 /**
- * Składa komunikat jak oryginał: gdy treść ma prawdziwe `message`, bierze je (nie-napis przez
- * JSON); gdy treść jest prawdziwa bez `message`, serializuje całą treść; inaczej używa
- * komunikatu zapasowego. Status i treść dają `<status> <treść>`, sam status `<status> status
- * code (no body)`, sama treść ją samą, brak obu komunikat stały.
+ * Składa komunikat jak oryginał: `message` z treści, inaczej serializowana treść, inaczej komunikat
+ * zapasowy. Status i treść dają `<status> <treść>`, sam status `<status> status code (no body)`.
  */
 function makeMessage(status: number | null | undefined, body: unknown, fallback: string | undefined): string {
   const record = body as ApiErrorBody | null | undefined;
@@ -41,18 +38,14 @@ function makeMessage(status: number | null | undefined, body: unknown, fallback:
   return "(no status code or body)";
 }
 
-/** Wyprowadza typ błędu z zagnieżdżonego pola `error.type` treści. */
+/** Zwraca typ błędu z pola `error.type` treści. */
 function bodyType(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
   const type = (body as ApiErrorBody).error?.type;
   return typeof type === "string" ? type : null;
 }
 
-/**
- * Błąd API: status, treść, nagłówki (pole nieenumerowalne), identyfikator żądania i obszaru
- * roboczego z nagłówków, typ z treści oraz znacznik ponawialności. Konstruktor przyjmuje też
- * komunikat zapasowy używany, gdy treść jest pusta.
- */
+/** Błąd API: status, treść, nagłówki (pole nieenumerowalne, pomijane w serializacji), identyfikatory i ponawialność. */
 class ApiError extends DanacoError {
   readonly status: number | null;
   readonly requestId: string | null;
@@ -77,26 +70,16 @@ class ApiError extends DanacoError {
   }
 }
 
-/** Błąd 400. */
 class BadRequestError extends ApiError {}
-/** Błąd 401. */
 class AuthenticationError extends ApiError {}
-/** Błąd 403. */
 class PermissionDeniedError extends ApiError {}
-/** Błąd 404. */
 class NotFoundError extends ApiError {}
-/** Błąd 409. */
 class ConflictError extends ApiError {}
-/** Błąd 422. */
 class UnprocessableEntityError extends ApiError {}
-/** Błąd 429. */
 class RateLimitError extends ApiError {}
-/** Błąd 5xx. */
 class InternalServerError extends ApiError {}
 
-/**
- * Błąd połączenia: bez statusu i nagłówków; komunikat domyślny, przyczyna tylko gdy prawdziwa.
- */
+/** Błąd połączenia: bez statusu i nagłówków; przyczyna tylko gdy prawdziwa. */
 class ConnectionError extends ApiError {
   constructor(message?: string, cause?: unknown) {
     super(null, undefined, undefined, true, message || "Connection error.", cause ? cause : undefined);
@@ -104,7 +87,7 @@ class ConnectionError extends ApiError {
   }
 }
 
-/** Błąd limitu czasu połączenia; pusty komunikat przechodzi w komunikat błędu połączenia. */
+/** Błąd limitu czasu połączenia. */
 class TimeoutError extends ConnectionError {
   constructor(message?: string) {
     super(message ?? "Request timed out.");
@@ -112,7 +95,7 @@ class TimeoutError extends ConnectionError {
   }
 }
 
-/** Błąd przerwania żądania przez użytkownika; nieponawialny; pusty komunikat daje domyślny. */
+/** Błąd przerwania żądania przez użytkownika; nieponawialny. */
 class AbortError extends ApiError {
   constructor(message?: string) {
     super(null, undefined, undefined, false, message || "Request was aborted.");
@@ -120,7 +103,7 @@ class AbortError extends ApiError {
   }
 }
 
-/** Błąd ponawialny poza hierarchią API; przyczyna przypisana, gdy różna od undefined. */
+/** Błąd ponawialny poza hierarchią API. */
 class RetryableError extends DanacoError {
   constructor(message?: string, cause?: unknown) {
     super("RETRYABLE", message ?? "Retryable error.", cause === undefined ? undefined : { cause });
@@ -134,9 +117,8 @@ function isRetryableStatus(status: number): boolean {
 }
 
 /**
- * Tworzy błąd z odpowiedzi: brak statusu albo nagłówków daje błąd połączenia z komunikatem
- * zapasowym i znormalizowaną przyczyną; 400/401/403/404/409/422/429 i 5xx mają własne klasy,
- * pozostałe kody klasę bazową.
+ * Tworzy błąd z odpowiedzi: brak statusu albo nagłówków daje błąd połączenia ze znormalizowaną
+ * przyczyną; kody 400, 401, 403, 404, 409, 422, 429 i 5xx mają własne klasy, pozostałe klasę bazową.
  */
 function generateError(status: number | null | undefined, body: unknown, headers: Headers | undefined, fallback?: string): ApiError {
   if (!status || !headers) return new ConnectionError(fallback, normalizeError(body));

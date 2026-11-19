@@ -1,14 +1,15 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { LspClient } from "../../../src/tools/lsp/client.ts";
-import { LspError, pathToUri } from "../../../src/tools/lsp/protocol.ts";
+import { LspError } from "../../../src/tools/lsp/protocol.ts";
 import { Pool } from "../../../src/tools/lsp/pool.ts";
 import { systemClock } from "../../../src/shared/index.ts";
-import { FAKE_COMMAND, FAKE_SERVER, TEST_ENV, fakePool, makeProject, settings, waitFor, withEnv } from "./helpers.ts";
+import { FAKE_COMMAND, TEST_ENV, fakePool, makeProject, settings, waitFor, withEnv } from "./helpers.ts";
 import type { Project } from "./helpers.ts";
 
 /** Klient serwera próbnego dla projektu; `name` nadpisuje nazwę serwera. */
@@ -95,7 +96,13 @@ describe("lsp client", () => {
       const small = makeClient(project.root);
       open.push(small);
       await small.start(20);
-      expect(() => small.syncDocument(project.module, "python")).toThrow(LspError);
+      let code = "";
+      try {
+        small.syncDocument(project.module, "python");
+      } catch (error) {
+        code = (error as LspError).code;
+      }
+      expect(code).toBe("too_large");
     } finally {
       restore();
     }
@@ -191,7 +198,7 @@ describe("lsp client", () => {
     expect(code).toBe("timeout");
   });
 
-  test("a full write queue is reported as timeout and a closed stdin as not_found", async () => {
+  test("a full write queue is reported as timeout", async () => {
     const restore = withEnv({ DANACO_TOOLS_LSP_WRITE_QUEUE_LIMIT: "1" });
     try {
       const client = makeClient(project.root, fakeCommand(project.session, { mode: "mute" }));
@@ -311,7 +318,6 @@ describe("pool", () => {
     const current = await pool.acquire("python", project.root);
     await pool.shutdown();
     expect(current.alive).toBe(false);
-    expect(FAKE_SERVER.endsWith("fake-server.ts")).toBe(true);
-    expect(pathToUri(project.root).startsWith("file://")).toBe(true);
+    expect(pool.active()).toEqual([]);
   });
 });

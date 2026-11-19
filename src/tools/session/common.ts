@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Elementy wspólne wyniku podsystemu session: pola wspólne schematu (verbosity, format,
-// unchanged_since), odpowiedź „bez zmian”, filtr `fields` i odnośniki do plików.
+// Elementy wspólne narzędzi session: pola schematu, odpowiedź „bez zmian”, filtr `fields`, odnośniki.
 
 import { pathToFileURL } from "node:url";
 import { keyValue, panel, viewModel } from "../../view/index.ts";
@@ -18,7 +17,7 @@ const VERBOSITIES = ["quiet", "normal", "verbose"] as const;
 /** Formaty tekstu wyniku. */
 const FORMATS = ["text", "json", "markdown", "compact"] as const;
 
-/** Właściwości schematu wspólne dla narzędzi podsystemu: verbosity, format, unchanged_since. */
+/** Właściwości schematu wspólne dla narzędzi. */
 function commonProperties(): Record<string, JsonSchemaProperty> {
   return {
     verbosity: { type: "string", enum: VERBOSITIES, description: "Result verbosity: quiet, normal or verbose. Default normal." },
@@ -27,7 +26,7 @@ function commonProperties(): Record<string, JsonSchemaProperty> {
   };
 }
 
-/** Odnośnik do pliku wyniku: adres `file://`, ścieżka, opis i typ MIME. */
+/** Odnośnik do pliku wyniku. */
 interface FileLink {
   uri: string;
   path: string;
@@ -35,15 +34,12 @@ interface FileLink {
   mimeType: string;
 }
 
-/** Odnośnik do istniejącego pliku albo `undefined`, gdy pliku nie ma. */
+/** Odnośnik do istniejącego pliku albo `undefined`. */
 function fileLink(path: string, description: string, mimeType: string): FileLink | undefined {
   return isFile(path) ? { uri: pathToFileURL(path).href, path, description, mimeType } : undefined;
 }
 
-/**
- * Wynik potwierdzający brak zmian, gdy `unchanged_since` zgadza się z etagiem; `undefined`, gdy
- * treść trzeba zwrócić w całości. Odpowiedź nie niesie odnośników ani danych poza etagiem.
- */
+/** Wynik „bez zmian”, gdy `unchanged_since` zgadza się z etagiem; inaczej `undefined`. */
 function unchangedResult(unchangedSince: unknown, etagValue: string, title: string): ToolResult | undefined {
   if (!isUnchanged(unchangedSince, etagValue)) return undefined;
   return {
@@ -53,10 +49,7 @@ function unchangedResult(unchangedSince: unknown, etagValue: string, title: stri
   };
 }
 
-/**
- * Ogranicza dane do pól z listy (`pole` albo `pole.podpole`); nieznane pole najwyższego poziomu
- * to błąd `invalid_argument`. Pusta lista zwraca dane bez zmian.
- */
+/** Ogranicza dane do pól z listy (`pole` albo `pole.podpole`); nieznane pole to `invalid_argument`. */
 function selectFields(data: Record<string, unknown>, fields: readonly string[]): Record<string, unknown> {
   if (fields.length === 0) return data;
   const result: Record<string, unknown> = {};
@@ -78,7 +71,7 @@ function fieldsText(data: Record<string, unknown>): string {
     .join("\n");
 }
 
-/** Węzeł listy par z odnośników (pusta lista daje `undefined`). */
+/** Węzeł odnośników albo `undefined`. */
 function linksNode(links: FileLink[]): ViewNode | undefined {
   return links.length === 0 ? undefined : { ...keyValue(links.map((link) => ({ key: link.description, value: link.uri }))), title: "Links" };
 }

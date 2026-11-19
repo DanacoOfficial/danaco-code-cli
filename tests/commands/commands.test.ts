@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -40,6 +41,15 @@ test("parse splits a slash line into command and argument", () => {
   expect(registry.parse("/nieznane")).toBeUndefined();
 });
 
+test("parse accepts any whitespace character as the separator between command and argument", () => {
+  const registry = createBuiltinRegistry();
+  const withNewline = registry.parse("/goal\nskończ raport");
+  expect(withNewline?.command.name).toBe("goal");
+  expect(withNewline?.args).toBe("skończ raport");
+  expect(registry.parse("/model\th1")?.command.name).toBe("model");
+  expect(registry.parse("/model")?.args).toBe("");
+});
+
 test("help lists every registered command", async () => {
   const registry = createBuiltinRegistry();
   const help = registry.find("help");
@@ -74,6 +84,10 @@ test("permissions rejects an unknown mode and accepts a known one", async () => 
   const registry = createBuiltinRegistry();
   expect((await registry.find("permissions")!.run("x", context)).effect).toBeUndefined();
   expect((await registry.find("permissions")!.run("plan", context)).effect).toEqual({ kind: "setPermissionMode", mode: "plan" });
+  expect((await registry.find("permissions")!.run("manual", context)).effect).toEqual({ kind: "setPermissionMode", mode: "default" });
+  expect((await registry.find("permissions")!.run("auto", context)).effect).toEqual({ kind: "setPermissionMode", mode: "auto" });
+  expect((await registry.find("permissions")!.run("bubble", context)).effect).toBeUndefined();
+  expect((await registry.find("permissions")!.run("", context)).text).toContain("default, plan, acceptEdits, dontAsk, auto, bypassPermissions");
 });
 
 test("clear and compact return their effects", async () => {
@@ -126,9 +140,10 @@ test("rename and add-dir require an argument", async () => {
   expect((await registry.find("add-dir")!.run("/x", context)).effect).toEqual({ kind: "addDir", path: "/x" });
 });
 
-test("plan switches to plan permission mode", async () => {
+test("plan switches to plan permission mode and leaves it when called in plan mode", async () => {
   const registry = createBuiltinRegistry();
   expect((await registry.find("plan")!.run("", context)).effect).toEqual({ kind: "setPermissionMode", mode: "plan" });
+  expect((await registry.find("plan")!.run("", { ...context, permissionMode: "plan" })).effect).toEqual({ kind: "toggle", feature: "plan" });
 });
 
 test("toggles return a toggle effect with the feature name", async () => {

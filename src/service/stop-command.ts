@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Jak w przekaźniku launchera tylko `/STOP` przerywa trwającą turę.
+// Tylko polecenie `/STOP` przerywa trwającą turę, jak w relay launchera.
 
 const STOP_COMMAND = /^\s*\/(?:[\w.-]+:)?stop(?:\s+([\s\S]*))?$/i;
 

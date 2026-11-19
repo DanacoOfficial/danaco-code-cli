@@ -214,7 +214,7 @@ test("malformed and deeply nested HTML renders without failing and an empty page
   expect(renderResponse(response("<html><body></body></html>"), options(), limits()).text).toBe("0");
 });
 
-test("hidden elements, blockquotes, ordered lists, base href and unsafe links are rendered as in the original", () => {
+test("hidden elements are dropped while blockquotes, ordered lists, base href and unsafe links are rendered correctly", () => {
   const html = '<html><head><base href="http://b.test/dir/"></head><body><p hidden>ukryte</p><p style="display:none">też</p><blockquote><p>cytat</p></blockquote><ol start="3"><li>trzy</li><li>cztery</li></ol><a href="rel">R</a> <a href="javascript:x()">J</a> <a href="#k">K</a> <a href="/t" title="Tytułowy"></a></body></html>';
   const text = renderResponse(response(html), options({ mainOnly: false }), limits()).text;
   expect(text).not.toContain("ukryte");

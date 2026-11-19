@@ -72,7 +72,7 @@ function walk(directory: string, root: string, files: Record<string, string>): v
       if (path !== join(root, "registry")) walk(path, root, files);
       continue;
     }
-    if (!item.isDirectory() && item.name !== "rates.json") {
+    if (item.name !== "rates.json") {
       const raw = readFileSync(path);
       const content = item.name.endsWith(".gz") && raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw;
       files[path.slice(root.length + 1)] = content.toString("base64");

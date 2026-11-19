@@ -100,11 +100,13 @@ function whitespaceReason(text: string, op: EditOperation): [string, string] {
 
 /** Podobieństwo dwóch napisów (odpowiednik SequenceMatcher.ratio na znakach). */
 function ratio(a: string, b: string): number {
-  if (a.length + b.length === 0) return 1;
-  const codes = opcodes([...a], [...b]);
+  const left = [...a];
+  const right = [...b];
+  if (left.length + right.length === 0) return 1;
+  const codes = opcodes(left, right);
   let matches = 0;
   for (const [tag, i1, i2] of codes) if (tag === "equal") matches += i2 - i1;
-  return (2 * matches) / (a.length + b.length);
+  return (2 * matches) / (left.length + right.length);
 }
 
 /**

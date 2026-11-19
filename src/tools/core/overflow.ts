@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Przelew długiego wyniku: oznaczenia modelu w pierwszym wierszu, odnośniki do plików wyniku
-// bieżącego wywołania oraz zapis pełnej treści do pliku 0600 z ucięciem tekstu na granicy wiersza
-// i jedną linią sterującą.
+// Przelew długiego wyniku: oznaczenia modelu, odnośniki do plików wyniku i zapis pełnej treści do pliku 0600.
 
 import { randomBytes } from "node:crypto";
 import { closeSync, constants, mkdirSync, openSync, readdirSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -12,11 +10,9 @@ import { join } from "node:path";
 import type { CoreRuntime } from "./environment.ts";
 import { coreSettings, readToolHint, resultLimit } from "./settings.ts";
 
-/** Oznaczenie pełne: pierwszy wiersz wyniku w trybie verbose i w plikach zapisu. */
+// Oznaczenia pierwszego wiersza wyniku: pełne (verbose i pliki zapisu), krótkie oraz samego modelu.
 const MARK_FULL = "Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official";
-/** Oznaczenie krótkie: pierwszy wiersz wyniku w pozostałych trybach. */
 const MARK_SHORT = "Danaco Agent [danaco-agent-5-0] · Danaco Code CLI";
-/** Oznaczenie samego modelu. */
 const MARK_MODEL = "Danaco Agent [danaco-agent-5-0]";
 
 /** Dokłada pierwszy wiersz oznaczenia (pełne przy `verbose`, krótkie poza nim); idempotentnie. */
@@ -25,17 +21,13 @@ function stampText(text: string, verbosity = "normal"): string {
   return (verbosity === "verbose" ? MARK_FULL : MARK_SHORT) + "\n" + text;
 }
 
-/** Treść bez pierwszego wiersza oznaczenia; tekst bez oznaczenia wraca bez zmian. */
 function stripMark(text: string): string {
   const index = text.indexOf("\n");
   if (index < 0) return text;
   return text.slice(0, index).startsWith(MARK_SHORT) ? text.slice(index + 1) : text;
 }
 
-/**
- * Odnośnik rdzenia: plik nadwyżki (`overflow`), plik katalogu sesji (`session`, `rel`) albo inny
- * plik.
- */
+/** Odnośnik rdzenia: plik nadwyżki, plik katalogu sesji albo inny plik. */
 interface CoreLink {
   path: string;
   description: string;
@@ -43,10 +35,7 @@ interface CoreLink {
   rel: string;
 }
 
-/**
- * Odnośnik narzędzia: ścieżka bezwzględna albo adres `danaco://` lub `file://` z opisem, typem
- * i nazwą.
- */
+/** Odnośnik narzędzia: ścieżka albo adres `danaco://` lub `file://` z opisem, typem i nazwą. */
 interface ToolLink {
   path: string;
   description: string;
@@ -54,10 +43,7 @@ interface ToolLink {
   name: string;
 }
 
-/**
- * Zbiera odnośniki jednego wywołania: `begin` czyści, `note` dokłada odnośnik rdzenia, `add`
- * odnośnik narzędzia, `take` zwraca oba zbiory i czyści je.
- */
+/** Zbiera odnośniki jednego wywołania: `begin` czyści, `note` i `add` dokładają, `take` zwraca i czyści. */
 class LinkCollector {
   #core: CoreLink[] = [];
   #tool: ToolLink[] = [];
@@ -67,13 +53,11 @@ class LinkCollector {
     this.#descriptionMax = coreSettings(runtime.env).LINK_DESCRIPTION_MAX;
   }
 
-  /** Czyści oba zbiory odnośników; wołane na początku wywołania narzędzia. */
   begin(): void {
     this.#core = [];
     this.#tool = [];
   }
 
-  /** Dokłada odnośnik rdzenia do pliku wyniku bieżącego wywołania. */
   note(path: string, description: string, kind: CoreLink["kind"] = "file", rel = ""): void {
     this.#core.push({ path: String(path), description, kind, rel });
   }
@@ -83,7 +67,6 @@ class LinkCollector {
     this.#tool.push({ path: pathOrUri, description: description.slice(0, this.#descriptionMax), mime, name });
   }
 
-  /** Zwraca odnośniki rdzenia i narzędzia, po czym czyści oba zbiory. */
   take(): [CoreLink[], ToolLink[]] {
     const result: [CoreLink[], ToolLink[]] = [this.#core, this.#tool];
     this.begin();
@@ -91,7 +74,7 @@ class LinkCollector {
   }
 }
 
-/** Katalog nadwyżki: `$TMPDIR` albo `~/.cache`, podkatalog o podanej nazwie, tryb 0700. */
+/** Podkatalog nadwyżki w `$TMPDIR` albo w katalogu `.cache` użytkownika, tryb 0700. */
 function overflowDir(directoryName: string | undefined, runtime: CoreRuntime): string {
   const { env } = runtime;
   const base = env["TMPDIR"] || join(env["HOME"] ?? "", ".cache");
@@ -118,7 +101,7 @@ function pruneOverflow(directory: string, runtime: CoreRuntime): void {
   }
 }
 
-/** Czas zegara w postaci `YYYYmmdd-HHMMSS` (czas lokalny). */
+/** Znacznik czasu lokalnego do nazwy pliku. */
 function fileStamp(now: number): string {
   const date = new Date(now);
   const pad = (value: number): string => String(value).padStart(2, "0");
@@ -137,18 +120,13 @@ function createOverflowFile(directory: string, label: string, runtime: CoreRunti
   return undefined;
 }
 
-/**
- * Liczba wierszy: nowe linie plus jeden, gdy tekst nie kończy się nową linią i nie jest pusty.
- */
+/** Liczba wierszy: nowe linie plus jeden, gdy niepusty tekst nie kończy się nową linią. */
 function linesIn(text: string): number {
   const breaks = text.split("\n").length - 1;
   return breaks + (text.endsWith("\n") || !text ? 0 : 1);
 }
 
-/**
- * Zapisuje pełną treść wyniku w pliku 0600 i zwraca jego ścieżkę; pusty napis, gdy zapis się nie
- * powiódł. Po zapisie dokłada odnośnik rdzenia `result overflow (<N> lines)`.
- */
+/** Zapisuje pełną treść w pliku 0600 i zwraca ścieżkę (pusty napis przy błędzie); dokłada odnośnik rdzenia. */
 function storeOverflow(
   label: string,
   text: string,
@@ -181,10 +159,7 @@ interface DeliverOptions {
   collector: LinkCollector;
 }
 
-/**
- * Wynik w granicach `limit` (nie większego niż limit Code CLI); dłuższy jest zapisany w całości w
- * pliku, a odpowiedź podaje jego ścieżkę w formacie serwerów istniejących.
- */
+/** Zwraca wynik w granicach limitu; dłuższy jest zapisany w całości w pliku, a odpowiedź podaje jego ścieżkę. */
 function deliver(text: string, label: string, limit: number | undefined, options: DeliverOptions): string {
   const { runtime } = options;
   const ceiling = limit ?? coreSettings(runtime.env).RESULT_MAX_CHARS;
@@ -197,10 +172,7 @@ function deliver(text: string, label: string, limit: number | undefined, options
   return cut + "\n[… shown " + cut.length + " of " + text.length + " characters; " + where + "]";
 }
 
-/**
- * Wynik nowego typu: ucięcie na granicy wiersza, pełna treść w pliku 0600 i jedna linia sterująca
- * `…[+<N>L, file=<ścieżka>]`. Zwraca tekst, czy ucięto i ścieżkę pliku.
- */
+/** Ucina na granicy wiersza, zapisuje pełną treść i dokłada linię sterującą; zwraca tekst, znacznik ucięcia i ścieżkę. */
 function finalizeText(text: string, limit: number, label: string, options: DeliverOptions): [string, boolean, string] {
   if (text.length <= limit) return [text, false, ""];
   let cut = text.slice(0, limit);

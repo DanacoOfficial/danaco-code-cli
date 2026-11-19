@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy księgi kosztów: rozliczanie żądań, wycena, budżet, czasy trwania i przywracanie z migawki.
+
 import { expect, test } from "bun:test";
 import { systemClock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";
@@ -123,6 +126,8 @@ test("durations, lines, safety stops and side query cost are tracked separately 
   k.dispatch("cost", { type: "cost.recordSideQuery", payload: { usd: 0.004 }, actor: "system" });
   expect(k.dispatch("cost", { type: "cost.recordSideQuery", payload: { usd: Number.NaN }, actor: "system" }).ok).toBe(false);
   expect(k.dispatch("cost", { type: "cost.recordToolDuration", payload: { ms: -1 }, actor: "system" }).ok).toBe(false);
+  expect(k.dispatch("cost", { type: "cost.recordLinesChanged", payload: { added: Number.NaN, removed: 0 }, actor: "system" }).ok).toBe(false);
+  expect(k.dispatch("cost", { type: "cost.recordLinesChanged", payload: { added: 1, removed: Number.POSITIVE_INFINITY }, actor: "system" }).ok).toBe(false);
   const view = k.view<CostView>("cost");
   expect(view.durations.apiMs).toBe(1500);
   expect(view.durations.apiWithoutRetriesMs).toBe(900);

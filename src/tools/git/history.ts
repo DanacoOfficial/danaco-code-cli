@@ -33,7 +33,7 @@ interface LogEntry {
   refs: string;
 }
 
-/** Wynik GitLog ze stronicowaniem: `nextSkip` wskazuje kolejną stronę albo null. */
+/** Wynik GitLog ze stronicowaniem: `next_skip` wskazuje kolejną stronę albo null. */
 interface LogResult {
   commits: LogEntry[];
   count: number;
@@ -169,7 +169,7 @@ async function numstat(git: GitRunner, root: string, prefix: string[], suffix: s
 
 /**
  * Diff zmian roboczych, indeksowanych albo między rewizjami. `target` wymaga `base`, `staged` nie
- * łączy się z `target`; pliki chronione są wykluczone pathspec-iem i policzone.
+ * łączy się z `target`; pliki chronione są wykluczone przez pathspec i policzone.
  */
 async function diff(git: GitRunner, root: string, options: DiffOptions): Promise<DiffResult> {
   if (options.target && !options.base) throw new ToolError("invalid_argument", "field target requires field base");

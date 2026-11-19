@@ -102,20 +102,16 @@ function findMatches(text: string, op: EditOperation, starts: number[], limits: 
   const matches: RegExpExecArray[] = [];
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(region)) !== null) {
-    if (match.index < begin) {
-      pattern.lastIndex = match.index + 1;
-      continue;
-    }
     matches.push(match);
     if (match[0].length === 0) pattern.lastIndex++;
-    if (matches.length >= limits.maxMatches) throw new EditProblem("limit", "more than " + limits.maxMatches + " matches found; narrow old_string or in_lines.");
+    if (matches.length > limits.maxMatches) throw new EditProblem("limit", "more than " + limits.maxMatches + " matches found; narrow old_string or in_lines.");
   }
   if (matches.length === 0) {
     const [message, hint] = diagnose(text, op, limits);
     throw new EditProblem("no_match", message, hint);
   }
   if (op.expected !== undefined && matches.length !== op.expected)
-    throw new EditProblem(matches.length > 0 ? "ambiguous" : "no_match", "expected " + op.expected + " matches (expected_count), found " + matches.length + " (lines " + listLines(starts, matches.map((m) => m.index), limits.listLines) + ").", "Fix expected_count or narrow old_string.");
+    throw new EditProblem("ambiguous", "expected " + op.expected + " matches (expected_count), found " + matches.length + " (lines " + listLines(starts, matches.map((m) => m.index), limits.listLines) + ").", "Fix expected_count or narrow old_string.");
   return matches;
 }
 

@@ -37,7 +37,7 @@ const STOP_SUBDIRECTORY = "stop-loop";
 /** Początki treści usługowych, które nie są wypowiedzią rozmówcy. */
 const SERVICE_PREFIXES = ["[DANACO_", "[DANACO_CODE_CLI_", "<system-reminder", "<task-notification"] as const;
 
-/** Przedrostek dawnych nazw wyłączników, obecnych w sesjach sprzed zmiany nazw. */
+/** Przedrostek zgodnościowych nazw wyłączników, honorowanych obok nazw `DANACO_*`. */
 const LEGACY_SWITCH_PREFIX = "DCC_";
 
 /** Znaki zerowej szerokości i znaki kierunku pisma usuwane przed analizą. */
@@ -95,8 +95,8 @@ function isRecord(value: unknown): value is JsonObject {
 /**
  * Czy agent jest włączony. Wyłącznikiem jest zmienna główna grupy agenta: wyłącza wyłącznie
  * wartość `off` (bez względu na wielkość liter i białe znaki), a `0`, `false` i `no` nie
- * wyłączają, tak jak na serwerze. Gdy zmienna jest pusta, liczy się dawna nazwa z przedrostkiem
- * `DCC_`.
+ * wyłączają, tak jak na serwerze. Gdy zmienna jest pusta, liczy się nazwa zgodnościowa z
+ * przedrostkiem `DCC_`.
  */
 function enabled<M extends Members>(group: Group<M>, env: EnvSource): boolean {
   const value = readHead(group, env) || env[LEGACY_SWITCH_PREFIX + group.group] || "";
@@ -269,10 +269,12 @@ function shellCommand(use: { name?: unknown; input?: unknown }): string {
   return "";
 }
 
+/** Zwraca decyzję `block` z powodem dla modelu i komunikatem dla operatora. */
 function payload(reason: string, systemMessage: string): HookOutput {
   return { decision: "block", reason, systemMessage };
 }
 
+/** Zwraca alarm dla operatora o przepuszczeniu odpowiedzi bez weryfikacji z powodu błędu agenta. */
 function failOpenAlarm(tag: string, area: string): HookOutput {
   return {
     systemMessage:
@@ -286,8 +288,8 @@ function failOpenAlarm(tag: string, area: string): HookOutput {
 }
 
 /**
- * Uruchamia wycofanego agenta kontroli: wyłącznik zmienną, ocena zdarzenia, a błąd agenta nie
- * blokuje tury, lecz daje alarm. Zdarzenie niebędące obiektem nie daje wyniku.
+ * Uruchamia agenta kontroli spoza zdarzenia Stop: wyłącznik zmienną, ocena zdarzenia, a błąd
+ * agenta nie blokuje tury, lecz daje alarm. Zdarzenie niebędące obiektem nie daje wyniku.
  */
 function run(
   evaluate: (event: JsonObject) => HookOutput | undefined,

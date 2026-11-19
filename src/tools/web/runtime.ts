@@ -4,7 +4,7 @@
 //
 // Wspólne środowisko narzędzi web: limity renderowania z ustawień, ustawienia podglądu z
 // kontekstu wywołania, skrót etag treści, zapis nadwyżki wyniku do pliku prywatnego, mapowanie
-// błędów transportu i statusów HTTP na błędy narzędzia oraz bramka uprawnień.
+// błędów transportu i statusów HTTP na błędy narzędzia oraz kontrola uprawnień.
 
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -44,7 +44,7 @@ function etagOf(text: string, length: number): string {
   return createHash("sha256").update(text, "utf-8").digest("hex").slice(0, Math.max(4, Math.min(64, length)));
 }
 
-/** Czas zegara w postaci `YYYYmmdd-HHMMSS` (czas lokalny), jak w nazwach plików oryginału. */
+/** Czas zegara w postaci `YYYYmmdd-HHMMSS` (czas lokalny), jak w nazwach plików pierwowzoru. */
 function fileStamp(now: number): string {
   const date = new Date(now);
   const pad = (value: number): string => String(value).padStart(2, "0");
@@ -91,7 +91,7 @@ function asToolError(failure: unknown): unknown {
 }
 
 /**
- * Pyta bramkę uprawnień o zgodę na żądanie sieciowe; odmowa i pytanie bez zgody to błąd
+ * Pyta kontrolę uprawnień o zgodę na żądanie sieciowe; odmowa i pytanie bez zgody to błąd
  * permission.
  */
 async function requireNetwork(context: ToolContext, tool: string, input: Record<string, unknown>, target: string): Promise<void> {

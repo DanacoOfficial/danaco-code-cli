@@ -18,7 +18,7 @@ function envString(env: EnvSource, name: string, fallback: string): string {
 
 function envNumber(env: EnvSource, name: string, fallback: number): number {
   const value = raw(env, name);
-  if (value === undefined) return fallback;
+  if (value === undefined || value.trim() === "") return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }

@@ -2,22 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wartość efektywna parametru narzędzia: pole wywołania, zmienna obszaru
-// `DANACO_TOOLS_<OBSZAR>_<PARAM>`, zmienna rdzenia `DANACO_TOOLS_CORE_<PARAM>`, wartość domyślna.
-// Wartość nieczytelna trafia do dziennika bez ujawniania treści. Nazwy zmiennych powstają
-// wyłącznie w module grup konfiguracji.
+// Wartość efektywna parametru narzędzia: pole wywołania, zmienna obszaru, zmienna rdzenia, wartość domyślna.
 
 import { audit } from "./audit.ts";
 import { defineGroup, groupNames, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { CoreRuntime } from "./environment.ts";
 
-/** Rodzaj wartości ustawienia. */
 type SettingKind = "str" | "int" | "float" | "bool" | "list";
 
-/** Słowa uznawane za prawdę. */
 const TRUE_WORDS = ["1", "true", "yes", "tak", "on"];
-/** Słowa uznawane za fałsz. */
 const FALSE_WORDS = ["0", "false", "no", "nie", "off"];
 
 function parseBool(raw: string): boolean {
@@ -27,15 +21,12 @@ function parseBool(raw: string): boolean {
   throw new Error("unreadable boolean");
 }
 
-/** Dzieli tekst na listę po przecinkach, dwukropkach i białych znakach; puste pozycje pomija. */
+/** Dzieli tekst po przecinkach, dwukropkach i białych znakach. */
 function parseList(raw: string): string[] {
   return raw.split(/[,:\s]+/).map((item) => item.trim()).filter((item) => item.length > 0);
 }
 
-/**
- * Zamienia tekst zmiennej na wartość danego rodzaju; liczby nieczytelne i wartości spoza
- * `choices` są błędem, który hierarchia traktuje jako przejście do następnego poziomu.
- */
+/** Zamienia tekst na wartość danego rodzaju; wartość nieczytelna albo spoza `choices` jest błędem. */
 function parseSetting(raw: string, kind: SettingKind, choices?: readonly string[]): unknown {
   const text = raw.trim();
   switch (kind) {
@@ -58,24 +49,16 @@ function parseSetting(raw: string, kind: SettingKind, choices?: readonly string[
   }
 }
 
-/** Nazwa obszaru rdzenia, ostatniego poziomu hierarchii przed wartością domyślną. */
 const CORE_AREA = "CORE";
 
-/**
- * Czyta surową wartość zmiennej `DANACO_TOOLS_<OBSZAR>_<PARAM>` przez jednoczłonową grupę
- * `TOOLS_<OBSZAR>`; zwraca nazwę zmiennej i wartość albo `undefined`, gdy zmiennej brak.
- */
+/** Czyta zmienną `DANACO_TOOLS_<OBSZAR>_<PARAM>`; zwraca nazwę i wartość albo `undefined`. */
 function areaVariable(env: EnvSource, area: string, param: string): { name: string; raw: string | undefined } {
   const key = param.toUpperCase();
   const group = defineGroup("TOOLS_" + area.toUpperCase(), { [key]: { kind: "optional" } });
   return { name: groupNames(group)[1] ?? group.head, raw: readGroup(group, env)[key] };
 }
 
-/**
- * Wartość efektywna: pole wywołania (różne od `null`, `undefined` i `""`), potem
- * `DANACO_TOOLS_<OBSZAR>_<PARAM>`, potem `DANACO_TOOLS_CORE_<PARAM>`, potem wartość domyślna.
- * Pusta zmienna jest pomijana; nieczytelna zapisuje zdarzenie `setting_invalid` i idzie dalej.
- */
+/** Wartość efektywna; pusta zmienna jest pomijana, a nieczytelna zapisuje zdarzenie `setting_invalid`. */
 function setting<T>(
   area: string,
   param: string,

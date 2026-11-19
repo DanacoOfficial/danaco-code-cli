@@ -2,6 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Odpowiedniki `isdigit()`, `int()` i `float()` Pythona dla cyfr Unicode.
+
 import { PythonValueError } from "../guards/python-os.ts";
 import { pythonStrip } from "../python-format.ts";
 

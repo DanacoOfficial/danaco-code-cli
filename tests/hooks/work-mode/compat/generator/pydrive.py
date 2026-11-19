@@ -1,5 +1,11 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-import json, os, sys, shutil, subprocess, types, importlib, traceback
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Sterownik nagrywania: wykonuje przypadki z pliku JSON na modułach pierwowzoru i zapisuje wyniki.
+
+import json, os, sys, shutil, subprocess, types, importlib
 
 sys.dont_write_bytecode = True
 SCRIPTS = os.environ.get("SCRIPTS_DIRECTORY", "/danaco-nexus/danaco-config/danaco-server-config/hooks/work-mode/scripts")

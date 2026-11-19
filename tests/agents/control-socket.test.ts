@@ -6,7 +6,7 @@
 // dzierżawa, subskrypcja, odrzucenie klienta i sprzątanie pliku gniazda.
 
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import type { Socket } from "node:net";
 import { tmpdir } from "node:os";
@@ -18,13 +18,17 @@ import type { Dispatch } from "../../src/agents/daemon-protocol.ts";
 
 const SHORT = "0123abcd";
 const running: ControlSocket[] = [];
+const directories: string[] = [];
 
 afterEach(async () => {
   while (running.length > 0) await running.pop()?.close();
+  while (directories.length > 0) rmSync(directories.pop() as string, { recursive: true, force: true });
 });
 
 function socketPath(): string {
-  return join(mkdtempSync(join(tmpdir(), "danaco-control-")), "control.sock");
+  const directory = mkdtempSync(join(tmpdir(), "danaco-control-"));
+  directories.push(directory);
+  return join(directory, "control.sock");
 }
 
 function limits(patch: Partial<SocketLimits> = {}): SocketLimits {

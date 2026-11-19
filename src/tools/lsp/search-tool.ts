@@ -61,6 +61,7 @@ async function serverSearch(root: string, query: string, language: string, kind:
   return filtered.length > 0 ? filtered.slice(0, limit) : null;
 }
 
+/** Definicja narzędzia SearchCode z granicami schematu odczytanymi z ustawień. */
 function createSearchCodeTool(options: LspToolOptions = {}): ToolDefinition {
   const bounds = readLspSettings(options.env ?? {});
   return {

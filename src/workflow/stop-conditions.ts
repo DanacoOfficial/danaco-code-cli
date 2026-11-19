@@ -2,12 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Stan pojedynczej pętli i rozstrzygnięcie, czy pętla ma się zatrzymać: po turach, po budżecie,
-// przy zastoju, po osiągnięciu celu lub po wyczerpaniu.
+// Stan pętli i rozstrzygnięcie o jej zatrzymaniu.
 
 import type { StopCondition } from "./types.ts";
 
-/** Stan pętli: numer iteracji, rundy zastoju, świeże wyniki, osiągnięcie celu i zużyte tokeny. */
 interface LoopState {
   iteration: number;
   stalledRounds: number;
@@ -16,7 +14,7 @@ interface LoopState {
   spentTokens: number;
 }
 
-/** Rozstrzyga, czy warunek stopu jest spełniony dla danego stanu pętli. */
+/** Rozstrzyga, czy warunek stopu jest spełniony. */
 function shouldStop(condition: StopCondition, state: LoopState): boolean {
   switch (condition.kind) {
     case "turns":
@@ -32,7 +30,6 @@ function shouldStop(condition: StopCondition, state: LoopState): boolean {
   }
 }
 
-/** Zwraca wyzerowany stan pętli przed pierwszą iteracją. */
 function emptyLoopState(): LoopState {
   return { iteration: 0, stalledRounds: 0, freshResults: 0, goalReached: false, spentTokens: 0 };
 }

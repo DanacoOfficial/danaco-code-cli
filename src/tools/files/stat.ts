@@ -18,7 +18,7 @@ import { prop } from "./read.ts";
 function statRow(entry: Record<string, unknown>, columns: string[], wantHash: boolean, known: Record<string, string>): string {
   const path = String(entry["path"]);
   if (entry["exists"] !== true) return path + "\tmissing";
-  const prefix = known[path];
+  const prefix = Object.hasOwn(known, path) ? known[path] : undefined;
   if (prefix !== undefined && prefix !== "" && String(entry["sha256"] ?? "").startsWith(prefix)) return path + "\t=";
   const cells = columns.filter((column) => column !== "exists" && column !== "protected").map((column) => String(entry[column] ?? "-"));
   if (columns.includes("protected")) cells.push("0");
@@ -48,7 +48,7 @@ async function runStat(input: Record<string, unknown>, ctx: Parameters<ToolDefin
       continue;
     }
     guarded(run, original);
-    const entry = statEntry(canonical(original, run.cwd, run.env).lexical, chosen, wantHash || original in known, run.settings.READ_HEAD_BYTES, run.settings.READ_ENCODING_FALLBACK);
+    const entry = statEntry(canonical(original, run.cwd, run.env).lexical, chosen, wantHash || Object.hasOwn(known, original), run.settings.READ_HEAD_BYTES, run.settings.READ_ENCODING_FALLBACK);
     entry["path"] = original;
     entries.push(entry);
     rows.push(statRow(entry, chosen, wantHash, known));

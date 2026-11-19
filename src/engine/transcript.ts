@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zapis historii rozmowy umożliwiający wznowienie sesji. Plik zastępujemy w całości po każdej
-// wiadomości, bo kompaktacja skraca historię, a dopisywanie nie oddałoby jej stanu.
+// Zapis historii rozmowy do wznowienia sesji; plik jest zastępowany w całości po każdej wiadomości.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,16 +24,13 @@ function transcriptPath(dir: string, fileName: string): string {
   return join(dir, fileName);
 }
 
-/** Zapisuje historię atomowo z prawami 0600, bo zawiera treść rozmowy i wyniki narzędzi. */
+/** Zapisuje historię atomowo z prawami 0600, ponieważ zawiera treść rozmowy. */
 function saveTranscript(path: string, transcript: Omit<Transcript, "version">): void {
   const body: Transcript = { version: TRANSCRIPT_VERSION, ...transcript };
   writeFileAtomicSync(path, `${JSON.stringify(body)}\n`, { mode: 0o600 });
 }
 
-/**
- * Odczytuje historię wznawianej sesji. Brak pliku albo nieznany format kończy się błędem,
- * ponieważ wznowienie z pustą historią wyglądałoby dla operatora jak utrata rozmowy.
- */
+/** Odczytuje historię wznawianej sesji; brak pliku albo nieznany format kończy się błędem. */
 function loadTranscript(path: string): Transcript {
   let parsed: unknown;
   try {
@@ -42,7 +38,7 @@ function loadTranscript(path: string): Transcript {
   } catch (failure) {
     throw new DanacoError("ERR_ENGINE_RESUME", `No saved conversation could be read from ${path}.`, { cause: failure });
   }
-  const transcript = parsed as Partial<Transcript>;
+  const transcript = (typeof parsed === "object" && parsed !== null ? parsed : {}) as Partial<Transcript>;
   if (transcript.version !== TRANSCRIPT_VERSION || !Array.isArray(transcript.messages)) {
     throw new DanacoError("ERR_ENGINE_RESUME", `The saved conversation in ${path} has an unsupported format.`);
   }

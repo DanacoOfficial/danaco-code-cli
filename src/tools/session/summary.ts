@@ -60,10 +60,7 @@ interface SessionSummary {
   [key: string]: unknown;
 }
 
-/**
- * Wejście budowy pulpitu: katalog sesji, identyfikator, chwila, liczba wierszy dziennika i
- * ustawienia.
- */
+/** Wejście budowy pulpitu: katalog sesji, identyfikator, chwila, liczba wierszy dziennika, ustawienia. */
 interface BuildInput {
   sessionDir: string;
   session: string;
@@ -83,10 +80,7 @@ function tempDir(env: EnvSource): string {
   return env.TMPDIR || env.TEMP || env.TMP || "/tmp";
 }
 
-/**
- * Katalog `$DANACO_SESSION`, gdy istnieje i konto ma w nim prawo zapisu; pusty napis w przeciwnym
- * razie.
- */
+/** Katalog `$DANACO_SESSION`, gdy istnieje i jest zapisywalny; inaczej pusty napis. */
 function writableSessionDir(env: EnvSource): string {
   const base = (env.DANACO_SESSION ?? "").trim();
   if (base === "") return "";
@@ -99,10 +93,7 @@ function writableSessionDir(env: EnvSource): string {
   return base;
 }
 
-/**
- * Plik stanu zadań sesji: `TASKS_DIR`, a bez niej `$DANACO_SESSION/tasks` (gdy katalog jest
- * zapisywalny albo jeszcze nie istnieje) albo `<TMPDIR>/danaco-tools/tasks`.
- */
+/** Plik stanu zadań: `TASKS_DIR`, `$DANACO_SESSION/tasks` (zapisywalny albo nieistniejący) albo `<TMPDIR>/danaco-tools/tasks`. */
 function tasksStatePath(sessionName: string, settings: SessionSettings, env: EnvSource): string {
   const explicit = settings.TASKS_DIR;
   const sessionBase = (env.DANACO_SESSION ?? "").trim();
@@ -124,10 +115,7 @@ function freshScan(): Scan {
   return { counters: { calls: 0, ok: 0, unchanged: 0, error: 0, denied: 0, limit: 0, exited: 0, stopped: 0, masked: 0, truncated: 0, partial: false }, open: new Map() };
 }
 
-/**
- * Wlicza zdarzenie: `running` otwiera wywołanie (po `corr`/`ref`), inne zamykają je i zasilają
- * liczniki.
- */
+/** Wlicza zdarzenie: `running` otwiera wywołanie (po `corr`/`ref`), inne je zamykają i zasilają liczniki. */
 function absorb(scan: Scan, event: ActivityEvent, runningKeep: number): void {
   const status = event.status;
   if (status === "running") {
@@ -151,10 +139,7 @@ function absorb(scan: Scan, event: ActivityEvent, runningKeep: number): void {
   }
 }
 
-/**
- * Przebieg po `activity.jsonl`: czyta najwyżej `scanLimit` bajtów od końca (pierwszy niepełny
- * wiersz pomijany, `partial` = true), pomija uszkodzony i niedokończony ostatni wiersz.
- */
+/** Przebieg po `activity.jsonl`: najwyżej `SCAN_LIMIT` bajtów od końca (`partial` = true); uszkodzone wiersze są pomijane. */
 function scanEvents(sessionDir: string, settings: SessionSettings): Scan {
   const scan = freshScan();
   const path = join(sessionDir, "activity.jsonl");
@@ -217,10 +202,7 @@ function overflowCount(env: EnvSource): number {
   }
 }
 
-/**
- * Lista obiektów z pliku JSON w katalogu sesji; brak pliku, błąd albo inna struktura dają pustą
- * listę.
- */
+/** Lista obiektów z pliku JSON; brak pliku, błąd albo inna struktura dają pustą listę. */
 function readList(path: string): Record<string, unknown>[] {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -267,10 +249,7 @@ function account(env: EnvSource): string {
   }
 }
 
-/**
- * Buduje obiekt pulpitu z plików katalogu sesji; nie zapisuje niczego. Sekcje `jobs` i `agents`
- * pochodzą z plików `JOBS_FILE` i `AGENTS_FILE` katalogu sesji; brak pliku daje pustą sekcję.
- */
+/** Buduje obiekt pulpitu z plików katalogu sesji bez zapisu; `jobs` i `agents` pochodzą z `JOBS_FILE` i `AGENTS_FILE`. */
 function build(input: BuildInput): SessionSummary {
   const { sessionDir, session, nowMs, limitEvents, settings, env } = input;
   const name = basename(sessionDir);

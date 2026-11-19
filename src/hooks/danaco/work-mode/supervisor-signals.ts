@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Klasyfikacja wywołań narzędzi i odczyt przyrostu transkryptów dla nadzorcy.
-import { statSync } from "node:fs";
-import { openSync, readSync, closeSync } from "node:fs";
+
+import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { joinPath } from "../python-path.ts";
 import { pythonSplit, pythonSplitLines, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { pythonRegex } from "../python-regex.ts";

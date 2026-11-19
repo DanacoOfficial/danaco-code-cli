@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy limitów żądań przeniesionych z bramy: okno minutowe, kolejka w kolejności przyjścia,
+// Testy limitów żądań: okno minutowe, kolejka w kolejności przyjścia,
 // limit całego procesu i wygaśnięcie limitów zastąpionych dla klucza.
 
 import { describe, expect, test } from "bun:test";

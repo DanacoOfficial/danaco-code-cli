@@ -13,7 +13,7 @@ test.skipIf(!live)("a real non-streaming and a real streaming request pass throu
   const auth = resolveAuth(keys);
   expect(auth).not.toBeNull();
   const client = await createClient({ keys, auth: auth as NonNullable<typeof auth> });
-  const params = { model: process.env.DANACO_LIVE_MODEL ?? "claude-haiku-4-5", max_tokens: 24, messages: [{ role: "user" as const, content: "Reply with exactly: OK" }] };
+  const params = { model: process.env.DANACO_LIVE_MODEL ?? "danaco-haiku-4-5", max_tokens: 24, messages: [{ role: "user" as const, content: "Reply with exactly: OK" }] };
   const created = await client.messages.create(params);
   expect(created.content[0]?.type).toBe("text");
   expect(created.usage.output_tokens).toBeGreaterThan(0);
@@ -32,7 +32,7 @@ test.skipIf(!live)("a real streaming request with a tool returns a tool_use bloc
   const auth = resolveAuth(keys);
   const client = await createClient({ keys, auth: auth as NonNullable<typeof auth> });
   const stream = client.messages.stream({
-    model: process.env.DANACO_LIVE_MODEL ?? "claude-haiku-4-5",
+    model: process.env.DANACO_LIVE_MODEL ?? "danaco-haiku-4-5",
     max_tokens: 128,
     messages: [{ role: "user", content: "Read the file /etc/hostname using the tool." }],
     tools: [{ name: "read_file", description: "Reads a file from disk.", input_schema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } }],

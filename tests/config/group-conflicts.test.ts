@@ -2,11 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test spójności definicji zmiennych w całym silniku: każdy moduł definiujący grupę jest
+// Test spójności definicji zmiennych w całym projekcie: każdy moduł definiujący grupę jest
 // ładowany, a zmienna opisana w dwóch miejscach musi mieć ten sam rodzaj i tę samą wartość
 // domyślną.
 
 import { expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import { definedGroups, findMemberConflicts } from "../../src/config/group.ts";
 
 test("a member described twice with a different kind or fallback is reported", () => {
@@ -17,11 +18,13 @@ test("a member described twice with a different kind or fallback is reported", (
   expect(conflicts.map((conflict) => conflict.name)).toEqual(["DANACO_SAMPLE_PORT"]);
 });
 
-test("every group defined across the engine describes each member consistently", async () => {
-  const glob = new Bun.Glob("src/**/*.ts");
-  for await (const path of glob.scan({ cwd: `${import.meta.dir}/../..` })) {
-    const text = await Bun.file(`${import.meta.dir}/../../${path}`).text();
-    if (text.includes("defineGroup(") && !path.endsWith("config/group.ts")) await import(`../../${path}`);
+test("every group defined across the project describes each member consistently", async () => {
+  const sources = `${import.meta.dir}/../../src`;
+  for (const entry of readdirSync(sources, { recursive: true })) {
+    const path = String(entry).replaceAll("\\", "/");
+    if (!path.endsWith(".ts")) continue;
+    const text = await Bun.file(`${sources}/${path}`).text();
+    if (text.includes("defineGroup(") && !path.endsWith("config/group.ts")) await import(`../../src/${path}`);
   }
   expect(definedGroups().length).toBeGreaterThan(20);
   const report = findMemberConflicts().map((c) => `${c.name}: ${c.definitions.map((d) => JSON.stringify(d)).join(" | ")}`);

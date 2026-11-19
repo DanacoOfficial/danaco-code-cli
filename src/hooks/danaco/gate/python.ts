@@ -351,10 +351,10 @@ function bracketClass(characters: string[], start: number, end: number): string 
     if (chunk) chunks.push(chunk);
     else chunks[chunks.length - 1] += "-";
     for (let position = chunks.length - 1; position > 0; position--) {
-      const previous = chunks[position - 1] as string;
-      const current = chunks[position] as string;
-      if (compareCodePoints(previous.slice(-1), Array.from(current)[0] ?? "") > 0) {
-        chunks[position - 1] = previous.slice(0, -1) + current.slice(1);
+      const previous = Array.from(chunks[position - 1] as string);
+      const current = Array.from(chunks[position] as string);
+      if (compareCodePoints(previous.at(-1) ?? "", current[0] ?? "") > 0) {
+        chunks[position - 1] = previous.slice(0, -1).join("") + current.slice(1).join("");
         chunks.splice(position, 1);
       }
     }

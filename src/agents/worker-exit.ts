@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Decyzje podejmowane po zakończeniu procesu roboczego. Na podstawie kodu wyjścia, sygnału i serii
-// szybkich awarii wybieramy reakcję: rozliczenie zadania, ponowny start po aktualizacji albo
+// szybkich awarii wybierana jest reakcja: rozliczenie zadania, ponowny start po aktualizacji albo
 // ponowne uruchomienie. Moduł tworzy też komunikaty i szczegóły stanu pokazywane użytkownikowi.
 
 import { isKillingPhase } from "./worker-phase.ts";
@@ -135,7 +135,7 @@ interface ExitTexts {
   suffix: string;
 }
 
-/** Ogon błędu uwzględniamy tylko dla procesu, który nie zgłosił jeszcze gotowości. */
+/** Ogon błędu jest uwzględniany tylko dla procesu, który nie zgłosił jeszcze gotowości. */
 function exitTexts(facts: ExitFacts, cause: string | undefined, max: ExitThresholds): ExitTexts {
   const tail = facts.workerReady ? undefined : facts.preInitTail;
   const stderr = facts.hostStderr
@@ -232,7 +232,7 @@ function sessionCrashAction(
   return { kind: "respawn", detail, notice, resetAttempt: accounting.stable };
 }
 
-/** Kolejność sprawdzeń jest zgodna z oryginałem; jej zmiana zmieniłaby reakcję na wyjście. */
+/** Kolejność sprawdzeń jest zgodna z pierwowzorem; jej zmiana zmieniłaby reakcję na wyjście. */
 function decideExit(
   facts: ExitFacts,
   accounting: ExitAccounting,

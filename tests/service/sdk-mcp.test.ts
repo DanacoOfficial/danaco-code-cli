@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy sprawdzają, że wiadomości do serwerów MCP klienta idą żądaniem `mcp_message`, a odpowiedź
-// i błąd JSON-RPC wracają z pola `mcp_response`.
+// Testy sprawdzają, że wiadomości do serwerów MCP klienta są wysyłane żądaniem `mcp_message`, a
+// odpowiedź i błąd JSON-RPC wracają z pola `mcp_response`.
 
 import { expect, test } from "bun:test";
 import { createSdkMcpClient } from "../../src/service/sdk-mcp.ts";

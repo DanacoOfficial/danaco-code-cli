@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Magazyn składania promptu systemowego: nazwane sekcje w segmentach T0/T1/T2, podział na część
+// stabilną i dynamiczną z markerem granicy, skrót części stabilnej oraz unieważnianie prefiksu cache.
 
 import { createHash } from "node:crypto";
 import { err, ok } from "../shared/index.ts";
@@ -19,7 +22,8 @@ const SYSTEM_PROMPT_DYNAMIC_BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
 type PromptSegment = "T0" | "T1" | "T2";
 
 /**
- * Dopuszczalna jest dowolna nazwa, jak w oryginale (domyślnie `other`); typowe są w `REASONS`.
+ * Dopuszczalna jest dowolna nazwa, zgodnie z pierwowzorem (domyślnie `other`); typowe to
+ * `compaction`, `settings`, `tools`, `model`, `skills` i `other`.
  */
 type InvalidationReason = string;
 
@@ -66,7 +70,6 @@ interface AssembledPrompt {
 }
 
 const SEGMENTS: readonly PromptSegment[] = ["T0", "T1", "T2"];
-const REASONS: readonly InvalidationReason[] = ["compaction", "settings", "tools", "model", "skills", "other"];
 
 /** Przyczyna przyjmowana, gdy unieważnienie jej nie podaje. */
 const DEFAULT_INVALIDATION_REASON: InvalidationReason = "other";

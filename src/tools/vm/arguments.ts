@@ -2,24 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt pól wejścia narzędzi vm (tekst, liczba całkowita, wartość logiczna, ścieżka) z
-// komunikatami błędów oryginału i kontrolą ścieżek serwera.
+// Odczyt pól wejścia narzędzi vm i kontrola ścieżek serwera.
 
 import type { EnvSource } from "../../config/index.ts";
 import { ToolError } from "../tool.ts";
 import { checkServerPath } from "./guard.ts";
 
-/** Wejście narzędzia po walidacji schematu: dowolne pola. */
+/** Wejście narzędzia: dowolne pola. */
 type Input = Record<string, unknown>;
 
 function invalid(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
-/**
- * Czyta pole tekstowe: brak albo pusty napis daje `""` (błąd, gdy wymagane); wartość innego typu
- * albo dłuższa niż `high` znaków jest błędem.
- */
+/** Tekst: brak daje `""` (błąd, gdy wymagany); zły typ albo ponad `high` znaków to błąd. */
 function textArg(input: Input, name: string, high: number, required = false): string {
   const value = input[name];
   if (value === undefined || value === null || value === "") {
@@ -31,11 +27,7 @@ function textArg(input: Input, name: string, high: number, required = false): st
   return value;
 }
 
-/**
- * Czyta pole całkowite z zakresu `low`–`high`; przyjmuje też napis z cyframi. Brak pola daje
- * `fallback` (null oznacza brak wartości); wartość logiczna, ułamek albo liczba spoza zakresu
- * jest błędem.
- */
+/** Liczba całkowita z zakresu `low`–`high` (także napis z cyframi); brak daje `fallback`. */
 function intArg(input: Input, name: string, fallback: number | null, low: number, high: number): number | null {
   let value = name in input ? input[name] : fallback;
   if (value === null || value === undefined) return null;
@@ -52,19 +44,14 @@ function boolArg(input: Input, name: string, fallback = false): boolean {
   return value;
 }
 
-/**
- * Ścieżka przekazywana klientowi: niepusty napis, który nie zaczyna się od `-` (nie jest flagą).
- */
+/** Ścieżka przekazywana klientowi: niepusty napis niezaczynający się od `-`. */
 function pathArg(value: unknown, name: string): string {
   if (typeof value !== "string" || value.trim() === "") throw invalid("field " + name + " must contain non-empty strings");
   if (value.startsWith("-")) throw invalid("field " + name + ": a path must not start with „-”");
   return value;
 }
 
-/**
- * Ścieżka po stronie serwera: jak `pathArg`, a potem kontrola ścieżek chronionych dla operacji
- * `read` (źródło wysyłki) albo `write` (cel zapisu).
- */
+/** Ścieżka serwera: `pathArg` z kontrolą ścieżek chronionych; `operation` nie zmienia kontroli. */
 function serverPath(value: unknown, name: string, operation: "read" | "write", env: EnvSource, cwd: string): string {
   const path = pathArg(value, name);
   return checkServerPath(path, name, env, cwd);

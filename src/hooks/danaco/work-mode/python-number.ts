@@ -4,6 +4,7 @@
 // Version: 1.1.0
 //
 // Liczby według Pythona: zaokrąglanie do parzystej, format `.Nf`, `float()` i `int()`.
+
 import { PYTHON_SPACE_CLASS } from "../python-format.ts";
 import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
 import { pyRepr, pyTypeName } from "../gate/python.ts";

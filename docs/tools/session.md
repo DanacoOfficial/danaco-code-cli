@@ -1,3 +1,4 @@
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Podsystem narzędzi `session` (Status, Report)
 
 Port programu Danaco Session z `/danaco-nexus/danaco-projects/danaco-code-mcp/session` (moduły `status.py`, `report.py`,

@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Adapter katalogu komunikatów trybów pracy.
 
 import { GROUPS, MODEL_NAME, compose, composeBanner, hasMarker, localize, tag, tagged } from "../messages.ts";
@@ -15,7 +16,7 @@ interface NoticeDeps {
   readonly modernize: (text: string) => string;
 }
 
-/** Dawne znaczniki `[DANACO_CODE_CLI_*_AGENT]` i ich grupy. */
+/** Wycofane znaczniki `[DANACO_CODE_CLI_*_AGENT]` i ich grupy. */
 const LEGACY_MARKERS: Readonly<Record<string, string>> = {
   DANACO_CODE_CLI_LOCK_AGENT: "MODE",
   DANACO_CODE_CLI_WORK_AGENT: "GUARD",
@@ -26,10 +27,10 @@ const LEGACY_MARKERS: Readonly<Record<string, string>> = {
   DANACO_CODE_CLI_GATE_AGENT: "RESOURCES",
 };
 
-/** Dawny znacznik z białymi znakami po nim. */
+/** Wycofany znacznik z białymi znakami po nim. */
 const LEGACY = new RegExp("\\[(" + Object.keys(LEGACY_MARKERS).join("|") + ")\\][" + PYTHON_SPACE_CLASS + "]*", "gu");
 
-/** Dawny znacznik na `[DANACO_<GRUPA>_NOTICE] Danaco Agent 5.0:`. */
+/** Zamienia wycofany znacznik na `[DANACO_<GRUPA>_NOTICE] Danaco Agent 5.0:`. */
 function normalizeNotice(text: string | null | undefined, group?: string | null): string {
   return (text || "").replace(LEGACY, (_m, marker: string) => `${tag(group || (LEGACY_MARKERS[marker] as string))} ${MODEL_NAME}: `);
 }

@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Podział promptu systemowego na bloki z zasięgiem cache według oryginału. Część statyczna przed
+// Podział promptu systemowego na bloki z zasięgiem cache według pierwowzoru. Część statyczna przed
 // markerem granicy ma zasięg global, a dynamiczna po nim zasięg org.
 
 import type { CacheControl, TextBlockParam } from "../sdk/types.ts";

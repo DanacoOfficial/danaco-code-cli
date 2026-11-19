@@ -34,7 +34,7 @@ function seconds(env: EnvSource, name: string, fallback: number, least: number):
   return value > least ? value : least;
 }
 
-/** Jak długo polecenie czekające w kolejce klienta zatrzymuje narzędzia; starszy wpis uznajemy za nieaktualny. */
+/** Czas w sekundach, przez jaki polecenie czekające w kolejce klienta zatrzymuje narzędzia; starszy wpis jest nieaktualny. */
 function validityCommands(env: EnvSource): number {
   return seconds(env, "DANACO_WORK_COMMAND_VALIDITY", 900, 10);
 }
@@ -57,7 +57,7 @@ function initializeQueue(ctx: EventContext, event: PyDict, session: string, stor
   });
 }
 
-/** Wiadomości Danaco Official z kolejki klienta, których agent jeszcze nie dostał; każdą dostarczamy raz, w każdym trybie. */
+/** Wiadomości Danaco Official z kolejki klienta, których agent jeszcze nie dostał; każda jest dostarczana raz, w każdym trybie. */
 function receiveQueue(ctx: EventContext, event: PyDict, session: string, store: PromptStore): string[] {
   const entries = queueMessages(pyTruthy(event["transcript_path"]) ? pyStr(event["transcript_path"]) : null);
   if (entries.length === 0) return [];

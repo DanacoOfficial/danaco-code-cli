@@ -22,7 +22,7 @@ afterEach(() => {
   fixture.dispose();
 });
 
-const SHA8 = "[0-9a-f]{8}";
+const SHORT_HASH = "[0-9a-f]{8}";
 
 /** Rejestruje odczyt pliku. */
 function markRead(path: string): void {
@@ -47,7 +47,7 @@ async function run(path: string, action: string, fields: Record<string, unknown>
   return fixture.call("NotebookEdit", { file_path: path, action, ...fields });
 }
 
-/** Kod błędu NotebookEdit. */
+/** Błąd NotebookEdit (kod, komunikat, podpowiedź). */
 async function fail(path: string, action: string, fields: Record<string, unknown> = {}) {
   return fixture.error("NotebookEdit", { file_path: path, action, ...fields });
 }
@@ -104,7 +104,7 @@ describe("NotebookEdit mutations", () => {
   test("replace clears outputs, keeps metadata and format, converts cell type and adds danaco metadata", async () => {
     const path = notebook();
     const result = await run(path, "replace", { cell_id: "c1", source: "z = 5" });
-    expect(result.text).toMatch(new RegExp("^OK replace " + SHA8 + "$"));
+    expect(result.text).toMatch(new RegExp("^OK replace " + SHORT_HASH + "$"));
     const document = loaded(path);
     const cell = document.cells[1]!;
     expect([cell["source"], cell["outputs"], cell["execution_count"], cell["metadata"]]).toEqual([["z = 5"], [], null, { collapsed: true }]);
@@ -151,7 +151,7 @@ describe("NotebookEdit mutations", () => {
     expect((await fail(path, "ops", { ops: [{ action: "delete", cell_id: "c2" }, { action: "replace", cell_id: "none", source: "x" }] })).code).toBe("invalid_argument");
     expect(Buffer.compare(readFileSync(path), before)).toBe(0);
     const ok = await run(path, "ops", { ops: [{ action: "delete", cell_id: "c2" }, { action: "replace", cell_id: "m1", source: "new" }, { action: "insert", cell_id: "m1", source: "after" }] });
-    expect(ok.text).toMatch(new RegExp("^OK 3ops " + SHA8 + "$"));
+    expect(ok.text).toMatch(new RegExp("^OK 3ops " + SHORT_HASH + "$"));
     expect(loaded(path).cells.map((c) => c["source"])).toEqual([["new"], ["after"], ["print('x')\n", "1 + 1"]]);
     expect((await fail(path, "ops", { ops: [{ action: "export" }] })).code).toBe("invalid_argument");
     expect((await fail(path, "ops", { ops: [] })).code).toBe("invalid_argument");
@@ -224,7 +224,7 @@ describe("NotebookEdit mutations", () => {
     const path = notebook();
     const before = readFileSync(path);
     const result = await run(path, "replace", { cell_id: "c2", source: "def (:\n    %magic\n", dry_run: true, syntax_check: true });
-    expect(result.text).toMatch(new RegExp("^DRY replace " + SHA8));
+    expect(result.text).toMatch(new RegExp("^DRY replace " + SHORT_HASH));
     if (haveProgram("python3")) expect(result.text).toContain("warn: cell 2: line 1");
     expect((result.data as Record<string, unknown>)["changed_cells"]).toEqual([2]);
     expect(Buffer.compare(readFileSync(path), before)).toBe(0);

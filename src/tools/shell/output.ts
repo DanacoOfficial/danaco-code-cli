@@ -13,7 +13,6 @@ import type { ShellSettings } from "./settings.ts";
 /** Tryby wyjścia w wyniku. */
 const OUTPUT_MODES = ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"] as const;
 
-/** Tryb wyjścia. */
 type OutputMode = (typeof OUTPUT_MODES)[number];
 
 /** Opcje składania: tryb, limit znaków, udział głowy, filtr wierszy, kroki czyszczenia. */

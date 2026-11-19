@@ -2,14 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Prośba serwera MCP o dane użytkownika idzie do klienta żądaniem `elicitation`, jak w oryginale.
+// Prośba serwera MCP o dane użytkownika jest przekazywana do klienta żądaniem `elicitation`, jak w pierwowzorze.
 
 import type { ElicitationRequest, ElicitationResult } from "./protocol.ts";
 import type { ControlRequests } from "./requests.ts";
 
 const ACTIONS: readonly string[] = ["accept", "decline", "cancel"];
 
-// Odpowiedź spoza trzech akcji traktujemy jak anulowanie.
+// Odpowiedź spoza trzech akcji jest traktowana jak anulowanie.
 function parseElicitationResult(value: unknown): ElicitationResult {
   const answer = (value ?? {}) as { action?: unknown; content?: unknown };
   if (!ACTIONS.includes(answer.action as string)) return { action: "cancel" };

@@ -143,7 +143,7 @@ function buildEnvironment(
     );
     Object.assign(environment, context.extraEnvironment);
   }
-  // Zmienna wskazuje plik konfiguracji zarządzanej sesji; silnik odczytuje jej katalog, aby
+  // Zmienna wskazuje plik konfiguracji zarządzanej sesji; Code CLI odczytuje jej katalog, aby
   // odnaleźć sąsiednie pliki sesji zapisane w tym samym katalogu wykonawczym.
   const managedSource = join(context.sessionDir, MANAGED_SETTINGS_FILE);
   Object.assign(environment, {

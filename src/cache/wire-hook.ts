@@ -9,6 +9,11 @@ import type { CachePlan } from "./allocator.ts";
 
 type BodyLocator = { kind: "system"; index: number } | { kind: "message"; message: number; content: number };
 
+/** Pierwsze bloki system (literał tożsamości z Pipeline) nie dostają znacznika. */
+interface ApplyOptions {
+  protectLeadingSystem?: number;
+}
+
 type Locators = Readonly<Record<string, BodyLocator>>;
 
 function stripCacheControl(params: MessageCreateParams): MessageCreateParams {
@@ -27,14 +32,16 @@ function stripCacheControl(params: MessageCreateParams): MessageCreateParams {
   return { ...params, ...(system !== undefined ? { system } : {}), messages };
 }
 
-/** Bloki myślenia pomijamy, a wejścia nie mutujemy. */
-function applyCachePlan(params: MessageCreateParams, plan: CachePlan, locators: Locators): MessageCreateParams {
+/** Bloki myślenia są pomijane, a wejście nie jest mutowane. */
+function applyCachePlan(params: MessageCreateParams, plan: CachePlan, locators: Locators, options: ApplyOptions = {}): MessageCreateParams {
+  const protectedLeading = options.protectLeadingSystem ?? 0;
   const next = stripCacheControl(params);
-  for (const breakpoint of plan.breakpoints) {
-    const locator = locators[breakpoint.blockId];
+  for (const mark of plan.breakpoints) {
+    const locator = locators[mark.blockId];
     if (locator === undefined) continue;
-    const control: CacheControl = { type: "ephemeral", ttl: breakpoint.ttl };
+    const control: CacheControl = { type: "ephemeral", ttl: mark.ttl };
     if (locator.kind === "system") {
+      if (locator.index < protectedLeading) continue;
       if (Array.isArray(next.system)) {
         const block = next.system[locator.index];
         if (block !== undefined) next.system[locator.index] = { ...block, cache_control: control };
@@ -50,9 +57,9 @@ function applyCachePlan(params: MessageCreateParams, plan: CachePlan, locators: 
   return next;
 }
 
-function createCacheControlHook(plan: CachePlan, locators: Locators): (params: MessageCreateParams) => MessageCreateParams {
-  return (params) => applyCachePlan(params, plan, locators);
+function createCacheControlHook(plan: CachePlan, locators: Locators, options: ApplyOptions = {}): (params: MessageCreateParams) => MessageCreateParams {
+  return (params) => applyCachePlan(params, plan, locators, options);
 }
 
 export { applyCachePlan, createCacheControlHook, stripCacheControl };
-export type { BodyLocator, Locators };
+export type { ApplyOptions, BodyLocator, Locators };

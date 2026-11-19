@@ -218,9 +218,11 @@ test("attach is refused with ERESPAWNING while a stall respawn is pending", asyn
 
 test("attach is refused with ENOJOB for a missing, killed or finished non-exec job", async () => {
   const missing = await attachGate(attach(), context());
-  if (missing.kind === "refuse") expect(missing.response.code).toBe("ENOJOB");
+  if (missing.kind !== "refuse") throw new Error("expected a refusal");
+  expect(missing.response.code).toBe("ENOJOB");
   const killing = await attachGate(attach(), withHandle(handle({ isKilling: true })));
-  if (killing.kind === "refuse") expect(killing.response.code).toBe("ENOJOB");
+  if (killing.kind !== "refuse") throw new Error("expected a refusal");
+  expect(killing.response.code).toBe("ENOJOB");
   const finished = await attachGate(attach(), withHandle(handle({}, { outcome: "done" })));
   expect(finished.kind).toBe("refuse");
 });
@@ -234,10 +236,12 @@ test("attach proceeds for a finished exec job so its output can still be read", 
 test("attach is refused in order for unverified, retiring, legacy and upgrading jobs", async () => {
   const all = { isUnverified: true, isRetiring: true, isUpgrading: true };
   const unverified = await attachGate(attach(), withHandle(handle(all, { legacy: true })));
-  if (unverified.kind === "refuse") expect(unverified.response.code).toBe("EUNVERIFIED");
+  if (unverified.kind !== "refuse") throw new Error("expected a refusal");
+  expect(unverified.response.code).toBe("EUNVERIFIED");
   const retiring = handle({ isRetiring: true, isUpgrading: true }, { legacy: true });
   const second = await attachGate(attach(), withHandle(retiring));
-  if (second.kind === "refuse") expect(second.response.error).toBe("job is retiring; retry attach");
+  if (second.kind !== "refuse") throw new Error("expected a refusal");
+  expect(second.response.error).toBe("job is retiring; retry attach");
   const old = handle({ isUpgrading: true }, { legacy: true });
   const legacy = await attachGate(attach(), withHandle(old));
   expect(legacy.kind).toBe("legacy");
@@ -280,9 +284,11 @@ test("an attach reply is stale only when the worker build is known and differs",
   expect(older.opening.stale).toBe(true);
   expect(older.opening.workerCliVersion).toBe("1.0.0");
   const unknown = await attachGate(attach(), withHandle(handle()));
-  if (unknown.kind === "proceed") expect(unknown.opening.stale).toBe(false);
+  if (unknown.kind !== "proceed") throw new Error("expected to proceed");
+  expect(unknown.opening.stale).toBe(false);
   const same = await attachGate(attach(), withHandle(handle({}, { cliVersion: "1.1.0" })));
-  if (same.kind === "proceed") expect(same.opening.stale).toBe(false);
+  if (same.kind !== "proceed") throw new Error("expected to proceed");
+  expect(same.opening.stale).toBe(false);
 });
 
 test("an acknowledgement is answered from the settled memory when the nonce matches", async () => {

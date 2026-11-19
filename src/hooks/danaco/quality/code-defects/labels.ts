@@ -2,21 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykrywanie wymyślonych oznaczeń i numeracji: oznaczenie z myślnikiem, oznaczenie w pozycji
-// etykiety oraz rzeczownik z numerem (krok, etap, decyzja…). Cytaty w cudzysłowach i odwrotnych
-// apostrofach są pomijane, a oznaczenia dozwolone pochodzą z ustawień. Moduł wykrywa też listy
-// numerowane i oznaczenia w nazwach plików i identyfikatorów.
+// Wykrywanie wymyślonych oznaczeń i numeracji: oznaczeń z myślnikiem, w pozycji etykiety,
+// rzeczowników z numerem, list numerowanych oraz oznaczeń w nazwach plików i identyfikatorów.
+// Cytaty są pomijane.
 
 import type { DefectRule, DefectSettings } from "./types.ts";
 
-// --- Trafienie w tekście ---
-/** Trafienie w jednym wierszu tekstu: reguła i dopasowany fragment. */
 interface LabelHit {
   rule: DefectRule;
   token: string;
 }
 
-// --- Budowa wzorców z ustawień ---
 /** Zwraca wyrażenie dopasowujące słowo bez względu na wielkość liter, także z diakrytykami. */
 function anyCase(word: string): string {
   return Array.from(word)
@@ -35,10 +31,8 @@ const UNITS =
 /** Oznaczenie z myślnikiem: do trzech wielkich liter, myślnik i do trzech cyfr. */
 const HYPHEN_LABEL = /(?<![A-Za-z0-9_./#$-])[A-Z]{1,3}-\d{1,3}(?![A-Za-z0-9_-])/g;
 
-/** Oznaczenie w nawiasie okrągłym albo kwadratowym, niepoprzedzone znakiem słowa. */
 const BRACKETED_LABEL = /(?<![\p{L}\p{N}_])[([]\s*([A-Z]{1,2}-?\d{1,3})\s*[)\]]/gu;
 
-/** Oznaczenie na początku wiersza z dwukropkiem, kropką, nawiasem albo myślnikiem. */
 const LEADING_LABEL = /^\s*([A-Z]{1,2}-?\d{1,3})\s*[:.)–—-]\s/;
 
 function nounLabelPattern(nouns: readonly string[]): RegExp {
@@ -54,7 +48,6 @@ function nounNumberPattern(nouns: readonly string[]): RegExp {
   );
 }
 
-// --- Usuwanie cytatów ---
 function stripQuoted(text: string): string {
   return text
     .replace(/`[^`]*`/g, (found) => " ".repeat(found.length))
@@ -64,8 +57,6 @@ function stripQuoted(text: string): string {
     .replace(/«[^»]*»/g, (found) => " ".repeat(found.length));
 }
 
-// --- Trafienia w wierszu tekstu ---
-/** Czy oznaczenie jest na liście dozwolonych (porównanie bez względu na wielkość liter). */
 function allowed(token: string, settings: DefectSettings): boolean {
   return settings.allowLabels.has(token.toUpperCase());
 }
@@ -89,7 +80,6 @@ function labelHits(text: string, settings: DefectSettings): LabelHit[] {
   return hits;
 }
 
-// --- Listy numerowane ---
 /** Wiersz zaczynający się od numeru pozycji listy: `1.`, `2)` albo `(3)`. */
 const NUMBERED_ITEM = /^\s*(?:\d{1,2}[.)]|\(\d{1,2}\))\s+\S/;
 
@@ -112,8 +102,6 @@ function numberedListStarts(rows: readonly { line: number; text: string }[], min
   return starts;
 }
 
-// --- Nazwy plików i identyfikatorów ---
-/** Dzieli nazwę na człony małymi literami: wielkość liter, cyfry, podkreślenia, myślniki. */
 function nameParts(name: string): string[] {
   return name
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")

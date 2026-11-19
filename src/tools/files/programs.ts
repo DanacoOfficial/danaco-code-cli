@@ -2,18 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odnajdywanie programów katalogu (rg, pdftotext, pdfinfo, pdftoppm, magick, ctags, python3) i
-// uruchamianie ich bez powłoki z minimalnym środowiskiem i limitem czasu.
+// Odnajdywanie i uruchamianie programów pomocniczych bez powłoki.
 
 import { accessSync, constants, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { EnvSource } from "../../config/index.ts";
 import { tempDir } from "./settings.ts";
 
-/** Katalogi przeszukiwane po PATH: katalog programów Danaco, `/usr/local/bin`, `/usr/bin`. */
+/** Katalogi programów przeszukiwane po PATH. */
 const PROGRAM_DIRS = ["/danaco-nexus/danaco-programs/bin", "/usr/local/bin", "/usr/bin"];
 
-/** Czy ścieżka wskazuje plik wykonywalny. */
 function executable(path: string): boolean {
   try {
     accessSync(path, constants.X_OK);
@@ -23,15 +21,13 @@ function executable(path: string): boolean {
   }
 }
 
-/** Wartość PATH przy braku zmiennej w przekazanym środowisku. */
 const DEFAULT_PATH = "/usr/bin:/bin";
 
-/** PATH przekazanego środowiska albo wartość domyślna. */
 function searchPath(env: EnvSource): string {
   return env["PATH"] ?? DEFAULT_PATH;
 }
 
-/** Ścieżka programu: nazwa bezwzględna, PATH, potem katalogi programów; pusty napis, gdy brak. */
+/** Ścieżka programu albo pusty napis, gdy brak. */
 function findProgram(env: EnvSource, name: string): string {
   if (isAbsolute(name)) return executable(name) ? name : "";
   const fromPath = Bun.which(name, { PATH: searchPath(env) });
@@ -43,26 +39,20 @@ function findProgram(env: EnvSource, name: string): string {
   return "";
 }
 
-/**
- * Wynik programu: kod wyjścia (−1 brak programu, −2 limit czasu), stdout jako bajty, stderr
- * tekst.
- */
+/** Wynik programu: kod wyjścia (−1 brak programu, −2 limit czasu), stdout jako bajty, stderr jako tekst. */
 interface ProgramOutcome {
   code: number;
   stdout: Uint8Array;
   stderr: string;
 }
 
-/** Minimalne środowisko podprocesu z przekazanego środowiska: PATH, LC_ALL, HOME i TMPDIR. */
+/** Minimalne środowisko podprocesu: PATH, LC_ALL, HOME i TMPDIR. */
 function programEnvironment(env: EnvSource): Record<string, string> {
   const temp = tempDir(env);
   return { PATH: searchPath(env), LC_ALL: "C.UTF-8", HOME: env["HOME"] ?? temp, TMPDIR: temp };
 }
 
-/**
- * Uruchamia program synchronicznie bez powłoki. Brak programu daje kod −1, przekroczenie limitu
- * czasu −2; stderr jest przycinany do 2000 znaków.
- */
+/** Uruchamia program synchronicznie bez powłoki; stderr jest przycinany do 2000 znaków. */
 function runProgram(env: EnvSource, name: string, args: string[], timeoutS: number, stdin?: Uint8Array): ProgramOutcome {
   const program = findProgram(env, name);
   if (program === "") return { code: -1, stdout: new Uint8Array(), stderr: "program " + name + " unavailable" };

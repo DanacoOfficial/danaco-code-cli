@@ -1,14 +1,17 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy reguł wykrywania wad kodu: komentarze, nazwy, komunikaty commitów i udział komentarzy.
+
 import { expect, test } from "bun:test";
 import { detectCommitMessage, detectDefects } from "../../src/hooks/danaco/quality/code-defects/detect.ts";
 import type { DetectInput } from "../../src/hooks/danaco/quality/code-defects/detect.ts";
 import { defectSettings } from "../../src/hooks/danaco/quality/code-defects/settings.ts";
 import { addedLines } from "../../src/hooks/danaco/quality/code-defects/added.ts";
 
-// Reguły treści zdań sprawdzają osobne testy niżej; tutaj wyłączamy je, żeby przypadki starszych
-// reguł nie dostawały dodatkowych trafień za styl komentarza.
+// Reguły treści zdań sprawdzają osobne testy niżej; w tym miejscu są wyłączone, aby przypadki
+// starszych reguł nie otrzymywały dodatkowych trafień za styl komentarza.
 const PROSE_RULES = "verbless-comment,enumeration-comment,module-template,image-word,comment-share";
 
 const SETTINGS = defectSettings({ DANACO_CODE_DEFECTS_DISABLED_RULES: PROSE_RULES });

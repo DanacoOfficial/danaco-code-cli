@@ -98,7 +98,7 @@ function errorCode(failure: unknown): string | undefined {
   return typeof failure.code === "string" ? failure.code : undefined;
 }
 
-/** Nazwa procesu w `/proc/<pid>/stat` może zawierać spacje, więc pola liczymy po niej. */
+/** Nazwa procesu w `/proc/<pid>/stat` może zawierać spacje, więc pola są liczone od jej końca. */
 function statFields(text: string): string[] {
   const end = text.lastIndexOf(")");
   return end === -1 ? [] : text.slice(end + 2).trim().split(" ");

@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Wyznaczanie okna automatycznej kompaktacji, progów kompaktacji i przygotowania oraz poziomu
+// zajętości kontekstu na podstawie konfiguracji i danych modelu.
 
 import { memberName } from "../config/index.ts";
 import type { CoreConfig } from "./keys.ts";
@@ -80,7 +83,7 @@ function truncateUnits(text: string, max: number): string {
 const PREVIEW_DISALLOWED = /[^\w.,+ $%{}=;-]+/g;
 
 /**
- * Brzmienie komunikatu jest zgodne z oryginałem, ale z nazwą zmiennej Danaco. Wartość w zakresie
+ * Brzmienie komunikatu jest zgodne z pierwowzorem, ale z nazwą zmiennej Danaco. Wartość w zakresie
  * daje `null`.
  */
 function windowVariableNotice(raw: string | undefined, config: CoreConfig): string | null {
@@ -149,7 +152,7 @@ function isCeiling(setting: WindowSetting): setting is { readonly ceiling: numbe
 }
 
 /**
- * Źródła okna sprawdzamy w kolejności: sufit, zmienna operatora, ustawienie modelu, domyślne
+ * Źródła okna są sprawdzane w kolejności: sufit, zmienna operatora, ustawienie modelu, domyślne
  * modelu.
  */
 function resolveAutoCompactWindow(model: ModelWindowInfo, setting: WindowSetting, config: CoreConfig, autocompactEnabled: boolean = config.autoCompactEnabled): WindowResolution {
@@ -166,7 +169,7 @@ function resolveAutoCompactWindow(model: ModelWindowInfo, setting: WindowSetting
   return resolveDefaultWindow(model, config, autocompactEnabled);
 }
 
-// Kolejność rozstrzygania okna jak w oryginale: dane klienta, eksperyment, domyślne modelu i
+// Kolejność rozstrzygania okna jak w pierwowzorze: dane klienta, eksperyment, domyślne modelu i
 // powierzchni, okno API bez opcji 1M, długi kontekst bez 1M, nierozpoznany model, `auto`.
 function resolveDefaultWindow(model: ModelWindowInfo, config: CoreConfig, enabled: boolean): WindowResolution {
   const window = model.contextWindow;

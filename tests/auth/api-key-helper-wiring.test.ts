@@ -26,7 +26,7 @@ describe("apiKeyHelper wiring", () => {
     const original = console.error;
     console.error = () => undefined;
     try {
-      expect(authSourceFor(auth).path()).rejects.toThrow("apiKeyHelper did not return a usable API key");
+      await expect(authSourceFor(auth).path()).rejects.toThrow("apiKeyHelper did not return a usable API key");
     } finally {
       console.error = original;
     }

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Przypadki pochodzą z testów `test_launch_file.py` launchera w Pythonie i sprawdzają kontrolę
-// pliku uruchomienia, środowisko sesji, pliki katalogu sesji i argumenty Code CLI.
+// Testy sprawdzają kontrolę pliku uruchomienia, środowisko sesji, pliki katalogu sesji i argumenty
+// Code CLI.
 
 import { describe, expect, test } from "bun:test";
 import { LaunchError, parseJson, schemaErrors } from "../../src/launcher/json.ts";
@@ -349,5 +349,12 @@ describe("JSON schema subset", () => {
 
   test("duplicate keys are rejected", () => {
     rejects(() => parseJson('{"a": 1, "a": 2}', "x"), /occurs more than once/);
+  });
+
+  test("a key named __proto__ is kept as an own property and its duplicate is rejected", () => {
+    const parsed = parseJson('{"__proto__": {"a": 1}, "b": 2}', "x") as Record<string, unknown>;
+    expect(Object.keys(parsed)).toEqual(["__proto__", "b"]);
+    expect(Object.getPrototypeOf(parsed)).toBe(Object.prototype);
+    rejects(() => parseJson('{"__proto__": 1, "__proto__": 2}', "x"), /occurs more than once/);
   });
 });

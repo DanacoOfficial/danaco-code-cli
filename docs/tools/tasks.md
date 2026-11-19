@@ -1,3 +1,4 @@
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Podsystem narzędzi `tasks` (TaskCreate, TaskGet, TaskList, TaskUpdate)
 
 Port programu `danaco_tasks` (pliki `store.py`, `views.py`, `tools.py`, `program.py`) do narzędzi wbudowanych Danaco Code.
@@ -92,7 +93,7 @@ Pole wykonawcy nosi nazwę `owner` wyłącznie ze względu na zgodność nazw p�
 9. `due`: pusty dozwolony, inaczej `RRRR-MM-DD` albo `RRRR-MM-DD[T ]GG:MM[:SS][Z]`.
 10. `estimate_min`: liczba całkowita 0–100000; `true` i ułamki odrzucone.
 11. `progress`: liczba całkowita 0–100; napis z samymi cyframi jest przyjmowany; `true`, ułamek, `x`, 101, -1 → `invalid_argument`.
-12. `parent_id`: numer zadania albo (przy tworzeniu) `ref`; inny napis → `invalid_argument`.
+12. `parent_id`: numer zadania albo (przy tworzeniu) `ref`; inny napis oraz wartość niebędąca napisem ani liczbą całkowitą → `invalid_argument`.
 13. `ref` musi zaczynać się literą; wartości `ref` we wsadzie muszą być unikalne.
 14. `comment`, `activeForm`, `done_when` do 400 znaków; `done_summary` do 300; `description` do 20000.
 
@@ -149,13 +150,13 @@ Pole wykonawcy nosi nazwę `owner` wyłącznie ze względu na zgodność nazw p�
 57. `timeline`: grupy `overdue`, `today`, `this week` (do niedzieli włącznie, UTC), `later`, `no due`; nagłówek `== <grupa> (<n>) · <suma estimate_min> min ==` (suma pomijana dla 0); w grupie rosnąco wg `due`, potem kolejność wejściowa; `group_by` z `timeline` → `invalid_argument`.
 58. Markdown: lista jako tabela `| id | status | priority | owner | subject | waiting on |`, board `## <status> (<n>)` + `- id. temat (owner)`, tree `- id. [status] temat` z wcięciem, summary `Tasks: n, progress p%` + tabela, timeline `## nagłówek` + `- id. [status] temat (due …)`.
 59. Karta zadania: `id<TAB>status<TAB>priority<TAB>temat`, wiersz par `owner tags blockedBy blocks parent due estimate_min rev`, potem `activeForm=`, `done_when=`, `progress: n % [pasek]`, opis (ucięty do `description_max_chars` z `…`), `done_summary=`, wiersze `blocker <id> <status> <temat>[ · n %]`, wpisy historii `r<rev> <ts> <zmiany>[ — komentarz]`; Markdown: `## id. temat [status, priority]`.
-60. Wpis historii: `event` albo pary `pole:old→new` (listy `+id`/`-id` wypisane po przecinku).
+60. Wpis historii: `event` albo pary `pole:old→new`; pola `blockedBy`, `blocks` (`+id`/`-id`) i `metadata` (klucze) są wypisywane jako lista po przecinku.
 61. Postęp w karcie i sufiksie zadania blokującego tylko dla liczby całkowitej 0–100; inne wartości w pliku są ignorowane.
 62. Pasek: `[` + pełne bloki `value div 10` + puste + `] n %`.
 
 ### Tablica `tasks.md` (`board.ts`)
 
-63. Nagłówek `# Session tasks <sesja>`, `Updated: <iso> · revision <rev>`, licznik `**open <pending+blocked> · in progress <n> · done <n>** · blocked <n> · cancelled <n> · progress <pct>%`; sekcje w kolejności tablicy z tytułami; brak zadań → `No tasks.`; plik kończy się jednym `\n`.
+63. Nagłówek `# Session tasks <sesja>`, `Updated: <iso> · revision <rev>`, wiersz `Counter: **open <pending+blocked> · in progress <n> · done <n>** · blocked <n> · cancelled <n> · progress <pct>%`; sekcje w kolejności tablicy z tytułami; brak zadań → `No tasks.`; plik kończy się jednym `\n`.
 64. Wiersz: `- [x] **id** ~~temat~~` dla completed, `- [-]` dla cancelled bez przekreślenia, `- [ ]` dla pozostałych; notatki `owner …`, `priority …` (gdy ≠ normal), `due …`, `waiting on …`, `tags …`, done_summary, `Progress [pasek] n %`.
 65. Tablica jest zapisywana po każdym zapisie magazynu do `<katalog sesji>/tasks.md` i do `$DANACO_SESSION/tasks.md`, gdy zmienna (ze środowiska kontekstu) wskazuje istniejący katalog z prawem zapisu i wejścia, którego nazwa nie kończy się ośmioma znakami szesnastkowymi innymi niż pierwsze osiem znaków identyfikatora sesji, a plik kopii nie pokrywa się z plikiem głównym; `BOARD_SYNC=0` wyłącza oba zapisy; nieudany zapis daje ostrzeżenie `warn: board tasks.md was not written…`, nie cofa zmiany.
 

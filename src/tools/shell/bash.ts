@@ -4,7 +4,7 @@
 //
 // Narzędzie Bash wykonuje polecenie w trwałej powłoce sesji: pierwszy plan do FOREGROUND_S, potem
 // przekazanie w tło bez przerywania. Startuje też zadania w tle z odtworzonym stanem sesji i
-// obsługuje anulowanie oraz bramkę uprawnień.
+// obsługuje anulowanie oraz kontrolę uprawnień.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -235,7 +235,7 @@ async function runInSession(runtime: ShellRuntime, request: ShellRequest, contex
 }
 
 /**
- * Pyta bramkę uprawnień o zgodę na wykonanie; odmowa albo pytanie bez zgody daje `permission`.
+ * Pyta kontrolę uprawnień o zgodę na wykonanie; odmowa albo pytanie bez zgody daje `permission`.
  */
 async function requireExec(context: ToolContext, tool: string, input: Input, target: string): Promise<void> {
   const decision = await context.permission({ tool, sideEffects: "exec", input, target });

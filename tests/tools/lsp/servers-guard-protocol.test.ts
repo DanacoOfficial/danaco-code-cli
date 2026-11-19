@@ -1,6 +1,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as path from "node:path";
 import { availability, findServer, languageFor, languageId, projectRoot, whichIn } from "../../../src/tools/lsp/servers.ts";

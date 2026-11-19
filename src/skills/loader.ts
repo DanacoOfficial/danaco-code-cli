@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Umiejętność to katalog z plikiem SKILL.md, którego nagłówek YAML podaje nazwę i opis z frazami,
-// po których model rozpoznaje, kiedy ją wczytać. Silnik czyta tylko proste klucze nagłówka, bo
+// po których model rozpoznaje, kiedy ją wczytać. Code CLI czyta tylko proste klucze nagłówka, bo
 // pliki umiejętności Danaco nie używają zagnieżdżonych struktur poza listą `allowed-tools`.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -68,7 +68,13 @@ function loadSkills(directories: readonly string[], descriptionLimit = 1024): Sk
   const skills = new Map<string, Skill>();
   for (const root of directories) {
     if (!isDirectory(root)) continue;
-    for (const entry of readdirSync(root).sort()) {
+    let entries: string[];
+    try {
+      entries = readdirSync(root).sort();
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
       const directory = join(root, entry);
       let text: string;
       try {

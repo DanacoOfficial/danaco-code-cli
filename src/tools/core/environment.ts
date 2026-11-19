@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Środowisko rdzenia narzędzi: kontekst uruchomienia (środowisko, zegar, katalog roboczy, sesja),
-// katalog tymczasowy, identyfikator i katalog sesji odtwarzany po skrócie identyfikatora oraz
-// filtr zmiennych niosących poświadczenia.
+// Środowisko rdzenia narzędzi: kontekst, katalog sesji i filtr zmiennych z poświadczeniami.
 
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
@@ -13,10 +11,7 @@ import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import type { ToolContext } from "../tool.ts";
 
-/**
- * Kontekst, z którym pracują funkcje rdzenia: środowisko, zegar, katalog roboczy, katalog sesji
- * i jej identyfikator. Testy podają własny kontekst, narzędzia budują go z kontekstu wywołania.
- */
+/** Kontekst funkcji rdzenia; testy podają własny, narzędzia budują go z kontekstu wywołania. */
 interface CoreRuntime {
   env: EnvSource;
   clock: Clock;
@@ -25,10 +20,6 @@ interface CoreRuntime {
   sessionId: string;
 }
 
-/**
- * Składa kontekst rdzenia z kontekstu wywołania narzędzia: środowisko, zegar, katalog roboczy
- * oraz katalog i identyfikator sesji pochodzą wyłącznie z kontekstu.
- */
 function runtimeOf(context: ToolContext): CoreRuntime {
   return {
     env: context.env,
@@ -49,14 +40,12 @@ function sessionId(env: EnvSource): string {
   return env["DANACO_CODE_CLI_SESSION_ID"] || "proces-" + process.ppid;
 }
 
-/** Krótka nazwa serwera: nazwa hosta do pierwszej kropki. */
+/** Nazwa hosta do pierwszej kropki. */
 function serverName(): string {
   return hostname().split(".")[0] ?? "";
 }
 
-/**
- * Korzeń repozytorium konfiguracji: `DANACO_CONFIG_ROOT`, a bez niej `/<serwer>/danaco-config`.
- */
+/** Korzeń konfiguracji: `DANACO_CONFIG_ROOT` albo katalog `danaco-config` serwera. */
 function configRoot(env: EnvSource): string {
   return env["DANACO_CONFIG_ROOT"] || "/" + serverName() + "/danaco-config";
 }
@@ -69,10 +58,7 @@ function isDirectory(path: string): boolean {
   }
 }
 
-/**
- * Katalog `$DANACO_SESSION`, gdy istnieje i konto ma w nim prawo zapisu i wejścia; inaczej pusty
- * napis, a zapisy idą do katalogu tymczasowego albo katalogu wyników sesji.
- */
+/** `$DANACO_SESSION`, gdy istnieje i jest zapisywalny; inaczej pusty napis. */
 function writableSessionDir(env: EnvSource): string {
   const base = (env["DANACO_SESSION"] ?? "").trim();
   if (!base || !isDirectory(base)) return "";
@@ -84,10 +70,7 @@ function writableSessionDir(env: EnvSource): string {
   }
 }
 
-/**
- * Czy `$DANACO_SESSION` może przyjąć pliki sesji `session`: katalog jest zapisywalny, a jego
- * nazwa nie kończy się ośmioma znakami szesnastkowymi innej sesji.
- */
+/** Czy `$DANACO_SESSION` przyjmie pliki sesji: jest zapisywalny i nie należy do innej sesji. */
 function ownsSessionDir(session: string, env: EnvSource): boolean {
   const base = writableSessionDir(env);
   if (!base) return false;
@@ -96,10 +79,7 @@ function ownsSessionDir(session: string, env: EnvSource): boolean {
   return tail === null || !short || tail[1] === short;
 }
 
-/**
- * Katalogi `sessions`: obok `DANACO_CONFIG_DIR`, w `HOME` oraz
- * `/<serwer>/danaco-users/sessions/<konto>`.
- */
+/** Katalogi `sessions`: obok `DANACO_CONFIG_DIR`, w `HOME` i w katalogu użytkownika serwera. */
 function sessionBases(env: EnvSource): string[] {
   const config = (env["DANACO_CONFIG_DIR"] ?? "").trim();
   const home = (env["HOME"] ?? "").trim();
@@ -111,10 +91,8 @@ function sessionBases(env: EnvSource): string[] {
   return [...new Set(bases)];
 }
 
-/** Układy katalogów sesji głównych względem katalogu `sessions`. */
+/** Układy katalogów sesji głównych i podagentów względem katalogu `sessions`. */
 const SESSION_LAYOUTS = ["*-{id8}", "*/*-{id8}", "*/*/*-{id8}"];
-
-/** Układy katalogów podagentów względem katalogu `sessions`. */
 const SUBAGENT_LAYOUTS = [
   "subagents/*-{id8}",
   "*/subagents/*-{id8}",
@@ -123,7 +101,6 @@ const SUBAGENT_LAYOUTS = [
   "*/*/subagents/*/subagents/*-{id8}",
 ];
 
-/** Lista podkatalogów katalogu; brak katalogu daje pustą listę. */
 function subdirectories(path: string): string[] {
   try {
     return readdirSync(path, { withFileTypes: true })
@@ -134,10 +111,7 @@ function subdirectories(path: string): string[] {
   }
 }
 
-/**
- * Rozwija jeden układ (segmenty `*`, `subagents`, `*-<id8>`) względem bazy na istniejące
- * katalogi; `*` oznacza dowolny podkatalog, segment stały musi istnieć dosłownie.
- */
+/** Rozwija układ względem bazy na istniejące katalogi; `*` to dowolny podkatalog. */
 function expandLayout(base: string, layout: string): string[] {
   let current = [base];
   for (const segment of layout.split("/")) {
@@ -152,7 +126,7 @@ function expandLayout(base: string, layout: string): string[] {
   return current;
 }
 
-/** Katalogi sesji `*-<id8>`: sesje główne i podagenci, bez duplikatów, tylko istniejące. */
+/** Istniejące katalogi sesji `*-<id8>`: główne i podagentów. */
 function findSessionDirs(id8: string, env: EnvSource): string[] {
   const found: string[] = [];
   for (const base of sessionBases(env))
@@ -161,7 +135,6 @@ function findSessionDirs(id8: string, env: EnvSource): string[] {
   return [...new Set(found)];
 }
 
-/** Czas modyfikacji katalogu w milisekundach; błąd odczytu daje zero. */
 function modifiedAt(path: string): number {
   try {
     return statSync(path).mtimeMs;
@@ -170,10 +143,7 @@ function modifiedAt(path: string): number {
   }
 }
 
-/**
- * Katalog sesji: `$DANACO_SESSION`, gdy istnieje; inaczej najnowszy katalog odtworzony po skrócie
- * `DANACO_CODE_CLI_SESSION_ID`; pusty napis, gdy brak identyfikatora albo trafień.
- */
+/** `$DANACO_SESSION` albo najnowszy katalog odtworzony po skrócie identyfikatora sesji. */
 function resolveSessionDir(env: EnvSource): string {
   const current = (env["DANACO_SESSION"] ?? "").trim();
   if (current && isDirectory(current)) return current;
@@ -183,22 +153,19 @@ function resolveSessionDir(env: EnvSource): string {
   return found.reduce((best, item) => (modifiedAt(item) > modifiedAt(best) ? item : best));
 }
 
-/** Wzorzec UUID identyfikatora sesji Code CLI. */
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** UUID sesji Code CLI z `DANACO_CODE_CLI_SESSION_ID`; pusty napis, gdy wartość nie jest UUID. */
+/** UUID z `DANACO_CODE_CLI_SESSION_ID` albo pusty napis. */
 function codeCliSessionId(env: EnvSource): string {
   const value = (env["DANACO_CODE_CLI_SESSION_ID"] ?? "").trim().toLowerCase();
   return SESSION_ID_PATTERN.test(value) ? value : "";
 }
 
-/** Zmienne systemowe przekazywane poleceniom i serwerom. */
 const COMMAND_NAMES = new Set([
   "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL",
   "XDG_CACHE_HOME", "XDG_RUNTIME_DIR",
 ]);
 
-/** Zmienne przekazywane serwerom narzędzi oprócz zestawu systemowego. */
 const SERVER_NAMES = new Set([
   ...COMMAND_NAMES, "MAX_MCP_OUTPUT_TOKENS", "DANACO_CODE_CLI_SESSION_ID", "DANACO_CONFIG_DIR",
   "DANACO_CODE_CLI_STOP_HOOK_BLOCK_CAP", "PYTHONDONTWRITEBYTECODE", "PYTHONPATH", "PYTHONIOENCODING", "PYTHONUTF8",
@@ -206,21 +173,14 @@ const SERVER_NAMES = new Set([
 
 /** Nazwy przepuszczane mimo fragmentu poświadczenia (limit wyniku Code CLI to liczba). */
 const PASSTHROUGH_NAMES = new Set(["MAX_MCP_OUTPUT_TOKENS"]);
-/** Prefiksy zmiennych przekazywanych serwerom. */
 const SERVER_PREFIXES = ["LC_", "DANACO_", "DCC_"];
-/** Prefiksy zmiennych przekazywanych poleceniom. */
 const COMMAND_PREFIXES = ["LC_"];
-/** Fragmenty nazw niosących poświadczenie. */
 const BLOCKED_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"];
-/** Prefiksy rodziny zmiennych narzędzi, w której liczy się cały człon nazwy. */
+/** Prefiksy rodzin narzędzi, w których liczy się cały człon nazwy. */
 const FAMILY_PREFIXES = ["DCC_TOOLS_", "DANACO_CODE_CLI_TOOLS_", "DANACO_TOOLS_"];
-/** Znacznik środowiska już przefiltrowanego. */
 const MARKER = "DANACO_MCP_ENVIRONMENT_FILTERED";
 
-/**
- * Czy nazwa zmiennej niesie poświadczenie: poza rodziną narzędzi wystarczy fragment, w rodzinie
- * liczy się tylko cały człon (`BUDGET_TOKENS` przechodzi, `API_KEY` nie).
- */
+/** Czy nazwa niesie poświadczenie; w rodzinie narzędzi liczy się cały człon (`BUDGET_TOKENS` przechodzi). */
 function isCredentialName(name: string): boolean {
   if (PASSTHROUGH_NAMES.has(name)) return false;
   const upper = name.toUpperCase();
@@ -234,7 +194,6 @@ function isCredentialName(name: string): boolean {
   });
 }
 
-/** Czy zmienna przechodzi filtr: nie jest poświadczeniem i jest na liście albo ma prefiks. */
 function allowed(name: string, names: Set<string>, prefixes: string[]): boolean {
   if (isCredentialName(name)) return false;
   return names.has(name) || prefixes.some((prefix) => name.startsWith(prefix));

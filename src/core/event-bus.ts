@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Szyna zdarzeń sesji: nadawanie numeru sekwencji i znaczników czasu, zapis w dzienniku oraz
+// dostarczanie zdarzeń subskrybentom z kolejką i polityką przeciwdziałania przeciążeniu.
+
 import type { EnvelopedEvent, EventInput, EventFilter } from "./event.ts";
 import type { AppendOnlyJournal } from "./journal.ts";
 import type { VirtualClock } from "./clock.ts";

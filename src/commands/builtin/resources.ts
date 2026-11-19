@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia zasobów wypisują to, co silnik wczytał do bieżącej sesji: hooki, serwery MCP oraz pliki
+// Polecenia zasobów wypisują zasoby wczytane do bieżącej sesji: hooki, serwery MCP oraz pliki
 // pamięci projektu. Dane pochodzą z migawki stanu i polecenia tylko je przedstawiają.
 
 import type { Command } from "../types.ts";

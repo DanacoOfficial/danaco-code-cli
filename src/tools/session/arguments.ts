@@ -2,20 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt liczby całkowitej, wyboru z listy i tekstu z wejścia narzędzia z komunikatami błędów jak
-// w rdzeniu oryginału.
+// Odczyt liczby całkowitej, wyboru z listy i tekstu z wejścia narzędzia.
 
 import { ToolError } from "../tool.ts";
 
-/** Błąd `invalid_argument` z komunikatem będącym pełnym zdaniem. */
+/** Błąd `invalid_argument` z komunikatem. */
 function argumentError(message: string, hint = ""): ToolError {
   return new ToolError("invalid_argument", message, hint);
 }
 
-/**
- * Liczba całkowita z pola; napis przyjmowany tylko w postaci cyfr (z minusem), bool odrzucany.
- * Brak pola daje wartość domyślną; wartość poza zakresem to błąd.
- */
+/** Liczba całkowita z pola (napis z cyframi dozwolony); brak pola daje wartość domyślną. */
 function integerArgument(input: Record<string, unknown>, name: string, fallback: number, low: number, high: number): number {
   let value: unknown = input[name] === undefined ? fallback : input[name];
   if (typeof value === "string" && /^-?\d+$/.test(value.trim())) value = Number.parseInt(value.trim(), 10);
@@ -24,10 +20,7 @@ function integerArgument(input: Record<string, unknown>, name: string, fallback:
   return value;
 }
 
-/**
- * Wartość z listy dozwolonych; `blankDefault` traktuje brak i pusty napis jako wartość domyślną,
- * inaczej brak jest błędem z listą dozwolonych wartości.
- */
+/** Wartość z listy dozwolonych; `blankDefault` traktuje brak i pusty napis jako domyślną. */
 function choiceArgument(input: Record<string, unknown>, name: string, allowed: readonly string[], fallback = "", blankDefault = true): string {
   const value = input[name] === undefined ? fallback : input[name];
   if (blankDefault && (value === null || value === "" || value === undefined)) return fallback;
@@ -36,10 +29,7 @@ function choiceArgument(input: Record<string, unknown>, name: string, allowed: r
   return value;
 }
 
-/**
- * Tekst z pola po przycięciu; brak albo pusty napis daje pusty napis (pole nieobowiązkowe), inny
- * typ albo długość poza `low`–`high` to błąd.
- */
+/** Przycięty tekst z pola; brak daje pusty napis, długość poza `low`–`high` to błąd. */
 function textArgument(input: Record<string, unknown>, name: string, low: number, high: number): string {
   const value = input[name];
   if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) return "";
@@ -49,7 +39,7 @@ function textArgument(input: Record<string, unknown>, name: string, low: number,
   return trimmed;
 }
 
-/** Lista napisów z pola albo `undefined`, gdy wartość nie jest listą napisów. */
+/** Lista napisów albo `undefined`. */
 function stringList(value: unknown): string[] | undefined {
   return Array.isArray(value) && value.every((item) => typeof item === "string") ? (value as string[]) : undefined;
 }

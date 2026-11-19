@@ -115,7 +115,6 @@ function removeVerdict(path: string): void {
 function lengthOf(value: unknown): number {
   if (typeof value === "string" || Array.isArray(value) || isDict(value)) return pyIter(value).length;
   throw new PyTypeError(`object of type '${pyTypeName(value)}' has no len()`);
-
 }
 
 /** Ile sekund proces ma na wynik: dowody wszystkich punktów, weryfikator i zapas. */

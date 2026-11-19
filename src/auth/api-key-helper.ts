@@ -43,9 +43,12 @@ async function runShell(command: string, options: { cwd?: string; timeoutMs: num
     timedOut = true;
     process.kill();
   }, options.timeoutMs);
-  const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
-  clearTimeout(timer);
-  return { code, stdout, stderr, timedOut };
+  try {
+    const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
+    return { code, stdout, stderr, timedOut };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

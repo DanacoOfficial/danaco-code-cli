@@ -2,30 +2,24 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykaz pul i ich operacji, nazwy narzędzi po zbudowaniu oraz literały interfejsu klienta
-// danaco-vm (operacje, flagi, profile, skille).
+// Pule maszyn, ich operacje, nazwy narzędzi i literały interfejsu klienta danaco-vm.
 
-/** Pule maszyn w kolejności wystawiania narzędzi. */
+/** Pule maszyn w kolejności narzędzi. */
 const POOLS = ["windows", "android", "linux", "design-studio"] as const;
 
-/** Nazwa puli maszyn. */
 type Pool = (typeof POOLS)[number];
 
-/** Pule z ekranem: mają zrzut ekranu i wejście myszy, klawiatury albo dotyku. */
+/** Pule z ekranem (zrzut ekranu i wejście myszy, klawiatury albo dotyku). */
 const GUI_POOLS: readonly Pool[] = ["windows", "android", "design-studio"];
 
-/** Kolejność operacji w wykazie narzędzi jednej puli. */
 const OPERATION_ORDER = [
   "info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input",
   "install", "run", "ui", "logcat", "sheet", "render", "preview", "profile",
 ] as const;
 
-/** Nazwa operacji narzędzia puli. */
 type Operation = (typeof OPERATION_ORDER)[number];
 
-/**
- * Operacje dostępne w każdej puli; linux nie ma ekranu, android ma emulator, studio ma render.
- */
+/** Operacje dostępne w każdej puli (linux bez ekranu, android z emulatorem, studio z renderem). */
 const OPERATIONS: Record<Pool, readonly Operation[]> = {
   windows: ["info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input"],
   android: ["info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input", "install", "run", "ui", "logcat"],
@@ -33,10 +27,9 @@ const OPERATIONS: Record<Pool, readonly Operation[]> = {
   "design-studio": ["info", "status", "start", "stop", "exec", "upload", "get", "screenshot", "input", "sheet", "render", "preview", "profile"],
 };
 
-/** Operacje, których wynik zasila panel maszyn podglądu operatora. */
+/** Operacje zasilające panel maszyn podglądu operatora. */
 const PREVIEW_OPERATIONS: readonly Operation[] = ["status", "start", "stop", "screenshot", "sheet", "preview"];
 
-/** Systemy pul do opisów. */
 const SYSTEMS: Record<Pool, string> = {
   windows: "Windows 11",
   android: "Android 15",
@@ -44,16 +37,13 @@ const SYSTEMS: Record<Pool, string> = {
   "design-studio": "design sandbox",
 };
 
-/** Formaty renderu finalnego. */
 const RENDER_FORMATS = ["png", "exr", "mp4", "webm", "mov"] as const;
-/** Jakości renderu HyperFrames. */
 const RENDER_QUALITY = ["draft", "looks", "delivery"] as const;
 /** Akcje wejścia VNC (windows, design-studio). */
 const VNC_ACTIONS = ["move", "click", "type", "paste", "key", "pause"] as const;
-/** Akcje dotyku (android). */
 const TOUCH_ACTIONS = ["tap", "swipe", "type", "key"] as const;
 
-/** Operacje polecenia danaco-vm; literały polskie należą do interfejsu klienta i hooków konta. */
+/** Operacje polecenia danaco-vm; literały polskie należą do interfejsu klienta. */
 const CLIENT_OPERATIONS = {
   status: "stan",
   start: "start",
@@ -78,7 +68,6 @@ const CLIENT_OPERATIONS = {
   key: "klawisz",
 } as const;
 
-/** Flagi polecenia danaco-vm. */
 const CLIENT_FLAGS = {
   job: "--zadanie",
   wait: "--czekaj",
@@ -105,7 +94,7 @@ const CLIENT_FLAGS = {
   file: "--plik",
 } as const;
 
-/** Czasownik operacji exec w kliencie: PowerShell przez ssh dla windows, powłoka dla reszty. */
+/** Czasownik exec w kliencie: PowerShell przez ssh dla windows, powłoka dla reszty. */
 const EXEC_VERBS: Record<Pool, string> = {
   windows: CLIENT_OPERATIONS.windowsExec,
   android: CLIENT_OPERATIONS.shellExec,
@@ -113,7 +102,7 @@ const EXEC_VERBS: Record<Pool, string> = {
   "design-studio": CLIENT_OPERATIONS.shellExec,
 };
 
-/** Nazwy publiczne profili sandboxa studia i odpowiadające im wartości `--profil` klienta. */
+/** Nazwy publiczne profili studia i wartości `--profil` klienta. */
 const STUDIO_PROFILES: Record<string, string> = {
   graphics: "grafika",
   web: "strony",
@@ -122,10 +111,9 @@ const STUDIO_PROFILES: Record<string, string> = {
   video: "wideo",
 };
 
-/** Nazwy publiczne profili urządzenia android i wartości `--profil` klienta. */
+/** Nazwy publiczne profili android i wartości `--profil`. */
 const ANDROID_PROFILES: Record<string, string> = { phone: "telefon", tablet: "tablet" };
 
-/** Katalogi skilli maszyn w katalogu programów. */
 const POOL_SKILLS: Record<Pool, string> = {
   windows: "maszyna-windows",
   android: "android-emulator",
@@ -133,13 +121,9 @@ const POOL_SKILLS: Record<Pool, string> = {
   "design-studio": "vm-design-studio",
 };
 
-/** Skill zasad wspólnych wszystkich maszyn. */
 const COMMON_SKILL = "maszyny-wirtualne";
 
-/**
- * Buduje nazwę PascalCase ze słów rozdzielonych odstępem, podkreśleniem albo myślnikiem; fragment
- * zaczynający się cyfrą zachowuje małe litery (`Programs 3d` → `Programs3d`).
- */
+/** Buduje nazwę PascalCase ze słów rozdzielonych odstępem, `_` albo `-`; fragment zaczynający się cyfrą zachowuje małe litery. */
 function buildName(words: string): string {
   return words
     .trim()
@@ -154,14 +138,12 @@ function toolName(pool: Pool, operation: Operation): string {
   return buildName("Vm " + pool + " " + operation);
 }
 
-/** Nazwy wszystkich narzędzi jednej puli w kolejności operacji. */
 function namesOf(pool: Pool): Record<string, string> {
   const names: Record<string, string> = {};
   for (const operation of OPERATIONS[pool]) names[operation] = toolName(pool, operation);
   return names;
 }
 
-/** Nazwa narzędzia w odwróconych apostrofach do opisów. */
 function ref(pool: Pool, operation: Operation): string {
   return "`" + toolName(pool, operation) + "`";
 }

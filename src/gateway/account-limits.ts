@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pomiar zużycia limitów kont z nagłówków odpowiedzi dostawcy, przeniesiony z bramy. Wynik służy
+// Pomiar zużycia limitów kont z nagłówków odpowiedzi dostawcy. Wynik służy
 // do równoważenia wyboru konta i do pola zużycia okien na ekranie kont.
 
 import { ACCOUNT_WINDOWS, RATELIMIT_PREFIX, modelScopedRejection, ratelimitWindows, usageConfirmed } from "./exclusion.ts";
@@ -126,9 +126,9 @@ function utilization(entry: AccountEntry, now: number): number | undefined {
 }
 
 /**
- * Stan jest prowadzony wyłącznie z odpowiedzi na żądania użytkownika. Zapytania kontrolne bramy
- * nie zostały przeniesione celowo: na kontach wspólnych odpowiedź 401 albo 403 wyklucza konto dla
- * wszystkich sesji, więc silnik nie wysyła żądań, o które użytkownik nie prosił.
+ * Stan jest prowadzony wyłącznie z odpowiedzi na żądania użytkownika. Zapytania kontrolne nie są
+ * wysyłane: na kontach wspólnych odpowiedź 401 albo 403 wyklucza konto dla wszystkich sesji,
+ * więc Code CLI nie wysyła żądań, o które użytkownik nie prosił.
  */
 class AccountLimitsState {
   readonly #replaceCodes: readonly number[];

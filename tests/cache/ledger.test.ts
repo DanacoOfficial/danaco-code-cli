@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy księgi oszczędności cache.
+
 import { expect, test } from "bun:test";
 import { createCostModel } from "../../src/cache/cost-model.ts";
 import { createLedger } from "../../src/cache/ledger.ts";

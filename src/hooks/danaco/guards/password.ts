@@ -4,7 +4,7 @@
 //
 // Hasło Danaco Official: odblokowanie sesji, ustawienie, zmiana i usunięcie hasła (skrót scrypt z
 // solą), odblokowania w tmpfs i znaczniku zakresu, dostęp doraźny do komputera, licznik
-// nieudanych prób oraz wymiana stanu hasła z innymi serwerami. Port `guards/password.py`.
+// nieudanych prób oraz wymiana stanu hasła z innymi serwerami. Port skryptu `password.py`.
 
 import { spawnSync } from "bun";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";

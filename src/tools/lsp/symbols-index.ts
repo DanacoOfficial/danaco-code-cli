@@ -17,10 +17,7 @@ import type { CodeSymbol } from "./symbols-regex.ts";
 import type { LspSettings } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-/**
- * Kontekst indeksu: ustawienia, katalog roboczy i środowisko dla ochrony ścieżek oraz zgoda na
- * uruchamianie procesów zewnętrznych (`ctags`).
- */
+/** Kontekst indeksu: ustawienia, katalog roboczy, środowisko oraz zgoda na uruchamianie `ctags`. */
 interface LocalContext {
   settings: LspSettings;
   cwd: string;

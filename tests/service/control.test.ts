@@ -1,9 +1,10 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Testy obsługi żądań sterujących: nadpisanie trybu uprawnień MCP w stanie sesji oraz cofnięcie
-// rozmowy delegowane do silnika.
+// rozmowy delegowane do sesji.
 
 import { expect, test } from "bun:test";
 import { handleControlRequest } from "../../src/service/control.ts";
@@ -45,6 +46,49 @@ test("set_mcp_permission_mode_override stores the override and validates the mod
   expect(sync(handleControlRequest(wild, ctx)).ok).toBe(false);
   const noName = { ...base, serverName: "", mode: null } as const;
   expect(sync(handleControlRequest(noName, ctx)).ok).toBe(false);
+});
+
+test("set_permission_mode resolves the alias, refuses internal modes and follows the availability port", () => {
+  const plain = context();
+  expect(handleControlRequest({ subtype: "set_permission_mode", mode: "manual" } as never, plain)).toEqual({ ok: true, response: { mode: "default" } });
+  expect(handleControlRequest({ subtype: "set_permission_mode", mode: "plan" }, plain)).toEqual({ ok: true, response: { mode: "plan" } });
+  expect(plain.state.permissionMode).toBe("plan");
+  for (const mode of ["bubble", "wild", 5, null]) {
+    const refused = sync(handleControlRequest({ subtype: "set_permission_mode", mode } as never, plain));
+    expect(refused).toMatchObject({ ok: false, code: "invalid_mode" });
+  }
+  const seen: string[] = [];
+  const guarded = context({
+    setPermissionMode: (mode) => {
+      seen.push(mode);
+      return mode === "auto" ? { ok: false, error: { code: "unavailable", message: "auto mode needs the safety classifier" } } : { ok: true, value: mode as never };
+    },
+  });
+  expect(sync(handleControlRequest({ subtype: "set_permission_mode", mode: "auto" }, guarded))).toEqual({
+    ok: false,
+    error: "Cannot set permission mode to auto: auto mode needs the safety classifier",
+    code: "mode_unavailable",
+  });
+  expect(guarded.state.permissionMode).toBe("default");
+  expect(handleControlRequest({ subtype: "set_permission_mode", mode: "acceptEdits" }, guarded)).toEqual({ ok: true, response: { mode: "acceptEdits" } });
+  expect(guarded.state.permissionMode).toBe("acceptEdits");
+  expect(seen).toEqual(["auto", "acceptEdits"]);
+});
+
+test("set_mcp_permission_mode_override reaches the permission sector and reports its refusal", () => {
+  const seen: [string, string | null][] = [];
+  const ctx = context({
+    setMcpOverride: (server, mode) => {
+      seen.push([server, mode]);
+      return server === "locked" ? { ok: false, error: { code: "invalid", message: "the override was refused" } } : { ok: true, value: undefined };
+    },
+  });
+  const base = { subtype: "set_mcp_permission_mode_override" as const };
+  expect(handleControlRequest({ ...base, serverName: "files", mode: "plan" }, ctx)).toEqual({ ok: true });
+  expect(sync(handleControlRequest({ ...base, serverName: "locked", mode: "plan" }, ctx))).toEqual({ ok: false, error: "the override was refused", code: "invalid_mode" });
+  expect(sync(handleControlRequest({ ...base, serverName: "files", mode: "bubble" } as never, ctx)).ok).toBe(false);
+  expect(seen).toEqual([["files", "plan"], ["locked", "plan"]]);
+  expect(ctx.state.mcpPermissionOverrides).toEqual({ files: "plan" });
 });
 
 test("rewind_conversation delegates to the engine and is unsupported without it", () => {

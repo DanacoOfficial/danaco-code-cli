@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Przypadki pochodzą z testów `test_system_prompt_builder.py` i sprawdzają składanie konfiguracji
-// systemowej z bloków warstwy oraz zastępowanie znacznika warstwy przez launcher.
+// Testy sprawdzają składanie konfiguracji systemowej z bloków warstwy oraz zastępowanie znacznika
+// warstwy przez launcher.
 
 import { beforeEach, expect, test } from "bun:test";
 import {

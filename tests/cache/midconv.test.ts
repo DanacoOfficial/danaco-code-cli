@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy przepisywania wpisów api_system w środku rozmowy.
+
 import { expect, test } from "bun:test";
 import { rewriteMidConversation, toWireWithClearAt } from "../../src/cache/midconv.ts";
 import type { TranscriptEntry } from "../../src/cache/placement.ts";

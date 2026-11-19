@@ -37,7 +37,7 @@ test("sensitive files: credential names match case-insensitively while templates
     expect(isSensitive(name)).toBe(false);
 });
 
-test("checkFiles: a sensitive file among the paths raises permission naming at most five files while plain files pass", () => {
+test("checkFiles: a sensitive file among the paths raises permission naming no more than five files while plain files pass", () => {
   try {
     checkFiles(["a.py", ".env"], settings);
     throw new Error("expected permission error");
@@ -48,7 +48,10 @@ test("checkFiles: a sensitive file among the paths raises permission naming at m
   expect(() => checkFiles(["a.py"], settings)).not.toThrow();
   try {
     checkFiles(["1.pem", "2.pem", "3.pem", "4.pem", "5.pem", "6.pem"], settings);
+    throw new Error("expected permission error");
   } catch (failure) {
+    expect((failure as { code: string }).code).toBe("permission");
+    expect((failure as { message: string }).message).toContain("5.pem");
     expect((failure as { message: string }).message).not.toContain("6.pem");
   }
 });
@@ -71,7 +74,9 @@ test("checkMessage: whitespace is trimmed, breaking and scope-less headers pass,
   const long = "x".repeat(200);
   try {
     checkMessage(long, settings);
+    throw new Error("expected invalid_argument");
   } catch (failure) {
+    expect((failure as { code: string }).code).toBe("invalid_argument");
     expect((failure as { message: string }).message).toContain(JSON.stringify("x".repeat(80)));
   }
 });

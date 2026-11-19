@@ -1,4 +1,5 @@
-# Podsystem web — narzędzia `Fetch` i `SearchWeb`
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+# Podsystem `web` — narzędzia `Fetch` i `SearchWeb`
 
 Port programu Web serwera MCP Danaco (`/danaco-nexus/danaco-projects/danaco-code-mcp/web/danaco_web/{http,fetch,render,search,program}.py`) do narzędzi wbudowanych Danaco Code. Kod: `src/tools/web/`, testy: `tests/tools/web/`.
 
@@ -277,11 +278,9 @@ Wynik (`data`): `query`, `count`, `results[]` (`title`, `url`, `snippet`), `prov
 
 - Zgodnie ze standardem kodu wszystkie literały wykonywalne (komunikaty błędów, linie sterujące, znaczniki `[image: …]`, `[MASKED]`, `Table n`, `col. n`, `OK 0 tables`, `No results.`, `fetching <host> · 1.5 MB`, `retrying (2/3) after 503`, zdarzenia podglądu `N results`) są po angielsku; struktura i kody błędów są identyczne z pierwowzorem. Polskie teksty pierwowzoru w tej liście zachowań opisują znaczenie, a nie dosłowny napis.
 - Zmienne grupy mają postać `DANACO_TOOLS_WEB_<NAZWA>` (grupa `TOOLS_WEB`, zmienna główna `DANACO_CODE_CLI_TOOLS_WEB`).
-
-- Rdzeń Python obsługiwał ogólnie `save_to`, `format`, `fields`, `verbosity`, `cursor`; w Danaco Code to zadanie warstwy wywołującej narzędzie — Fetch implementuje `unchanged_since` i wiersz `@ etag=` lokalnie, bo są częścią kontraktu wyniku, a `save_to` pozostawia rdzeniowi (pytanie do operatora).
+- Rdzeń Python obsługiwał ogólnie `save_to`, `format`, `fields`, `verbosity`, `cursor`; w Danaco Code to zadanie warstwy wywołującej narzędzie — Fetch implementuje `unchanged_since` i wiersz `@ etag=` lokalnie, bo są częścią kontraktu wyniku, a `save_to` pozostawia rdzeniowi (decyzja o jego obsłudze należy do operatora).
 - Połączenie do zatwierdzonego adresu IP realizuje opcja `lookup` modułu `node:http`/`node:https` z `servername` równym nazwie hosta (SNI i weryfikacja certyfikatu po nazwie).
 - Zamiast `preview.emit` rdzenia podsystem ma własny `preview.ts` zapisujący `events.jsonl` i `web.json` w `<session.dir>/preview` (ten sam format zdarzenia).
-- Komunikaty błędów i linie sterujące pozostają po polsku, jak w pierwowzorze (tekst dla modelu odpowiada pierwowzorowi); identyfikatory i opisy testów po angielsku.
 
 ## Środowisko
 

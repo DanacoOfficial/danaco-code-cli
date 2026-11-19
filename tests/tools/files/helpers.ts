@@ -154,7 +154,7 @@ function haveProgram(name: string): boolean {
   });
 }
 
-/** Bajty poprawnego PNG o podanych wymiarach (nagłówek IHDR, dane bez kompresji przez zlib). */
+/** Bajty poprawnego PNG o podanych wymiarach (jednolity obraz RGB, dane skompresowane algorytmem deflate). */
 function pngBytes(width = 3, height = 2): Uint8Array {
   const crcTable = new Uint32Array(256).map((_, n) => {
     let c = n;

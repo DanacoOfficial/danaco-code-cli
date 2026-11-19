@@ -2,23 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Jedyne dozwolone źródło czasu w silniku, dzięki czemu każdy sektor można uruchomić na zegarze
-// wirtualnym i odtworzyć przebieg sesji.
+// Jedyne dozwolone źródło czasu w Code CLI; umożliwia zegar wirtualny.
 
-/**
- * Zegar wstrzykiwany do sektorów. `now` zwraca czas ścienny w milisekundach, `monotonicNow` czas
- * do mierzenia odstępów, `setTimeout` uruchamia odliczanie i zwraca funkcję, która je anuluje.
- */
 interface Clock {
   now(): number;
   monotonicNow(): number;
   setTimeout(callback: () => void, ms: number, options?: { unref?: boolean }): () => void;
 }
 
-/**
- * Zegar oparty na czasie systemu. Opcja `unref` pozwala procesowi zakończyć się mimo trwającego
- * odliczania.
- */
 const systemClock: Clock = {
   now: () => Date.now(),
   monotonicNow: () => performance.now(),
@@ -29,10 +20,7 @@ const systemClock: Clock = {
   },
 };
 
-/**
- * Czeka podaną liczbę milisekund na wskazanym zegarze. Sygnał anulowania przerywa oczekiwanie,
- * zatrzymuje odliczanie i odrzuca obietnicę błędem `aborted`.
- */
+/** Czeka podany czas; anulowanie odrzuca obietnicę błędem `aborted`. */
 function sleep(ms: number, clock: Clock = systemClock, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {

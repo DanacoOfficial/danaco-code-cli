@@ -4,7 +4,7 @@
 //
 // Hook `dcc_studio_mandatory_hook` (grupa RESOURCES) pilnuje pracy w studiu projektowym. Praca
 // wizualna poza studiem przechodzi z informacją, a pobranie wyników sandboxu bez obejrzenia
-// bieżącego arkusza podglądu kończy się odmową. Port `gate/required_studio.py`.
+// bieżącego arkusza podglądu kończy się odmową. Port `required_studio.py`.
 
 import { chmodSync, closeSync, openSync, readSync, renameSync, writeSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -14,7 +14,6 @@ import type { HookMessages } from "../messages.ts";
 import { PYTHON_SPACE_CLASS, PYTHON_WORD_CLASS, pythonSplitLines, pythonStrip } from "../python-format.ts";
 import { realPath, safeName } from "../state.ts";
 import { pythonDumps } from "../work-mode/python-value.ts";
-import type { PyValue } from "../work-mode/python-value.ts";
 import { invocations, makeDirectories, randomTemporaryName, segments, withoutHeredocs } from "./programs-hook.ts";
 import type { GateDeps } from "./programs-hook.ts";
 import {

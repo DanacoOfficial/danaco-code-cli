@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Protokół LSP: ramki `Content-Length`, parser strumienia przychodzącego, zamiana ścieżek na URI
-// i z powrotem, możliwości klienta, bezpieczne ustawienia serwerów oraz błąd klienta z kodem.
+// Protokół LSP: ramki, parser strumienia, URI, możliwości klienta i błąd klienta z kodem.
 
-/** Błąd klienta: przekroczenie czasu, awaria procesu albo błąd serwera; `code` jak w rdzeniu. */
+/** Błąd klienta (czas, awaria procesu, błąd serwera) z kodem `code`. */
 class LspError extends Error {
   readonly code: string;
 
@@ -19,7 +18,7 @@ class LspError extends Error {
 /** Komunikat JSON-RPC jako słownik pól. */
 type Message = Record<string, unknown>;
 
-/** Koduje komunikat do ramki `Content-Length: N\r\n\r\n<body>` w UTF-8. */
+/** Koduje komunikat do ramki `Content-Length` w UTF-8. */
 function encode(message: Message): Buffer {
   const body = Buffer.from(JSON.stringify(message), "utf-8");
   return Buffer.concat([Buffer.from("Content-Length: " + body.length + "\r\n\r\n", "ascii"), body]);
@@ -34,7 +33,7 @@ function decodeBody(body: Buffer): Message {
   }
 }
 
-/** Długość treści z nagłówków ramki; brak albo niepoprawny nagłówek daje 0. */
+/** Długość treści z nagłówków ramki albo 0. */
 function contentLength(headers: string): number {
   for (const line of headers.split("\r\n")) {
     const separator = line.indexOf(":");
@@ -46,10 +45,7 @@ function contentLength(headers: string): number {
   return 0;
 }
 
-/**
- * Parser przyrostowy ramek: `push` dokłada bajty i zwraca komplet komunikatów, które dało się
- * odczytać. Ramka bez `Content-Length` daje pusty komunikat; niekompletna treść czeka na bajty.
- */
+/** Parser przyrostowy ramek: `push` zwraca komplet odczytanych komunikatów; niepełna treść czeka na bajty. */
 class FrameParser {
   #buffer: Buffer = Buffer.alloc(0);
 
@@ -73,10 +69,7 @@ class FrameParser {
   }
 }
 
-/**
- * Odczytuje pierwszą ramkę z gotowego bufora: `null` przy pustym strumieniu albo treści krótszej
- * niż zadeklarowana długość, pusty komunikat przy braku nagłówka albo złym JSON.
- */
+/** Pierwsza ramka z bufora: `null` przy pustym buforze lub niepełnej treści, `{}` przy złym nagłówku lub JSON. */
 function readMessage(data: Buffer): Message | null {
   if (data.length === 0) return null;
   const headerEnd = data.indexOf("\r\n\r\n");
@@ -88,7 +81,7 @@ function readMessage(data: Buffer): Message | null {
   return decodeBody(body.subarray(0, length));
 }
 
-/** Ścieżka bezwzględna → URI `file://` z kodowaniem procentowym segmentów. */
+/** Ścieżka bezwzględna → URI `file://`. */
 function pathToUri(filePath: string): string {
   return Bun.pathToFileURL(filePath).href;
 }
@@ -117,15 +110,12 @@ const CAPABILITIES: Message = {
   workspace: { workspaceFolders: true, symbol: {}, configuration: true },
 };
 
-/** Ustawienia bez wykonywania kodu projektu, kluczowane nazwą serwera. */
+/** Bezpieczne ustawienia serwerów, kluczowane nazwą. */
 const SAFE_SETTINGS: Readonly<Record<string, Message>> = {
   "rust-analyzer": { cargo: { buildScripts: { enable: false } }, procMacro: { enable: false }, checkOnSave: false },
 };
 
-/**
- * Odpowiedź na `workspace/configuration` dla sekcji `serwer.a.b` z bezpiecznych ustawień serwera
- * `name`; brak serwera w tabeli albo brak sekcji daje `null`.
- */
+/** Odpowiedź na `workspace/configuration` dla sekcji `serwer.a.b`; brak serwera lub sekcji daje `null`. */
 function configurationValue(section: string, name: string): unknown {
   const settings = SAFE_SETTINGS[name];
   const parts = (section ?? "").split(".");

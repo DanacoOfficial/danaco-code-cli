@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Tabela wykonawców poleceń grup SESSION, TRACKER, GATE i RESOURCES (same dane). Pola wpisu:
+// Tabela wykonawców poleceń grup SESSION, TRACKER, GATE i RESOURCES (wyłącznie dane). Pola wpisu:
 // rodzaj (flag, program, internal, missing, removed, gate-view), grupa, klasa (natychmiastowe,
 // widok), potwierdz (polecenie zmieniające stan wymaga `--tak`), program oraz pola rodzaju.
 

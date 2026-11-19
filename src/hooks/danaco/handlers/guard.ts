@@ -2,14 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wbudowany handler straży Danaco (odpowiednik `danaco-guard-hook`): cel usuwania musi być pełną
+// Wbudowany handler guarda Danaco (odpowiednik `danaco-guard-hook`): cel usuwania musi być pełną
 // dosłowną ścieżką bezwzględną, bez zmiennych, podstawień i poprzedzającego `cd`. Zachowanie
-// odtworzono z obserwowanego kontraktu, nie z kodu usługi.
+// odtworzono z obserwowanego kontraktu.
 
 import { allow, deny } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 
-/** Polecenia usuwania objęte strażą celu. */
+/** Polecenia usuwania objęte kontrolą celu. */
 const DELETE_COMMANDS: ReadonlySet<string> = new Set(["rm", "rmdir"]);
 
 /** Czy argument jest pełną dosłowną ścieżką bezwzględną bez zmiennych, podstawień i wzorców. */
@@ -25,7 +25,7 @@ function baseOf(segment: string): string {
 
 /**
  * Odmawia usuwania, gdy polecenie poprzedza `cd`, brak jest celu albo którykolwiek cel nie jest
- * pełną dosłowną ścieżką bezwzględną. Polecenia bez członu usuwania przechodzą.
+ * pełną dosłowną ścieżką bezwzględną.
  */
 function deleteGuard(command: string): DanacoHookOutcome {
   const segments = command.split(/&&|\|\||[;|]/).map((segment) => segment.trim());

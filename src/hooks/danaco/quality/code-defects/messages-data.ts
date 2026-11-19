@@ -6,11 +6,9 @@
 // błąd hooka, składniki raportu i wskazówka poprawy dla każdej reguły. Dane mają kształt katalogu
 // komunikatów hooków Danaco.
 
-// --- Dane komunikatów ---
 /**
  * Katalog komunikatów wykrywacza w kształcie `{ messages: { klucz: wpis } }`: komunikaty odmów,
- * ostrzeżeń i błędu hooka, składniki raportu (pozycja i liczba pozostałych) oraz wskazówki
- * poprawy per reguła.
+ * ostrzeżeń i błędu hooka, składniki raportu oraz wskazówki poprawy dla każdej reguły.
  */
 const CODE_DEFECTS_MESSAGES = {
   messages: {

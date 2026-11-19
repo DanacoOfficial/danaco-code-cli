@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy sprawdzają start z profilem od opcji wywołania do zapisanych plików katalogu sesji, bo ten
-// przebieg zastępuje fazę sesji launchera w Pythonie.
+// Testy sprawdzają start z profilem od opcji wywołania do zapisanych plików katalogu sesji.
 
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
@@ -60,6 +59,13 @@ test("a profile launch writes the session files and returns the engine environme
   expect(prepared.cwd).toBe("/work");
   expect(prepared.environment.DANACO_ENGINE_SESSION_DIR).toBe(join(prepared.runtime, ".."));
   expect(prepared.environment.DANACO_ENGINE_SYSTEM_PROMPT?.length).toBeGreaterThan(0);
+  expect(prepared.environment.TERM).toBe("xterm-256color");
+});
+
+test("the terminal type of the host replaces the default terminal type", () => {
+  const given = { ...host(), term: "screen-256color" };
+  const prepared = prepareProfileLaunch(["danaco-code", "--", "--session-id", "da54c7de-98c4"], given);
+  expect(prepared.environment.TERM).toBe("screen-256color");
 });
 
 test("an account without a default profile needs the profile option", () => {

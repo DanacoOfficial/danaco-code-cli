@@ -172,7 +172,7 @@ function limitDescription(deps: LimitsDeps, limit: PyDict): string {
   return items.length > 0 ? items.join(", ") : text(deps, "work_mode.limit.no_limit");
 }
 
-/** Katalog sesji `<korzeń>/<konto>/<data>-<id8>`; pusty napis, gdy go brak. */
+/** Katalog sesji `<root>/<konto>/<data>-<id8>`; pusty napis, gdy go brak. */
 function sessionDirectory(deps: LimitsDeps, sessionId: string): string {
   const root = readGroup(SESSIONS, deps.env).ROOT || `/${deps.hostname}/danaco-users/sessions`;
   const pattern = joinPath(joinPath(root, "*"), `*-${Array.from(String(sessionId)).slice(0, 8).join("")}`);

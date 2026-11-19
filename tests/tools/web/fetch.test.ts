@@ -208,7 +208,7 @@ test("HOSTS_DENIED blocks by network and by host name", async () => {
   expect((await fetch("/article")).text).toMatch(/^ERR ssrf_blocked: /);
   env.set("DANACO_TOOLS_WEB_HOSTS_DENIED", "::1/128, example.org");
   expect((await call({ url: "http://[::1]:9/" })).text).toMatch(/^ERR ssrf_blocked: /);
-  expect((await call({ url: "http://sub.example.org/" })).text).toMatch(/^ERR ssrf_blocked: Host is on the denied list|^ERR ssrf_blocked: The host is on the denied list/);
+  expect((await call({ url: "http://sub.example.org/" })).text).toMatch(/^ERR ssrf_blocked: The host is on the denied list/);
 });
 
 test("HEAD defaults to headers and rejects content formats", async () => {

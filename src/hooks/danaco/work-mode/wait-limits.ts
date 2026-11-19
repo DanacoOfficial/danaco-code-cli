@@ -62,7 +62,7 @@ function integerInRange(value: string | undefined, low: number, high: number): n
   return number >= low && number <= high ? number : undefined;
 }
 
-/** Progi czekania z zmiennych konta; tylko ustawione i poprawne. */
+/** Progi czekania ze zmiennych konta; tylko ustawione i poprawne. */
 function limitsWaiting(env: EnvSource): Partial<Limits> {
   if (pythonStrip(readHead(WAIT_SWITCH, env) ?? "") !== "1") return {};
   const values = readGroup(MAIN_AGENT, env);

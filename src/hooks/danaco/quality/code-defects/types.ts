@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy wykrywacza wad kodowania: nazwy reguł, waga i opis trafienia oraz ustawienia odczytane z
-// grupy zmiennych CODE_DEFECTS.
+// Typy wykrywacza wad kodowania: reguły, trafienia i ustawienia grupy CODE_DEFECTS.
 
-// --- Reguły i trafienia ---
 /** Nazwy reguł wykrywacza; każda opisuje jedną wadę kodowania modelu. */
 type DefectRule =
   | "label-with-hyphen"
@@ -53,10 +51,8 @@ const DEFECT_RULES: readonly DefectRule[] = [
   "comment-share",
 ];
 
-/** Waga trafienia: `deny` odrzuca zapis, `warn` tylko ostrzega. */
 type Severity = "deny" | "warn";
 
-/** Jedno trafienie: reguła, waga, numer wiersza w sprawdzanej treści i fragment tekstu. */
 interface Defect {
   rule: DefectRule;
   severity: Severity;
@@ -64,7 +60,6 @@ interface Defect {
   excerpt: string;
 }
 
-// --- Ustawienia wykrywaczy ---
 /** Ustawienia wykrywaczy odczytane z grupy zmiennych CODE_DEFECTS. */
 interface DefectSettings {
   allowLabels: ReadonlySet<string>;

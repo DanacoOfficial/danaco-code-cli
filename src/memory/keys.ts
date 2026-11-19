@@ -8,7 +8,7 @@
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-/** Limity (4 MiB na plik, importów 5, indeks 200 linii / 25000 bajtów) pochodzą z oryginału. */
+/** Limity (4 MiB na plik, importów 5, indeks 200 linii / 25000 bajtów) pochodzą z pierwowzoru. */
 const MEMORY = defineGroup("MEMORY", {
   INSTRUCTIONS_FILE: { kind: "string", fallback: "DANACO.md" },
   LOCAL_INSTRUCTIONS_FILE: { kind: "string", fallback: "DANACO.local.md" },

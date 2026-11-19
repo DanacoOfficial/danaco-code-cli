@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Stan repozytorium: odczyt `git status --porcelain=v1 -b -z`, rozbiór wiersza gałęzi i wpisów
-// zmian oraz tekst zapasowy ze zgrupowanymi zmianami.
+// Stan repozytorium: odczyt `git status --porcelain=v1 -b -z`, rozbiór wpisów i tekst ze zgrupowanymi zmianami.
 
 import type { GitRunner } from "./repo.ts";
 
@@ -31,7 +30,6 @@ interface RawEntry {
   from: string;
 }
 
-/** Pełny stan repozytorium zwracany przez GitStatus. */
 interface RepoState extends BranchInfo {
   repo: string;
   staged: ChangeEntry[];
@@ -42,11 +40,10 @@ interface RepoState extends BranchInfo {
   clean: boolean;
 }
 
-/** Nazwy rodzajów zmian według litery porcelain. */
 const KIND_NAMES: Record<string, string> = { M: "modified", A: "added", D: "deleted", R: "renamed", C: "copied", T: "typechange", U: "unmerged" };
 /** Kody porcelain oznaczające niescalone konflikty. */
 const UNMERGED = ["DD", "AU", "UD", "UA", "DU", "AA", "UU"];
-/** Wzorzec wiersza gałęzi: nazwa, opcjonalny upstream po `...` i śledzenie w nawiasach. */
+/** Wiersz gałęzi: nazwa, opcjonalny upstream po `...` i śledzenie w nawiasach. */
 const BRANCH_LINE = /^(.+?)(?:\.\.\.(\S+))?(?: \[([^\]]*)\])?$/;
 
 /** Rozbiera wiersz `## …`: brak rewizji, odłączony HEAD, upstream oraz liczby ahead i behind. */
@@ -89,15 +86,11 @@ function parseEntries(output: string): { info: BranchInfo; entries: RawEntry[] }
   return { info, entries };
 }
 
-/** Nazwa rodzaju zmiany dla litery porcelain; nieznana litera wraca bez zmian. */
 function kindName(letter: string): string {
   return KIND_NAMES[letter] ?? letter;
 }
 
-/**
- * Czyta stan repozytorium i grupuje wpisy na indeksowane, nieindeksowane, nieśledzone
- * i konflikty.
- */
+/** Czyta stan repozytorium i grupuje wpisy: indeksowane, nieindeksowane, nieśledzone, konflikty. */
 async function readStatus(git: GitRunner, root: string, untracked = "normal"): Promise<RepoState> {
   const output = await git.run(root, ["status", "--porcelain=v1", "-b", "-z", "--untracked-files=" + untracked]);
   const { info, entries } = parseEntries(output);

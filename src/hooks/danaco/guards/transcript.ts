@@ -4,7 +4,7 @@
 //
 // Czyszczenie transkryptu sesji z argumentów poleceń hasła (/auth, /auth-set, /auth-delete i
 // aliasy). Argument jest zasłaniany znakami `*` tej samej długości w bajtach bezpośrednio w
-// pliku, więc odsunięcia się nie zmieniają. Port `guards/transcript.py`.
+// pliku, więc odsunięcia się nie zmieniają. Port skryptu `transcript.py`.
 
 import { closeSync, constants, fstatSync, openSync, readSync, writeSync } from "node:fs";
 import { isPyDict } from "../work-mode/python-value.ts";
@@ -24,8 +24,7 @@ const TRANSCRIPT_USAGE = "Użycie: transcript.py --delayed <plik> albo --test";
 
 const SPAWN_FAILED_PREFIX = "[danaco-guard] nie uruchomiono czyszczenia transkryptu: ";
 
-// --- Wzorce bajtowe (tekst latin1: jeden znak to jeden bajt, klasy ASCII jak w `re` dla bajtów)
-// ---
+/** Wzorce bajtowe: tekst latin1 (jeden znak to jeden bajt), klasy ASCII jak w `re` dla bajtów. */
 const COMMAND = String.raw`/(?:[A-Za-z0-9_.-]+:)?(?:auth(?:-(?:set|new|delete))?|password(?:-(?:set|remove))?|haslo(?:-(?:nowe|usun))?)`;
 
 /** Biały znak przed argumentem: spacja, tabulator albo sekwencja ucieczki JSON. */

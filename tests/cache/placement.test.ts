@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy rozmieszczania znaczników w transkrypcie: wybór indeksów, treść użytkownika i asystenta, delta narzędzi.
+
 import { expect, test } from "bun:test";
 import { EMPTY_TEXT_PLACEHOLDER, applyAssistantMarker, applyUserMarker, isStampableBlock, selectMarkerIndices, toolDeltaBlocks, trimTrailingEmptyText } from "../../src/cache/placement.ts";
 import type { PlacementInput, TranscriptEntry } from "../../src/cache/placement.ts";

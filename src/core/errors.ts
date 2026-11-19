@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Błędy rdzenia sesji z kodami maszynowymi: naruszenie niezmienników, niezgodność przywracania,
+// wycofanie sagi oraz nieznany magazyn.
+
 import { DanacoError } from "../shared/index.ts";
 
 class CoreError extends DanacoError {

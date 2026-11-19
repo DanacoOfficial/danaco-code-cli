@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy diagnozy chybień cache: odcisk żądania, porównanie, zerwanie cache i przyczyny.
+
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
 import { createHasher } from "../../src/cache/prefix.ts";

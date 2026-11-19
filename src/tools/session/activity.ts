@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dziennik aktywności podsystemu session: zdarzenia `activity.jsonl` i ogon `activity.md`, wiersz
-// czytelny zdarzenia, odmiana liczebników, przycinanie i czas ISO.
+// Dziennik aktywności: zdarzenia `activity.jsonl`, ogon `activity.md`, wiersz zdarzenia i formaty pomocnicze.
 
 import { closeSync, fstatSync, openSync, readSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Zdarzenie dziennika `activity.jsonl`; pola są opcjonalne, bo oryginał pomija puste. */
+/** Zdarzenie dziennika `activity.jsonl`; pola są opcjonalne. */
 interface ActivityEvent {
   v?: number;
   seq?: number;
@@ -76,15 +75,12 @@ function formatDuration(milliseconds: number): string {
   return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min";
 }
 
-/** Czas epoki w milisekundach jako `RRRR-MM-DDTGG:MM:SSZ`. */
+/** Czas epoki w milisekundach jako napis ISO 8601 UTC bez ułamków. */
 function iso(epochMs: number): string {
   return new Date(epochMs).toISOString().slice(0, 19) + "Z";
 }
 
-/**
- * Czas ISO UTC (`RRRR-MM-DDTGG:MM:SS`, także bez `Z` i ze spacją) jako milisekundy epoki;
- * `undefined`, gdy napis nie jest czasem.
- */
+/** Czas ISO 8601 UTC (także bez `Z` i ze spacją) jako milisekundy epoki albo `undefined`. */
 function epoch(stamp: unknown): number | undefined {
   const text = String(stamp ?? "").trim().replace(/Z$/, "").replace(" ", "T").slice(0, 19);
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(text);
@@ -93,16 +89,12 @@ function epoch(stamp: unknown): number | undefined {
   return Number.isNaN(value) ? undefined : value;
 }
 
-/** Dopełnia napis spacjami do szerokości kolumny (bez przycinania dłuższych). */
+/** Dopełnia napis spacjami do szerokości kolumny. */
 function pad(text: string, width: number): string {
   return text.length >= width ? text : text + " ".repeat(width - text.length);
 }
 
-/**
- * Wiersz czytelny zdarzenia jak w `activity.md`: zegar, stan (z kodem wyjścia dla `exited`),
- * narzędzie, cel i digest, ogon z czasem trwania albo `[…]` dla trwających; całość najwyżej
- * `rowLimit` znaków, a wiersze `detail` z wcięciem `  > `.
- */
+/** Wiersz zdarzenia jak w `activity.md`: zegar, stan, narzędzie, cel, digest i czas trwania; do `rowLimit` znaków, `detail` z wcięciem `  > `. */
 function formatRow(event: ActivityEvent, layout: RowLayout): string {
   const clock = (event.ts ?? "").slice(11, 19) || "00:00:00";
   let label = STATUS_LABELS[event.status ?? "ok"] ?? "OK";
@@ -141,10 +133,7 @@ function iterEvents(sessionDir: string): ActivityEvent[] {
   return events;
 }
 
-/**
- * Ostatnie `limit` wierszy `activity.md` z ogona `tailBytes`; pierwszy wiersz ogona bywa ucięty
- * i jest pomijany, podobnie wiersze `  > przyczyna` i oznaczenie pliku `Danaco Agent [`.
- */
+/** Ostatnie `limit` wierszy `activity.md` z ogona `tailBytes`; pomijane są ucięty pierwszy wiersz, wiersze `  > ` i znacznik `Danaco Agent [`. */
 function lastEvents(sessionDir: string, limit: number, tailBytes: number): string[] {
   let descriptor: number;
   try {

@@ -13,7 +13,7 @@ import { hasInFlightWork } from "./worker-phase.ts";
 
 const PLACEMENT_FLAGS: readonly string[] = ["--environment", "--pool"];
 
-/** Argumenty po `--` należą do uruchamianego polecenia, więc przekazujemy je bez zmian. */
+/** Argumenty po `--` należą do uruchamianego polecenia, więc są przekazywane bez zmian. */
 function stripPlacementFlags(args: readonly string[]): string[] {
   const kept: string[] = [];
   for (let index = 0; index < args.length; index++) {
@@ -176,7 +176,7 @@ function missingFileDetail(failure: SpawnFailure): string {
 
 /**
  * Brak pliku przy nieistniejącym katalogu roboczym oznacza, że katalog zniknął. Każdy błąd inny niż
- * brak plików i praw uznajemy za przejściowy i ponawiamy uruchomienie.
+ * brak plików i praw jest uznawany za przejściowy, a uruchomienie jest ponawiane.
  */
 function classifySpawnFailure(failure: SpawnFailure): SpawnFailureAction {
   if (failure.code === "ENOENT") {
@@ -268,7 +268,7 @@ function settledStep(
 
 /**
  * Sesja rozliczona na dysku nie startuje ponownie, chyba że to własna awaria z powodem i limit
- * prób nie został wyczerpany. Kolejność sprawdzeń jest zgodna z oryginałem.
+ * prób nie został wyczerpany. Kolejność sprawdzeń jest zgodna z pierwowzorem.
  */
 function respawnGate(facts: RespawnGateFacts, limits: RespawnLimits): RespawnStep {
   const settled = settledOnDisk(facts.job);

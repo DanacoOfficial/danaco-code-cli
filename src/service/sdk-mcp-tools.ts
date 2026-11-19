@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzia serwerów MCP hostowanych przez klienta trafiają do rejestru narzędzi silnika, żeby
+// Narzędzia serwerów MCP hostowanych przez klienta trafiają do rejestru narzędzi Code CLI, aby
 // model wywoływał je tak samo jak narzędzia wbudowane, pod nazwą `mcp__<serwer>__<narzędzie>`.
 
 import type { JsonSchemaObject, ToolDefinition, ToolRegistry } from "../tools/tool.ts";

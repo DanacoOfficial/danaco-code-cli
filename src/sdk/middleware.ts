@@ -2,35 +2,32 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Łańcuch funkcji wokół wywołania fetch (pierwszy element jest najbardziej zewnętrzny) z
-// kontekstem, który parsuje odpowiedź leniwie i chroni ją przed zużyciem ciała przez middleware.
+// Łańcuch middleware wokół fetch z kontekstem leniwie parsującym odpowiedź.
 
 import { normalizeError } from "./error-normalize.ts";
 
-/** Żądanie przekazywane przez łańcuch: adres i parametry wywołania fetch. */
+/** Żądanie w łańcuchu: adres i parametry fetch. */
 interface MiddlewareRequest {
   url: string;
   init: RequestInit;
 }
 
-/** Kontekst łańcucha: opcje żądania, dziennik i leniwe parsowanie odpowiedzi. */
 interface MiddlewareContext {
   options: unknown;
   logger: { debug(message: string, ...rest: unknown[]): void };
   parse(response: Response): Promise<unknown>;
 }
 
-/** Funkcja middleware: dostaje żądanie, kolejny element łańcucha i kontekst; zwraca odpowiedź. */
+/** Element łańcucha: dostaje żądanie, następny element i kontekst. */
 type Middleware = (
   request: MiddlewareRequest,
   next: (request: MiddlewareRequest) => Promise<Response>,
   context: MiddlewareContext,
 ) => Promise<Response>;
 
-/** Funkcja wykonująca właściwe wywołanie sieciowe. */
 type FetchFunction = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Zbiór błędów rzuconych przez samo wywołanie fetch wewnątrz łańcucha. */
+/** Błędy rzucone przez samo wywołanie fetch. */
 const fetchErrors = new WeakSet<object>();
 
 function isFetchError(error: unknown): boolean {
@@ -44,24 +41,19 @@ function isFetchError(error: unknown): boolean {
   return false;
 }
 
-/** Komunikat błędu, gdy middleware zużyło ciało odpowiedzi zamiast zwrócić je dalej. */
 const CONSUMED_BODY_MESSAGE =
   "middleware consumed the response body; use response.clone() to inspect it, or return new Response(body, response) to consume and replace it";
 
-/** Komunikat błędu, gdy `ctx.parse` dostaje odpowiedź o zużytym ciele. */
 const PARSE_CONSUMED_MESSAGE =
   "cannot ctx.parse() a response whose body was already consumed; call ctx.parse() instead of reading the body, or read via response.clone()";
 
-/** Zwraca prawdę, gdy ciało odpowiedzi zostało odczytane albo strumień jest zablokowany. */
 function bodyConsumed(response: Response): boolean {
   return response.bodyUsed || (response.body?.locked ?? false);
 }
 
 /**
- * Składa łańcuch middleware wokół fetch. Bez middleware zwraca fetch bez zmian. Pierwszy element
- * listy jest zewnętrzny, ostatni najbliżej sieci. Błąd z fetch zostaje znormalizowany i
- * oznaczony, a odpowiedź o zużytym ciele po przejściu łańcucha zgłasza błąd z dosłownym
- * komunikatem.
+ * Składa łańcuch wokół fetch (pierwszy element jest zewnętrzny); błąd z fetch jest normalizowany
+ * i oznaczany, a odpowiedź o zużytym ciele po przejściu łańcucha zgłasza błąd.
  */
 function composeMiddleware(fetchFunction: FetchFunction, middleware: readonly Middleware[], context: MiddlewareContext): FetchFunction {
   if (middleware.length === 0) return fetchFunction;
@@ -87,11 +79,7 @@ function composeMiddleware(fetchFunction: FetchFunction, middleware: readonly Mi
   };
 }
 
-/**
- * Buduje kontekst z leniwym parsowaniem: wynik parsowania jest zapamiętany per odpowiedź, a
- * parsowanie pracuje na klonie, więc oryginalne ciało pozostaje nietknięte. Odpowiedź o zużytym
- * ciele zgłasza błąd z dosłownym komunikatem.
- */
+/** Buduje kontekst z leniwym parsowaniem na klonie odpowiedzi; wynik jest zapamiętany per odpowiedź. */
 function middlewareContext(
   options: unknown,
   logger: MiddlewareContext["logger"],

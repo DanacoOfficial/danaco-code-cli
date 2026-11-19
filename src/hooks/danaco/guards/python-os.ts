@@ -3,8 +3,8 @@
 // Version: 1.1.0
 //
 // Zgodność z Pythonem dla guardów hasła: opis błędów systemu plików jak `str()` i `repr()`
-// wyjątków `OSError`, błąd `ValueError` oraz sprawdzenie typów liczbowych z JSON (`isinstance(x,
-// int)` obejmuje wartości logiczne).
+// wyjątków `OSError`, błąd `ValueError` oraz sprawdzenie typów liczbowych z JSON (wywołanie
+// `isinstance(x, int)` obejmuje wartości logiczne).
 
 import { errorRepr, pythonRepr } from "../hook-run.ts";
 import { PythonFloat, parsePythonJson } from "../work-mode/python-value.ts";

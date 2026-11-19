@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Zegar sesji w trybie rzeczywistym (z możliwością wstrzymania) albo wirtualnym, w którym czas i
+// zegary jednorazowe przesuwa wyłącznie wywołanie `advance`, co umożliwia deterministyczne testy.
+
 import type { Clock } from "../shared/index.ts";
 import type { ClockMode } from "./keys.ts";
 

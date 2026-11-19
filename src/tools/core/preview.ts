@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Kanał podglądu operatora: zdarzenia (procesy, wyszukiwania, zmiany plików, zadania, agenci,
-// sieć) trafiają do `preview/events.jsonl` z rotacją. Moduł prowadzi stan ostatnich zdarzeń
+// sieć) trafiają do dziennika `events.jsonl` z rotacją. Moduł prowadzi stan ostatnich zdarzeń
 // każdego rodzaju, pliki diff zmian i widok Markdown. Błąd podglądu nie zmienia wyniku narzędzia.
 
 import { appendFileSync, chmodSync, closeSync, constants, mkdirSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeSync } from "node:fs";
@@ -159,7 +159,7 @@ function storeDiff(target: string, diffText: string, runtime: CoreRuntime): stri
     const path = join(root, "diffs", fileStamp(runtime.clock.now()) + "-" + process.pid + "-" + String(seq).padStart(4, "0") + "-" + base + ".diff");
     const [masked] = maskResult(diffText, runtime);
     writeNew(path, Buffer.from(masked, "utf8").subarray(0, settings.PREVIEW_DIFF_MAX_BYTES), DIFF_MODE);
-    if (seq % settings.PREVIEW_PRUNE_EVERY === 1) pruneDiffs(join(root, "diffs"), undefined, undefined, runtime);
+    if ((seq - 1) % settings.PREVIEW_PRUNE_EVERY === 0) pruneDiffs(join(root, "diffs"), undefined, undefined, runtime);
     return path;
   } catch {
     return "";
@@ -255,7 +255,7 @@ function renderPreviewMarkdown(runtime: CoreRuntime): string {
     if (items.length === 0) continue;
     lines.push("## " + title, "", "| czas | stan | narzędzie | cel | opis |", "|---|---|---|---|---|");
     for (const item of items.slice(0, settings.PREVIEW_ROWS)) {
-      const target = String(item["target"] ?? "").replace(/\|/g, "\\|").slice(0, settings.PREVIEW_TARGET_MAX);
+      const target = String(item["target"] ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ").slice(0, settings.PREVIEW_TARGET_MAX);
       let summary = String(item["summary"] ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ").slice(0, settings.PREVIEW_SUMMARY_MAX);
       if (item["diff_ref"]) summary += " ([diff](" + String(item["diff_ref"]) + "))";
       lines.push("| " + String(item["ts"] ?? "").slice(11, 19) + " | " + String(item["state"] ?? "") + " | " + String(item["tool"] ?? "") + " | " + target + " | " + summary + " |");

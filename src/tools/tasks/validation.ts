@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Walidacja pól zadania: teksty, wybory, tagi, listy identyfikatorów, metadane, termin, szacunek
-// i postęp oraz normalizacja wsadu tworzenia i zmiany. Każde naruszenie to ToolError z kodem
-// invalid_argument.
+// Walidacja pól zadania i normalizacja wsadu tworzenia i zmiany; każde naruszenie to ToolError
+// z kodem invalid_argument.
 
 import { ToolError } from "../tool.ts";
 import { PRIORITIES, STATUSES } from "./graph.ts";
@@ -25,10 +24,10 @@ const SINGLE_ONLY: readonly string[] = ["subject", "description"];
 /** Pola będące listami identyfikatorów zadań. */
 const ID_LIST_KEYS: readonly string[] = ["blockedBy", "blocks", "addBlockedBy", "removeBlockedBy", "addBlocks", "removeBlocks"];
 
-/** Wzorzec terminu `RRRR-MM-DD[T GG:MM[:SS]][Z]`. */
+/** Wzorzec terminu: data z opcjonalną godziną i znacznikiem Z. */
 const DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?Z?)?$/;
 
-/** Wzorzec tagu: litery, cyfry i znaki `. : / # + @ -` do `TAG_MAX` znaków. */
+/** Wzorzec tagu: litery, cyfry i `. : / # + @ -`, do `TAG_MAX` znaków. */
 function tagPattern(settings: TasksSettings): RegExp {
   return new RegExp("^[\\w.:/#+@-]{1," + settings.TAG_MAX + "}$");
 }
@@ -53,8 +52,8 @@ function isInteger(value: unknown): value is number {
 }
 
 /**
- * Tekst po przycięciu: `null`/`undefined` daje pusty napis (albo błąd, gdy wymagany), wartość
- * niebędąca napisem, pusty wymagany i tekst dłuższy niż `high` są błędem.
+ * Tekst po przycięciu: `null`/`undefined` daje pusty napis (błąd, gdy wymagany); inny typ, pusty
+ * wymagany i tekst dłuższy niż `high` są błędem.
  */
 function cleanText(value: unknown, name: string, high: number, required = false): string {
   if (value === null || value === undefined) {
@@ -68,7 +67,7 @@ function cleanText(value: unknown, name: string, high: number, required = false)
   return text;
 }
 
-/** Wartość z listy dozwolonych (plus `extra`); inna jest błędem z wykazem dopuszczonych. */
+/** Wartość z listy dozwolonych (plus `extra`); inna jest błędem z wykazem. */
 function cleanChoice(value: unknown, name: string, allowed: readonly string[], extra: readonly string[] = []): string {
   if (typeof value !== "string" || (!allowed.includes(value) && !extra.includes(value)))
     throw invalid("Field " + name + " accepts only: " + [...allowed, ...extra].join(", ") + "; " + JSON.stringify(value) + " given.");
@@ -157,6 +156,7 @@ function cleanProgress(value: unknown, settings: TasksSettings): number {
 
 /** Zadanie nadrzędne: numer zadania albo `ref`; pusty dozwolony. */
 function cleanParent(value: unknown, settings: TasksSettings): string {
+  if (typeof value !== "string" && !isInteger(value)) throw invalid("Field parent_id must be a task number.");
   const text = identifierText(value);
   if (text && !(idPattern(settings).test(text) || refPattern(settings).test(text))) throw invalid("Field parent_id must be a task number.");
   return text;

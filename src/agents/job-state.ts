@@ -160,7 +160,7 @@ function tempoFromLegacy(tempo: Tempo | undefined, needsYou: boolean | undefined
   return tempo ?? (needsYou === true ? "blocked" : "idle");
 }
 
-/** Czas ostatniego stanu końcowego ma tylko zadanie rozliczone; z nierozliczonego go zdejmujemy. */
+/** Czas ostatniego stanu końcowego ma tylko zadanie rozliczone; z nierozliczonego jest on usuwany. */
 function normalizeForWrite(job: JobState): JobState {
   const hasCron = job.inFlight?.kinds.includes(SESSION_CRON) === true;
   let next = job;
@@ -221,7 +221,7 @@ type SettleResult = { kind: "none" } | { kind: "settled" | "dead-epoch"; job: Jo
 
 /**
  * Zadanie zablokowane i wznawialne nie jest rozliczane po awarii, bo można je wznowić. Zadanie
- * wznawiane samoczynnie, które zawiodło dawniej niż wiek martwej epoki, zapisujemy jako zatrzymane.
+ * wznawiane samoczynnie, które zawiodło dawniej niż wiek martwej epoki, jest zapisywane jako zatrzymane.
  */
 function settleJob(
   job: JobState | undefined,
@@ -280,8 +280,8 @@ function reapMarks(
 }
 
 /**
- * Zadanie bez żywego procesu roboczego, starsze niż okres łaski i niepodtrzymywane pokazujemy
- * jako sierotę.
+ * Zadanie bez żywego procesu roboczego, starsze niż okres łaski i niepodtrzymywane jest pokazywane
+ * jako sierota.
  */
 function displayWithoutWorker(
   job: JobState,

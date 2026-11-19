@@ -5,8 +5,8 @@
 // Testy śledzenia polecenia w tle i plików przyczyny wyjścia: ostatni wiersz, okresowy zapis
 // stanu oraz odbiór i zapis plików z przyczyną i szczegółem wyjścia.
 
-import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { afterEach, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createExecTracker, normalizeOutput, repeatEvery } from "../../src/agents/exec-tracker.ts";
@@ -22,6 +22,17 @@ import type { JobState } from "../../src/agents/job-state.ts";
 import { FakeStore, ManualClock, settleMicrotasks } from "./worker-fakes.ts";
 
 const LIMITS = { trackMs: 2000, lineChars: 800 };
+const directories: string[] = [];
+
+afterEach(() => {
+  while (directories.length > 0) rmSync(directories.pop() as string, { recursive: true, force: true });
+});
+
+function temporaryDirectory(prefix: string): string {
+  const directory = mkdtempSync(join(tmpdir(), prefix));
+  directories.push(directory);
+  return directory;
+}
 
 function baseJob(): JobState {
   return {
@@ -105,7 +116,7 @@ test("a repeating task runs every interval until cancelled", () => {
 });
 
 test("the exit cause is written by the worker and taken exactly once by the supervisor", () => {
-  const directory = mkdtempSync(join(tmpdir(), "exit-cause-"));
+  const directory = temporaryDirectory("exit-cause-");
   writeExitCause(directory, "uncaught:TypeError");
   expect(takeExitCause(directory, 65536)).toBe("uncaught:TypeError");
   expect(takeExitCause(directory, 65536)).toBeUndefined();
@@ -113,7 +124,7 @@ test("the exit cause is written by the worker and taken exactly once by the supe
 });
 
 test("the exit detail is taken only when its first line names the same cause", () => {
-  const directory = mkdtempSync(join(tmpdir(), "exit-detail-"));
+  const directory = temporaryDirectory("exit-detail-");
   writeExitDetail(directory, "uncaught:TypeError", "stack line", 20000);
   expect(takeExitDetail(directory, "other", 65536)).toBeUndefined();
   writeExitDetail(directory, "uncaught:TypeError", "stack line", 20000);
@@ -121,7 +132,7 @@ test("the exit detail is taken only when its first line names the same cause", (
 });
 
 test("an overlong or empty detail is not written and an oversized cause file is dropped", () => {
-  const directory = mkdtempSync(join(tmpdir(), "exit-limit-"));
+  const directory = temporaryDirectory("exit-limit-");
   writeExitDetail(directory, "cause", "   ", 100);
   writeExitDetail(directory, "cause", "x".repeat(200), 100);
   expect(takeExitDetail(directory, "cause", 65536)).toBeUndefined();
@@ -131,7 +142,7 @@ test("an overlong or empty detail is not written and an oversized cause file is 
 });
 
 test("clearing the exit cause removes both files before the next start", () => {
-  const directory = mkdtempSync(join(tmpdir(), "exit-clear-"));
+  const directory = temporaryDirectory("exit-clear-");
   writeExitCause(directory, "cause");
   writeExitDetail(directory, "cause", "detail", 100);
   clearExitCause(directory, 65536);

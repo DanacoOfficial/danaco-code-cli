@@ -17,8 +17,7 @@ class ScheduleError extends Error {
 
 /**
  * Harmonogram: `intervalS > 0` dla interwału, w przeciwnym razie pięć zbiorów pól cron. Flagi
- * `daysAny` i `weekdaysAny` mówią, czy pole dnia zaczynało się od `*`, co decyduje o semantyce
- * łączenia dnia miesiąca z dniem tygodnia.
+ * `daysAny` i `weekdaysAny` wskazują pola dnia zaczynające się od `*` (semantyka łączenia dni).
  */
 interface Schedule {
   text: string;
@@ -39,7 +38,6 @@ interface ScheduleLimits {
   searchDays: number;
 }
 
-/** Mnożniki jednostek czasu w sekundach. */
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
 /** Interwał: opcjonalne `every`/`co`, liczba i jednostka. */
 const INTERVAL = /^(?:every\s+|co\s+)?(\d+)\s*([smhd])$/i;
@@ -49,9 +47,8 @@ const DURATION = /^\+?(\d+)\s*([smhd])$/i;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 /** Tylko cyfry ASCII; cyfry innych alfabetów i indeksy górne nie są liczbami. */
 const ASCII_DIGITS = /^[0-9]+$/;
-/** Nazwy miesięcy (1–12). */
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-/** Nazwy dni tygodnia (0–6, niedziela = 0). */
+/** Nazwy dni tygodnia: niedziela = 0. */
 const WEEKDAYS: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 /** Zakresy pięciu pól: minuta, godzina, dzień miesiąca, miesiąc, dzień tygodnia. */
 const RANGES: ReadonlyArray<readonly [number, number]> = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
@@ -97,10 +94,7 @@ function field(text: string, low: number, high: number, names: Record<string, nu
   return values;
 }
 
-/**
- * Rozbiera interwał (`every 10m`, `30s`, `2h`, `1d`) albo wyrażenie cron `m h dom mon dow`.
- * Białe znaki są zwijane; pusty tekst, zła liczba pól i wartości poza zakresem są błędami.
- */
+/** Rozbiera interwał (`every 10m`, `30s`) albo wyrażenie cron `m h dom mon dow`; błędy to `ScheduleError`. */
 function parseSchedule(text: unknown, limits: ScheduleLimits): Schedule {
   if (typeof text !== "string" || text.trim() === "") throw new ScheduleError("Schedule is required.");
   const value = text.trim().split(/\s+/).join(" ");
@@ -138,10 +132,7 @@ function dayMatches(schedule: Schedule, day: Date): boolean {
   return byDay || byWeekday;
 }
 
-/**
- * Zwraca pierwszy termin ściśle po `momentMs`. Interwał dodaje sekundy; wyrażenie cron szuka od
- * następnej pełnej minuty dzień po dniu w horyzoncie `searchDays`, a brak terminu jest błędem.
- */
+/** Zwraca pierwszy termin ściśle po `momentMs`; wyrażenie cron jest szukane dzień po dniu w `searchDays`. */
 function nextAfter(schedule: Schedule, momentMs: number, searchDays: number): number {
   if (schedule.intervalS > 0) return momentMs + schedule.intervalS * MS_PER_SECOND;
   const start = floorToMinute(momentMs) + MS_PER_MINUTE;
@@ -160,11 +151,7 @@ function nextAfter(schedule: Schedule, momentMs: number, searchDays: number): nu
   throw new ScheduleError("Schedule has no occurrence within five years.");
 }
 
-/**
- * Rozbiera wygaśnięcie: czas względny (`+2h`, `30m`, `1d`) albo datę ISO 8601. Sama data to
- * lokalna północ; data ze strefą jest przeliczana na czas lokalny. Termin nie późniejszy od
- * `nowMs` jest błędem.
- */
+/** Rozbiera wygaśnięcie: czas względny (`+2h`) albo datę ISO 8601; termin nie późniejszy od `nowMs` jest błędem. */
 function parseExpiry(text: unknown, nowMs: number): number {
   const value = String(text).trim();
   const duration = DURATION.exec(value);

@@ -11,7 +11,7 @@ import { ToolError } from "../tool.ts";
 import { iso, iterEvents } from "./activity.ts";
 import type { ActivityEvent } from "./activity.ts";
 import { mask } from "./guard.ts";
-import { atomicWrite, counts, isReady, parseTime, sortTasks, unresolved } from "./taskfiles.ts";
+import { atomicWrite, isReady, parseTime, sortTasks, unresolved } from "./taskfiles.ts";
 import type { TaskRecord } from "./taskfiles.ts";
 
 /** Rodzaje wpisów raportu w kolejności sekcji. */

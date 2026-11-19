@@ -121,7 +121,6 @@ function newAccountName(registry: AccountRegistry, requested: string | undefined
   return `account-${index}`;
 }
 
-/** Dodaje konto z klucza API, tokenu stałego albo logowania OAuth (token bez wartości). */
 /**
  * Logowanie OAuth wymaga dwóch żądań: pierwsze (bez kodu) zwraca adres autoryzacji, drugie
  * (z kodem i stanem) dodaje konto. Konto o nazwie zajętej przez inne konto nie jest nadpisywane
@@ -150,6 +149,7 @@ async function oauthLogin(
   return undefined;
 }
 
+/** Dodaje konto z klucza API, tokenu stałego albo logowania przez wstrzyknięty mechanizm (token bez wartości). */
 async function login(request: Extract<AccountControlRequest, { type: "account_login" }>, context: AccountControlContext): Promise<void> {
   const name = newAccountName(context.registry, request.account_id);
   if (!validAccountName(name)) throw new AccountError("ACCOUNT_NAME_INVALID", `invalid account name: ${name}`);

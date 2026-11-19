@@ -2,30 +2,23 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Postać `tables`: tabele HTML zamieniane na tabele markdown z numerem i nagłówkiem sekcji
-// (nagłówek z `thead` albo wiersza `th`), z powtórzeniem komórek z colspan, przycięciem długich
-// komórek, spłaszczeniem tabel zagnieżdżonych i pominięciem tabel bez wierszy.
+// Postać `tables`: tabele HTML jako tabele markdown z nagłówkiem sekcji; colspan, długie komórki i
+// tabele zagnieżdżone są obsługiwane, tabele bez wierszy pomijane.
 
 import { BLOCK_TAGS, HEADINGS, IGNORED_TAGS } from "./html.ts";
 import type { HtmlNode } from "./html.ts";
 import { HEADING_ANCHOR, WS, tableRows } from "./renderer.ts";
 
-/**
- * Limity postaci `tables`: znaki komórki, znaki nagłówka sekcji, największe powtórzenie colspan.
- */
+/** Limity postaci `tables`: znaki komórki, znaki nagłówka sekcji i powtórzenia colspan. */
 interface TableLimits {
   cellMax: number;
   headingMax: number;
   colspanMax: number;
 }
 
-/** Znaczniki rozdzielające słowa spacją w tekście komórki. */
 const SEPARATING = new Set(["br", "table", "ul", "ol", "li", "pre", "td", "th"]);
 
-/**
- * Tekst poddrzewa po zwinięciu białych znaków, bez pól formularzy; elementy blokowe rozdzielają
- * słowa spacją.
- */
+/** Tekst poddrzewa po zwinięciu białych znaków, bez pól formularzy. */
 function plainText(node: HtmlNode): string {
   const parts: string[] = [];
   const collect = (current: HtmlNode): void => {
@@ -43,7 +36,7 @@ function plainText(node: HtmlNode): string {
   return parts.join("").replace(WS, " ").trim();
 }
 
-/** Tekst komórki: najwyżej `cellMax` znaków (dalej `…`), `|` jako `\|`. */
+/** Tekst komórki do `cellMax` znaków (dalej `…`), `|` jako `\|`. */
 function cellMarkdown(cell: HtmlNode, limits: TableLimits): string {
   let text = plainText(cell);
   if (text.length > limits.cellMax) text = text.slice(0, limits.cellMax) + "…";
@@ -57,9 +50,8 @@ function colspan(cell: HtmlNode, limits: TableLimits): number {
 }
 
 /**
- * Tabela HTML jako tabela markdown: nagłówek z `thead` albo pierwszego wiersza złożonego z `th`,
- * inaczej `col. 1 | col. 2 | …`; komórka z colspan jest powtarzana, tabele zagnieżdżone
- * spłaszczone do tekstu komórki, krótkie wiersze dopełniane. Pusty napis dla tabeli bez wierszy.
+ * Tabela HTML jako tabela markdown: nagłówek z `thead` albo pierwszego wiersza z `th`, inaczej
+ * `col. 1 | col. 2 | …`; krótkie wiersze są dopełniane; tabela bez wierszy daje pusty napis.
  */
 function tableMarkdown(table: HtmlNode, limits: TableLimits): string {
   const rows: Array<[boolean, boolean, string[]]> = [];
@@ -79,10 +71,7 @@ function tableMarkdown(table: HtmlNode, limits: TableLimits): string {
   return [line(header), "|" + Array.from({ length: width }, () => "---").join("|") + "|", ...body.map(line)].join("\n");
 }
 
-/**
- * Tabele poddrzewa w kolejności dokumentu (bez zagnieżdżonych) z tekstem ostatniego nagłówka
- * przed każdą.
- */
+/** Tabele poddrzewa (bez zagnieżdżonych) z tekstem ostatniego nagłówka przed każdą. */
 function tablesWithHeadings(root: HtmlNode, limits: TableLimits): Array<[HtmlNode, string]> {
   const found: Array<[HtmlNode, string]> = [];
   let heading = "";

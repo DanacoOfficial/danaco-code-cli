@@ -2,14 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Nagłówki x-danaco-* opisujące sesję: rodzaj sesji, agenta i agenta nadrzędnego, kontener, sesję
-// zdalną, aplikację kliencką oraz listę użytych narzędzi. Limity rozmiaru są takie jak w
-// oryginale.
+// Nagłówki x-danaco-* opisujące sesję: rodzaj sesji, agenta, kontener, aplikację kliencką i
+// użyte narzędzia.
 
-/**
- * Kontekst sesji do nagłówków. Każde pole jest opcjonalne; nagłówek powstaje tylko dla wartości
- * niepustej. `background` wybiera rodzaj sesji w tle.
- */
+/** Kontekst sesji; nagłówek powstaje tylko dla wartości niepustej. */
 interface AppHeaderContext {
   background?: boolean;
   agentId?: string;
@@ -20,24 +16,17 @@ interface AppHeaderContext {
   toolNames?: readonly string[];
 }
 
-/** Największa liczba nazw narzędzi w nagłówku. */
 const TOOLS_MAX_ENTRIES = 64;
 
-/** Największy rozmiar wartości nagłówka narzędzi w bajtach. */
 const TOOLS_MAX_BYTES = 7168;
 
-/** Największy rozmiar jednej nazwy narzędzia w bajtach. */
 const TOOL_NAME_MAX_BYTES = 256;
 
 function escapeNonAscii(text: string): string {
   return text.replace(/[\u007f-￿]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 
-/**
- * Buduje wartość nagłówka narzędzi: lista JSON nazw, z pominięciem nazw pustych i dłuższych niż
- * limit bajtów, najwyżej 64 wpisy, całość najwyżej 7168 bajtów (nadmiarowe nazwy odpadają od
- * końca). Brak nazw daje `undefined`.
- */
+/** Lista JSON nazw narzędzi: najwyżej 64 wpisy i 7168 bajtów; nazwy puste lub zbyt długie są pomijane. */
 function toolsHeaderValue(names: readonly string[]): string | undefined {
   const encoder = new TextEncoder();
   const kept: string[] = [];
@@ -51,10 +40,7 @@ function toolsHeaderValue(names: readonly string[]): string | undefined {
   return kept.length > 0 ? escapeNonAscii(JSON.stringify(kept)) : undefined;
 }
 
-/**
- * Buduje nagłówki aplikacji: rodzaj sesji (`cli` albo `cli-bg`) zawsze, pozostałe tylko dla
- * wartości niepustych, w stałej kolejności.
- */
+/** Nagłówki aplikacji: rodzaj sesji zawsze, pozostałe tylko dla wartości niepustych. */
 function appHeaders(context: AppHeaderContext): Record<string, string> {
   const headers: Record<string, string> = { "x-danaco-app": context.background ? "cli-bg" : "cli" };
   if (context.remoteContainerId) headers["x-danaco-remote-container-id"] = context.remoteContainerId;

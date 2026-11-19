@@ -23,7 +23,7 @@ import type { SessionSystem } from "./system.ts";
 
 /**
  * Zależności hooka sesji. Pola o podagencie, rodzicu, roli, katalogu projektu konta i tytule
- * startowym odpowiadają zmiennym środowiska, które w oryginale ustawiał launcher; silnik podaje
+ * startowym odpowiadają zmiennym środowiska, które w oryginale ustawiał launcher; Code CLI podaje
  * je ze swoich danych. `clientPid` i `forkFlagParent` zastępują odczyt drzewa procesów klienta.
  */
 interface SessionHookDeps {
@@ -193,8 +193,8 @@ function existingAccounts(ctx: SessionContext): string[] {
   return ctx.accounts.filter((account) => ctx.deps.system.homeOf(account) !== undefined);
 }
 
-// Odpowiednik glob.escape: znaki wzorca w ścieżce domowej zamykamy w nawiasach, żeby były
-// literami.
+// Odpowiednik glob.escape: znaki wzorca w ścieżce domowej są zamykane w nawiasach, aby były
+// traktowane dosłownie.
 function globEscape(path: string): string {
   return path.replace(/[*?[]/g, (character) => `[${character}]`);
 }

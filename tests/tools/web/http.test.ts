@@ -8,7 +8,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import net from "node:net";
 import http from "node:http";
-import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, chmodSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fetchUrl } from "../../../src/tools/web/http.ts";
 import type { FetchOptions } from "../../../src/tools/web/http.ts";
@@ -266,7 +266,7 @@ class DripServer {
   port = 0;
   stopped = false;
 
-  /** Tworzy obiekt z podanymi parametrami. */
+  /** Tworzy serwer z opóźnieniem nagłówków i bajtów treści (ms) oraz długością treści. */
   constructor(readonly headerDelay: number, readonly bodyDelay: number, readonly bodyLength: number) {}
 
   /** Uruchamia nasłuch na wolnym porcie adresu lokalnego. */
@@ -373,9 +373,8 @@ test("fetchUrl rejects unsupported content encodings, tolerates corrupt compress
 });
 
 test("fetchUrl treats a cache directory that is a symbolic link as unusable and bypasses the cache", async () => {
-  const { symlinkSync, mkdirSync: makeDir } = await import("node:fs");
   const real = join(env.root, "real-cache");
-  makeDir(real, { recursive: true });
+  mkdirSync(real, { recursive: true });
   const link = join(env.root, "linked-cache");
   symlinkSync(real, link);
   const resp = await get("/etag", { cfg: env.cfg({ cacheDir: link }) });

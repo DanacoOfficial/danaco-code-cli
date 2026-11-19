@@ -2,49 +2,33 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Przyrostowe zmiany `ViewModel` (dołożenie, zastąpienie, zmiana właściwości, usunięcie) i ich
-// łączenie przed wysyłką.
+// Poprawki `ViewModel` i ich łączenie.
 
 import type { ViewNode, ViewPatch } from "./view-model.ts";
 
-/**
- * Tworzy poprawkę dołączającą węzeł do kanału. Bez `targetId` dokłada na końcu korzenia,
- * z `targetId` dokłada jako dziecko wskazanego węzła.
- */
+/** Bez `targetId` dokłada na końcu korzenia, z nim jako dziecko węzła. */
 function appendPatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
   return targetId === undefined
     ? { channel, op: "append", node }
     : { channel, op: "append", node, targetId };
 }
 
-/**
- * Tworzy poprawkę zastępującą węzeł nowym. Bez `targetId` zastępuje korzeń kanału,
- * z `targetId` zastępuje wskazany węzeł.
- */
+/** Bez `targetId` zastępuje korzeń kanału, z nim wskazany węzeł. */
 function replacePatch(channel: string, node: ViewNode, targetId?: string): ViewPatch {
   return targetId === undefined
     ? { channel, op: "replace", node }
     : { channel, op: "replace", node, targetId };
 }
 
-/**
- * Tworzy poprawkę zmieniającą same właściwości wskazanego węzła, bez wymiany jego poddrzewa.
- */
 function propsPatch(channel: string, targetId: string, props: Record<string, unknown>): ViewPatch {
   return { channel, op: "props", targetId, props };
 }
 
-/**
- * Tworzy poprawkę usuwającą wskazany węzeł z kanału.
- */
 function removePatch(channel: string, targetId: string): ViewPatch {
   return { channel, op: "remove", targetId };
 }
 
-/**
- * Scala następujące po sobie poprawki właściwości o tym samym kanale i celu w jedną, łącząc ich
- * właściwości. Poprawki innych typów i na innych celach zostają nienaruszone i w kolejności.
- */
+/** Scala kolejne poprawki właściwości o tym samym kanale i celu. */
 function coalescePatches(patches: ViewPatch[]): ViewPatch[] {
   const out: ViewPatch[] = [];
   for (const patch of patches) {

@@ -45,3 +45,33 @@ test("reports an unknown tool and invalid arguments as errors instead of throwin
   expect((await runBuiltinTool(built.value, "NoSuchTool", {}, context)).ok).toBe(false);
   expect((await runBuiltinTool(built.value, "Read", { file_path: 5 }, context)).ok).toBe(false);
 });
+
+test("a read tool and an MCP tool are settled by the permission gate before they run", async () => {
+  const built = createBuiltinRegistry(ENV);
+  if (!built.ok) throw built.error;
+  const ran: string[] = [];
+  const view = { version: 1, root: { kind: "text" } } as never;
+  for (const name of ["mcp__files__write", "Custom"]) {
+    built.value.register({ name, description: "", inputSchema: { type: "object", properties: {} }, sideEffects: "exec", run: async () => (ran.push(name), { view }) });
+  }
+  const asked: string[] = [];
+  const contextWith = (behavior: "allow" | "ask" | "deny", reason?: string) =>
+    createToolContext({
+      env: ENV,
+      cwd: "/tmp",
+      signal: new AbortController().signal,
+      session: { dir: "/tmp", id: "test" },
+      emit: () => undefined,
+      permission: async (request) => (asked.push(`${request.tool}:${request.sideEffects}`), reason === undefined ? { behavior } : { behavior, reason }),
+    });
+  const denied = await runBuiltinTool(built.value, "Read", { file_path: "/tmp/absent-file-for-test" }, contextWith("deny", "denied by a permission rule"));
+  expect(denied.ok ? "" : `${denied.error.code}: ${denied.error.message}`).toBe("permission: permission denied for Read: denied by a permission rule");
+  const unanswered = await runBuiltinTool(built.value, "mcp__files__write", {}, contextWith("ask"));
+  expect(unanswered.ok ? "" : unanswered.error.message).toBe("operator confirmation required for mcp__files__write");
+  expect(ran).toEqual([]);
+  expect((await runBuiltinTool(built.value, "mcp__files__write", {}, contextWith("allow"))).ok).toBe(true);
+  expect((await runBuiltinTool(built.value, "Custom", {}, contextWith("deny"))).ok).toBe(true);
+  expect((await runBuiltinTool(built.value, "Read", "text", contextWith("deny"))).ok).toBe(false);
+  expect(ran).toEqual(["mcp__files__write", "Custom"]);
+  expect(asked).toEqual(["Read:read", "mcp__files__write:exec", "mcp__files__write:exec"]);
+});

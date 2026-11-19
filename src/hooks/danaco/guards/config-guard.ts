@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Guard konfiguracji serwera (wołany przez guard narzędzi, grupa GUARD) chroni pliki guardów,
+// Guard konfiguracji serwera (wywoływany przez guard narzędzi, grupa GUARD) chroni pliki guardów,
 // pakiety, apt i dpkg, konfigurację zarządzaną Code CLI, hasło Danaco Official oraz katalogi
 // konfiguracji i sekretów. Odmawia obejść apt i dpkg oraz wywołań programu hasła i poleceń /auth.
-// Port `guards/config_guard.py`.
+// Port skryptu `config_guard.py`.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars } from "../python-format.ts";
@@ -25,8 +25,7 @@ import type { GuardContext } from "./secrets-guard.ts";
 
 /**
  * Grupa zmiennych GUARD_CONFIG: ścieżka gniazda usługi hasła. Na serwerze wartość jest stałą
- * modułu;
- * tu jest parametrem z wartością domyślną odtworzoną z przypadków testowych guardu.
+ * modułu; tu jest parametrem z wartością domyślną odtworzoną z przypadków testowych guardu.
  */
 const GUARD_CONFIG = defineGroup("GUARD_CONFIG", {
   PASSWORD_SOCKET: { kind: "string", fallback: "/run/danaco-password-socket" },
@@ -79,7 +78,7 @@ const PASSWORD_HELPER = pyRe(
 const PASSWORD_COMMAND = pyRe(
   String.raw`^\s*/(?:[\w.-]+:)?(?:auth(?:-set|-new|-delete)?|password(?:-set|-remove)?|haslo(?:-nowe|-usun)?)(?:\s|$)`,
 );
-/** Code CLI uruchamiany ścieżką magazynu wersji. */
+/** Code CLI uruchamiany ścieżką version store. */
 const CODE_CLI_PATH_PATTERN = pyRe(String.raw`/ccd-cli/|/claude-code/|/danaco-services/danaco-code-cli/(?:bin|versions|wersje)/`);
 /** Nazwy programu Code CLI i dowiązań etapów magazynu. */
 const CODE_CLI_PROGRAM_NAMES: readonly string[] = [
@@ -164,7 +163,7 @@ function protectedItem(text: string, patterns: readonly string[] = PROTECTED): s
   return null;
 }
 
-/** Czy program jest Code CLI (nazwą albo ścieżką magazynu wersji). */
+/** Czy program jest Code CLI (nazwą albo ścieżką version store). */
 function isCodeCliCommand(program: string): boolean {
   return CODE_CLI_PROGRAM_NAMES.includes(lastPart(program)) || CODE_CLI_PATH_PATTERN.test(program);
 }
@@ -355,7 +354,7 @@ const VARIABLE_USAGE = pyRe(String.raw`\$\{([A-Za-z_][A-Za-z0-9_]*)(?::?-([^}]*)
  * Cel zapisu niewyliczalny: zmienna, podstawienie polecenia albo rozwinięcie nawiasów klamrowych.
  */
 const UNCOMPUTABLE = pyRe(String.raw`\$|` + "`" + String.raw`|\{[^}]*,[^}]*\}`);
-/** Najwięcej słów jednej pętli i wariantów rozwinięcia. */
+/** Najwięcej słów jednej pętli branych pod uwagę przy rozwinięciu. */
 const MAX_LOOP_WORDS = 8;
 /** Najwięcej wariantów rozwinięcia polecenia. */
 const MAX_VARIANTS = 16;

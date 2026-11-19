@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Oznaczenie Danaco w plikach zapisywanych na polecenie: wiersz komentarza w formatach z
-// komentarzem, pole `_danaco` w obiekcie JSON i plik obok dla pozostałych formatów.
+// Oznaczenie Danaco w zapisywanych plikach: wiersz komentarza, pole `_danaco` w JSON albo plik obok.
 
 import { statSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -24,9 +23,7 @@ const SLASH_COMMENT = new Set([".js", ".ts", ".jsx", ".tsx", ".scss", ".go", ".r
 const DASH_COMMENT = new Set([".sql", ".lua"]);
 /** Końcówka nazwy pliku obok, który niesie oznaczenie. */
 const SIDECAR_SUFFIX = ".danaco.txt";
-/** Rozszerzenia tekstowe, dla których oznaczenie trafia do pliku obok. */
 const SIDECAR_TEXT_EXTENSIONS = new Set([".csv", ".tsv"]);
-/** Liczba pierwszych wierszy sprawdzanych na obecność oznaczenia. */
 const MARK_SCAN_LINES = 10;
 
 /**
@@ -62,10 +59,7 @@ function insertPosition(extension: string, lines: string[]): number {
   return 0;
 }
 
-/**
- * Dopisuje wiersz oznaczenia do pliku tekstowego z komentarzem; idempotentnie, z zachowaniem
- * stylu.
- */
+/** Dopisuje wiersz oznaczenia do pliku tekstowego z komentarzem; idempotentnie. */
 function stampHeader(extension: string, data: Uint8Array, fallback: readonly string[]): Uint8Array {
   const line = markLine(extension);
   if (line === "") return data;
@@ -140,10 +134,7 @@ function sidecarNeeded(path: string, data: Uint8Array): boolean {
   return head.includes(0) || (head.length > 0 && controls / head.length > 0.1);
 }
 
-/**
- * Plik obok `<nazwa>.danaco.txt` z oznaczeniem dla formatów bez miejsca na nie; zwraca
- * ostrzeżenia.
- */
+/** Tworzy plik obok z oznaczeniem dla formatów bez miejsca na nie; zwraca ostrzeżenia. */
 function stampSidecar(path: string, data: Uint8Array): string[] {
   if (!sidecarNeeded(path, data)) return [];
   const target = path + SIDECAR_SUFFIX;

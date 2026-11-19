@@ -1,6 +1,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { describe, expect, test } from "bun:test";
 import { bindDeleteGuard, evaluate } from "../../../src/hooks/danaco/guards/delete-guard.ts";
 import { label, loadFixture, messages } from "./guard-fixtures.ts";

@@ -94,7 +94,7 @@ interface ResultOutcome {
   data: AgentResultData;
 }
 
-/** Wykonanie `AgentResult`; `waitCap` pozwala trybowi FOLLOW czekać dłużej niż reguła 3 s. */
+/** Wykonanie `AgentResult`; `waitCap` pozwala trybowi FOLLOW czekać dłużej niż `WAIT_MAX_S`. */
 async function runResult(runtime: AgentsRuntime, input: Record<string, unknown>, context: ToolContext, waitCap?: number): Promise<ResultOutcome> {
   const { store, settings } = runtime;
   const number = agentNumber(input, settings);

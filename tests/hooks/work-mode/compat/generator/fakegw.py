@@ -1,3 +1,9 @@
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Serwer HTTP nagrywania: odpowiada specyfikacjami z plików JSON katalogu i zapisuje dziennik żądań.
+
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 

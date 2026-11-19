@@ -7,8 +7,7 @@
 // odczyt plików pomocniczych.
 
 import { createHash } from "node:crypto";
-import { closeSync, fstatSync, openSync, readFileSync, readSync, readlinkSync } from "node:fs";
-import { constants } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readFileSync, readSync, readlinkSync } from "node:fs";
 
 /** Wynik jednego przebiegu po pliku zwykłym. */
 interface FileScan {
@@ -251,7 +250,7 @@ function decodeBytes(raw: Uint8Array, encoding: string, fallback: readonly strin
     const decoder = decoderFor(encoding, false);
     const text = decoder.decode(raw);
     const utf8 = ["utf-8", "utf8"].includes(encoding.toLowerCase().replace(/_/g, "-"));
-    return [utf8 ? text.replace(/^﻿/, "") : text, encoding.toLowerCase(), codec !== ""];
+    return [utf8 && text.charCodeAt(0) === 0xfeff ? text.slice(1) : text, encoding.toLowerCase(), codec !== ""];
   }
   for (const candidate of fallback) {
     try {

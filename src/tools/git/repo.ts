@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Uruchamianie `git` bez powłoki we własnej grupie procesów z limitem czasu, rozpoznanie
-// repozytorium, kontrola ścieżek względem korzenia oraz walidacja rewizji i nazw gałęzi.
+// Uruchamianie `git` bez powłoki z limitem czasu, rozpoznanie repozytorium oraz walidacja ścieżek, rewizji i gałęzi.
 
 import { spawn } from "node:child_process";
 import { accessSync, constants, existsSync, statSync } from "node:fs";
@@ -14,7 +13,7 @@ import type { EnvSource } from "../../config/index.ts";
 import { checkPath, isProtected, mask, relativeInside } from "./guard.ts";
 import type { GitSettings } from "./settings.ts";
 
-/** Wynik zakończonego procesu git: kod wyjścia oraz pełne stdout i stderr jako tekst. */
+/** Wynik procesu git: kod wyjścia oraz stdout i stderr jako tekst. */
 interface Completed {
   code: number;
   stdout: string;
@@ -36,11 +35,9 @@ const EMPTY_HISTORY = "does not have any commits yet";
 
 /** Zmienne hosta przekazywane procesowi git; pozostałe (poza `LC_*`) są pomijane. */
 const COMMAND_NAMES = ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"];
-/** Przedrostki nazw zmiennych przekazywanych procesowi git. */
 const COMMAND_PREFIXES = ["LC_"];
 /** Fragmenty nazw zmiennych niosących poświadczenie; takie zmienne nie trafiają do procesu. */
 const BLOCKED_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"];
-/** Ścieżka programu git, gdy nie ma go w katalogach zmiennej PATH. */
 const FALLBACK_EXECUTABLE = "/usr/bin/git";
 
 /** Czy zmienna hosta trafia do procesu git: nazwa z listy albo `LC_*`, bez poświadczeń. */
@@ -50,7 +47,7 @@ function commandAllowed(name: string): boolean {
   return COMMAND_NAMES.includes(name) || COMMAND_PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 
-/** Szuka programu git w katalogach zmiennej PATH przekazanego środowiska. */
+/** Szuka programu git w katalogach PATH. */
 function findExecutable(env: EnvSource): string {
   for (const directory of (env["PATH"] ?? "").split(":")) {
     if (directory.length === 0) continue;
@@ -65,11 +62,7 @@ function findExecutable(env: EnvSource): string {
   return FALLBACK_EXECUTABLE;
 }
 
-/**
- * Warstwa wywołań git. Każde polecenie dostaje ustawienia `-c` wyłączające wykonywanie kodu
- * z konfiguracji repozytorium (fsmonitor, haki, filtry przy odczycie), środowisko bez pytań
- * o hasło i edytora oraz limit czasu, po którym cała grupa procesów dostaje SIGKILL.
- */
+/** Warstwa wywołań git: ustawienia `-c` blokują kod z konfiguracji repozytorium, środowisko nie pyta o hasło, a po limicie czasu grupa procesów dostaje SIGKILL. */
 class GitRunner {
   readonly #settings: GitSettings;
   readonly #clock: Clock;
@@ -83,7 +76,6 @@ class GitRunner {
     this.#executable = executable;
   }
 
-  /** Ustawienia podsystemu, z których korzysta warstwa polityki i narzędzia. */
   get settings(): GitSettings {
     return this.#settings;
   }
@@ -106,9 +98,7 @@ class GitRunner {
     return [this.#executable, ...settings.flatMap((item) => ["-c", item]), ...args];
   }
 
-  /**
-   * Uruchamia proces, zbiera wyjście i pilnuje limitu czasu; po limicie zabija grupę procesów.
-   */
+  /** Uruchamia proces, zbiera wyjście i pilnuje limitu czasu (po limicie zabija grupę procesów). */
   #execute(root: string, full: string[], stdin: string | undefined, readonly: boolean): Promise<Completed> {
     const limitMs = this.#settings.timeoutS * 1000;
     return new Promise((resolvePromise, reject) => {
@@ -174,10 +164,7 @@ class GitRunner {
     return names;
   }
 
-  /**
-   * Wykonuje `git <args>` w `root` i zwraca stdout. Niezerowy kod bez `allowFailure` to błąd
-   * `invalid_argument` z zamaskowanym komunikatem uciętym do limitu znaków.
-   */
+  /** Wykonuje `git <args>` w `root` i zwraca stdout; niezerowy kod bez `allowFailure` to `invalid_argument` z zamaskowanym komunikatem. */
   async run(root: string, args: string[], options: RunOptions = {}): Promise<string> {
     const readonly = options.readonly ?? true;
     const overrides = readonly ? await this.filterOverrides(root) : [];
@@ -189,10 +176,7 @@ class GitRunner {
     return done.stdout;
   }
 
-  /**
-   * Katalog główny repozytorium zawierającego `path` (domyślnie `cwd`); ścieżki chronione są
-   * odrzucane, katalog nieistniejący i brak repozytorium dają `not_found`.
-   */
+  /** Katalog główny repozytorium zawierającego `path` (domyślnie `cwd`); ścieżka chroniona to błąd, brak katalogu albo repozytorium daje `not_found`. */
   async resolve(path: string | undefined, cwd: string, op = "read", tool = ""): Promise<string> {
     const real = checkPath(op, path ?? cwd, cwd, this.#settings, tool);
     const directory = existsSync(real) && statSync(real).isDirectory() ? real : dirname(real);
@@ -214,9 +198,7 @@ class GitRunner {
     return result;
   }
 
-  /**
-   * Poprawna nazwa rewizji: bez opcji, białych znaków i dwukropka wskazującego `rewizja:plik`.
-   */
+  /** Poprawna nazwa rewizji: bez opcji, białych znaków i dwukropka (`rewizja:plik`). */
   revision(value: string, name = "rev"): string {
     const text = (value ?? "").trim();
     if (!text || text.startsWith("-") || !REVISION.test(text)) throw new ToolError("invalid_argument", "field " + name + " contains a disallowed revision: " + JSON.stringify(value));
@@ -231,10 +213,7 @@ class GitRunner {
     return resolved;
   }
 
-  /**
-   * Wykluczenia pathspec dla plików chronionych spośród wypisanych przez `listing` (polecenie
-   * przyjmujące `--name-only`); zwraca wzorce `:(exclude,literal)…` i liczbę ukrytych plików.
-   */
+  /** Wykluczenia pathspec dla plików chronionych spośród wypisanych przez `listing`; zwraca wzorce `:(exclude,literal)…` i liczbę ukrytych plików. */
   async protectedPathspecs(root: string, listing: string[], paths: string[] = []): Promise<{ excluded: string[]; hidden: number }> {
     const output = await this.run(root, [...listing, "--name-only", "-z", "--no-renames", "--", ...paths]);
     const names = output.split("\0").filter((item) => item.length > 0);
@@ -260,12 +239,12 @@ class GitRunner {
     return (await this.run(root, ["symbolic-ref", "--quiet", "--short", "HEAD"], { allowFailure: true })).trim();
   }
 
-  /** Bezwzględna ścieżka katalogu `.git` repozytorium. */
+  /** Bezwzględna ścieżka katalogu `.git`. */
   async gitDirectory(root: string): Promise<string> {
     return (await this.run(root, ["rev-parse", "--absolute-git-dir"])).trim();
   }
 
-  /** Nazwa trwającej operacji wieloetapowej (rebase, cherry-pick, revert) albo pusty napis. */
+  /** Nazwa trwającej operacji (rebase, cherry-pick, revert) albo pusty napis. */
   async operationInProgress(root: string): Promise<string> {
     const directory = await this.gitDirectory(root);
     const markers: [string, string][] = [["rebase-merge", "rebase"], ["rebase-apply", "rebase"], ["CHERRY_PICK_HEAD", "cherry-pick"], ["REVERT_HEAD", "revert"]];

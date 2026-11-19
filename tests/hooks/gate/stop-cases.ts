@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Przypadki porównania agentów Stop z oryginałem: zdania z testów oryginału (korpus) oraz przypadki
-// strukturalne (transkrypt, tura z narzędziem, sesja deweloperska, flagi, wyłączniki, błędy).
+// Przypadki porównania agentów Stop z pierwowzorem: zdania z testów pierwowzoru (korpus) oraz
+// przypadki strukturalne (transkrypt, tura z narzędziem, sesja deweloperska, flagi, wyłączniki, błędy).
 
 import corpus from "./stop-corpus.json";
 import type { StopCase } from "./stop-fixture.ts";
@@ -45,7 +45,7 @@ const complianceEvent = (extra: Record<string, unknown> = {}): Record<string, un
 const transcriptEvent = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({ session_id: SESSION, transcript_path: TRANSCRIPT, ...extra });
 const withFlag = (agent: string, suffix: string): Record<string, string> => ({ [`state/${agent}/${SESSION}${suffix}`]: "" });
 
-/** Zdania z testów oryginału dla każdego z trzech agentów. */
+/** Zdania z testów pierwowzoru dla każdego z trzech agentów. */
 function corpusCases(): StopCase[] {
   const cases: StopCase[] = [];
   (corpus as string[]).forEach((text, index) => {
@@ -281,7 +281,7 @@ function brevityCases(): StopCase[] {
   ];
 }
 
-/** Przypadki dopisane po pierwszym porównaniu: tura bez wiadomości rozmówcy i różne postaci identyfikatora sesji. */
+/** Przypadki dodatkowe: tura bez wiadomości rozmówcy i różne postaci identyfikatora sesji. */
 function extraCases(): StopCase[] {
   const rawEvent = (agent: StopCase["agent"], sessionId: string, extra: Partial<StopCase> = {}): StopCase => ({
     name: `${agent} session id ${sessionId}`,

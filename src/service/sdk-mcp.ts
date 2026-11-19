@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Serwery MCP hostowane przez klienta nie mają własnego procesu ani gniazda, dlatego silnik
+// Serwery MCP hostowane przez klienta nie mają własnego procesu ani gniazda, dlatego Code CLI
 // wysyła im wiadomości JSON-RPC żądaniem `mcp_message`, a klient zwraca odpowiedź serwera w polu
 // `mcp_response`. Zestaw takich serwerów klient wymienia w całości żądaniem `mcp_set_servers`.
 
@@ -21,7 +21,7 @@ interface SdkMcpClient {
   request(server: string, method: string, params?: Record<string, unknown>): Promise<unknown>;
 }
 
-// Brak pola `mcp_response` oznacza odpowiedź pustą, bo tak klient odpowiada na powiadomienia.
+// Brak pola `mcp_response` oznacza odpowiedź pustą, jak przy powiadomieniach klienta.
 function createSdkMcpClient(
   requests: ControlRequests,
   signal?: () => AbortSignal | undefined,

@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy klasyfikacji bloków do segmentów T0, T1 i T2.
+
 import { expect, test } from "bun:test";
 import { classify, orderedBySegment, segmentBoundaries } from "../../src/cache/segments.ts";
 import type { Block } from "../../src/cache/block.ts";

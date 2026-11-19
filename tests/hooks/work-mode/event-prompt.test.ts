@@ -2,6 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Porównanie obsługi wiadomości z poleceniami z nagraniami pierwowzoru: skryptowane widoki i moduły.
+
 process.env["TZ"] = "UTC";
 import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -125,7 +128,6 @@ async function execute(scenario: Scenario): Promise<string> {
     try {
       result["ret"] = event["agent_id"] || subagent ? 0 : await handleCommandsModes(context, event, safeSession(event["session_id"]), store);
     } catch (failure) {
-      if (process.env["EH_DEBUG"]) console.error((failure as Error).stack);
       result["error"] = (failure as Error).name;
     }
     Object.assign(result, { out: context.output.join(""), state: store.state, saves: store.saves, calls, goal: goalCalls });

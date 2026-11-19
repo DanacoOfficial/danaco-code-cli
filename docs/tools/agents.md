@@ -1,4 +1,5 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Podsystem narzędzi `agents` — inwentarz pierwowzoru i port
 
 Pierwowzór: `agents/danaco_agents/program.py` (ładuje serwer legacy
@@ -157,8 +158,9 @@ Wszystkie schematy wejścia są płaskie, zawsze mają pole `required` (także p
 49. `AgentList` z agentami: nagłówek „Agents of this session (N, filter X); agent result: AgentResult.” i
     wiersz na agenta: `- #N stan: opis(≤120) | type T | model L | time D | cost C USD` + ` | result:
     ścieżka`, gdy plik istnieje (stan w nazwie angielskiej, jak `STATE_NAMES` pierwowzoru).
-50. `AgentList.wait_s`: schemat 0–3, logika skraca do `WAIT_MAX_S`; bez agentów w sesji wraca od razu; czeka na zmianę migawki
-    `(numer, stan)` co 1 s; postęp: `waiting for a state change · N working · G:MM:SS`.
+50. `AgentList.wait_s`: schemat 0–3, logika skraca do `WAIT_MAX_S`; bez agentów w sesji wraca od
+    razu; czeka na zmianę migawki `(numer, stan)` co 1 s; postęp:
+    `waiting for a state change · N working · G:MM:SS`.
 51. Odnośniki `AgentList`: `danaco://agents` i `danaco://agent/N/status` każdego agenta z wykazu.
 52. `FOLLOW=true`: `AgentStart` czeka do końca tury agenta krokami `AgentResult wait_s=30`, zwraca
     `<start>\n\n--- result of agent #N ---\n<wynik>`; anulowanie (sygnał) zatrzymuje agenta i zwraca

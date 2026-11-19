@@ -8,10 +8,7 @@
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-/**
- * Grupa zmiennych podsystemu cron. Każda liczba z oryginału jest tu zmienną z tą samą wartością
- * domyślną; nazwy pełne mają postać `DANACO_TOOLS_CRON_<NAZWA>`.
- */
+/** Grupa zmiennych podsystemu cron; pełne nazwy mają postać `DANACO_TOOLS_CRON_<NAZWA>`. */
 const TOOLS_CRON = defineGroup("TOOLS_CRON", {
   MAX_JOBS: { kind: "number", fallback: 50 },
   TICK_S: { kind: "number", fallback: 1 },
@@ -38,10 +35,7 @@ const TOOLS_CRON = defineGroup("TOOLS_CRON", {
   PROTECTED_ROOTS: { kind: "list", fallback: ["/etc/danaco/secrets"] },
 });
 
-/**
- * Ustawienia podsystemu w kształcie wygodnym dla kodu. Wartości są już przycięte do dozwolonych
- * granic: `maxJobs` co najmniej 1, `tickS` co najmniej 0,05, `timeoutS` między 1 a `maxTimeoutS`.
- */
+/** Ustawienia podsystemu z wartościami przyciętymi do granic opisanych przy `readCronSettings`. */
 interface CronSettings {
   maxJobs: number;
   tickS: number;
@@ -68,16 +62,15 @@ interface CronSettings {
   protectedRoots: string[];
 }
 
-/** Najmniejszy dopuszczalny okres obiegu wykonawcy w sekundach (jak w oryginale). */
+/** Najmniejszy dopuszczalny okres obiegu wykonawcy w sekundach. */
 const MIN_TICK_S = 0.05;
 
-/** Liczba sekund w dobie, używana do przeliczenia dni interwału. */
 const SECONDS_PER_DAY = 86400;
 
 /**
  * Czyta grupę `TOOLS_CRON` z przekazanego środowiska i normalizuje wartości: limit zadań co
  * najmniej 1, okres obiegu co najmniej 0,05 s, limit czasu polecenia od 1 s do górnej granicy,
- * pozostałe liczby zaokrąglone w dół do całkowitych tam, gdzie oryginał używa liczb całkowitych.
+ * pozostałe liczby zaokrąglone w dół do całkowitych tam, gdzie pierwowzór używa liczb całkowitych.
  */
 function readCronSettings(env: EnvSource): CronSettings {
   const values = readGroup(TOOLS_CRON, env);

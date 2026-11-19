@@ -1,3 +1,4 @@
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Zgodność modułów work-mode z oryginałem
 
 Testy `compat.test.ts` uruchamiają moduły `evidence`, `reports`, `supervisor`, `debugger` i `team` na przypadkach

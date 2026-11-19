@@ -7,6 +7,7 @@
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
 
 /**
  * W trybie planning poza plikiem planu dozwolony jest tylko odczyt; rejected wraca do planowania.
@@ -63,7 +64,7 @@ const WINDOWS_DEVICE_NAMES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Wartość oryginału: 100 znaków. */
+/** Maksymalna długość akceptowanego sluga, zgodna z pierwowzorem: 100 znaków. */
 const SLUG_ACCEPT_MAX_LENGTH = 100;
 
 function isValidSlug(value: unknown): value is string {
@@ -188,13 +189,19 @@ interface ApprovalResponse {
 
 type ApprovalBinding = "unbound" | "already_answered" | "mismatch" | "plan_digest_mismatch" | "bound";
 
-/** Kolejność sprawdzeń jak w oryginale; digest jest wymagany tylko dla zatwierdzenia. */
+/** Kolejność sprawdzeń jak w pierwowzorze; digest jest wymagany tylko dla zatwierdzenia. */
 function bindApproval(pending: ApprovalRequest | undefined, response: ApprovalResponse, requireDigest: boolean): ApprovalBinding {
   if (!pending) return "unbound";
   if (pending.answered) return "already_answered";
   if (pending.requestId !== response.requestId) return "mismatch";
   const digestMatches = response.planDigest !== undefined && response.planDigest === pending.planDigest;
   return requireDigest && response.approved && !digestMatches ? "plan_digest_mismatch" : "bound";
+}
+
+/** Tryb uprawnień przywracany po wyjściu z planu: poprawny tryb zewnętrzny inny niż plan, inaczej wartość zapasowa. */
+function planReturnMode(candidate: string | undefined, fallback: string): string {
+  const mode = candidate === undefined ? undefined : parseExternalMode(candidate);
+  return mode === undefined || mode === "plan" ? fallback : mode;
 }
 
 type ReminderKind = "full" | "sparse";
@@ -226,6 +233,7 @@ export {
   currentStep,
   progressOf,
   bindApproval,
+  planReturnMode,
   reminderFor,
 };
 export type { PlanMode, StepStatus, PlanStep, PlanDocument, ApprovalRequest, ApprovalResponse, ApprovalBinding, ReminderKind };

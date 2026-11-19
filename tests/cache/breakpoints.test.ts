@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy doboru znaczników programowaniem dynamicznym: stabilne granice, limit i przypięcia.
+
 import { expect, test } from "bun:test";
 import { createCostModel } from "../../src/cache/cost-model.ts";
 import { segmentStability, selectBreakpoints } from "../../src/cache/breakpoints.ts";

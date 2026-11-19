@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Symbole z wyrażeń regularnych i ctags: kształt symbolu, normalizacja rodzaju, reguły regex dla
-// JavaScript, TypeScript, Go, Rust, C i C++ oraz odczyt wyniku `ctags --output-format=json`.
+// Symbole z wyrażeń regularnych i ctags: kształt symbolu, rodzaje, reguły regex i odczyt `ctags`.
 
 import type { EnvSource } from "../../config/index.ts";
 import { commandEnvironment } from "./settings.ts";
@@ -38,7 +37,7 @@ const KIND_ALIASES: Readonly<Record<string, string>> = {
   property: "field",
 };
 
-/** Sprowadza rodzaj do małych liter bez odstępów i rozwija aliasy; pusty napis zostaje pusty. */
+/** Sprowadza rodzaj do małych liter i rozwija aliasy. */
 function normalizeKind(kind: string): string {
   const text = (kind ?? "").trim().toLowerCase();
   return KIND_ALIASES[text] ?? text;
@@ -119,11 +118,7 @@ function ctagsAvailable(env: EnvSource): boolean {
   return ctagsPath(env) !== null;
 }
 
-/**
- * Symbole z `ctags --output-format=json` dla listy plików przekazanej na stdin; pusta lista
- * plików, brak narzędzia, błąd uruchomienia i przekroczenie czasu dają pustą listę. Wiersze
- * nie-JSON oraz wpisy inne niż `tag` są pomijane.
- */
+/** Symbole z `ctags --output-format=json` dla listy plików na stdin; błędy i przekroczenie czasu dają pustą listę. */
 function ctagsSymbols(paths: readonly string[], settings: LspSettings, env: EnvSource): CodeSymbol[] {
   const program = ctagsPath(env);
   if (paths.length === 0 || program === null) return [];

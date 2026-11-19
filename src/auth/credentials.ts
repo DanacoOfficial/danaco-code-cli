@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rekord poświadczeń OAuth; reguły wygasania i scalania jak w oryginale.
+// Rekord poświadczeń OAuth; reguły wygasania i scalania jak w pierwowzorze.
 
 type SubscriptionSource = "sign_in" | "profile";
 
@@ -44,15 +44,15 @@ function hasInferenceScope(scopes: readonly string[] | undefined): boolean {
   return Array.isArray(scopes) && scopes.includes("user:inference");
 }
 
-/** Znacznik czasu poza przedziałem od 2025-01-01 do dziesięciu lat w przód uznajemy za błędny. */
+/** Znacznik czasu poza przedziałem od 2025-01-01 do dziesięciu lat w przód jest uznawany za błędny. */
 function isValidTimestamp(value: unknown, now: number): value is number {
   return typeof value === "number" && value >= Date.UTC(2025, 0, 1) && value <= now + 315360000000;
 }
 
 /**
- * Przy logowaniu przyjmujemy nową chwilę wygaśnięcia odświeżenia tylko wtedy, gdy jest poprawna.
- * Przy odświeżeniu zachowujemy mniejszą z wartości, a bez poprawnej poprzedniej nie ustawiamy
- * żadnej.
+ * Przy logowaniu nowa chwila wygaśnięcia odświeżenia jest przyjmowana tylko wtedy, gdy jest
+ * poprawna. Przy odświeżeniu zachowywana jest mniejsza z wartości, a bez poprawnej poprzedniej
+ * żadna nie jest ustawiana.
  */
 function mergeCredentials(existing: OAuthCredentials | undefined, next: OAuthCredentials, mode: "refresh" | "sign_in", now: number): OAuthCredentials {
   const existingValid = existing && isValidTimestamp(existing.refreshTokenExpiresAt, now) ? existing.refreshTokenExpiresAt : undefined;

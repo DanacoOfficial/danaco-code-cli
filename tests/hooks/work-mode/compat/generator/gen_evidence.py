@@ -1,5 +1,11 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-import json, copy
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Generator przypadków modułu evidence: zapisuje cases-evidence.json dla nagrywania pierwowzoru.
+
+import json
 
 cases = []
 
@@ -238,12 +244,12 @@ add("call_verifier", ["prompt", "mm", None], env={"DANACO_EVIDENCE_CONFIG": "{SB
 add("call_verifier", ["prompt", "mm", None], env={"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json", "STUB_GATEWAY": "{SB}/stub.json"},
     files={"conf.json": vconf, "stub.json": json.dumps({"raise": "odmowa bramy"})}, id="verifier-gateway-raise")
 add("call_verifier", ["prompt", "mm", {"miejsca": {}, "czas_weryfikatora_s": 2}], env={"STUB_GATEWAY": "{SB}/stub.json"}, files={"stub.json": "{}"}, id="verifier-noprofile")
-ver_env = {"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json", "DANACO_EVIDENCE_VERIFIER": "{SB}/ver.sh"}
+verifier_env = {"DANACO_EVIDENCE_CONFIG": "{SB}/conf.json", "DANACO_EVIDENCE_VERIFIER": "{SB}/ver.sh"}
 for body, name in [('cat >/dev/null; echo "model=$1"; printf \'%s\' \'{"punkty": [{"nr": 1, "werdykt": "zaliczony"}]}\'', "ok"), ("cat >/dev/null; echo oops >&2; exit 4", "exit"),
                    ("cat >/dev/null; sleep 5", "timeout"), ("cat >/dev/null; echo nothing", "nojson"), ("cat > in.txt; cat in.txt", "echo")]:
-    add("call_verifier", ["pytanie ż", "mm", None], env=ver_env, files={"conf.json": '{"czas_weryfikatora_s": 1}', "ver.sh": "#!/bin/sh\n" + body + "\n"}, executable=["ver.sh"], id="verifier-override-" + name)
-add("call_verifier", ["p", "mm", None], env=ver_env, files={"conf.json": '{"czas_weryfikatora_s": 1}'}, id="verifier-override-missing")
-add("evaluate_plan", [evidence("plan", [], a="zadanie"), [point(1)], None], env=ver_env, files={"conf.json": '{"czas_weryfikatora_s": 1, "czas_oceny_planu_s": 3}',
+    add("call_verifier", ["pytanie ż", "mm", None], env=verifier_env, files={"conf.json": '{"czas_weryfikatora_s": 1}', "ver.sh": "#!/bin/sh\n" + body + "\n"}, executable=["ver.sh"], id="verifier-override-" + name)
+add("call_verifier", ["p", "mm", None], env=verifier_env, files={"conf.json": '{"czas_weryfikatora_s": 1}'}, id="verifier-override-missing")
+add("evaluate_plan", [evidence("plan", [], a="zadanie"), [point(1)], None], env=verifier_env, files={"conf.json": '{"czas_weryfikatora_s": 1, "czas_oceny_planu_s": 3}',
     "ver.sh": "#!/bin/sh\ncat >/dev/null; sleep 2; echo '{\"werdykt\": \"zatwierdzony\"}'\n"}, executable=["ver.sh"], id="evaluate-plan-timeout-override")
 
 # --- werdykty ---

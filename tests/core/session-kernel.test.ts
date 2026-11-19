@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy jądra sesji: komendy, niezmienniki, kolejność zależności, odtwarzanie, migawki i rozgałęzianie.
+
 import { expect, test } from "bun:test";
 import { ok, systemClock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";

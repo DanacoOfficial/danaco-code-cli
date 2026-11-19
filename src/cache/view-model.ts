@@ -4,8 +4,7 @@
 //
 // Model widoku panelu cache dla operatora.
 
-import type { Segment } from "./block.ts";
-import type { Block } from "./block.ts";
+import type { Block, Segment } from "./block.ts";
 import type { CachePlan } from "./allocator.ts";
 import type { LedgerTotals } from "./ledger.ts";
 import type { Invalidation } from "./invalidation.ts";
@@ -33,8 +32,8 @@ function cachePanelView(blocks: readonly Block[], plan: CachePlan, totals: Ledge
   const tokensBySegment: Record<Segment, number> = { T0: 0, T1: 0, T2: 0 };
   const marksBySegment: Record<Segment, number> = { T0: 0, T1: 0, T2: 0 };
   for (const block of blocks) tokensBySegment[block.segment] += block.tokens;
-  for (const breakpoint of plan.breakpoints) {
-    const block = blocks[breakpoint.index];
+  for (const mark of plan.breakpoints) {
+    const block = blocks[mark.index];
     if (block !== undefined) marksBySegment[block.segment]++;
   }
   const total = Math.max(1, plan.totalTokens);

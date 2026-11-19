@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy agentów Stop: porównanie portu z wynikiem oryginału (wyjście, kod, pliki stanu).
+// Testy agentów Stop: porównanie portu z wynikiem pierwowzoru (wyjście, kod, pliki stanu).
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync, rmSync } from "node:fs";

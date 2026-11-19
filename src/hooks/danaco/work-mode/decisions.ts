@@ -277,9 +277,12 @@ function writeAtomically(deps: Pick<DecisionDeps, "pid">, path: string, document
   const temporary = join(dirname(path), `.${basename(path)}.${deps.pid}.tmp`);
   const descriptor = openSync(temporary, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC, permissions);
   try {
-    fchmodSync(descriptor, permissions);
-    writeSync(descriptor, Buffer.from(pythonDumpsIndented(document, 1, false) + "\n", "utf8"));
-    closeSync(descriptor);
+    try {
+      fchmodSync(descriptor, permissions);
+      writeSync(descriptor, Buffer.from(pythonDumpsIndented(document, 1, false) + "\n", "utf8"));
+    } finally {
+      closeSync(descriptor);
+    }
     renameSync(temporary, path);
   } catch (failure) {
     try {

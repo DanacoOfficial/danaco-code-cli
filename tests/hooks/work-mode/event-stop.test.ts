@@ -2,9 +2,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Porównanie obsługi zdarzeń zatrzymania, startu sesji, obserwacji, reguł i wejścia w tryb z nagraniami pierwowzoru.
+
 process.env["TZ"] = "UTC";
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -257,7 +260,7 @@ function buildPorts(w: PyDict, tmp: string, log: PyValue[], diag: string[], stor
   };
 }
 
-/** Opisy wyjątków z śladem stosu różnią się między językami, więc porównywany jest tylko pierwszy wiersz wpisu diagnostycznego. */
+/** Opisy wyjątków ze śladem stosu różnią się między środowiskami uruchomieniowymi, więc porównywany jest tylko pierwszy wiersz wpisu diagnostycznego. */
 function normalize(dumped: string): string {
   const parsed = parsePythonJson(dumped) as PyDict;
   parsed["diag"] = (parsed["diag"] as string[]).map((text) => text.split("\n")[0] as string);
@@ -433,7 +436,6 @@ async function execute(scenario: Scenario): Promise<string> {
           throw new Error("unknown fn " + scenario.fn);
       }
     } catch (failure) {
-      if (process.env["EH_DEBUG"]) console.error((failure as Error).stack);
       result["error"] = (failure as Error).name;
     }
     const files: PyDict = {};
@@ -465,6 +467,5 @@ test("stop, session start, watch, rules and mode entry match the original with s
   }
   expect(bad.slice(0, 5).join("\n")).toBe("");
   expect(scenarios.length).toBeGreaterThan(250);
-  expect(existsSync(tmpdir())).toBe(true);
   expect(pyStrOf("ok")).toBe("ok");
 });

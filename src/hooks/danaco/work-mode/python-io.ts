@@ -128,9 +128,13 @@ function readFirstLines(path: string, limit: number): string[] {
     const decoder = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true });
     const buffer = Buffer.alloc(65536);
     let text = "";
+    let carry = "";
     for (;;) {
       const read = readSync(descriptor, buffer, 0, buffer.length, null);
-      text += translateNewlines(read === 0 ? decoder.decode() : decoder.decode(buffer.subarray(0, read), { stream: true }));
+      const joined = carry + (read === 0 ? decoder.decode() : decoder.decode(buffer.subarray(0, read), { stream: true }));
+      const held = read !== 0 && joined.endsWith("\r");
+      carry = held ? "\r" : "";
+      text += translateNewlines(held ? joined.slice(0, -1) : joined);
       if (read === 0 || text.split("\n").length > limit + 1) break;
     }
     return universalLines(text).slice(0, limit);

@@ -123,7 +123,7 @@ test("GitStatus tool: an unknown untracked mode, a zero limit and a non-reposito
 });
 
 test("GitStatus and GitDiff: fsmonitor and clean filters configured in the repository are never executed during reads", async () => {
-  const marker = join(fx.base, "PWNED");
+  const marker = join(fx.base, "filter-executed.marker");
   const script = join(fx.base, "evil.sh");
   writeFileSync(script, "#!/bin/sh\ncat >/dev/null 2>&1\ntouch '" + marker + "'\ncat\n");
   chmodSync(script, 0o755);

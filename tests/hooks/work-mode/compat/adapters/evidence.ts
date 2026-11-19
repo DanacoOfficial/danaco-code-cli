@@ -1,4 +1,10 @@
-import { readFileSync } from "node:fs";
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Adapter testów zgodności: przekłada przypadki z nagrań wzorca na wywołania modułu dowodów.
+
+import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as E from "../../../../../src/hooks/danaco/work-mode/evidence.ts";
 import type { EvidenceDeps } from "../../../../../src/hooks/danaco/work-mode/evidence.ts";
@@ -8,7 +14,6 @@ import { isOsError, osErrorName } from "../../../../../src/hooks/danaco/work-mod
 import { PythonRuntimeError } from "../../../../../src/hooks/danaco/work-mode/python-errors.ts";
 import { pythonErrorText } from "../../../../../src/hooks/danaco/guards/python-os.ts";
 import { systemClock } from "../../../../../src/shared/clock.ts";
-import { appendFileSync } from "node:fs";
 
 const NODE_NAME = "danaco-nexus";
 const ACCOUNT = "danaco-official";
@@ -83,4 +88,3 @@ export const ADAPTERS: Record<string, (a: A, item: any, sb: string, env: Record<
   },
   results_directory: (a, c, sb, env) => E.resultsDirectory(build(env), a[0], a[1]),
 };
-void join;

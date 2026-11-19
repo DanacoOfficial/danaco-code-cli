@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Grupy zmiennych środowiska `DANACO_*` rdzenia sesji oraz ich rozwiązanie do typowanej konfiguracji
+// `CoreConfig` z wartościami domyślnymi.
+
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 

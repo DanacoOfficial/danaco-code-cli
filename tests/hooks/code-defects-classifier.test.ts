@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy klasyfikatora wyjścia modelu oraz ekstrakcji i skanowania źródła w wykrywaniu wad kodu.
+
 import { expect, test } from "bun:test";
 import { runLoop } from "../../src/engine/loop.ts";
 import type { LoopOptions } from "../../src/engine/loop.ts";

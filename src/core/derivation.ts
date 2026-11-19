@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Graf derywacji magazynów stanu sesji: kolejność topologiczna według zależności, wykrywanie cykli,
+// przeliczanie magazynów pochodnych po zmianie zależności oraz wyjaśnianie łańcuchów zależności.
 
 import type { EnvelopedEvent } from "./event.ts";
 import type { StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";

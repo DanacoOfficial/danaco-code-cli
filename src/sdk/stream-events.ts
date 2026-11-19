@@ -2,20 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy zdarzeń strumienia: unia zdarzeń wiadomości i bloków treści (w tym delty beta: kompakcja,
-// cytowania, podpis myślenia), lista zdarzeń parsowanych jako JSON i rozpoznawanie znanych typów.
+// Typy zdarzeń strumienia, lista zdarzeń parsowanych jako JSON i rozpoznawanie znanych typów.
 
 import type { ContentBlock, Message, StopReason, Usage } from "./types.ts";
 
-/** Początek wiadomości: migawka z pustą treścią i zużyciem startowym. */
 interface MessageStartEvent {
   type: "message_start";
   message: Omit<Message, "model_upstream">;
 }
 
-/**
- * Delta wiadomości: powód zakończenia, zużycie i pola najwyższego poziomu kopiowane warunkowo.
- */
+/** Delta wiadomości: powód zakończenia i zużycie. */
 interface MessageDeltaEvent {
   type: "message_delta";
   delta: { stop_reason: StopReason; stop_sequence: string | null; stop_details?: unknown; container?: unknown };
@@ -24,21 +20,16 @@ interface MessageDeltaEvent {
   input_transformations?: unknown;
 }
 
-/** Koniec wiadomości. */
 interface MessageStopEvent {
   type: "message_stop";
 }
 
-/** Początek bloku treści pod wskazanym indeksem. */
 interface ContentBlockStartEvent {
   type: "content_block_start";
   index: number;
   content_block: ContentBlock;
 }
 
-/**
- * Delta bloku: tekst, częściowy JSON wejścia narzędzia, myślenie, podpis, cytowanie, kompakcja.
- */
 type ContentDelta =
   | { type: "text_delta"; text: string }
   | { type: "input_json_delta"; partial_json: string }
@@ -47,14 +38,12 @@ type ContentDelta =
   | { type: "citations_delta"; citation: unknown }
   | { type: "compaction_delta"; content: unknown; encrypted_content?: unknown };
 
-/** Delta bloku treści pod wskazanym indeksem. */
 interface ContentBlockDeltaEvent {
   type: "content_block_delta";
   index: number;
   delta: ContentDelta;
 }
 
-/** Koniec bloku treści. */
 interface ContentBlockStopEvent {
   type: "content_block_stop";
   index: number;
@@ -65,7 +54,6 @@ interface PingEvent {
   type: "ping";
 }
 
-/** Zdarzenie błędu ze strumienia. */
 interface ErrorEvent {
   type: "error";
   error: { type: string; message: string };

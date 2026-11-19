@@ -71,7 +71,7 @@ describe("files subsystem registration", () => {
     expect(resultLimit(readFilesSettings({ DANACO_TOOLS_FILES_RESULT_MAX_CHARS: "100" }))).toBe(500);
   });
 
-  test("Host variables are taken only from the environment passed in by the caller.", () => {
+  test("host variables are taken only from the environment passed in by the caller", () => {
     expect(tempDir({ TMPDIR: "/t1", TEMP: "/t2" })).toBe("/t1");
     expect(tempDir({ TMPDIR: "", TEMP: "/t2" })).toBe("/t2");
     expect(tempDir({ TMP: "/t3" })).toBe("/t3");

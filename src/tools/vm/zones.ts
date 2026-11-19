@@ -2,20 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Przydział maszyn profilu: odczyt sekcji `vms` pliku wskazanego zmienną DANACO_ASSIGNMENT i
-// wyznaczenie pul objętych przydziałem. Plik jest czytany przy każdym pytaniu.
+// Przydział maszyn profilu z pliku DANACO_ASSIGNMENT, czytanego przy każdym pytaniu.
 
 import { readFileSync } from "node:fs";
 import type { EnvSource } from "../../config/index.ts";
 
-/** Zmienna środowiska z plikiem przydziału profilu (programy i maszyny). */
 const ASSIGNMENT_VARIABLE = "DANACO_ASSIGNMENT";
 
-/**
- * Czyta plik przydziału i zwraca sekcję `vms` albo znacznik: `"all"` (brak zmiennej, brak sekcji
- * albo `all: true` — wszystkie pule), `"none"` (plik nieczytelny, niepoprawny JSON, sekcja albo
- * jej pola złego typu — żadna pula) lub zbiór nazw stref z `zones`.
- */
+/** Czyta sekcję `vms` przydziału: `"all"` (wszystkie pule), `"none"` (żadna pula, także przy błędnym pliku) albo zbiór nazw stref z `zones`. */
 function readAssignment(env: EnvSource): "all" | "none" | Set<string> {
   const path = env[ASSIGNMENT_VARIABLE];
   if (path === undefined || path === "") return "all";
@@ -37,10 +31,7 @@ function readAssignment(env: EnvSource): "all" | "none" | Set<string> {
   return new Set((zones as string[]).map((zone) => zone.trim().toLowerCase()));
 }
 
-/**
- * Zwraca pule z `pools` objęte przydziałem maszyn profilu w kolejności `pools`. Nazwa grupy pul
- * z `groups` (np. `design-studio`) w przydziale obejmuje wszystkie pule tej grupy.
- */
+/** Pule z `pools` objęte przydziałem, w kolejności `pools`; nazwa grupy z `groups` obejmuje wszystkie jej pule. */
 function allowedPools<P extends string>(env: EnvSource, pools: readonly P[], groups?: Record<string, readonly string[]>): P[] {
   const assignment = readAssignment(env);
   if (assignment === "all") return [...pools];
@@ -50,7 +41,6 @@ function allowedPools<P extends string>(env: EnvSource, pools: readonly P[], gro
   return pools.filter((pool) => wanted.has(pool));
 }
 
-/** Czy pula należy do przydziału maszyn profilu. */
 function isAllowed<P extends string>(env: EnvSource, pool: P, pools: readonly P[]): boolean {
   return allowedPools(env, pools).includes(pool);
 }

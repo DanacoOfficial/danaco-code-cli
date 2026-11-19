@@ -2,12 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Funkcje wspólne menedżera zadań: błędy (brak zadania, limit zadań), jednorazowy sygnał budzący
-// oczekujących i bezpieczne wysyłanie sygnałów do grup procesów.
+// Błędy menedżera zadań, sygnał budzący, sygnały do grup.
 
 import type { Clock } from "../../shared/index.ts";
 
-/** Zadanie o podanym identyfikatorze nie istnieje w tej sesji. */
 class JobNotFound extends Error {
   constructor(jobId: string) {
     super("job " + jobId + " not found");
@@ -15,7 +13,6 @@ class JobNotFound extends Error {
   }
 }
 
-/** Liczba działających zadań w tle osiągnęła `JOBS_MAX`. */
 class JobLimit extends Error {
   constructor(limit: number) {
     super(limit + " background jobs are already running (limit DANACO_TOOLS_SHELL_JOBS_MAX).");
@@ -23,12 +20,11 @@ class JobLimit extends Error {
   }
 }
 
-/** Jednorazowy sygnał: `set` budzi wszystkich czekających, `wait` czeka najwyżej podany czas. */
+/** Jednorazowy sygnał budzący czekających. */
 class Notifier {
   #set = false;
   #waiters: Array<() => void> = [];
 
-  /** Ustawia sygnał i budzi wszystkich czekających. */
   set(): void {
     this.#set = true;
     const waiters = this.#waiters;
@@ -53,7 +49,7 @@ class Notifier {
   }
 }
 
-/** Wykonuje działanie i pomija każdy błąd (sygnał do procesu, który już zakończył pracę). */
+/** Pomija błąd działania. */
 function swallow(action: () => void): void {
   try {
     action();
@@ -62,7 +58,6 @@ function swallow(action: () => void): void {
   }
 }
 
-/** Wysyła sygnał o numerze `number` całej grupie procesów; brak grupy jest pomijany. */
 function killGroup(pgid: number, number: number): void {
   swallow(() => process.kill(-pgid, number));
 }

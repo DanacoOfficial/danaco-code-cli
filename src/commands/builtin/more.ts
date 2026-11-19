@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -23,10 +24,13 @@ const usage: Command = {
 const plan: Command = {
   name: "plan",
   aliases: [],
-  description: "Włącza tryb planu z akceptacją działań.",
+  description: "Włącza tryb planu z akceptacją działań, a wywołane w trybie planu przywraca tryb poprzedni.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Włączono tryb planu.", effect: { kind: "setPermissionMode", mode: "plan" } }),
+  run: (_args, ctx) =>
+    ctx.permissionMode === "plan"
+      ? { text: "Wyłączono tryb planu.", effect: { kind: "toggle", feature: "plan" } }
+      : { text: "Włączono tryb planu.", effect: { kind: "setPermissionMode", mode: "plan" } },
 };
 
 const fast: Command = {
@@ -53,7 +57,7 @@ const pauseMemory: Command = {
   description: "Wstrzymuje korzystanie z pamięci projektu.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Wstrzymano korzystanie z pamięci.", effect: { kind: "toggle", feature: "memory" } }),
+  run: () => ({ text: "Przełączono wstrzymanie korzystania z pamięci.", effect: { kind: "toggle", feature: "memory" } }),
 };
 
 const goal: Command = {
@@ -86,7 +90,7 @@ const restart: Command = {
   description: "Uruchamia sesję od nowa.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Uruchamiam sesję od nowa.", effect: { kind: "restart" } }),
+  run: () => ({ text: "Ponowne uruchamianie sesji.", effect: { kind: "restart" } }),
 };
 
 const rewind: Command = {
@@ -95,7 +99,7 @@ const rewind: Command = {
   description: "Przywraca rozmowę do wcześniejszego punktu.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Przywracam wcześniejszy punkt rozmowy.", effect: { kind: "rewind" } }),
+  run: () => ({ text: "Przywracanie wcześniejszego punktu rozmowy.", effect: { kind: "rewind" } }),
 };
 
 const branch: Command = {
@@ -104,7 +108,7 @@ const branch: Command = {
   description: "Tworzy odgałęzienie rozmowy w bieżącym punkcie.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Tworzę odgałęzienie rozmowy.", effect: { kind: "branch" } }),
+  run: () => ({ text: "Tworzenie odgałęzienia rozmowy.", effect: { kind: "branch" } }),
 };
 
 const fork: Command = {
@@ -113,7 +117,7 @@ const fork: Command = {
   description: "Rozdziela sesję na niezależną kopię.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Rozdzielam sesję.", effect: { kind: "fork" } }),
+  run: () => ({ text: "Rozdzielanie sesji.", effect: { kind: "fork" } }),
 };
 
 const subtask: Command = {
@@ -124,7 +128,7 @@ const subtask: Command = {
   kind: "local",
   run: (args) => {
     if (args === "") return { text: "Podaj polecenie dla podagenta." };
-    return { text: "Uruchamiam podagenta.", effect: { kind: "subtask", prompt: args } };
+    return { text: "Uruchamianie podagenta.", effect: { kind: "subtask", prompt: args } };
   },
 };
 
@@ -134,7 +138,7 @@ const ultrareview: Command = {
   description: "Uruchamia przegląd zmian przez wielu agentów.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Uruchamiam przegląd wieloagentowy.", effect: { kind: "review" } }),
+  run: () => ({ text: "Uruchamianie przeglądu wieloagentowego.", effect: { kind: "review" } }),
 };
 
 const color: Command = {
@@ -167,7 +171,7 @@ const reloadSkills: Command = {
   description: "Przeładowuje umiejętności.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Przeładowuję umiejętności.", effect: { kind: "reload", target: "skills" } }),
+  run: () => ({ text: "Przeładowywanie umiejętności.", effect: { kind: "reload", target: "skills" } }),
 };
 
 const reloadPlugins: Command = {
@@ -176,7 +180,7 @@ const reloadPlugins: Command = {
   description: "Przeładowuje wtyczki.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Przeładowuję wtyczki.", effect: { kind: "reload", target: "plugins" } }),
+  run: () => ({ text: "Przeładowywanie wtyczek.", effect: { kind: "reload", target: "plugins" } }),
 };
 
 const skillDoctor: Command = {
@@ -185,7 +189,7 @@ const skillDoctor: Command = {
   description: "Otwiera widok nieużywanych umiejętności.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram przegląd umiejętności.", effect: { kind: "openView", view: "skills" } }),
+  run: () => ({ text: "Otwieranie przeglądu umiejętności.", effect: { kind: "openView", view: "skills" } }),
 };
 
 const keybindings: Command = {
@@ -194,7 +198,7 @@ const keybindings: Command = {
   description: "Otwiera widok skrótów klawiszowych.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram skróty klawiszowe.", effect: { kind: "openView", view: "keybindings" } }),
+  run: () => ({ text: "Otwieranie skrótów klawiszowych.", effect: { kind: "openView", view: "keybindings" } }),
 };
 
 const statusline: Command = {
@@ -203,7 +207,7 @@ const statusline: Command = {
   description: "Otwiera ustawienia paska stanu.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram ustawienia paska stanu.", effect: { kind: "openView", view: "statusline" } }),
+  run: () => ({ text: "Otwieranie ustawień paska stanu.", effect: { kind: "openView", view: "statusline" } }),
 };
 
 const loops: Command = {
@@ -212,7 +216,7 @@ const loops: Command = {
   description: "Otwiera widok pętli pracy.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram widok pętli pracy.", effect: { kind: "openView", view: "loops" } }),
+  run: () => ({ text: "Otwieranie widoku pętli pracy.", effect: { kind: "openView", view: "loops" } }),
 };
 
 const diff: Command = {
@@ -221,7 +225,7 @@ const diff: Command = {
   description: "Otwiera widok zmian roboczych w repozytorium.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram widok zmian.", effect: { kind: "openView", view: "diff" } }),
+  run: () => ({ text: "Otwieranie widoku zmian.", effect: { kind: "openView", view: "diff" } }),
 };
 
 const importFile: Command = {
@@ -232,7 +236,7 @@ const importFile: Command = {
   kind: "local",
   run: (args) => {
     if (args === "") return { text: "Podaj ścieżkę pliku do wczytania." };
-    return { text: "Wczytuję plik " + args + ".", effect: { kind: "importFile", path: args } };
+    return { text: "Wczytywanie pliku " + args + ".", effect: { kind: "importFile", path: args } };
   },
 };
 

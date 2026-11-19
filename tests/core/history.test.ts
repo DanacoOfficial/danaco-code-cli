@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy magazynów tożsamości sesji i historii tur: przejścia, projekt, tury, kompaktacja i cofanie.
+
 import { expect, test } from "bun:test";
 import { systemClock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";

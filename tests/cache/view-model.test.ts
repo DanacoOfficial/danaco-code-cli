@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy modelu widoku panelu cache.
+
 import { expect, test } from "bun:test";
 import { cachePanelView } from "../../src/cache/view-model.ts";
 import type { Block } from "../../src/cache/block.ts";

@@ -5,7 +5,7 @@
 // Hook `dcc_programs_hook` (grupa RESOURCES) wymaga odczytu skilla programu katalogu Danaco przed
 // jego użyciem. Tryb `after` zapisuje w stanie sesji przeczytany program i skill, a tryb `before`
 // odmawia uruchomienia programu złożonego i wejścia na maszynę bez skilla. Port
-// `gate/programs_hook.py`.
+// `programs_hook.py`.
 
 import { closeSync, mkdirSync, openSync, renameSync, writeSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -246,7 +246,7 @@ interface ProgramsRegistry {
   wymagane: PySet;
 }
 
-/** Odczyt rejestru z plików `registry/*.json` katalogu programów. */
+/** Odczyt rejestru z plików JSON podkatalogu `registry` katalogu programów. */
 function directoryRegistry(catalogDirectory: string): ProgramsRegistry {
   const registry: ProgramsRegistry = { skille: new Map(), opcjonalne: new PySet(), wymagane: new PySet() };
   for (const file of globDirectory(joinPaths(catalogDirectory, "registry"), "*.json")) {

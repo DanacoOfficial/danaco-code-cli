@@ -53,7 +53,7 @@ const STUDIO_VM_POOL = "design-studio";
 /** Operacja stanu strefy. */
 const STATE_OPERATION = "status";
 
-/** Dawne nazwy operacji sprowadzane do bieżących. */
+/** Polskie nazwy operacji klienta sprowadzane do nazw używanych w poleceniach klienta. */
 const LEGACY_OPERATIONS: Readonly<Record<string, string>> = { stan: "status", pobierz: "download" };
 
 /** Plik konfiguracji studia w katalogu modułu. */

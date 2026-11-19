@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Klient OAuth: wymiana kodu autoryzacji (PKCE), odświeżenie i unieważnienie tokenu. Komunikaty
-// błędów i treści żądań są zgodne z oryginałem, więc nie należy ich przeformułowywać.
+// błędów i treści żądań są zgodne z pierwowzorem, więc nie należy ich przeformułowywać.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
@@ -79,8 +79,8 @@ function parseScopes(scope: unknown): string[] {
 }
 
 /**
- * Unieważnienie nigdy nie zgłasza wyjątku; odpowiedź 2xx jest potwierdzeniem tylko z
- * identyfikatorem żądania.
+ * Żądania mają limit czasu i nie podążają za przekierowaniami, a błąd sieciowy jest zgłaszany jako
+ * OAUTH_UNREACHABLE. Unieważnienie nigdy nie zgłasza wyjątku.
  */
 class OAuthClient {
   readonly #options: OAuthOptions;
@@ -130,7 +130,9 @@ class OAuthClient {
       let parsed: unknown = await response.text().catch(() => "");
       try {
         parsed = JSON.parse(parsed as string);
-      } catch {}
+      } catch {
+        // Treść błędu nie jest JSON-em: do klasyfikacji trafia tekst.
+      }
       throw new OAuthResponseError(response.status, parsed, classifyRefreshFailure(response.status, parsed), `Token refresh failed: ${response.statusText}`);
     }
     return this.#credentialsFrom(await response.json(), refreshToken);

@@ -4,7 +4,7 @@
 //
 // Testy modułu czyszczenia transkryptu: zasłonięcie argumentów poleceń hasła w pliku, odczyt
 // źródła wiadomości po `promptId`, program przebiegów opóźnionych i uruchomienie w tle.
-// Oczekiwane wartości pochodzą z uruchomienia `guards/transcript.py`.
+// Oczekiwane wartości pochodzą z uruchomienia skryptu `transcript.py`.
 
 import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";

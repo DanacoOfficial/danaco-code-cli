@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy katalogu hooków Danaco: rejestracje, zdarzenia, limity czasu i lista programów chronionych.
+
 import { expect, test } from "bun:test";
 import { DANACO_HOOKS, hookPrograms, hooksForEvent, isProtectedProgram } from "../../src/hooks/danaco/catalog.ts";
 

@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wyjście podsystemu git: zapis pliku `.diff` dla podglądu operatora, ucięcie długiego tekstu z
-// przelaniem pełnej treści do pliku i zamiana diffu unified na sekcje węzła widoku `diff`.
+// Wyjście podsystemu git: pliki `.diff`, ucinanie tekstu i sekcje widoku `diff`.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,25 +10,21 @@ import type { Clock } from "../../shared/index.ts";
 import type { DiffHunk, DiffLine } from "../../view/index.ts";
 import { maskResult } from "./guard.ts";
 
-/** Znacznik `RRRRMMDD-GGMMSS` z czasu zegara, do nazw plików podglądu i nadwyżki. */
+/** Znacznik `RRRRMMDD-GGMMSS` do nazw plików podglądu i nadwyżki. */
 function stamp(clock: Clock): string {
   const date = new Date(clock.now());
   const pad = (value: number): string => String(value).padStart(2, "0");
   return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) + "-" + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
 }
 
-/** Licznik kolejnych plików w procesie, aby nazwy w tej samej sekundzie się nie powtarzały. */
+/** Licznik plików w procesie; chroni przed powtórzeniem nazw w tej samej sekundzie. */
 let sequence = 0;
 
-/** Oczyszcza fragment nazwy pliku do znaków bezpiecznych dla systemu plików. */
 function safeName(value: string): string {
   return (value.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") || "file").slice(0, 80);
 }
 
-/**
- * Zapisuje zamaskowany diff jako plik `.diff` w katalogu podglądu i zwraca jego ścieżkę; pusty
- * diff albo błąd zapisu daje pusty napis, bo podgląd nie może zmienić wyniku narzędzia.
- */
+/** Zapisuje zamaskowany diff jako `.diff` w katalogu podglądu i zwraca ścieżkę; pusty diff albo błąd zapisu daje pusty napis. */
 function storeDiff(directory: string, target: string, patch: string, clock: Clock): string {
   if (!patch.trim()) return "";
   try {
@@ -43,17 +38,14 @@ function storeDiff(directory: string, target: string, patch: string, clock: Cloc
   }
 }
 
-/** Wynik ucięcia: tekst do zwrotu, czy ucięto i ścieżka pliku z pełną treścią. */
+/** Wynik ucinania tekstu. */
 interface Finalized {
   text: string;
   cut: boolean;
   path: string;
 }
 
-/**
- * Ucina tekst do `limit` znaków na granicy wiersza, zapisuje pełną treść do pliku w katalogu
- * nadwyżki i dokleja wiersz sterujący `...[+NL, file=<ścieżka>]`; krótki tekst wraca bez zmian.
- */
+/** Ucina tekst do `limit` znaków na granicy wiersza, zapisuje pełną treść do pliku nadwyżki i dokleja wiersz `...[+NL, file=<ścieżka>]`. */
 function finalizeText(text: string, limit: number, label: string, directory: string, clock: Clock): Finalized {
   if (text.length <= limit) return { text, cut: false, path: "" };
   let cut = text.slice(0, limit);
@@ -72,10 +64,7 @@ function finalizeText(text: string, limit: number, label: string, directory: str
   return { text: cut + "\n...[+" + omitted + "L" + (path ? ", file=" + path : "") + "]", cut: true, path };
 }
 
-/**
- * Zamienia diff unified na sekcje: nagłówek `diff --git` otwiera sekcję, a wiersze dostają
- * rodzaj add, del albo ctx.
- */
+/** Zamienia diff unified na sekcje (`diff --git` otwiera sekcję); wiersze dostają rodzaj add, del albo ctx. */
 function diffHunks(patch: string): DiffHunk[] {
   const hunks: DiffHunk[] = [];
   let current: DiffHunk | undefined;

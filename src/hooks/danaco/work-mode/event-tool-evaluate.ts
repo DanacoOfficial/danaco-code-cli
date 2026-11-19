@@ -17,7 +17,7 @@ import { pyStrOf } from "./python-string-ops.ts";
 import { isPyDict, pyTruthy, pythonDumps } from "./python-value.ts";
 import type { PyDict, PyValue } from "./python-value.ts";
 
-/** Narzędzia MCP uruchamiające program bez pola z poleceniem powłoki; rozbiór poleceń ich nie obejmuje, więc poznajemy je po nazwie. */
+/** Narzędzia MCP uruchamiające program bez pola z poleceniem powłoki; rozbiór poleceń ich nie obejmuje, więc są rozpoznawane po nazwie. */
 const MCP_STARTING = new Set(["danaco_programs_run", "danaco_vm_catalog", "run", "vm", "ProgramsRun", "VmCatalog"]);
 const DANACO_SERVER_PREFIX = "mcp__Danaco__";
 const MCP_RETIRED_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -93,7 +93,7 @@ function addressNetworkMcp(tool: string, input: PyDict): string | null {
   return null;
 }
 
-/** Nazwa bieżąca, gdy narzędzie serwera Danaco jest wywołane dawną nazwą. */
+/** Nazwa obowiązująca, gdy narzędzie serwera Danaco jest wywołane nazwą wycofaną. */
 function retiredMcpName(tool: string): string | null {
   if (!tool.startsWith("mcp__") || !tool.slice(5).includes("__")) return null;
   const rest = tool.slice(5);

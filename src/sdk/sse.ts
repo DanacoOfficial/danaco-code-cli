@@ -2,28 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dekoder zdarzeń serwera (SSE). Dzieli strumień bajtów na wiersze, także gdy zakończenia LF, CR
-// i CRLF rozdzielono między fragmenty, zbiera pola event i data w zdarzenia, pomija komentarze i
-// pola nieznane i kończy strumień identycznie jak oryginał.
+// Dekoder zdarzeń serwera (SSE): dzieli strumień bajtów na wiersze (LF, CR, CRLF, także między
+// fragmentami) i składa zdarzenia z pól event i data.
 
-/**
- * Zdarzenie serwera: nazwa, dane połączone znakiem nowej linii i surowe wiersze (z komentarzami).
- */
 interface ServerSentEvent {
   event: string | null;
   data: string;
   raw: string[];
 }
 
-/** Znak BOM odcinany z początku każdego wiersza. */
 const BOM = 65279;
 
-/**
- * Składa zdarzenia z kolejnych wierszy. Pusty wiersz zamyka zdarzenie tylko, gdy zebrano nazwę
- * albo dane; komentarz (wiersz od dwukropka) trafia tylko do `raw`; rozpoznawane są pola
- * `event` i `data`, po dwukropku usuwana jest jedna spacja; wiersz bez dwukropka to pole o pustej
- * wartości; ostatnia nazwa zdarzenia wygrywa.
- */
+/** Składa zdarzenia z wierszy: pusty wiersz zamyka zdarzenie, komentarze trafiają tylko do `raw`. */
 class SseDecoder {
   #event: string | null = null;
   #data: string[] = [];
@@ -50,11 +40,7 @@ class SseDecoder {
   }
 }
 
-/**
- * Dzieli strumień bajtów UTF-8 na wiersze. Zakończenia: LF, CR i CRLF; CR na końcu fragmentu jest
- * wstrzymywany do kolejnego fragmentu, aby nie rozdzielić CRLF. `flush` oddaje resztę bufora jako
- * ostatni wiersz.
- */
+/** Dzieli strumień UTF-8 na wiersze; CR na końcu fragmentu jest wstrzymywany, aby nie rozdzielić CRLF. */
 class LineDecoder {
   #buffer = "";
   #pendingCr = false;
@@ -96,14 +82,9 @@ class LineDecoder {
   }
 }
 
-/** Komunikat błędu dla odpowiedzi bez ciała. */
 const NO_BODY_MESSAGE = "Attempted to iterate over a response with no body";
 
-/**
- * Iteruje po zdarzeniach strumienia bajtów. Na końcu strumienia resztka bufora jest dzielona po
- * zakończeniach wierszy i podawana dekoderowi; zdarzenie bez kończącego pustego wiersza jest
- * tracone, chyba że resztką był sam CR (wtedy pusty wiersz zamyka zdarzenie).
- */
+/** Iteruje po zdarzeniach strumienia; zdarzenie bez kończącego pustego wiersza jest tracone, chyba że resztką był sam CR. */
 async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   const lines = new LineDecoder();
   const sse = new SseDecoder();
@@ -127,10 +108,6 @@ async function* iterateSse(body: ReadableStream<Uint8Array>, signal?: AbortSigna
   }
 }
 
-/**
- * Iteruje po zdarzeniach odpowiedzi HTTP; odpowiedź bez ciała zgłasza błąd z dosłownym
- * komunikatem.
- */
 function sseFromResponse(response: Response, signal?: AbortSignal): AsyncGenerator<ServerSentEvent> {
   if (!response.body) throw new Error(NO_BODY_MESSAGE);
   return iterateSse(response.body, signal);

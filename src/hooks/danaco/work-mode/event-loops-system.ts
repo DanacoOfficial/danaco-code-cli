@@ -108,6 +108,7 @@ function realLoopSystem(clock: Clock): LoopSystem {
 /**
  * Proces odłączony od hooka: klient czeka na zakończenie hooka, więc obserwator i procesy nadzoru nie
  * mogą być jego potomkami. Zdarzenie i identyfikator klienta trafiają do nowego procesu na wejściu standardowym.
+ * Błąd uruchomienia (np. brak programu) odrzuca zwróconą obietnicę, a nie kończy hooka zdarzeniem `error`.
  */
 function spawnDetachedLauncher(command: (kind: DetachedKind) => readonly string[]): DetachedLauncher {
   return {
@@ -115,8 +116,17 @@ function spawnDetachedLauncher(command: (kind: DetachedKind) => readonly string[
       const [program, ...args] = command(kind);
       if (program === undefined) throw new Error("Brak polecenia uruchamiającego proces w tle");
       const child = spawn(program, args, { detached: true, stdio: ["pipe", "ignore", "ignore"] });
-      child.stdin.end(pythonDumps({ event, client }, false, false));
-      child.unref();
+      return new Promise<void>((resolve, reject) => {
+        child.once("error", reject);
+        child.once("spawn", () => {
+          child.removeListener("error", reject);
+          child.on("error", () => undefined);
+          child.stdin.on("error", () => undefined);
+          child.stdin.end(pythonDumps({ event, client }, false, false));
+          child.unref();
+          resolve();
+        });
+      });
     },
   };
 }

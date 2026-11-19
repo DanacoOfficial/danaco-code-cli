@@ -1,10 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy handlerów hooków Danaco: bramki programów, usuwania i trybu pracy oraz konstruktory wyników.
+
 import { expect, test } from "bun:test";
 import { programsGuard } from "../../src/hooks/danaco/handlers/programs.ts";
 import { deleteGuard, isLiteralAbsolutePath } from "../../src/hooks/danaco/handlers/guard.ts";
 import { workModeGate } from "../../src/hooks/danaco/handlers/work.ts";
+import { ask, context } from "../../src/hooks/danaco/handlers/outcome.ts";
 
 test("programsGuard denies a program whose description was not read in the session", () => {
   const outcome = programsGuard({ toolName: "Bash", program: "ffmpeg9", describedPrograms: new Set(), optionalSkill: false });
@@ -41,8 +45,6 @@ test("workModeGate enforces read-only, shell and file-write locks", () => {
   expect(workModeGate("Read", new Set(["read-only"])).action).toBe("allow");
   expect(workModeGate("Write", new Set()).action).toBe("allow");
 });
-
-import { ask, context } from "../../src/hooks/danaco/handlers/outcome.ts";
 
 test("the outcome constructors carry a notice for ask and context results", () => {
   expect(ask("please confirm").action).toBe("ask");

@@ -47,7 +47,7 @@ function actionText(job: CronJob): string {
   return job.action.type === "bash" ? "bash: " + job.action.command : "message: " + job.action.text;
 }
 
-/** Operacje na zadaniach jednej sesji; błędy zgłasza jako `ToolError` z kodami oryginału. */
+/** Operacje na zadaniach jednej sesji; błędy zgłasza jako `ToolError` z kodami pierwowzoru. */
 class CronJobs {
   readonly #store: CronStore;
   readonly #actions: CronActions;
@@ -56,7 +56,6 @@ class CronJobs {
   readonly #sink: CronSink;
   readonly #guard: PathGuard;
 
-  /** Wiąże operacje z magazynem, akcjami, ustawieniami, zegarem, ujściem i polityką ścieżek. */
   constructor(store: CronStore, actions: CronActions, settings: CronSettings, clock: Clock, sink: CronSink, guard: PathGuard) {
     this.#store = store;
     this.#actions = actions;

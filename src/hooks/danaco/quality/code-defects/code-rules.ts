@@ -2,31 +2,25 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Reguły kodu: logi diagnostyczne, zaślepki (znaczniki prac i nieobsłużone gałęzie) oraz
-// deklaracje o nazwach ogólnych albo zbudowanych z rzeczownika i liczby. Reguły działają na
-// kodzie bez komentarzy i bez zawartości literałów, więc cytat w napisie albo komentarzu nie jest
-// trafieniem.
+// Reguły kodu: logi diagnostyczne, zaślepki oraz nazwy ogólne lub zbudowane z rzeczownika i liczby.
+// Reguły działają na kodzie bez komentarzy i bez zawartości literałów.
 
 import { labelledName, stripQuoted } from "./labels.ts";
 import type { SourceStyle } from "./comments.ts";
 import type { CommentBlock } from "./comments.ts";
 import type { Defect, DefectSettings } from "./types.ts";
 
-// --- Pomocnicze ---
-/** Zwraca numer wiersza (od jedynki) dla pozycji w tekście. */
 function lineOf(text: string, index: number): number {
   let line = 1;
   for (let at = text.indexOf("\n"); at !== -1 && at < index; at = text.indexOf("\n", at + 1)) line++;
   return line;
 }
 
-/** Zwraca skrócony wiersz do pokazania w komunikacie. */
 function rowExcerpt(text: string, line: number): string {
   const row = (text.split("\n")[line - 1] ?? "").trim();
   return row.length > 80 ? row.slice(0, 77) + "..." : row;
 }
 
-// --- Logi diagnostyczne ---
 /** Wywołanie logu diagnostycznego konsoli albo instrukcja zatrzymania debuggera. */
 const DEBUG_LOG = /\bconsole\s*\.\s*(?:log|debug|trace)\s*\(|^[ \t]*debugger[ \t]*;?[ \t]*$/gm;
 
@@ -38,17 +32,14 @@ function debugLogs(masked: string): Defect[] {
   });
 }
 
-// --- Zaślepki ---
 /** Znacznik niedokończonej pracy zapisany wielkimi literami. */
 const WORK_MARKER = /(?<![\p{L}\p{N}_])(?:TODO|FIXME|XXX|HACK)(?![\p{L}\p{N}_])/u;
 
-/** Zgłoszenie błędu o treści „not implemented” w kodzie. */
 const NOT_IMPLEMENTED_THROW = /throw\s+new\s+\w*Error\s*\(\s*(["'`])[^"'`\n]*not\s+implemented/gi;
 
-/** Zgłoszenie wyjątku Pythona o braku implementacji. */
 const NOT_IMPLEMENTED_ERROR = /\bNotImplementedError\b/g;
 
-/** Zwraca trafienia zaślepek: znaczniki prac w komentarzach i nieobsłużone gałęzie w kodzie. */
+/** Zwraca znaczniki prac w komentarzach i nieobsłużone gałęzie w kodzie. */
 function placeholders(code: string, comments: readonly CommentBlock[], style: SourceStyle): Defect[] {
   const found: Defect[] = [];
   for (const block of comments)
@@ -63,14 +54,11 @@ function placeholders(code: string, comments: readonly CommentBlock[], style: So
   return found;
 }
 
-// --- Deklaracje ---
-/** Deklaracja nazwy w kodzie TypeScriptu: zmienna, funkcja, klasa, interfejs, typ, wyliczenie. */
 const SLASH_DECLARATION = /\b(?:const|let|var|function\*?|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/g;
 
 /** Deklaracja nazwy w kodzie Pythona: funkcja, klasa albo przypisanie na poziomie modułu. */
 const HASH_DECLARATION = /^(?:[ \t]*(?:async\s+)?(?:def|class)\s+(\w+)|(\w+)\s*(?::[^=\n]+)?=(?!=))/gm;
 
-/** Zwraca zadeklarowane nazwy razem z numerem wiersza. */
 function declarations(masked: string, style: SourceStyle): { name: string; line: number }[] {
   const pattern = style === "slash" ? SLASH_DECLARATION : HASH_DECLARATION;
   return [...masked.matchAll(pattern)].map((found) => ({
@@ -79,7 +67,7 @@ function declarations(masked: string, style: SourceStyle): { name: string; line:
   }));
 }
 
-/** Zwraca trafienia nazw ogólnych (dokładne dopasowanie) i nazw z rzeczownika oraz liczby. */
+/** Zwraca trafienia nazw ogólnych oraz nazw z rzeczownika i liczby. */
 function declarationDefects(masked: string, style: SourceStyle, settings: DefectSettings): Defect[] {
   const found: Defect[] = [];
   for (const item of declarations(masked, style)) {

@@ -2,11 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Silnik łączy się z serwerami MCP z pliku połączeń przy starcie i rejestruje ich narzędzia pod
-// nazwą `mcp__<serwer>__<narzędzie>`, żeby model wywoływał programy Danaco tak samo jak narzędzia
-// wbudowane. Awaria jednego serwera nie zatrzymuje silnika; trafia do wykazu błędów połączeń.
+// Połączenie z serwerami MCP z pliku połączeń przy starcie i rejestracja ich narzędzi pod nazwą
+// `mcp__<serwer>__<narzędzie>`, aby model wywoływał programy Danaco tak samo jak narzędzia
+// wbudowane. Awaria jednego serwera nie zatrzymuje Code CLI; trafia do wykazu błędów połączeń.
 // Serwer Danaco udostępnia narzędzia na żądanie, dlatego po powiadomieniu o zmianie wykazu
-// rejestrujemy narzędzia, które się w nim pojawiły.
+// rejestrowane są narzędzia, które się w nim pojawiły.
 
 import { readFileSync } from "node:fs";
 import { readGroup } from "../config/index.ts";
@@ -47,8 +47,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 // Format pliku jest ten sam co w ustawieniach serwerów MCP klienta: sekcja `mcpServers`, a w niej
-// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu pomijamy,
-// bo silnik nie ma jeszcze transportu sieciowego MCP.
+// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu są
+// pomijane, ponieważ Code CLI nie ma jeszcze transportu sieciowego MCP.
 function readServers(path: string): Record<string, StdioServer> {
   const data: unknown = JSON.parse(readFileSync(path, "utf8"));
   const section = isRecord(data) && isRecord(data["mcpServers"]) ? data["mcpServers"] : {};
@@ -62,8 +62,8 @@ function readServers(path: string): Record<string, StdioServer> {
   return servers;
 }
 
-// Bloki inne niż tekst (obraz, odnośnik do zasobu) model dostaje jako krótką wzmiankę, bo pętla
-// silnika odsyła wynik narzędzia jako tekst.
+// Bloki inne niż tekst (obraz, odnośnik do zasobu) są przekazywane modelowi jako krótka wzmianka,
+// ponieważ wynik narzędzia jest odsyłany jako tekst.
 function contentText(content: unknown): string {
   if (!Array.isArray(content)) return "";
   return content
@@ -99,7 +99,7 @@ function programTool(server: string, tool: McpTool, connection: StdioMcpConnecti
 }
 
 /**
- * Łączy silnik z serwerami z pliku wskazanego zmienną `DANACO_PROGRAMS_CONFIG` i rejestruje ich
+ * Łączy Code CLI z serwerami z pliku wskazanego zmienną `DANACO_PROGRAMS_CONFIG` i rejestruje ich
  * narzędzia; bez tej zmiennej nie robi nic. Narzędzie o nazwie już zajętej w rejestrze jest pomijane.
  */
 async function connectPrograms(registry: ToolRegistry, env: EnvSource): Promise<ProgramConnectors> {

@@ -8,10 +8,15 @@
 
 import { defineGroup, readGroup, resolveConfig } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
+import { IDENTITY_AGENT_SDK, IDENTITY_CLI, IDENTITY_CLI_IN_SDK } from "./auth-contract.ts";
 
-/** Rozszerzenie grupy SDK: flagi beta, limity czasu, nagłówki własne, watchdog strumienia. */
+/** Rozszerzenie grupy SDK: flagi beta, limity czasu, nagłówki własne, monitor strumienia. */
 const SDK_WIRE = defineGroup("SDK", {
   API_BETAS: { kind: "list", fallback: [] },
+  // Flagi beta toru subskrypcyjnego (OAuth) oraz przełącznik bramki tożsamości; wybór toru poza tym plikiem.
+  SUBSCRIPTION_BETAS: { kind: "list", fallback: ["oauth-2025-04-20"] },
+  IDENTITY_GATE_ENABLED: { kind: "boolean", fallback: true },
+  IDENTITY_LITERAL: { kind: "string", fallback: "agent-sdk" },
   PACKAGE_VERSION: { kind: "string", fallback: "1.1.0" },
   REQUEST_TIMEOUT_SECONDS: { kind: "number", fallback: 600 },
   TIMEOUT_MIN_SECONDS: { kind: "number", fallback: 10 },
@@ -77,12 +82,15 @@ const OAUTH = defineGroup("OAUTH", {
 });
 
 /**
- * Wszystkie ustawienia sektora po odczycie: potok API, ponowienia, limity czasu, watchdog,
+ * Wszystkie ustawienia sektora po odczycie: potok API, ponowienia, limity czasu, monitor,
  * alias modeli, ścieżki logowania i OAuth. Wartości opcjonalne są `undefined`, gdy nieustawione.
  */
 interface SectorKeys {
   apiVersion: string;
   apiBetas: string[];
+  subscriptionBetas: string[];
+  identityGateEnabled: boolean;
+  identityLiteral: string;
   packageVersion: string;
   gatewayUrl: string;
   requestTimeoutSeconds: number;
@@ -135,6 +143,16 @@ interface SectorKeys {
   oauthRevokeTimeoutSeconds: number;
 }
 
+/** Literał dla nazwy z konfiguracji; nieznana nazwa daje literał domyślny. */
+function identityLiteralFor(name: string): string {
+  const literals = new Map<string, string>([
+    ["cli", IDENTITY_CLI],
+    ["agent-sdk", IDENTITY_AGENT_SDK],
+    ["cli-in-sdk", IDENTITY_CLI_IN_SDK],
+  ]);
+  return literals.get(name.trim().toLowerCase()) ?? IDENTITY_AGENT_SDK;
+}
+
 /**
  * Odczytuje ustawienia z przekazanego środowiska (zawsze wstrzykiwanego) przez wspólny
  * mechanizm grup; wartości nieustawione dostają wartości domyślne grup.
@@ -150,6 +168,9 @@ function readSectorKeys(env: EnvSource): SectorKeys {
   return {
     apiVersion: config.apiVersion,
     apiBetas: wire.API_BETAS,
+    subscriptionBetas: wire.SUBSCRIPTION_BETAS,
+    identityGateEnabled: wire.IDENTITY_GATE_ENABLED,
+    identityLiteral: identityLiteralFor(wire.IDENTITY_LITERAL),
     packageVersion: wire.PACKAGE_VERSION,
     gatewayUrl: config.gateway.url,
     requestTimeoutSeconds: wire.REQUEST_TIMEOUT_SECONDS,
@@ -214,4 +235,4 @@ function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPr
 }
 
 export type { SectorKeys };
-export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, ACCOUNT, OAUTH, readSectorKeys, upstreamModel };
+export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };

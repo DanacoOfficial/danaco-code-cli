@@ -1,4 +1,5 @@
-# Podsystem git — inwentarz narzędzi i przypadków brzegowych pierwowzoru
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+# Podsystem `git` — inwentarz narzędzi i przypadków brzegowych pierwowzoru
 
 Źródła przeczytane w całości: `/danaco-nexus/danaco-projects/danaco-code-mcp/git/danaco_git/{tools,repo,status,history,writes,policy,program}.py`,
 `git/PROGRAM.md`, `git/README.md`, testy `git/tests/{git_helpers,test_git_tools,test_read_operations,test_repo_policy,test_security,test_write_operations}.py`
@@ -44,6 +45,9 @@ GitLog → `timeline` (moment z daty autora); GitBranch → `table`; GitCommit �
 | `DANACO_TOOLS_GIT_OVERFLOW_DIR` | podkatalog sesji na pełną treść uciętego wyniku | `tools-results` |
 
 ## Ponumerowane zachowania i przypadki brzegowe
+
+Komunikaty cytowane w punktach poniżej zachowują brzmienie pierwowzoru (język polski); port zwraca ich
+angielskie odpowiedniki (zob. „Decyzje portu”).
 
 ### Wywołania git (repo)
 1. Polecenie uruchamiane bez powłoki jako lista argumentów, z `-c core.quotepath=off -c color.ui=never -c core.fsmonitor=false`; odczyt dodatkowo `core.hooksPath=/dev/null`, `core.untrackedCache=false` i zerowanie `filter.<nazwa>.{clean,smudge,process}` (`required=false`) z konfiguracji repozytorium.

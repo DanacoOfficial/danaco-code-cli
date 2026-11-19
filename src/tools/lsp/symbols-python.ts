@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Parser wcięć odtwarzający listę symboli Pythona z oryginału (`ast`): klasy, funkcje, metody,
-// pola klas, stałe i zmienne poziomu modułu wraz z kontenerem, końcem bloku i sygnaturą. Błąd
-// składni albo znak zerowy dają pustą listę.
+// Parser wcięć listujący symbole Pythona: klasy, funkcje, metody, pola, stałe i zmienne z kontenerem,
+// końcem bloku i sygnaturą.
 
 import { makeSymbol } from "./symbols-regex.ts";
 import type { CodeSymbol } from "./symbols-regex.ts";
 
-/** Słowa kluczowe Pythona, które mogą wyglądać jak nazwa przed dwukropkiem. */
+/** Słowa kluczowe Pythona wyglądające jak nazwa przed dwukropkiem. */
 const KEYWORDS = new Set(["else", "try", "finally", "except", "lambda", "pass", "return", "if", "elif", "while", "for", "with", "class", "def", "import", "from", "global", "nonlocal", "assert", "del", "raise", "yield", "await", "async", "break", "continue", "match", "case"]);
 /** Nagłówek bloku: klasa, funkcja albo funkcja asynchroniczna. */
 const BLOCK_HEADER = /^(\s*)(class|async\s+def|def)\s+([A-Za-z_]\w*)/;
@@ -41,10 +40,7 @@ interface ScanState {
   triple: string | null;
 }
 
-/**
- * Aktualizuje stan skanera po jednym wierszu: śledzi ciągi potrójne, pomija ciągi zwykłe
- * i komentarze oraz liczy nawiasy, aby rozpoznać wiersze kontynuacji.
- */
+/** Aktualizuje stan skanera po wierszu: ciągi potrójne, zwykłe, komentarze i nawiasy (wiersze kontynuacji). */
 function scanLine(line: string, state: ScanState): void {
   let index = 0;
   while (index < line.length) {
@@ -148,11 +144,7 @@ function parameterNames(text: string): string {
   return names.join(", ");
 }
 
-/**
- * Symbole modułu Pythona: klasy i funkcje (metody wewnątrz klas) z kontenerem `A.B`, pola klas,
- * stałe (`NAZWA`) i zmienne poziomu modułu oraz klas. Ciała funkcji nie są przeglądane. Tekst ze
- * znakiem zerowym daje pustą listę.
- */
+/** Symbole modułu Pythona z kontenerem `A.B`; ciała funkcji nie są przeglądane, tekst ze znakiem zerowym daje pustą listę. */
 function pythonSymbols(filePath: string, text: string): CodeSymbol[] {
   if (text.includes("\0")) return [];
   const lines = text.split(/\r\n|\r|\n/);

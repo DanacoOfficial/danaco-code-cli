@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Reguły treści komentarzy. Komentarz ma być zdaniem, które wyjaśnia cel i powód, więc odrzucamy
-// spisy haseł bez orzeczenia, wyliczanki po dwukropku, mechaniczny szablon opisu modułu oraz
-// słowa-obrazy i hybrydy językowe z konfiguracji. Sprawdzamy tylko komentarze pisane po polsku,
-// bo rozpoznanie orzeczenia opiera się na słowniku polskim.
+// Reguły treści komentarzy. Komentarz ma być zdaniem, które wyjaśnia cel i powód, więc odrzucane
+// są spisy haseł bez orzeczenia, wyliczanki po dwukropku, mechaniczny szablon opisu modułu oraz
+// słowa-obrazy i hybrydy językowe z konfiguracji. Sprawdzane są tylko komentarze pisane po
+// polsku, bo rozpoznanie orzeczenia opiera się na słowniku polskim.
 
 import type { CommentBlock } from "./comments.ts";
 import { formOf, isFiniteVerb, isPolishWord } from "./polish.ts";
@@ -42,8 +42,8 @@ function excerpt(text: string): string {
   return text.length > 80 ? text.slice(0, 77) + "..." : text;
 }
 
-// Słowa angielskie często występują też w słowniku polskim („list”, „sum”), dlatego za tekst
-// polski uznajemy dopiero taki, który ma polską literę albo polskie słowo funkcyjne.
+// Słowa angielskie często występują też w słowniku polskim („list”, „sum”), dlatego za polski
+// uznawany jest dopiero tekst, który ma polską literę albo polskie słowo funkcyjne.
 const POLISH_MARKERS = /[ąćęłńóśźż]|^(?:i|w|we|z|ze|na|do|się|nie|że|jest|są|oraz|dla|od|po|przez|jak|albo|lub|gdy|bo|o|u|za)$/i;
 
 function isPolish(list: readonly string[]): boolean {

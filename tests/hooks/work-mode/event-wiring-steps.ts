@@ -2,7 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Scenariusz porównania z oryginałem: kolejne zdarzenia jednej sesji i normalizacja wyniku.
+//
+// Scenariusz porównania z pierwowzorem: kolejne zdarzenia jednej sesji oraz normalizacja wyniku.
 
 interface Step {
   readonly name: string;

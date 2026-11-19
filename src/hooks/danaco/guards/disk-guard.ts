@@ -5,7 +5,7 @@
 // Guard dysku systemowego (hook PreToolUse, grupa GUARD) odmawia zapisu na urządzeniu katalogu
 // `/` poza ścieżkami dozwolonymi. O położeniu rozstrzyga tablica montowań, a nie sama ścieżka;
 // guard milczy tam, gdzie dysk danych nie jest osobnym systemem plików. Opisy celów zostają po
-// polsku, bo trafiają dosłownie do komunikatu jak na serwerze. Port `guards/disk_guard.py`.
+// polsku, bo trafiają dosłownie do komunikatu jak na serwerze. Port skryptu `disk_guard.py`.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import { answered, passed } from "../hook-run.ts";
@@ -59,7 +59,7 @@ const MOUNT_CACHE = new WeakMap<DiskContext, readonly Mount[]>();
 /** Znak zapisany ósemkowo w tablicy montowań (`\040`). */
 const OCTAL_ESCAPE = /\\([0-7]{3})/g;
 
-/** Rozbiera treść tablicy montowań na listę (punkt montowania, urządzenie). */
+/** Analizuje treść tablicy montowań na listę (punkt montowania, urządzenie). */
 function parseMountinfo(text: string): Mount[] {
   const result: Mount[] = [];
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
@@ -182,7 +182,7 @@ function verdict(target: string, description: string, context: DiskContext, text
   ];
 }
 
-/** Nazwy pip. */
+/** Nazwy programu pip. */
 const PIP: ReadonlySet<string> = new Set(["pip", "pip3"]);
 /** Menedżery pakietów JavaScript. */
 const JS_PACKAGE_MANAGERS: ReadonlySet<string> = new Set(["npm", "pnpm", "yarn", "bun"]);

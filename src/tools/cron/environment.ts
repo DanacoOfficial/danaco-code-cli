@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Zestaw zmiennych procesu polecenia cron.
 
 import type { EnvSource } from "../../config/index.ts";
 
@@ -23,7 +21,6 @@ const COMMAND_NAMES: ReadonlySet<string> = new Set([
   "XDG_RUNTIME_DIR",
 ]);
 
-/** Prefiksy nazw przekazywanych poleceniu. */
 const COMMAND_PREFIXES: readonly string[] = ["LC_"];
 
 /** Nazwy przepuszczane mimo fragmentu poświadczeń. */
@@ -42,7 +39,6 @@ const BLOCKED_FRAGMENTS: readonly string[] = [
   "AUTH",
 ];
 
-/** Prefiksy rodziny ustawień narzędzi. */
 const FAMILY_PREFIXES: readonly string[] = [
   "DCC_TOOLS_",
   "DANACO_CODE_CLI_TOOLS_",

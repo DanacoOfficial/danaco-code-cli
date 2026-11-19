@@ -7,7 +7,7 @@
 
 import type { Clock } from "../shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
-import type { DispatchResult, HookAction, HookContext, HookHandler } from "./types.ts";
+import type { DispatchResult, HookAction, HookContext, HookDecision, HookHandler } from "./types.ts";
 
 // Znaczniki wyniku handlera: przekroczony limit czasu albo błąd.
 const TIMEOUT = Symbol("timeout");
@@ -63,7 +63,8 @@ function makeResult(
   return reason === undefined ? base : { ...base, reason };
 }
 
-// Przebiega łańcuch handlerów; błąd lub limit zdarzenia bramkującego kończy odmową.
+// Przebiega łańcuch handlerów; przekroczenie limitu czasu przy twardym limicie kończy odmową, a błąd
+// handlera (także zgłoszony synchronicznie) lub przekroczenie limitu bez twardego limitu pomija handler.
 async function dispatch(
   handlers: HookHandler[],
   payload: unknown,
@@ -72,7 +73,9 @@ async function dispatch(
   let input = payload;
   const collected: Collected = { views: [], contexts: [], notices: [], explicit: false };
   for (const handler of handlers) {
-    const work = Promise.resolve(handler.run(input, context));
+    const work = new Promise<HookDecision | void>((resolve) => {
+      resolve(handler.run(input, context));
+    });
     const outcome = await withTimeout(work, handler.budgetMs, context.clock);
     if (outcome === TIMEOUT) {
       if (context.hardKillOnBudget) {

@@ -2,10 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Podstawianie pól `{nazwa}` według reguł `string.Formatter` Pythona, którego używa moduł
-// komunikatów serwera: ucieczki nawiasów, szerokość i wyrównanie, indeks znaku, obcinanie białych
-// znaków. Poza zakresem (wzorzec wraca bez zmian) są atrybuty, konwersje `!r` i `!a` oraz
-// specyfikacje liczbowe inne niż wyrównanie liczby całkowitej; teksty serwera ich nie używają.
+// Podstawianie pól `{nazwa}` jak `string.Formatter` Pythona w module komunikatów serwera. Atrybuty,
+// konwersje `!r` i `!a` oraz liczbowe specyfikacje inne niż wyrównanie liczby całkowitej nie są
+// obsługiwane: wzorzec wraca wtedy bez zmian.
 
 /** Wartość pola wzorca: napis albo liczba całkowita. */
 type MessageValue = string | number;
@@ -95,7 +94,7 @@ function utcStamp(milliseconds: number): string {
 /** Klasa znaków białych Pythona do budowy wyrażeń regularnych (treść nawiasu kwadratowego). */
 const PYTHON_SPACE_CLASS = "\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 
-/** Klasa znaków słowa Pythona (`\\w`): litery, liczby i podkreślenie w dowolnym piśmie. */
+/** Klasa znaków słowa Pythona (`\w`): litery, liczby i podkreślenie w dowolnym piśmie. */
 const PYTHON_WORD_CLASS = "\\p{L}\\p{N}_";
 
 /** Pole wzorca po rozbiorze oraz pozycja pierwszego znaku za polem. */
@@ -106,10 +105,7 @@ interface ParsedField {
   next: number;
 }
 
-/**
- * Rozbiera pole zaczynające się za nawiasem otwierającym. Nawias w nazwie, brak nawiasu
- * zamykającego i niedomknięta specyfikacja są błędami, tak jak w Pythonie.
- */
+/** Rozbiera pole za nawiasem otwierającym; błędy składni zgłasza jak Python. */
 function parseField(format: string, start: number): ParsedField {
   const end = format.length;
   let index = start;
@@ -189,10 +185,7 @@ function splitFieldName(name: string): { first: string; accessors: FieldAccessor
 /** Wzorzec nazwy z samych cyfr; takie pole jest pozycyjne i bez argumentów błędne. */
 const DIGITS = /^[0-9]+$/;
 
-/**
- * Wyznacza wartość pola. Brakujące pole daje swoją nazwę w nawiasach, pole pozycyjne i puste
- * są błędem, indeks liczbowy zwraca znak napisu, a dostęp do atrybutu jest błędem.
- */
+/** Wyznacza wartość pola; brakujące pole daje swoją nazwę w nawiasach, indeks zwraca znak napisu. */
 function fieldValue(name: string, values: MessageValues): MessageValue {
   if (name === "") throw new FormatError("automatic field numbering has no arguments");
   const { first, accessors } = splitFieldName(name);
@@ -212,11 +205,7 @@ function fieldValue(name: string, values: MessageValues): MessageValue {
 /** Wzorzec specyfikacji: wypełnienie i wyrównanie, zero, szerokość, precyzja i typ. */
 const SPEC = /^(?:([\s\S])?([<>=^]))?(0)?([0-9]+)?(?:\.([0-9]+))?([a-zA-Z%])?$/u;
 
-/**
- * Stosuje specyfikację formatu do wartości: wypełnienie, wyrównanie, szerokość i precyzję.
- * Napis domyślnie wyrównuje do lewej, liczba całkowita do prawej. Specyfikacje niedozwolone
- * dla napisu oraz nieobsługiwane typy liczbowe są błędem.
- */
+/** Stosuje wypełnienie, wyrównanie, szerokość i precyzję; napis wyrównuje domyślnie do lewej, liczbę do prawej. */
 function formatValue(value: MessageValue, spec: string): string {
   if (spec === "") return String(value);
   const match = SPEC.exec(spec);
@@ -248,10 +237,7 @@ function formatValue(value: MessageValue, spec: string): string {
   return sign + fill.repeat(padding) + body.slice(sign.length);
 }
 
-/**
- * Formatuje wzorzec z ograniczeniem zagnieżdżenia specyfikacji. Podwójny nawias jest ucieczką,
- * pojedynczy nawias bez pary jest błędem.
- */
+/** Formatuje wzorzec z ograniczeniem zagnieżdżenia; podwójny nawias jest ucieczką. */
 function formatTemplate(format: string, values: MessageValues, depth: number): string {
   if (depth < 0) throw new FormatError("Max string recursion exceeded");
   const end = format.length;

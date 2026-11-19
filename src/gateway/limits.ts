@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Limity żądań nakładane przed wysłaniem do dostawcy, przeniesione z bramy. Chronią proces przed
+// Limity żądań nakładane przed wysłaniem do dostawcy. Chronią proces przed
 // przeciążeniem przez własnych agentów i nie zastępują limitów dostawcy.
 
 /**

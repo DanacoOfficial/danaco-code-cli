@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Serwer MCP uruchomiony jako proces potomny rozmawia z silnikiem przez standardowe wejście
+// Serwer MCP uruchomiony jako proces potomny komunikuje się z Code CLI przez standardowe wejście
 // i wyjście wiadomościami JSON-RPC 2.0, po jednej w wierszu. Odpowiedzi przychodzą w dowolnej
 // kolejności, dlatego każde żądanie czeka na odpowiedź o swoim identyfikatorze.
 
@@ -32,7 +32,7 @@ class McpConnectionError extends Error {
   override name = "McpConnectionError";
 }
 
-// Wyjście błędów serwera jest jedynym śladem jego awarii, więc trzymamy ostatnie wiersze do komunikatu.
+// Wyjście błędów serwera jest jedynym śladem jego awarii, dlatego ostatnie wiersze są przechowywane do komunikatu.
 const STDERR_TAIL_LINES = 20;
 
 class StdioMcpConnection {
@@ -81,8 +81,8 @@ class StdioMcpConnection {
     }
   }
 
-  // Powiadomienia serwera przekazujemy dalej, a żądania serwera i wiersze bez znaczenia pomijamy,
-  // bo silnik nie obsługuje żądań wysyłanych przez serwer.
+  // Powiadomienia serwera są przekazywane dalej, a żądania serwera i wiersze bez znaczenia są
+  // pomijane, ponieważ Code CLI nie obsługuje żądań wysyłanych przez serwer.
   #receive(line: string): void {
     let message: unknown;
     try {
@@ -155,7 +155,7 @@ class StdioMcpConnection {
     return result;
   }
 
-  // Serwer może dzielić wykaz narzędzi na strony; czytamy wszystkie, zanim silnik zarejestruje narzędzia.
+  // Serwer może dzielić wykaz narzędzi na strony; wszystkie są odczytywane przed rejestracją narzędzi.
   async listTools(): Promise<unknown[]> {
     const tools: unknown[] = [];
     let cursor: string | undefined;

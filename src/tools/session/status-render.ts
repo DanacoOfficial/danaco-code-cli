@@ -32,16 +32,12 @@ const JOB_LABELS: Record<string, string> = {
 };
 /** Stany agenta liczone jako praca. */
 const AGENT_WORKING_STATES = new Set(["starting", "working"]);
-/**
- * Liczniki wchodzące do etagu (bez `calls`, `ok`, `unchanged`, które zwiększa każde wywołanie).
- */
+/** Liczniki wchodzące do etagu (bez `calls`, `ok`, `unchanged`, zwiększanych przy każdym wywołaniu). */
 const ETAG_COUNTERS = ["error", "denied", "limit", "exited", "stopped", "masked", "truncated", "partial"] as const;
 /** Własny wiersz dziennika narzędzia Status (pomijany w odcisku). */
 const OWN_ROW = /^\d{2}:\d{2}:\d{2}Z .{10} Status\s/;
 
-/**
- * Ustawienia renderowania: granica przycięcia postępu i liczba pokazywanych zakończonych zadań.
- */
+/** Ustawienia renderowania: granica przycięcia postępu i liczba zakończonych zadań. */
 interface RenderOptions {
   progressMax: number;
   jobsFinishedShown: number;
@@ -103,10 +99,7 @@ function tasksLine(summary: Sparse): string {
   return line + (asInt(tasks.overdue) ? " · overdue: " + asInt(tasks.overdue) : "");
 }
 
-/**
- * Pozycja zadania w tle: trwające z czasem, procentem, etykietą i postępem; nieudane z kodem i
- * chwilą.
- */
+/** Pozycja zadania w tle: trwające z czasem i postępem; nieudane z kodem i chwilą. */
 function jobEntry(job: Record<string, unknown>, nowMs: number, options: RenderOptions): string {
   const identifier = String(job.id ?? "-");
   const state = String(job.state ?? "");
@@ -183,11 +176,7 @@ function chosen(sections: readonly Section[] | undefined): Section[] {
   return sections === undefined ? [...SECTIONS] : SECTIONS.filter((name) => sections.includes(name));
 }
 
-/**
- * Układ tekstowy (verbosity normal): wiersze sekcji w stałej kolejności. Sekcja pusta ma postać
- * `<Nazwa>: brak`; wiersz ostrzeżeń znika, gdy ich brak; sam brak ostrzeżeń daje
- * `Warnings: none`.
- */
+/** Układ tekstowy (verbosity normal): wiersze sekcji w stałej kolejności; brak wierszy daje `Warnings: none`. */
 function renderText(summary: Sparse, sections: readonly Section[] | undefined, nowMs: number, options: RenderOptions): string {
   const lines: string[] = [];
   for (const name of chosen(sections)) {
@@ -201,16 +190,14 @@ function renderText(summary: Sparse, sections: readonly Section[] | undefined, n
   return lines.length ? lines.join("\n") : "Warnings: none";
 }
 
-/**
- * Jeden wiersz (verbosity quiet): zadania otwarte/zamknięte, joby w toku, agenci, odmowy i błędy.
- */
+/** Jeden wiersz (verbosity quiet): zadania, zadania w tle, agenci, odmowy i błędy. */
 function renderQuiet(summary: Sparse): string {
   const tasks = record(summary, "tasks");
   const counters = record(summary, "counters");
   return "OK tasks " + asInt(tasks.open) + "/" + asInt(tasks.done) + " · jobs " + runningJobs(summary) + " · agents " + workingAgents(summary) + " · denied " + asInt(counters.denied) + " · errors " + asInt(counters.error);
 }
 
-/** Wiersz `Liczniki` dodawany w verbosity verbose. */
+/** Wiersz `Counters` dodawany w verbosity verbose. */
 function renderCounters(summary: Sparse): string {
   const counters = record(summary, "counters");
   const names: [string, string][] = [["calls", "calls"], ["ok", "ok"], ["errors", "error"], ["denied", "denied"], ["limits", "limit"], ["exits", "exited"], ["masked", "masked"], ["truncated", "truncated"]];
@@ -261,11 +248,7 @@ function markdownAgents(summary: Sparse, nowMs: number): string[] {
   return agents.length > working.length ? [...rows, "- finished: " + (agents.length - working.length)] : rows;
 }
 
-/**
- * Odcisk pulpitu: wybrane sekcje bez `generated_at`, liczniki bez `calls`, `ok` i `unchanged`,
- * `running`, a dziennik (`rows` = szeroki ogon) bez własnych wierszy Status, przycięty do
- * `lines`.
- */
+/** Odcisk pulpitu do etagu: stabilne pola wybranych sekcji; dziennik bez własnych wierszy Status, do `lines`. */
 function fingerprint(summary: Sparse, rows: string[], sections: readonly Section[], lines: number): Record<string, unknown> {
   const keys = new Set(sections.flatMap((name) => SECTION_KEYS[name]));
   const stable: Record<string, unknown> = {};

@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Oczekiwanie na koniec zadania, na koniec dowolnego z wielu zadań oraz na zdarzenie wyjścia
-// (nowe wiersze albo wiersz pasujący do wzorca), zawsze z górną granicą czasu i z przerwaniem po
-// anulowaniu wywołania.
+// Oczekiwanie na koniec zadania, dowolnego z wielu zadań albo na zdarzenie wyjścia, z limitem
+// czasu i przerwaniem po anulowaniu.
 
 import { sleep } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
@@ -13,9 +12,7 @@ import type { Job } from "./job.ts";
 import type { Notifier } from "./notifier.ts";
 import { cleanText } from "./text.ts";
 
-/**
- * Część menedżera używana przez oczekiwanie: zegar, odczyt stanu, sygnał zadania i limit odczytu.
- */
+/** Część menedżera używana przez oczekiwanie. */
 interface WaitHost {
   clock: Clock;
   readCap: number;
@@ -23,14 +20,14 @@ interface WaitHost {
   event(job: Job): Notifier | undefined;
 }
 
-/** Krok oczekiwania: budzenie sygnałem zadania (do 200 ms) albo krótki sen (do 100 ms). */
+/** Krok oczekiwania: sygnał zadania (do 200 ms) albo sen (do 100 ms). */
 async function pauseStep(host: WaitHost, job: Job, remaining: number): Promise<void> {
   const event = host.event(job);
   if (event !== undefined) await event.wait(Math.min(remaining, 200), host.clock);
   else await sleep(Math.min(remaining, 100), host.clock);
 }
 
-/** Czeka do zakończenia zadania albo upływu `timeoutMs` (albo anulowania przez `signal`). */
+/** Czeka do końca zadania, upływu `timeoutMs` albo anulowania przez `signal`. */
 async function waitDone(host: WaitHost, job: Job, timeoutMs: number, signal?: AbortSignal): Promise<Job> {
   const end = host.clock.monotonicNow() + Math.max(0, timeoutMs);
   for (;;) {
@@ -42,10 +39,7 @@ async function waitDone(host: WaitHost, job: Job, timeoutMs: number, signal?: Ab
   }
 }
 
-/**
- * Czeka do `timeoutMs` na zakończenie któregokolwiek z `jobs`; zwraca najwcześniej zakończone
- * albo `null`.
- */
+/** Czeka do `timeoutMs` na któreś z `jobs`; zwraca najwcześniej zakończone albo `null`. */
 async function waitAny(host: WaitHost, jobs: Job[], timeoutMs: number, signal?: AbortSignal): Promise<Job | null> {
   const end = host.clock.monotonicNow() + Math.max(0, timeoutMs);
   for (;;) {
@@ -58,10 +52,7 @@ async function waitAny(host: WaitHost, jobs: Job[], timeoutMs: number, signal?: 
   }
 }
 
-/**
- * Jeden odczyt nowego wyjścia (przesuwa `positions`): czy jest zdarzenie i przesunięcia początku
- * odczytu.
- */
+/** Jeden odczyt nowego wyjścia (przesuwa `positions`): czy jest zdarzenie i początek odczytu. */
 function poll(host: WaitHost, job: Job, positions: number[], paths: string[], pattern: RegExp | null): [boolean, [number, number]] {
   const begin: [number, number] = [positions[0] ?? 0, positions[1] ?? 0];
   const chunks: string[] = [];
@@ -76,8 +67,7 @@ function poll(host: WaitHost, job: Job, positions: number[], paths: string[], pa
 
 /**
  * Czeka na koniec zadania, nowe wyjście (`until` output albo any) albo wiersz pasujący do
- * wzorca; każdy bajt czytany raz. Zwraca przesunięcia, od których czytać wynik: początek porcji
- * z trafieniem albo przesunięcia wejściowe.
+ * wzorca; zwraca przesunięcia początku porcji z trafieniem albo przesunięcia wejściowe.
  */
 async function waitEvent(host: WaitHost, job: Job, offsets: [number, number], timeoutMs: number, until: string, pattern: RegExp | null, signal?: AbortSignal): Promise<[number, number]> {
   const end = host.clock.monotonicNow() + Math.max(0, timeoutMs);

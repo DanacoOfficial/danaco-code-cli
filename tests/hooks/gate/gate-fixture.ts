@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł środowiska testowego bram zasobów. Odpowiada za przygotowanie katalogu przypadku (katalog
-// programów, galeria, stan, sesje), uruchomienie portu w Bun, migawkę plików oraz zamianę ścieżki
-// katalogu i nazwy konta na znaczniki, wspólne dla porównania z oryginałem i testów.
+// Środowisko testowe bram zasobów: przygotowanie katalogu przypadku (katalog programów, galeria,
+// stan, sesje), uruchomienie portu w Bun, migawka plików oraz zamiana ścieżki katalogu i nazwy
+// konta na znaczniki, wspólne dla porównania z pierwowzorem i testów.
 
 import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, userInfo } from "node:os";
@@ -64,7 +64,7 @@ function expand(text: string, root: string): string {
   return text.replaceAll(ROOT_MARK, root).replaceAll(ACCOUNT_MARK, userInfo().username);
 }
 
-/** Zamienia ścieżkę katalogu i nazwę konta na znaczniki. */
+/** Zamienia ścieżkę katalogu przypadku na znacznik. */
 function contract(text: string, root: string): string {
   return text.replaceAll(root, ROOT_MARK);
 }
@@ -89,7 +89,7 @@ function prepareRoot(root: string, gateCase: GateCase): void {
   }
 }
 
-/** Zmienne środowiska przypadku wspólne dla oryginału i portu. */
+/** Zmienne środowiska przypadku wspólne dla pierwowzoru i portu. */
 function caseEnvironment(gateCase: GateCase, root: string): Record<string, string> {
   const env: Record<string, string> = {
     DANACO_HOOKS_STATE: join(root, "state"),
@@ -166,7 +166,7 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   return result;
 }
 
-/** Wynik portu w postaci porównywalnej z wynikiem oryginału. */
+/** Wynik portu w postaci porównywalnej z wynikiem pierwowzoru. */
 function portResult(gateCase: GateCase, root: string): CaseResult {
   const run = runPort(gateCase, root);
   return {

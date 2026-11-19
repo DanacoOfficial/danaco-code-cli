@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy księgi żądań cache: wyniki, atrybucja chybień, TTL, podsumowanie, ścieżki i wiersz statusu.
+
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
 import { MAIN_LANE, createPromptCacheLedger, statusLine } from "../../src/cache/prompt-cache-ledger.ts";

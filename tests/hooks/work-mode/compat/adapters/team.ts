@@ -1,3 +1,9 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Adapter testów zgodności: przekłada przypadki z nagrań wzorca na wywołania modułu zespołu.
+
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as T from "../../../../../src/hooks/danaco/work-mode/team.ts";

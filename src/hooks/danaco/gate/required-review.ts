@@ -5,7 +5,7 @@
 // Hook `dcc_review_mandatory_hook` (grupa RESOURCES) wymaga przeglądu wzorców. Tryb `after`
 // zalicza obejrzany arkusz miniatur galerii, a tryb `before` odmawia użycia programu grafiki,
 // stron, 3D, wideo i obrazów oraz wejścia do studia przed przeglądem. Port
-// `gate/required_review.py`.
+// `required_review.py`.
 
 import { closeSync, openSync, renameSync, writeSync } from "node:fs";
 import { join } from "node:path";

@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Koperta zdarzenia sesji oraz filtry zdarzeń według typu, sesji i żądania.
+
 interface EnvelopedEvent<P = unknown> {
   readonly seq: number;
   readonly logicalTs: number;

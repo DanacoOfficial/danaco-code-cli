@@ -22,7 +22,7 @@ afterEach(() => {
   fixture.dispose();
 });
 
-const SHA8 = "[0-9a-f]{8}";
+const SHORT_HASH = "[0-9a-f]{8}";
 
 /** Zapisuje plik i rejestruje jego odczyt w sesji. */
 function make(name: string, content: string | Uint8Array, read = true): string {
@@ -46,7 +46,7 @@ describe("Write", () => {
   test("creating a file returns a confirmation without echo, registers the read and reports in quiet grammar", async () => {
     const path = join(fixture.work, "a.txt");
     const result = await fixture.call("Write", { file_path: path, content: "first\nsecond\n" });
-    expect(result.text).toMatch(new RegExp("^OK " + SHA8 + " 13B \\+2-0$"));
+    expect(result.text).toMatch(new RegExp("^OK " + SHORT_HASH + " 13B \\+2-0$"));
     expect(readFileSync(path, "utf-8")).toBe("first\nsecond\n");
     const data = result.data as Record<string, unknown>;
     expect(data["created"]).toBe(true);
@@ -89,7 +89,7 @@ describe("Write", () => {
     const path = make("a.txt", "same\n");
     const before = statSync(path).mtimeMs;
     const result = await fixture.call("Write", { file_path: path, content: "same\n" });
-    expect(result.text).toMatch(new RegExp("^OK = " + SHA8 + "$"));
+    expect(result.text).toMatch(new RegExp("^OK = " + SHORT_HASH + "$"));
     expect(statSync(path).mtimeMs).toBe(before);
     expect((result.data as Record<string, unknown>)["links"]).toEqual([{ path, description: "unchanged" }]);
     expect(changes()).toHaveLength(0);
@@ -106,9 +106,9 @@ describe("Write", () => {
     const fresh = join(fixture.work, "b.txt");
     await fixture.call("Write", { file_path: fresh, content: "x", mode: "append" });
     expect(readFileSync(fresh, "utf-8")).toBe("x");
-    const bom = make("c.txt", Buffer.from([0xef, 0xbb, 0xbf, ...Buffer.from("one\r\ntwo\r\n")]));
-    await fixture.call("Write", { file_path: bom, content: "three\nfour\n" });
-    expect([...readFileSync(bom)]).toEqual([0xef, 0xbb, 0xbf, ...Buffer.from("three\r\nfour\r\n")]);
+    const marked = make("c.txt", Buffer.from([0xef, 0xbb, 0xbf, ...Buffer.from("one\r\ntwo\r\n")]));
+    await fixture.call("Write", { file_path: marked, content: "three\nfour\n" });
+    expect([...readFileSync(marked)]).toEqual([0xef, 0xbb, 0xbf, ...Buffer.from("three\r\nfour\r\n")]);
     const eol = join(fixture.work, "d.txt");
     await fixture.call("Write", { file_path: eol, content: "a\nb\n", eol: "crlf" });
     expect(readFileSync(eol, "utf-8")).toBe("a\r\nb\r\n");
@@ -139,7 +139,7 @@ describe("Write", () => {
   test("dry_run returns a unified diff and validation without writing or creating directories", async () => {
     const path = make("a.txt", "one\ntwo\n");
     const result = await fixture.call("Write", { file_path: path, content: "one\nthree\n", dry_run: true });
-    expect(result.text).toMatch(new RegExp("^DRY " + SHA8 + " 10B \\+1-1\\n"));
+    expect(result.text).toMatch(new RegExp("^DRY " + SHORT_HASH + " 10B \\+1-1\\n"));
     expect(result.text).toContain("-two");
     expect(result.text).toContain("+three");
     expect(readFileSync(path, "utf-8")).toBe("one\ntwo\n");

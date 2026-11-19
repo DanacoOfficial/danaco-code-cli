@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Strażnik ścieżek podsystemu files: kanonizacja, rozpoznanie ścieżek chronionych (korzenie z
-// ustawień, człony .sekrety, .ssh i .gnupg, pliki środowiska, drzewa systemowe), wzorce wykluczeń
-// dla rg i maskowanie poświadczeń w wynikach.
+// Guard ścieżek podsystemu files: kanonizacja, ścieżki chronione, wzorce wykluczeń dla rg i maskowanie wyników.
 
 import { realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
@@ -13,16 +11,13 @@ import type { EnvSource } from "../../config/index.ts";
 import { homeDir } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
 
-/** Para ścieżek: postać leksykalna (po normalizacji) i postać rozwiązana (po dowiązaniach). */
+/** Postać leksykalna (po normalizacji) i rozwiązana (po dowiązaniach) ścieżki. */
 interface CanonicalPath {
   lexical: string;
   real: string;
 }
 
-/**
- * Rozwiązuje dowiązania najdłuższego istniejącego przedrostka ścieżki; brakujący ogon jest
- * doklejany bez zmian, więc nieistniejący plik ma postać rozwiązaną swojego katalogu.
- */
+/** Rozwiązuje dowiązania najdłuższego istniejącego przedrostka; brakujący ogon jest doklejany bez zmian. */
 function realpathLenient(path: string): string {
   let head = path;
   const tail: string[] = [];
@@ -42,10 +37,7 @@ function policyDenied(message = "protected path: access refused by policy"): Too
   return new ToolError("protected_path", message, "Choose a path outside the protected directories.");
 }
 
-/**
- * Kanonizuje ścieżkę: pusta albo ze znakiem zerowym to `protected_path`; `~` jest rozwijane,
- * ścieżka względna liczona od `cwd`, `..` i dowiązania rozwiązywane.
- */
+/** Kanonizuje ścieżkę (`~`, ścieżka względna od `cwd`, `..`, dowiązania); pusta albo ze znakiem zerowym to `protected_path`. */
 function canonical(path: unknown, cwd: string, env: EnvSource): CanonicalPath {
   if (typeof path !== "string" || path.trim().length === 0 || path.includes("\0"))
     throw policyDenied("path is empty or contains a NUL character");
@@ -55,9 +47,9 @@ function canonical(path: unknown, cwd: string, env: EnvSource): CanonicalPath {
   return { lexical, real: realpathLenient(lexical) };
 }
 
-/** Człony ścieżki zawsze oznaczające katalog z poświadczeniami (lista zapasowa oryginału). */
+/** Człony katalogów z poświadczeniami (lista zapasowa oryginału). */
 const PROTECTED_SEGMENTS = [".sekrety", ".ssh", ".gnupg"];
-/** Końcówki plików środowiska będących szablonami, które nie są chronione. */
+/** Końcówki szablonów plików środowiska, które nie są chronione. */
 const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".tpl"];
 /** Drzewa systemowe chronione bez względu na ustawienia. */
 const PROTECTED_TREES = ["/root", "/etc/shadow", "/etc/gshadow"];
@@ -68,12 +60,9 @@ function isUnder(path: string, root: string): boolean {
   return clean === "/" || path === clean || path.startsWith(clean + "/");
 }
 
-/** Korzenie chronione z ustawień w postaci leksykalnej i rozwiązanej. */
 function protectedRoots(settings: FilesSettings, cwd: string, env: EnvSource): string[] {
   const roots: string[] = [];
-  // Lista jest rozdzielana dwukropkami jak w pozostałych narzędziach i w oryginale
-  // (mcp_guard.py); inny separator sprawiał, że kilka ścieżek podanych razem nie było chronionych
-  // przy odczycie.
+  // Lista jest rozdzielana dwukropkami, jak w pozostałych narzędziach.
   const entries = settings.PATHS_PROTECTED.split(":").filter((item) => item.trim().length > 0);
   for (const entry of entries) {
     const expanded = entry.startsWith("~") ? join(homeDir(env), entry.slice(1)) : entry;
@@ -83,13 +72,11 @@ function protectedRoots(settings: FilesSettings, cwd: string, env: EnvSource): s
   return roots;
 }
 
-/** Czy nazwa pliku to plik środowiska (`.env`, `.env.*` poza szablonami, `*.env`). */
 function isEnvFile(name: string): boolean {
   if (name === ".env" || name.endsWith(".env")) return true;
   return name.startsWith(".env.") && !ENV_TEMPLATE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
-/** Czy ścieżka trafia w listę zapasową: plik środowiska albo drzewo systemowe. */
 function fallbackHit(path: string): boolean {
   if (isEnvFile(basename(path))) return true;
   return PROTECTED_TREES.some((tree) => path === tree || path.startsWith(tree + "/") || (tree.startsWith("/etc/") && path.startsWith(tree)));
@@ -113,20 +100,14 @@ function isProtected(path: unknown, settings: FilesSettings, cwd: string, env: E
   return false;
 }
 
-/**
- * Kontrola polityki przed dotknięciem systemu plików: zwraca ścieżkę rozwiązaną albo rzuca
- * `protected_path` bez ujawnienia, czy plik istnieje.
- */
+/** Zwraca ścieżkę rozwiązaną albo rzuca `protected_path` bez ujawniania, czy plik istnieje. */
 function checkPath(path: unknown, settings: FilesSettings, cwd: string, env: EnvSource): string {
   const pair = canonical(path, cwd, env);
   if (isProtected(path, settings, cwd, env)) throw policyDenied();
   return pair.real;
 }
 
-/**
- * Wzorce `!…` dla `rg --glob`: człony chronione oraz korzenie z ustawień leżące w `root`, w
- * postaci `!` + `**` + `/ścieżka względna/` + `**`, niezależnej od katalogu roboczego procesu.
- */
+/** Wzorce wykluczeń dla `rg --glob`: człony chronione i korzenie z ustawień leżące w `root`. */
 function exclusionGlobs(root: string, settings: FilesSettings, cwd: string, env: EnvSource): string[] {
   const patterns = PROTECTED_SEGMENTS.map((name) => "!**/" + name + "/**");
   const base = realpathLenient(root);
@@ -135,25 +116,17 @@ function exclusionGlobs(root: string, settings: FilesSettings, cwd: string, env:
   return patterns;
 }
 
-/** Blok klucza prywatnego PEM. */
+// Wzorce poświadczeń: klucz prywatny PEM, nagłówki autoryzacji, tokeny dostawców (JWT, GitHub, Slack, AWS,
+// OpenAI), dane w adresie URL, hasła w poleceniach, nagłówki z kluczem i pary nazwa=wartość.
 const BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g;
-/** Nagłówek Authorization. */
 const AUTH_HEADER = /^(\s*(?:proxy-)?authorization\s*:\s*)(?:(?:bearer|basic|token|digest)\s+)?\S+.*$/gim;
-/** Token Bearer poza nagłówkiem. */
 const BEARER = /\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-/** Znane formaty tokenów dostawców (JWT, GitHub, Slack, AWS, OpenAI). */
 const KNOWN = /\b(?:eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{5,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,})\b/g;
-/** Fragment nazwy zmiennej niosącej poświadczenie. */
 const FRAGMENT = "[A-Za-z0-9_]*(?:TOKEN|SECRET|SEKRET|KLUCZ|HASLO|HASŁO|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE_KEY|AUTH)[A-Za-z0-9_]*";
-/** Para nazwa=wartość z nazwą poświadczenia. */
 const PAIR = new RegExp("(\\b" + FRAGMENT + ")([\"']?\\s*[=:]\\s*)(\"[^\"\\n]*\"|'[^'\\n]*'|[^\\s\"',;]+)", "gi");
-/** Dane uwierzytelniające w adresie URL. */
 const URL_USERINFO = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:)([^\s/@]+)(@)/gi;
-/** Hasło albo token w parametrze polecenia. */
 const CLI_SECRET = /(--(?:password|passwd|pass|token|secret|api-?key|access-?token|auth-?token)(?:=|\s+))([^\s'"]+)/gi;
-/** Hasło po `-p` w poleceniach baz danych i sshpass. */
 const DATABASE_PASSWORD = /(\b(?:mysql|mysqldump|mysqladmin|mariadb|sshpass)\b[^\n|;&]*?\s-p\s?)((?!-)[^\s'"]+)/gi;
-/** Nagłówek HTTP z kluczem. */
 const KEY_HEADER = /(\bx-[a-z0-9-]*(?:key|token|secret|auth)[a-z0-9-]*\s*:\s*)([^\s'"]{6,})/gi;
 /** Końcówka nazwy wskazująca ścieżkę, nie sekret. */
 const PATH_SUFFIX = /(?:_FILE|_PATH|_PATHS|_DIR|_PLIK|_SCIEZKA|_KATALOG|_TOKENS|_SECRETS)(?:_[A-Z]+)?$/i;
@@ -162,7 +135,7 @@ const DOTTED = /^[A-Za-z_]\w*(?:\.\w+)+$/;
 /** Próg długości wartości maskowanej w wyniku narzędzia. */
 const MIN_RESULT_VALUE = 16;
 
-/** Wynik maskowania: tekst i rodzaje zamaskowanych treści (po jednym wpisie na fragment). */
+/** Wynik maskowania: tekst i rodzaje zamaskowanych treści. */
 interface MaskOutcome {
   text: string;
   kinds: string[];
@@ -179,7 +152,6 @@ function pairReplacement(whole: string, groups: string[], marker: string): strin
   return name + (groups[1] ?? "") + marker;
 }
 
-/** Stosuje jedną regułę na tekście; `build` dostaje całe dopasowanie, grupy i znacznik. */
 function applyRule(kind: string, pattern: RegExp, build: (whole: string, groups: string[], marker: string) => string, source: string, kinds: string[]): string {
   const marker = "[MASKED: " + kind + "]";
   return source.replace(pattern, (whole: string, ...rest: unknown[]) => {
@@ -190,10 +162,7 @@ function applyRule(kind: string, pattern: RegExp, build: (whole: string, groups:
   });
 }
 
-/**
- * Maskuje poświadczenia w treści wyniku: klucze prywatne, nagłówki autoryzacji, tokeny dostawców,
- * dane w adresach URL, hasła w poleceniach, nagłówki z kluczem oraz pary nazwa=wartość.
- */
+/** Maskuje poświadczenia w treści wyniku; zwraca tekst i rodzaje zamaskowanych fragmentów. */
 function maskResult(text: string): MaskOutcome {
   if (text.length === 0) return { text, kinds: [] };
   const kinds: string[] = [];

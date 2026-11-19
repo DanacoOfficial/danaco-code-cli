@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 export * from "./rules-parse.ts";
 export * from "./rules-writes.ts";
 export * from "./rules-shell.ts";

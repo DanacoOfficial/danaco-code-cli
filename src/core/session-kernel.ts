@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Jądro sesji: rejestracja magazynów stanu w kolejności zależności, wykonywanie komend i redukcja
+// zdarzeń, niezmienniki, stan zdrowia, migawki, przywracanie oraz rozgałęzianie sesji.
+
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { CoreConfig } from "./keys.ts";
@@ -56,7 +60,7 @@ function orderByDependencies(stores: readonly AnyStore[]): readonly AnyStore[] {
   return ordered;
 }
 
-/** Komenda wywołuje zdarzenia, które redukują wszystkie store'y w kolejności zależności. */
+/** Komenda wywołuje zdarzenia, które redukują wszystkie magazyny stanu w kolejności zależności. */
 class SessionKernel {
   readonly sessionId: string;
   readonly #bus: EventBus;

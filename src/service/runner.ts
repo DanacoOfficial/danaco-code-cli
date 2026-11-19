@@ -1,8 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Pętla trybu usługi prowadzi sesję nad pętlą rozmowy silnika: czyta wiersze wejścia, kolejkuje
+// Pętla trybu usługi prowadzi sesję nad pętlą rozmowy Code CLI: czyta wiersze wejścia, kolejkuje
 // tury użytkownika, zapisuje wiersze wyjścia, obsługuje żądania sterujące i aktualizacje
 // środowiska oraz kończy się po zamknięciu wejścia, końcu sesji albo błędzie.
 
@@ -33,7 +34,10 @@ import type { ControlContext, ControlResult } from "./control.ts";
 import type { ServiceConfig } from "./keys.ts";
 import { InputFatalError, createRowWriter, parseInputLine, readInputLines } from "./ndjson.ts";
 import type { InputSource, RowWriter } from "./ndjson.ts";
-import { createPermissionGate } from "./permissions.ts";
+import { createPermissionGate, sectorPort } from "./permissions.ts";
+import { createPermissionRuntime, defaultGateHost } from "../permissions/context.ts";
+import type { PermissionRuntime } from "../permissions/context.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
 import type {
   ControlRequestBody,
   ControlRequestRow,
@@ -53,7 +57,7 @@ import type { SessionState } from "./state.ts";
 type ServiceTurnEvents = LoopEvents & { streamEvent?(event: StreamEvent): void };
 
 /**
- * Silnik widziany przez tryb usługi; spełnia go `Engine` z src/engine rozszerzony o zdarzenia.
+ * Sesja widziana przez tryb usługi; spełnia ją typ `Engine` rozszerzony o zdarzenia.
  */
 interface ServiceEngine {
   readonly model: string;
@@ -66,13 +70,13 @@ interface ServiceEngine {
   tools?: ToolRegistry;
 }
 
-/** Zaczepy, które tryb usługi podaje przy tworzeniu silnika: bramka uprawnień i kanał widoków. */
+/** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
 interface EngineHooks {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
   emit(view: ViewModel): void;
 }
 
-/** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, bramka i kanał widoków. */
+/** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, decyzja o uprawnieniach i kanał widoków. */
 interface ToolRunRequest {
   name: string;
   input: Record<string, unknown>;
@@ -102,6 +106,7 @@ interface ServiceOptions {
   apiKeySource: string;
   cwd: string;
   permissionMode: PermissionMode;
+  permissions?: PermissionRuntime;
   includePartialMessages: boolean;
   replayUserMessages: boolean;
   maxTurns: number;
@@ -165,7 +170,7 @@ function endOf(result: LoopResult, maxTurns: number): TurnEnd {
 
 /**
  * Prowadzi sesję trybu usługi do zamknięcia wejścia, żądania końca sesji albo błędu krytycznego i
- * zwraca kod wyjścia procesu. Błąd uruchomienia silnika zapisuje zerowy wynik błędu i kończy się
+ * zwraca kod wyjścia procesu. Błąd uruchomienia sesji zapisuje zerowy wynik błędu i kończy się
  * kodem 1; błąd krytyczny wejścia wypisuje komunikat na `logError` i także daje kod 1.
  */
 async function runService(options: ServiceOptions): Promise<number> {
@@ -179,7 +184,11 @@ async function runService(options: ServiceOptions): Promise<number> {
         },
       }
     : rows;
-  const state: SessionState = createSessionState("", options.permissionMode);
+  const permissions =
+    options.permissions ?? createPermissionRuntime({}, { ...defaultGateHost({}, options.cwd), cli: { mode: options.permissionMode } });
+  const sessionMode = (): PermissionMode => parseExternalMode(permissions.mode()) ?? "default";
+  const state: SessionState = createSessionState("", sessionMode());
+  const sector = sectorPort(permissions);
   let current: CurrentTurn | undefined;
   const requests = createControlRequests({
     write: (row) => writer.write(row),
@@ -192,6 +201,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     requests,
     currentToolUseId: () => current?.toolUseId ?? "",
     signal: () => current?.controller.signal,
+    sector,
+    logError: options.logError,
   });
   let sessionId = options.sessionId ?? options.newUuid();
   let engine: ServiceEngine;
@@ -259,8 +270,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     contextLimit: options.limits(state.model).contextWindow,
   });
 
-  // Efekty, których usługa nie umie wykonać, są pomijane; tekst polecenia i tak trafia do
-  // klienta.
+  // Efekty nieobsługiwane przez usługę są pomijane; tekst polecenia i tak trafia do klienta.
   const applyEffect = (effect: CommandEffect | undefined): QueuedTurn | undefined => {
     if (!effect) return undefined;
     if (effect.kind === "setModel") {
@@ -272,6 +282,12 @@ async function runService(options: ServiceOptions): Promise<number> {
         context,
       ) as ControlResult;
       if (!result.ok) options.logError(`[service] ${result.error}\n`);
+    } else if (effect.kind === "toggle" && effect.feature === "plan") {
+      permissions.leavePlan();
+      state.permissionMode = sessionMode();
+    } else if (effect.kind === "addDir") {
+      const added = permissions.addDirectory(effect.path);
+      if (!added.ok) options.logError(`[service] ${added.error.message}\n`);
     } else if (effect.kind === "quit") {
       context.endSession();
     } else if (effect.kind === "sendPrompt") {
@@ -286,7 +302,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   /**
-   * Polecenie lokalne kończy się wierszem wyniku jak tura, żeby klient wiedział, że skończyło.
+   * Polecenie lokalne kończy się wierszem wyniku jak tura, aby klient mógł rozpoznać jego zakończenie.
    */
   const runLocalCommand = async (turn: QueuedTurn): Promise<boolean> => {
     if (!options.commands) return false;
@@ -430,8 +446,8 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   /** Ustawia turę w kolejce; kolejne tury biegną jedna po drugiej. */
-  // Priorytet `now` przerywa trwającą turę i staje na czele kolejki, `next` staje przed resztą
-  // czekających, a `later` i brak priorytetu na końcu, jak w kolejce wiadomości oryginału.
+  // Priorytet `now` przerywa trwającą turę i staje na czele kolejki, `next` staje przed pierwszą
+  // wiadomością `later`, a `later` i brak priorytetu na końcu, jak w kolejce wiadomości pierwowzoru.
   const schedule = (turn: QueuedTurn): void => {
     const priority = turn.row.priority;
     if (priority === "now") {
@@ -462,6 +478,8 @@ async function runService(options: ServiceOptions): Promise<number> {
       queue.length = 0;
     },
     setModel: (model) => engine.setModel?.(model),
+    setPermissionMode: (mode) => permissions.setMode(mode),
+    setMcpOverride: (server, mode) => permissions.setMcpOverride(server, mode),
     contextUsage: () => ({
       totalTokens: lastContextTokens,
       maxTokens: options.limits(state.model).contextWindow,
@@ -503,8 +521,13 @@ async function runService(options: ServiceOptions): Promise<number> {
     });
   };
 
+  /** Odpowiada błędem na żądanie, którego obsługa zakończyła się odrzuceniem obietnicy. */
+  const respondFailure = (requestId: string, failure: unknown): void => {
+    respond(requestId, { ok: false, error: failure instanceof Error ? failure.message : `${failure}` });
+  };
+
   /**
-   * Wykonuje narzędzie na żądanie klienta, nie wstrzymując czytania wejścia. Bramka uprawnień
+   * Wykonuje narzędzie na żądanie klienta, nie wstrzymując czytania wejścia. Kontrola uprawnień
    * pyta klienta z identyfikatorem żądania w miejscu identyfikatora wywołania narzędzia.
    */
   const onRunTool = async (requestId: string, body: Record<string, unknown>): Promise<void> => {
@@ -523,6 +546,8 @@ async function runService(options: ServiceOptions): Promise<number> {
       requests,
       currentToolUseId: () => requestId,
       signal: () => controller.signal,
+      sector,
+      logError: options.logError,
     });
     const outcome = await options.runTool({
       name: body.name,
@@ -536,8 +561,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     else respond(requestId, { ok: false, error: outcome.error });
   };
 
-  /** Obsługuje żądanie sterujące klienta. */
   const allowedServers = options.applicationServers ? new Set(options.applicationServers) : null;
+  /** Obsługuje żądanie sterujące klienta. */
   const onControlRequest = (row: ControlRequestRow<Record<string, unknown>>): void => {
     if (allowedServers) filterApplicationRequest(row.request, allowedServers);
     const subtype = String(row.request.subtype);
@@ -549,6 +574,7 @@ async function runService(options: ServiceOptions): Promise<number> {
       const forkArgs = options.forkArguments ?? [];
       const running = handleSideQuestion(row.request, sessionId, forkArgs, options.forkRunner)
         .then((result) => respond(row.request_id, result))
+        .catch((failure) => respondFailure(row.request_id, failure))
         .finally(() => pendingTools.delete(running));
       pendingTools.add(running);
       return;
@@ -557,14 +583,17 @@ async function runService(options: ServiceOptions): Promise<number> {
       const request = row.request;
       const running = handleAccountRequest(request, options.accounts ?? engine.accountControl)
         .then((result) => respond(row.request_id, result))
+        .catch((failure) => respondFailure(row.request_id, failure))
         .finally(() => pendingTools.delete(running));
       pendingTools.add(running);
       return;
     }
     if (subtype === "run_tool") {
-      const running = onRunTool(row.request_id, row.request).finally(() => {
-        pendingTools.delete(running);
-      });
+      const running = onRunTool(row.request_id, row.request)
+        .catch((failure) => respondFailure(row.request_id, failure))
+        .finally(() => {
+          pendingTools.delete(running);
+        });
       pendingTools.add(running);
       return;
     }
@@ -640,7 +669,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     if (requestId) respond(requestId, { ok: true, response: { applied } });
   };
 
-  // Rozszerzenie względem oryginału: klient okienkowy rozpoznaje gotowość usługi po wierszu
+  // Rozszerzenie względem pierwowzoru: klient okienkowy rozpoznaje gotowość usługi po wierszu
   // inicjalizacji, zanim użytkownik wyśle pierwszą wiadomość.
   if (options.announceAtStart) writeInit();
 
@@ -683,8 +712,7 @@ async function runService(options: ServiceOptions): Promise<number> {
           const stop = stopText(text);
           const queued = stop === undefined ? row : { ...row, priority: "now" as const };
           schedule({ uuid: row.uuid ?? options.newUuid(), text: stop ?? text, row: queued });
-        }
-        else if (row.type === "control_request") onControlRequest(row);
+        } else if (row.type === "control_request") onControlRequest(row);
         else if (row.type === "control_response") requests.receive(row);
       }
       if (state.endRequested) break;

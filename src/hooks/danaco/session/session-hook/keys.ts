@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zmienne katalogów nazywają się jak na serwerze, żeby silnik i narzędzia serwera widziały
-// te same katalogi sesji.
+// Zmienne katalogów mają te same nazwy co na serwerze, aby Code CLI i narzędzia serwera
+// korzystały z tych samych katalogów sesji.
 
 import { defineGroup } from "../../../../config/index.ts";
 

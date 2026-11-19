@@ -4,7 +4,8 @@
 // Version: 1.1.0
 //
 // Rola rozmówcy z konta sesji, uwierzytelnienie `/auth` i warunki dołączania znacznika roli.
-// Grupa warunków znacznika nie zmienia tekstów znacznika. Funkcje nie rzucają wyjątków.
+// Grupa warunków znacznika nie zmienia tekstów znacznika. Błędy odczytu plików i JSON są obsługiwane
+// wewnątrz funkcji.
 
 import { readFileSync } from "node:fs";
 import { defineGroup, readGroup, readHead } from "../../../config/index.ts";

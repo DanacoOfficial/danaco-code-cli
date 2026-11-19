@@ -200,18 +200,53 @@ function websocketHeadersToClient(headers: readonly HeaderPair[], allowList: rea
   return result;
 }
 
+interface SanitizeOptions {
+  stripPrefixes: readonly string[];
+  removed: readonly string[];
+  userAgent?: string;
+}
+
+/** Zwraca nagłówki żądania dla dostawcy: bez wewnętrznych, połączeniowych i uwierzytelnienia klienta; reszta w tej samej kolejności. */
+function sanitizeRequestHeaders(headers: Headers, options: SanitizeOptions): Headers {
+  const prefixes = options.stripPrefixes.map((prefix) => prefix.toLowerCase());
+  const removed = new Set(options.removed.map((name) => name.toLowerCase()));
+  const pairs: HeaderPair[] = [];
+  headers.forEach((value, name) => pairs.push([name, value]));
+  const listed = connectionListed(pairs);
+  const result = new Headers();
+  for (const [name, value] of pairs) {
+    const key = name.toLowerCase();
+    if (REMOVED_FROM_REQUEST.has(key) || listed.has(key) || removed.has(key) || startsWithAny(key, prefixes)) continue;
+    if (key === "user-agent" && options.userAgent) continue;
+    result.append(name, value);
+  }
+  if (options.userAgent) result.set("user-agent", options.userAgent);
+  return result;
+}
+
+/** Nagłówki odpowiedzi dla klienta: tylko lista dozwolona. */
+function filterResponseHeaders(headers: Headers, allowList: readonly string[]): Headers {
+  const result = new Headers();
+  headers.forEach((value, name) => {
+    if (allowed(name, allowList) && !hasLineBreak(value)) result.append(name, value);
+  });
+  return result;
+}
+
 export {
   CONNECTION_HEADERS,
   REMOVED_FROM_REQUEST,
   allowed,
   connectionListed,
+  filterResponseHeaders,
   headersToClient,
   headersToProvider,
   headersToProviderWebsocket,
   internalHeaders,
   organizationHeader,
   providerAcceptEncoding,
+  sanitizeRequestHeaders,
   websocketHeadersToClient,
   websocketUpgrade,
 };
-export type { HeaderPair, ProviderHeaderOptions };
+export type { HeaderPair, ProviderHeaderOptions, SanitizeOptions };

@@ -2,24 +2,17 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykonanie pętli agentowej: ciało pętli uruchamiamy wielokrotnie do spełnienia warunku stopu lub
-// limitu iteracji. Pipeline może zawierać dziesiątki takich pętli.
+// Wykonanie pętli agentowej.
 
 import { emptyLoopState, shouldStop } from "./stop-conditions.ts";
 import type { LoopState } from "./stop-conditions.ts";
 import type { LoopNode } from "./types.ts";
 
-/**
- * Zaczepy pętli: uruchomienie ciała pętli dla danej iteracji zwracające cząstkową zmianę stanu.
- */
 interface LoopHooks {
   runBody(iteration: number): Promise<Partial<LoopState>>;
 }
 
-/**
- * Uruchamia pętlę: przed każdą iteracją sprawdza limit i warunek stopu, po iteracji scala
- * cząstkową zmianę stanu, a zużyte tokeny sumuje. Zwraca końcowy stan pętli.
- */
+/** Uruchamia pętlę do limitu albo warunku stopu. */
 async function runLoop(node: LoopNode, hooks: LoopHooks): Promise<LoopState> {
   const state = emptyLoopState();
   const atLimit = (): boolean => node.maxIterations > 0 && state.iteration >= node.maxIterations;

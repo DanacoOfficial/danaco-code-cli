@@ -9,6 +9,7 @@
 
 import { createSignal } from "../shared/index.ts";
 import type { Clock, Signal } from "../shared/index.ts";
+import { REPLY_ON_RESUME } from "./control-server.ts";
 import type { Attacher, HandleRecord, WorkerHandle } from "./control-server.ts";
 import type { Dispatch, KillSignal } from "./daemon-protocol.ts";
 import { createExecTracker, repeatEvery } from "./exec-tracker.ts";
@@ -19,7 +20,13 @@ import type { readJobConfig } from "./keys.ts";
 import type { InteractiveMark, WorkerRecord } from "./roster.ts";
 import { isNewerVersion, isOtherChannel, versionAtLeast } from "./versions.ts";
 import type { VersionGate } from "./versions.ts";
-import { accountExit, cleanText, decideExit } from "./worker-exit.ts";
+import {
+  CAUSE_SETCWD,
+  CAUSE_SPARE_POSTCLAIM,
+  accountExit,
+  cleanText,
+  decideExit,
+} from "./worker-exit.ts";
 import type { ExitAction, ExitFacts, ExitThresholds, SettleAction } from "./worker-exit.ts";
 import {
   NOT_RESTARTED_NO_TRANSCRIPT,
@@ -262,7 +269,7 @@ class JobWorker implements WorkerHandle {
 
   private pendingAuthRekey: RekeySource | undefined;
 
-  /** Klucze rekordu nieznane tej wersji przenosimy do kolejnego zapisu rejestru. */
+  /** Klucze rekordu nieznane tej wersji są przenoszone do kolejnego zapisu rejestru. */
   private rosterExtras: Record<string, unknown> = {};
 
   /** Gniazdo pseudoterminala procesu, którego identyfikatora nie udało się potwierdzić. */
@@ -406,7 +413,7 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Proces bez możliwego do potwierdzenia identyfikatora śledzimy wyłącznie przez gniazdo
+   * Proces bez możliwego do potwierdzenia identyfikatora jest śledzony wyłącznie przez gniazdo
    * pseudoterminala. Zniknięcie gniazda w fazie startu rozlicza go jako awarię.
    */
   static unverified(entry: WorkerRecord, deps: WorkerDeps, sockets: SocketPort): JobWorker {
@@ -573,8 +580,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Prośba idzie kanałem rendezvous. Bez kanału proces dostaje SIGTERM od razu, a z kanałem dopiero
-   * po okresie łaski.
+   * Prośba o zakończenie jest wysyłana kanałem rendezvous. Bez kanału proces otrzymuje SIGTERM od
+   * razu, a z kanałem dopiero po okresie łaski.
    */
   private shutdownWorker(): boolean {
     const sent = this.rv?.send({ type: "shutdown" }) ?? false;
@@ -606,7 +613,7 @@ class JobWorker implements WorkerHandle {
     };
   }
 
-  /** Wymieniamy tylko proces bezczynny; kolejność odmów jest zgodna z oryginałem. */
+  /** Wymieniany jest tylko proces bezczynny; kolejność odmów jest zgodna z pierwowzorem. */
   async respawnIfIdleStale(
     pinned?: ReadonlySet<string>,
     trigger: StaleTrigger = "sweep",
@@ -701,7 +708,7 @@ class JobWorker implements WorkerHandle {
     return decision;
   }
 
-  /** Polecenie po odrzuceniu znacznika pozostaje bez zmian, a w sesji zmieniamy klucze gniazd. */
+  /** Polecenie po odrzuceniu znacznika pozostaje bez zmian, a w sesji zmieniane są klucze gniazd. */
   private onPtyAuthRequired(): void {
     if (this.dispatch.launch.mode === "exec") {
       this.log(
@@ -715,8 +722,8 @@ class JobWorker implements WorkerHandle {
   }
 
   /**
-   * Zmiana kluczy gniazd po niezgodności znaczników. Proces rozliczony zostawiamy do wycofania,
-   * pracujący odraczamy, a pozostałe uruchamiamy ponownie.
+   * Zmiana kluczy gniazd po niezgodności znaczników. Proces rozliczony jest pozostawiany do
+   * wycofania, pracujący odraczany, a pozostałe są uruchamiane ponownie.
    */
   rekeyForAuthMismatch(source: RekeySource): void {
     const exhausted = this.authRekeyCount >= this.deps.config.AUTH_REKEY_LIMIT;
@@ -784,7 +791,7 @@ class JobWorker implements WorkerHandle {
     this.lastInputAt = this.deps.clock.now();
   }
 
-  /** Czas uśpienia hosta nie powinien liczyć się jako bezczynność, więc przesuwamy zegary łaski. */
+  /** Czas uśpienia hosta nie powinien liczyć się jako bezczynność, więc zegary łaski są przesuwane. */
   shiftGraceClocksForward(ms: number): void {
     if (ms <= 0) return;
     this.hostWokeAt = this.deps.clock.now();
@@ -792,7 +799,7 @@ class JobWorker implements WorkerHandle {
     if (this.lastInputAt !== undefined) this.lastInputAt += ms;
   }
 
-  /** W systemie Windows zmianę rozmiaru odraczamy do czasu zgłoszenia gotowości procesu. */
+  /** W systemie Windows zmiana rozmiaru jest odraczana do czasu zgłoszenia gotowości procesu. */
   resize(cols: number, rows: number): void {
     this.ptyCols = cols;
     this.ptyRows = rows;
@@ -820,7 +827,7 @@ class JobWorker implements WorkerHandle {
     return { rvAuth: this.rvAuth, ptyAuth: this.ptyAuth };
   }
 
-  /** Aktualizację w toku zapisujemy jako zamiar, a pid procesu sesji tylko gdy jest znany. */
+  /** Aktualizacja w toku jest zapisywana jako zamiar, a pid procesu sesji tylko wtedy, gdy jest znany. */
   rosterEntry(): WorkerRecord {
     const config = this.deps.config;
     const marks = this.firedInteractiveMarks.slice(0, config.MARKS_KEPT);
@@ -859,7 +866,7 @@ class JobWorker implements WorkerHandle {
     return this.rv?.send(command) ?? false;
   }
 
-  /** Błąd sondy traktujemy jak oczekiwanie na wejście. */
+  /** Błąd sondy jest traktowany jak oczekiwanie na wejście. */
   private async isReplWaiting(): Promise<boolean> {
     if (this.replPid <= 1 || this.dispatch.launch.mode === "exec") return false;
     const probe = this.deps.holds;
@@ -867,7 +874,7 @@ class JobWorker implements WorkerHandle {
     return probe.replWaiting(this.replPid, this.short).catch(() => true);
   }
 
-  /** Wklejoną odpowiedź zatwierdzamy klawiszem Enter po krótkiej zwłoce. */
+  /** Wklejona odpowiedź jest zatwierdzana klawiszem Enter po krótkiej zwłoce. */
   private pasteReply(text: string, exec: boolean): void {
     const delay = this.deps.config.REPLY_ENTER_DELAY_MS;
     this.replyChain = this.replyChain.then(
@@ -1016,7 +1023,7 @@ class JobWorker implements WorkerHandle {
     this.notice(text);
   }
 
-  /** Gdy tempo przestaje być aktywne, wykonujemy odroczoną zmianę kluczy gniazd. */
+  /** Gdy tempo przestaje być aktywne, wykonywana jest odroczona zmiana kluczy gniazd. */
   private patch(delta: Partial<WorkerView>): void {
     Object.assign(this.record, delta);
     this.onState.emit(delta);
@@ -1119,7 +1126,7 @@ class JobWorker implements WorkerHandle {
     const sessionId = job?.resumeSessionId ?? dispatch.sessionId;
     const cwd = job?.cwd ?? dispatch.cwd;
     const respawnFlags = settled
-      ? settled.row.respawnFlags.filter((flag) => flag !== "--reply-on-resume")
+      ? settled.row.respawnFlags.filter((flag) => flag !== REPLY_ON_RESUME)
       : (job?.respawnFlags ?? dispatch.respawnFlags);
     const lookup = await launch.findTranscript(sessionId, cwd, job);
     const source = dispatch.launch.mode === "resume" ? dispatch.launch.sessionId : undefined;
@@ -1217,7 +1224,7 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /** Brak katalogu, pliku wykonywalnego lub praw kończy się rozliczeniem; inne błędy ponawiamy. */
+  /** Brak katalogu, pliku wykonywalnego lub praw kończy się rozliczeniem; inne błędy są ponawiane. */
   private async onSpawnFailure(failure: unknown, cwd: string): Promise<void> {
     const launchPort = this.deps.launch;
     const launch = this.dispatch.launch;
@@ -1243,7 +1250,7 @@ class JobWorker implements WorkerHandle {
     this.crashWith(action.detail, action.detail);
   }
 
-  /** Identyfikator procesu potwierdzamy jego czasem startu. */
+  /** Identyfikator procesu jest potwierdzany jego czasem startu. */
   private afterLaunch(terminal: TerminalPort): void {
     if (this.dispatch.launch.mode === "exec") this.startExecTracker();
     this.wirePty(terminal);
@@ -1267,7 +1274,7 @@ class JobWorker implements WorkerHandle {
     });
   }
 
-  /** Zakończenie procesu obsługujemy dokładnie raz. */
+  /** Zakończenie procesu jest obsługiwane dokładnie raz. */
   private wirePty(terminal: TerminalPort): void {
     this.pty = terminal;
     this.transitionTo({ kind: "running" });
@@ -1312,7 +1319,7 @@ class JobWorker implements WorkerHandle {
     const cause = exit.exitCode !== 0 ? store.takeExitCause(this.short) : undefined;
     const cwd = this.effectiveCwd ?? this.dispatch.cwd;
     const launch = this.deps.launch;
-    const spare = cause?.startsWith("spare_postclaim:") === true;
+    const spare = cause?.startsWith(CAUSE_SPARE_POSTCLAIM) === true;
     return {
       code: exit.exitCode,
       signal: exit.signal,
@@ -1331,7 +1338,7 @@ class JobWorker implements WorkerHandle {
       exitCause: cause,
       causeDetail: cause ? store.takeExitDetail(this.short, cause) : undefined,
       cwd,
-      cwdMissing: cause === "setcwd" && !launch.directoryExistsNow(cwd),
+      cwdMissing: cause === CAUSE_SETCWD && !launch.directoryExistsNow(cwd),
       spareCwdMissing: spare && !launch.directoryExistsNow(this.dispatch.cwd),
       execLastLine: this.execLastLine,
       lowMemory: launch.lowMemory(),
@@ -1382,7 +1389,7 @@ class JobWorker implements WorkerHandle {
       .catch(() => undefined);
   }
 
-  /** Po wyczerpaniu prób proces jest rozliczany jako awaria; wcześniej sprawdzamy sens startu. */
+  /** Po wyczerpaniu prób proces jest rozliczany jako awaria; wcześniej sprawdzana jest zasadność startu. */
   private scheduleRespawn(detail: string, notice: string = detail): void {
     const config = this.deps.config;
     if (this.attempt >= config.RESPAWN_ATTEMPT_LIMIT) {
@@ -1414,7 +1421,7 @@ class JobWorker implements WorkerHandle {
     );
   }
 
-  /** Wynik odrzucamy, gdy w trakcie odczytu stanu proces rozliczono lub zastąpiono odliczanie. */
+  /** Wynik jest odrzucany, gdy w trakcie odczytu stanu proces rozliczono lub zastąpiono odliczanie. */
   private async doSpawnUnlessSettledOnDisk(probeOnly = false): Promise<void> {
     const serial = this.backoffSerial;
     const config = this.deps.config;
@@ -1517,7 +1524,7 @@ class JobWorker implements WorkerHandle {
     }
   }
 
-  /** Zapamiętujemy najwyżej dwa znaczniki, po jednym każdego rodzaju. */
+  /** Zapamiętywane są znaczniki w liczbie ograniczonej konfiguracją, po jednym każdego rodzaju. */
   private noteInteractiveMark(mark: InteractiveMark | undefined): void {
     if (!mark) {
       this.log("[bg " + this.short + "] dropped malformed rv interactive-mark frame");
@@ -1532,7 +1539,7 @@ class JobWorker implements WorkerHandle {
     this.onInteractiveMark.emit(mark);
   }
 
-  /** Po połączeniu rendezvous proces jest gotowy, więc wykonujemy odroczoną zmianę rozmiaru. */
+  /** Po połączeniu rendezvous proces jest gotowy, więc wykonywana jest odroczona zmiana rozmiaru. */
   private onRendezvousConnect(): void {
     this.workerReady = true;
     this.rvRejected = false;
@@ -1573,7 +1580,7 @@ class JobWorker implements WorkerHandle {
     return true;
   }
 
-  /** Zastój pulsu zgłaszamy tylko dla procesu, który według stanu nadal pracuje. */
+  /** Zastój pulsu jest zgłaszany tylko dla procesu, który według stanu nadal pracuje. */
   private async noteStall(woke: boolean): Promise<void> {
     const beat = this.lastRvHeartbeat;
     const limit = this.deps.config.HEARTBEAT_STALL_MS;

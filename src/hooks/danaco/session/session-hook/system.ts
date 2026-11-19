@@ -17,7 +17,7 @@ interface SessionSystem {
   marker(): Record<string, string>;
 }
 
-// Oryginał pyta bazę kont przez getpwnam, więc pytamy usługę nazw, która widzi też konta
+// Pierwowzór pyta bazę kont przez getpwnam; tu używana jest usługa nazw, która widzi też konta
 // katalogowe.
 function homeFromNameService(account: string): string | undefined {
   if (process.platform === "win32") return account === userInfo().username ? userInfo().homedir : undefined;
@@ -26,7 +26,7 @@ function homeFromNameService(account: string): string | undefined {
   return result.stdout.split("\n")[0]?.split(":")[5];
 }
 
-// Profil sesji leży w polu `profile`, a w znacznikach dawnego launchera w polu `miejsce`.
+// Profil sesji pochodzi z pola `profile`, a gdy go brak, z pola `miejsce`.
 function markerFromSystemd(): Record<string, string> {
   let scope: string | undefined;
   try {

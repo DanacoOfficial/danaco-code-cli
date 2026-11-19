@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dziennik bezpieczeństwa: dopisuje zdarzenia decyzji polityki ścieżek, maskowania i ustawień do
-// pliku JSONL bez treści plików i jawnych ścieżek. Zapis nigdy nie zgłasza wyjątku.
+// Dziennik bezpieczeństwa JSONL bez treści plików.
 
 import { closeSync, constants, mkdirSync, openSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,25 +10,18 @@ import { tempDir } from "./environment.ts";
 import type { CoreRuntime } from "./environment.ts";
 import { coreSettings } from "./settings.ts";
 
-/**
- * Plik dziennika: `DANACO_TOOLS_CORE_AUDIT_FILE`, a bez niej
- * `<tempDir>/danaco-tools/audit.jsonl`.
- */
+/** Plik z `DANACO_TOOLS_CORE_AUDIT_FILE` albo domyślny. */
 function auditFile(runtime: CoreRuntime): string {
   const { env } = runtime;
   const explicit = coreSettings(env).AUDIT_FILE;
   return explicit || join(tempDir(env), "danaco-tools", "audit.jsonl");
 }
 
-/** Czas zegara w postaci `YYYY-MM-DDTHH:MM:SSZ`. */
 function stamp(now: number): string {
   return new Date(now).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-/**
- * Dopisuje zdarzenie do dziennika (katalog 0700, plik 0600, `O_APPEND`) z czasem i sesją; każdy
- * błąd zapisu albo serializacji jest pomijany, bo dziennik nie może zmienić przebiegu narzędzia.
- */
+/** Dopisuje zdarzenie do dziennika; błędy zapisu są pomijane. */
 function audit(event: Record<string, unknown>, runtime: CoreRuntime): void {
   try {
     const record = { ts: stamp(runtime.clock.now()), session: runtime.sessionId, ...event };

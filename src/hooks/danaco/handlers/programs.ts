@@ -2,13 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wbudowany handler programów Danaco (odpowiednik `danaco-programs-hook`): wymaga odczytu opisu
-// programu przed jego użyciem. Zachowanie odtworzono z dokumentacji i obserwowanego kontraktu.
+// Handler programów Danaco (odpowiednik `danaco-programs-hook`): wymaga odczytu opisu programu.
 
 import { allow, deny } from "./outcome.ts";
 import type { DanacoHookOutcome } from "./outcome.ts";
 
-/** Wejście: narzędzie, program, zbiór opisanych programów i znacznik opcjonalnego skilla. */
 interface ProgramsGuardInput {
   toolName: string;
   program?: string;
@@ -16,10 +14,6 @@ interface ProgramsGuardInput {
   optionalSkill: boolean;
 }
 
-/**
- * Odmawia użycia programu, którego opis nie został odczytany w tej sesji. Programy bez wskazanego
- * programu i programy z opcjonalnym skillem przechodzą; opisane wcześniej programy przechodzą.
- */
 function programsGuard(input: ProgramsGuardInput): DanacoHookOutcome {
   if (input.program === undefined) return allow();
   if (input.optionalSkill) return allow();

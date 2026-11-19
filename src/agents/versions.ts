@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Porównywanie wersji silnika przez nadzorcę; kanał i czas budowania wynikają z numeru wersji.
+// Porównywanie wersji Code CLI przez nadzorcę; kanał i czas budowania wynikają z numeru wersji.
 
 const BUILD_CHANNELS: readonly string[] = ["dev", "engine", "aot"];
 
@@ -86,8 +86,8 @@ function isOtherChannel(worker: string | undefined, daemon: string): boolean {
 }
 
 /**
- * Dwa budowania ze stemplem porównujemy czasem budowania w obrębie jednego kanału. Budowanie bez
- * stempla nigdy nie jest nowsze, a wydania porównujemy jako wersje semantyczne.
+ * Dwa budowania ze stemplem są porównywane czasem budowania w obrębie jednego kanału. Budowanie bez
+ * stempla nigdy nie jest nowsze, a wydania są porównywane jako wersje semantyczne.
  */
 function isNewerVersion(worker: string, daemon: string): boolean {
   const workerStamp = buildStampMs(worker);
@@ -107,7 +107,7 @@ interface VersionGate {
 }
 
 /**
- * Wersja równa wersji nadzorcy zawsze osiąga próg. Budowanie ze stemplem porównujemy czasem
+ * Wersja równa wersji nadzorcy zawsze osiąga próg. Budowanie ze stemplem jest porównywane czasem
  * zatwierdzenia, a wydanie numerem wydania progu; budowanie bez stempla progu nie osiąga.
  */
 function versionAtLeast(worker: string | undefined, gate: VersionGate, daemon: string): boolean {

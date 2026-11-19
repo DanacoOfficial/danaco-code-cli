@@ -18,7 +18,6 @@ import type { RenderOptions, Rendered } from "./render.ts";
 import { asToolError, httpError, previewSettings, renderLimits } from "./runtime.ts";
 import type { Resolver } from "./url.ts";
 
-/** Nazwa narzędzia po zbudowaniu. */
 const FETCH = "Fetch";
 
 /** Parametry jednego pobrania wspólne dla adresu głównego i adresów dodatkowych. */
@@ -32,7 +31,7 @@ interface FetchRequest {
   retries: number | undefined;
 }
 
-/** Wspólny stan wywołania: ustawienia, konfiguracja, kontekst, resolver. */
+/** Wspólny stan wywołania. */
 interface Run {
   settings: WebSettings;
   cfg: FetchConfig;
@@ -40,10 +39,7 @@ interface Run {
   resolver: Resolver | undefined;
 }
 
-/**
- * Opis postępu pobrania: `fetching <host> · 1.5 MB of 2.0 MB` (bez całości, gdy brak Content-
- * Length).
- */
+/** Opis postępu pobrania: `fetching <host> · 1.5 MB of 2.0 MB` (bez całości, gdy brak Content-Length). */
 function progressMessage(host: string, received: number, total: number | undefined): string {
   const megabytes = (value: number): string => (value / 1048576).toFixed(1) + " MB";
   return total ? "fetching " + host + " · " + megabytes(received) + " of " + megabytes(total) : "fetching " + host + " · " + megabytes(received);
@@ -66,7 +62,7 @@ class Progress {
     this.#context = context;
   }
 
-  /** Emituje węzeł postępu z wartością rosnącą monotonicznie; całość pomijana, gdy mniejsza. */
+  /** Emituje węzeł postępu z wartością rosnącą monotonicznie; mniejsza całość jest pomijana. */
   #send(value: number, total: number | undefined, message: string): void {
     let shown = value;
     let shownTotal = total;
@@ -79,7 +75,6 @@ class Progress {
     this.#context.emit(viewModel(progress(shown, shownTotal, message)));
   }
 
-  /** Postęp pobierania po przekroczeniu progu bajtów. */
   bytesRead(received: number, total: number | undefined): void {
     if (received > this.#minimum) this.#send(received, total, progressMessage(this.#host, received, total));
   }
@@ -90,7 +85,6 @@ class Progress {
   }
 }
 
-/** Host adresu albo "host", gdy adres nie ma hosta. */
 function hostOf(url: string): string {
   try {
     return new URL(url.trim()).hostname || "host";

@@ -74,7 +74,7 @@ interface PermissionDecision {
   updatedInput?: Record<string, unknown>;
 }
 
-/** Kontekst wywołania: konfiguracja, środowisko, zegar, sygnał, cwd, sesja, kanał widoków, bramka. */
+/** Kontekst wywołania: konfiguracja, środowisko, zegar, sygnał, cwd, sesja, kanał widoków, funkcja zgody. */
 interface ToolContext {
   config: Config;
   env: EnvSource;
@@ -167,7 +167,7 @@ function checkObject(input: Record<string, unknown>, schema: JsonSchemaObject, p
   for (const name of schema.required ?? [])
     if (input[name] === undefined) issues.push({ path: prefix + name, message: "is required" });
   if (schema.additionalProperties === false)
-    for (const name of Object.keys(input)) if (!(name in schema.properties)) issues.push({ path: prefix + name, message: "is not a known field" });
+    for (const name of Object.keys(input)) if (!Object.hasOwn(schema.properties, name)) issues.push({ path: prefix + name, message: "is not a known field" });
   for (const [name, property] of Object.entries(schema.properties)) {
     const value = input[name];
     if (value === undefined) continue;

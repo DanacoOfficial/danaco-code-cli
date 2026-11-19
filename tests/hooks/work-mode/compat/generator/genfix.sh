@@ -1,5 +1,9 @@
 #!/bin/bash
-# Nagrywa wyniki oryginału w Pythonie dla modułów work-mode: genfix.sh evidence reports supervisor debugger team
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Nagrywa wyniki pierwowzoru: genfix.sh evidence reports supervisor debugger team
 set -u
 cd "$(dirname "$0")"
 FIX="$(cd ../fixtures && pwd)"

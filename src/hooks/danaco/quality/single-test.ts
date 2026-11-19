@@ -4,10 +4,9 @@
 //
 // Hook pojedynczego uruchomienia testu (`PreToolUse`, `PostToolUse` i `PostToolUseFailure` na
 // powłoce, grupa RESOURCES) odmawia powtórzenia testu wykonanego już do końca na tym samym stanie
-// kodu i zapisuje wynik, aby zamiast powtórki dało się go przeczytać. Stan kodu to odcisk: HEAD,
-// różnica drzewa roboczego oraz rozmiar i czas zmiany plików nieśledzonych. Nazwy katalogów i pól
-// są takie jak na serwerze, bo oba hooki czytają ten sam katalog stanu. Port
-// `quality/single_test.py`.
+// kodu i zapisuje jego wynik. Stan kodu to odcisk: HEAD, różnica drzewa roboczego oraz rozmiar i
+// czas zmiany plików nieśledzonych. Nazwy katalogów i pól są takie jak na serwerze. Port skryptu
+// `single_test.py`.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -28,8 +27,7 @@ import { pythonRegex } from "../python-regex.ts";
 
 /**
  * Grupa zmiennych SINGLE_TEST. `DIR` wskazuje katalog stanu wprost; bez niej stan leży w
- * podkatalogu `STATE_NAME` pierwszego istniejącego katalogu z `DATA_DIRECTORIES`. Pozostałe
- * zmienne to progi sprzątania i wyjścia, limit czasu git, podstawa i plik regulaminu, narzędzia.
+ * podkatalogu `STATE_NAME` pierwszego istniejącego katalogu z `DATA_DIRECTORIES`.
  */
 const SINGLE_TEST = defineGroup("SINGLE_TEST", {
   DIR: { kind: "optional" },
@@ -45,15 +43,12 @@ const SINGLE_TEST = defineGroup("SINGLE_TEST", {
   TOOLS: { kind: "list", fallback: ["Bash", "mcp__Danaco__Bash"] },
 });
 
-/**
- * Uruchomienie polecenia git w katalogu: wyjście przy kodzie 0, w każdym innym przypadku brak.
- */
+/** Uruchomienie polecenia git w katalogu: wyjście przy kodzie 0, w innym przypadku brak. */
 type GitRunner = (directory: string, args: readonly string[]) => Uint8Array | null;
 
 /**
- * Zależności hooka: komunikaty, środowisko, zegar, nazwa konta procesu, katalog roboczy procesu,
- * nazwa hosta oraz opcjonalnie nazwa serwera (zmienna `DANACO_SERVER`), katalog domowy konta
- * używany przy braku zmiennej `HOME` i własne uruchomienie polecenia git.
+ * Zależności hooka; `server` odpowiada zmiennej `DANACO_SERVER`, `homeDirectory` jest używany
+ * przy braku zmiennej `HOME`, a `git` zastępuje domyślne uruchomienie polecenia git.
  */
 interface SingleTestDeps {
   messages: HookMessages;
@@ -67,13 +62,11 @@ interface SingleTestDeps {
   git?: GitRunner;
 }
 
-/** Podkatalog konta z plikami wyjścia zakończonych przebiegów. */
 const RESULTS_DIRECTORY = "wyniki";
 
 /** Podkatalog konta z przebiegami rozpoczętymi, które nie mają jeszcze wyniku. */
 const PENDING_DIRECTORY = "oczekujace";
 
-/** Plik znacznika ostatniego sprzątania katalogu konta. */
 const CLEANUP_MARKER = ".sprzatanie";
 
 /** Wartość wchodząca do odcisku zamiast HEAD w repozytorium bez żadnej rewizji. */
@@ -110,13 +103,10 @@ const WITHOUT_LAUNCH = pythonRegex(String.raw`(?:^|\s)(?:--help|-h|--version|--c
 /** Znacznik dokumentu wbudowanego w wierszu polecenia (`<<EOF`, `<<-'EOF'`). */
 const HEREDOC_MARKER = pythonRegex(String.raw`<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?`, { global: true });
 
-/** Tekst w apostrofach albo w cudzysłowie (z ucieczkami). */
 const QUOTED = pythonRegex(String.raw`'[^']*'|\"(?:[^\"\\]|\\.)*\"`, { global: true });
 
-/** Operatory powłoki rozdzielające pojedyncze polecenia. */
 const OPERATORS = pythonRegex(String.raw`\|\||&&|[|;&\n]`);
 
-/** Polecenie zmiany katalogu z jednym argumentem. */
 const DIRECTORY_CHANGE = pythonRegex(String.raw`^(?:cd|pushd)\s+(\S+)$`);
 
 /**
@@ -128,7 +118,6 @@ const BACKGROUND_RESULT = pythonRegex(String.raw`(?m)^(?:JOB|BG)\b.*\bjob-\d+`);
 /** Zamiana operatorów powłoki na znaki zastępcze na czas podziału polecenia. */
 const HIDE: Readonly<Record<string, string>> = { "|": "\x01", ";": "\x02", "&": "\x03", "\n": "\x04" };
 
-/** Zamiana znaków zastępczych z powrotem na operatory powłoki. */
 const REVEAL: Readonly<Record<string, string>> = { "\x01": "|", "\x02": ";", "\x03": "&", "\x04": "\n" };
 
 function translateCharacters(text: string, table: Readonly<Record<string, string>>): string {
@@ -199,7 +188,6 @@ function gitRunner(timeoutMs: number): GitRunner {
   };
 }
 
-/** Czy ścieżka wskazuje istniejący katalog. */
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
@@ -221,9 +209,8 @@ function untrackedNames(output: Uint8Array): Buffer[] {
 }
 
 /**
- * Zwraca parę (korzeń repozytorium, odcisk stanu kodu) albo `null` poza repozytorium git. Odcisk
- * obejmuje HEAD, różnicę drzewa roboczego względem HEAD oraz nazwę, rozmiar i czas zmiany
- * plików nieśledzonych (najwyżej `maxUntracked`) i ich liczbę.
+ * Zwraca parę (korzeń repozytorium, odcisk stanu kodu) albo `null` poza repozytorium git;
+ * odcisk obejmuje HEAD, różnicę drzewa i do `maxUntracked` plików nieśledzonych wraz z ich liczbą.
  */
 function codeFingerprint(directory: string, git: GitRunner, maxUntracked: number): [string, string] | null {
   if (!isDirectory(directory)) return null;
@@ -258,7 +245,6 @@ function runKey(root: string, command: string, state: string): string {
   return createHash("sha256").update(`${root}\0${command}\0${state}`).digest("hex").slice(0, 40);
 }
 
-/** Ustawienia hooka odczytane ze środowiska. */
 type SingleTestSettings = ReturnType<typeof readSettings>;
 
 function readSettings(env: EnvSource) {
@@ -299,7 +285,6 @@ function floatText(seconds: number): string {
   return Number.isInteger(seconds) ? String(seconds) + ".0" : pythonJson(seconds);
 }
 
-/** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -331,7 +316,6 @@ function messageValue(value: unknown): MessageValue {
   return typeof value === "string" || typeof value === "number" ? value : pythonStr(value);
 }
 
-/** Czy pod ścieżką istnieje wpis systemu plików (także dowiązanie bez celu). */
 function linkExists(path: string): boolean {
   try {
     lstatSync(path);
@@ -382,9 +366,8 @@ function refusal(test: string, root: string, recordPath: string, deps: SingleTes
 }
 
 /**
- * Obsługuje `PreToolUse`: dla każdego testu w poleceniu liczy odcisk kodu i klucz przebiegu;
- * zapis o tym kluczu na dowolnym koncie daje odmowę, a nowe testy są zapisywane jako przebieg
- * oczekujący pod identyfikatorem wywołania. Polecenie poza repozytorium git nie jest blokowane.
+ * Obsługuje `PreToolUse`: zapis przebiegu o tym samym kluczu na dowolnym koncie daje odmowę, a
+ * nowe testy są zapisywane jako przebieg oczekujący. Polecenie poza repozytorium git przechodzi.
  */
 function before(event: Record<string, unknown>, deps: SingleTestDeps): HookRun {
   const settings = readSettings(deps.env);
@@ -419,10 +402,7 @@ function inBackground(event: Record<string, unknown>, output: string): boolean {
   return truthy(input["background"]) || truthy(input["run_in_background"]) || BACKGROUND_RESULT.test(output);
 }
 
-/**
- * Zwraca tekst wyniku narzędzia: bloki treści narzędzia MCP, pola `stdout` i `stderr` wyniku
- * powłoki (z dopiskiem o zadaniu w tle) albo sam napis.
- */
+/** Zwraca tekst wyniku: bloki treści MCP, pola `stdout` i `stderr` powłoki albo sam napis. */
 function resultText(response: unknown): string {
   if (Array.isArray(response)) return response.filter(isRecord).map((block) => textOrEmpty(block["text"])).join("\n");
   if (isRecord(response)) {
@@ -437,7 +417,6 @@ function isHidden(name: string): boolean {
   return name.startsWith(".");
 }
 
-/** Zwraca wszystkie nieukryte ścieżki pod katalogiem, na każdej głębokości. */
 function visiblePaths(directory: string): string[] {
   const paths: string[] = [];
   for (const name of readdirSync(directory)) {
@@ -449,7 +428,6 @@ function visiblePaths(directory: string): string[] {
   return paths;
 }
 
-/** Czy ścieżka wskazuje istniejący zwykły plik. */
 function isFile(path: string): boolean {
   try {
     return statSync(path).isFile();
@@ -458,10 +436,7 @@ function isFile(path: string): boolean {
   }
 }
 
-/**
- * Sprząta katalog konta nie częściej niż raz na odstęp sprzątania: usuwa pliki starsze niż wiek
- * sprzątania i odnawia znacznik.
- */
+/** Sprząta katalog konta nie częściej niż co odstęp sprzątania: usuwa stare pliki i odnawia znacznik. */
 function cleanUp(accountDirectory: string, settings: SingleTestSettings, clock: Clock): void {
   const marker = join(accountDirectory, CLEANUP_MARKER);
   const now = clock.now() / 1000;
@@ -478,16 +453,14 @@ function lastCharacters(text: string, count: number): string {
   return characters.length <= count ? text : characters.slice(-count).join("");
 }
 
-/** Zwraca wymagane pole wpisu przebiegu oczekującego; brak pola jest błędem. */
 function entryField(entry: unknown, name: string): unknown {
   if (!isRecord(entry) || !(name in entry)) throw new TypeError("pending run entry has no field " + name);
   return entry[name];
 }
 
 /**
- * Zapisuje wynik zakończonego przebiegu testu: usuwa przebieg oczekujący, a dla każdego klucza
- * zapisuje plik wyjścia i zapis przebiegu. Przebieg przerwany nie zostawia zapisu, więc nie
- * blokuje powtórki; wywołanie bez przebiegu oczekującego nie jest testem.
+ * Zapisuje wynik zakończonego przebiegu: usuwa przebieg oczekujący i dla każdego klucza zapisuje
+ * plik wyjścia oraz zapis przebiegu. Przebieg przerwany nie zostawia zapisu.
  */
 function saveRun(event: Record<string, unknown>, output: string, interrupted: boolean, deps: SingleTestDeps): HookRun {
   const settings = readSettings(deps.env);
@@ -536,7 +509,7 @@ function afterFailure(event: Record<string, unknown>, deps: SingleTestDeps): Hoo
   return saveRun(event, textOrEmpty(event["error"]), truthy(event["is_interrupt"]), deps);
 }
 
-/** Tryby hooka według argumentu rejestracji, razem z dawnymi nazwami trybów. */
+/** Tryby hooka według argumentu rejestracji, razem z polskimi nazwami trybów. */
 const MODES: Readonly<Record<string, (event: Record<string, unknown>, deps: SingleTestDeps) => HookRun>> = {
   before,
   after,
@@ -547,8 +520,8 @@ const MODES: Readonly<Record<string, (event: Record<string, unknown>, deps: Sing
 };
 
 /**
- * Uruchamia hook w podanym trybie. Zdarzenie innego narzędzia niż powłoka i nieznany tryb nie
- * dają treści; usterka kończy się komunikatem błędu bez decyzji, żeby nie zatrzymać pracy.
+ * Uruchamia hook w podanym trybie. Obce narzędzie i nieznany tryb nie dają treści; usterka daje
+ * komunikat błędu bez decyzji, aby nie zatrzymać pracy.
  */
 function singleTest(event: unknown, mode: string, deps: SingleTestDeps): HookRun {
   try {

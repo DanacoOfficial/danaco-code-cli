@@ -93,6 +93,14 @@ test("the daemon rejects a request with no op, an unknown op or an unsupported p
   expect(parseDaemonOp({ proto: 2, op: "ping" }, MAX_CELLS).ok).toBe(false);
 });
 
+test("the daemon rejects an op named like an inherited object property with daemon_op_unknown", () => {
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    const parsed = parseDaemonOp({ proto: 1, op: name }, MAX_CELLS);
+    if (parsed.ok) throw new Error("expected a rejection for " + name);
+    expect(parsed.error.code).toBe("daemon_op_unknown");
+  }
+});
+
 test("a kill op accepts only SIGTERM or SIGKILL as its signal", () => {
   const term = parseDaemonOp({ proto: 1, op: "kill", short: SHORT, signal: "SIGTERM" }, MAX_CELLS);
   expect(term.ok).toBe(true);

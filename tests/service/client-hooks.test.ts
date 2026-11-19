@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy sprawdzają, że hooki klienta trafiają do łańcucha hooków silnika, pytają klienta żądaniem
+// Testy sprawdzają, że hooki klienta trafiają do łańcucha hooków Code CLI, pytają klienta żądaniem
 // `hook_callback` tylko dla pasujących zdarzeń i że jego odpowiedź staje się decyzją łańcucha.
 
 import { expect, test } from "bun:test";

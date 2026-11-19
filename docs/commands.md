@@ -1,4 +1,5 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Polecenia „/” (src/commands)
 
 Rejestr poleceń wpisywanych ze znakiem ukośnika. Polecenie dostaje migawkę stanu sesji i zwraca

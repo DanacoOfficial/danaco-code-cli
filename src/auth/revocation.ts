@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Rozpoznawanie unieważnionego tokenu i klasyfikacja odmów punktu końcowego tokenów. Napisy
-// odpowiedzi dostawcy porównujemy dosłownie, więc nie wolno ich zmieniać.
+// odpowiedzi dostawcy są porównywane dosłownie, więc nie wolno ich zmieniać.
 
 const REVOKED_403 = "OAuth token has been revoked";
 
@@ -33,7 +33,9 @@ function readOAuthError(body: unknown): OAuthErrorBody {
   if (typeof body === "string" && body.includes(ACCOUNT_ON_HOLD)) {
     try {
       parsed = JSON.parse(body);
-    } catch {}
+    } catch {
+      // Treść nie jest JSON-em: zostaje tekst, a kod błędu pozostaje nieustalony.
+    }
   }
   if (!parsed || typeof parsed !== "object") return { code: undefined, description: undefined };
   const record = parsed as { error?: unknown; error_description?: unknown };

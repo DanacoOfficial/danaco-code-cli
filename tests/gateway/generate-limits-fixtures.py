@@ -27,5 +27,6 @@ out = []
 for status, headers, error in cases:
     entry = ta.evaluate_response(status, headers, NOW, (401, 403), tuple(error))
     out.append({"status": status, "headers": headers, "error": error, "entry": entry, "utilization": ta.utilization(entry, NOW)})
-json.dump({"now": NOW, "cases": out}, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+with open(sys.argv[2], "w", encoding="utf-8") as handle:
+    json.dump({"now": NOW, "cases": out}, handle, ensure_ascii=False, indent=1)
 print("ok", len(out))

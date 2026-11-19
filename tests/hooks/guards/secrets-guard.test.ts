@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Porównanie guarda sekretów z nagraniem pierwowzoru: ocena poleceń, odczyt sekretów w kodzie
+// wbudowanym, wyjście hooka i tłumaczenie wzorców.
+
 import { describe, expect, test } from "bun:test";
 import { pythonJson } from "../../../src/shared/python-json.ts";
 import {

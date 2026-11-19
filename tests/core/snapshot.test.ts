@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy obrazów sesji: budowa, przywracanie z weryfikacją skrótów, różnice i łańcuch obrazów.
+
 import { expect, test } from "bun:test";
 import { ContentStore } from "../../src/core/content-store.ts";
 import { RestoreMismatch } from "../../src/core/errors.ts";

@@ -5,7 +5,7 @@
 // Typy protokołu trybu usługi: wiersze JSON wymieniane z klientem po standardowym wejściu i
 // wyjściu (wejście: wiadomość użytkownika, żądania i odpowiedzi sterujące; wyjście:
 // inicjalizacja, zdarzenia strumienia, wiadomości, wynik tury) oraz treść żądań sterujących.
-// Kształty zgadzają się z oryginałem, a nazwy produktu zastąpiono nazwami Danaco.
+// Kształty są zgodne z pierwowzorem, a nazwy produktu są nazwami Danaco.
 
 import type { Message, MessageParam } from "../sdk/types.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";

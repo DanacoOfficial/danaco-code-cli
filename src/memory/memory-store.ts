@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Store zdarzeniowy wpisów pamięci sesji i projektu. Obsługuje tryby pamięci (włączona,
-// wyłączona, wstrzymana komendą), odpowiadające flagom oryginału, oraz wyciąg automatyczny po
+// Magazyn zdarzeniowy wpisów pamięci sesji i projektu. Obsługuje tryby pamięci (włączona,
+// wyłączona, wstrzymana komendą), odpowiadające flagom pierwowzoru, oraz wyciąg automatyczny po
 // turze.
 
 import { err, ok } from "../shared/index.ts";
@@ -35,7 +35,7 @@ interface MemoryEntry {
 
 type MemoryMode = "on" | "off" | "paused";
 
-/** Przełącznik pamięci automatycznej odpowiada autoMemoryOffThisSession z oryginału. */
+/** Przełącznik pamięci automatycznej odpowiada autoMemoryOffThisSession z pierwowzoru. */
 interface MemoryState {
   readonly entries: readonly MemoryEntry[];
   readonly mode: MemoryMode;
@@ -93,7 +93,8 @@ function writable(state: MemoryState): boolean {
 
 /**
  * Pamięć wyłączona albo wstrzymana odrzuca zapisy komendami bez zdarzeń. Wyciąg automatyczny
- * pomija wpisy o znanych identyfikatorach, a czyszczenie nie usuwa wpisów przypiętych.
+ * pomija wpisy o znanych lub powtórzonych identyfikatorach, a czyszczenie nie usuwa wpisów
+ * przypiętych.
  */
 function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, MemoryEvent, MemoryCommand, MemoryView> {
   return {
@@ -177,7 +178,11 @@ function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, Memory
       case "memory.autoExtract": {
         if (!writable(state) || !state.autoEnabled) return err(new Error("automatic memory is not active"));
         const known = new Set(state.entries.map((entry) => entry.id));
-        const fresh = command.payload.entries.filter((entry) => !known.has(entry.id) && validateEntry(entry, state) === undefined);
+        const fresh = command.payload.entries.filter((entry) => {
+          if (known.has(entry.id) || validateEntry(entry, state) !== undefined) return false;
+          known.add(entry.id);
+          return true;
+        });
         const events: MemoryEvent[] = fresh.map((entry) => ({ type: "memory.entry.added", payload: { ...entry, source: "auto", pinned: false } }));
         events.push({ type: "memory.auto.extracted", payload: { added: fresh.length } });
         return ok(events);

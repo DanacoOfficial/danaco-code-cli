@@ -5,6 +5,7 @@
 //
 // Zespół ról (`/team`): sesja główna jest koordynatorem agentów w tle, a jedynym pisarzem pliku
 // `zespol.json` i eksportu zleceń jest hook.
+
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { dirname } from "node:path";
@@ -383,7 +384,7 @@ function exportOrders(deps: TeamDeps, session: string, doc: PyDict, profile = ""
   return path;
 }
 
-/** Błędy dokumentu eksportu względem schematu `contracts/work-orders.schema.json`. */
+/** Błędy dokumentu eksportu względem schematu `work-orders.schema.json` z podkatalogu `contracts`. */
 function validate(deps: TeamDeps, document: PyDict): string[] {
   const schema = parsePythonJson(decodeText(readPythonFile(joinPath(joinPath(deps.workModeDirectory, "contracts"), "work-orders.schema.json"))));
   return validateDecisions(deps.decisions, document, dictOf(schema));

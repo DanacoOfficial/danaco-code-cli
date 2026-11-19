@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rozmieszczanie znaczników cache w transkrypcie według reguł oryginału: które wiadomości mogą
+// Rozmieszczanie znaczników cache w transkrypcie według reguł pierwowzoru: które wiadomości mogą
 // nieść znacznik, gdzie stoi ostatni i drugi znacznik oraz jak znacznik nakłada się na treść.
 
 import type { CacheControl, ContentBlockParam, TextBlockParam } from "../sdk/types.ts";
@@ -60,8 +60,8 @@ function isStampableEntry(entry: TranscriptEntry, whitespaceUnstampable: boolean
 }
 
 /**
- * Ostatni znacznik stoi na ostatnim wpisie, który może go nieść; przy skipCacheWrite cofamy go,
- * a gdy wolno, przenosimy na niepusty ogon api_system. Drugi znacznik stoi przed odpowiedzią
+ * Ostatni znacznik stoi na ostatnim wpisie, który może go nieść; przy skipCacheWrite jest cofany,
+ * a gdy wolno, przenoszony na niepusty ogon api_system. Drugi znacznik stoi przed odpowiedzią
  * rozwidlenia.
  */
 function selectMarkerIndices(input: PlacementInput): Placement {

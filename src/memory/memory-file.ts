@@ -5,7 +5,7 @@
 //
 // Pliki pamięci w markdown: frontmatter wpisu, indeks ze wskaźnikami, walidacja i zapis atomowy.
 
-import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -73,8 +73,8 @@ interface TruncatedIndex {
 }
 
 /**
- * Jak oryginał: cięcie po ostatnim końcu wiersza przed limitem bajtów, ostrzeżenie wskazuje
- * pierwszy ucięty wiersz.
+ * Jak w pierwowzorze: cięcie po ostatnim końcu wiersza przed limitem bajtów, ostrzeżenie
+ * wskazuje pierwszy ucięty wiersz.
  */
 function truncateIndex(text: string, config: MemoryConfig, indexName: string): TruncatedIndex {
   const trimmed = text.trim();
@@ -96,7 +96,7 @@ function truncateIndex(text: string, config: MemoryConfig, indexName: string): T
   return { content: `${kept}\n\n> WARNING: ${warning}`, lineCount: lines.length, byteCount, wasLineTruncated, wasByteTruncated };
 }
 
-/** Kody zgodne z oryginałem. */
+/** Kody zgodne z pierwowzorem. */
 type RejectReason = "content_too_large" | "invalid_path" | "content_secret";
 
 /** Ścieżka musi być już w NFC, bo normalizacja po zapisie rozjechałaby nazwę pliku z indeksem. */
@@ -121,8 +121,13 @@ function validateEntryContent(content: string, config: MemoryConfig): Result<str
 async function writeAtomic(path: string, content: string): Promise<void> {
   await mkdir(join(path, ".."), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
-  await writeFile(temporary, content, "utf8");
-  await rename(temporary, path);
+  try {
+    await writeFile(temporary, content, "utf8");
+    await rename(temporary, path);
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => undefined);
+    throw error;
+  }
 }
 
 interface MemoryDirectory {
@@ -156,7 +161,7 @@ async function readMemoryDirectory(dir: string, config: MemoryConfig): Promise<M
 }
 
 /**
- * Dwuetapowo jak oryginał: najpierw plik tematyczny, potem wskaźnik w indeksie (gdy go nie ma).
+ * Dwuetapowo jak w pierwowzorze: najpierw plik tematyczny, potem wskaźnik w indeksie (gdy go nie ma).
  */
 async function saveMemoryEntry(dir: string, fileName: string, frontmatter: MemoryFrontmatter, body: string, config: MemoryConfig): Promise<Result<string, RejectReason>> {
   const path = validateEntryPath(fileName, config);

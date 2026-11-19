@@ -2,27 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Tworzenie i sprawdzanie identyfikatorów sesji, agentów i przepływów oraz nazw nadawanych przez
-// operatora.
+// Identyfikatory (prefiks i 16 znaków szesnastkowych) oraz nazwy nadawane przez operatora.
 
-/** Liczba znaków szesnastkowych w części losowej identyfikatora. */
 const HEX_LENGTH = 16;
-/**
- * Dozwolony kształt nazwy nadawanej przez operatora: litery, cyfry, kropka, podkreślenie,
- * myślnik; od 1 do 64 znaków.
- */
 const SLUG = /^[a-zA-Z0-9._-]{1,64}$/;
 
-/** Funkcja zwracająca podaną liczbę losowych bajtów; podmieniana w testach na przewidywalną. */
 type RandomBytes = (length: number) => Uint8Array;
 
-/** Losowość systemowa używana domyślnie. */
 const systemRandom: RandomBytes = (length) => crypto.getRandomValues(new Uint8Array(length));
 
-/**
- * Tworzy identyfikator: prefiks podany razem z separatorem (np. `agent-`, `wf_`) i 16 losowych
- * znaków szesnastkowych.
- */
 function newId(prefix: string, random: RandomBytes = systemRandom): string {
   const bytes = random(HEX_LENGTH / 2);
   let hex = "";

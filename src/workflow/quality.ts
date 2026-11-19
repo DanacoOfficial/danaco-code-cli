@@ -2,21 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Opcjonalne sprawdzanie wyniku pracy agentów: panel sędziów, weryfikacja adwersaryjna i krytyk
-// kompletności. Używane na żądanie, nie domyślnie.
+// Opcjonalne sprawdzanie wyniku pracy agentów.
 
-/** Werdykt sędziego: czy zaakceptowano oraz uzasadnienie. */
 interface Judgment {
   approved: boolean;
   reason: string;
 }
 
-/** Port sędziego: na podstawie promptu zwraca werdykt. */
 interface JudgePort {
   judge(prompt: string): Promise<Judgment>;
 }
 
-/** Panel sędziów: zwraca akceptację, gdy liczba zgód osiąga próg. */
+/** Akceptacja, gdy liczba zgód osiąga próg. */
 async function judgePanel(
   prompt: string,
   judges: JudgePort[],
@@ -27,7 +24,7 @@ async function judgePanel(
   return approvals >= threshold;
 }
 
-/** Weryfikacja adwersaryjna: przechodzi, gdy liczba obaleń nie osiąga większości. */
+/** Przechodzi, gdy liczba obaleń nie osiąga większości. */
 async function adversarialVerify(
   claim: string,
   refuters: JudgePort[],
@@ -39,7 +36,6 @@ async function adversarialVerify(
   return refuted < majority;
 }
 
-/** Krytyk kompletności: prosi sędziego o wskazanie, czego brakuje w wyniku. */
 async function completenessCritic(output: string, critic: JudgePort): Promise<Judgment> {
   return critic.judge("List what is missing from this result: " + output);
 }

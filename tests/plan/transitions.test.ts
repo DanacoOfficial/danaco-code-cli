@@ -1,11 +1,22 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy przejść trybu planu: tryb powrotu, maszyna trybu, slugi, kolejność kroków i akceptacja.
+
 import { expect, test } from "bun:test";
-import { bindApproval, canTransition, composeSlug, currentStep, dependenciesSatisfied, isValidSlug, pickSlug, progressOf, reminderFor, reorderSteps, slugFromSeed, stepViolations, transition } from "../../src/plan/transitions.ts";
+import { bindApproval, canTransition, composeSlug, currentStep, dependenciesSatisfied, isValidSlug, pickSlug, planReturnMode, progressOf, reminderFor, reorderSteps, slugFromSeed, stepViolations, transition } from "../../src/plan/transitions.ts";
 import type { PlanStep } from "../../src/plan/transitions.ts";
 
 const step = (id: string, dependsOn: string[] = [], status: PlanStep["status"] = "pending"): PlanStep => ({ id, text: id, status, dependsOn });
+
+test("the mode restored after plan mode is a valid external mode other than plan", () => {
+  expect(planReturnMode("acceptEdits", "default")).toBe("acceptEdits");
+  expect(planReturnMode("manual", "acceptEdits")).toBe("default");
+  expect(planReturnMode(undefined, "dontAsk")).toBe("dontAsk");
+  for (const value of ["plan", "bubble", "wild", ""]) expect(planReturnMode(value, "default")).toBe("default");
+});
 
 test("the mode machine allows only the documented transitions and never a self transition", () => {
   expect(canTransition("off", "planning")).toBe(true);
