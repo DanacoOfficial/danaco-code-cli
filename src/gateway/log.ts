@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -11,7 +12,7 @@ import { basename, dirname, join } from "node:path";
 const LOG_MODE = 0o640;
 const ACCOUNT_PATTERN = /\baccount-\d+\b/g;
 
-/** Czas UTC z dokładnością do sekundy, jak w dziennikach bramy (`RRRR-MM-DDTGG:MM:SSZ`). */
+/** Czas UTC z dokładnością do sekundy w formacie ISO 8601 bez milisekund, jak w dziennikach bramy. */
 function isoTime(momentSeconds?: number): string {
   const date = momentSeconds === undefined ? new Date() : new Date(momentSeconds * 1000);
   return date.toISOString().replace(/\.\d{3}Z$/, "Z");

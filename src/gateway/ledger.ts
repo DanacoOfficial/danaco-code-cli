@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -116,7 +117,7 @@ class UsageLedger {
     return counted;
   }
 
-  /** `prefix` w postaci `RRRR-MM` daje sumy miesiąca, a `RRRR-MM-DD` sumy dnia. */
+  /** Prefiks `prefix` obejmujący rok i miesiąc daje sumy miesiąca, a z dniem — sumy dnia. */
   totalsByModel(prefix: string): Record<string, Record<string, Row>> {
     const result: Record<string, Record<string, Row>> = {};
     for (const [day, accounts] of Object.entries(this.#days)) {
