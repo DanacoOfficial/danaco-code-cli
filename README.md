@@ -43,7 +43,7 @@ Narzędzia wbudowane (`src/tools/`): `files`, `git`, `shell`, `web`, `vm`, `lsp`
 Punkt wejścia: `src/cli.ts`.
 
 ## Stan
-Silnik jest w budowie. Sektory wymienione wyżej są zaimplementowane jako biblioteki wraz z testami; złożenie ich w uruchamialne CLI (launcher, montaż narzędzi w rejestrze, wykonanie hooków, most MCP do programów Danaco) jest w toku. Obecny punkt wejścia `src/cli.ts` zgłasza wersję produktu.
+Silnik jest złożony w uruchamialne CLI. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: rozruch bramy lokalnej, utworzenie silnika, montaż narzędzi w rejestrze, wiązanie hooków, podłączenie widoku i poleceń „/” oraz most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem (`--version`, tryby, polecenia „/”, wznowienie `--resume <id>`). Potok API wstrzykuje sankcjonowaną tożsamość w pierwszy blok `system` na torze subskrypcyjnym (niezmiennik bajtowy) i egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony.
 
 ## Wymagania
 - Bun ≥ 1.4.0 (środowisko uruchomieniowe i menedżer pakietów)

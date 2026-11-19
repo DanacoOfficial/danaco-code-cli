@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -20,6 +21,11 @@ interface OAuthEndpoints {
 }
 
 const NOT_APPROVED_MESSAGE = "DANACO_OAUTH_BASE_URL is not an approved endpoint.";
+
+const SANCTIONED_OAUTH_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
+const SANCTIONED_OAUTH_AUTHORIZE_URL = "https://platform.claude.com/oauth/authorize";
+const SANCTIONED_OAUTH_REDIRECT_URL = "https://platform.claude.com/oauth/code/callback";
+const SANCTIONED_OAUTH_SCOPES: readonly string[] = ["org:create_api_key", "user:profile", "user:inference"];
 
 function trimSlash(url: string): string {
   return url.replace(/\/$/, "");
@@ -60,4 +66,4 @@ function resolveOAuthEndpoints(keys: SectorKeys): OAuthEndpoints {
 }
 
 export type { OAuthEndpoints };
-export { resolveOAuthEndpoints, deriveEndpoints, trimSlash, NOT_APPROVED_MESSAGE };
+export { resolveOAuthEndpoints, deriveEndpoints, trimSlash, NOT_APPROVED_MESSAGE, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES };

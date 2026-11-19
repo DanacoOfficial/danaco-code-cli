@@ -52,8 +52,8 @@ describe("usage ledger", () => {
     await withDirectory(async (directory) => {
       const now = 1_800_000_000;
       const ledger = new UsageLedger(directory, () => now);
-      ledger.record("account-1", { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: -1 }, "claude-haiku-4-5");
-      ledger.record("account-1", null, "claude-haiku-4-5");
+      ledger.record("account-1", { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: -1 }, "danaco-haiku-4-5");
+      ledger.record("account-1", null, "danaco-haiku-4-5");
       ledger.record(undefined, { input_tokens: 7 });
       const [day, totals] = ledger.day();
       expect(day).toBe("2027-01-15");
@@ -70,7 +70,7 @@ describe("usage ledger", () => {
       expect((await stat(ledger.file)).mode & 0o777).toBe(0o600);
       const reloaded = new UsageLedger(directory, () => now);
       expect(reloaded.load()).toBe(1);
-      expect(reloaded.monthModels()["account-1"]?.["claude-haiku-4-5"]?.requests).toBe(2);
+      expect(reloaded.monthModels()["account-1"]?.["danaco-haiku-4-5"]?.requests).toBe(2);
     });
   });
 

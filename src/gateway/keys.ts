@@ -8,7 +8,7 @@
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-/** Zmienne grupy API_GATEWAY używane przez funkcje bramy wbudowane w silnik. */
+/** Zmienne grupy API_GATEWAY używane przez funkcje bramy wbudowane w Code CLI. */
 const GATEWAY = defineGroup("API_GATEWAY", {
   MODEL_ALIAS_ENABLED: { kind: "boolean", fallback: false },
   MODEL_ALIAS_CLIENT_PREFIX: { kind: "string", fallback: "danaco-" },

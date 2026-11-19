@@ -17,6 +17,7 @@ import type { AuthFlags } from "./retry.ts";
 import { retryAfterMs } from "./retry-after.ts";
 import { retryDelayMs } from "./retry-delay.ts";
 import type { SectorKeys } from "./keys.ts";
+import { pathKindForAuthKind, resolveWireContract } from "./auth-contract.ts";
 import { correlationSuffix, maskHeaders, noopLogger, requestLogId, retryOfSuffix } from "./log.ts";
 import type { Logger } from "./log.ts";
 import { composeMiddleware, isFetchError, middlewareContext } from "./middleware.ts";
@@ -307,18 +308,23 @@ class Transport {
   }
 
   /**
-   * Buduje adres, nagłówki i parametry fetch jednej próby. Warstwy nagłówków w kolejności
-   * oryginału: bazowa ze ścieżką logowania, domyślne klienta, typ treści, flagi beta i nagłówki
-   * żądania, na końcu metadane sesji; późniejsza warstwa wygrywa. Nagłówek limitu czasu pojawia
-   * się tylko, gdy żądanie niesie własny limit. Treść strumieniowa dostaje `duplex: "half"`.
+   * Buduje adres, nagłówki i parametry fetch jednej próby; późniejsza warstwa nagłówków wygrywa.
+   * Wersję API i wymuszone flagi beta wyznacza tor z rodzaju poświadczenia próby.
    */
   async #buildRequest(options: RequestOptions, flags: AuthFlags, retryCount: number): Promise<{ url: string; init: RequestInit; headers: Record<string, string> }> {
     const auth = await this.#auth.path();
     if (this.#auth.usesTokenCache && auth.kind === "token") flags.usedTokenCache = true;
+    const requestBetas = (options.betas ?? this.#keys.apiBetas).filter((beta) => beta.length > 0);
+    const contract = resolveWireContract({
+      pathKind: pathKindForAuthKind(auth.kind),
+      apiVersion: this.#keys.apiVersion,
+      configuredBetas: requestBetas,
+      subscriptionBetas: (this.#keys as SectorKeys & { subscriptionBetas?: string[] }).subscriptionBetas ?? [],
+    });
     const base = headersToObject(
       buildHeaders({
         auth,
-        apiVersion: this.#keys.apiVersion,
+        apiVersion: contract.apiVersion,
         userAgent: this.#keys.requestAgent,
         retryCount,
         ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
@@ -326,7 +332,7 @@ class Transport {
       }),
     );
     const bodyHeaders = typeof options.body === "string" ? { "content-type": options.bodyContentType ?? "application/json" } : undefined;
-    const betas = (options.betas ?? this.#keys.apiBetas).filter((beta) => beta.length > 0);
+    const betas = [...new Set([...contract.requiredBetas, ...requestBetas])];
     const betaHeaders = betas.length > 0 ? { "anthropic-beta": betas.join(",") } : undefined;
     const sessionHeaders: Record<string, string> = {};
     if (options.parentSession) sessionHeaders["x-danaco-parent-session"] = options.parentSession;
