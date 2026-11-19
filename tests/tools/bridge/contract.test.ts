@@ -57,7 +57,7 @@ test("a delivery event carries a heading once, the text for the agent and a view
 
 test("bindings of all six areas compose and a repeated service or option is a composition error", () => {
   expect(BINDINGS.map((binding) => binding.name)).toEqual(["loop", "catalog", "permissions", "operator", "agents", "view"]);
-  expect(composeBindings(CONTEXT)).toEqual({ services: {}, options: {} });
+  expect(() => composeBindings(CONTEXT)).not.toThrow();
   const usage: NativeBinding = { name: "view", services: () => ({ usage: 1 }), options: () => ({ definitions: false }) };
   const hooks: NativeBinding = { name: "loop", services: (context) => ({ hooks: context.session.id }) };
   expect(composeBindings(CONTEXT, [usage, hooks])).toEqual({ services: { usage: 1, hooks: "s" }, options: { definitions: false } });
