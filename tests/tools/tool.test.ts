@@ -37,6 +37,13 @@ test("validate: every violation is reported at once with its field path", () => 
   expect(paths).toEqual(["extra", "limit", "mode", "options.deep", "path", "tags[0]"]);
 });
 
+test("validate: field names inherited from the object prototype are reported as unknown", () => {
+  const result = validateInput(schema, { path: "/a", constructor: 1, toString: 2 });
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.map((issue) => issue.path).sort()).toEqual(["constructor", "toString"]);
+});
+
 test("validate: input that is not an object is rejected before any field check", () => {
   expect(validateInput(schema, null).ok).toBe(false);
   expect(validateInput(schema, [1]).ok).toBe(false);

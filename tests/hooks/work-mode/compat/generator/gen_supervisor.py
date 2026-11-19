@@ -35,7 +35,7 @@ def remark(i="r1", issue="test:abc", status="czeka", **kw):
     return d
 
 
-BASE_CONF ={"model_domyslny": "opus-5-5", "miejsca": {"danaco-official": "danaco-official/subagent-verifier-danaco-official"}, "czas_przegladu_s": 2, "oczekiwanie_na_odpowiedz_s": 38,
+BASE_CONF = {"model_domyslny": "opus-5-5", "miejsca": {"danaco-official": "danaco-official/subagent-verifier-danaco-official"}, "czas_przegladu_s": 2, "oczekiwanie_na_odpowiedz_s": 38,
              "odpytywanie_s": 5, "ponowienie_po_bledzie_s": 90, "skrot_znakow": 60000, "zdarzenia_pamiec": 600, "uwag_na_cykl": 3, "odstep_uwag_s": 300, "czas_na_poprawe_s": 240,
              "kroki_na_poprawe": 3, "zignorowane_do_blokady": 2, "eskalacja_po": 3,
              "progi": {"powtorzony_test": 3, "powtorzony_agent": 2, "podobienstwo_agentow": 0.8, "powtorzony_blad": 3, "kroki_bez_zmian": 40, "minuty_bez_zmian": 20, "bezpieczenstwo_okno": 30,

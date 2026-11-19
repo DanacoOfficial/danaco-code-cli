@@ -5,7 +5,7 @@
 // Testy zapisu atomowego plików oraz kolejki zadań szeregowanych według klucza.
 
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -54,6 +54,12 @@ test("a write into a missing directory without a temporary name fails without le
   const before = await readdir(directory);
   await expect(writeFileAtomic(join(directory, "absent", "x.json"), "text")).rejects.toThrow();
   await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(await readdir(directory)).toEqual(before);
+});
+
+test("a write that fails after the random temporary file was created removes that file", async () => {
+  const before = await readdir(directory);
+  await expect(writeFileAtomic(join(directory, "broken.json"), 42 as unknown as string)).rejects.toThrow();
   expect(await readdir(directory)).toEqual(before);
 });
 
@@ -118,4 +124,10 @@ test("a synchronous atomic write honours the mode and the temporary name and cle
   expect(() => writeFileAtomicSync(join(directory, "nowhere", "x.json"), "text", { temporary: orphan })).toThrow();
   expect(existsSync(orphan)).toBe(false);
   expect(() => writeFileAtomicSync(join(directory, "nowhere", "y.json"), "text")).toThrow();
+});
+
+test("a synchronous write that fails after the random temporary file was created removes that file", () => {
+  const before = readdirSync(directory);
+  expect(() => writeFileAtomicSync(join(directory, "sync-broken.json"), 42 as unknown as string)).toThrow();
+  expect(readdirSync(directory)).toEqual(before);
 });

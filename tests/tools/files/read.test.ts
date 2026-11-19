@@ -196,6 +196,8 @@ describe("Read selectors", () => {
     expect(await fixture.body("Read", { file_path: path, json_path: "a.b[1].c" })).toBe("2");
     expect(await fixture.body("Read", { file_path: path, json_depth: 1 })).toBe(JSON.stringify({ a: "{…1}", k: "v" }, null, 2));
     expect((await fixture.error("Read", { file_path: path, json_path: "a.x" })).code).toBe("no_match");
+    expect((await fixture.error("Read", { file_path: path, json_path: "constructor" })).code).toBe("no_match");
+    expect((await fixture.error("Read", { file_path: path, json_path: "a.toString" })).code).toBe("no_match");
     expect(await fixture.errorCode("Read", { file_path: path, json_depth: "abc" })).toBe("invalid_argument");
     expect(await fixture.errorCode("Read", { file_path: fixture.put("bad.json", "{"), json_path: "a" })).toBe("invalid_argument");
   });

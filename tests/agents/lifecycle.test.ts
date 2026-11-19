@@ -27,8 +27,8 @@ function status(state: AgentState): AgentStatus {
 test("a running agent is allowed to move to the paused state", () => {
   expect(canTransition("running", "paused")).toBe(true);
   const result = transition(status("running"), "paused");
-  expect(result.ok).toBe(true);
-  if (result.ok) expect(result.value.state).toBe("paused");
+  if (!result.ok) throw new Error("expected a transition");
+  expect(result.value.state).toBe("paused");
 });
 
 test("a stopped agent is not allowed to move back to the running state", () => {

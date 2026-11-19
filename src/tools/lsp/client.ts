@@ -201,7 +201,8 @@ class LspClient {
   /** Zachowuje ostatnie `STDERR_KEEP_LINES` wierszy stderr. */
   #keepStderr(text: string): void {
     const lines = text.split(/\r?\n/).filter((line) => line.length > 0);
-    this.#stderr = [...this.#stderr, ...lines].slice(-this.#settings.STDERR_KEEP_LINES);
+    const keep = Math.max(0, Math.floor(this.#settings.STDERR_KEEP_LINES));
+    this.#stderr = keep === 0 ? [] : [...this.#stderr, ...lines].slice(-keep);
   }
 
   /** Kolejny identyfikator żądania. */

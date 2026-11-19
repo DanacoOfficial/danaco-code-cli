@@ -72,6 +72,29 @@ test("dispatch denies when a handler exceeds its budget and hard kill is on", as
   expect(result.reason).toContain("budget");
 });
 
+test("dispatch skips a handler that throws synchronously and continues the chain", async () => {
+  const broken: HookHandler = {
+    name: "broken",
+    budgetMs: 1000,
+    run: () => {
+      throw new Error("synchronous failure");
+    },
+  };
+  const after: HookHandler = { name: "after", budgetMs: 1000, run: () => ({ mutatedInput: "reached" }) };
+  const result = await dispatch([broken, after], "input", context());
+  expect(result.action).toBe("allow");
+  expect(result.input).toBe("reached");
+  expect(result.notices).toEqual(["hook broken pominięty: błąd wykonania"]);
+});
+
+test("dispatch skips a handler whose promise is rejected and continues the chain", async () => {
+  const rejected: HookHandler = { name: "rejected", budgetMs: 1000, run: () => Promise.reject(new Error("asynchronous failure")) };
+  const after: HookHandler = { name: "after", budgetMs: 1000, run: () => ({ mutatedInput: "reached" }) };
+  const result = await dispatch([rejected, after], "input", context());
+  expect(result.input).toBe("reached");
+  expect(result.notices).toEqual(["hook rejected pominięty: błąd wykonania"]);
+});
+
 test("the registry orders core handlers after plugin handlers and supports forget", () => {
   const registry = new HookRegistry();
   const core: HookHandler = { name: "core", isCore: true, budgetMs: 1, run: () => undefined };

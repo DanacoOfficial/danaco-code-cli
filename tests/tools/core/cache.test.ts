@@ -167,6 +167,21 @@ test("the snapshot limit evicts the oldest from memory and disk and stale files 
   }
 });
 
+test("a corrupted or empty snapshot file raises CursorExpired instead of a TypeError", () => {
+  const { root, cleanup } = tempRoot();
+  try {
+    const runtime = testRuntime(root);
+    const cursor = new SnapshotStore({ ttlS: 300, directory: root, runtime }).put([1, 2]);
+    const path = join(root, (cursor.split(".")[0] ?? "") + ".json");
+    for (const content of ["null", "{}", "[]", "\"text\"", "{\"items\":5}", "{broken"]) {
+      writeFileSync(path, content);
+      expect(() => new SnapshotStore({ ttlS: 300, directory: root, runtime }).page(cursor, 1)).toThrow(CursorExpired);
+    }
+  } finally {
+    cleanup();
+  }
+});
+
 test("a snapshot written by a previous instance is read back from disk until its TTL passes", () => {
   const { root, cleanup } = tempRoot();
   try {

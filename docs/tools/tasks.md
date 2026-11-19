@@ -178,7 +178,7 @@ Pole wykonawcy nosi nazwę `owner` wyłącznie ze względu na zgodność nazw p�
 79. TaskUpdate: `taskId` wymagany; zmiany to pola `UPDATE_KEYS` niebędące `null`; `expect_rev` 0–10^9.
 80. TaskUpdate tekst: `OK <id> r<rev>` (jedno zadanie), `OK <n>` (wiele), `OK <id> deleted`; wiersz `unblocked: 2` i pole `unblocked` tylko przy `AUTO_UNBLOCK`; ostrzeżenia `warn:` przycięte do 190 znaków.
 81. TaskUpdate dane: `success`, `taskId`, `updatedFields` (pola pierwszego zadania), `statusChange` pierwszego zadania, `updated`, `deleted`, `rev`.
-82. Błędy magazynu i narzędzi wracają jako `ToolError` z kodami `invalid_argument`, `not_found`, `stale`, `limit`, `permission`, `cursor_expired`, `permission_denied`, `permission_required`; wynik błędu nie zmienia stanu.
+82. Błędy magazynu i narzędzi wracają jako `ToolError` z kodami `invalid_argument`, `not_found`, `stale`, `limit`, `permission`, `busy` (blokada pliku stanu zajęta dłużej niż `LOCK_TIMEOUT_MS`), `cursor_expired`, `permission_denied`, `permission_required`; wynik błędu nie zmienia stanu.
 83. Katalog stanu: `DIR` → `<DIR>/<bezpieczna nazwa sesji>.json`; bez `DIR` → `<katalog sesji>/tasks/<sesja>.json`; nazwa sesji ograniczona do znaków `[A-Za-z0-9._-]` (inne → `_`), do 80 znaków, pusta → `no-session`; sesje są odizolowane.
 84. Nieznane pole wejścia dowolnego narzędzia (`additionalProperties: false` w schemacie) → `invalid_argument` z nazwą pola, przed uruchomieniem narzędzia.
 85. Widok ViewModel: TaskCreate/TaskUpdate → panel z listą par; TaskGet → karty; TaskList list → tabela ze stronicowaniem, tree → drzewo, board → karty wg statusu, summary → pary + postęp, timeline → oś czasu.

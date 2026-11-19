@@ -93,6 +93,18 @@ describe("Edit replace", () => {
     expect(readFileSync(path, "utf-8")).toBe("W\nbar\nY\nQ\n");
   });
 
+  test("the match limit is exceeded only above EDIT_MAX_MATCHES and the number of matches equal to the limit is accepted", async () => {
+    fixture.setEnv("DANACO_TOOLS_FILES_EDIT_MAX_MATCHES", "2");
+    const path = make("limit.txt", "a\na\n");
+    await edit(path, { old_string: "a", new_string: "b", replace_all: true });
+    expect(readFileSync(path, "utf-8")).toBe("b\nb\n");
+    const over = make("over.txt", "a\na\na\n");
+    const error = await editError(over, { old_string: "a", new_string: "b", replace_all: true });
+    expect(error.code).toBe("limit");
+    expect(error.message).toContain("more than 2 matches");
+    expect(readFileSync(over, "utf-8")).toBe("a\na\na\n");
+  });
+
   test("regex with groups replaces all, invalid patterns and group references are refused and a no-op gives 0x", async () => {
     const path = make("a.txt", "v1.2.3\nv4.5.6\n");
     await edit(path, { old_string: "v(\\d+)\\.(\\d+)\\.\\d+", new_string: "$2/$1", regex: true, replace_all: true });
@@ -118,6 +130,11 @@ describe("Edit replace", () => {
     expect(closest.hint).toContain("line_range=[2,2]");
     expect((await editError(make("c.txt", "Hello World\n"), { old_string: "hello world", new_string: "x" })).message).toContain("letter case");
     expect((await editError(make("d.txt", "a\nb\n"), { old_string: "a\r\nb", new_string: "x" })).message).toContain("CRLF");
+  });
+
+  test("the similarity of the closest fragment counts code points, so characters outside the BMP do not lower it", async () => {
+    const error = await editError(make("emoji.txt", "😀😀😀😀\n"), { old_string: "😀😀😀x", new_string: "y" });
+    expect(error.message).toContain("Closest fragment: lines 1–1 (75%)");
   });
 
   test("whitespace modes trailing, indent and normalize match and reindent the replacement", async () => {

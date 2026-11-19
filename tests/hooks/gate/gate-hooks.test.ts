@@ -75,6 +75,15 @@ describe("The Python helpers behave like the standard library", () => {
     expect(fnmatch("A", "a")).toBe(false);
   });
 
+  test("The fnmatch ranges compare code points and drop an empty range with a surrogate pair like Python.", () => {
+    const afterPrivateUse = "[x\u{1F600}-\u{E000}y]";
+    expect(["x", "y", "z", "\u{1F600}"].map((name) => fnmatch(name, afterPrivateUse))).toEqual([true, true, false, false]);
+    const afterLetter = "[x\u{1F600}-y]";
+    expect(["x", "y", "\u{1F600}"].map((name) => fnmatch(name, afterLetter))).toEqual([true, false, false]);
+    expect(fnmatch("\u{1F600}", "[\u{1F600}-a]")).toBe(false);
+    expect(fnmatch("\u{1F600}", "[a-\u{1F600}]")).toBe(true);
+  });
+
   test("The glob pattern skips hidden names and walks several levels.", () => {
     const root = join(BASE, "glob");
     prepareRoot(root, { name: "glob", hook: "programs", mode: "", event: {}, files: {

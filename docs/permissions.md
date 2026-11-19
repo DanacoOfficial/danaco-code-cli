@@ -15,19 +15,21 @@ Kod: `/danaco-nexus/danaco-projects/danaco-code/src/permissions`, testy:
 ## Interfejs
 
 - `createPermissionRuntime(env, host)` — stan uprawnień jednej sesji. Zwraca `PermissionRuntime`:
-  `evaluate(request)`, `mode()`, `setMode(wartość)`, `leavePlan()`, `addDirectory(ścieżka)`,
-  `setMcpOverride(serwer, tryb)`, `parseUpdates(dane)`, `applyUpdates(lista, pochodzenie)`, pola
-  `context`, `settings`, `store`, `directories` oraz `notes` (komunikaty dla operatora).
+  `evaluate(request)`, `mode()`, `constraints()` (ograniczenia dostępności trybów), `setMode(wartość)`,
+  `leavePlan()`, `addDirectory(ścieżka)`, `setMcpOverride(serwer, tryb)`, `parseUpdates(dane)`,
+  `applyUpdates(lista, pochodzenie)`, pola `context`, `settings`, `store`, `directories` oraz `notes`
+  (komunikaty dla operatora).
 - `evaluate(request, context)` — decyzja `PermissionDecision { behavior, reason, ... }`, gdzie
   `behavior` to `allow`, `ask` albo `deny`, a `reason` ma rodzaj (`mode`, `rule`, `hook`,
   `safetyCheck`, `scope`, `policy`, `mcp`, `default`), szczegół i opcjonalnie tryb albo regułę.
 - `PermissionRequest { tool, input, command?, content?, sideEffects?, mcpServer? }` — żądanie.
   `sideEffects` równe `read` oznacza brak zmiany stanu; brak pola jest traktowany jak zmiana stanu.
-- `GateHost` — dane hosta: `cwd`, `home`, `projectRoot`, `trustedEnv`, `settingsFlag`,
-  `managedSettingsFlag`, `cli` (`mode`, `allow`, `deny`), `addDirectories`, `forRemoteExecution`,
-  `promptAvailable`, `classifierPort`, `hook`, `classifierContext`.
+- `GateHost` — dane hosta: `cwd`, `home`, `projectRoot`, `trustedEnv`, `fs` (port systemu plików),
+  `settingsFlag`, `managedSettingsFlag`, `cli` (`mode`, `allow`, `deny`), `addDirectories`,
+  `forRemoteExecution`, `promptAvailable`, `classifierPort`, `hook`, `classifierContext`.
 
-Pola decyzji poza `behavior` i `reason`: `permissionSuggestions` (sugestie do pytania),
+Pola decyzji poza `behavior` i `reason`: `updatedInput` (wejście zmienione przez hook),
+`suggestions` (podpowiedzi tekstowe), `permissionSuggestions` (sugestie do pytania),
 `updatedPermissions` (aktualizacje zastosowane przy zgodzie hooka), `blockedPath` (ścieżka, o którą
 chodzi), `suppressAlwaysAllowRule` (pytanie twarde, bez propozycji reguły), `checkIncomplete`
 (kontrola bezpieczeństwa nie dała wyniku), `forwardToParent` (pytanie dla sesji nadrzędnej).
@@ -203,7 +205,8 @@ reguły ze specyfikatorem i kontrola zakresu go nie obejmują, a narzędzie dost
 18. Odczyt w katalogach roboczych: zgoda. Nie dotyczy narzędzi serwerów MCP.
 19. Rozstrzygnięcie pytania: `dontAsk` odmawia; `auto` pyta klasyfikator o pytanie miękkie; hook
     `PermissionRequest` może zezwolić albo odmówić; `denyInsteadOfPrompting` i brak operatora dają
-    odmowę; w pozostałych wypadkach wynikiem jest pytanie.
+    odmowę (tryb `bubble` przekazuje pytanie sesji nadrzędnej także bez operatora, a odmawia tylko przy
+    `denyInsteadOfPrompting`); w pozostałych wypadkach wynikiem jest pytanie.
 
 Pytanie twarde nie niesie sugestii, nie trafia do klasyfikatora, a hook przy zgodzie może dołączyć
 do niego tylko aktualizacje zacieśniające. Podłogi trybu `plan` i usterki ustawień hook nie znosi.

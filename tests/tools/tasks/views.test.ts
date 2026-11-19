@@ -169,6 +169,9 @@ test("the task card lists fields, truncated description, blockers with progress 
   expect(renderCard({ ...view, progress: 101 }, [], false, [], 0, 10)).not.toContain("progress:");
   expect(historyLine({ rev: 1, ts: NOW_ISO, event: "created" })).toBe("r1 " + NOW_ISO + " created");
   expect(historyLine({ rev: 3, ts: NOW_ISO, changes: { blockedBy: ["+2", "-1"], metadata: ["k"] } })).toBe("r3 " + NOW_ISO + " blockedBy:+2,-1 metadata:k");
+  expect(historyLine({ rev: 4, ts: NOW_ISO, changes: { metadata: ["a", "b"] } })).toBe("r4 " + NOW_ISO + " metadata:a,b");
+  expect(historyLine({ rev: 5, ts: NOW_ISO, changes: { blockedBy: ["+2"], blocks: ["-3", "+4"] } })).toBe("r5 " + NOW_ISO + " blockedBy:+2 blocks:-3,+4");
+  expect(historyLine({ rev: 6, ts: NOW_ISO, changes: { subject: ["-old", "+new"], tags: [["a"], ["a", "b"]] } })).toBe("r6 " + NOW_ISO + " subject:-old→+new tags:a→a,b");
 });
 
 test("the board file has a counter, status sections, strikethrough for completed and ends with one newline", () => {

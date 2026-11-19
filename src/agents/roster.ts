@@ -174,10 +174,17 @@ function parseMarks(raw: unknown): InteractiveMark[] | undefined {
   return marks.slice(0, 2);
 }
 
+/** Własność jest tworzona jawnie, aby klucz `__proto__` z pliku nie zmieniał prototypu rekordu. */
 function unknownWorkerFields(raw: Record<string, unknown>): Record<string, unknown> | undefined {
   const extras: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (!KNOWN_WORKER_FIELDS.includes(key)) extras[key] = value;
+    if (KNOWN_WORKER_FIELDS.includes(key)) continue;
+    Object.defineProperty(extras, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return Object.keys(extras).length > 0 ? extras : undefined;
 }

@@ -6,10 +6,11 @@
 // powrotu match, exit i timeout.
 
 import { afterAll, expect, test } from "bun:test";
-import { decodeCursor, encodeCursor } from "../../../src/tools/shell/monitor.ts";
+import { decodeCursor, encodeCursor, readNew } from "../../../src/tools/shell/monitor.ts";
 import { closeRuntimes } from "../../../src/tools/shell/state.ts";
+import { ToolError } from "../../../src/tools/tool.ts";
 import type { ToolResult } from "../../../src/tools/tool.ts";
-import { makeHarness, pause } from "./helpers.ts";
+import { makeHarness, openDescriptors, pause, tempDir } from "./helpers.ts";
 
 /** Zestaw testowy z osobnym katalogiem i sesją. */
 const harness = makeHarness("monitor");
@@ -113,4 +114,21 @@ test("the cursor round-trips through base64url JSON and an empty cursor is the i
   expect(decodeCursor(encodeCursor(state))).toEqual(state);
   expect(decodeCursor("")).toEqual({ offsets: {}, reported: [], since: 0 });
   expect(() => decodeCursor(Buffer.from("[1]").toString("base64url"))).toThrow();
+});
+
+test("readNew releases the file handle when reading fails", () => {
+  const directory = tempDir("monitor-handle");
+  const before = openDescriptors();
+  for (let attempt = 0; attempt < 5; attempt++) expect(readNew(directory, 0, false, 64)).toEqual([[], 0]);
+  expect(openDescriptors()).toBe(before);
+});
+
+test("a cursor with malformed offsets is rejected as invalid_argument", () => {
+  const encode = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+  for (const offsets of [{ "job-1": 5 }, { "job-1": [1] }, { "job-1": ["a", 2] }, { "job-1": [-1, 0] }, { "job-1": [1.5, 0] }, { "job-1": null }]) {
+    expect(() => decodeCursor(encode({ offsets, reported: [], since: 0 }))).toThrow(ToolError);
+    expect(() => decodeCursor(encode({ offsets, reported: [], since: 0 }))).toThrow("Field cursor does not come from a Monitor result.");
+  }
+  expect(() => decodeCursor("%%%")).toThrow("Field cursor does not come from a Monitor result.");
+  expect(decodeCursor(encode({ offsets: { "job-1": [0, 7] }, reported: [], since: 2 })).offsets).toEqual({ "job-1": [0, 7] });
 });

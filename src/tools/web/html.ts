@@ -118,7 +118,7 @@ function parseAttributes(text: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   for (const match of text.matchAll(ATTRIBUTE)) {
     const name = match[1]!.toLowerCase();
-    if (name in attrs) continue;
+    if (Object.hasOwn(attrs, name)) continue;
     attrs[name] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
   }
   return attrs;
@@ -238,8 +238,8 @@ class TreeBuilder implements TokenSink {
   #metaTag(attrs: Record<string, string>): void {
     const name = (attrs["name"] || attrs["property"] || attrs["itemprop"] || "").toLowerCase();
     const content = (attrs["content"] ?? "").trim();
-    if (name && content && !(name in this.doc.meta)) this.doc.meta[name] = content;
-    if (attrs["charset"] && !("charset" in this.doc.meta)) this.doc.meta["charset"] = attrs["charset"];
+    if (name && content && !Object.hasOwn(this.doc.meta, name)) this.doc.meta[name] = content;
+    if (attrs["charset"] && !Object.hasOwn(this.doc.meta, "charset")) this.doc.meta["charset"] = attrs["charset"];
   }
 
   #linkTag(attrs: Record<string, string>): void {

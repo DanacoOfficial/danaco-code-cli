@@ -13,7 +13,9 @@ import {
   ROLE_BACKGROUND,
   buildEnvironment,
   materializedFiles,
+  merge,
   sessionMaxHours,
+  substitute,
 } from "../../src/launcher/session.ts";
 import { buildArguments, relayServers, removeFlag } from "../../src/launcher/arguments.ts";
 import {
@@ -356,5 +358,26 @@ describe("JSON schema subset", () => {
     expect(Object.keys(parsed)).toEqual(["__proto__", "b"]);
     expect(Object.getPrototypeOf(parsed)).toBe(Object.prototype);
     rejects(() => parseJson('{"__proto__": 1, "__proto__": 2}', "x"), /occurs more than once/);
+  });
+});
+
+describe("a key named __proto__ in the session settings", () => {
+  const given = (text: string): Record<string, unknown> =>
+    parseJson(text, "x") as Record<string, unknown>;
+
+  test("substitution keeps the key as an own property and does not change the prototype", () => {
+    const result = substitute(given('{"__proto__": {"a": "x"}, "b": 2}'), context());
+    expect(Object.keys(result)).toEqual(["__proto__", "b"]);
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(JSON.stringify(result)).toBe('{"__proto__":{"a":"x"},"b":2}');
+  });
+
+  test("a deep merge keeps the key from either side as an own property", () => {
+    const base = given('{"__proto__": {"a": 1}, "k": 1}');
+    const upper = given('{"__proto__": {"b": 2}, "m": 3}');
+    const merged = merge(base, upper);
+    expect(JSON.stringify(merged)).toBe('{"__proto__":{"a":1,"b":2},"k":1,"m":3}');
+    expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
+    expect(JSON.stringify(merge({ k: 1 }, upper))).toBe('{"k":1,"__proto__":{"b":2},"m":3}');
   });
 });

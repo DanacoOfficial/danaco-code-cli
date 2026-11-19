@@ -6,6 +6,7 @@
 // sekcje, wyszukiwanie we fragmencie, JSON, kodowanie znaków i stronicowanie.
 
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
+import { decodeEntities, parseHtml, tokenize } from "../../../src/tools/web/html.ts";
 import { fetchUrl } from "../../../src/tools/web/http.ts";
 import type { WebResponse } from "../../../src/tools/web/http.ts";
 import { decodeBody, renderResponse } from "../../../src/tools/web/render.ts";
@@ -197,6 +198,8 @@ test("charset detection honors meta tags, falls back to cp1250 and respects a fo
   expect(decodeBody(new Uint8Array(Buffer.from("zażółć")), "", "iso-8859-2", 4096)[1]).toBe("iso-8859-2");
   expect(decodeBody(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]), "", "", 4096)).toEqual(["a", "utf-8"]);
   expect(decodeBody(new Uint8Array(Buffer.from("x")), "text/plain; charset=iso-8859-1", "", 4096)[1]).toBe("iso-8859-1");
+  expect(decodeBody(new Uint8Array([0xff, 0xfe, 0x41, 0x00, 0x42, 0x00]), "", "", 4096)).toEqual(["AB", "utf-16le"]);
+  expect(decodeBody(new Uint8Array([0xfe, 0xff, 0x00, 0x41, 0x00, 0x42]), "", "", 4096)).toEqual(["AB", "utf-16be"]);
 });
 
 test("option combinations are validated: section with raw, json_path on html, invalid links_filter", async () => {
@@ -212,6 +215,21 @@ test("malformed and deeply nested HTML renders without failing and an empty page
   const text = renderResponse(response(broken), options({ mainOnly: false }), limits()).text;
   for (const fragment of ["akapit", "tekst", "- a", "- b", "głęboko"]) expect(text).toContain(fragment);
   expect(renderResponse(response("<html><body></body></html>"), options(), limits()).text).toBe("0");
+});
+
+test("entity decoding resolves known names and leaves names inherited from the object prototype unchanged", () => {
+  expect(decodeEntities("a &amp; b &#65; &#x42;")).toBe("a & b A B");
+  for (const name of ["constructor", "toString", "hasOwnProperty", "__proto__"]) expect(decodeEntities(`&${name};`)).toBe(`&${name};`);
+  expect(decodeEntities("&nieznana; &amp")).toBe("&nieznana; &");
+});
+
+test("attribute and meta names equal to object prototype members are kept, the first occurrence winning", () => {
+  const seen: Record<string, string>[] = [];
+  tokenize('<a constructor="v" constructor="w">', { start: (_tag, attrs) => seen.push(attrs), end: () => undefined, text: () => undefined });
+  expect(seen[0]?.["constructor"]).toBe("v");
+  const doc = parseHtml('<html><head><meta name="constructor" content="x"><meta name="constructor" content="y"></head><body></body></html>', { maxDepth: 100, maxNodes: 1000, alternatesMax: 10, closeLookback: 10 });
+  expect(Object.hasOwn(doc.meta, "constructor")).toBe(true);
+  expect(doc.meta["constructor"]).toBe("x");
 });
 
 test("hidden elements are dropped while blockquotes, ordered lists, base href and unsafe links are rendered correctly", () => {
@@ -307,4 +325,10 @@ test("jsonSelect handles quoted keys, negative indexes, wildcards and literal st
   expect(jsonSelect({ "a*b": 42 }, "a*b")).toBe(42);
   expect(jsonSelect({ x: [1, 2] }, "x[*]")).toEqual([1, 2]);
   expect(jsonSelect({ x: { a: 1, b: 2 } }, "x[*]")).toEqual([1, 2]);
+});
+
+test("jsonSelect does not resolve keys inherited from the object prototype", () => {
+  expect(thrown(() => jsonSelect({ a: 1 }, "toString")).code).toBe("no_match");
+  expect(thrown(() => jsonSelect({ a: { b: 1 } }, "a.constructor")).code).toBe("no_match");
+  expect(jsonSelect({ toString: 5 }, "toString")).toBe(5);
 });
