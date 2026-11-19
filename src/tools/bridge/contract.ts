@@ -5,19 +5,22 @@
 //
 // Adapter kontraktu: definicja narzędzia natywnego, potwierdzenie przyjęcia i zdarzenie doręczenia w kształcie Code CLI.
 
-import { markdown, viewModel } from "../../view/index.ts";
 import type { ViewModel } from "../../view/index.ts";
+import { NATIVE_VIEW_SOURCE, deliveryView, receiptView } from "../../view/native-view.ts";
+import type { NativeViewKind } from "../../view/native-view.ts";
 import { eventHeading } from "../native/core/index.ts";
 import type { DeliveryEvent, Receipt, ToolDefinition as NativeDefinition } from "../native/core/index.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
-const VIEW_SOURCE = "native";
+const VIEW_SOURCE = NATIVE_VIEW_SOURCE;
 
 /** Zdarzenie doręczenia z treścią dla kontekstu agenta i widokiem dla Operatora. */
 interface Delivered {
   event: DeliveryEvent;
   text: string;
   view: ViewModel;
+  /** Rodzaj widoku: wyróżnia alarm przed zapisem, plan dwukrokowy, różnice, tablicę zadań i stan maszyn. */
+  kind: NativeViewKind | "own";
 }
 
 type Submit = (tool: string, input: Record<string, unknown>, context: ToolContext) => Receipt;
@@ -34,7 +37,7 @@ function isViewModel(value: unknown): value is ViewModel {
 }
 
 function receiptResult(receipt: Receipt): ToolResult {
-  const result: ToolResult = { view: viewModel(markdown(receipt.text), { source: VIEW_SOURCE }), text: receipt.text, data: receipt };
+  const result: ToolResult = { view: receiptView(receipt).view, text: receipt.text, data: receipt };
   if (!receipt.accepted) result.isError = true;
   return result;
 }
@@ -46,8 +49,9 @@ function deliveredText(event: DeliveryEvent): string {
 
 function toDelivered(event: DeliveryEvent): Delivered {
   const text = deliveredText(event);
-  const own = event.type === "result" && isViewModel(event.view) ? event.view : undefined;
-  return { event, text, view: own ?? viewModel(markdown(text), { source: VIEW_SOURCE }) };
+  if (event.type === "result" && isViewModel(event.view)) return { event, text, view: event.view, kind: "own" };
+  const built = deliveryView(event);
+  return { event, text, view: built.view, kind: built.kind };
 }
 
 /** Wywołanie wraca od razu z potwierdzeniem `work-N`; wynik nadchodzi zdarzeniem doręczenia. */
