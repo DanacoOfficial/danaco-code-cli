@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -36,12 +37,14 @@ function factorPaths(paths: string[]): [string, string[]] {
 /** Drzewo z wcięciami i licznikami plików w katalogach. */
 function treeLines(paths: string[], root: string, withCounts = true): string[] {
   const counts = new Map<string, number>();
-  const structure: Record<string, unknown> = {};
+  // Mapy bez prototypu: człon ścieżki typu __proto__/constructor jest zwykłym kluczem i nie
+  // modyfikuje prototypu (ochrona przed prototype pollution).
+  const structure: Record<string, unknown> = Object.create(null);
   for (const path of paths) {
     const parts = relative(root, path).split("/");
     let node = structure;
     parts.forEach((part, index) => {
-      node = (node[part] ??= {}) as Record<string, unknown>;
+      node = (node[part] ??= Object.create(null)) as Record<string, unknown>;
       const key = parts.slice(0, index + 1).join("/");
       counts.set(key, (counts.get(key) ?? 0) + 1);
     });
