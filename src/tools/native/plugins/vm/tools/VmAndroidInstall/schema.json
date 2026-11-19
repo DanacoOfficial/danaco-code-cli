@@ -1,0 +1,53 @@
+{
+  "tool": "VmAndroidInstall",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "file": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Nazwa pliku .apk albo .aab z wysłanego katalogu. Domyślnie brak (wymagany)."
+      },
+      "run": {
+        "type": "boolean",
+        "description": "Uruchamia aplikację po instalacji. Domyślnie false."
+      },
+      "package": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Nazwa pakietu do uruchomienia, gdy odpowiedź instalacji jej nie podaje. Domyślnie brak."
+      },
+      "activity": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Aktywność uruchamiana z run. Domyślnie startowa."
+      },
+      "logcat_lines": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000,
+        "description": "Liczba wierszy dziennika pakietu dołączanych po uruchomieniu. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "file"
+    ],
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,17 @@
+{
+  "name": "task",
+  "version": "1.1.0",
+  "description": "Lista zadań sesji jako plan pracy widoczny dla Operatora: zadania z priorytetem, zależnościami, kryterium ukończenia, zakresem zapisu i budżetem, w jednym pliku stanu katalogu sesji z tablicą i koszem. Zadania tworzy TaskCreate, przegląd i wybór następnego daje TaskList, kartę z historią TaskGet, zmianę, usunięcie w dwóch krokach i przywrócenie TaskUpdate, a przekazanie gotowych zadań agentom w tle TaskDispatch.",
+  "displayName": "Zadania sesji",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "TaskCreate",
+    "TaskDispatch",
+    "TaskGet",
+    "TaskList",
+    "TaskUpdate"
+  ],
+  "skills": "tools"
+}

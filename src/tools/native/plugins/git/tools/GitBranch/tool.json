@@ -1,0 +1,74 @@
+{
+  "name": "GitBranch",
+  "plugin": "git",
+  "short": "Zarządza gałęziami lokalnymi i drzewami roboczymi: wykaz, tworzenie, przełączanie, zmiana nazwy, usuwanie w dwóch krokach z kopią w koszu odwołań oraz dodawanie drzewa roboczego. Użyj, aby rozpocząć pracę na gałęzi roboczej, gdy bieżąca jest chroniona, albo uporządkować gałęzie. Nie scala gałęzi i niczego nie wysyła do repozytorium zdalnego.",
+  "program": {
+    "key": "git",
+    "directory": "git"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "list",
+      "description": "wykaz gałęzi lokalnych",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "create",
+      "description": "tworzy gałąź z rewizji start_point",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "switch",
+      "description": "przełącza na istniejącą gałąź lokalną",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "delete",
+      "description": "usuwa gałąź lokalną: z name podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "rename",
+      "description": "zmienia nazwę gałęzi lokalnej",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "worktree_add",
+      "description": "dodaje drzewo robocze dla gałęzi (nowej albo istniejącej)",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "worktree_list",
+      "description": "wykaz drzew roboczych",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "trash_list",
+      "description": "wykaz kosza odwołań: kopie usuniętych gałęzi i wpisów schowka",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "trash_purge",
+      "description": "usuwa pozycje kosza odwołań: bez plan_id podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "GitStatus",
+    "GitCommit",
+    "GitCheckpoint",
+    "GitStage",
+    "GitLog"
+  ]
+}

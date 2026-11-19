@@ -1,0 +1,62 @@
+{
+  "name": "SessionAudit",
+  "plugin": "session",
+  "short": "Sprawdza dziennik audytu sesji: spójność łańcucha skrótów i zgodność z kotwicą końca dziennika, a ponadto zwraca wyciąg wpisów, odmowy pogrupowane według narzędzia i kodu, anomalie z wagą oraz liczniki zdarzeń. Użyj, aby ustalić, co zostało odrzucone albo czy dziennik jest nienaruszony; zwięzły dziennik wywołań zwraca Report, a ocenę planowanego wywołania SessionPolicy.",
+  "program": {
+    "key": "session",
+    "directory": "session/operator"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "verify",
+      "description": "kontrola łańcucha skrótów i kotwicy z liczbą odmów i anomalii",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "extract",
+      "description": "wyciąg wpisów według filtru",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "denials",
+      "description": "odmowy pogrupowane według narzędzia, rodzaju i kodu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "anomalies",
+      "description": "anomalie dziennika od najpoważniejszych",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stats",
+      "description": "liczniki zdarzeń i narzędzi oraz zadania zakończone",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "anchor",
+      "description": "zapis kotwicy końca dziennika po pozytywnej kontroli",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "export",
+      "description": "zapis wyciągu do pliku JSONL w katalogu sesji",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Report",
+    "SessionPolicy",
+    "SessionCost",
+    "Status",
+    "Work"
+  ]
+}

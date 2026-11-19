@@ -1,0 +1,75 @@
+{
+  "tool": "VmWindowsScreenshot",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Plik PNG do zapisu. Domyślnie plik w katalogu sesji."
+      },
+      "attach": {
+        "type": "boolean",
+        "description": "Dołącza obraz do danych wyniku; bez tego wynik podaje ścieżkę, wymiary i skrót. Domyślnie false."
+      },
+      "diff_since": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Obraz odniesienia porównania: last (ostatni pełny zrzut ekranu tej sesji maszyny, wykonany bez region i scale) albo ścieżka pliku PNG; wynik podaje procent zmienionych pikseli i prostokąt zmian. Domyślnie brak."
+      },
+      "region": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Lewa krawędź w pikselach. Domyślnie 0."
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Górna krawędź w pikselach. Domyślnie 0."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Szerokość w pikselach. Domyślnie brak (wymagana)."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Wysokość w pikselach. Domyślnie brak (wymagana)."
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ],
+        "additionalProperties": false,
+        "description": "Prostokąt obrazu do zachowania (x, y, width, height). Domyślnie cały obraz."
+      },
+      "scale": {
+        "type": "number",
+        "minimum": 0.05,
+        "maximum": 1,
+        "description": "Skala zmniejszenia obrazu od 0.05 do 1. Domyślnie 1."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

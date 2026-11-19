@@ -1,0 +1,21 @@
+{
+  "name": "git",
+  "version": "1.1.0",
+  "description": "Odczyt stanu, różnic i historii repozytorium git oraz zapis pod polityką: gałęzie i drzewa robocze, indeks do poziomu wiersza, schowek, rewizje z samokontrolą i punkty kontrolne stanu roboczego. Operacje niszczące przebiegają w dwóch krokach z kopią do odzyskania; wysyłanie do repozytorium zdalnego, scalanie i przepisywanie historii nie należą do pluginu.",
+  "displayName": "Repozytorium git",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "GitBranch",
+    "GitCheckpoint",
+    "GitCommit",
+    "GitDiff",
+    "GitLog",
+    "GitReview",
+    "GitShow",
+    "GitStage",
+    "GitStatus"
+  ],
+  "skills": "tools"
+}

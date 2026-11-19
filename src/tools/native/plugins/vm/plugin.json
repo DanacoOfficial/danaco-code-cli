@@ -1,0 +1,843 @@
+{
+  "name": "vm",
+  "title": "Maszyny wirtualne",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Vm",
+  "programs": [
+    "vm"
+  ],
+  "description": "Sesje odizolowanych maszyn wirtualnych Linux, Windows, Android i sandboxa projektowego: wykaz pul, opis i stan puli, start z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie w dwóch krokach. Użyj, gdy praca wymaga czystego systemu innego niż serwer, programu z oknem, urządzenia z Androidem albo narzędzi graficznych; sesja zajmuje gniazdo puli do zatrzymania i znika wraz z danymi.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "VmAndroidExec",
+      "short": "Wykonuje polecenie albo serię poleceń w powłoce urządzenia Android i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do poleceń systemu urządzenia, takich jak pm, am, getprop czy dumpsys; aplikację instaluje VmAndroidInstall, uruchamia VmAndroidRun, a dziennik czyta VmAndroidLogcat. Wymaga wcześniejszego VmAndroidInfo.",
+      "program": "vm",
+      "path": "tools/VmAndroidExec",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidGet",
+      "short": "Pobiera pliki z urządzenia Android do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sesji, aby zachować nagrania, zrzuty i raporty z testów; istniejący plik o innej treści wstrzymuje zapis alarmem do ponowienia z jawną zgodą na nadpisanie, które cofa Undo.",
+      "program": "vm",
+      "path": "tools/VmAndroidGet",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidInfo",
+      "short": "Zwraca skrócony opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy) i zapisuje pełny opis ze skillem maszyny w pliku sesji. Użyj raz na początku pracy z emulatorem, bo bez tego odczytu start sesji i polecenia w urządzeniu są odrzucane; bieżącą zajętość gniazd pokazuje VmAndroidStatus.",
+      "program": "vm",
+      "path": "tools/VmAndroidInfo",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidInput",
+      "short": "Wysyła do urządzenia Android serię gestów i klawiszy: dotknięcie, przesunięcie, przeciągnięcie, przewinięcie, wpisanie tekstu i klawisz, z opcjonalnym zrzutem ekranu po serii. Użyj do obsługi interfejsu aplikacji; współrzędne elementów podaje VmAndroidUi, a polecenia systemowe wykonuje VmAndroidExec.",
+      "program": "vm",
+      "path": "tools/VmAndroidInput",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidInstall",
+      "short": "Instaluje w urządzeniu Android plik APK albo AAB wysłany wcześniej narzędziem VmAndroidUpload i może od razu uruchomić aplikację oraz dołączyć jej dziennik. Użyj po każdej budowie aplikacji; samo uruchomienie zainstalowanego pakietu wykonuje VmAndroidRun.",
+      "program": "vm",
+      "path": "tools/VmAndroidInstall",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidLogcat",
+      "short": "Zwraca dziennik urządzenia Android: domyślnie ostrzeżenia i błędy, z powtórzeniami zwiniętymi i śladami stosu skróconymi do ramek aplikacji. Użyj do diagnozy awarii i błędów aplikacji, także tylko od ostatniego uruchomienia; elementy ekranu podaje VmAndroidUi, a start aplikacji wykonuje VmAndroidRun.",
+      "program": "vm",
+      "path": "tools/VmAndroidLogcat",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidRun",
+      "short": "Uruchamia zainstalowaną aplikację Android po nazwie pakietu i potwierdza start, a po nieudanym starcie dołącza wiersze błędów z dziennika pakietu. Użyj do ponownego uruchomienia aplikacji albo wskazanej aktywności; instalację wykonuje VmAndroidInstall, a pełniejszy dziennik zwraca VmAndroidLogcat.",
+      "program": "vm",
+      "path": "tools/VmAndroidRun",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidScreenshot",
+      "short": "Zapisuje zrzut ekranu urządzenia Android do pliku PNG i zwraca ścieżkę, wymiary i skrót, a na żądanie procent i prostokąt zmian względem poprzedniego zrzutu. Użyj, aby sprawdzić wygląd aplikacji albo wykryć zmianę ekranu bez oglądania obrazu; elementy z tekstem i współrzędnymi podaje VmAndroidUi, a dotyk wykonuje VmAndroidInput.",
+      "program": "vm",
+      "path": "tools/VmAndroidScreenshot",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidStart",
+      "short": "Uruchamia sesję emulatora Android 15 (telefon albo tablet) z czystego wzorca i zajmuje gniazdo do zatrzymania; przy zajętych gniazdach stoi w kolejce, a gotowość przychodzi sama. Użyj przed instalacją i testem aplikacji; może od razu wysłać katalog z plikami i ustawić samoczynne zatrzymanie po bezczynności. Wymaga wcześniejszego VmAndroidInfo.",
+      "program": "vm",
+      "path": "tools/VmAndroidStart",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidStatus",
+      "short": "Pokazuje stan puli emulatora Android w trzech wierszach: wolne gniazda, kolejka i własna sesja z czasem pracy oraz czasem do samoczynnego zatrzymania. Użyj, aby sprawdzić, czy sesja działa albo czy jest wolne gniazdo; niczego nie uruchamia, start wykonuje VmAndroidStart.",
+      "program": "vm",
+      "path": "tools/VmAndroidStatus",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidStop",
+      "short": "Kończy sesję emulatora Android w dwóch krokach: pierwsze wywołanie zwraca plan zatrzymania, drugie z identyfikatorem planu zatrzymuje urządzenie i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu testów, aby zwolnić gniazdo; urządzenie i wszystkie jego dane znikają, więc wyniki pobierz wcześniej narzędziem VmAndroidGet albo w tym samym wywołaniu.",
+      "program": "vm",
+      "path": "tools/VmAndroidStop",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidUi",
+      "short": "Zwraca elementy interfejsu widoczne na ekranie urządzenia Android, klikalne i z tekstem, w postaci tekst, identyfikator zasobu i współrzędne środka; pełne drzewo zapisuje w pliku sesji. Użyj przed VmAndroidInput, aby dotknąć właściwego miejsca bez zgadywania współrzędnych ze zrzutu, oraz do sprawdzenia, czy oczekiwany napis jest na ekranie.",
+      "program": "vm",
+      "path": "tools/VmAndroidUi",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmAndroidUpload",
+      "short": "Wysyła katalog z serwera do katalogu wejściowego sesji emulatora Android; kolejne wysłania obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć pakiet aplikacji i dane testowe przed VmAndroidInstall; wyniki z urządzenia pobiera VmAndroidGet.",
+      "program": "vm",
+      "path": "tools/VmAndroidUpload",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmCatalog",
+      "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i opcjonalnie bieżącą zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę albo porównać zajętość kilku pul jednym wywołaniem; stan jednej puli z własną sesją pokazują narzędzia Status, a operacje na maszynie wykonują narzędzia Vm z nazwą puli.",
+      "program": "vm",
+      "path": "tools/VmCatalog",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioExec",
+      "short": "Wykonuje polecenie bash albo serię poleceń w katalogu pracy sandboxa projektowego i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do budowy, konwersji i skryptów w sandboxie; pliki przesyłają VmDesignStudioUpload i VmDesignStudioGet, ekran obsługuje VmDesignStudioInput, a render finalny zleca VmDesignStudioRender. Wymaga wcześniejszego VmDesignStudioInfo.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioExec",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioGet",
+      "short": "Pobiera pliki z katalogu pracy sandboxa projektowego do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sandboxa, aby zachować wyniki pracy; istniejący plik o innej treści wstrzymuje zapis alarmem do ponowienia z jawną zgodą na nadpisanie, które cofa Undo, a wynik renderu finalnego odbiera VmDesignStudioRender.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioGet",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioInfo",
+      "short": "Zwraca skrócony opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy) i zapisuje pełny opis ze skillem maszyny w pliku sesji. Użyj raz na początku pracy nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start sandboxa i polecenia w nim są odrzucane; bieżącą zajętość gniazd pokazuje VmDesignStudioStatus.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioInfo",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioInput",
+      "short": "Wysyła do ekranu sandboxa projektowego serię akcji myszy i klawiatury: ruch wskaźnika, kliknięcie, wpisanie i wklejenie tekstu, klawisz, skrót klawiszowy i krótką pauzę, z opcjonalnym zrzutem ekranu po serii. Użyj do obsługi okna narzędzia głównego, gdy operacji nie da się wykonać poleceniem; polecenia w sandboxie wykonuje VmDesignStudioExec.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioInput",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioPreview",
+      "short": "Zwraca polecenie tunelu i adres podglądu ekranu sandboxa projektowego w przeglądarce. Użyj, gdy człowiek ma zobaczyć pracę w sandboxie na żywo; obraz dla agenta zapisuje VmDesignStudioScreenshot, a render finalny zleca VmDesignStudioRender.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioPreview",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioProfile",
+      "short": "Zmienia narzędzie główne działającego sandboxa projektowego na inny profil tego samego rodzaju i potwierdza gotowość sesji; pliki w katalogu pracy zostają. Użyj, gdy projekt wymaga innego narzędzia bez utraty pracy; profil innego rodzaju albo inny projekt wymaga nowego VmDesignStudioStart.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioProfile",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioRender",
+      "short": "Zleca render finalny pliku albo katalogu z katalogu pracy sandboxa projektowego poza gniazdem oraz wypisuje, anuluje i odbiera zlecone rendery. Użyj do wyniku końcowego sceny, animacji albo filmu, który ma powstać także po zatrzymaniu sandboxa; podgląd roboczy dają VmDesignStudioSheet i VmDesignStudioPreview.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioRender",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioScreenshot",
+      "short": "Zapisuje zrzut ekranu sandboxa projektowego do pliku PNG i zwraca ścieżkę, wymiary i skrót, a na żądanie procent i prostokąt zmian względem poprzedniego zrzutu. Użyj, aby zobaczyć okno narzędzia głównego albo wykryć zmianę ekranu po akcji; ocenę samego wyniku pracy daje arkusz z VmDesignStudioSheet.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioScreenshot",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioSheet",
+      "short": "Zwraca bieżący arkusz podglądu pracy w sandboxie projektowym: identyfikator i ocenę maszynową, a na żądanie także plik PNG arkusza z porównaniem do wskazanego obrazu. Użyj po każdej zmianie w katalogu pracy i przed pobraniem wyników, aby ocenić efekt; surowy ekran z oknami zapisuje VmDesignStudioScreenshot.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioSheet",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioStart",
+      "short": "Uruchamia sandbox projektowy z ekranem i narzędziem głównym wybranego profilu (grafika, strony, 3D, animacja, wideo) dla jednego katalogu projektu; przy zajętych gniazdach stoi w kolejce, a gotowość przychodzi sama. Użyj przed pracą wizualną nad projektem; gniazdo pozostaje zajęte do VmDesignStudioStop. Wymaga wcześniejszego VmDesignStudioInfo.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioStart",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioStatus",
+      "short": "Pokazuje stan puli sandboxa projektowego w trzech wierszach: wolne gniazda, kolejka i własna sesja z czasem pracy oraz czasem do samoczynnego zatrzymania. Użyj, aby sprawdzić, czy sandbox działa albo czy jest wolne gniazdo; niczego nie uruchamia, start wykonuje VmDesignStudioStart.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioStatus",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioStop",
+      "short": "Kończy sesję sandboxa projektowego w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików katalogu pracy jeszcze niepobranych, drugie z identyfikatorem planu zatrzymuje sandbox i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; ekran i katalog pracy znikają bezpowrotnie.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioStop",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmDesignStudioUpload",
+      "short": "Wysyła katalog z serwera do katalogu pracy sandboxa projektowego; kolejne wysłania obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć do sandboxa materiały i źródła w trakcie sesji; gotowe wyniki pobiera VmDesignStudioGet.",
+      "program": "vm",
+      "path": "tools/VmDesignStudioUpload",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxExec",
+      "short": "Wykonuje polecenie bash albo serię poleceń w działającej maszynie Linux i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do budowania, instalacji i testów w odizolowanym systemie Debian 13; polecenia na serwerze wykonuje Bash, a pliki między serwerem i maszyną przenoszą VmLinuxUpload i VmLinuxGet.",
+      "program": "vm",
+      "path": "tools/VmLinuxExec",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxGet",
+      "short": "Pobiera pliki z katalogu pracy maszyny Linux do katalogu na serwerze i zwraca ich wykaz z rozmiarem i skrótem treści; istniejący plik o innej treści wstrzymuje zapis alarmem, a nadpisanie daje się cofnąć. Użyj, aby zabrać wyniki przed zatrzymaniem maszyny, bo po VmLinuxStop danych już nie ma; wysyłkę na maszynę wykonuje VmLinuxUpload.",
+      "program": "vm",
+      "path": "tools/VmLinuxGet",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxInfo",
+      "short": "Zwraca skrócony opis maszyny Linux (Debian 13): zasoby, limity czasu i przesyłu, role i katalog pracy, a pełny opis ze skillem maszyny zapisuje w pliku sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmLinuxStatus.",
+      "program": "vm",
+      "path": "tools/VmLinuxInfo",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxStart",
+      "short": "Uruchamia sesję maszyny Linux (Debian 13) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po oczekiwaniu w kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Linux, a nie polecenia na serwerze; sesja zajmuje gniazdo puli do wywołania VmLinuxStop.",
+      "program": "vm",
+      "path": "tools/VmLinuxStart",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxStatus",
+      "short": "Pokazuje w trzech wierszach stan puli maszyn Linux: wolne gniazda, kolejkę oraz własną sesję z czasem pracy, bezczynnością i czasem do samoczynnego zatrzymania. Użyj, aby sprawdzić, czy sesja działa albo ile gniazd jest wolnych, bez uruchamiania maszyny; zajętość wszystkich pul naraz podaje VmCatalog.",
+      "program": "vm",
+      "path": "tools/VmLinuxStatus",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxStop",
+      "short": "Kończy sesję maszyny Linux w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych z maszyny, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i wszystkie jej dane znikają bezpowrotnie, dlatego wyniki pobierz wcześniej narzędziem VmLinuxGet albo w tym samym wywołaniu.",
+      "program": "vm",
+      "path": "tools/VmLinuxStop",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmLinuxUpload",
+      "short": "Wysyła katalog z serwera do katalogu pracy maszyny Linux; kolejne wysłania w tej samej sesji maszyny obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć maszynie kod źródłowy albo dane przed poleceniem; wyniki w drugą stronę pobiera VmLinuxGet.",
+      "program": "vm",
+      "path": "tools/VmLinuxUpload",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsExec",
+      "short": "Wykonuje polecenie PowerShell albo serię poleceń w działającej maszynie Windows i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do budowania, instalacji i testów w odizolowanym systemie Windows 11; polecenia na serwerze wykonuje PowerShell, a pliki między serwerem i maszyną przenoszą VmWindowsUpload i VmWindowsGet.",
+      "program": "vm",
+      "path": "tools/VmWindowsExec",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsGet",
+      "short": "Pobiera pliki z katalogu pracy maszyny Windows do katalogu na serwerze i zwraca ich wykaz z rozmiarem i skrótem treści; istniejący plik o innej treści wstrzymuje zapis alarmem, a nadpisanie daje się cofnąć. Użyj, aby zabrać wyniki przed zatrzymaniem maszyny, bo po VmWindowsStop danych już nie ma; wysyłkę na maszynę wykonuje VmWindowsUpload.",
+      "program": "vm",
+      "path": "tools/VmWindowsGet",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsInfo",
+      "short": "Zwraca skrócony opis maszyny Windows (Windows 11): zasoby, limity czasu i przesyłu, role i katalog pracy, a pełny opis ze skillem maszyny zapisuje w pliku sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmWindowsStatus.",
+      "program": "vm",
+      "path": "tools/VmWindowsInfo",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsInput",
+      "short": "Wysyła do ekranu maszyny Windows serię akcji myszy i klawiatury: ruch, kliknięcie, pisanie, wklejenie, klawisz i skrót klawiszowy, opcjonalnie ze zrzutem ekranu po serii. Użyj do obsługi programu z oknem, którego nie da się sterować poleceniem; polecenia tekstowe wykonuje VmWindowsExec, a sam obraz ekranu daje VmWindowsScreenshot.",
+      "program": "vm",
+      "path": "tools/VmWindowsInput",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsScreenshot",
+      "short": "Zapisuje zrzut ekranu maszyny Windows do pliku PNG i zwraca ścieżkę, wymiary i skrót, a na żądanie procent i prostokąt zmian względem poprzedniego zrzutu, bez przekazywania obrazu do kontekstu. Użyj, aby sprawdzić stan okna programu albo skutek akcji myszy i klawiatury; akcje wysyła VmWindowsInput, a wynik polecenia tekstowego podaje VmWindowsExec.",
+      "program": "vm",
+      "path": "tools/VmWindowsScreenshot",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsStart",
+      "short": "Uruchamia sesję maszyny Windows (Windows 11) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po oczekiwaniu w kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Windows, a nie polecenia na serwerze; sesja zajmuje gniazdo puli do wywołania VmWindowsStop.",
+      "program": "vm",
+      "path": "tools/VmWindowsStart",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsStatus",
+      "short": "Pokazuje w trzech wierszach stan puli maszyn Windows: wolne gniazda, kolejkę oraz własną sesję z czasem pracy, bezczynnością i czasem do samoczynnego zatrzymania. Użyj, aby sprawdzić, czy sesja działa albo ile gniazd jest wolnych, bez uruchamiania maszyny; zajętość wszystkich pul naraz podaje VmCatalog.",
+      "program": "vm",
+      "path": "tools/VmWindowsStatus",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsStop",
+      "short": "Kończy sesję maszyny Windows w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych z maszyny, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i wszystkie jej dane znikają bezpowrotnie, dlatego wyniki pobierz wcześniej narzędziem VmWindowsGet albo w tym samym wywołaniu.",
+      "program": "vm",
+      "path": "tools/VmWindowsStop",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": []
+    },
+    {
+      "name": "VmWindowsUpload",
+      "short": "Wysyła katalog z serwera do katalogu pracy maszyny Windows; kolejne wysłania w tej samej sesji maszyny obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć maszynie kod źródłowy albo dane przed poleceniem; wyniki w drugą stronę pobiera VmWindowsGet.",
+      "program": "vm",
+      "path": "tools/VmWindowsUpload",
+      "side_effects": "write",
+      "operator": false,
+      "commands": []
+    }
+  ],
+  "skills": [
+    {
+      "name": "vm-android-exec",
+      "tool": "VmAndroidExec",
+      "path": "tools/VmAndroidExec/SKILL.md",
+      "description": "Polecenie albo seria poleceń w powłoce urządzenia Android z wierszem stanu, kodem wyjścia i końcem wyjścia. Używaj, gdy pada „wykonaj polecenie na emulatorze”, „sprawdź pakiety na urządzeniu”, „uruchom testy instrumentalne”, „wyczyść dane aplikacji”."
+    },
+    {
+      "name": "vm-android-get",
+      "tool": "VmAndroidGet",
+      "path": "tools/VmAndroidGet/SKILL.md",
+      "description": "Pobranie plików z urządzenia Android do katalogu na serwerze, z alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z emulatora”, „ściągnij pliki z maszyny”, „zapisz efekt pracy w projekcie”, „zabierz raport przed zatrzymaniem”."
+    },
+    {
+      "name": "vm-android-info",
+      "tool": "VmAndroidInfo",
+      "path": "tools/VmAndroidInfo/SKILL.md",
+      "description": "Opis puli emulatora Android 15 i odczyt skilla maszyny: zasoby, limity, role, katalog pracy, sekcje skilla. Używaj, gdy pada „przetestuj aplikację na Androidzie”, „jakie limity ma emulator”, „co jest w maszynie Android”, „pokaż pułapki emulatora”, oraz zawsze przed pierwszym `VmAndroidStart` i `VmAndroidExec` w sesji."
+    },
+    {
+      "name": "vm-android-input",
+      "tool": "VmAndroidInput",
+      "path": "tools/VmAndroidInput/SKILL.md",
+      "description": "Seria gestów i klawiszy na ekranie urządzenia Android z opcjonalnym zrzutem po serii. Używaj, gdy pada „kliknij przycisk w aplikacji”, „wpisz login na emulatorze”, „przewiń listę”, „naciśnij wstecz”, „przejdź przez ekran logowania”."
+    },
+    {
+      "name": "vm-android-install",
+      "tool": "VmAndroidInstall",
+      "path": "tools/VmAndroidInstall/SKILL.md",
+      "description": "Instalacja pliku APK albo AAB w urządzeniu Android z opcjonalnym uruchomieniem aplikacji i dziennikiem pakietu. Używaj, gdy pada „zainstaluj APK na emulatorze”, „wgraj nową wersję aplikacji”, „zainstaluj i uruchom”, „sprawdź, czy paczka AAB się instaluje”."
+    },
+    {
+      "name": "vm-android-logcat",
+      "tool": "VmAndroidLogcat",
+      "path": "tools/VmAndroidLogcat/SKILL.md",
+      "description": "Dziennik urządzenia Android z filtrem poziomu, pakietu i znaczników oraz skróconymi śladami stosu. Używaj, gdy pada „dlaczego aplikacja się wywala”, „pokaż logcat”, „jakie błędy zgłasza aplikacja”, „pokaż logi Fluttera”, „co się stało po uruchomieniu”."
+    },
+    {
+      "name": "vm-android-run",
+      "tool": "VmAndroidRun",
+      "path": "tools/VmAndroidRun/SKILL.md",
+      "description": "Uruchomienie zainstalowanej aplikacji Android po nazwie pakietu, z dziennikiem pakietu po nieudanym starcie. Używaj, gdy pada „uruchom aplikację na emulatorze”, „otwórz ekran ustawień aplikacji”, „zrestartuj aplikację”, „czy aplikacja się uruchamia”."
+    },
+    {
+      "name": "vm-android-screenshot",
+      "tool": "VmAndroidScreenshot",
+      "path": "tools/VmAndroidScreenshot/SKILL.md",
+      "description": "Zrzut ekranu urządzenia Android do pliku PNG ze ścieżką, wymiarami, skrótem i opcjonalną oceną zmiany ekranu. Używaj, gdy pada „zrób zrzut ekranu emulatora”, „pokaż, co jest na ekranie”, „czy ekran się zmienił”, „wytnij fragment ekranu”."
+    },
+    {
+      "name": "vm-android-start",
+      "tool": "VmAndroidStart",
+      "path": "tools/VmAndroidStart/SKILL.md",
+      "description": "Start sesji emulatora Android 15 (telefon albo tablet) z czystego wzorca, z kolejką, opcjonalną wysyłką katalogu i samoczynnym zatrzymaniem po bezczynności. Używaj, gdy pada „uruchom emulator”, „odpal Androida”, „przetestuj APK na tablecie”, „potrzebuję urządzenia z Androidem”."
+    },
+    {
+      "name": "vm-android-status",
+      "tool": "VmAndroidStatus",
+      "path": "tools/VmAndroidStatus/SKILL.md",
+      "description": "Stan puli android w trzech wierszach: wolne gniazda, kolejka, własna sesja. Używaj, gdy pada „czy emulator działa”, „czy jest wolne gniazdo”, „ile zostało do zatrzymania”, „która jestem w kolejce”, oraz przed `VmAndroidStart`, gdy nie wiadomo, czy sesja już istnieje."
+    },
+    {
+      "name": "vm-android-stop",
+      "tool": "VmAndroidStop",
+      "path": "tools/VmAndroidStop/SKILL.md",
+      "description": "Zatrzymanie sesji puli android w dwóch krokach: plan, potem wykonanie z opcjonalnym pobraniem plików. Używaj, gdy pada „zatrzymaj emulator”, „zwolnij gniazdo”, „zakończ sesję maszyny”, „posprzątaj po testach”."
+    },
+    {
+      "name": "vm-android-ui",
+      "tool": "VmAndroidUi",
+      "path": "tools/VmAndroidUi/SKILL.md",
+      "description": "Elementy interfejsu na ekranie urządzenia Android z tekstem, identyfikatorem zasobu i współrzędnymi środka. Używaj, gdy pada „gdzie jest przycisk”, „co jest na ekranie aplikacji”, „znajdź pole hasła”, „czy pojawił się komunikat”, oraz przed każdym dotknięciem elementu."
+    },
+    {
+      "name": "vm-android-upload",
+      "tool": "VmAndroidUpload",
+      "path": "tools/VmAndroidUpload/SKILL.md",
+      "description": "Wysyłka katalogu z serwera do katalogu wejściowego sesji emulatora Android, przyrostowo, z wzorcami plików. Używaj, gdy pada „wyślij APK na emulator”, „wgraj katalog do maszyny”, „dośl zmienione pliki”, „zsynchronizuj źródła z maszyną”."
+    },
+    {
+      "name": "vm-catalog",
+      "tool": "VmCatalog",
+      "path": "tools/VmCatalog/SKILL.md",
+      "description": "Wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i bieżącą zajętością oraz opis wskazanej puli ze skillem maszyny w pliku sesji. Używaj, gdy pada „jakie mamy maszyny”, „na czym to uruchomić”, „czy jest wolna maszyna”, „która pula ma wolne gniazdo”, „pokaż skill maszyny”, oraz przed pierwszym uruchomieniem maszyny, gdy nie wiadomo jeszcze, której puli użyć."
+    },
+    {
+      "name": "vm-design-studio-exec",
+      "tool": "VmDesignStudioExec",
+      "path": "tools/VmDesignStudioExec/SKILL.md",
+      "description": "Polecenie bash albo seria poleceń w katalogu pracy sandboxa projektowego z wierszem stanu, kodem wyjścia i końcem wyjścia. Używaj, gdy pada „uruchom w sandboxie”, „zbuduj stronę w studiu”, „przekonwertuj plik w sandboxie”, „wykonaj skrypt Blendera bez okna”."
+    },
+    {
+      "name": "vm-design-studio-get",
+      "tool": "VmDesignStudioGet",
+      "path": "tools/VmDesignStudioGet/SKILL.md",
+      "description": "Pobranie plików z katalogu pracy sandboxa projektowego do katalogu na serwerze, z alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z sandboxa”, „ściągnij pliki z maszyny”, „zapisz efekt pracy w projekcie”, „zabierz raport przed zatrzymaniem”."
+    },
+    {
+      "name": "vm-design-studio-info",
+      "tool": "VmDesignStudioInfo",
+      "path": "tools/VmDesignStudioInfo/SKILL.md",
+      "description": "Opis pul sandboxa projektowego i odczyt skilla maszyny: profile, zasoby, limity, role, katalog pracy, sekcje skilla. Używaj, gdy pada „otwórz studio projektowe”, „jakie profile ma sandbox”, „jakie limity ma studio”, „pokaż sekcję skilla studia”, oraz zawsze przed pierwszym `VmDesignStudioStart` i `VmDesignStudioExec` w sesji."
+    },
+    {
+      "name": "vm-design-studio-input",
+      "tool": "VmDesignStudioInput",
+      "path": "tools/VmDesignStudioInput/SKILL.md",
+      "description": "Seria akcji myszy i klawiatury na ekranie sandboxa projektowego z opcjonalnym zrzutem po serii. Używaj, gdy pada „kliknij w oknie programu”, „wpisz tekst w sandboxie”, „naciśnij Ctrl+S w studiu”, „wklej tekst do edytora”, „obsłuż okno dialogowe”."
+    },
+    {
+      "name": "vm-design-studio-preview",
+      "tool": "VmDesignStudioPreview",
+      "path": "tools/VmDesignStudioPreview/SKILL.md",
+      "description": "Polecenie tunelu i adres podglądu ekranu sandboxa projektowego na żywo w przeglądarce. Używaj, gdy pada „daj link do podglądu studia”, „chcę zobaczyć ekran sandboxa”, „jak podejrzeć pracę na żywo”, „podaj adres noVNC”."
+    },
+    {
+      "name": "vm-design-studio-profile",
+      "tool": "VmDesignStudioProfile",
+      "path": "tools/VmDesignStudioProfile/SKILL.md",
+      "description": "Zmiana profilu działającego sandboxa projektowego, czyli narzędzia głównego na ekranie, w obrębie tego samego rodzaju sandboxa. Używaj, gdy pada „przełącz studio na grafikę”, „zmień profil sandboxa”, „potrzebuję innego narzędzia w tym samym sandboxie”, „przejdź z 3D do animacji”."
+    },
+    {
+      "name": "vm-design-studio-render",
+      "tool": "VmDesignStudioRender",
+      "path": "tools/VmDesignStudioRender/SKILL.md",
+      "description": "Render finalny poza gniazdem sandboxa projektowego: zlecenie, wykaz, anulowanie i odbiór wyniku. Używaj, gdy pada „wyrenderuj scenę”, „zleć render finalny”, „jaki jest stan renderu”, „anuluj render”, „pobierz gotowy render”."
+    },
+    {
+      "name": "vm-design-studio-screenshot",
+      "tool": "VmDesignStudioScreenshot",
+      "path": "tools/VmDesignStudioScreenshot/SKILL.md",
+      "description": "Zrzut ekranu sandboxa projektowego do pliku PNG ze ścieżką, wymiarami, skrótem i opcjonalną oceną zmiany ekranu. Używaj, gdy pada „zrób zrzut ekranu sandboxa”, „pokaż, co jest na ekranie”, „czy ekran się zmienił”, „wytnij fragment ekranu”."
+    },
+    {
+      "name": "vm-design-studio-sheet",
+      "tool": "VmDesignStudioSheet",
+      "path": "tools/VmDesignStudioSheet/SKILL.md",
+      "description": "Arkusz podglądu pracy w sandboxie projektowym: identyfikator, ocena maszynowa i opcjonalnie plik PNG. Używaj, gdy pada „pokaż arkusz podglądu”, „jak wygląda efekt pracy w studiu”, „oceń wynik przed pobraniem”, „pokaż podgląd pliku z sandboxa”."
+    },
+    {
+      "name": "vm-design-studio-start",
+      "tool": "VmDesignStudioStart",
+      "path": "tools/VmDesignStudioStart/SKILL.md",
+      "description": "Start sandboxa projektowego z ekranem dla jednego katalogu projektu i profilu (grafika, strony, 3D, animacja, wideo), z kolejką i samoczynnym zatrzymaniem po bezczynności. Używaj, gdy pada „otwórz studio dla projektu”, „uruchom sandbox graficzny”, „potrzebuję Blendera z ekranem”, „zacznij pracę nad stroną w studiu”."
+    },
+    {
+      "name": "vm-design-studio-status",
+      "tool": "VmDesignStudioStatus",
+      "path": "tools/VmDesignStudioStatus/SKILL.md",
+      "description": "Stan puli design-studio w trzech wierszach: wolne gniazda, kolejka, własna sesja. Używaj, gdy pada „czy sandbox działa”, „czy jest wolne gniazdo”, „ile zostało do zatrzymania”, „która jestem w kolejce”, oraz przed `VmDesignStudioStart`, gdy nie wiadomo, czy sesja już istnieje."
+    },
+    {
+      "name": "vm-design-studio-stop",
+      "tool": "VmDesignStudioStop",
+      "path": "tools/VmDesignStudioStop/SKILL.md",
+      "description": "Zatrzymanie sesji puli design-studio w dwóch krokach: plan z wykazem niepobranych plików, potem wykonanie z opcjonalnym pobraniem plików. Używaj, gdy pada „zatrzymaj sandbox”, „zwolnij gniazdo”, „zakończ sesję maszyny”, „posprzątaj po testach”."
+    },
+    {
+      "name": "vm-design-studio-upload",
+      "tool": "VmDesignStudioUpload",
+      "path": "tools/VmDesignStudioUpload/SKILL.md",
+      "description": "Wysyłka katalogu z serwera do katalogu pracy sandboxa projektowego, przyrostowo, z wzorcami plików. Używaj, gdy pada „wyślij pliki do sandboxa”, „wgraj katalog do maszyny”, „dośl zmienione pliki”, „zsynchronizuj źródła z maszyną”."
+    },
+    {
+      "name": "vm-linux-exec",
+      "tool": "VmLinuxExec",
+      "path": "tools/VmLinuxExec/SKILL.md",
+      "description": "Wykonanie polecenia bash albo serii poleceń w działającej maszynie Linux (Debian 13) z wierszem stanu, kodem wyjścia i końcem wyjścia. Używaj, gdy pada „uruchom to na maszynie Linux”, „zbuduj na Linux”, „zainstaluj w maszynie”, „puść testy w czystym systemie”, „sprawdź, czy działa na Debian 13”, po uruchomieniu sesji narzędziem VmLinuxStart."
+    },
+    {
+      "name": "vm-linux-get",
+      "tool": "VmLinuxGet",
+      "path": "tools/VmLinuxGet/SKILL.md",
+      "description": "Pobranie plików z katalogu pracy maszyny Linux do katalogu na serwerze, z wykazem rozmiarów i skrótów oraz alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z maszyny Linux”, „zabierz zbudowane pliki”, „ściągnij logi z maszyny”, „skopiuj to z maszyny na serwer”, oraz zawsze przed zatrzymaniem maszyny, na której powstały potrzebne pliki."
+    },
+    {
+      "name": "vm-linux-info",
+      "tool": "VmLinuxInfo",
+      "path": "tools/VmLinuxInfo/SKILL.md",
+      "description": "Skrócony opis puli maszyn Linux (Debian 13): zasoby, limity, role i katalog pracy, z zapisem pełnego opisu i skilla maszyny w pliku sesji. Używaj, gdy pada „co jest na maszynie Linux”, „jakie limity ma maszyna”, „pokaż skill maszyny Linux”, „gdzie jest katalog pracy”, oraz zawsze raz przed pierwszym VmLinuxStart i VmLinuxExec w sesji."
+    },
+    {
+      "name": "vm-linux-start",
+      "tool": "VmLinuxStart",
+      "path": "tools/VmLinuxStart/SKILL.md",
+      "description": "Uruchomienie sesji maszyny Linux (Debian 13) z czystego wzorca, z opcjonalną wysyłką katalogu i samoczynnym zatrzymaniem po bezczynności. Używaj, gdy pada „uruchom maszynę Linux”, „postaw czysty system Linux”, „sprawdź to na Linux”, „zbuduj to w odizolowanym systemie”, oraz gdy zadanie wymaga systemu Debian 13, którego nie zastąpi polecenie na serwerze."
+    },
+    {
+      "name": "vm-linux-status",
+      "tool": "VmLinuxStatus",
+      "path": "tools/VmLinuxStatus/SKILL.md",
+      "description": "Stan puli maszyn Linux w trzech wierszach: wolne gniazda, kolejka i własna sesja z czasem pracy, bezczynnością i czasem do samoczynnego zatrzymania. Używaj, gdy pada „czy maszyna Linux działa”, „ile jest wolnych gniazd”, „czy stoję w kolejce”, „kiedy maszyna sama się zatrzyma”, oraz przed VmLinuxStart, gdy nie wiadomo, czy sesja już istnieje."
+    },
+    {
+      "name": "vm-linux-stop",
+      "tool": "VmLinuxStop",
+      "path": "tools/VmLinuxStop/SKILL.md",
+      "description": "Zakończenie sesji maszyny Linux w dwóch krokach: plan z wykazem plików niepobranych z maszyny, a potem zatrzymanie z opcjonalnym pobraniem plików. Używaj, gdy pada „zatrzymaj maszynę Linux”, „zwolnij gniazdo”, „skończ sesję maszyny”, „zabierz wyniki i wyłącz maszynę”, oraz zawsze po zakończeniu pracy na maszynie."
+    },
+    {
+      "name": "vm-linux-upload",
+      "tool": "VmLinuxUpload",
+      "path": "tools/VmLinuxUpload/SKILL.md",
+      "description": "Wysyłka katalogu z serwera do katalogu pracy maszyny Linux, przyrostowo: kolejne wysłania obejmują tylko pliki o zmienionej treści. Używaj, gdy pada „wyślij projekt na maszynę Linux”, „skopiuj pliki do maszyny”, „zaktualizuj kod na maszynie”, „prześlij źródła”, przed poleceniem, które ma działać na plikach z serwera."
+    },
+    {
+      "name": "vm-windows-exec",
+      "tool": "VmWindowsExec",
+      "path": "tools/VmWindowsExec/SKILL.md",
+      "description": "Wykonanie polecenia PowerShell albo serii poleceń w działającej maszynie Windows (Windows 11) z wierszem stanu, kodem wyjścia i końcem wyjścia. Używaj, gdy pada „uruchom to na maszynie Windows”, „zbuduj na Windows”, „zainstaluj w maszynie”, „puść testy w czystym systemie”, „sprawdź, czy działa na Windows 11”, po uruchomieniu sesji narzędziem VmWindowsStart."
+    },
+    {
+      "name": "vm-windows-get",
+      "tool": "VmWindowsGet",
+      "path": "tools/VmWindowsGet/SKILL.md",
+      "description": "Pobranie plików z katalogu pracy maszyny Windows do katalogu na serwerze, z wykazem rozmiarów i skrótów oraz alarmem przed nadpisaniem pliku o innej treści. Używaj, gdy pada „pobierz wyniki z maszyny Windows”, „zabierz zbudowane pliki”, „ściągnij logi z maszyny”, „skopiuj to z maszyny na serwer”, oraz zawsze przed zatrzymaniem maszyny, na której powstały potrzebne pliki."
+    },
+    {
+      "name": "vm-windows-info",
+      "tool": "VmWindowsInfo",
+      "path": "tools/VmWindowsInfo/SKILL.md",
+      "description": "Skrócony opis puli maszyn Windows (Windows 11): zasoby, limity, role i katalog pracy, z zapisem pełnego opisu i skilla maszyny w pliku sesji. Używaj, gdy pada „co jest na maszynie Windows”, „jakie limity ma maszyna”, „pokaż skill maszyny Windows”, „gdzie jest katalog pracy”, oraz zawsze raz przed pierwszym VmWindowsStart i VmWindowsExec w sesji."
+    },
+    {
+      "name": "vm-windows-input",
+      "tool": "VmWindowsInput",
+      "path": "tools/VmWindowsInput/SKILL.md",
+      "description": "Seria akcji myszy i klawiatury na ekranie maszyny Windows: ruch, kliknięcie, pisanie, wklejenie, klawisz, skrót klawiszowy i krótka pauza, z opcjonalnym zrzutem ekranu po serii. Używaj, gdy pada „kliknij w oknie”, „wpisz to w programie na Windows”, „naciśnij Enter”, „przeklikaj instalator”, „wciśnij Ctrl+S”, dla programu z oknem, którego nie da się obsłużyć poleceniem."
+    },
+    {
+      "name": "vm-windows-screenshot",
+      "tool": "VmWindowsScreenshot",
+      "path": "tools/VmWindowsScreenshot/SKILL.md",
+      "description": "Zrzut ekranu maszyny Windows do pliku PNG ze ścieżką, wymiarami i skrótem oraz oceną zmiany względem poprzedniego zrzutu bez oglądania obrazu. Używaj, gdy pada „pokaż ekran maszyny Windows”, „zrób zrzut ekranu”, „co widać w oknie programu”, „czy okno się otworzyło”, „czy coś się zmieniło na ekranie”, oraz przed serią akcji myszy, aby ustalić współrzędne."
+    },
+    {
+      "name": "vm-windows-start",
+      "tool": "VmWindowsStart",
+      "path": "tools/VmWindowsStart/SKILL.md",
+      "description": "Uruchomienie sesji maszyny Windows (Windows 11) z czystego wzorca, z opcjonalną wysyłką katalogu i samoczynnym zatrzymaniem po bezczynności. Używaj, gdy pada „uruchom maszynę Windows”, „postaw czysty system Windows”, „sprawdź to na Windows”, „zbuduj to w odizolowanym systemie”, oraz gdy zadanie wymaga systemu Windows 11, którego nie zastąpi polecenie na serwerze."
+    },
+    {
+      "name": "vm-windows-status",
+      "tool": "VmWindowsStatus",
+      "path": "tools/VmWindowsStatus/SKILL.md",
+      "description": "Stan puli maszyn Windows w trzech wierszach: wolne gniazda, kolejka i własna sesja z czasem pracy, bezczynnością i czasem do samoczynnego zatrzymania. Używaj, gdy pada „czy maszyna Windows działa”, „ile jest wolnych gniazd”, „czy stoję w kolejce”, „kiedy maszyna sama się zatrzyma”, oraz przed VmWindowsStart, gdy nie wiadomo, czy sesja już istnieje."
+    },
+    {
+      "name": "vm-windows-stop",
+      "tool": "VmWindowsStop",
+      "path": "tools/VmWindowsStop/SKILL.md",
+      "description": "Zakończenie sesji maszyny Windows w dwóch krokach: plan z wykazem plików niepobranych z maszyny, a potem zatrzymanie z opcjonalnym pobraniem plików. Używaj, gdy pada „zatrzymaj maszynę Windows”, „zwolnij gniazdo”, „skończ sesję maszyny”, „zabierz wyniki i wyłącz maszynę”, oraz zawsze po zakończeniu pracy na maszynie."
+    },
+    {
+      "name": "vm-windows-upload",
+      "tool": "VmWindowsUpload",
+      "path": "tools/VmWindowsUpload/SKILL.md",
+      "description": "Wysyłka katalogu z serwera do katalogu pracy maszyny Windows, przyrostowo: kolejne wysłania obejmują tylko pliki o zmienionej treści. Używaj, gdy pada „wyślij projekt na maszynę Windows”, „skopiuj pliki do maszyny”, „zaktualizuj kod na maszynie”, „prześlij źródła”, przed poleceniem, które ma działać na plikach z serwera."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_VM_CAPTURE_CHARS",
+      "default": "2000000",
+      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_CATALOG_DIR",
+      "default": "katalog nexusa",
+      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_CATALOG_MODE",
+      "default": "katalog nexusa",
+      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_CLIENT",
+      "default": "danaco-vm",
+      "description": "polecenie klienta maszyn",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_CLIENT_MARGIN_S",
+      "default": "60",
+      "description": "limity poleceń",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_EXEC_TIMEOUT_DEFAULT_S",
+      "default": "1800",
+      "description": "limity poleceń",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_EXEC_TIMEOUT_MAX_S",
+      "default": "7200",
+      "description": "limity poleceń",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_IMAGE_LIMIT_BYTES",
+      "default": "3000000",
+      "description": "największy obraz dołączany przy `attach=true`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S",
+      "default": "1",
+      "description": "najdłuższa akcja `pause`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_INSTALL_TIMEOUT_S",
+      "default": "900",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_LISTING_MAX_FILES",
+      "default": "5000",
+      "description": "limity liczby plików wysyłki i wykazu planu zatrzymania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_MAX_SESSIONS",
+      "default": "4",
+      "description": "najwyższa liczba sesji maszyn jednej sesji Code CLI",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_MAX_TTL_MIN",
+      "default": "240",
+      "description": "górna granica `ttl_min`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_NEXUS_CATALOG",
+      "default": "katalog nexusa",
+      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_NEXUS_HOST",
+      "default": "katalog nexusa",
+      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_RENDER_TIMEOUT_S",
+      "default": "600",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_RUN_TIMEOUT_S",
+      "default": "300",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SESSION_CHARS",
+      "default": "8",
+      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SHEET_TIMEOUT_S",
+      "default": "210",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SHORT_TIMEOUT_S",
+      "default": "120",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SKILL_GUARD",
+      "default": "włączona",
+      "description": "wymóg odczytu skilla przed `Start` i `Exec`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_START_QUEUE_S",
+      "default": "21600",
+      "description": "czas w kolejce i margines startu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_START_TIMEOUT_S",
+      "default": "300",
+      "description": "czas w kolejce i margines startu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_STATUS_TIMEOUT_S",
+      "default": "60",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_STOP_TIMEOUT_S",
+      "default": "120",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SYNC_INTERVAL_S",
+      "default": "600",
+      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SYNC_TIMEOUT_S",
+      "default": "300",
+      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_TOUCH_TIMEOUT_S",
+      "default": "60",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_TRANSFER_TIMEOUT_S",
+      "default": "1800",
+      "description": "limity czasu klienta w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_UPLOAD_MAX_FILES",
+      "default": "20000",
+      "description": "limity liczby plików wysyłki i wykazu planu zatrzymania",
+      "source": "vm/README.md"
+    }
+  ]
+}

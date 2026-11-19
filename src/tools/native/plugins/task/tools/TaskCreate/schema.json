@@ -1,0 +1,414 @@
+{
+  "tool": "TaskCreate",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "subject": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Temat zadania; z parametrem template przedrostek tematów szablonu. Domyślnie brak (wymagany, gdy tasks i template są pominięte)."
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 20000,
+        "description": "Opis zadania: zakres i kontekst. Domyślnie brak."
+      },
+      "activeForm": {
+        "type": "string",
+        "maxLength": 400,
+        "description": "Forma czynna tematu do paska postępu (Piszę testy); pusty napis usuwa. Domyślnie brak."
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "urgent"
+        ],
+        "description": "Priorytet: low, normal, high albo urgent. Domyślnie normal przy tworzeniu, bez zmiany przy zmianie."
+      },
+      "owner": {
+        "type": [
+          "string",
+          "integer"
+        ],
+        "maxLength": 80,
+        "description": "Przypisanie zadania: numer agenta albo nazwa adresata; pusty napis usuwa przypisanie. Domyślnie brak."
+      },
+      "metadata": {
+        "type": "object",
+        "description": "Dane dodatkowe (obiekt JSON) do 8192 znaków; w zmianie klucze są scalane, a null usuwa klucz. Domyślnie brak."
+      },
+      "done_when": {
+        "type": [
+          "string",
+          "object"
+        ],
+        "maxLength": 400,
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "Polecenie sprawdzające ukończenie. Domyślnie brak."
+          },
+          "expect_exit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "Oczekiwany kod wyjścia polecenia. Domyślnie 0."
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Nazwa albo identyfikator dowodu z EvidenceRecord. Domyślnie brak."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Kryterium ukończenia: tekst albo postać sprawdzalna {command, expect_exit} lub {evidence}; postać sprawdzalna wymaga aktualnego dowodu przy zamknięciu zadania; pusty napis usuwa. Domyślnie brak."
+      },
+      "due": {
+        "type": "string",
+        "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?Z?)?$",
+        "description": "Termin RRRR-MM-DD albo RRRR-MM-DDTGG:MM; pusty napis usuwa. Domyślnie brak."
+      },
+      "estimate_min": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000,
+        "description": "Szacunek pracy w minutach. Domyślnie brak."
+      },
+      "parent_id": {
+        "type": [
+          "string",
+          "integer"
+        ],
+        "pattern": "^$|^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$",
+        "minimum": 1,
+        "description": "Numer zadania nadrzędnego (widok tree), we wsadzie także ref; pusty napis usuwa. Domyślnie brak."
+      },
+      "progress": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Postęp zadania w procentach, 0–100; 100 nie zmienia statusu. Domyślnie brak."
+      },
+      "write_scope": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "description": "Ścieżki, które wykonawca zadania może zmieniać (dane dla TaskDispatch); pusta lista usuwa. Domyślnie brak."
+      },
+      "budget": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Limit tokenów wykonawcy. Domyślnie brak."
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Limit czasu wykonawcy w minutach. Domyślnie brak."
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Limit kosztu wykonawcy w walucie rozliczeń. Domyślnie brak."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Budżet wykonawcy zadania {tokens, minutes, cost} (dane dla TaskDispatch); pusty obiekt usuwa. Domyślnie brak."
+      },
+      "work_ids": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "pattern": "^work-[0-9]+$"
+        },
+        "description": "Zadania w tle powiązane z zadaniem (work-N), pokazywane przez TaskGet with_work; pusta lista usuwa. Domyślnie brak."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "in_progress",
+          "completed",
+          "blocked",
+          "cancelled"
+        ],
+        "description": "Status początkowy zadania. Domyślnie pending."
+      },
+      "tags": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "string",
+          "pattern": "^[\\w.:/#+@-]{1,40}$"
+        },
+        "description": "Tagi zadania (najwyżej 20; litery, cyfry, . : / # + @ -). Domyślnie brak."
+      },
+      "blockedBy": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$",
+          "minimum": 1
+        },
+        "description": "Numery zadań blokujących albo ref z wsadu (to zadanie czeka na ich zamknięcie). Domyślnie brak."
+      },
+      "blocks": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$",
+          "minimum": 1
+        },
+        "description": "Numery zadań albo ref z wsadu czekających na zamknięcie tego zadania. Domyślnie brak."
+      },
+      "ref": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,30}$",
+        "description": "Lokalna nazwa zadania we wsadzie (litera, potem litery, cyfry, _ . -). Domyślnie brak."
+      },
+      "tasks": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "items": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "activeForm": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "low",
+                "normal",
+                "high",
+                "urgent"
+              ]
+            },
+            "owner": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "maxLength": 80
+            },
+            "metadata": {
+              "type": "object"
+            },
+            "done_when": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "maxLength": 400,
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400,
+                  "description": "Polecenie sprawdzające ukończenie. Domyślnie brak."
+                },
+                "expect_exit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255,
+                  "description": "Oczekiwany kod wyjścia polecenia. Domyślnie 0."
+                },
+                "evidence": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "Nazwa albo identyfikator dowodu z EvidenceRecord. Domyślnie brak."
+                }
+              },
+              "additionalProperties": false
+            },
+            "due": {
+              "type": "string",
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?Z?)?$"
+            },
+            "estimate_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "parent_id": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^$|^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$",
+              "minimum": 1
+            },
+            "progress": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "write_scope": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            },
+            "budget": {
+              "type": "object",
+              "properties": {
+                "tokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Limit tokenów wykonawcy. Domyślnie brak."
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Limit czasu wykonawcy w minutach. Domyślnie brak."
+                },
+                "cost": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Limit kosztu wykonawcy w walucie rozliczeń. Domyślnie brak."
+                }
+              },
+              "additionalProperties": false
+            },
+            "work_ids": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "pattern": "^work-[0-9]+$"
+              }
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "in_progress",
+                "completed",
+                "blocked",
+                "cancelled"
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "pattern": "^[\\w.:/#+@-]{1,40}$"
+              }
+            },
+            "blockedBy": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "pattern": "^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$",
+                "minimum": 1
+              }
+            },
+            "blocks": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "pattern": "^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$",
+                "minimum": 1
+              }
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,30}$"
+            }
+          },
+          "required": [
+            "subject"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Wsad do 200 zadań z polami jak w trybie pojedynczym. Domyślnie brak. Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
+      },
+      "dedupe": {
+        "type": "boolean",
+        "description": "Zwraca istniejące otwarte zadanie o tym samym temacie zamiast kopii. Domyślnie false (ustawienie DANACO_TOOLS_TASKS_DEDUPE)."
+      },
+      "template": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,30}$",
+        "description": "Nazwa szablonu wsadu: change (zmiana, testy, przegląd), bugfix albo szablon zapisany w sesji; pozostałe pola wywołania są wartościami domyślnymi zadań. Domyślnie brak."
+      },
+      "save_template": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,30}$",
+        "description": "Zapisuje wsad tasks jako szablon sesji o tej nazwie i tworzy zadania. Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "compact",
+          "json",
+          "markdown"
+        ],
+        "description": "Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,57 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import type { ToolDefinition } from "../core/index.ts";
+import { PlanStore } from "./plans.ts";
+import { ChangeStore } from "./store.ts";
+import type { SafetyHost } from "./store.ts";
+import { undo } from "./undo.ts";
+
+/** Warstwa bezpieczeństwa jednej sesji: magazyn operacji i magazyn planów dwukrokowych. */
+interface Safety {
+  changes: ChangeStore;
+  plans: PlanStore;
+}
+
+/** Otwiera warstwę bezpieczeństwa w katalogu sesji kontekstu wywołania (`$DANACO_SESSION/native/safety`). */
+function openSafety(host: SafetyHost): Safety {
+  return { changes: new ChangeStore(host), plans: new PlanStore(host) };
+}
+
+/** Narzędzia programu `safety` dla rejestru zbiorczego. */
+const tools: readonly ToolDefinition[] = [undo];
+
+export { tools, undo, openSafety };
+export type { Safety };
+export { sha256, detectEol, toEol, lineStarts, lineAt, splitLines, keepLines, isBinary, decodeText, indentOf, indentUnit, lineChanges, diffStat, unifiedDiff } from "./text.ts";
+export type { Eol, LineChange, DiffStat } from "./text.ts";
+export { languageOf, scanRegions, regionAt, maskNonCode, findOccurrences, replaceAware } from "./syntax.ts";
+export type { RegionKind, Region, AwareOptions, AwareHit, AwareResult } from "./syntax.ts";
+export { JsonSyntaxError, structureFormat, outline, findElement, enclosingElement, elementsInRange, describeElement } from "./structure.ts";
+export type { Element, ElementKind, StructureFormat } from "./structure.ts";
+export { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, CONTENT_LOSS, ALARM_MARK, analyzeImpact, unconfirmedItems, scopeViolations, buildAlarm, describeItem } from "./impact.ts";
+export type { ImpactEffect, ImpactItem, ImpactRequest, ImpactReport, AlarmGroup, AlarmInput } from "./impact.ts";
+export { locate, adaptReplacement, replaceTolerant } from "./match.ts";
+export type { MatchMode, TextMatch, ReplaceOptions, ReplaceOutcome } from "./match.ts";
+export { contextRunner, checkSyntax, newProblems, describeProblem } from "./verify.ts";
+export type { SyntaxProblem, CommandRunner, RunOutcome } from "./verify.ts";
+export { SAFETY_AREA, ChangeStore, Transaction, Observation, stateMatches, moveEntry, onRestored } from "./store.ts";
+export type { SafetyHost, FileAction, FileChange, OperationRecord, OperationMeta, ListFilter, UndoSelector, UndoStep, UndoConflict, UndoPlan, UndoOutcome, RestoreListener } from "./store.ts";
+export { PlanStore, fingerprint } from "./plans.ts";
+export type { Plan, PlanInput } from "./plans.ts";
+export { applyChanges } from "./change.ts";
+export type { FileEdit, ChangeRequest, ChangeOutcome, FileProblem } from "./change.ts";
+export { findReferences, candidateFiles, formatReferences } from "./completeness.ts";
+export type { Reference, ReferenceCategory, ReferenceRequest, ReferenceReport } from "./completeness.ts";
+export { DESTRUCTIVE_COMMAND_PATTERNS, inspectCommand, commandAlarm } from "./commands.ts";
+export type { CommandDialect, CommandEffect, CommandPattern, CommandHit, CommandInspection, InspectOptions } from "./commands.ts";
+export { parseCommandLine } from "../core/index.ts";
+export type { CommandLine, CommandUnit, LoopBlock, Word, WordPart, Redirect, Assignment } from "../core/index.ts";
+export { analyzeCommand } from "../core/index.ts";
+export type { Invocation, Unresolved, CommandAnalysis, AnalysisOptions } from "../core/index.ts";
+export { inspectWaiting, waitingOf, denyWaiting, MAX_SECONDS } from "../core/index.ts";
+export type { WaitingFinding, WaitingOptions } from "../core/index.ts";
+export { UNRESOLVED_PROGRAM, inspectAnalysis } from "./commands.ts";
+export { planOverwrites, guardOverwrites, OVERWRITE_THRESHOLD } from "./overwrite.ts";
+export type { OverwriteAction, OverwriteTarget, OverwritePlan, PlanOptions, OverwriteRequest, OverwriteVerdict } from "./overwrite.ts";

@@ -1,0 +1,44 @@
+{
+  "name": "SessionPolicy",
+  "plugin": "session",
+  "short": "Ocenia planowane wywołanie narzędzia, plan wielu wywołań albo same ścieżki bez ich wykonania i zwraca werdykt allow, ask albo deny z warstwą, która go wydała: rejestr narzędzi, strażnica ścieżek, zakres zapisu, polecenia czekające i zmieniające pliki, hooki, uprawnienia. Użyj przed ryzykownym albo kosztownym wywołaniem; odmowy, które już zaszły, pokazuje SessionAudit.",
+  "program": {
+    "key": "session",
+    "directory": "session/operator"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "check",
+      "description": "ocena jednego planowanego wywołania",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "batch",
+      "description": "ocena wielu planowanych wywołań, jeden wiersz na wywołanie",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "paths",
+      "description": "ocena samych ścieżek dla odczytu albo zapisu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "rules",
+      "description": "obowiązujące reguły, zakres zapisu i podłączone usługi podglądu",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "SessionAudit",
+    "SessionWorkspace",
+    "Stat",
+    "Bash",
+    "Edit"
+  ]
+}

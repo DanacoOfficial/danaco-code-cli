@@ -1,0 +1,17 @@
+{
+  "name": "VmAndroidScreenshot",
+  "plugin": "vm",
+  "short": "Zapisuje zrzut ekranu urządzenia Android do pliku PNG i zwraca ścieżkę, wymiary i skrót, a na żądanie procent i prostokąt zmian względem poprzedniego zrzutu. Użyj, aby sprawdzić wygląd aplikacji albo wykryć zmianę ekranu bez oglądania obrazu; elementy z tekstem i współrzędnymi podaje VmAndroidUi, a dotyk wykonuje VmAndroidInput.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidInput",
+    "VmAndroidUi",
+    "Read"
+  ]
+}

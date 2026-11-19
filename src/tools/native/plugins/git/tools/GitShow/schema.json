@@ -1,0 +1,93 @@
+{
+  "tool": "GitShow",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium."
+      },
+      "rev": {
+        "type": "string",
+        "description": "Rewizja do pokazania. Domyślnie HEAD."
+      },
+      "revs": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Kilka rewizji pokazywanych jednym wywołaniem; zastępuje rev. Domyślnie brak."
+      },
+      "file": {
+        "type": "string",
+        "description": "Plik, którego treść w rewizji ma być zwrócona zamiast różnicy. Domyślnie brak."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer pierwszego wiersza treści pliku (z polem file). Domyślnie 1."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000,
+        "description": "Liczba wierszy treści pliku (z polem file). Domyślnie 200."
+      },
+      "stat": {
+        "type": "boolean",
+        "description": "Tylko zestawienie zmian zamiast fragmentów. Domyślnie false."
+      },
+      "context": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200,
+        "description": "Liczba wierszy kontekstu. Domyślnie 3."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

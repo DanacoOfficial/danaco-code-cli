@@ -1,0 +1,135 @@
+{
+  "name": "SubverAssist",
+  "plugin": "sub-assist",
+  "short": "Okno boczne weryfikatora Operatora: po zakończonej turze agenta głównego ocenia wynik, czyli pokrycie twierdzeń dowodami, testy i zgodność raportu końcowego ze stanem faktycznym, zapisuje kartę dowodową tury i przy rozbieżności interweniuje. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać ani czytać jego stanu. Proces pracy nadzoruje SubcorAssist.",
+  "program": {
+    "key": "sub-assist",
+    "directory": "sub-assist"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "status",
+      "description": "stan okna, trybu, sterownika, interwencji i ocen",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "open",
+      "description": "otwiera okno boczne",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "close",
+      "description": "zamyka okno boczne; nadzór i stan pozostają",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "mode",
+      "description": "przełącznik trybu i samodzielności interwencji; działa od razu, bez restartu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "trigger",
+      "description": "przełącznik sposobu uruchamiania ocen i odstępu oceny okresowej; działa od razu, bez restartu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "assess",
+      "description": "ocena pracy agenta głównego (wynik: pokrycie twierdzeń dowodami i zgodność raportu końcowego ze stanem faktycznym) i ewentualne interwencje",
+      "side_effects": "network",
+      "operator": false
+    },
+    {
+      "name": "tell",
+      "description": "wiadomość Operatora natychmiast do agenta głównego, opcjonalnie z zatrzymaniem tury",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "approve",
+      "description": "przycisk Wykonaj: zgoda Operatora na interwencję oczekującą",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "dismiss",
+      "description": "przycisk Odrzuć: zamyka interwencję oczekującą bez wykonania",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "interventions",
+      "description": "wykaz interwencji i ścieżka dziennika interwencji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "ledger",
+      "description": "wykaz rejestru ustaleń sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "ledger_add",
+      "description": "Operator dodaje pozycję rejestru ustaleń",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "ledger_edit",
+      "description": "Operator poprawia pozycję rejestru ustaleń",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "ledger_confirm",
+      "description": "Operator potwierdza pozycję oznaczoną jako niejednoznaczna",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "ledger_revoke",
+      "description": "Operator uchyla pozycję rejestru ustaleń",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "events",
+      "description": "zdarzenia okna bocznego",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "verdicts",
+      "description": "wykaz werdyktów tur z wynikiem i interwencjami",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "evidence",
+      "description": "karta dowodowa tury: zmiany, uruchomienia testów, twierdzenia raportu, rozbieżności, werdykt",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "recheck",
+      "description": "żądanie ponownej weryfikacji wyniku tury wysyłane natychmiast do agenta głównego",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "SubcorAssist",
+    "SubpromAssist",
+    "TestRun",
+    "EvidenceVerify",
+    "Undo",
+    "GitCheckpoint"
+  ]
+}

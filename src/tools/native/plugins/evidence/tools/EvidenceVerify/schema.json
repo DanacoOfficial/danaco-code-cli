@@ -1,0 +1,90 @@
+{
+  "tool": "EvidenceVerify",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "check",
+          "refresh"
+        ],
+        "description": "Polecenie: check (ocenia aktualność dowodów i spełnienie done_when); refresh (wykonuje ponownie polecenia dowodów nieaktualnych i niepotwierdzonych, zapisując nowe dowody). Domyślnie check."
+      },
+      "taskId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Identyfikator zadania z listy zadań sesji. Domyślnie brak."
+      },
+      "evidence_id": {
+        "type": "string",
+        "pattern": "^ev-[0-9]+(\\.[0-9]+)?$",
+        "description": "Identyfikator dowodu. Domyślnie brak."
+      },
+      "name": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+        "description": "Zawęża dowody do nazwy nadanej przy zapisie. Domyślnie wszystkie dowody."
+      },
+      "done_when": {
+        "type": [
+          "object",
+          "array",
+          "string"
+        ],
+        "description": "Kryteria do oceny: {command, expect_exit}, {evidence} albo ich tablica. Domyślnie done_when zadania wskazanego przez taskId."
+      },
+      "execute": {
+        "type": "boolean",
+        "description": "Wykonuje polecenie kryterium, gdy brakuje aktualnego dowodu, i zapisuje nowy dowód. Domyślnie true."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Limit czasu polecenia dowodowego w sekundach, najwyżej limit Operatora. Domyślnie limit Operatora (600)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "check",
+    "entries": {
+      "check": {
+        "description": "ocenia aktualność dowodów i spełnienie done_when",
+        "required": [],
+        "parameters": [
+          "taskId",
+          "evidence_id",
+          "name",
+          "done_when",
+          "execute",
+          "path"
+        ]
+      },
+      "refresh": {
+        "description": "wykonuje ponownie polecenia dowodów nieaktualnych i niepotwierdzonych, zapisując nowe dowody",
+        "required": [],
+        "parameters": [
+          "taskId",
+          "evidence_id",
+          "name",
+          "timeout_s"
+        ]
+      }
+    }
+  }
+}

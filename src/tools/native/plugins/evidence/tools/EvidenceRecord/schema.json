@@ -1,0 +1,145 @@
+{
+  "tool": "EvidenceRecord",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "record",
+          "list",
+          "revoke"
+        ],
+        "description": "Polecenie: record (wykonuje polecenie dowodowe albo wskazuje rekord i zapisuje dowód); list (wykaz dowodów sesji od najnowszego); revoke (odwołuje dowód z podaniem przyczyny; rekord pozostaje w sesji). Domyślnie record."
+      },
+      "claim": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 300,
+        "description": "Twierdzenie, które dowód potwierdza. Domyślnie brak (wymagany)."
+      },
+      "command": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "description": "Wiersz poleceń bash wykonywany jako dowód. Domyślnie brak (wymagany, gdy brak reference)."
+      },
+      "reference": {
+        "type": "string",
+        "pattern": "^(run|gate|an)-[0-9]+$",
+        "description": "Zapisany rekord jako dowód: run-N (TestRun), gate-N (TestGate), an-N (CodeAnalyze). Domyślnie brak."
+      },
+      "expect_exit": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255,
+        "description": "Oczekiwany kod wyjścia polecenia. Domyślnie 0."
+      },
+      "expect_output": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "description": "Wyrażenie regularne, które musi wystąpić w wyjściu polecenia. Domyślnie brak."
+      },
+      "taskId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Identyfikator zadania z listy zadań sesji. Domyślnie brak."
+      },
+      "name": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+        "description": "Nazwa dowodu, do której odwołuje się done_when {evidence}; nowszy dowód tej nazwy zastępuje starszy. Domyślnie identyfikator dowodu."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Pliki i katalogi, których stan obejmuje odcisk dowodu; zmiana poza nimi nie unieważnia dowodu. Domyślnie cały projekt."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Limit czasu polecenia dowodowego w sekundach, najwyżej limit Operatora. Domyślnie limit Operatora (600)."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "Liczba dowodów. Domyślnie 20."
+      },
+      "evidence_id": {
+        "type": "string",
+        "pattern": "^ev-[0-9]+(\\.[0-9]+)?$",
+        "description": "Identyfikator dowodu. Domyślnie brak."
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 300,
+        "description": "Przyczyna odwołania. Domyślnie brak (wymagany)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "record",
+    "entries": {
+      "record": {
+        "description": "wykonuje polecenie dowodowe albo wskazuje rekord i zapisuje dowód",
+        "required": [
+          "claim"
+        ],
+        "parameters": [
+          "claim",
+          "command",
+          "reference",
+          "expect_exit",
+          "expect_output",
+          "taskId",
+          "name",
+          "path",
+          "paths",
+          "timeout_s"
+        ]
+      },
+      "list": {
+        "description": "wykaz dowodów sesji od najnowszego",
+        "required": [],
+        "parameters": [
+          "taskId",
+          "name",
+          "limit"
+        ]
+      },
+      "revoke": {
+        "description": "odwołuje dowód z podaniem przyczyny; rekord pozostaje w sesji",
+        "required": [
+          "evidence_id",
+          "reason"
+        ],
+        "parameters": [
+          "evidence_id",
+          "reason"
+        ]
+      }
+    }
+  }
+}

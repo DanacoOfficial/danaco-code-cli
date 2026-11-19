@@ -1,0 +1,79 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { readFileSync, statSync } from "node:fs";
+import type { Stats } from "node:fs";
+import { ToolError } from "../core/index.ts";
+import type { ToolContext } from "../core/index.ts";
+import { decodeText, outline, sha256, splitLines } from "../safety/index.ts";
+import type { Element } from "../safety/index.ts";
+import { formatSize } from "./common.ts";
+import type { FilesSettings } from "./settings.ts";
+import { readState } from "./state.ts";
+import type { CachedFile } from "./state.ts";
+
+/** Plik tekstowy gotowy do wyboru zakresu: ścieżka rozwiązana, metadane i wiersze bez znaków końca. */
+interface LoadedFile extends CachedFile {
+  path: string;
+  fromCache: boolean;
+}
+
+interface Located {
+  path: string;
+  stats: Stats;
+}
+
+/** Sprawdza ścieżkę w strażnicy i zwraca metadane; brak pliku i katalog są błędami z podpowiedzią. */
+function locate(context: ToolContext, raw: string): Located {
+  const path = context.guard.check("read", raw, context.cwd);
+  let stats: Stats;
+  try {
+    stats = statSync(path);
+  } catch {
+    throw new ToolError("not_found", "Plik nie istnieje: " + path + ".", "Ścieżkę wskaże SearchFile.");
+  }
+  if (stats.isDirectory()) throw new ToolError("is_directory", "Ścieżka jest katalogiem: " + path + ".", "Listę plików zwraca SearchFile.");
+  if (!stats.isFile()) throw new ToolError("not_regular", "Ścieżka nie jest zwykłym plikiem: " + path + ".");
+  return { path, stats };
+}
+
+function decode(path: string, data: Uint8Array): string {
+  const body = data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf ? data.subarray(3) : data;
+  const text = decodeText(body);
+  if (text === null) throw new ToolError("binary_file", "Plik nie jest tekstem UTF-8: " + path + ".", "Metadane zwraca Stat; obrazy i PDF czyta Read po rozszerzeniu pliku.");
+  return text;
+}
+
+/**
+ * Wczytuje plik tekstowy z pamięci podręcznej sesji albo z dysku. Plik większy niż `READ_MAX_BYTES`
+ * wymaga selektora zakresu (`selective`).
+ */
+function loadText(context: ToolContext, settings: FilesSettings, located: Located, selective: boolean): LoadedFile {
+  const { path, stats } = located;
+  const state = readState(context);
+  const cached = state.cached(path, stats.mtimeMs, stats.size);
+  if (cached !== undefined) return { ...cached, path, fromCache: true };
+  if (stats.size > settings.readMaxBytes && !selective)
+    throw new ToolError("too_large", "Plik ma " + formatSize(stats.size) + ", więcej niż limit odczytu w całości (" + formatSize(settings.readMaxBytes) + ").", "Podaj selektor: offset z limit, ranges, tail, around, symbol, section albo key.");
+  if (stats.size > settings.readSelectMaxBytes)
+    throw new ToolError("too_large", "Plik ma " + formatSize(stats.size) + ", więcej niż limit odczytu z selektorem (" + formatSize(settings.readSelectMaxBytes) + ").", "Fragment tak dużego pliku wskazuje SearchContent z path i kontekstem -C.");
+  const data = readFileSync(path);
+  const text = decode(path, data);
+  const entry: CachedFile = { mtimeMs: stats.mtimeMs, size: stats.size, sha256: sha256(data), text, lines: splitLines(text) };
+  state.store(path, entry);
+  return { ...entry, path, fromCache: false };
+}
+
+/** Elementy strukturalne pliku; wynik jest zapamiętywany razem z treścią. */
+function elementsOf(context: ToolContext, file: LoadedFile): Element[] {
+  if (file.elements !== undefined) return file.elements;
+  const elements = outline(file.path, file.text);
+  file.elements = elements;
+  const cached = readState(context).cached(file.path, file.mtimeMs, file.size);
+  if (cached !== undefined) cached.elements = elements;
+  return elements;
+}
+
+export { locate, loadText, elementsOf };
+export type { LoadedFile, Located };

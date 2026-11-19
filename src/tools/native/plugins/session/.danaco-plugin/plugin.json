@@ -1,0 +1,21 @@
+{
+  "name": "session",
+  "version": "1.1.0",
+  "description": "Stan, raport i nadzór nad sesją: pulpit i raport z pracy, koszt i budżet, kontrola dziennika, ocena planowanego wywołania, załączniki Operatora, przestrzeń robocza wielu repozytoriów, punkty kontrolne plików i ponowne wykonanie tury. Status i Report pokazują stan i podsumowanie; SessionCost, SessionAudit i SessionPolicy odpowiadają na pytania o koszt, odmowy i dopuszczalność wywołania; SessionAttach, SessionWorkspace, SessionCheckpoint i SessionRewind zmieniają stan sesji w dwóch krokach z możliwością cofnięcia, przy czym przyjmowanie załączników, skład przestrzeni roboczej i cofanie tur należą wyłącznie do Operatora.",
+  "displayName": "Sesja",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "Report",
+    "SessionAttach",
+    "SessionAudit",
+    "SessionCheckpoint",
+    "SessionCost",
+    "SessionPolicy",
+    "SessionRewind",
+    "SessionWorkspace",
+    "Status"
+  ],
+  "skills": "tools"
+}

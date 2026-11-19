@@ -1,0 +1,64 @@
+{
+  "name": "Report",
+  "plugin": "session",
+  "short": "Składa raport sesji bez udziału modelu z dziennika aktywności, zadań, zmian plików, dowodów i wpisów ręcznych, zapisuje go do pliku w katalogu sesji i zwraca streszczenie; podaje też statystyki narzędzi i stronicowany dziennik zdarzeń. Użyj na koniec pracy albo do zapisania decyzji, problemu i następnego kroku; stan chwili bieżącej zwraca Status.",
+  "program": {
+    "key": "session",
+    "directory": "session"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "render",
+      "description": "zapisuje raport do pliku report.md w katalogu sesji i zwraca streszczenie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "add",
+      "description": "dopisuje wpisy ręczne, tytuł i streszczenie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "zwraca wpisy ręczne",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stats",
+      "description": "liczniki zdarzeń oraz czas i znaki na narzędzie",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "config",
+      "description": "zmienne Operatora programu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "activity",
+      "description": "zdarzenia dziennika aktywności od najnowszego",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "export",
+      "description": "zapisuje raport do pliku md, html albo json w katalogu sesji",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Status",
+    "TaskUpdate",
+    "EvidenceRecord",
+    "EvidenceVerify",
+    "SessionAudit",
+    "SessionCost",
+    "Undo"
+  ]
+}

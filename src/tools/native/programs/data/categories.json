@@ -1,0 +1,67 @@
+{
+ "3d": {
+  "member": "3d",
+  "summary": "Modelowanie, render i fotogrametria 3D oraz modele dla stron i druku."
+ },
+ "ai": {
+  "member": "Ai",
+  "summary": "Modele i narzędzia AI."
+ },
+ "audio": {
+  "member": "Audio",
+  "summary": "Dźwięk, mowa i muzyka."
+ },
+ "code": {
+  "member": "Code",
+  "summary": "Programowanie i budowa aplikacji."
+ },
+ "danaco": {
+  "member": "Own",
+  "title": "programy własne",
+  "summary": "Narzędzia własne oraz polskie interfejsy urzędowe i publiczne."
+ },
+ "data": {
+  "member": "Data",
+  "summary": "Bazy danych i analiza danych."
+ },
+ "devops": {
+  "member": "Devops",
+  "summary": "Pliki, usługi i wdrożenia na serwerach."
+ },
+ "diagnostics": {
+  "member": "Diagnostics",
+  "summary": "Diagnoza stanu i wydajności serwerów."
+ },
+ "documents": {
+  "member": "Documents",
+  "summary": "Dokumenty, PDF, skład i język polski."
+ },
+ "graphics": {
+  "member": "Graphics",
+  "summary": "Grafika wektorowa i rastrowa, kroje pisma, kolor i druk oraz diagramy."
+ },
+ "images": {
+  "member": "Images",
+  "summary": "Obróbka, poprawa i optymalizacja zdjęć."
+ },
+ "mobile": {
+  "member": "Mobile",
+  "summary": "Aplikacje na Androida i iOS: budowa, podpis i publikacja."
+ },
+ "security": {
+  "member": "Security",
+  "summary": "Bezpieczeństwo kodu, serwerów i dokumentów."
+ },
+ "tests": {
+  "member": "Tests",
+  "summary": "Testowanie aplikacji i stron."
+ },
+ "video": {
+  "member": "Video",
+  "summary": "Kodowanie, montaż i animacja wideo."
+ },
+ "web": {
+  "member": "Web",
+  "summary": "Tworzenie stron i aplikacji WWW."
+ }
+}

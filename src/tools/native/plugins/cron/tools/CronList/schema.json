@@ -1,0 +1,57 @@
+{
+  "tool": "CronList",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "state": {
+        "type": "string",
+        "enum": [
+          "all",
+          "active",
+          "paused",
+          "completed",
+          "expired"
+        ],
+        "description": "Filtr stanu: all, active, paused, completed, expired. Domyślnie all."
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^cron-[0-9]+$",
+        "description": "Identyfikator zadania (cron-N), którego szczegóły i historia mają zostać zwrócone. Domyślnie brak (wykaz wszystkich)."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet (identyfikator i stan), normal albo verbose (z akcją i limitami). Domyślnie normal."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól wyniku do zwrócenia w postaci pole=wartość, na przykład id, name, state, schedule, next_run, last_run, last_exit; nieznana nazwa jest odrzucana z wykazem dostępnych pól. Domyślnie wiersz zwięzły."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

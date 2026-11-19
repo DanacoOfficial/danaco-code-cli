@@ -1,0 +1,107 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { defineCommandTool } from "../core/index.ts";
+import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
+import { cached } from "./cache.ts";
+import type { CachedResult } from "./cache.ts";
+import { backendsOf, inputFile, settingsOf } from "./common.ts";
+import type { InputFile } from "./common.ts";
+import type { MediaBackends } from "./backends/types.ts";
+import { imageResult, infoResult } from "./read-image.ts";
+import { audioResult, timeRange, transcribeFile, videoOptions, videoResult } from "./read-media.ts";
+import { ocrFile, ocrOptions, ocrResult } from "./read-ocr.ts";
+import type { MediaSettings } from "./settings.ts";
+
+const START: JsonSchemaProperty = { type: "number", minimum: 0, description: "Początek zakresu w sekundach. Domyślnie 0." };
+const END: JsonSchemaProperty = { type: "number", minimum: 0, description: "Koniec zakresu w sekundach; 0 oznacza koniec pliku. Domyślnie 0." };
+const OCR_FLAG: JsonSchemaProperty = { type: "boolean", description: "Rozpoznaje tekst widoczny na obrazie albo na klatkach. Domyślnie true." };
+
+type Compute = (context: ToolContext, backends: MediaBackends, file: InputFile, key: string, settings: MediaSettings) => Promise<CachedResult>;
+
+/** Wspólny przebieg polecenia: plik przez strażnicę, pamięć podręczna, moduły przetwarzania. */
+async function run(input: Record<string, unknown>, context: ToolContext, parameters: Record<string, unknown>, compute: Compute): Promise<ToolResult> {
+  const settings = settingsOf(context);
+  const file = inputFile(context, input["file_path"], settings);
+  const backends = backendsOf(context, settings);
+  return cached(context, settings.cache && input["cache"] !== false, file, parameters, (key) => compute(context, backends, file, key, settings));
+}
+
+const mediaRead = defineCommandTool({
+  name: "MediaRead",
+  title: "Odczyt obrazu, dźwięku i wideo",
+  description:
+    "Odczytuje treść plików multimedialnych w procesie Code CLI: tekst z obrazu, skanu i PDF, opis obrazu, transkrypcję dźwięku, klatki kluczowe i transkrypcję wideo, typ i parametry pliku. Wynik przychodzi samoczynnie; pełna treść i pliki pochodne trafiają do katalogu sesji.",
+  sideEffects: "read",
+  shared: {
+    file_path: { type: "string", minLength: 1, description: "Ścieżka pliku do odczytu. Domyślnie brak (wymagany)." },
+    cache: { type: "boolean", description: "Zwraca wynik zapisany wcześniej dla tej samej treści pliku i tych samych parametrów. Domyślnie true." },
+  },
+  commands: {
+    ocr: {
+      description: "tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy",
+      properties: {
+        languages: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", pattern: "^[a-z_]{2,12}$" }, description: "Języki rozpoznawania w kodach trzyliterowych, np. pol, eng. Domyślnie pol i eng." },
+        layout: { type: "string", enum: ["auto", "block", "column", "line", "word", "sparse"], description: "Układ treści: strona z podziałem samoczynnym, jeden blok, jedna kolumna, jeden wiersz, jedno słowo albo tekst rozproszony. Domyślnie auto." },
+        pages: { type: "string", pattern: "^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$", description: "Strony PDF numerowane od 1, np. 1-3,5. Domyślnie wszystkie strony do limitu Operatora." },
+        dpi: { type: "integer", minimum: 72, maximum: 600, description: "Rozdzielczość rasteryzacji stron PDF. Domyślnie 200." },
+        min_confidence: { type: "number", minimum: 0, maximum: 100, description: "Najniższa pewność wiersza w procentach; wiersze poniżej progu są pomijane. Domyślnie 0." },
+        text_layer: { type: "string", enum: ["auto", "never"], description: "Użycie warstwy tekstowej PDF zamiast rozpoznawania: auto albo never. Domyślnie auto." },
+      },
+      required: ["file_path"],
+      run: (input, context) => {
+        const options = ocrOptions(input, settingsOf(context));
+        return run(input, context, { ...options }, async (inner, backends, file, key, settings) => ocrResult(inner, key, await ocrFile(inner, backends, file, options, settings), options));
+      },
+    },
+    image: {
+      description: "opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji",
+      properties: {
+        ocr: OCR_FLAG,
+        describe: { type: "boolean", description: "Przekazuje obraz modelowi sesji i dołącza jego opis. Domyślnie true." },
+        question: { type: "string", minLength: 1, maxLength: 2000, description: "Pytanie do modelu sesji o zawartość obrazu. Domyślnie prośba o zwięzły opis." },
+      },
+      required: ["file_path"],
+      run: (input, context) =>
+        run(input, context, { ocr: input["ocr"] !== false, describe: input["describe"] !== false, question: input["question"] ?? "" }, (inner, backends, file, _key, settings) => imageResult(inner, backends, file, input, settings)),
+    },
+    audio: {
+      description: "transkrypcja nagrania z sygnaturami czasu i rozpoznaniem języka",
+      properties: {
+        start_s: START,
+        end_s: END,
+        timestamps: { type: "string", enum: ["segment", "none"], description: "Sygnatury czasu w wyniku: segment (początek każdego odcinka) albo none (sam tekst). Domyślnie segment." },
+      },
+      required: ["file_path"],
+      run: (input, context) => {
+        const range = timeRange(input);
+        const timestamps = typeof input["timestamps"] === "string" ? input["timestamps"] : "segment";
+        return run(input, context, { ...range, timestamps }, async (inner, backends, file, key, settings) => audioResult(inner, key, await transcribeFile(inner, backends, file, range, settings), timestamps));
+      },
+    },
+    video: {
+      description: "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej",
+      properties: {
+        start_s: START,
+        end_s: END,
+        ocr: OCR_FLAG,
+        interval_s: { type: "number", minimum: 0, maximum: 3600, description: "Najmniejszy odstęp między klatkami kluczowymi w sekundach. Domyślnie 10." },
+        max_frames: { type: "integer", minimum: 0, maximum: 2000, description: "Najwyższa liczba zapisanych klatek, w granicach limitu Operatora. Domyślnie 12." },
+        transcribe: { type: "boolean", description: "Transkrybuje ścieżkę dźwiękową. Domyślnie true." },
+      },
+      required: ["file_path"],
+      run: (input, context) => {
+        const options = videoOptions(input, settingsOf(context));
+        return run(input, context, { ...options }, (inner, backends, file, key, settings) => videoResult(inner, backends, file, key, options, settings));
+      },
+    },
+    info: {
+      description: "typ pliku rozpoznany po treści i jego parametry",
+      required: ["file_path"],
+      run: (input, context) => run(input, context, {}, (_inner, backends, file) => infoResult(backends, file)),
+    },
+  },
+});
+
+export { mediaRead };

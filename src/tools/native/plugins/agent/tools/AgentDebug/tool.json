@@ -1,0 +1,54 @@
+{
+  "name": "AgentDebug",
+  "plugin": "agent",
+  "short": "Uruchamia agenta debugowania, który musi odczytać każdy wiersz każdego pliku zakresu jednego repozytorium, zanim zakończy pracę, szuka przyczyny błędu, może poprawiać odczytany kod i zwraca ustalenia z dowodami oraz edycje możliwe do cofnięcia. Użyj przy błędzie o nieznanej przyczynie, gdy wymagany jest pełny przegląd kodu z mierzonym pokryciem. Zadanie naprawcze o znanym miejscu zleca AgentStart.",
+  "program": {
+    "key": "agents",
+    "directory": "agents/debug"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "start",
+      "description": "uruchamia agenta debugowania w repozytorium, z limitem albo bez limitu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "status",
+      "description": "stan przebiegu: pokrycie, pliki i wiersze odczytane i pozostałe, edycje, czas, tokeny",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "coverage",
+      "description": "wykaz nieodczytanych plików i zakresów wierszy",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "findings",
+      "description": "ustalenia agenta: miejsce, opis, dowód, wykonana edycja",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stop",
+      "description": "zatrzymuje przebieg; prawo ma uruchamiający i Operator",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz przebiegów sesji",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "AgentStart",
+    "Undo",
+    "AgentReview"
+  ]
+}

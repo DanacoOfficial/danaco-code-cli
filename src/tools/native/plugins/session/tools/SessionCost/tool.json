@@ -1,0 +1,50 @@
+{
+  "name": "SessionCost",
+  "plugin": "session",
+  "short": "Zestawia koszt sesji w USD według modelu, agenta, narzędzia i polecenia: tokeny, oszczędność z pamięci podręcznej, szacunek kosztu wyników narzędzi, pozostały budżet, limity Operatora i prognozę ich wyczerpania. Użyj, aby sprawdzić wydatek i zapas budżetu albo znaleźć najdroższe pozycje; sam wiersz budżetu obok stanu zadań zwraca Status.",
+  "program": {
+    "key": "session",
+    "directory": "session/operator"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "summary",
+      "description": "koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "breakdown",
+      "description": "pełny podział według wybranego wymiaru",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "budget",
+      "description": "limity Operatora ze stanem, wydatkiem i prognozą wyczerpania; filtry nie mają zastosowania",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "timeline",
+      "description": "koszt w przedziałach czasu ze wskazaniem szczytu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "export",
+      "description": "zapis pełnego zestawienia do pliku w katalogu sesji",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Status",
+    "Report",
+    "SessionAudit",
+    "SessionPolicy",
+    "AgentList"
+  ]
+}

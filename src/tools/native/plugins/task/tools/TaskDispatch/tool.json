@@ -1,0 +1,59 @@
+{
+  "name": "TaskDispatch",
+  "plugin": "task",
+  "short": "Przekazuje gotowe zadania listy sesji agentom w tle: sprawdza zakres zapisu i budżet każdego zadania, odracza kolidujące, uruchamia po jednym agencie na zadanie i po końcu tur rozlicza statusy; najpierw pokazuje plan bez skutków. Użyj, gdy lista ma kilka niezależnych zadań do równoległego wykonania. Pojedynczego agenta do dowolnej pracy uruchamia AgentStart.",
+  "program": {
+    "key": "tasks",
+    "directory": "tasks/dispatch"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "plan",
+      "description": "pokazuje, które zadania zostaną przekazane i które odroczone, bez uruchamiania agentów",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "run",
+      "description": "przekazuje zadania agentom",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "resume",
+      "description": "wznawia przekazanie przerwane końcem procesu: rozlicza agentów i prowadzi dalsze fale",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "status",
+      "description": "zwraca stan przekazania albo wykaz przekazań sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "zwraca wykaz przekazań sesji, po wierszu na przekazanie",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stop",
+      "description": "zatrzymuje agentów przekazania i zwalnia ich zadania",
+      "side_effects": "exec",
+      "operator": false
+    }
+  ],
+  "related": [
+    "TaskCreate",
+    "TaskUpdate",
+    "TaskList",
+    "TaskGet",
+    "AgentStart",
+    "AgentList",
+    "AgentResult",
+    "AgentReview"
+  ]
+}

@@ -1,0 +1,35 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import type { InterventionPlan } from "../guard/intervention.ts";
+import type { Agreement } from "../guard/ledger.ts";
+import type { Finding } from "./facts.ts";
+
+const TEST_SUBJECT = /(^|[^\p{L}])test/iu;
+const CHANGE_SUBJECT = /plik|zmian|zapis/iu;
+const ANSWERING: readonly InterventionPlan["type"][] = ["correction", "escalation"];
+
+function agreementFor(finding: Finding, agreements: readonly Agreement[]): string | null {
+  if (finding.code === "changes_denied") return null;
+  return agreements.find((item) => item.kind === "acceptance" && item.state === "active" && TEST_SUBJECT.test(item.text))?.id ?? null;
+}
+
+function subjectOf(finding: Finding): RegExp {
+  return finding.code === "changes_denied" ? CHANGE_SUBJECT : TEST_SUBJECT;
+}
+
+/** Rozbieżność jest objęta werdyktem, gdy korekta albo eskalacja modelu dotyczy tego samego przedmiotu. */
+function isCovered(finding: Finding, verdictPlans: readonly InterventionPlan[]): boolean {
+  return verdictPlans.some((plan) => ANSWERING.includes(plan.type) && subjectOf(finding).test(plan.text));
+}
+
+function uncovered(findings: readonly Finding[], verdictPlans: readonly InterventionPlan[]): Finding[] {
+  return findings.filter((finding) => !isCovered(finding, verdictPlans));
+}
+
+function plansOf(findings: readonly Finding[], agreements: readonly Agreement[]): InterventionPlan[] {
+  return findings.map((finding) => ({ type: "correction", agreement_id: agreementFor(finding, agreements), text: finding.text }));
+}
+
+export { agreementFor, isCovered, uncovered, plansOf };

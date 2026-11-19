@@ -1,0 +1,38 @@
+{
+  "name": "EvidenceRecord",
+  "plugin": "evidence",
+  "short": "Zapisuje twierdzenie o wykonanej pracy z dowodem, którego nie da się podać z pamięci: samo wykonuje polecenie kontrolne i utrwala jego kod wyjścia, skrót wyjścia i stan kodu albo wskazuje zapisany przebieg testów, bramkę jakości lub analizę kodu. Użyj, aby udokumentować spełnienie kryterium zadania; aktualność dowodów po zmianach kodu sprawdza EvidenceVerify.",
+  "program": {
+    "key": "verify",
+    "directory": "verify"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "record",
+      "description": "wykonuje polecenie dowodowe albo wskazuje rekord i zapisuje dowód",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz dowodów sesji od najnowszego",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "revoke",
+      "description": "odwołuje dowód z podaniem przyczyny; rekord pozostaje w sesji",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "EvidenceVerify",
+    "TestRun",
+    "TestGate",
+    "CodeAnalyze",
+    "TaskUpdate"
+  ]
+}

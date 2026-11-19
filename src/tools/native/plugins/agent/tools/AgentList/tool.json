@@ -1,0 +1,18 @@
+{
+  "name": "AgentList",
+  "plugin": "agent",
+  "short": "Zwraca wykaz agentów w tle tej sesji: numer, stan, typ, czas, koszt, cel i zakres zapisu oraz sumę kosztu i pozostały budżet. Użyj po wznowieniu sesji, przed uruchomieniem kolejnego agenta albo gdy numer agenta jest nieznany. Wynik jednego agenta odczytuje AgentResult.",
+  "program": {
+    "key": "agents",
+    "directory": "agents"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "AgentResult",
+    "AgentStart",
+    "AgentStop",
+    "Status"
+  ]
+}

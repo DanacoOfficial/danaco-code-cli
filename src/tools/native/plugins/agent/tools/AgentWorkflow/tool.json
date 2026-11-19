@@ -1,0 +1,55 @@
+{
+  "name": "AgentWorkflow",
+  "plugin": "agent",
+  "short": "Uruchamia drzewo agentów w tle jednym wywołaniem: wachlarz równoległy, potok kroków z przekazaniem wyniku i panel sędziów z kworum, ze wspólnym budżetem, planem bez uruchamiania, wznowieniem i zatrzymaniem. Zwraca jedno rozliczenie wszystkich węzłów po zakończeniu całości. Użyj zamiast serii AgentStart, gdy agenci zależą od siebie albo mają dzielić limit równoległości i budżet.",
+  "program": {
+    "key": "agents",
+    "directory": "agents/orchestration"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "run",
+      "description": "uruchamia drzewo workflow",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "plan",
+      "description": "waliduje drzewo i pokazuje plan bez uruchamiania agentów",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "resume",
+      "description": "wznawia workflow od węzłów niezakończonych",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "status",
+      "description": "zwraca zapisany stan workflow albo wynik jednego węzła",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz workflow sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stop",
+      "description": "zatrzymuje workflow i jego agentów",
+      "side_effects": "exec",
+      "operator": false
+    }
+  ],
+  "related": [
+    "AgentStart",
+    "AgentWait",
+    "AgentReview",
+    "Work"
+  ]
+}

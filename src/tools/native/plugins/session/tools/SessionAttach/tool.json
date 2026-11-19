@@ -1,0 +1,51 @@
+{
+  "name": "SessionAttach",
+  "plugin": "session",
+  "short": "Prowadzi załączniki sesji, czyli pliki dowolnego formatu przekazane przez Operatora w oknie rozmowy: zwraca wykaz i opis każdego pliku (typ rozpoznany z treści, rozmiar, zarys, znaczniki, ścieżka) oraz kopiuje załącznik do przestrzeni roboczej. Użyj, gdy Operator załączył plik; przyjmowanie i usuwanie należy do Operatora, a treść czyta Read albo MediaRead.",
+  "program": {
+    "key": "session",
+    "directory": "session/attach"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "add",
+      "description": "przyjmuje pliki od Operatora (ścieżki, treść wklejona, strumienie okna)",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "list",
+      "description": "wykaz załączników z typem, rozmiarem i znacznikami",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "opis załącznika i ścieżka treści",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "remove",
+      "description": "usuwa załączniki do kosza sesji w dwóch krokach: podgląd, potem plan_id",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "export",
+      "description": "kopiuje załącznik do repozytorium przestrzeni roboczej w dwóch krokach: podgląd, potem plan_id",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Read",
+    "MediaRead",
+    "Stat",
+    "Undo",
+    "SessionWorkspace",
+    "SessionPolicy"
+  ]
+}

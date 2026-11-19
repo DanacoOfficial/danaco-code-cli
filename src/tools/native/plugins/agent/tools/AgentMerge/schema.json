@@ -1,0 +1,135 @@
+{
+  "tool": "AgentMerge",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "preview",
+          "apply",
+          "diff"
+        ],
+        "description": "Polecenie: preview (kontrola zakresu i konfliktów, plan scalenia); apply (wykonuje plan z podglądu); diff (pełna różnica planu albo jednego pliku). Domyślnie preview."
+      },
+      "number": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer agenta w tle; worktree, drzewo główne i zakres zapisu pochodzą z jego rekordu. Domyślnie brak."
+      },
+      "worktree": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog worktree ze zmianami, gdy nie podano number. Domyślnie brak."
+      },
+      "directory": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog drzewa głównego. Domyślnie katalog agenta albo katalog roboczy sesji."
+      },
+      "write_scope": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Katalogi i pliki, które wolno zmienić, gdy rekord agenta nie ma zakresu. Domyślnie brak (bez kontroli zakresu)."
+      },
+      "files": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Przenosi wyłącznie wskazane pliki i katalogi. Domyślnie wszystkie zmienione."
+      },
+      "committed_only": {
+        "type": "boolean",
+        "description": "Przenosi stan zatwierdzony w gałęzi worktree bez zmian niezatwierdzonych. Domyślnie false."
+      },
+      "on_conflict": {
+        "type": "string",
+        "enum": [
+          "stop",
+          "skip",
+          "theirs"
+        ],
+        "description": "Postępowanie z konfliktem: stop (wstrzymanie), skip (pominięcie pliku) albo theirs (wersja worktree, wymaga intended). Domyślnie stop."
+      },
+      "intended": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Pliki spoza zakresu zapisu i pliki nadpisywane, potwierdzone jako zamierzone po alarmie. Domyślnie brak."
+      },
+      "diff_lines": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 400,
+        "description": "Liczba wierszy próbki różnic w podglądzie. Domyślnie 20."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu (plan-N). Domyślnie brak (wymagany)."
+      },
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Plik planu, którego różnica ma zostać zwrócona. Domyślnie wszystkie pliki planu."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "preview",
+    "entries": {
+      "preview": {
+        "description": "kontrola zakresu i konfliktów, plan scalenia",
+        "required": [],
+        "parameters": [
+          "number",
+          "worktree",
+          "directory",
+          "write_scope",
+          "files",
+          "committed_only",
+          "on_conflict",
+          "intended",
+          "diff_lines"
+        ]
+      },
+      "apply": {
+        "description": "wykonuje plan z podglądu",
+        "required": [
+          "plan_id"
+        ],
+        "parameters": [
+          "plan_id"
+        ]
+      },
+      "diff": {
+        "description": "pełna różnica planu albo jednego pliku",
+        "required": [
+          "plan_id"
+        ],
+        "parameters": [
+          "plan_id",
+          "file_path"
+        ]
+      }
+    }
+  }
+}

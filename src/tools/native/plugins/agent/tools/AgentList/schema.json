@@ -1,0 +1,29 @@
+{
+  "tool": "AgentList",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "state": {
+        "type": "string",
+        "enum": [
+          "all",
+          "working",
+          "finished",
+          "failed",
+          "stopped",
+          "error",
+          "starting",
+          "ready"
+        ],
+        "description": "Filtr stanu agentów: all, working, finished, failed (obejmuje stan error) albo stopped. Domyślnie all."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

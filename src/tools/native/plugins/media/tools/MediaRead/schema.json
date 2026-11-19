@@ -1,0 +1,206 @@
+{
+  "tool": "MediaRead",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "ocr",
+          "image",
+          "audio",
+          "video",
+          "info"
+        ],
+        "description": "Polecenie: ocr (tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy); image (opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji); audio (transkrypcja nagrania z sygnaturami czasu i rozpoznaniem języka); video (metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej); info (typ pliku rozpoznany po treści i jego parametry). Domyślnie brak (wymagany)."
+      },
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku do odczytu. Domyślnie brak (wymagany)."
+      },
+      "cache": {
+        "type": "boolean",
+        "description": "Zwraca wynik zapisany wcześniej dla tej samej treści pliku i tych samych parametrów. Domyślnie true."
+      },
+      "languages": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 4,
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z_]{2,12}$"
+        },
+        "description": "Języki rozpoznawania w kodach trzyliterowych, np. pol, eng. Domyślnie pol i eng."
+      },
+      "layout": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "block",
+          "column",
+          "line",
+          "word",
+          "sparse"
+        ],
+        "description": "Układ treści: strona z podziałem samoczynnym, jeden blok, jedna kolumna, jeden wiersz, jedno słowo albo tekst rozproszony. Domyślnie auto."
+      },
+      "pages": {
+        "type": "string",
+        "pattern": "^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$",
+        "description": "Strony PDF numerowane od 1, np. 1-3,5. Domyślnie wszystkie strony do limitu Operatora."
+      },
+      "dpi": {
+        "type": "integer",
+        "minimum": 72,
+        "maximum": 600,
+        "description": "Rozdzielczość rasteryzacji stron PDF. Domyślnie 200."
+      },
+      "min_confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Najniższa pewność wiersza w procentach; wiersze poniżej progu są pomijane. Domyślnie 0."
+      },
+      "text_layer": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "never"
+        ],
+        "description": "Użycie warstwy tekstowej PDF zamiast rozpoznawania: auto albo never. Domyślnie auto."
+      },
+      "ocr": {
+        "type": "boolean",
+        "description": "Rozpoznaje tekst widoczny na obrazie albo na klatkach. Domyślnie true."
+      },
+      "describe": {
+        "type": "boolean",
+        "description": "Przekazuje obraz modelowi sesji i dołącza jego opis. Domyślnie true."
+      },
+      "question": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "description": "Pytanie do modelu sesji o zawartość obrazu. Domyślnie prośba o zwięzły opis."
+      },
+      "start_s": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Początek zakresu w sekundach. Domyślnie 0."
+      },
+      "end_s": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Koniec zakresu w sekundach; 0 oznacza koniec pliku. Domyślnie 0."
+      },
+      "timestamps": {
+        "type": "string",
+        "enum": [
+          "segment",
+          "none"
+        ],
+        "description": "Sygnatury czasu w wyniku: segment (początek każdego odcinka) albo none (sam tekst). Domyślnie segment."
+      },
+      "interval_s": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 3600,
+        "description": "Najmniejszy odstęp między klatkami kluczowymi w sekundach. Domyślnie 10."
+      },
+      "max_frames": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2000,
+        "description": "Najwyższa liczba zapisanych klatek, w granicach limitu Operatora. Domyślnie 12."
+      },
+      "transcribe": {
+        "type": "boolean",
+        "description": "Transkrybuje ścieżkę dźwiękową. Domyślnie true."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": null,
+    "entries": {
+      "ocr": {
+        "description": "tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "cache",
+          "languages",
+          "layout",
+          "pages",
+          "dpi",
+          "min_confidence",
+          "text_layer"
+        ]
+      },
+      "image": {
+        "description": "opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "cache",
+          "ocr",
+          "describe",
+          "question"
+        ]
+      },
+      "audio": {
+        "description": "transkrypcja nagrania z sygnaturami czasu i rozpoznaniem języka",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "cache",
+          "start_s",
+          "end_s",
+          "timestamps"
+        ]
+      },
+      "video": {
+        "description": "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "cache",
+          "start_s",
+          "end_s",
+          "ocr",
+          "interval_s",
+          "max_frames",
+          "transcribe"
+        ]
+      },
+      "info": {
+        "description": "typ pliku rozpoznany po treści i jego parametry",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "cache"
+        ]
+      }
+    }
+  }
+}

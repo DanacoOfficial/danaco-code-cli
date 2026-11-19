@@ -1,0 +1,18 @@
+{
+  "name": "VmDesignStudioStop",
+  "plugin": "vm",
+  "short": "Kończy sesję sandboxa projektowego w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików katalogu pracy jeszcze niepobranych, drugie z identyfikatorem planu zatrzymuje sandbox i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; ekran i katalog pracy znikają bezpowrotnie.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioGet",
+    "VmDesignStudioStatus",
+    "VmDesignStudioStart",
+    "Undo"
+  ]
+}

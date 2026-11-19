@@ -1,0 +1,385 @@
+{
+  "tool": "Work",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "list",
+          "status",
+          "output",
+          "result",
+          "stop",
+          "rerun",
+          "purge",
+          "sessions",
+          "timers",
+          "pause",
+          "resume",
+          "limits",
+          "priority"
+        ],
+        "description": "Polecenie: list (wykaz zadań, jeden wiersz na zadanie); status (stan zadania z postępem i końcem wyjścia); output (nowe wyjście zadania od cursor); result (ponowne doręczenie zapisanego wyniku z innym limitem, trybem albo filtrem); stop (zatrzymanie zadania, wielu zadań, zadań narzędzia albo wszystkich); rerun (ponowienie wywołania jako nowe zadanie); purge (usunięcie zakończonych zadań do kosza sesji: podgląd, potem plan_id); sessions (sesje terminala: nazwa, PID, zajętość, zadanie, katalog); timers (timery długich zadań; próg i okres zmienia Operator); pause (wstrzymanie startu zadań z kolejki; z work_id albo all także procesów (Operator)); resume (wznowienie kolejki i wstrzymanych procesów (Operator)); limits (limity równoległości i priorytety; zmiana wymaga zgody Operatora); priority (priorytet zadania oczekującego w kolejce (Operator)). Domyślnie list."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól wyniku do zwrócenia; reszta pomijana. Domyślnie wszystkie."
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "all",
+          "running",
+          "queued",
+          "finished"
+        ],
+        "description": "Zawężenie wykazu do stanu: all, running, queued albo finished. Domyślnie all."
+      },
+      "tool": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Nazwa narzędzia zawężająca zadania, na przykład Bash. Domyślnie wszystkie narzędzia."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500,
+        "description": "Najwyższa liczba wierszy wykazu. Domyślnie 30."
+      },
+      "cursor": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "Wartość cursor= z poprzedniego wyniku: dalsza część wykazu albo nowe wyjście zadania. Domyślnie od początku."
+      },
+      "work_id": {
+        "type": "string",
+        "pattern": "^work-[0-9]+$",
+        "description": "Identyfikator zadania w formacie work-N. Domyślnie ostatnie zadanie w tle; stop, rerun, priority wymagają wartości."
+      },
+      "work_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^work-[0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 50,
+        "description": "Wiele zadań w jednym wywołaniu (work-N). Domyślnie brak."
+      },
+      "progress_regex": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Wyrażenie regularne z grupą 1 liczbową, przykład: (\\d+)%; ostatnie trafienie w wyjściu daje procent w wierszu stanu. Domyślnie ustawienie Operatora (brak)."
+      },
+      "output": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "head_tail",
+          "head",
+          "tail",
+          "stderr",
+          "errors",
+          "summary",
+          "none"
+        ],
+        "description": "Tryb wyjścia: auto, head_tail, head, tail, stderr, errors, summary albo none. Domyślnie auto."
+      },
+      "output_filter": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Wyrażenie regularne; wynik zawiera tylko pasujące wiersze. Domyślnie brak."
+      },
+      "filter_context": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20,
+        "description": "Liczba wierszy kontekstu wokół trafień output_filter. Domyślnie 0."
+      },
+      "dedupe_lines": {
+        "type": "boolean",
+        "description": "Zwija kolejne identyczne wiersze do postaci wiersz (×N). Domyślnie true."
+      },
+      "max_output_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najwyższa liczba znaków wyniku w kontekście; pełny wynik jest w pliku sesji. Domyślnie 1000."
+      },
+      "all": {
+        "type": "boolean",
+        "description": "Obejmuje wszystkie zadania niezakończone. Domyślnie false."
+      },
+      "signal": {
+        "type": "string",
+        "enum": [
+          "TERM",
+          "INT",
+          "HUP",
+          "KILL"
+        ],
+        "description": "Sygnał dla grup procesów zadania: TERM, INT, HUP albo KILL. Domyślnie TERM."
+      },
+      "grace_s": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 60,
+        "description": "Sekundy zwłoki przed wymuszeniem zakończenia. Domyślnie 5 (dla TERM karencja rdzenia)."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje usunięcie. Domyślnie brak (podgląd)."
+      },
+      "older_than_s": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najmniejszy wiek zakończonego zadania w sekundach. Domyślnie 0."
+      },
+      "threshold_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Nowy próg rejestracji timera w sekundach; wymaga zgody Operatora. Domyślnie bez zmiany."
+      },
+      "interval_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Nowy okres zdarzeń stanu w sekundach; wymaga zgody Operatora. Domyślnie bez zmiany."
+      },
+      "parallel": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 256,
+        "description": "Nowy limit zadań działających równocześnie. Domyślnie bez zmiany."
+      },
+      "queue_max": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000,
+        "description": "Nowa pojemność kolejki zadań. Domyślnie bez zmiany."
+      },
+      "tool_parallel": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 256,
+        "description": "Nowy limit równoległości narzędzia wskazanego w tool. Domyślnie bez zmiany."
+      },
+      "tool_priority": {
+        "type": "integer",
+        "minimum": -1000,
+        "maximum": 1000,
+        "description": "Nowy priorytet startu zadań narzędzia wskazanego w tool. Domyślnie bez zmiany."
+      },
+      "priority": {
+        "type": "integer",
+        "minimum": -1000,
+        "maximum": 1000,
+        "description": "Priorytet zadania; wyższy startuje wcześniej. Domyślnie brak (wymagany)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "list": {
+        "description": "wykaz zadań, jeden wiersz na zadanie",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "state",
+          "tool",
+          "limit",
+          "cursor"
+        ]
+      },
+      "status": {
+        "description": "stan zadania z postępem i końcem wyjścia",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id",
+          "work_ids",
+          "progress_regex"
+        ]
+      },
+      "output": {
+        "description": "nowe wyjście zadania od cursor",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id",
+          "cursor",
+          "progress_regex",
+          "output",
+          "output_filter",
+          "filter_context",
+          "dedupe_lines",
+          "max_output_chars"
+        ]
+      },
+      "result": {
+        "description": "ponowne doręczenie zapisanego wyniku z innym limitem, trybem albo filtrem",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id",
+          "output",
+          "output_filter",
+          "filter_context",
+          "dedupe_lines",
+          "max_output_chars"
+        ]
+      },
+      "stop": {
+        "description": "zatrzymanie zadania, wielu zadań, zadań narzędzia albo wszystkich",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id",
+          "work_ids",
+          "tool",
+          "all",
+          "signal",
+          "grace_s"
+        ]
+      },
+      "rerun": {
+        "description": "ponowienie wywołania jako nowe zadanie",
+        "required": [
+          "work_id"
+        ],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id"
+        ]
+      },
+      "purge": {
+        "description": "usunięcie zakończonych zadań do kosza sesji: podgląd, potem plan_id",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "plan_id",
+          "work_ids",
+          "tool",
+          "older_than_s"
+        ]
+      },
+      "sessions": {
+        "description": "sesje terminala: nazwa, PID, zajętość, zadanie, katalog",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields"
+        ]
+      },
+      "timers": {
+        "description": "timery długich zadań; próg i okres zmienia Operator",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "tool",
+          "threshold_s",
+          "interval_s"
+        ]
+      },
+      "pause": {
+        "description": "wstrzymanie startu zadań z kolejki; z work_id albo all także procesów (Operator)",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id",
+          "all"
+        ]
+      },
+      "resume": {
+        "description": "wznowienie kolejki i wstrzymanych procesów (Operator)",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id"
+        ]
+      },
+      "limits": {
+        "description": "limity równoległości i priorytety; zmiana wymaga zgody Operatora",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "parallel",
+          "queue_max",
+          "tool",
+          "tool_parallel",
+          "tool_priority"
+        ]
+      },
+      "priority": {
+        "description": "priorytet zadania oczekującego w kolejce (Operator)",
+        "required": [
+          "work_id",
+          "priority"
+        ],
+        "parameters": [
+          "verbosity",
+          "format",
+          "fields",
+          "work_id",
+          "priority"
+        ]
+      }
+    }
+  }
+}

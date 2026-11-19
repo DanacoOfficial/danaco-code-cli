@@ -1,0 +1,131 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
+import type { AssistantId, InterventionType } from "../shared/profile.ts";
+import { AREA } from "../shared/settings.ts";
+import { WindowStore, emptyWindow } from "../shared/window.ts";
+import type { BaseState, StoreOptions } from "../shared/window.ts";
+import type { ModeChoice } from "./modes.ts";
+
+type InterventionOrigin = "rule" | "model" | "operator";
+type InterventionState = "pending" | "done" | "failed" | "dismissed";
+type VerdictStatus = "ok" | "violation" | "unclear";
+
+/** Krok cofnięcia zmian: wywołanie narzędzia `Undo` albo `GitCheckpoint`. */
+interface RollbackStep {
+  tool: string;
+  input: Record<string, unknown>;
+}
+
+interface Intervention {
+  id: string;
+  type: InterventionType;
+  /** Naruszone ustalenie z rejestru albo `null`, gdy interwencja nie ma pozycji w rejestrze. */
+  agreement_id: string | null;
+  text: string;
+  steps: RollbackStep[];
+  origin: InterventionOrigin;
+  state: InterventionState;
+  turn: number | null;
+  /** Numer zdarzenia sesji głównej, które wywołało interwencję. */
+  event_seq: number | null;
+  /** Numer ostatniego zdarzenia sesji głównej w chwili wykonania. */
+  executed_seq: number | null;
+  assessment_id: string | null;
+  created_at: number;
+  executed_at: number | null;
+  result: string | null;
+}
+
+interface Assessment {
+  id: string;
+  origin: "driver" | "operator";
+  turn: number | null;
+  first_seq: number | null;
+  last_seq: number | null;
+  events: number;
+  summarized: number;
+  state: "running" | "done" | "failed";
+  status: VerdictStatus | null;
+  summary: string;
+  interventions: string[];
+  started_at: number;
+  ended_at: number | null;
+  error: string | null;
+  work_id: string;
+}
+
+/** Wiadomość rozmowy bocznej Operatora z asystentem nadzorującym. */
+interface GuardMessage {
+  role: "operator" | "assistant";
+  text: string;
+  at: number;
+  assessment_id: string | null;
+}
+
+interface GuardState extends BaseState {
+  mode: ModeChoice;
+  /** Wpis harmonogramu oceny okresowej utrzymywany przez sterownik. */
+  schedule?: { id: string; name: string; every_min: number } | null;
+  counters: { intervention: number; assessment: number };
+  interventions: Intervention[];
+  assessments: Assessment[];
+  messages: GuardMessage[];
+}
+
+const JOURNAL_FILE = "interventions.jsonl";
+const BACKLOG_FILE = "backlog.jsonl";
+
+function emptyGuardState(): GuardState {
+  return { version: 1, window: emptyWindow(), mode: { mode: null, autonomy: null, changed_at: null }, counters: { intervention: 0, assessment: 0 }, interventions: [], assessments: [], messages: [] };
+}
+
+/** Zostawia najnowsze pozycje; interwencje czekające na Operatora nie są usuwane. */
+function trimHistory(state: GuardState, keep: number): void {
+  const excess = state.interventions.length - keep;
+  if (excess > 0) {
+    let dropped = 0;
+    state.interventions = state.interventions.filter((item) => item.state === "pending" || (dropped += 1) > excess);
+  }
+  state.assessments = state.assessments.slice(-keep);
+  state.messages = state.messages.slice(-keep);
+}
+
+/** Trwały stan okna asystenta nadzorującego oraz dziennik interwencji. */
+class GuardStore extends WindowStore<GuardState> {
+  readonly journalPath: string;
+  /** Dziennik zdarzeń sesji głównej czekających na ocenę. */
+  readonly backlogPath: string;
+  #modeCache: { stamp: string; mode: ModeChoice } | null = null;
+
+  constructor(base: Pick<StoreOptions<GuardState>, "session" | "clock" | "lock">, window: AssistantId) {
+    super({ ...base, window, empty: emptyGuardState, valid: (state) => Array.isArray(state.interventions) && Array.isArray(state.assessments) });
+    this.journalPath = base.session.path(AREA, window, JOURNAL_FILE);
+    this.backlogPath = base.session.path(AREA, window, BACKLOG_FILE);
+  }
+
+  /** Wybór trybu bez rozbioru pliku stanu, gdy plik nie zmienił się od poprzedniego odczytu. */
+  modeChoice(): ModeChoice {
+    if (!existsSync(this.statePath)) return emptyGuardState().mode;
+    const stat = statSync(this.statePath);
+    const stamp = stat.mtimeMs + ":" + stat.size + ":" + stat.ino;
+    if (this.#modeCache?.stamp !== stamp) this.#modeCache = { stamp, mode: this.read().mode };
+    return this.#modeCache.mode;
+  }
+
+  /** Dopisuje wiersz dziennika interwencji: stan interwencji po każdej zmianie. */
+  journal(intervention: Intervention): void {
+    appendFileSync(this.journalPath, JSON.stringify({ at: this.now(), window: this.window, ...intervention }) + "\n", { mode: 0o600 });
+  }
+
+  journalRows(): Array<Record<string, unknown>> {
+    if (!existsSync(this.journalPath)) return [];
+    const rows = readFileSync(this.journalPath, "utf8").split("\n").filter((line) => line !== "");
+    return rows.map((line) => JSON.parse(line) as Record<string, unknown>);
+  }
+}
+
+export { JOURNAL_FILE, BACKLOG_FILE, GuardStore, emptyGuardState, trimHistory };
+export type { InterventionOrigin, InterventionState, VerdictStatus, RollbackStep, Intervention, Assessment, GuardMessage, GuardState };

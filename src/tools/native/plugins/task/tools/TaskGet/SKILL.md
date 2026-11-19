@@ -1,0 +1,135 @@
+---
+name: task-get
+description: "Zwraca kartę jednego albo wielu zadań listy sesji: status, priorytet, przypisanie, postęp, zależności, kryterium ukończenia, zakres zapisu, podsumowanie i historię zmian; na żądanie także dowody i stan powiązanych zadań w tle. Używaj, gdy pada „pokaż szczegóły zadania”, „na co czeka to zadanie”, „co się zmieniło w zadaniu”, „jakie jest kryterium ukończenia”, oraz przed zmianą zadania z kontrolą rewizji."
+license: "Plik LICENSE pluginu task"
+metadata:
+  tool: TaskGet
+  plugin: task
+  version: "1.1.0"
+---
+
+# TaskGet — karta zadania z historią
+
+## Do czego służy
+
+`TaskGet` odczytuje pełne dane wskazanych zadań listy sesji. Wynik to karta bez pustych pól: wiersz nagłówka `#2 ✓ high Temat @przypisanie 30% · rev 3`, a pod nim wyłącznie pola ustawione (`czeka na`, `blokuje`, `ukończone, gdy`, `szacunek`, `zakres zapisu`, `podsumowanie`, `historia`). Z parametrem `fields` zamiast karty wraca wiersz `#12 status=pending priority=high`. Narzędzie wyłącznie czyta.
+
+## Kiedy używać, a kiedy innego narzędzia
+
+| Zadanie | Narzędzie |
+|---|---|
+| pełne dane i historia wskazanego zadania | `TaskGet` |
+| wybrane pola kilku zadań jednym wywołaniem | `TaskGet` z `ids` i `fields` |
+| czy zadanie zmieniło się od ostatniego odczytu | `TaskGet` z `unchanged_since` |
+| przegląd wielu zadań, filtry, zadania gotowe, następne zadanie | `TaskList` |
+| zmiana zadania | `TaskUpdate` |
+| dowody ukończenia i ich aktualność dla całego projektu | `EvidenceVerify` |
+| stan i wyjście zadania w tle `work-N` | `Work` |
+
+## Polecenia i parametry
+
+Narzędzie nie ma poleceń. Wymagany jest `taskId` albo `ids`; oba można łączyć.
+
+| Parametr | Typ | Wymagany | Opis i wartość domyślna |
+|---|---|---|---|
+| `taskId` | string albo integer | nie | Numer zadania (do 9 cyfr). Domyślnie brak (wymagany, gdy ids jest pominięty). |
+| `ids` | array<string,integer> | nie | Dodatkowe numery zadań w tym samym wywołaniu. Domyślnie brak. |
+| `history` | `none`, `last`, `full` | nie | Zakres historii: none, last (ostatni wpis) albo full. Domyślnie last. |
+| `since_rev` | integer | nie | Zwraca wpisy historii nowsze niż podana rewizja zadania; 0 wyłącza filtr. Domyślnie 0. |
+| `with_blockers` | boolean | nie | Dopisuje status i temat zadań blokujących. Domyślnie false. |
+| `with_evidence` | boolean | nie | Dopisuje dowody powiązane z zadaniem i ich aktualność (usługa verify). Domyślnie false. |
+| `with_work` | boolean | nie | Dopisuje stan zadań w tle z work_ids oraz stan przypisanego agenta (usługa agents). Domyślnie false. |
+| `fields` | array<string> | nie | Nazwy pól do zwrócenia zamiast karty (na przykład status, priority, blockedBy). Domyślnie wszystkie. |
+| `unchanged_since` | string | nie | Rewizja magazynu z poprzedniego wyniku (r12); bez zmian zadań zwraca samo potwierdzenie. Domyślnie brak. |
+| `verbosity` | `quiet`, `normal`, `verbose` | nie | Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal. |
+| `format` | `text`, `compact`, `json`, `markdown` | nie | Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text. |
+
+Znaczenie wartości i zależności:
+
+- `history`: `last` (domyślnie; ostatni wpis w jednym wierszu), `full` (wszystkie zachowane wpisy, najwyżej 50 na zadanie), `none`. `since_rev` zawęża wpisy do nowszych niż podana rewizja zadania. Zadanie bez zmian od utworzenia nie ma wiersza historii.
+- `with_blockers` dopisuje do wiersza `czeka na` status i temat każdego zadania blokującego: `czeka na: #2 ○ Zmienić format eksportu CSV`. Bez tego parametru zamknięte zadanie blokujące ma znak `✓` przy numerze (`#1✓`).
+- `with_evidence` dopisuje wiersz `dowody: …` (albo `dowody: brak`); `with_work` dopisuje stan zadań w tle z pola `work_ids` zadania oraz stan przypisanego agenta.
+- `fields`: nazwy pól zadania, np. `status`, `priority`, `blockedBy`, `blocks`, `tags`, `due`, `progress`, `rev`; listy wracają w zapisie JSON (`blocks=["3","4"]`).
+- `unchanged_since`: rewizja listy z poprzedniego wyniku (`r12`); gdy żadne ze wskazanych zadań nie zmieniło się od tej rewizji, wynik to samo potwierdzenie braku zmian.
+- Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked. Człon `rev N` to rewizja zadania przyjmowana przez `expect_rev` narzędzia `TaskUpdate`.
+
+## Przykłady
+
+Karta zadania z kryterium sprawdzalnym:
+
+```json
+{ "taskId": 3 }
+```
+
+```text
+#3 ○ Napisać testy eksportu CSV · rev 1
+czeka na: #2
+ukończone, gdy: polecenie `bun test export` z kodem 0
+szacunek: 30 min
+```
+
+Pełna historia zamkniętego zadania:
+
+```json
+{ "taskId": 2, "history": "full" }
+```
+
+```text
+#2 ✓ high Zmienić format eksportu CSV @agent-1 30% · rev 3
+blokuje: #3 #4
+podsumowanie: Eksport zapisuje średnik jako separator; 14 testów zielonych
+szacunek: 60 min
+zakres zapisu: /projekt/src/export
+historia:
+  r2 2026-11-19T22:41 status pending→in_progress, assignee agent-1, progress 30
+  r3 2026-11-19T22:41 status in_progress→completed, done_summary Eksport zapisuje średnik jako separator; 14 testów zielonych
+```
+
+Wybrane pola trzech zadań:
+
+```json
+{ "taskId": 1, "ids": [2, 4], "fields": ["status", "priority", "blockedBy", "blocks"] }
+```
+
+```text
+#1 status=pending priority=high blockedBy=[] blocks=[]
+#2 status=pending priority=high blockedBy=[] blocks=["3","4"]
+#4 status=pending priority=normal blockedBy=["2"] blocks=[]
+```
+
+Zadania blokujące z tematem:
+
+```json
+{ "taskId": 3, "with_blockers": true, "history": "full", "verbosity": "verbose" }
+```
+
+```text
+#3 ○ Napisać testy eksportu CSV · rev 1
+czeka na: #2 ○ Zmienić format eksportu CSV
+ukończone, gdy: polecenie `bun test export` z kodem 0
+szacunek: 30 min
+```
+
+## Zasady działania
+
+- Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
+- Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Narzędzie wyłącznie czyta stan listy z `$DANACO_SESSION/native/tasks/store.json`: niczego nie zmienia, więc nie ma podglądu ani cofania.
+- Odczyt nie używa blokady pliku stanu i nie koliduje z zapisem innych narzędzi rodziny.
+
+## Pułapki i typowe błędy
+
+- `ERR invalid_argument: Podaj taskId albo ids.` — wywołanie bez numeru zadania; numery podaje `TaskList`.
+- `ERR not_found: Brak zadań: #77. Numery zadań podaje TaskList.` — numer spoza listy albo zadanie usunięte (kosz pokazuje `TaskList` z `view: "trash"`).
+- Domyślna historia to jeden ostatni wpis; pełny przebieg zmian wymaga `history: "full"`.
+- Wiersz `czeka na: #2` nie mówi, czy zadanie blokujące jest zamknięte; status podaje `with_blockers: true` albo znak `✓` przy numerze.
+- Rewizja zadania (`rev 3`) i rewizja listy (`r6`) to różne liczby: pierwszą przyjmuje `expect_rev` w `TaskUpdate`, drugą `unchanged_since`.
+- Do przeglądu wielu zadań tańszy jest `TaskList`: jedno wywołanie daje liczniki i zadania gotowe.
+
+## Narzędzia powiązane
+
+- `TaskList` — wykaz i filtry; podaje numery zadań dla `TaskGet`.
+- `TaskUpdate` — zmienia zadanie; `expect_rev` przyjmuje rewizję z karty.
+- `TaskCreate` — tworzy zadania, których karty zwraca `TaskGet`.
+- `EvidenceVerify` — sprawdza aktualność dowodów wymaganych przez sprawdzalne kryterium ukończenia.
+- `Work` — stan zadań w tle wymienionych w polu `work_ids` zadania.

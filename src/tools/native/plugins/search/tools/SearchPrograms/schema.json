@@ -1,0 +1,52 @@
+{
+  "tool": "SearchPrograms",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "description": "Słowa kluczowe zadania, tematu albo nazwy po polsku lub angielsku. Domyślnie brak (wymagany, gdy brak queries)."
+      },
+      "queries": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": "Kilka zapytań wykonywanych jednym wywołaniem; wynik każdego w osobnej grupie. Domyślnie brak."
+      },
+      "category": {
+        "type": "string",
+        "maxLength": 60,
+        "description": "Kategoria katalogu, do której zawęża się wynik. Domyślnie wszystkie kategorie przydziału profilu."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "all",
+          "programs",
+          "skills"
+        ],
+        "description": "Rodzaj wyników: all (programy i skille), programs albo skills. Domyślnie all."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60,
+        "description": "Najwyższa liczba pozycji wyniku jednego zapytania. Domyślnie 15."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

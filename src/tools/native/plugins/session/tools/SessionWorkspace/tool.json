@@ -1,0 +1,77 @@
+{
+  "name": "SessionWorkspace",
+  "plugin": "session",
+  "short": "Prowadzi przestrzeń roboczą sesji złożoną z kilku repozytoriów albo katalogów: zwraca korzenie z aliasem, trybem i zakresem zapisu, stan i zmiany wszystkich repozytoriów naraz, ścieżkę adresu alias:ścieżka, trafienia wyszukiwania we wszystkich korzeniach i tworzy wspólny punkt kontrolny. Użyj przy pracy na więcej niż jednym repozytorium i gdy zapis został odrzucony; skład i tryby zmienia wyłącznie Operator.",
+  "program": {
+    "key": "session",
+    "directory": "session/workspace"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "add",
+      "description": "dodaje repozytorium albo katalog pod aliasem",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "remove",
+      "description": "odłącza korzeń; pliki pozostają bez zmian",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "list",
+      "description": "korzenie z trybem, rodzajem i zakresem zapisu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "status",
+      "description": "stan git każdego repozytorium: gałąź, zmiany, rewizje przed i za",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "set",
+      "description": "zmienia tryb, repozytorium główne albo zakres zapisu korzenia",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "resolve",
+      "description": "zamienia adres alias:ścieżka na ścieżkę bezwzględną i podaje, czy zapis jest dozwolony",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "search",
+      "description": "wyszukuje pliki i treść we wszystkich korzeniach, wynik pogrupowany według aliasu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "diff",
+      "description": "podsumowanie zmian we wszystkich repozytoriach",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "checkpoint",
+      "description": "tworzy wspólny punkt rollback wszystkich korzeni",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "GitStatus",
+    "GitDiff",
+    "SearchContent",
+    "SearchFile",
+    "SessionCheckpoint",
+    "GitCheckpoint",
+    "SessionPolicy",
+    "SessionAttach"
+  ]
+}

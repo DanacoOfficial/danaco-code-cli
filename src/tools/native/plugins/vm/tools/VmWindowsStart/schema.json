@@ -1,0 +1,50 @@
+{
+  "tool": "VmWindowsStart",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "upload_dir": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Katalog na serwerze wysyłany do maszyny od razu po starcie. Domyślnie brak."
+      },
+      "ttl_min": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1440,
+        "description": "Minuty bezczynności (bez operacji innych niż odczyt stanu), po których sesja jest zatrzymywana samoczynnie, a wynik zatrzymania doręczany zdarzeniem; wartość ponad limit Operatora (zmienna DANACO_TOOLS_VM_MAX_TTL_MIN, domyślnie 240) jest odrzucana. Domyślnie brak (bez samoczynnego zatrzymania)."
+      },
+      "get_on_stop": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "maxItems": 100,
+        "description": "Ścieżki względne wobec katalogu pracy maszyny pobierane do target_dir przed samoczynnym zatrzymaniem; wymaga ttl_min. Domyślnie brak."
+      },
+      "target_dir": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Katalog docelowy na serwerze dla get_on_stop. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,18 @@
+{
+  "name": "VmAndroidStatus",
+  "plugin": "vm",
+  "short": "Pokazuje stan puli emulatora Android w trzech wierszach: wolne gniazda, kolejka i własna sesja z czasem pracy oraz czasem do samoczynnego zatrzymania. Użyj, aby sprawdzić, czy sesja działa albo czy jest wolne gniazdo; niczego nie uruchamia, start wykonuje VmAndroidStart.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidStart",
+    "VmAndroidStop",
+    "VmAndroidInfo",
+    "VmCatalog"
+  ]
+}

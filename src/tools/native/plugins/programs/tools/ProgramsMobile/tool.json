@@ -1,0 +1,21 @@
+{
+  "name": "ProgramsMobile",
+  "plugin": "programs",
+  "short": "Wykaz programów do aplikacji mobilnych na Androida i iOS: budowa we Flutterze, Capacitorze, .NET MAUI i Expo, pakiety APK i AAB, podpis, emulator Androida oraz aplikacje PWA dla sklepu. Użyj, gdy trzeba zbudować, podpisać, sprawdzić albo opublikować aplikację mobilną; maszyny do jej uruchomienia podaje VmCatalog.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "VmCatalog",
+    "ProgramsCode",
+    "ProgramsTests"
+  ]
+}

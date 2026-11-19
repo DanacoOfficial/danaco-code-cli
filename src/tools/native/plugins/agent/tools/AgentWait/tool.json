@@ -1,0 +1,43 @@
+{
+  "name": "AgentWait",
+  "plugin": "agent",
+  "short": "Rejestruje barierę na zbiorze agentów w tle i kończy się od razu, a po spełnieniu warunku (wszyscy, dowolny albo N z M zakończonych) lub po upływie terminu doręcza jedno zdarzenie ze stanem agentów. Użyj, gdy dalsza praca ma ruszyć dopiero po wynikach kilku agentów uruchomionych osobno. Agentów jednego drzewa rozlicza AgentWorkflow, a bieżący stan bez bariery podaje AgentList.",
+  "program": {
+    "key": "agents",
+    "directory": "agents/orchestration"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "register",
+      "description": "rejestruje barierę i kończy wywołanie",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "status",
+      "description": "zwraca bieżący stan bariery i agentów",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz barier sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "cancel",
+      "description": "anuluje barierę bez zdarzenia",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "AgentStart",
+    "AgentList",
+    "AgentWorkflow",
+    "AgentResult"
+  ]
+}

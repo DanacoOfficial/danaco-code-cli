@@ -1,0 +1,96 @@
+{
+  "tool": "TaskGet",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "taskId": {
+        "type": [
+          "string",
+          "integer"
+        ],
+        "pattern": "^#?[0-9]{1,9}$",
+        "minimum": 1,
+        "description": "Numer zadania (do 9 cyfr). Domyślnie brak (wymagany, gdy ids jest pominięty)."
+      },
+      "ids": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^#?[0-9]{1,9}$",
+          "minimum": 1
+        },
+        "description": "Dodatkowe numery zadań w tym samym wywołaniu. Domyślnie brak."
+      },
+      "history": {
+        "type": "string",
+        "enum": [
+          "none",
+          "last",
+          "full"
+        ],
+        "description": "Zakres historii: none, last (ostatni wpis) albo full. Domyślnie last."
+      },
+      "since_rev": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Zwraca wpisy historii nowsze niż podana rewizja zadania; 0 wyłącza filtr. Domyślnie 0."
+      },
+      "with_blockers": {
+        "type": "boolean",
+        "description": "Dopisuje status i temat zadań blokujących. Domyślnie false."
+      },
+      "with_evidence": {
+        "type": "boolean",
+        "description": "Dopisuje dowody powiązane z zadaniem i ich aktualność (usługa verify). Domyślnie false."
+      },
+      "with_work": {
+        "type": "boolean",
+        "description": "Dopisuje stan zadań w tle z work_ids oraz stan przypisanego agenta (usługa agents). Domyślnie false."
+      },
+      "fields": {
+        "type": "array",
+        "maxItems": 30,
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z_]{1,30}$"
+        },
+        "description": "Nazwy pól do zwrócenia zamiast karty (na przykład status, priority, blockedBy). Domyślnie wszystkie."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "pattern": "^r?[0-9]+$",
+        "description": "Rewizja magazynu z poprzedniego wyniku (r12); bez zmian zadań zwraca samo potwierdzenie. Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "compact",
+          "json",
+          "markdown"
+        ],
+        "description": "Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

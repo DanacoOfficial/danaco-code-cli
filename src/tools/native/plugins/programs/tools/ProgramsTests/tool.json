@@ -1,0 +1,21 @@
+{
+  "name": "ProgramsTests",
+  "plugin": "programs",
+  "short": "Wykaz programów do testowania: testy jednostkowe i pomiar pokrycia, testy mutacyjne i fuzzing, testy API i obciążenia, testy interfejsu w przeglądarce i aplikacjach oraz kontrola jakości stron, dostępności i wyglądu. Użyj, gdy trzeba napisać, uruchomić albo ocenić testy; skanery podatności są w ProgramsSecurity, a budowa strony w ProgramsWeb.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsSecurity",
+    "ProgramsWeb",
+    "ProgramsCode"
+  ]
+}

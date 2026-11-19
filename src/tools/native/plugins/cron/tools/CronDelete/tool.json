@@ -1,0 +1,37 @@
+{
+  "name": "CronDelete",
+  "plugin": "cron",
+  "short": "Usuwa zadania terminowe sesji do kosza sesji z możliwością cofnięcia, przy wielu zadaniach po podglądzie z planem, oraz wstrzymuje je bez usuwania i wznawia. Użyj, gdy zadanie cykliczne albo przypomnienie nie jest już potrzebne lub ma zostać czasowo zawieszone. Identyfikatory zadań podaje CronList, a usunięte zadanie przywraca Undo.",
+  "program": {
+    "key": "cron",
+    "directory": "cron"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "delete",
+      "description": "usuwa zadania do kosza sesji; kolejne terminy nie są uruchamiane",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "pause",
+      "description": "wstrzymuje zadania aktywne bez usuwania; terminy z czasu wstrzymania przepadają",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "resume",
+      "description": "wznawia zadania wstrzymane; następny termin liczony od chwili wznowienia",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "CronList",
+    "CronCreate",
+    "Undo",
+    "Work"
+  ]
+}

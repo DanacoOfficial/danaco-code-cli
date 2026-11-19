@@ -1,0 +1,53 @@
+{
+  "name": "MediaVoice",
+  "plugin": "media",
+  "short": "Obsługuje głos w rozmowie z Operatorem: dyktowanie do pola czatu, odczyt tekstu albo ostatniej odpowiedzi głosem z zapisem nagrania, rozmowę głosową, stan sesji głosowych i wykaz głosów. Dyktowanie, rozmowę i zatrzymanie uruchamia wyłącznie Operator; agent może odczytać tekst do pliku dźwiękowego i sprawdzić stan. Gotowe nagranie transkrybuje MediaRead.",
+  "program": {
+    "key": "media",
+    "directory": "media"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "listen",
+      "description": "dyktowanie: rozpoznaje wypowiedź ze strumienia albo z pliku i przekazuje ją jako treść wiadomości Operatora",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "speak",
+      "description": "odczytuje głosem wskazany tekst albo ostatnią odpowiedź agenta; zapisuje nagranie i wysyła strumień klientowi Operatora",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "talk",
+      "description": "rozmowa głosowa: wypowiedź Operatora trafia do agenta, a odpowiedź agenta jest odczytywana; mowa w czasie odczytu przerywa odczyt",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "stop",
+      "description": "zatrzymuje czynne sesje głosowe i przerywa odczyt",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "status",
+      "description": "stan sesji głosowych i dostępność funkcji rozpoznawania oraz syntezy",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "voices",
+      "description": "wykaz głosów syntezy",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "MediaRead",
+    "Work"
+  ]
+}

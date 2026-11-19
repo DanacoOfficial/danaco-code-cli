@@ -1,0 +1,172 @@
+{
+  "tool": "TestRun",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "run",
+          "failed",
+          "show",
+          "list"
+        ],
+        "description": "Polecenie: run (uruchamia testy i zapisuje przebieg); failed (ponawia wyłącznie nieudane testy wskazanego przebiegu); show (pokazuje zapisany przebieg i treść wybranych przypadków); list (wykaz przebiegów sesji od najnowszego). Domyślnie run."
+      },
+      "failures": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200,
+        "description": "Liczba awarii pokazanych z treścią. Domyślnie 5."
+      },
+      "message_lines": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "Liczba wierszy treści jednej awarii. Domyślnie 6."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy."
+      },
+      "framework": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "bun",
+          "vitest",
+          "jest",
+          "npm",
+          "pytest",
+          "go",
+          "cargo",
+          "custom"
+        ],
+        "description": "Framework testów; auto wykrywa go po plikach projektu. Domyślnie auto."
+      },
+      "targets": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Pliki, katalogi albo pakiety testów przekazane frameworkowi. Domyślnie cały projekt."
+      },
+      "filter": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wzorzec nazwy testu w składni frameworka (-t, -k, -run). Domyślnie brak."
+      },
+      "bail": {
+        "type": "boolean",
+        "description": "Przerywa przebieg po pierwszej awarii. Domyślnie false."
+      },
+      "command": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "description": "Własny wiersz poleceń testów (framework custom); wyjście TAP albo wiersze (pass)/(fail) dają liczniki. Domyślnie brak."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Limit czasu procesu testów w sekundach, najwyżej limit Operatora; po nim proces jest kończony. Domyślnie limit Operatora (1800)."
+      },
+      "slowest": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 50,
+        "description": "Liczba najwolniejszych testów w wyniku. Domyślnie 0."
+      },
+      "run_id": {
+        "type": "string",
+        "pattern": "^run-[0-9]+$",
+        "description": "Identyfikator przebiegu. Domyślnie ostatni przebieg sesji."
+      },
+      "test": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Fragment nazwy albo pliku przypadku. Domyślnie wszystkie."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "fail",
+          "pass",
+          "skip",
+          "all"
+        ],
+        "description": "Status pokazywanych przypadków. Domyślnie fail."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Liczba przebiegów. Domyślnie 10."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "run",
+    "entries": {
+      "run": {
+        "description": "uruchamia testy i zapisuje przebieg",
+        "required": [],
+        "parameters": [
+          "failures",
+          "message_lines",
+          "path",
+          "framework",
+          "targets",
+          "filter",
+          "bail",
+          "command",
+          "timeout_s",
+          "slowest"
+        ]
+      },
+      "failed": {
+        "description": "ponawia wyłącznie nieudane testy wskazanego przebiegu",
+        "required": [],
+        "parameters": [
+          "failures",
+          "message_lines",
+          "run_id",
+          "path",
+          "timeout_s"
+        ]
+      },
+      "show": {
+        "description": "pokazuje zapisany przebieg i treść wybranych przypadków",
+        "required": [],
+        "parameters": [
+          "failures",
+          "message_lines",
+          "run_id",
+          "test",
+          "status"
+        ]
+      },
+      "list": {
+        "description": "wykaz przebiegów sesji od najnowszego",
+        "required": [],
+        "parameters": [
+          "failures",
+          "message_lines",
+          "limit"
+        ]
+      }
+    }
+  }
+}

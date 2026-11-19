@@ -1,0 +1,125 @@
+{
+  "tool": "SessionRewind",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "retry",
+          "change",
+          "list",
+          "compare",
+          "adopt",
+          "preview"
+        ],
+        "description": "Polecenie: retry (powtarza ostatnią turę inaczej: z hint podgląd, z plan_id wykonanie); change (wraca do wybranej tury ze zmienioną treścią polecenia: z turn i message podgląd, z plan_id wykonanie); list (tury z punktami kontrolnymi i zachowanymi próbami); compare (różnice plików i zestawienie między próbą a stanem bieżącym albo drugą próbą); adopt (przyjmuje zachowaną próbę jako obowiązującą: z attempt podgląd, z plan_id wykonanie); preview (pokazuje, co cofnie powrót do tury: pliki, tury i zadania w tle do zatrzymania). Domyślnie list."
+      },
+      "hint": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 8000,
+        "description": "Wskazówka albo wariant podejścia dopisywany do wiadomości Operatora przy ponownym wykonaniu. Domyślnie brak (wymagany w podglądzie)."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje zaplanowane cofnięcie. Domyślnie brak (podgląd)."
+      },
+      "confirm_external": {
+        "type": "boolean",
+        "description": "Potwierdza nadpisanie plików zmienionych poza narzędziami sesji, wymienionych w alarmie podglądu. Domyślnie false."
+      },
+      "turn": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000,
+        "description": "Numer tury (kolejny numer wiadomości Operatora w rozmowie). Domyślnie ostatnia tura."
+      },
+      "message": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000,
+        "description": "Nowa treść polecenia Operatora dla tury. Domyślnie brak (wymagany w podglądzie)."
+      },
+      "attempt": {
+        "type": "string",
+        "pattern": "^[0-9]+\\.[0-9]+$",
+        "description": "Identyfikator zachowanej próby w postaci tura.numer (np. 3.1). Domyślnie brak (wymagany)."
+      },
+      "against": {
+        "type": "string",
+        "pattern": "^[0-9]+\\.[0-9]+$",
+        "description": "Druga próba porównania. Domyślnie bieżący stan plików."
+      },
+      "patch": {
+        "type": "boolean",
+        "description": "Dołącza różnice treści plików tekstowych. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "retry": {
+        "description": "powtarza ostatnią turę inaczej: z hint podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "hint",
+          "plan_id",
+          "confirm_external"
+        ]
+      },
+      "change": {
+        "description": "wraca do wybranej tury ze zmienioną treścią polecenia: z turn i message podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "turn",
+          "message",
+          "plan_id",
+          "confirm_external"
+        ]
+      },
+      "list": {
+        "description": "tury z punktami kontrolnymi i zachowanymi próbami",
+        "required": [],
+        "parameters": []
+      },
+      "compare": {
+        "description": "różnice plików i zestawienie między próbą a stanem bieżącym albo drugą próbą",
+        "required": [
+          "attempt"
+        ],
+        "parameters": [
+          "attempt",
+          "against",
+          "patch"
+        ]
+      },
+      "adopt": {
+        "description": "przyjmuje zachowaną próbę jako obowiązującą: z attempt podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "attempt",
+          "plan_id",
+          "confirm_external"
+        ]
+      },
+      "preview": {
+        "description": "pokazuje, co cofnie powrót do tury: pliki, tury i zadania w tle do zatrzymania",
+        "required": [],
+        "parameters": [
+          "turn"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "VmWindowsScreenshot",
+  "plugin": "vm",
+  "short": "Zapisuje zrzut ekranu maszyny Windows do pliku PNG i zwraca ścieżkę, wymiary i skrót, a na żądanie procent i prostokąt zmian względem poprzedniego zrzutu, bez przekazywania obrazu do kontekstu. Użyj, aby sprawdzić stan okna programu albo skutek akcji myszy i klawiatury; akcje wysyła VmWindowsInput, a wynik polecenia tekstowego podaje VmWindowsExec.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmWindowsInput",
+    "VmWindowsExec",
+    "Read"
+  ]
+}

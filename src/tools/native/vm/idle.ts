@@ -1,0 +1,151 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { formatDuration, ToolError } from "../core/index.ts";
+import type { ToolResult } from "../core/index.ts";
+import { invalid, listOf, runClient, studioProfile, textOf } from "./call.ts";
+import type { Call } from "./call.ts";
+import { CLIENT_OPERATIONS, toolName } from "./names.ts";
+import { shortHash } from "./output.ts";
+import { findMachine, forgetMachine, loadState, updateMachine } from "./state.ts";
+import type { MachineRecord } from "./state.ts";
+import { fetchPaths } from "./transfer.ts";
+
+const MINUTE_MS = 60_000;
+/** Przedrostek nazwy zadania odroczonego rdzenia, które zatrzymuje sesję po bezczynności. */
+const IDLE_PREFIX = "vm-ttl-";
+
+/** Nazwa zadania odroczonego sesji maszyny; skrót zastępuje znaki niedozwolone w nazwie zadania. */
+function idleName(pool: string, vmSession: string): string {
+  return IDLE_PREFIX + pool + "-" + shortHash(vmSession, 12);
+}
+
+function labelOf(machine: MachineRecord): string {
+  return machine.pool + "/" + machine.vmSession;
+}
+
+/** Operacje w toku nie starsze niż najdłuższa operacja; starsze wpisy pochodzą z przerwanych wywołań. */
+function activeCalls(call: Call, machine: MachineRecord): number {
+  const { EXEC_TIMEOUT_MAX_S, CLIENT_MARGIN_S } = call.settings.numbers;
+  const oldest = call.context.clock.now() - (EXEC_TIMEOUT_MAX_S + CLIENT_MARGIN_S) * 1000;
+  return Object.values(machine.busy ?? {}).filter((since) => since >= oldest).length;
+}
+
+/** Czas do samoczynnego zatrzymania w ms; wartość niedodatnia oznacza przekroczony limit bezczynności. */
+function idleLeftMs(call: Call, machine: MachineRecord): number {
+  if (machine.ttlMin === null) return Number.POSITIVE_INFINITY;
+  const limit = machine.ttlMin * MINUTE_MS;
+  return activeCalls(call, machine) > 0 ? limit : limit - (call.context.clock.now() - machine.usedAt);
+}
+
+/** Wejście wywołania zatrzymującego: sesja, znacznik zatrzymania po bezczynności i profil sandboxa. */
+function idleInput(machine: MachineRecord): Record<string, unknown> {
+  const profile = machine.pool === "design-studio" && machine.profile !== "" ? { profile: machine.profile } : {};
+  return { vm_session: machine.vmSession, idle_stop: true, ...profile };
+}
+
+/**
+ * Ustawia na zegarze rdzenia zatrzymanie sesji po `ttl_min` bezczynności albo usuwa je, gdy sesja nie ma limitu.
+ * Zwraca uwagę do wyniku, gdy zadania odroczonego nie dało się ustawić.
+ */
+function armIdle(call: Call, delayMs?: number): string {
+  const machine = findMachine(call.context, call.pool, call.vmSession);
+  const name = idleName(call.pool, call.vmSession);
+  if (machine === undefined || machine.ttlMin === null) {
+    call.context.deferred.cancel(name);
+    return "";
+  }
+  try {
+    call.context.deferred.set({ name, delayMs: Math.max(Math.ceil(delayMs ?? machine.ttlMin * MINUTE_MS), 0), tool: toolName(call.pool, "stop"), input: idleInput(machine), delivery: "all" });
+    return "";
+  } catch (error) {
+    if (!(error instanceof ToolError)) throw error;
+    return "samoczynne zatrzymanie " + labelOf(machine) + " bez zegara (" + error.code + "): nastąpi przy najbliższym wywołaniu narzędzia maszyn po limicie bezczynności";
+  }
+}
+
+/** Oznacza początek operacji na maszynie: czas użycia i wpis operacji w toku. */
+function beginUse(call: Call): void {
+  if (findMachine(call.context, call.pool, call.vmSession) === undefined) return;
+  const now = call.context.clock.now();
+  updateMachine(call.context, call.pool, call.vmSession, (machine) => {
+    machine.usedAt = now;
+    machine.busy = { ...machine.busy, [call.context.call.id]: now };
+  });
+}
+
+/** Kończy operację: czas użycia, usunięcie wpisu operacji w toku i odliczanie bezczynności od nowa. */
+function endUse(call: Call): string {
+  if (findMachine(call.context, call.pool, call.vmSession) !== undefined) {
+    updateMachine(call.context, call.pool, call.vmSession, (machine) => {
+      machine.usedAt = call.context.clock.now();
+      const busy = { ...machine.busy };
+      delete busy[call.context.call.id];
+      machine.busy = busy;
+    });
+  }
+  return armIdle(call);
+}
+
+interface IdleOutcome {
+  text: string;
+  stopped: boolean;
+}
+
+/** Zatrzymuje sesję po limicie bezczynności; nieudane pobranie `get_on_stop` zostawia maszynę. */
+async function stopExpired(call: Call, machine: MachineRecord): Promise<IdleOutcome> {
+  const other: Call = { ...call, pool: machine.pool as Call["pool"], vmSession: machine.vmSession, input: { profile: machine.profile } };
+  let fetched = "";
+  if (machine.getOnStop.length > 0) {
+    const outcome = await fetchPaths(other, machine.getOnStop, machine.getTarget, { replace: false, newerOnly: false });
+    if (outcome.isError === true) return { text: "sesja " + labelOf(machine) + " po limicie bezczynności: pobranie nieudane, maszyna działa nadal", stopped: false };
+    fetched = "; " + (outcome.text.split("\n")[0] ?? "");
+  }
+  const result = await runClient(other, [CLIENT_OPERATIONS.stop, ...studioProfile(other)], call.settings.numbers.STOP_TIMEOUT_S);
+  const stopped = result.code === 0;
+  if (stopped) {
+    forgetMachine(call.context, machine.pool, machine.vmSession);
+    call.context.deferred.cancel(idleName(machine.pool, machine.vmSession));
+  }
+  call.context.audit({ event: "vm_idle_stop", pool: machine.pool, vm_session: machine.vmSession, ok: stopped });
+  return { text: (stopped ? "samoczynnie zatrzymano " : "nie udało się zatrzymać ") + labelOf(machine) + " (bezczynność ponad " + String(machine.ttlMin) + " min)" + fetched, stopped };
+}
+
+/**
+ * Zatrzymanie zlecone zegarem rdzenia (`idle_stop=true`): działa wyłącznie po upływie `ttl_min`,
+ * a wcześniej jedynie przesuwa odliczanie, więc nie omija planu zatrzymania.
+ */
+async function idleStop(call: Call): Promise<ToolResult> {
+  if (textOf(call.input, "plan_id") !== "" || listOf(call.input, "get_paths").length > 0) throw invalid("Pole idle_stop wyklucza pola plan_id i get_paths.");
+  const machine = findMachine(call.context, call.pool, call.vmSession);
+  if (machine === undefined || machine.ttlMin === null) throw invalid("Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.", "Zatrzymanie ręczne: wywołanie bez plan_id zwraca plan.");
+  const left = idleLeftMs(call, machine);
+  const data = { pool: machine.pool, vm_session: machine.vmSession };
+  if (left > 0) {
+    const reason = activeCalls(call, machine) > 0 ? "trwa operacja" : "użyta " + formatDuration(call.context.clock.now() - machine.usedAt) + " temu";
+    const note = armIdle(call, left);
+    return { text: ["sesja " + labelOf(machine) + " nie jest bezczynna (" + reason + "); samoczynne zatrzymanie za " + formatDuration(left), ...(note === "" ? [] : [note])].join("\n"), data: { ...data, state: "running" } };
+  }
+  const outcome = await stopExpired(call, machine);
+  return { text: outcome.text, ...(outcome.stopped ? {} : { isError: true }), data: { ...data, state: outcome.stopped ? "stopped" : "running", reason: "idle" } };
+}
+
+/**
+ * Tor zapasowy: zatrzymuje inne sesje po limicie bezczynności, które nie mają zadania odroczonego
+ * (limit zadań rdzenia albo stan sprzed wprowadzenia zegara); zwraca wiersze informacji do wyniku.
+ */
+async function sweepIdle(call: Call): Promise<string[]> {
+  const expired = Object.values(loadState(call.context).machines).filter(
+    (machine) =>
+      machine.ttlMin !== null &&
+      !(machine.pool === call.pool && machine.vmSession === call.vmSession) &&
+      idleLeftMs(call, machine) < 0 &&
+      call.context.deferred.get(idleName(machine.pool, machine.vmSession)) === undefined,
+  );
+  const notes: string[] = [];
+  for (const machine of expired) notes.push((await stopExpired(call, machine)).text);
+  return notes;
+}
+
+export { IDLE_PREFIX, idleName, idleLeftMs, armIdle, beginUse, endUse, stopExpired, idleStop, sweepIdle };

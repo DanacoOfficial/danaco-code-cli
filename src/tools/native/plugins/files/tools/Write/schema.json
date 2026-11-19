@@ -1,0 +1,217 @@
+{
+  "tool": "Write",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku do zapisu. Domyślnie brak (wymagany, gdy files jest pominięty)."
+      },
+      "content": {
+        "type": "string",
+        "description": "Treść do zapisania; wyklucza content_from. Domyślnie brak."
+      },
+      "content_from": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku z treścią do zapisania; wyklucza content. Domyślnie brak."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "create",
+          "overwrite",
+          "append",
+          "prepend"
+        ],
+        "description": "Tryb zapisu: create, overwrite, append albo prepend. Domyślnie overwrite."
+      },
+      "expect_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8,64}$",
+        "description": "Oczekiwany sha256 pliku (8–64 znaki szesnastkowe); niezgodny odrzuca zmianę. Domyślnie brak."
+      },
+      "mkdir_parents": {
+        "type": "boolean",
+        "description": "Tworzy brakujące katalogi nadrzędne. Domyślnie false."
+      },
+      "mode_octal": {
+        "type": "string",
+        "pattern": "^[0-7]{3,4}$",
+        "description": "Prawa pliku w zapisie ósemkowym (0644). Domyślnie prawa istniejącego pliku; nowy plik 0644."
+      },
+      "eol": {
+        "type": "string",
+        "enum": [
+          "keep",
+          "lf",
+          "crlf"
+        ],
+        "description": "Końce wierszy treści: keep, lf albo crlf. Domyślnie keep (CRLF tylko, gdy istniejący plik używa CRLF)."
+      },
+      "target": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Funkcja, klasa albo metoda: nazwa albo ścieżka Klasa.metoda. Domyślnie brak."
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Klucz JSON, YAML albo TOML: ścieżka a.b[0].c. Domyślnie brak."
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Sekcja Markdown: tytuł albo ścieżka Tytuł > Podtytuł. Domyślnie brak."
+          },
+          "cell": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Komórka notebooka: numer od 0 albo identyfikator; zmiana dotyczy źródła komórki. Domyślnie brak."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Zapis strukturalny: content zastępuje wartość klucza {key}, sekcję {section} albo symbol {symbol} istniejącego pliku, bez podawania całej treści. Domyślnie brak."
+      },
+      "files": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "properties": {
+            "file_path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content": {
+              "type": "string"
+            },
+            "content_from": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "create",
+                "overwrite",
+                "append",
+                "prepend"
+              ]
+            },
+            "expect_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8,64}$"
+            },
+            "mkdir_parents": {
+              "type": "boolean"
+            },
+            "mode_octal": {
+              "type": "string",
+              "pattern": "^[0-7]{3,4}$"
+            },
+            "eol": {
+              "type": "string",
+              "enum": [
+                "keep",
+                "lf",
+                "crlf"
+              ]
+            },
+            "target": {
+              "type": "object",
+              "properties": {
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Funkcja, klasa albo metoda: nazwa albo ścieżka Klasa.metoda. Domyślnie brak."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Klucz JSON, YAML albo TOML: ścieżka a.b[0].c. Domyślnie brak."
+                },
+                "section": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Sekcja Markdown: tytuł albo ścieżka Tytuł > Podtytuł. Domyślnie brak."
+                },
+                "cell": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ],
+                  "description": "Komórka notebooka: numer od 0 albo identyfikator; zmiana dotyczy źródła komórki. Domyślnie brak."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "file_path"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Wsad plików zapisywanych jedną transakcją (wszystkie albo żaden); pozycja ma pola jak pojedynczy zapis. Domyślnie brak. Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
+      },
+      "skip_if_identical": {
+        "type": "boolean",
+        "description": "Treść identyczna z plikiem nie tworzy operacji; wartość false jest przyjmowana dla zgodności i nie wymusza zapisu. Domyślnie true."
+      },
+      "diff": {
+        "type": "string",
+        "enum": [
+          "none",
+          "stat",
+          "unified"
+        ],
+        "description": "Różnica w wyniku: none, stat albo unified. Domyślnie stat (unified przy dry_run=true)."
+      },
+      "validate": {
+        "type": "string",
+        "enum": [
+          "off",
+          "warn",
+          "reject"
+        ],
+        "description": "Kontrola składni po zapisie (JSON, YAML, TOML, XML, kod): off, warn albo reject (nowy błąd wycofuje zapis). Domyślnie reject."
+      },
+      "dry_run": {
+        "type": "boolean",
+        "description": "Zwraca różnicę, wynik kontroli składni i rozmiar bez zapisu. Domyślnie false."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

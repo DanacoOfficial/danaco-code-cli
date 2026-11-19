@@ -1,0 +1,133 @@
+{
+  "name": "evidence",
+  "title": "Dowody wykonania",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Evidence",
+  "programs": [
+    "verify"
+  ],
+  "description": "Dowody wykonania pracy: zapis twierdzenia z poleceniem kontrolnym wykonanym przez narzędzie oraz ocena aktualności dowodów i kryteriów ukończenia zadania względem bieżącego kodu. EvidenceRecord zapisuje i odwołuje dowody, EvidenceVerify sprawdza je po zmianach kodu.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "EvidenceRecord",
+      "short": "Zapisuje twierdzenie o wykonanej pracy z dowodem, którego nie da się podać z pamięci: samo wykonuje polecenie kontrolne i utrwala jego kod wyjścia, skrót wyjścia i stan kodu albo wskazuje zapisany przebieg testów, bramkę jakości lub analizę kodu. Użyj, aby udokumentować spełnienie kryterium zadania; aktualność dowodów po zmianach kodu sprawdza EvidenceVerify.",
+      "program": "verify",
+      "path": "tools/EvidenceRecord",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "record",
+        "list",
+        "revoke"
+      ]
+    },
+    {
+      "name": "EvidenceVerify",
+      "short": "Sprawdza, czy zapisane dowody nadal odpowiadają bieżącemu kodowi, wskazuje pliki zmienione od zapisu i ocenia, czy kryteria ukończenia zadania są spełnione; na żądanie ponawia polecenia dowodów nieaktualnych. Użyj przed zamknięciem zadania i po każdej zmianie kodu następującej po zapisie dowodu; nowe dowody zapisuje EvidenceRecord.",
+      "program": "verify",
+      "path": "tools/EvidenceVerify",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "check",
+        "refresh"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "evidence-record",
+      "tool": "EvidenceRecord",
+      "path": "tools/EvidenceRecord/SKILL.md",
+      "description": "Zapisuje twierdzenie o wykonanej pracy razem z dowodem: narzędzie samo wykonuje polecenie dowodowe i utrwala kod wyjścia, skrót wyjścia i odcisk stanu kodu albo wskazuje zapisany przebieg testów, bramkę jakości lub analizę kodu. Używaj, gdy pada „udowodnij, że działa”, „zapisz dowód”, „potwierdź wykonanie zadania”, „pokaż dowody zadania”, „odwołaj dowód”, oraz przed zamknięciem zadania z kryterium done_when."
+    },
+    {
+      "name": "evidence-verify",
+      "tool": "EvidenceVerify",
+      "path": "tools/EvidenceVerify/SKILL.md",
+      "description": "Sprawdza, czy dowody zapisane w sesji są aktualne dla bieżącego stanu kodu (odcisk, wykaz plików zmienionych od zapisu, pieczęć rekordu) i czy kryteria done_when zadania są spełnione, a na żądanie ponawia polecenia dowodów nieaktualnych. Używaj, gdy pada „czy dowody są jeszcze aktualne”, „czy zadanie spełnia kryteria”, „sprawdź done_when”, „odśwież dowody”, „co się zmieniło od zapisu dowodu”, oraz przed zamknięciem zadania i po każdej zmianie kodu następującej po zapisie dowodu."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_VERIFY_ANALYZE_FAIL_ON",
+      "default": "error",
+      "description": "najniższa waga ustalenia dająca werdykt negatywny analizy: `error` albo `warning`",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_COMMAND_TIMEOUT_S",
+      "default": "600",
+      "description": "limit czasu polecenia dowodowego i kontrolnego w sekundach (1–86400)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_COMPLEXITY_MAX",
+      "default": "15",
+      "description": "największa złożoność cyklomatyczna funkcji w `CodeAnalyze` (1–1000)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_COVERAGE_CRITICAL_MIN",
+      "default": "90",
+      "description": "najniższe łączne pokrycie plików ścieżek krytycznych w procentach (0–100)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_COVERAGE_MIN",
+      "default": "80",
+      "description": "najniższe pokrycie wierszy w procentach wymagane przez `TestGate` (0–100)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_COVERAGE_REGRESSION_MAX",
+      "default": "2",
+      "description": "największy dopuszczalny spadek pokrycia względem poprzedniej bramki w punktach procentowych",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_CRITICAL_PATHS",
+      "default": "brak",
+      "description": "wzorce ścieżek krytycznych rozdzielone dwukropkami",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_DUPLICATION_MAX_PERCENT",
+      "default": "5",
+      "description": "największy udział duplikatów w procentach (0–100)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_DUPLICATION_MIN_LINES",
+      "default": "8",
+      "description": "najkrótszy blok liczony jako duplikat, w wierszach (3–1000)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_GATE_STRICT",
+      "default": "1",
+      "description": "`0` sprawia, że werdykt `INCOMPLETE` nie jest błędem wywołania",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_MANIFEST_MAX_FILES",
+      "default": "20000",
+      "description": "największa liczba plików, dla której zapisywany jest wykaz odcisku (0–1000000)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_TEST_TIMEOUT_S",
+      "default": "1800",
+      "description": "limit czasu przebiegu testów w sekundach (1–86400)",
+      "source": "verify/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VERIFY_VULNERABILITY_LEVEL",
+      "default": "high",
+      "description": "najniższa waga podatności zależności, która daje przekroczenie w `TestGate`",
+      "source": "verify/README.md"
+    }
+  ]
+}

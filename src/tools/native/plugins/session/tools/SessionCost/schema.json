@@ -1,0 +1,174 @@
+{
+  "tool": "SessionCost",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "summary",
+          "breakdown",
+          "budget",
+          "timeline",
+          "export"
+        ],
+        "description": "Polecenie: summary (koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach); breakdown (pełny podział według wybranego wymiaru); budget (limity Operatora ze stanem, wydatkiem i prognozą wyczerpania; filtry nie mają zastosowania); timeline (koszt w przedziałach czasu ze wskazaniem szczytu); export (zapis pełnego zestawienia do pliku w katalogu sesji). Domyślnie summary."
+      },
+      "since": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "description": "Początek okresu: czas ISO 8601 albo liczba minut wstecz z przyrostkiem m (np. 30m). Domyślnie początek sesji."
+      },
+      "until": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "description": "Koniec okresu: czas ISO 8601 albo liczba minut wstecz z przyrostkiem m. Domyślnie chwila bieżąca."
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Zawęża zużycie do jednego modelu. Domyślnie wszystkie modele."
+      },
+      "agent": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Zawęża zużycie do jednego agenta (main albo identyfikator agenta w tle). Domyślnie wszyscy agenci."
+      },
+      "tool": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Zawęża pomiary do jednego narzędzia. Domyślnie wszystkie narzędzia."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text (zwięzłe wiersze) albo json (dane strukturalne). Domyślnie text."
+      },
+      "by": {
+        "type": "string",
+        "enum": [
+          "model",
+          "agent",
+          "tool",
+          "command"
+        ],
+        "description": "Wymiar podziału: model, agent, tool albo command (narzędzie z poleceniem). Domyślnie model."
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "cost",
+          "tokens",
+          "calls"
+        ],
+        "description": "Kolejność malejąca: cost, tokens albo calls. Domyślnie cost."
+      },
+      "top": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "Największa liczba wierszy. Domyślnie 8."
+      },
+      "bucket_min": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1440,
+        "description": "Długość przedziału w minutach. Domyślnie 10."
+      },
+      "file_format": {
+        "type": "string",
+        "enum": [
+          "json",
+          "csv"
+        ],
+        "description": "Format pliku zestawienia: json albo csv. Domyślnie json."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "summary",
+    "entries": {
+      "summary": {
+        "description": "koszt, tokeny, budżet i najdroższe pozycje w kilku wierszach",
+        "required": [],
+        "parameters": [
+          "since",
+          "until",
+          "model",
+          "agent",
+          "tool",
+          "format"
+        ]
+      },
+      "breakdown": {
+        "description": "pełny podział według wybranego wymiaru",
+        "required": [],
+        "parameters": [
+          "since",
+          "until",
+          "model",
+          "agent",
+          "tool",
+          "format",
+          "by",
+          "sort",
+          "top"
+        ]
+      },
+      "budget": {
+        "description": "limity Operatora ze stanem, wydatkiem i prognozą wyczerpania; filtry nie mają zastosowania",
+        "required": [],
+        "parameters": [
+          "since",
+          "until",
+          "model",
+          "agent",
+          "tool",
+          "format"
+        ]
+      },
+      "timeline": {
+        "description": "koszt w przedziałach czasu ze wskazaniem szczytu",
+        "required": [],
+        "parameters": [
+          "since",
+          "until",
+          "model",
+          "agent",
+          "tool",
+          "format",
+          "bucket_min"
+        ]
+      },
+      "export": {
+        "description": "zapis pełnego zestawienia do pliku w katalogu sesji",
+        "required": [],
+        "parameters": [
+          "since",
+          "until",
+          "model",
+          "agent",
+          "tool",
+          "format",
+          "file_format"
+        ]
+      }
+    }
+  }
+}

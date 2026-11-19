@@ -1,0 +1,43 @@
+{
+  "name": "TestRun",
+  "plugin": "test",
+  "short": "Uruchamia testy projektu z samoczynnym wykryciem frameworka i zwraca wynik strukturalny: werdykt, liczniki, treść awarii oraz regresje i naprawy względem poprzedniego przebiegu sesji. Użyj po zmianie kodu zamiast uruchamiania testów w terminalu, także do ponowienia samych nieudanych testów; werdykt pokrycia i progów jakości wydaje TestGate.",
+  "program": {
+    "key": "verify",
+    "directory": "verify"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "run",
+      "description": "uruchamia testy i zapisuje przebieg",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "failed",
+      "description": "ponawia wyłącznie nieudane testy wskazanego przebiegu",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "pokazuje zapisany przebieg i treść wybranych przypadków",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz przebiegów sesji od najnowszego",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "TestGate",
+    "CodeAnalyze",
+    "EvidenceRecord",
+    "Bash"
+  ]
+}

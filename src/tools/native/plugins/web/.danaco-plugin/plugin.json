@@ -1,0 +1,13 @@
+{
+  "name": "web",
+  "version": "1.1.0",
+  "description": "Pobieranie stron i danych spod adresów http i https z wyborem wycinka treści, pamięcią podręczną sesji i blokadą adresów lokalnych oraz prywatnych.",
+  "displayName": "Sieć",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "Fetch"
+  ],
+  "skills": "tools"
+}

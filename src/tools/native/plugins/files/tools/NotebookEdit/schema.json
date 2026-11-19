@@ -1,0 +1,437 @@
+{
+  "tool": "NotebookEdit",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "read",
+          "replace",
+          "insert",
+          "delete",
+          "move",
+          "copy",
+          "clear_outputs",
+          "normalize",
+          "export",
+          "ops",
+          "apply"
+        ],
+        "description": "Polecenie: read (odczyt: zarys komórek albo pełne źródło wskazanych); replace (zmiana źródła komórki albo zamiana tekstu find w źródłach); insert (nowa komórka po cell_id albo na pozycji index); delete (usunięcie komórek, zwraca plan_id); move (przeniesienie komórki na new_index); copy (kopia komórki po oryginale albo na new_index); clear_outputs (czyszczenie wyjść komórki; bez wskazania komórki wszystkich, wtedy zwraca plan_id); normalize (nadanie brakujących identyfikatorów i pól nbformat 4); export (eksport do skryptu py albo md w katalogu sesji); ops (lista operacji w jednym zapisie, zwraca plan_id); apply (wykonanie planu z podglądu). Domyślnie brak (wymagany)."
+      },
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku .ipynb. Domyślnie brak (wymagany poza apply)."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "cell_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "description": "Identyfikator komórki (litery, cyfry, _ i -; do 64 znaków). Domyślnie brak."
+      },
+      "index": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Numer komórki od 0; dla insert pozycja nowej komórki. Domyślnie brak."
+      },
+      "find": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Tekst wyszukiwany w komórkach: przy read filtr komórek, przy replace tekst zamieniany w źródłach na source. Domyślnie brak."
+      },
+      "index_range": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Zakres numerów komórek [od, do]. Domyślnie wszystkie komórki."
+      },
+      "cell_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "minItems": 1,
+        "maxItems": 500,
+        "description": "Identyfikatory komórek. Domyślnie wszystkie komórki."
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "full",
+          "outline"
+        ],
+        "description": "Widok odczytu: full albo outline (zarys). Domyślnie outline; full, gdy wskazano komórki albo find."
+      },
+      "outputs": {
+        "type": "string",
+        "enum": [
+          "none",
+          "summary",
+          "text",
+          "full"
+        ],
+        "description": "Wyjścia w odczycie pełnym: none, summary, text albo full. Domyślnie summary."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "source",
+          "outputs"
+        ],
+        "description": "Miejsce wyszukiwania find: source albo outputs. Domyślnie source."
+      },
+      "source_max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najwyższa liczba znaków źródła komórki w odczycie; 0 oznacza brak limitu. Domyślnie 2000."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "description": "Etag poprzedniego odczytu; zgodny daje odpowiedź bez treści. Domyślnie brak."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "cell_type": {
+        "type": "string",
+        "enum": [
+          "code",
+          "markdown",
+          "raw"
+        ],
+        "description": "Typ komórki: code, markdown albo raw. Domyślnie code przy insert."
+      },
+      "source": {
+        "type": "string",
+        "description": "Nowa treść komórki; w zamianie z find tekst zastępczy. Domyślnie brak."
+      },
+      "reset_outputs": {
+        "type": "boolean",
+        "description": "Czyści wyjścia i licznik wykonania zmienianej komórki kodu; bez tego pola wyjścia zostają. Domyślnie false."
+      },
+      "whole_identifier": {
+        "type": "boolean",
+        "description": "Zamiana z find obejmuje wyłącznie cały identyfikator. Domyślnie true."
+      },
+      "expect_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8,64}$",
+        "description": "Oczekiwany sha256 pliku (8–64 znaki szesnastkowe); niezgodny odrzuca zmianę. Domyślnie brak."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak."
+      },
+      "validate": {
+        "type": "string",
+        "enum": [
+          "off",
+          "warn",
+          "reject"
+        ],
+        "description": "Kontrola składni po zapisie (JSON, YAML, TOML, XML, kod): off, warn albo reject (nowy błąd wycofuje zapis). Domyślnie reject."
+      },
+      "dry_run": {
+        "type": "boolean",
+        "description": "Zwraca różnicę bez zapisu. Domyślnie false."
+      },
+      "new_index": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Docelowa pozycja komórki dla move i copy. Domyślnie brak (copy wstawia po oryginale)."
+      },
+      "export_format": {
+        "type": "string",
+        "enum": [
+          "py",
+          "md"
+        ],
+        "description": "Format eksportu: py albo md. Domyślnie py."
+      },
+      "ops": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "items": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "replace",
+                "insert",
+                "delete",
+                "move",
+                "copy",
+                "clear_outputs"
+              ],
+              "description": "Operacja pozycji: replace, insert, delete, move, copy albo clear_outputs. Domyślnie brak (wymagany)."
+            },
+            "cell_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cell_type": {
+              "type": "string",
+              "enum": [
+                "code",
+                "markdown",
+                "raw"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "find": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reset_outputs": {
+              "type": "boolean"
+            },
+            "whole_identifier": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Operacje wykonywane kolejno w jednym zapisie, gdy action=ops. Domyślnie brak (wymagany). Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu (plan-N). Domyślnie brak (wymagany)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": null,
+    "entries": {
+      "read": {
+        "description": "odczyt: zarys komórek albo pełne źródło wskazanych",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "find",
+          "index_range",
+          "cell_ids",
+          "view",
+          "outputs",
+          "scope",
+          "source_max_chars",
+          "unchanged_since",
+          "format"
+        ]
+      },
+      "replace": {
+        "description": "zmiana źródła komórki albo zamiana tekstu find w źródłach",
+        "required": [
+          "file_path",
+          "source"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "cell_type",
+          "source",
+          "find",
+          "reset_outputs",
+          "whole_identifier",
+          "expect_sha256",
+          "intended",
+          "validate",
+          "dry_run"
+        ]
+      },
+      "insert": {
+        "description": "nowa komórka po cell_id albo na pozycji index",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "cell_type",
+          "source",
+          "expect_sha256",
+          "intended",
+          "validate",
+          "dry_run"
+        ]
+      },
+      "delete": {
+        "description": "usunięcie komórek, zwraca plan_id",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "cell_ids",
+          "index_range",
+          "expect_sha256",
+          "intended"
+        ]
+      },
+      "move": {
+        "description": "przeniesienie komórki na new_index",
+        "required": [
+          "file_path",
+          "new_index"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "new_index",
+          "expect_sha256",
+          "intended",
+          "validate",
+          "dry_run"
+        ]
+      },
+      "copy": {
+        "description": "kopia komórki po oryginale albo na new_index",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "new_index",
+          "expect_sha256",
+          "intended",
+          "validate",
+          "dry_run"
+        ]
+      },
+      "clear_outputs": {
+        "description": "czyszczenie wyjść komórki; bez wskazania komórki wszystkich, wtedy zwraca plan_id",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "cell_id",
+          "index",
+          "expect_sha256",
+          "intended",
+          "validate",
+          "dry_run"
+        ]
+      },
+      "normalize": {
+        "description": "nadanie brakujących identyfikatorów i pól nbformat 4",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "expect_sha256",
+          "intended",
+          "validate",
+          "dry_run"
+        ]
+      },
+      "export": {
+        "description": "eksport do skryptu py albo md w katalogu sesji",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "export_format"
+        ]
+      },
+      "ops": {
+        "description": "lista operacji w jednym zapisie, zwraca plan_id",
+        "required": [
+          "file_path",
+          "ops"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "ops",
+          "expect_sha256",
+          "intended",
+          "validate"
+        ]
+      },
+      "apply": {
+        "description": "wykonanie planu z podglądu",
+        "required": [
+          "plan_id"
+        ],
+        "parameters": [
+          "file_path",
+          "verbosity",
+          "plan_id"
+        ]
+      }
+    }
+  }
+}

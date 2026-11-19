@@ -1,0 +1,276 @@
+{
+  "tool": "Read",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku do odczytu. Domyślnie brak (wymagany, gdy paths i targets są pominięte)."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Numer pierwszego wiersza; 0 oznacza 1. Domyślnie 1."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Liczba wierszy do odczytu. Domyślnie 2000."
+      },
+      "ranges": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "Przedziały wierszy [[od, do], ...]; najwyżej 50. Domyślnie brak."
+      },
+      "tail": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Liczba ostatnich wierszy pliku. Domyślnie brak."
+      },
+      "around": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Wyrażenie regularne dopasowywane do wierszy. Domyślnie brak (wymagany)."
+          },
+          "context": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Liczba wierszy otoczenia trafienia. Domyślnie 3."
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "additionalProperties": false,
+        "description": "Okolice trafień {pattern: wyrażenie regularne, context: 0–100}. Domyślnie brak."
+      },
+      "symbol": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Funkcja, klasa, metoda, typ albo zmienna do odczytu (Klasa.metoda); TypeScript, JavaScript, Python, Go, Rust, Java, C, C++ i pokrewne. Domyślnie brak."
+      },
+      "section": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Sekcja Markdown wskazana nagłówkiem (Tytuł albo Tytuł > Podtytuł). Domyślnie brak."
+      },
+      "key": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Klucz YAML, TOML albo JSON do odczytu z numerami wierszy (a.b[0].c). Domyślnie brak."
+      },
+      "cell": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "Komórka notebooka: indeks od 0 albo identyfikator. Domyślnie brak."
+      },
+      "json_path": {
+        "type": "string",
+        "description": "Ścieżka w pliku JSON (a.b[0].c); wynik to wartość, nie wiersze pliku. Domyślnie brak."
+      },
+      "json_depth": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20,
+        "description": "Głębokość podglądu JSON; 1 pokazuje klucze najwyższego poziomu. Domyślnie brak."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Dodatkowe pliki do odczytu; razem z file_path najwyżej 20. Domyślnie brak."
+      },
+      "targets": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 20,
+        "items": {
+          "type": "object",
+          "properties": {
+            "file_path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ścieżka pliku celu. Domyślnie file_path wywołania."
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "ranges": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "tail": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "around": {
+              "type": "object",
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Wyrażenie regularne dopasowywane do wierszy. Domyślnie brak (wymagany)."
+                },
+                "context": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Liczba wierszy otoczenia trafienia. Domyślnie 3."
+                }
+              },
+              "required": [
+                "pattern"
+              ],
+              "additionalProperties": false
+            },
+            "symbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "section": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cell": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "json_path": {
+              "type": "string"
+            },
+            "json_depth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            }
+          },
+          "additionalProperties": false
+        },
+        "description": "Cele odczytu [{file_path, ranges | symbol | section | key | offset, limit | tail | around | cell | json_path}]; najwyżej 20, limit znaków dzielony między cele. Domyślnie brak. Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
+      },
+      "pages": {
+        "type": "string",
+        "pattern": "^[0-9, -]+$",
+        "description": "Strony PDF (3, 1-5 albo 2,5-7); najwyżej 20 stron. Domyślnie pierwsze 20 stron."
+      },
+      "pdf_mode": {
+        "type": "string",
+        "enum": [
+          "text",
+          "image"
+        ],
+        "description": "Tryb PDF: text albo image (strony jako obrazy PNG w katalogu sesji, najwyżej 3). Domyślnie text."
+      },
+      "syntax": {
+        "type": "string",
+        "enum": [
+          "outline",
+          "symbols"
+        ],
+        "description": "Wartość outline zwraca zarys pliku; symbols zwraca wyłącznie funkcje, metody, klasy i typy z numerami wierszy (bez treści). Domyślnie brak."
+      },
+      "outline_first": {
+        "type": "boolean",
+        "description": "Zwraca zarys pliku zamiast treści, gdy wywołanie nie ma selektora. Domyślnie false."
+      },
+      "header_only": {
+        "type": "boolean",
+        "description": "Zwraca tylko sha256, liczbę wierszy, rozmiar, czas zmiany, EOL i kodowanie. Domyślnie false."
+      },
+      "numbers": {
+        "type": "boolean",
+        "description": "Dodaje numery wierszy i zwija serie pustych wierszy; false zwraca treść dosłowną. Domyślnie true."
+      },
+      "diff_since": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 64,
+        "description": "Początek sha256 wcześniejszego odczytu albo last; wynik zawiera różnicę względem tego odczytu. Domyślnie brak."
+      },
+      "known": {
+        "type": "object",
+        "description": "Znane sha256 plików {ścieżka: początek sha256, co najmniej 6 znaków}; plik zgodny daje wiersz = zamiast treści (odczyt wielu plików). Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól wyniku w postaci json; reszta jest pomijana. Domyślnie wszystkie."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 64,
+        "description": "Etag poprzedniego wyniku; zgodny daje potwierdzenie bez treści. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

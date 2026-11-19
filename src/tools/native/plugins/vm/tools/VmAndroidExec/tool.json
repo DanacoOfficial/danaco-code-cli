@@ -1,0 +1,20 @@
+{
+  "name": "VmAndroidExec",
+  "plugin": "vm",
+  "short": "Wykonuje polecenie albo serię poleceń w powłoce urządzenia Android i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do poleceń systemu urządzenia, takich jak pm, am, getprop czy dumpsys; aplikację instaluje VmAndroidInstall, uruchamia VmAndroidRun, a dziennik czyta VmAndroidLogcat. Wymaga wcześniejszego VmAndroidInfo.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidInfo",
+    "VmAndroidUpload",
+    "VmAndroidGet",
+    "VmAndroidInstall",
+    "VmAndroidLogcat",
+    "Bash"
+  ]
+}

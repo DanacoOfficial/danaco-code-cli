@@ -1,0 +1,172 @@
+{
+  "tool": "AgentWorkflow",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "run",
+          "plan",
+          "resume",
+          "status",
+          "list",
+          "stop"
+        ],
+        "description": "Polecenie: run (uruchamia drzewo workflow); plan (waliduje drzewo i pokazuje plan bez uruchamiania agentów); resume (wznawia workflow od węzłów niezakończonych); status (zwraca zapisany stan workflow albo wynik jednego węzła); list (wykaz workflow sesji); stop (zatrzymuje workflow i jego agentów). Domyślnie run."
+      },
+      "tree": {
+        "type": "object",
+        "description": "Drzewo workflow. Węzły: agent {task, id, description, type, role, model, effort, directory, max_turns, budget_usd, write_scope, worktree}, wachlarz {children, max_parallel, min_success}, potok {steps}, panel sędziów {judges, quorum, early_stop}; napis w miejscu węzła oznacza agenta z tym zadaniem. W task działają wstawki {{input}}, {{previous}} i {{node:id}}. Domyślnie brak (wymagany, gdy shape jest pominięty)."
+      },
+      "shape": {
+        "type": "string",
+        "enum": [
+          "fanout",
+          "pipeline",
+          "panel"
+        ],
+        "description": "Kształt drzewa składanego z listy tasks: wachlarz, potok albo panel sędziów. Domyślnie brak."
+      },
+      "tasks": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "maxItems": 64,
+        "description": "Zadania agentów dla parametru shape, po jednym na agenta. Domyślnie brak."
+      },
+      "defaults": {
+        "type": "object",
+        "description": "Pola agenta stosowane do każdego węzła agenta, który ich nie podaje (bez task). Domyślnie brak."
+      },
+      "max_parallel": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 64,
+        "description": "Najwyższa liczba agentów workflow pracujących jednocześnie, przycinana do limitu Operatora. Domyślnie limit Operatora (4)."
+      },
+      "budget_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Budżet łączny workflow w USD; agent bez własnego budżetu dostaje równą część wolnej kwoty, a po wyczerpaniu dalsze węzły są pomijane. Domyślnie 0 (limit Operatora albo brak limitu)."
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 80,
+        "description": "Nazwa workflow do wykazu. Domyślnie brak."
+      },
+      "input": {
+        "type": "string",
+        "description": "Tekst wejściowy dostępny w zadaniach jako {{input}} i jako {{previous}} pierwszego kroku. Domyślnie pusty."
+      },
+      "handoff_chars": {
+        "type": "integer",
+        "minimum": 200,
+        "maximum": 20000,
+        "description": "Najwyższa liczba znaków wyniku węzła przekazywana następnemu agentowi. Domyślnie 2000."
+      },
+      "workflow_id": {
+        "type": "string",
+        "pattern": "^wf-[0-9]+$",
+        "description": "Identyfikator workflow z wyniku uruchomienia albo wykazu. Domyślnie brak (wymagany)."
+      },
+      "rerun": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 64,
+        "description": "Identyfikatory węzłów zakończonych do ponownego wykonania wraz z poddrzewem. Domyślnie brak."
+      },
+      "node": {
+        "type": "string",
+        "description": "Identyfikator węzła, którego wynik ma zostać zwrócony. Domyślnie brak (stan całego drzewa)."
+      },
+      "reason": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Powód zatrzymania zapisywany w dzienniku. Domyślnie zatrzymanie workflow."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "run",
+    "entries": {
+      "run": {
+        "description": "uruchamia drzewo workflow",
+        "required": [],
+        "parameters": [
+          "tree",
+          "shape",
+          "tasks",
+          "defaults",
+          "max_parallel",
+          "budget_usd",
+          "name",
+          "input",
+          "handoff_chars"
+        ]
+      },
+      "plan": {
+        "description": "waliduje drzewo i pokazuje plan bez uruchamiania agentów",
+        "required": [],
+        "parameters": [
+          "tree",
+          "shape",
+          "tasks",
+          "defaults",
+          "max_parallel",
+          "budget_usd"
+        ]
+      },
+      "resume": {
+        "description": "wznawia workflow od węzłów niezakończonych",
+        "required": [
+          "workflow_id"
+        ],
+        "parameters": [
+          "workflow_id",
+          "rerun",
+          "max_parallel",
+          "budget_usd"
+        ]
+      },
+      "status": {
+        "description": "zwraca zapisany stan workflow albo wynik jednego węzła",
+        "required": [
+          "workflow_id"
+        ],
+        "parameters": [
+          "workflow_id",
+          "node"
+        ]
+      },
+      "list": {
+        "description": "wykaz workflow sesji",
+        "required": [],
+        "parameters": []
+      },
+      "stop": {
+        "description": "zatrzymuje workflow i jego agentów",
+        "required": [
+          "workflow_id"
+        ],
+        "parameters": [
+          "workflow_id",
+          "reason"
+        ]
+      }
+    }
+  }
+}

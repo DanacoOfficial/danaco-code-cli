@@ -1,0 +1,45 @@
+{
+  "name": "TaskUpdate",
+  "plugin": "task",
+  "short": "Zmienia istniejące zadania listy sesji: status, pola, tagi, zależności, postęp i przypisanie, także wiele różnych zmian w jednej transakcji; zwraca przejście statusu i zadania odblokowane. Usuwa zadania w dwóch krokach z alarmem o zadaniach tracących zależność i koszem sesji oraz przywraca je z kosza. Użyj przy rozpoczęciu i zakończeniu każdego etapu planu; nowe zadania tworzy TaskCreate.",
+  "program": {
+    "key": "tasks",
+    "directory": "tasks"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "update",
+      "description": "zmiana pól, statusu i zależności",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "plan",
+      "description": "podgląd usunięcia zadań z identyfikatorem planu",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "apply",
+      "description": "wykonanie planu usunięcia",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "restore",
+      "description": "przywrócenie zadań z kosza sesji",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "TaskGet",
+    "TaskList",
+    "TaskCreate",
+    "EvidenceRecord",
+    "Undo",
+    "TaskDispatch"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "test",
+  "version": "1.1.0",
+  "description": "Uruchamianie testów projektu z wynikiem strukturalnym oraz bramka jakości porównująca pokrycie, podatności zależności i analizę kodu z progami Operatora. TestRun służy do pracy nad testami i awariami, TestGate do werdyktu przed zgłoszeniem pracy.",
+  "displayName": "Testy",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "TestGate",
+    "TestRun"
+  ],
+  "skills": "tools"
+}
