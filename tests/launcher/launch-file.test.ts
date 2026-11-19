@@ -110,10 +110,10 @@ describe("validation", () => {
 
   test("variables computed by the launcher cannot appear in the environment section", () => {
     const value = launch();
-    (value.environment as Record<string, string>).ANTHROPIC_BASE_URL = "http://example.invalid";
+    (value.environment as Record<string, string>).DANACO_AUTH_API_URL = "http://example.invalid";
     rejects(
       () => validateLaunch(refresh(value), OVERLAY_PROFILE),
-      /computed by the launcher: ANTHROPIC_BASE_URL/,
+      /computed by the launcher: DANACO_AUTH_API_URL/,
     );
   });
 
@@ -143,23 +143,22 @@ describe("environment", () => {
       "TERM",
       "LANG",
       "TMPDIR",
-      "CLAUDE_CONFIG_DIR",
-      "CLAUDE_CODE_MANAGED_SETTINGS_PATH",
+      "DANACO_ACCOUNT_CONFIG_DIR",
       "DANACO_MANAGED_SOURCE",
       "DANACO_PROFILE",
       "DANACO_CODE_SESSIONS_ID",
       "DANACO_SESSION_ROLE",
-      "ANTHROPIC_BASE_URL",
-      "CLAUDE_CODE_CUSTOM_OAUTH_URL",
-      "CLAUDE_CODE_OAUTH_TOKEN",
+      "DANACO_AUTH_API_URL",
+      "DANACO_OAUTH_BASE_URL",
+      "DANACO_AUTH_TOKEN",
     ];
     const expected = new Set([...Object.keys(launch().environment as object), ...computed]);
     expect(new Set(Object.keys(environment))).toEqual(expected);
     expect(environment.PATH).toBe(`${SESSION_DIR}/bin:/usr/bin:/bin`);
-    expect(environment.CLAUDE_CODE_MANAGED_SETTINGS_PATH).toBe(SESSION_DIR);
-    expect(environment.CLAUDE_CONFIG_DIR).toBe("/srv/cache/konto/code-cli");
-    expect(environment.ANTHROPIC_BASE_URL).toBe("http://127.0.0.1:18999");
-    expect(environment.CLAUDE_CODE_OAUTH_TOKEN).toBe(TEST_CREDENTIAL);
+    expect(environment.DANACO_MANAGED_SOURCE).toBe(`${SESSION_DIR}/managed-settings.json`);
+    expect(environment.DANACO_ACCOUNT_CONFIG_DIR).toBe("/srv/cache/konto/code-cli");
+    expect(environment.DANACO_AUTH_API_URL).toBe("http://127.0.0.1:18999");
+    expect(environment.DANACO_AUTH_TOKEN).toBe(TEST_CREDENTIAL);
     expect(environment.DANACO_SESSION_ROLE).toBe("main");
     expect("DANACO_PARENT_SESSION" in environment).toBe(false);
   });
@@ -184,8 +183,8 @@ describe("environment", () => {
   });
 
   test("gateway variables are set by the launcher even when they are forbidden", () => {
-    const environment = buildEnvironment(launch(), context(), new Set(["CLAUDE_CODE_OAUTH_TOKEN"]));
-    expect("CLAUDE_CODE_OAUTH_TOKEN" in environment).toBe(true);
+    const environment = buildEnvironment(launch(), context(), new Set(["DANACO_AUTH_TOKEN"]));
+    expect("DANACO_AUTH_TOKEN" in environment).toBe(true);
   });
 
   test("background variables are refused for the main role", () => {
