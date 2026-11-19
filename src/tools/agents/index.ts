@@ -13,10 +13,33 @@ import { agentResultTool } from "./result.ts";
 import { agentSendTool } from "./send.ts";
 import { agentStartTool } from "./start.ts";
 import { agentStopTool } from "./stop.ts";
+import { agentTool } from "./agent-tool.ts";
+import { createAgentLauncher } from "./launcher.ts";
+import { subagentHandbackTool } from "./handback.ts";
+import { sendMessageTool } from "./send-message.ts";
+import { teamTools } from "./team-tools.ts";
+import { agentControlTool } from "./control.ts";
+import { readTeamSettings } from "../../agents/team.ts";
+import { loadDefinitionRegistry } from "../../agents/definitions.ts";
 
 /** Definicje z ustawień. */
 function agentsTools(settings: AgentsSettings): ToolDefinition[] {
   return [agentStartTool(settings), agentResultTool(settings), agentSendTool(settings), agentStopTool(settings), agentListTool(settings)];
+}
+
+/** Narzędzia parytetu referencji obok rodziny AgentStart: Agent, zwrot pracy, komunikacja, zespół, demon i alias listy. */
+function extraAgentsTools(env: EnvSource): ToolDefinition[] {
+  const settings = readAgentsSettings(env);
+  const team = readTeamSettings(env);
+  const listAgents: ToolDefinition = { ...agentListTool(settings), name: "ListAgents", title: "List session agents" };
+  return [
+    agentTool(settings, { launcher: createAgentLauncher, definitions: loadDefinitionRegistry(env) }),
+    subagentHandbackTool(settings),
+    sendMessageTool(settings.MESSAGE_MAX_CHARS, team.BROADCAST_MAX),
+    ...teamTools(),
+    agentControlTool(settings),
+    listAgents,
+  ];
 }
 
 /** Definicje ze środowiska. */
@@ -33,7 +56,7 @@ function registerAgents(registry: ToolRegistry, tools: ToolDefinition[] = AGENTS
   return failed;
 }
 
-export { AGENTS_TOOLS, agentsTools, agentsToolsFromEnv, registerAgents };
+export { AGENTS_TOOLS, agentsTools, agentsToolsFromEnv, extraAgentsTools, registerAgents };
 export { TOOLS_AGENTS, readAgentsSettings } from "./config.ts";
 export type { AgentsSettings } from "./config.ts";
 export { AgentStore } from "./store.ts";
