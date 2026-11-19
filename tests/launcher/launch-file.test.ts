@@ -188,7 +188,7 @@ describe("environment", () => {
   });
 
   test("background variables are refused for the main role", () => {
-    const changes = { extraEnvironment: { CLAUDE_CODE_SUBAGENT_MODEL: "x" } };
+    const changes = { extraEnvironment: { DANACO_AGENT_DEFAULT_MODEL: "x" } };
     rejects(
       () => buildEnvironment(launch(), context("application", changes), new Set()),
       /only for the background role/,

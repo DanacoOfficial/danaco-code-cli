@@ -6,7 +6,7 @@
 // który nie jest opcją launchera. Fazy roota i programy sesji launchera w Pythonie nie są tu
 // przeniesione, bo silnik przenośny nie uruchamia fazy hosta.
 
-import { BACKGROUND_VARIABLES, GATEWAY_VARIABLES, LAUNCHER_VARIABLES } from "./launch-file.ts";
+import { GATEWAY_VARIABLES, LAUNCHER_VARIABLES } from "./launch-file.ts";
 
 const PROFILE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VERSION_NAME = /^([0-9]+\.[0-9]+\.[0-9]+)(?:-[0-9A-Za-z]+)?$/;
@@ -49,8 +49,9 @@ function backgroundEnvironment(entries: readonly string[]): Record<string, strin
       throw new InvocationError(`The --background-env value '${entry}' is not NAME=VALUE.`);
     }
     const name = match[1] ?? "";
-    const allowed = name.startsWith("DANACO_") || BACKGROUND_VARIABLES.includes(name);
-    if (!allowed) throw new InvocationError(`${name} is not a background process variable.`);
+    if (!name.startsWith("DANACO_")) {
+      throw new InvocationError(`${name} is not a background process variable.`);
+    }
     if (LAUNCHER_VARIABLES.includes(name) || GATEWAY_VARIABLES.includes(name)) {
       throw new InvocationError(`${name} is set only by the launcher.`);
     }
