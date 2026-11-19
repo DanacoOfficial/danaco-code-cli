@@ -29,6 +29,7 @@ import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
 import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
 import { nativeSessions } from "../tools/bridge/session.ts";
+import { catalogWire, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
@@ -359,6 +360,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, () => hooks.variables()), { confirm, notify });
   const signals = loopSignals(session.id);
+  // Wykaz startowy niesie opisy krótkie narzędzi wbudowanych; pole `tools` żądania zostaje bez opisów.
+  const toolCatalog = startCatalog(options.env);
   const inbox = new DeliveryInbox({
     batchEvents: keys.deliveryBatchEvents,
     batchChars: keys.deliveryBatchChars,
@@ -382,8 +385,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       model,
       maxTokens: keys.maxTokens,
       maxTurns: keys.maxTurns,
-      system: systemPrompt(keys, options.cwd, instructions),
-      tools: wireTools(registry),
+      system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions),
+      tools: catalogWire(wireTools(registry), toolCatalog),
       history,
       send: (params, abort) => client.messages.stream(params, { signal: abort }),
       execute,

@@ -110,11 +110,16 @@ function loopSignals(sessionId: string): LoopSignals {
   return known;
 }
 
+/** Sygnały istnieją tylko dla sesji prowadzonej przez pętlę agenta. */
+function findLoopSignals(sessionId: string): LoopSignals | undefined {
+  return hubs.get(sessionId);
+}
+
 function releaseLoopSignals(sessionId: string): void {
   hubs.delete(sessionId);
 }
 
-export { LoopSignals, loopSignals, releaseLoopSignals };
+export { LoopSignals, findLoopSignals, loopSignals, releaseLoopSignals };
 export type {
   AgentTextSignal,
   DeliverySignal,

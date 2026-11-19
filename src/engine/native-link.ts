@@ -34,8 +34,11 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     const session = options.sessions.for(options.context());
     if (attached?.session === session) return session;
     attached?.detach();
-    for (const delivered of session.drain()) options.inbox.accept(delivered);
-    const detach = session.subscribe((delivered) => options.inbox.accept(delivered));
+    const collect = (): void => {
+      for (const delivered of session.drain()) options.inbox.accept(delivered);
+    };
+    collect();
+    const detach = session.subscribe(collect);
     attached = { session, detach };
     return session;
   };
