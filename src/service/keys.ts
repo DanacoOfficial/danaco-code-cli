@@ -2,18 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupa zmiennych DANACO_SERVICE: progi czytnika wierszy strumienia, wersja protokołu i limity
-// komunikatów błędów.
+// Progi trybu usługi w grupie zmiennych DANACO_SERVICE.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
-/**
- * Grupa trybu usługi: wersja protokołu zapisywana w wierszu inicjalizacji, limit długości wiersza
- * wejścia bez znaku nowego wiersza, progi oddawania sterowania pętli zdarzeń przy czytaniu serii
- * wierszy, czas opróżniania zapisów przed zakończeniem po błędzie wejścia, odstęp pulsu
- * `keep_alive` (zero oznacza brak pulsu) oraz limity długości fragmentów cytowanych w błędach.
- */
+// Puls keep_alive o wartości zero oznacza brak pulsu.
 const SERVICE = defineGroup("SERVICE", {
   PROTOCOL_VERSION: { kind: "string", fallback: "1" },
   MAX_LINE_CHARS: { kind: "number", fallback: 268435456 },

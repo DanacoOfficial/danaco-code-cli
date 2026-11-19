@@ -12,7 +12,6 @@ import type { EnvSource } from "../config/index.ts";
 import type { Usage } from "../sdk/types.ts";
 import type { ModelLimits } from "./results.ts";
 
-/** Miernik kosztu: wycena zużycia odpowiedzi i granice modelu. */
 interface CostMeter {
   cost(model: string, usage: Usage): number;
   limits(model: string): ModelLimits;
@@ -41,10 +40,6 @@ function pricingUsage(usage: Usage) {
   };
 }
 
-/**
- * Tworzy miernik z katalogu modeli. Model spoza katalogu jest wyceniany cennikiem zastępczym
- * rdzenia, a jego okno kontekstu i limit odpowiedzi biorą się z wartości domyślnych grupy MODEL.
- */
 function createCostMeter(catalog: ModelCatalog): CostMeter {
   const resolver: PricingResolver = {
     catalog: (model) => catalog.pricingOf(model),
@@ -59,10 +54,6 @@ function createCostMeter(catalog: ModelCatalog): CostMeter {
   };
 }
 
-/**
- * Wczytuje katalog modeli wskazany w grupie MODEL i tworzy miernik. Brak ścieżki albo błąd
- * odczytu daje pusty katalog, w którym każdy model jest wyceniany cennikiem zastępczym.
- */
 async function loadCostMeter(env: EnvSource): Promise<CostMeter> {
   const config = resolveCoreConfig(env);
   const defaults = catalogDefaults(config);
