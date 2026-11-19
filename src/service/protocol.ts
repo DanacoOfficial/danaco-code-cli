@@ -500,6 +500,8 @@ type PermissionResult =
     };
 
 export { PERMISSION_MODES, RESULT_SUBTYPES, TERMINAL_REASONS };
+// Kontrakt okien Operatora (żądania `operator_*` i wiersz `operator_event`) opisuje moduł `./operator.ts`.
+export type { OperatorEventRow, OperatorRequest } from "./operator.ts";
 export type {
   PermissionMode,
   ResultSubtype,
