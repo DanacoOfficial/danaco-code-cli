@@ -10,8 +10,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { systemClock } from "../../../src/shared/index.ts";
 import { JobLimit, JobManager, JobNotFound } from "../../../src/tools/shell/manager.ts";
+import { runnerMain } from "../../../src/tools/shell/runner.ts";
 import { readShellSettings } from "../../../src/tools/shell/settings.ts";
-import { tempDir, waitUntil } from "./helpers.ts";
+import { openDescriptors, tempDir, waitUntil } from "./helpers.ts";
 
 /** Polecenie czekające bez słowa zakazanego na pierwszym planie. */
 const PY = "python3 -c 'import time; time.sleep(30)'";
@@ -201,4 +202,23 @@ test("a runner that cannot start reports the reason instead of hanging and concu
   expect(job.runnerError).toContain("ENOENT");
   const ids = new Set([mgr.start("true", { cwd: mgr.sessionDir, env }), mgr.start("true", { cwd: mgr.sessionDir, env })].map((item) => item.jobId));
   expect(ids.size).toBe(2);
+});
+
+test("a start rejected by the process launcher releases the runner log descriptor", () => {
+  const mgr = manager("log-handle");
+  const before = openDescriptors();
+  for (let attempt = 0; attempt < 3; attempt++) expect(() => mgr.start("true", { cwd: mgr.sessionDir, env: { ...env, BROKEN: "a\0b" } })).toThrow();
+  expect(openDescriptors()).toBe(before);
+});
+
+test("the runner releases the output descriptors when the input file cannot be opened", async () => {
+  const directory = tempDir("runner-handle");
+  const spec = { argv: [], script: "true", cwd: "", timeout_s: 0, stdout: path.join(directory, "out.txt"), stderr: path.join(directory, "err.txt"), merge: false, stdin: path.join(directory, "missing-input"), limits: {}, term_grace_s: 5 };
+  fs.writeFileSync(path.join(directory, "spec.json"), JSON.stringify(spec));
+  const before = openDescriptors();
+  expect(await runnerMain(directory)).toBe(0);
+  expect(openDescriptors()).toBe(before);
+  const result = JSON.parse(fs.readFileSync(path.join(directory, "result.json"), "utf-8")) as { exitCode: number; runnerError: string };
+  expect(result.exitCode).toBe(127);
+  expect(result.runnerError).toContain("ENOENT");
 });

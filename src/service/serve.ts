@@ -37,8 +37,9 @@ async function serveOverSocket(
     server.once("error", reject);
     server.listen(path, resolve);
   });
+  let socket: Socket | undefined;
   try {
-    const socket = await new Promise<Socket>((resolve) => {
+    socket = await new Promise<Socket>((resolve) => {
       server.once("connection", (connection) => {
         server.close();
         resolve(connection);
@@ -46,6 +47,7 @@ async function serveOverSocket(
     });
     return await run(createConnection(socket));
   } finally {
+    socket?.end();
     try {
       rmSync(path, { force: true });
     } catch {

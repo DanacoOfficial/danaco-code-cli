@@ -94,6 +94,19 @@ test("storeDiff writes a masked, truncated private diff file and returns an empt
   }
 });
 
+test("storeDiff prunes the diff directory after every write when the pruning interval equals 1", () => {
+  const { root, cleanup } = tempRoot();
+  try {
+    const session = join(root, "session");
+    mkdirSync(session);
+    const runtime = testRuntime(root, { DANACO_SESSION: session, DANACO_TOOLS_CORE_PREVIEW_PRUNE_EVERY: "1", DANACO_TOOLS_CORE_PREVIEW_DIFFS_MAX_FILES: "2" });
+    for (let index = 0; index < 4; index++) expect(storeDiff("/x/p" + index + ".txt", "+a", runtime)).not.toBe("");
+    expect(readdirSync(join(session, "preview", "diffs")).filter((name) => name.endsWith(".diff"))).toHaveLength(2);
+  } finally {
+    cleanup();
+  }
+});
+
 test("pruneDiffs removes the oldest diff files beyond the count and size limits and returns the number removed", () => {
   const { root, cleanup } = tempRoot();
   try {
@@ -129,6 +142,8 @@ test("renderPreviewMarkdown shows sections with the latest events, escapes pipes
     expect(markdown).toContain("## Zmiany plików");
     expect(markdown).toContain("| 22:13:20 | ok | Edit | /a\\|b.txt | zmiana wielowierszowa ([diff](/d/1.diff)) |");
     expect(markdown.endsWith("\n")).toBe(true);
+    emit("change", "Write", "ok", "/dir/a\nb.txt", "x", {}, runtime);
+    expect(renderPreviewMarkdown(runtime)).toContain("| Write | /dir/a b.txt | x |");
   } finally {
     cleanup();
   }

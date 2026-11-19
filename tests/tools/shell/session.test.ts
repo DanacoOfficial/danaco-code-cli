@@ -75,6 +75,26 @@ test("a shell session reports readiness, runs commands with a done signal and ke
   await pool.closeAll();
 }, 20000);
 
+test("the done signal finds the callback of a job whose directory contains spaces", async () => {
+  const { mgr, pool, root } = setup("with spaces");
+  expect(root).toContain(" ");
+  const [shell] = await pool.get("main", () => env, "/tmp", 15000);
+  const job = mgr.beginExternal("echo spaced", shell.pid, { cwd: "/tmp", env: {} });
+  expect(job.directory).toContain(" ");
+  await shell.acquire(1000);
+  const code = await new Promise<number>((resolve) => {
+    shell.run(job, {
+      onDone: (value) => {
+        shell.release();
+        resolve(value);
+      },
+    });
+  });
+  expect(code).toBe(0);
+  expect(fs.readFileSync(job.stdoutPath, "utf-8")).toBe("spaced\n");
+  await pool.closeAll();
+}, 20000);
+
 test("acquire serialises calls and throws SessionBusy with the current job id after the timeout", async () => {
   const { mgr, pool } = setup("busy");
   const [shell] = await pool.get("main", () => env, "/tmp", 15000);

@@ -230,7 +230,7 @@ interface ScopePolicy {
   asGivenDirectories: readonly string[];
 }
 
-/** `unresolved` oznacza ścieżkę żądania, której nie udało się ustalić, albo brak wymaganej ścieżki zapisu. */
+/** `unresolved` oznacza, że ścieżek żądania nie ustalono w pełni: błędny wpis narzędzia, błędne pole wejścia, błąd kanonizacji albo brak wymaganej ścieżki zapisu. */
 interface ToolPathFacts {
   paths: readonly SubjectPath[];
   unresolved: boolean;

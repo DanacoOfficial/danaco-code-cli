@@ -23,6 +23,11 @@ test("parseTime accepts dates, minutes and seconds with optional Z and rejects o
   expect(parseTime("2026-10-26 05:00:30")).toBe(Date.UTC(2026, 9, 26, 5, 0, 30));
   expect(parseTime("wczoraj")).toBeUndefined();
   expect(parseTime("")).toBeUndefined();
+  expect(parseTime("2026-02-30")).toBeUndefined();
+  expect(parseTime("2026-13-01")).toBeUndefined();
+  expect(parseTime("2026-10-26T24:00")).toBeUndefined();
+  expect(parseTime("2026-10-26T05:61")).toBeUndefined();
+  expect(parseTime("2028-02-29")).toBe(Date.UTC(2028, 1, 29));
 });
 
 test("readTasks returns an empty object for a missing file and typed errors for broken content", () => {

@@ -5,7 +5,7 @@
 #
 # Nagrywa wyniki pierwowzoru: genfix.sh evidence reports supervisor debugger team
 set -u
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 FIX="$(cd ../fixtures && pwd)"
 SCRIPTS_DIRECTORY="${SCRIPTS_DIRECTORY:-/danaco-nexus/danaco-config/danaco-server-config/hooks/work-mode/scripts}"
 export SCRIPTS_DIRECTORY

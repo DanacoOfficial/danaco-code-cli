@@ -42,16 +42,20 @@ function encodeCursor(state: MonitorState): string {
 
 function decodeCursor(value: string): MonitorState {
   if (value === "") return { offsets: {}, reported: [], since: 0 };
+  const rejected = () => new ToolError("invalid_argument", "Field cursor does not come from a Monitor result.", "Omit cursor to start from the current state.");
   let data: unknown;
   try {
     data = JSON.parse(Buffer.from(value, "base64url").toString("utf-8"));
   } catch {
-    throw new ToolError("invalid_argument", "Field cursor does not come from a Monitor result.", "Omit cursor to start from the current state.");
+    throw rejected();
   }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) throw new ToolError("invalid_argument", "Field cursor does not come from a Monitor result.", "Omit cursor to start from the current state.");
+  if (typeof data !== "object" || data === null || Array.isArray(data)) throw rejected();
   const record = data as Record<string, unknown>;
   const since = Number(record["since"] ?? 0);
   const offsets = typeof record["offsets"] === "object" && record["offsets"] !== null ? (record["offsets"] as Record<string, [number, number]>) : {};
+  for (const pair of Object.values(offsets)) {
+    if (!Array.isArray(pair) || pair.length !== 2 || pair.some((offset) => !Number.isInteger(offset) || offset < 0)) throw rejected();
+  }
   return { offsets: { ...offsets }, reported: Array.isArray(record["reported"]) ? (record["reported"] as string[]) : [], since: Number.isFinite(since) ? since : 0 };
 }
 

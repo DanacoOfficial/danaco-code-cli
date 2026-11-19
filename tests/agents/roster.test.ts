@@ -115,6 +115,21 @@ test("a worker record keeps a pending upgrade respawn and drops any other pendin
   expect(dropped?.pendingRespawn).toBeUndefined();
 });
 
+test("a worker record carries unknown keys, including __proto__, to the next write unchanged", () => {
+  const record = JSON.parse(
+    JSON.stringify(worker()).slice(0, -1) + ',"futureField":5,"__proto__":{"inherited":true}}',
+  ) as Record<string, unknown>;
+  const raw = { proto: 1, supervisorPid: 1, updatedAt: 1, workers: { "0123abcd": record } };
+  const parsed = parseRoster(raw, 1, 1, MAX_CELLS).roster.workers["0123abcd"];
+  expect(parsed?.extras).toBeDefined();
+  expect(Object.keys(parsed?.extras ?? {})).toEqual(["futureField", "__proto__"]);
+  expect(Object.getPrototypeOf(parsed?.extras)).toBe(Object.prototype);
+  const written = stampRoster(parseRoster(raw, 1, 1, MAX_CELLS).roster, 1, 1).workers["0123abcd"];
+  expect(Object.keys(written ?? {})).toContain("__proto__");
+  expect(JSON.parse(JSON.stringify(written)).futureField).toBe(5);
+  expect(JSON.stringify(written)).toContain('"__proto__":{"inherited":true}');
+});
+
 test("stamping a roster sets the supervisor pid and time and drops the parse-failed flag", () => {
   const failed = parseRoster("broken", 1, 1, MAX_CELLS).roster;
   const stamped = stampRoster(failed, 55, 7000);

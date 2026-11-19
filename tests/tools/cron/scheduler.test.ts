@@ -241,6 +241,26 @@ describe("bash actions and process control", () => {
     released!.release();
   });
 
+  test("It closes the run with code -1 and releases the lock when the process does not start.", async () => {
+    let calls = 0;
+    session = makeSession({}, (_op, path) => {
+      calls += 1;
+      return calls > 1 ? join(path, "missing-directory") : path;
+    });
+    session.service.jobs.create({ schedule: "every 1m", command: "true", cwd: session.dir, confirm_command: true }, NOW);
+    expect(session.service.scheduler.runOnce(NOW + 2 * MINUTE)).toBe(1);
+    await session.service.actions.drain();
+    const final = processEvents("error").at(-1)!;
+    expect(final.fields["exit_code"]).toBe(-1);
+    expect(final.fields["timed_out"]).toBe(false);
+    expect((final.fields["tail"] as string[]).join("\n")).toContain("[start failed: ENOENT]");
+    expect(session.service.store.snapshot()[0]!.last_exit).toBe(-1);
+    expect(session.service.actions.runningCount).toBe(0);
+    const released = session.service.actions.acquireRunLock("cron-1");
+    expect(released).not.toBeNull();
+    released!.release();
+  });
+
   test("It prunes old logs keeping the newest per job and ignores removal failures, tail of a missing file is empty.", () => {
     session = makeSession();
     const directory = session.service.actions.outputDirectory();
