@@ -14,16 +14,18 @@ import { ToolError, ToolRegistry } from "./tool.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "./tool.ts";
 import { defaultGateHost } from "../permissions/context.ts";
 import { needsGateBeforeRun, permissionFromEnv } from "./permission-adapter.ts";
-import { agentsToolsFromEnv } from "./agents/index.ts";
+import { agentsToolsFromEnv, extraAgentsTools } from "./agents/index.ts";
 import { createCronTools } from "./cron/tools.ts";
 import { FILES_TOOLS } from "./files/index.ts";
 import { GIT_TOOLS } from "./git/index.ts";
 import { createLspTools } from "./lsp/index.ts";
+import { createScheduleWakeupTool } from "./schedule/schedule-wakeup.ts";
 import { SESSION_TOOLS } from "./session/index.ts";
 import { createShellTools } from "./shell/index.ts";
-import { TASKS_TOOLS } from "./tasks/index.ts";
+import { TASK_STOP, TASKS_TOOLS } from "./tasks/index.ts";
 import { visibleVmTools } from "./vm/index.ts";
 import { webTools } from "./web/index.ts";
+import { workflowTool } from "./workflow/workflow-tool.ts";
 
 /** Definicje wszystkich wbudowanych narzędzi ze środowiska env. */
 function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
@@ -31,7 +33,11 @@ function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
     ...FILES_TOOLS,
     ...createShellTools(env),
     ...agentsToolsFromEnv(env),
+    ...extraAgentsTools(env),
     ...TASKS_TOOLS,
+    TASK_STOP,
+    workflowTool,
+    createScheduleWakeupTool(),
     ...webTools(),
     ...GIT_TOOLS,
     ...createLspTools(),
