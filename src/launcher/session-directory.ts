@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Katalog sesji ma postać `<konto>/sessions/<projekt>/<data>-<id8>/runtime` jak w launcherze w
-// Pythonie, bo hook sesji odnajduje go po końcówce `-<id8>` i uzupełnia w trakcie pracy.
+// Katalog sesji ma postać `<konto>/sessions/<projekt>/<data>-<id8>/runtime`, bo hook sesji
+// odnajduje go po końcówce `-<id8>` i uzupełnia w trakcie pracy.
 
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
 import { rmSync, rmdirSync } from "node:fs";
@@ -33,7 +33,10 @@ function isRealDirectory(path: string): boolean {
   }
 }
 
-/** Dom z dowiązaniem `sessions` (dawny układ `files/`) ma katalog konta piętro wyżej. */
+/**
+ * Gdy `sessions` w katalogu domowym jest dowiązaniem albo nie istnieje, katalog konta leży
+ * piętro wyżej.
+ */
 function accountDirectory(home: string): string {
   return isRealDirectory(join(home, "sessions")) ? home : dirname(home);
 }

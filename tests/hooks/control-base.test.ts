@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy podstawy kontroli agentów Danaco: normalizacja tekstu, odczyt transkryptu i warianty komunikatów.
+
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

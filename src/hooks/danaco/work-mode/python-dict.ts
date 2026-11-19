@@ -2,6 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Aktualizacja słownika jak `dict.update` Pythona.
+
 import { pyTypeName } from "../gate/python.ts";
 import { PythonTypeError, PythonValueError } from "../guards/python-os.ts";
 import { isPyDict, setKey } from "./python-value.ts";

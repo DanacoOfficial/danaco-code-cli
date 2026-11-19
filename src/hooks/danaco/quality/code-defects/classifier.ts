@@ -77,7 +77,7 @@ function underPrefix(path: string, prefixes: readonly string[]): boolean {
 }
 
 // Ostatnie wiersze komentarza mogą być początkiem bloku, który model jeszcze pisze, dlatego
-// w trakcie odbioru uznajemy tylko trafienia leżące przed tym niedokończonym blokiem.
+// w trakcie odbioru uwzględniane są wyłącznie trafienia leżące przed tym niedokończonym blokiem.
 function stableLimit(lines: readonly string[]): number {
   let limit = lines.length;
   while (limit > 0 && /^\s*(?:\/\/|#|\*|\/\*)/.test(lines[limit - 1] ?? "")) limit--;

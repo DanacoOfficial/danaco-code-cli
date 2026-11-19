@@ -2,12 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt plików źródłowych: tylko zwykłe pliki w granicy rozmiaru, bez blokowania się na potokach
-// i urządzeniach.
+// Odczyt zwykłych plików źródłowych.
 
 import * as fs from "node:fs";
 
-/** Czy ścieżka (po rozwiązaniu dowiązań) jest zwykłym plikiem nie większym niż `limit` bajtów. */
+/** Czy ścieżka jest zwykłym plikiem do `limit` bajtów. */
 function isRegular(filePath: string, limit: number): boolean {
   try {
     const info = fs.statSync(filePath);
@@ -17,11 +16,7 @@ function isRegular(filePath: string, limit: number): boolean {
   }
 }
 
-/**
- * Zwraca treść zwykłego pliku do `limit` bajtów jako tekst UTF-8 (bajty niepoprawne są
- * zastępowane) albo `null` dla potoku, urządzenia, braku pliku i pliku zbyt dużego. Deskryptor
- * jest otwierany bez blokowania i bez przejęcia terminala, więc FIFO nie zawiesza odczytu.
- */
+/** Treść zwykłego pliku do `limit` bajtów albo `null`; nie blokuje się na FIFO. */
 function readText(filePath: string, limit: number): string | null {
   let descriptor: number;
   try {

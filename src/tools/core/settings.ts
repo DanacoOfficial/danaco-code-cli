@@ -2,16 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupa zmiennych TOOLS_CORE z wartościami domyślnymi oryginału oraz pochodne: limit znaków
-// wyniku, nazwa narzędzia odczytu i przełączniki maskowania, podglądu i nadpisywania zapisu.
+// Grupa zmiennych TOOLS_CORE z wartościami domyślnymi oraz wartości pochodne i przełączniki.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-/**
- * Zmienne rdzenia narzędzi `DANACO_TOOLS_CORE_<NAZWA>`; każda liczba z oryginału ma tu swoją
- * wartość domyślną, a logika nie zawiera stałych liczbowych.
- */
+/** Zmienne `DANACO_TOOLS_CORE_<NAZWA>`; logika nie zawiera stałych liczbowych. */
 const TOOLS_CORE = defineGroup("TOOLS_CORE", {
   ETAG_LEN: { kind: "number", fallback: 12 },
   ETAG_LEN_MIN: { kind: "number", fallback: 4 },
@@ -69,23 +65,15 @@ function coreSettings(env: EnvSource): CoreSettings {
   return readGroup(TOOLS_CORE, env);
 }
 
-/** Wzorzec liczby całkowitej w zmiennej hosta. */
 const INTEGER_PATTERN = /^[+-]?\d+$/;
 
-/**
- * Limit tokenów wyniku z `MAX_MCP_OUTPUT_TOKENS` (zmienna hosta); wartość pusta albo nieczytelna
- * daje wartość domyślną z ustawień.
- */
+/** Limit tokenów z `MAX_MCP_OUTPUT_TOKENS`; wartość pusta albo nieczytelna daje wartość domyślną. */
 function outputTokens(env: EnvSource, fallback: number): number {
   const raw = (env["MAX_MCP_OUTPUT_TOKENS"] ?? "").trim();
   return INTEGER_PATTERN.test(raw) ? Number.parseInt(raw, 10) : fallback;
 }
 
-/**
- * Najwyższa liczba znaków wyniku przyjmowana przez Code CLI: `MAX_MCP_OUTPUT_TOKENS` razy znaki
- * na token, pomniejszone o margines procentowy, nie więcej niż sufit i nie mniej niż dolna
- * granica.
- */
+/** Najwyższa liczba znaków wyniku: tokeny razy znaki na token, pomniejszone o margines, w granicach ustawień. */
 function resultLimit(env: EnvSource): number {
   const settings = coreSettings(env);
   const tokens = outputTokens(env, settings.OUTPUT_TOKENS);

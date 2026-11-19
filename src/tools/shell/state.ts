@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Środowisko wykonawcze jednej sesji (menedżer zadań i pula powłok) współdzielone między
-// wywołaniami narzędzi oraz środowisko procesów potomnych i zapamiętany katalog powłoki.
+// Środowisko wykonawcze sesji, środowisko procesów potomnych i zapamiętany katalog powłoki.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +15,6 @@ import { SessionPool } from "./session.ts";
 import { jobsDirectory, readShellSettings, temporaryDirectory } from "./settings.ts";
 import type { ShellSettings } from "./settings.ts";
 
-/** Menedżer zadań i pula powłok jednej sesji wraz z ustawieniami odczytanymi przy wywołaniu. */
 interface ShellRuntime {
   settings: ShellSettings;
   manager: JobManager;
@@ -26,14 +24,10 @@ interface ShellRuntime {
   finished: Job[];
 }
 
-/** Rejestr środowisk: klucz to identyfikator sesji i katalog zadań. */
+/** Rejestr środowisk według sesji i katalogu zadań. */
 const RUNTIMES = new Map<string, ShellRuntime>();
 
-/**
- * Środowisko wykonawcze dla kontekstu wywołania: tworzone raz na sesję i katalog zadań (wtedy
- * też sprzątanie po `JOBS_KEEP_DAYS`); ustawienia i środowisko z kontekstu odświeżane przy
- * każdym wywołaniu.
- */
+/** Środowisko tworzone raz na sesję i katalog zadań (z sprzątaniem po `JOBS_KEEP_DAYS`); ustawienia odświeżane przy wywołaniu. */
 function runtimeFor(context: ToolContext): ShellRuntime {
   const env = context.env;
   const settings = readShellSettings(env);
@@ -54,17 +48,14 @@ function runtimeFor(context: ToolContext): ShellRuntime {
   return runtime;
 }
 
-/** Zamyka powłoki i usuwa z rejestru wszystkie środowiska (testy, koniec procesu). */
+/** Zamyka powłoki i czyści rejestr (testy, koniec procesu). */
 async function closeRuntimes(): Promise<void> {
   const runtimes = [...RUNTIMES.values()];
   RUNTIMES.clear();
   for (const runtime of runtimes) await runtime.pool.closeAll();
 }
 
-/**
- * Środowisko polecenia: zestaw systemowy bez poświadczeń, jawne TMPDIR, DANACO_SESSION
- * i DANACO_CODE_CLI_SESSION_ID, nazwy z `ENV_ALLOWED` oraz zmienne z pola `env`.
- */
+/** Środowisko polecenia: zestaw systemowy bez poświadczeń, identyfikatory sesji, `ENV_ALLOWED` i pole `env`. */
 function childEnvironment(runtime: ShellRuntime, extra: Record<string, string> = {}): Record<string, string> {
   const source = runtime.env;
   const explicit: Record<string, string> = { TMPDIR: temporaryDirectory(source) };
@@ -74,10 +65,7 @@ function childEnvironment(runtime: ShellRuntime, extra: Record<string, string> =
   return commandEnvironment(source, explicit, runtime.settings.ENV_ALLOWED, extra);
 }
 
-/**
- * Katalog zapisany w migawce powłoki `shell` (może być chroniony po `cd`), istniejący; inaczej
- * pusty.
- */
+/** Katalog zapisany w migawce powłoki `shell` (także chroniony), jeżeli istnieje; inaczej pusty. */
 function recordedShellCwd(runtime: ShellRuntime, shell: string): string {
   let value = "";
   try {
@@ -88,7 +76,7 @@ function recordedShellCwd(runtime: ShellRuntime, shell: string): string {
   return value !== "" && fs.existsSync(value) && fs.statSync(value).isDirectory() ? value : "";
 }
 
-/** Zapamiętany katalog powłoki bez katalogów chronionych (te nie są zapamiętywane). */
+/** Zapamiętany katalog powłoki bez katalogów chronionych. */
 function sessionShellCwd(runtime: ShellRuntime, shell: string): string {
   const value = recordedShellCwd(runtime, shell);
   return value !== "" && isProtected(value, runtime.settings, runtime.env) ? "" : value;

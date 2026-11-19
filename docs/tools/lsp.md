@@ -1,5 +1,6 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-# Podsystem lsp — inwentarz narzędzi i przypadków brzegowych
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+# Podsystem `lsp` — inwentarz narzędzi i przypadków brzegowych
 
 Port programu `danaco_lsp` (danaco-code-mcp) do narzędzi wbudowanych Danaco Code. Źródła pierwowzoru:
 `lsp/danaco_lsp/{client,files,operations,pool,servers,symbols,tools,program}.py`, `PROGRAM.md`, `README.md`
@@ -46,7 +47,7 @@ bramkę uprawnień `ctx.permission` jako `exec`; odmowa albo pytanie bez zgody o
 | `TEXT_PREVIEW_CHARS` | przycięcie tekstu wiersza w pozycji | 200 |
 | `MESSAGE_MAX_CHARS` | przycięcie komunikatu diagnostyki | 500 |
 
-Ścieżki chronione: dodatkowo czytana jest zmienna `DANACO_TOOLS_FILES_PATHS_PROTECTED` (lista rozdzielona dwukropkami), wspólna z podsystemem files.
+Ścieżki chronione: dodatkowo czytana jest zmienna `DANACO_TOOLS_FILES_PATHS_PROTECTED` (lista rozdzielona dwukropkami), wspólna z podsystemem `files`.
 
 ## Środowisko
 

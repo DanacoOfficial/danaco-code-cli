@@ -13,7 +13,7 @@ type RegistryKind = "string" | "number" | "boolean" | "list";
 /** Wartość `null` oznacza brak wartości domyślnej. */
 type RegistryValue = string | number | boolean | readonly (string | number)[] | null;
 
-/** Dla zmiennej oznaczonej `sensitive` wartości domyślnej nie przechowujemy w repozytorium. */
+/** Dla zmiennej oznaczonej `sensitive` wartość domyślna nie jest przechowywana w repozytorium. */
 interface RegistryEntry {
   name: string;
   kind: RegistryKind;

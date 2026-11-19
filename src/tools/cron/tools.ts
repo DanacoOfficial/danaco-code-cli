@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Narzędzia CronCreate, CronList i CronDelete: schematy wejścia, bramka uprawnień, mapowanie
-// błędów na kody oryginału, tekst zapasowy dla modelu oraz widoki (panel z parami i osią czasu,
+// błędów na kody pierwowzoru, tekst zapasowy dla modelu oraz widoki (panel z parami i osią czasu,
 // tabela, panel potwierdzenia).
 
 import { redactSecrets } from "../../auth/index.ts";
@@ -22,7 +22,7 @@ import { safeEvent } from "./sink.ts";
 import type { CronJob } from "./store.ts";
 import { parseTime } from "./time.ts";
 
-/** Nazwa narzędzia tworzącego zadanie (PascalCase, jak w oryginale). */
+/** Nazwa narzędzia tworzącego zadanie (PascalCase). */
 const CREATE = "CronCreate";
 /** Nazwa narzędzia wykazu zadań. */
 const LIST = "CronList";
@@ -36,7 +36,7 @@ const JOB_FIELDS = ["id", "name", "schedule", "action", "state", "next_run", "la
 /** Funkcja wybierająca usługę cron dla kontekstu wywołania (po katalogu sesji). */
 type ServiceResolver = (context: ToolContext) => CronService;
 
-/** Opis `CronCreate` dla modelu, w stylu oryginału (instrukcje, zakaz, przykład). */
+/** Opis `CronCreate` dla modelu, w stylu pierwowzoru (instrukcje, zakaz, przykład). */
 const CREATE_DESCRIPTION = `Tworzy zadanie cykliczne: harmonogram (wyrażenie cron albo interwał) i akcja wykonywana w tle przez serwer.
 
 # Instrukcje
@@ -245,7 +245,7 @@ function deleteTool(resolve: ServiceResolver): ToolDefinition {
 /**
  * Buduje wybór usługi z pamięcią podręczną po katalogu sesji; środowisko, katalog roboczy
  * i zegar pochodzą z kontekstu pierwszego wywołania w danej sesji. Nowa usługa od razu
- * uruchamia wykonawcę harmonogramu (odpowiednik startu wykonawcy w oryginale).
+ * uruchamia wykonawcę harmonogramu.
  */
 function cachedResolver(): ServiceResolver {
   const services = new Map<string, CronService>();
@@ -260,7 +260,7 @@ function cachedResolver(): ServiceResolver {
 }
 
 /**
- * Buduje trzy narzędzia cron w kolejności oryginału. Granice liczbowe schematu pochodzą z grupy
+ * Buduje trzy narzędzia cron w kolejności pierwowzoru. Granice liczbowe schematu pochodzą z grupy
  * `TOOLS_CRON` odczytanej z przekazanego środowiska; wykonanie korzysta z ustawień usługi.
  */
 function createCronTools(env: EnvSource, resolve: ServiceResolver = cachedResolver()): ToolDefinition[] {

@@ -2,28 +2,24 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polityka zapisów w repozytorium: gałęzie chronione, konwencja komunikatów Conventional Commits,
-// stopka autorstwa Danaco Agent i rozpoznanie plików z poświadczeniami.
+// Polityka zapisów: gałęzie chronione, Conventional Commits, stopka autorstwa i pliki z poświadczeniami.
 
 import { basename, join } from "node:path";
 import { ToolError } from "../tool.ts";
 import { isProtected } from "./guard.ts";
 import type { GitSettings } from "./settings.ts";
 
-/** Stopka autorstwa dopisywana do komunikatu rewizji. */
 const FOOTER = "Co-Authored-By: Danaco Agent in Danaco Code CLI [danaco-agent-5-0] <support@danaco-group.pl>";
-/** Fragment stopki (małymi literami) rozpoznający już obecną stopkę. */
+/** Fragment stopki (małymi literami) rozpoznający obecną stopkę. */
 const FOOTER_MARKER = "co-authored-by: danaco agent in danaco code cli";
-/** Typy nagłówka Conventional Commits. */
 const COMMIT_TYPES = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert"];
 /** Wzorzec nagłówka `typ(zakres)!: opis`. */
 const HEADER = new RegExp("^(" + COMMIT_TYPES.join("|") + ")(\\([^)\\s]+\\))?!?: \\S.*$");
-/** Wzorzec wiersza trailera `Klucz: wartość`. */
 const TRAILER = /^[A-Za-z][A-Za-z-]*: \S/;
-/** Wzorce nazw plików z poświadczeniami (dopasowanie bez rozróżniania wielkości liter). */
+/** Wzorce nazw plików z poświadczeniami (bez rozróżniania wielkości liter). */
 const SENSITIVE = [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "id_ecdsa*", ".netrc", "*.kdbx",
   "credentials", "credentials.*", "secrets.*", ".credentials.json", ".credentials.json.*", "*oauth*.json", "*oauth*.json.*"];
-/** Wzorce nazw wyłączonych z listy wrażliwych (szablony i klucze publiczne). */
+/** Wyłączenia z listy wrażliwych: szablony i klucze publiczne. */
 const SENSITIVE_EXEMPT = ["*.example", "*.sample", "*.template", "*.pub"];
 
 function globToRegExp(pattern: string): RegExp {
@@ -31,34 +27,30 @@ function globToRegExp(pattern: string): RegExp {
   return new RegExp("^" + escaped + "$");
 }
 
-/** Czy napis pasuje do wzorca fnmatch z rozróżnianiem wielkości liter. */
+/** Dopasowanie wzorca fnmatch z rozróżnianiem wielkości liter. */
 function fnmatch(name: string, pattern: string): boolean {
   return globToRegExp(pattern).test(name);
 }
 
-/** Czy nazwa gałęzi pasuje do któregoś wzorca chronionego z ustawień. */
 function isProtectedBranch(name: string, settings: GitSettings): boolean {
   return settings.protectedBranches.some((pattern) => fnmatch(name, pattern));
 }
 
-/** Odmawia (`permission`) rewizji na gałęzi chronionej z podpowiedzią o GitBranch. */
+/** Odmawia (`permission`) rewizji na gałęzi chronionej. */
 function checkBranch(branch: string, settings: GitSettings): void {
   if (isProtectedBranch(branch, settings))
     throw new ToolError("permission", "branch " + branch + " is protected by repository policy (changes go through review, not directly)",
       "Create a working branch with GitBranch; the protected list is the variable DANACO_TOOLS_GIT_PROTECTED_BRANCHES.");
 }
 
-/** Czy nazwa pliku wskazuje poświadczenia; porównanie bez rozróżniania wielkości liter. */
+/** Czy nazwa pliku wskazuje poświadczenia. */
 function isSensitive(path: string): boolean {
   const base = basename(path).toLowerCase();
   if (SENSITIVE_EXEMPT.some((pattern) => fnmatch(base, pattern))) return false;
   return SENSITIVE.some((pattern) => fnmatch(base, pattern));
 }
 
-/**
- * Odmawia (`permission`), gdy którakolwiek ścieżka to plik z poświadczeniami albo ścieżka
- * chroniona.
- */
+/** Odmawia (`permission`), gdy ścieżka to plik z poświadczeniami albo ścieżka chroniona. */
 function checkFiles(paths: string[], settings: GitSettings, root?: string): void {
   const blocked = paths.filter((path) => isSensitive(path) || (root !== undefined && isProtected(join(root, path), root, settings)));
   if (blocked.length > 0)
@@ -66,9 +58,7 @@ function checkFiles(paths: string[], settings: GitSettings, root?: string): void
       "Remove the file from the list or add it to .gitignore.");
 }
 
-/**
- * Obcina białe znaki; odrzuca pusty komunikat i nagłówek niezgodny z konwencją (gdy wymagana).
- */
+/** Odrzuca pusty komunikat i nagłówek niezgodny z konwencją (gdy wymagana). */
 function checkMessage(message: string, settings: GitSettings): string {
   const text = (message ?? "").trim();
   if (!text) throw new ToolError("invalid_argument", "commit message is required");
@@ -79,7 +69,7 @@ function checkMessage(message: string, settings: GitSettings): string {
   return text;
 }
 
-/** Dopisuje stopkę autorstwa, gdy jej brak; po akapicie trailerów bez pustego wiersza. */
+/** Dopisuje stopkę autorstwa, gdy jej brak. */
 function ensureFooter(message: string): string {
   const text = message.replace(/\s+$/, "");
   if (text.toLowerCase().includes(FOOTER_MARKER)) return text + "\n";

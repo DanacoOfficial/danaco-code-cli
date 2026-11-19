@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Usuwanie zakończonych zadań na żądanie (purge) oraz po `JOBS_KEEP_DAYS` dobach we wszystkich
-// sesjach katalogu zadań, razem z nieużywanymi migawkami stanu powłok.
+// Usuwanie zakończonych zadań na żądanie i po `JOBS_KEEP_DAYS` dobach wraz z migawkami powłok.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +10,6 @@ import { fileMtime, safeName } from "./files.ts";
 import { isJobId, jobFromDirectory } from "./job.ts";
 import type { Job } from "./job.ts";
 
-/** Część menedżera używana przez sprzątanie: katalogi, sesja, odczyt stanu i czas. */
 interface PruneHost {
   jobsDir: string;
   session: string;
@@ -22,10 +20,7 @@ interface PruneHost {
   forget(jobId: string): void;
 }
 
-/**
- * Usuwa zakończone zadania sesji starsze niż `olderThanSeconds` (liczone od końca); zwraca
- * liczbę.
- */
+/** Usuwa zakończone zadania sesji starsze niż `olderThanSeconds`; zwraca ich liczbę. */
 function purgeJobs(host: PruneHost, olderThanSeconds = 0): number {
   let removed = 0;
   const now = host.now();
@@ -39,10 +34,7 @@ function purgeJobs(host: PruneHost, olderThanSeconds = 0): number {
   return removed;
 }
 
-/**
- * Usuwa katalogi migawek `shells/<nazwa>`, w których żaden plik nie zmieniał się od `limit`;
- * pusty `shells` też.
- */
+/** Usuwa migawki `shells/<nazwa>` nieużywane od `limit` oraz pusty katalog `shells`. */
 function pruneShells(directory: string, limit: number): void {
   for (const name of fs.readdirSync(directory)) {
     const target = path.join(directory, name);
@@ -57,9 +49,7 @@ function pruneShells(directory: string, limit: number): void {
   }
 }
 
-/**
- * Usuwa jeden wpis katalogu sesji starszy niż `limit`; zwraca liczbę usuniętych zadań (0 albo 1).
- */
+/** Usuwa wpis katalogu sesji starszy niż `limit`; zwraca 0 albo 1 (usunięte zadanie). */
 function pruneEntry(host: PruneHost, target: string, name: string, limit: number): number {
   if (name === "shells" && fs.statSync(target).isDirectory()) {
     pruneShells(target, limit);
@@ -80,11 +70,7 @@ function pruneEntry(host: PruneHost, target: string, name: string, limit: number
   return expired ? 1 : 0;
 }
 
-/**
- * Sprzątanie po `keepDays`: zakończone zadania wszystkich sesji z katalogu (tylko katalogi
- * własnego konta), pliki pomocnicze i migawki; puste katalogi obcych sesji są usuwane, katalog
- * bieżącej sesji zostaje. `keepDays ≤ 0` wyłącza sprzątanie.
- */
+/** Sprzątanie po `keepDays` w sesjach własnego konta; `keepDays ≤ 0` wyłącza. */
 function pruneOld(host: PruneHost): number {
   if (host.keepDays <= 0) return 0;
   const limit = host.now() - host.keepDays * 86400 * 1000;

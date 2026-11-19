@@ -132,7 +132,12 @@ class StrictParser {
       this.space();
       const item = this.value();
       if (Object.hasOwn(result, key)) throw new Error(`key ${pyRepr(key)} occurs more than once`);
-      result[key] = item;
+      Object.defineProperty(result, key, {
+        value: item,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
       this.space();
       const next = this.text[this.index++];
       if (next === "}") return result;

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -11,13 +12,14 @@ import {
   flattenSettings,
   loadSettingsLayer,
   mergeSettings,
+  resolveOperatorSettings,
   resolveSettings,
 } from "../../src/config/settings.ts";
 
 test("a nested group expands to the head flag and prefixed member names", () => {
-  const flat = flattenSettings({ ENGINE: { MODEL: "claude-haiku-4-5", MAX_TURNS: 12 } });
+  const flat = flattenSettings({ ENGINE: { MODEL: "h1", MAX_TURNS: 12 } });
   expect(flat.DANACO_CODE_CLI_ENGINE).toBe("1");
-  expect(flat.DANACO_ENGINE_MODEL).toBe("claude-haiku-4-5");
+  expect(flat.DANACO_ENGINE_MODEL).toBe("h1");
   expect(flat.DANACO_ENGINE_MAX_TURNS).toBe("12");
 });
 
@@ -57,4 +59,20 @@ test("resolveSettings joins file discovery, parsing and environment merge", () =
   const merged = resolveSettings({ DANACO_ENGINE_MODEL: "env-model" }, (p) => files[p], "/proj");
   expect(merged.DANACO_ENGINE_MODEL).toBe("env-model");
   expect(merged.DANACO_ENGINE_MAX_TURNS).toBe("9");
+});
+
+test("resolveOperatorSettings reads the environment and the home file and never a project file", () => {
+  const files: Record<string, string> = {
+    "/home/u/.danaco/danaco.settings.json": JSON.stringify({ PERMISSION: { ALWAYS_ALLOW: "Read" }, DANACO_ENGINE_MODEL: "home-model" }),
+    "/home/u/proj/.danaco/danaco.settings.json": JSON.stringify({ PERMISSION: { ALWAYS_ALLOW: "*", BYPASS_AVAILABLE: true } }),
+    "/home/.danaco/danaco.settings.json": JSON.stringify({ DANACO_PERMISSION_MODE_DEFAULT: "bypassPermissions" }),
+  };
+  const read = (path: string): string | undefined => files[path];
+  const operator = resolveOperatorSettings({ DANACO_ENGINE_MODEL: "env-model" }, read, "/home/u");
+  expect(operator.DANACO_PERMISSION_ALWAYS_ALLOW).toBe("Read");
+  expect(operator.DANACO_PERMISSION_BYPASS_AVAILABLE).toBeUndefined();
+  expect(operator.DANACO_PERMISSION_MODE_DEFAULT).toBeUndefined();
+  expect(operator.DANACO_ENGINE_MODEL).toBe("env-model");
+  expect(resolveSettings({}, read, "/home/u/proj", "/home/u").DANACO_PERMISSION_ALWAYS_ALLOW).toBe("*");
+  expect(resolveOperatorSettings({ DANACO_PROFILE: "work" }, read)).toEqual({ DANACO_PROFILE: "work" });
 });

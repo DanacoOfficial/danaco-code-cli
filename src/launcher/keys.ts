@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Progi launchera administrator zmienia bez nowego wydania, więc są zmiennymi grupy.
+// Progi launchera jako zmienne grupy, edytowalne bez nowego wydania.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";

@@ -1,8 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy sektora uwierzytelniania: maskowanie sekretów, magazyn poświadczeń, adresy OAuth, PKCE,
+// klient OAuth, dostawcy tokenu i wybór źródła.
+
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
@@ -65,6 +69,19 @@ test("FileCredentialStore writes atomically with mode 0600, tolerates a corrupte
   expect(credentialsPath(undefined, undefined, "/home/x")).toBe("/home/x/.danaco/credentials.json");
   expect(await store.compareAndWrite("other", { accessToken: "z", refreshToken: "z", expiresAt: 1, scopes: [] })).toBe("adopted");
   expect(await store.compareAndWrite("r", { accessToken: "b", refreshToken: "r2", expiresAt: 2, scopes: [] })).toBe("saved");
+});
+
+test("FileCredentialStore removes its temporary file when the atomic replacement fails", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "danaco-auth-"));
+  try {
+    const path = join(dir, "credentials.json");
+    await mkdir(path);
+    const store = new FileCredentialStore(path);
+    await expect(store.write({ danacoOauth: { accessToken: "a", refreshToken: "r", expiresAt: 10, scopes: [] } })).rejects.toThrow();
+    expect((await readdir(dir)).filter((name) => name.includes(".tmp."))).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("resolveOAuthEndpoints derives every address from the base, lets explicit addresses win, and rejects a base outside the allowed hosts", () => {

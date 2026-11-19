@@ -1,5 +1,10 @@
-import contextlib, json, os, pwd, types
-import gateway_runner as GR
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Adaptery modułu debugger: wywołania funkcji pierwowzoru dla nagrywania wyników.
+
+import contextlib, json, os, types
 import supervisor as SUP
 import debugger as DBG
 

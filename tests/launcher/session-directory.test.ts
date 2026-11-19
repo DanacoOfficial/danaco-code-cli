@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy przenoszą przypadki launchera w Pythonie dotyczące katalogu konta i katalogu sesji:
-// rozpoznanie domu, odnalezienie istniejącej sesji, sesje procesów w tle i sprzątanie po sesji.
+// Testy sprawdzają katalog konta i katalog sesji: rozpoznanie domu, odnalezienie istniejącej
+// sesji, sesje procesów w tle i sprzątanie po sesji.
 
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, statSync, symlinkSync, writeFileSync } from "node:fs";

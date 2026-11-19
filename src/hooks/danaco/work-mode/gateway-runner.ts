@@ -120,7 +120,7 @@ function resultEnvelope(stdout: string): PyDict | null {
     const envelope = parsePythonJson(stdout);
     return isPyDict(envelope) ? envelope : null;
   } catch {
-    // brak całościowego obiektu: szukamy wiersza wyniku
+    // brak całościowego obiektu JSON; następuje wyszukanie wiersza wyniku
   }
   for (const line of pythonSplitLines(stdout).reverse()) {
     if (line.startsWith("{") && line.replaceAll(" ", "").includes('"type":"result"')) {

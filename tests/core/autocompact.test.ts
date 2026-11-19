@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy wyznaczania okna automatycznej kompaktacji, progów oraz poziomu zajętości kontekstu.
+
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
 import {
@@ -52,7 +55,7 @@ test("window size parsing applies k and m suffixes, bare thousands only on reque
   expect(windowFromVariable(undefined, config)).toBeUndefined();
 });
 
-test("the window variable notice quotes a truncated, sanitized preview and uses the original wording", () => {
+test("the window variable notice quotes a truncated, sanitized preview and uses the fixed wording", () => {
   expect(windowVariableNotice("200k", config)).toBeNull();
   expect(windowVariableNotice(undefined, config)).toBeNull();
   expect(windowVariableNotice("50k", config)).toBe('DANACO_CONTEXT_AUTO_COMPACT_WINDOW="50k" reads as 50,000 tokens, so Danaco Code treats it as the 100k minimum. Set it to a size from 100k to 1M, such as 200k or 200000, or unset it.');

@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Moduł przypadków bram zasobów. Odpowiada za wspólny katalog programów, galerię wzorców i
-// przypadki hooków programów, przeglądu wzorców i studia, porównywane z oryginałem i sprawdzane w
-// testach.
+// Przypadki bram zasobów: wspólny katalog programów, galeria wzorców i przypadki hooków programów,
+// przeglądu wzorców i studia. Są porównywane z pierwowzorem i sprawdzane w testach.
 
 import { REVIEW_STATE_NAME } from "../../../src/hooks/danaco/gate/required-review.ts";
 import { STUDIO_STATE_DIRECTORY, STUDIO_STATE_FILE } from "../../../src/hooks/danaco/gate/required-studio.ts";

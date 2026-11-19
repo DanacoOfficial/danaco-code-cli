@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy wyceny zużycia: składniki kosztu, podział zapisu pamięci podręcznej, warstwy, cenniki
+// organizacji oraz kolejność rozwiązywania ceny modelu.
+
 import { expect, test } from "bun:test";
 import { DEFAULT_PRICING, cacheWriteSplit, compileOrgPricing, estimateCacheWriteUsd, estimateCost, priceUsage, pricingFor, resolveCost, tierFor } from "../../src/core/pricing.ts";
 import type { ModelPricing, Usage } from "../../src/core/pricing.ts";
@@ -74,7 +78,7 @@ test("unknown models are always priced, first at the default model rate and othe
   expect(resolveCost(resolver, "claude-opus-4-8", usage()).unknownModel).toBe(false);
 });
 
-test("price lookup follows the original order: flag override, extra costs for aliases, fast tiers, catalog, extra costs", () => {
+test("price lookup follows the fixed order: flag override, extra costs for aliases, fast tiers, catalog, extra costs", () => {
   const flag = { ...opus, inputPerM: 1 };
   const extra = { ...opus, inputPerM: 2 };
   const fast = { ...opus, inputPerM: 3 };

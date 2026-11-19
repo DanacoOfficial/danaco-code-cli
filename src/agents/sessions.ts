@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rodzaj sesji ustalamy po kształcie identyfikatora albo z grupy zmiennych DANACO_SESSION.
+// Rodzaj sesji jest ustalany po kształcie identyfikatora albo z grupy zmiennych DANACO_SESSION.
 
 import { readSessionConfig } from "./keys.ts";
 import type { EnvSource } from "../config/index.ts";

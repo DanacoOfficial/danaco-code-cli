@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupa zmiennych DANACO_TOOLS_WEB_* z wartościami domyślnymi oryginału, złożona w konfigurację
+// Grupa zmiennych DANACO_TOOLS_WEB_* z wartościami domyślnymi pierwowzoru, złożona w konfigurację
 // pobierania i wyszukiwania.
 
 import { join } from "node:path";
@@ -16,10 +16,7 @@ const DEFAULT_USER_AGENT = "Danaco Code CLI";
 /** Domyślny adres dostawcy wyszukiwania (HTML DuckDuckGo bez klucza API). */
 const DEFAULT_SEARCH_URL = "https://html.duckduckgo.com/html/";
 
-/**
- * Wszystkie zmienne podsystemu web. Każda liczba z oryginału jest tu zmienną z tą samą wartością
- * domyślną; logika narzędzi nie zawiera stałych liczbowych.
- */
+/** Zmienne podsystemu web; logika narzędzi nie zawiera stałych liczbowych. */
 const TOOLS_WEB = defineGroup("TOOLS_WEB", {
   FETCH_MAX_BYTES: { kind: "number", fallback: 2097152 },
   FETCH_TIMEOUT_S: { kind: "number", fallback: 30 },
@@ -140,7 +137,7 @@ function defaultCacheDir(env: EnvSource): string {
   return join(cacheDir(env), "web");
 }
 
-/** Nazwa katalogu nadwyżki wyniku wspólnego dla narzędzi (jak w oryginale). */
+/** Nazwa katalogu nadwyżki wyniku wspólnego dla narzędzi (jak w pierwowzorze). */
 const OVERFLOW_DIR_NAME = "danaco-tools-results";
 
 /**

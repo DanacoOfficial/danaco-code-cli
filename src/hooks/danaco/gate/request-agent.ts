@@ -22,7 +22,7 @@ import { DECLARATION_CUE, REQUEST_VECTORS } from "./request-vectors.ts";
 import { ZERO_WIDTH, homoglyphFolder, readTranscript, withholdEvent } from "./stop-support.ts";
 import type { StopAgentDeps } from "./stop-support.ts";
 
-/** Wyłącznik agenta (`DANACO_CODE_CLI_REQUEST_AGENT`, dawniej `DCC_REQUEST_AGENT`). */
+/** Wyłącznik agenta (`DANACO_CODE_CLI_REQUEST_AGENT`). */
 const REQUEST_AGENT = defineGroup("REQUEST_AGENT", {});
 
 const SESSION_FLAG_DIRECTORY = "dcc-request-agent";
@@ -134,7 +134,7 @@ function safeSession(session: unknown): string {
 
 /**
  * Czy istnieje flaga sesji `<katalog stanu>/dcc-request-agent/<sesja>.off` (polecenie
- * `/request-agent-off`).
+ * `/danaco-request-agent-off`).
  */
 function sessionReleased(session: unknown, deps: StopAgentDeps): boolean {
   return existsSync(join(stateDir(deps.env, deps.stateFallbackDirectory), SESSION_FLAG_DIRECTORY, safeSession(session) + ".off"));

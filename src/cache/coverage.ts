@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Wykrywanie braku pokrycia cache: mimo znaczników odpowiedzi nie niosą rozliczenia cache, np.
-// gdy serwer pośredni usuwa cache_control. Zawiera też regułę z oryginału dla ogona api_system.
+// gdy serwer pośredni usuwa cache_control. Zawiera też regułę z pierwowzoru dla ogona api_system.
 
 import type { Usage } from "../sdk/types.ts";
 import type { CacheKeys } from "./keys.ts";
@@ -29,8 +29,8 @@ function creationTokens(usage: Usage | undefined): number {
 }
 
 /**
- * Małe wejście albo tokeny cache powyżej progu procentowego uznajemy za zdrowe. Duże wejście bez
- * tokenów cache liczymy kolejno i po przekroczeniu progu zgłaszamy alarm jednorazowo.
+ * Małe wejście albo tokeny cache powyżej progu procentowego są uznawane za zdrowe. Duże wejście bez
+ * tokenów cache jest zliczane kolejno, a po przekroczeniu progu alarm jest zgłaszany jednorazowo.
  */
 function assessCoverage(states: Map<string, CoverageState>, source: string, usage: Usage | undefined, keys: CacheKeys): CoverageVerdict {
   const existing = states.get(source);
@@ -61,7 +61,7 @@ function assessCoverage(states: Map<string, CoverageState>, source: string, usag
 function apiSystemMarkerUnsupported(usage: Usage | undefined, keys: CacheKeys): boolean {
   const input = usage?.input_tokens ?? 0;
   const read = usage?.cache_read_input_tokens ?? 0;
-  const creation = creationTokens(usage) + (usage?.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0);
+  const creation = creationTokens(usage);
   const anyUsage = input + read + creation > 0;
   const lowInputWrite = creation > 0 && input < keys.apiSystemMinInputTokens;
   return !anyUsage || lowInputWrite;

@@ -199,7 +199,7 @@ async function compactIfNeeded(options: LoopOptions, message: Message): Promise<
 }
 
 /**
- * Historię uzupełniamy w miejscu, aby kolejna wiadomość operatora kontynuowała tę samą rozmowę.
+ * Historia jest uzupełniana w miejscu, aby kolejna wiadomość operatora kontynuowała tę samą rozmowę.
  */
 async function runLoop(options: LoopOptions): Promise<LoopResult> {
   let last: Message | undefined;
@@ -218,6 +218,8 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
     options.events?.message?.(message, requestId);
     options.history.push({ role: "assistant", content: message.content.map(toParam) });
     const calls = toolCalls(message);
+    // Pauza tury po stronie serwera: wiadomość asystenta zostaje w historii, a kolejne żądanie ją kontynuuje.
+    if (message.stop_reason === "pause_turn" && calls.length === 0) continue;
     if (message.stop_reason !== "tool_use" || calls.length === 0) {
       await compactIfNeeded(options, message);
       return { end: "completed", turns: turn, last };

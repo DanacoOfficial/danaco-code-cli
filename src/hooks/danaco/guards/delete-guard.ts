@@ -13,7 +13,7 @@ const ALWAYS_WITHOUT_TRASH: ReadonlySet<string> = new Set(["unlink", "shred"]);
 const SYSTEM_DIRECTORIES: ReadonlySet<string> = new Set([
   "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", "/usr/local/sbin",
 ]);
-/** Wrappery kosza wywołane pełną ścieżką: także pod sudo przenoszą do kosza. */
+/** Opakowania kosza wywołane pełną ścieżką: także pod sudo przenoszą do kosza. */
 const TRASH_WRAPPERS: ReadonlySet<string> = new Set([
   "/danaco-server/danaco-services/trash-fs/app/bin/rm", "/danaco-nexus/danaco-programs/bin/rm",
 ]);

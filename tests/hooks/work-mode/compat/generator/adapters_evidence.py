@@ -1,5 +1,11 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-import os, types
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Adaptery modułu evidence: wywołania funkcji pierwowzoru dla nagrywania wyników.
+
+import types
 
 MODULE = "evidence"
 
@@ -10,12 +16,12 @@ def guard_for(case):
     return lambda command: "zakazane" if "rm" in command else None
 
 
-def magazyn(path):
+def store(path):
     return types.SimpleNamespace(katalog=path)
 
 
 def check_points(E, a, case, sb):
-    wyniki, answer = E.check_points(magazyn(a[0]), a[1], a[2], a[3], a[4], guard_for(case))
+    wyniki, answer = E.check_points(store(a[0]), a[1], a[2], a[3], a[4], guard_for(case))
     return {"wyniki": {str(k): v for k, v in wyniki.items()}, "answer": answer}
 
 
@@ -55,5 +61,5 @@ ADAPTERS = {
     "points_to_check": lambda E, a, c, sb: E.do_sprawdzenia(*a),
     "waits": lambda E, a, c, sb: E.waits_on_danaco_official(*a),
     "check_points": check_points,
-    "results_directory": lambda E, a, c, sb: os.path.relpath(E.results_directory(magazyn(a[0]), a[1]), sb) if False else E.results_directory(magazyn(a[0]), a[1]),
+    "results_directory": lambda E, a, c, sb: E.results_directory(store(a[0]), a[1]),
 }

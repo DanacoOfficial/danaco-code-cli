@@ -1,16 +1,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Wyznaczanie wierszy dodanych: kontrola dotyczy wyłącznie tego, co zapis dodaje, więc plik z
-// dawnymi wadami nie blokuje każdej edycji.
 
-// --- Wiersze dodane ---
-/**
- * Zwraca numery wierszy (od jedynki) nowej treści, których nie ma w poprzedniej treści; wiersz
- * powtórzony tyle razy, ile razy był w poprzedniej treści, nie jest dodany. Brak poprzedniej
- * treści oznacza, że dodana jest cała treść, co wyraża wartość `null`.
- */
+/** Dodane wiersze; `null` oznacza całą treść. */
 function addedLines(before: string | undefined, after: string): ReadonlySet<number> | null {
   if (before === undefined) return null;
   const remaining = new Map<string, number>();

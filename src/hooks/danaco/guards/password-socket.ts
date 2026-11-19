@@ -41,7 +41,7 @@ const QUEUE_STEP = 0.05;
 /** Domyślny UID nieprzypisanego roota w przestrzeni użytkownika sandbox. */
 const DEFAULT_OVERFLOW_UID = 65534;
 
-/** Poziom gniazda i opcja poświadczeń rozmówcy w Linuksie (`SOL_SOCKET`, `SO_PEERCRED`). */
+/** Poziom opcji gniazda w Linuksie (`SOL_SOCKET`). */
 const SOL_SOCKET = 1;
 
 /** Opcja poświadczeń rozmówcy (`SO_PEERCRED`). */
@@ -117,7 +117,7 @@ function descriptorCredentials(descriptor: number): PeerCredentials {
   return [value[0] ?? 0, value[1] ?? 0, value[2] ?? 0];
 }
 
-/** Zwraca deskryptor gniazda `node:net` (uchwyt silnika). */
+/** Zwraca deskryptor gniazda `node:net` (uchwyt środowiska uruchomieniowego). */
 function socketDescriptor(socket: Socket): number {
   const handle = (socket as unknown as { _handle?: { fd?: unknown } })._handle;
   if (typeof handle?.fd !== "number" || handle.fd < 0) throw systemError("EBADF", "socket has no descriptor");
@@ -381,7 +381,7 @@ async function loadTask(connection: SocketConnection): Promise<Uint8Array | null
   return raw.length <= MAX_TASK ? raw : null;
 }
 
-/** Rozbiera żądanie „<polecenie> <sesja>\n<treść>”; zły kształt albo kodowanie daje `null`. */
+/** Analizuje żądanie „<polecenie> <sesja>\n<treść>”; zły kształt albo kodowanie daje `null`. */
 function parseTask(raw: Uint8Array): [string, string, string] | null {
   let text: string;
   try {

@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Podział polecenia na słowa jak `shlex.split(tekst, comments=True)` Pythona w trybie POSIX:
 // cudzysłowy, ucieczki ukośnikiem i komentarze od `#`. Niezamknięty cudzysłów i ucieczka na końcu
 // zgłaszają błąd jak ValueError.

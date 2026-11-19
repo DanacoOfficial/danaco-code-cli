@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy konfiguracji rdzenia: grupy zmiennych DANACO_*, wartości domyślne i nadpisania ze środowiska.
+
 import { expect, test } from "bun:test";
 import { groupNames } from "../../src/config/index.ts";
 import { CORE_GROUPS, COST, EVENTBUS, resolveCoreConfig } from "../../src/core/keys.ts";

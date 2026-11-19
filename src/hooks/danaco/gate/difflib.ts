@@ -2,9 +2,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Porównanie tekstów zgodne z `difflib` Pythona 3.14: SequenceMatcher oraz liczba wierszy `+ ` i
-// `- ` w wyniku `difflib.ndiff`. Zachowanie Pythona odtwarzamy dokładnie, aby wyniki były zgodne
-// z serwerem.
+// `- ` w wyniku `difflib.ndiff`. Zachowanie Pythona jest odtwarzane dokładnie, aby wyniki były
+// zgodne z serwerem.
 
 import { pythonSplitLines } from "../python-format.ts";
 

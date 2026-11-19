@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Trwały licznik zużycia tokenów na konto, model i dzień kalendarzowy UTC, przeniesiony z bramy
-// w tym samym formacie pliku, aby rozliczenia z obu źródeł dało się łączyć.
+// Trwały licznik zużycia tokenów na konto, model i dzień kalendarzowy UTC. Format pliku jest
+// zgodny z licznikiem bramy, aby rozliczenia z obu źródeł dało się łączyć.
 
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

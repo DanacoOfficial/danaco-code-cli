@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy planera żądania: TTL systemu i wiadomości, bety, znaczniki oraz symulacja proxy.
+
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
 import { ONE_HOUR_BETA, planRequest } from "../../src/cache/planner.ts";

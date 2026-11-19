@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy magazynu pamięci: wpisy, tryby, wyciąg automatyczny, czyszczenie zakresów i limity.
+
 import { expect, test } from "bun:test";
 import { systemClock } from "../../src/shared/index.ts";
 import { AppendOnlyJournal, EventBus, SessionKernel, VirtualClock, resolveCoreConfig } from "../../src/core/index.ts";
@@ -67,6 +70,17 @@ test("automatic extraction adds only new valid entries and is refused when autom
   expect(k.dispatch(ID, { type: "memory.autoExtract", payload: { entries: [] }, actor: "model" }).ok).toBe(false);
   const off = kernel({ DANACO_MEMORY_AUTO_ENABLED: "off" });
   expect(off.state<MemoryState>(ID).mode).toBe("off");
+});
+
+test("automatic extraction reports a repeated identifier within one batch only once", () => {
+  const config = resolveCoreConfig({});
+  const store = createMemoryStore(resolveMemoryConfig({}));
+  const entry = { id: "same", scope: "user" as const, kind: "user" as const, text: "fact", tags: [] };
+  const result = store.apply(store.init(config), { type: "memory.autoExtract", payload: { entries: [entry, entry] }, actor: "model" }, config);
+  expect(result.ok).toBe(true);
+  const events = result.ok ? result.value : [];
+  expect(events.filter((event) => event.type === "memory.entry.added").length).toBe(1);
+  expect(events.find((event) => event.type === "memory.auto.extracted")?.payload).toEqual({ added: 1 });
 });
 
 test("clearing a scope keeps pinned entries and entries from other scopes", () => {

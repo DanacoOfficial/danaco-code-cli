@@ -1,3 +1,9 @@
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Adaptery modułu team: wywołania funkcji pierwowzoru dla nagrywania wyników.
+
 import json, os, sys, time as real_time, types
 import team as TEAM
 
@@ -20,7 +26,8 @@ class FakeTime:
 
 
 def stub_agents(path, sandbox):
-    spec = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as f:
+        spec = json.load(f)
     calls = os.path.join(sandbox, "agents.calls")
     module = types.ModuleType("background_agents")
 

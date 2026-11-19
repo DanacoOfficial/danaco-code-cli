@@ -27,7 +27,7 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-/** Brak koszyków oznacza, że cały zapis liczy się jako 5m, jak w oryginale. */
+/** Brak koszyków oznacza, że cały zapis liczy się jako 5m, jak w pierwowzorze. */
 function creationSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   const total = creationTotal(usage);
   const oneHour = clamp(usage.cache_creation?.ephemeral_1h_input_tokens ?? 0, 0, total);
@@ -49,7 +49,7 @@ function normalizeUsage(usage: Usage): NormalizedUsage {
 }
 
 /**
- * Liczniki wejścia i cache bierzemy jako maksimum, bo kolejne klatki powtarzają sumy narastające.
+ * Liczniki wejścia i cache przyjmują wartość maksymalną, ponieważ kolejne klatki powtarzają sumy narastające.
  */
 function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
   const next: Usage = { ...state };

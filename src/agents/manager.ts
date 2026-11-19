@@ -69,7 +69,7 @@ class AgentManager {
   list(): AgentStatus[] {
     return this.registry.list();
   }
-  /** Efekt uboczny uruchamiamy po zapisaniu przejścia; przejście niedozwolone nie zmienia stanu. */
+  /** Efekt uboczny jest uruchamiany po zapisaniu przejścia; przejście niedozwolone nie zmienia stanu. */
   private move(
     id: AgentId,
     to: AgentState,

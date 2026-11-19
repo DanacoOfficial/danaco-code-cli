@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,7 +9,7 @@
 import { headName, memberName } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Odpowiednik katalogu `.claude` z oryginału. */
+/** Odpowiednik katalogu `.claude` w pierwowzorze. */
 const SETTINGS_DIRECTORY = ".danaco";
 
 const SETTINGS_FILE = "danaco.settings.json";
@@ -104,6 +105,12 @@ function resolveSettings(
   return mergeSettings(layer, env);
 }
 
+/** Środowisko i plik katalogu domowego, bez plików projektu. */
+function resolveOperatorSettings(env: EnvSource, read: FileReader, homeDirectory?: string): EnvSource {
+  const paths = homeDirectory ? [homeDirectory + "/" + SETTINGS_DIRECTORY + "/" + SETTINGS_FILE] : [];
+  return mergeSettings(loadSettingsLayer(paths, read), env);
+}
+
 export {
   SETTINGS_DIRECTORY,
   SETTINGS_FILE,
@@ -111,6 +118,7 @@ export {
   flattenSettings,
   loadSettingsLayer,
   mergeSettings,
+  resolveOperatorSettings,
   resolveSettings,
 };
 export type { FileReader };

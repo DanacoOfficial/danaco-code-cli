@@ -5,7 +5,7 @@
 // Hook guardów serwera i hasła Danaco Official. Tryb `prompt` (UserPromptSubmit) rozpoznaje
 // /auth, /auth-set i /auth-delete oraz zatrzymuje wiadomość przed modelem, tryb `haslo` obsługuje
 // relay sesji aplikacji, a tryb `tool` (PreToolUse) uruchamia guardy; awaria przy narzędziu
-// zapisu daje odmowę. Port `guards/guard.py`.
+// zapisu daje odmowę. Port skryptu `guard.py`.
 
 import type { HookRun } from "../hook-run.ts";
 import { cleanSeparator } from "../messages.ts";
@@ -437,8 +437,8 @@ function evaluateTool(context: GuardContext, tool: string, input: PyDict, cwd: s
 }
 
 /**
- * Obsługuje PreToolUse: guard komputera, celu rm, kasowania, a poza sesją odblokowaną pozostałe
- * guardy.
+ * Obsługuje PreToolUse: guardy komputera i celu rm działają zawsze, guard kasowania i pozostałe
+ * guardy poza sesją odblokowaną, a w sesji odblokowanej obowiązuje wyłącznie ochrona hasła.
  */
 function handleTool(context: GuardContext, sink: GuardOutput, event: PyDict): void {
   const modules = context.modules;

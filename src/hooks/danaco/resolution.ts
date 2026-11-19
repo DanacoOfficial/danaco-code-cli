@@ -2,14 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Składanie finalnej listy hooków z katalogu: rozwinięcie aliasów nazw i argumentów, usunięcie
-// powtórzeń i pominięcie programów wskazanych przez operatora. Odwzorowuje reguły renderera
-// profilu 1:1.
+// Składanie finalnej listy hooków z katalogu: aliasy nazw i argumentów, usunięcie powtórzeń i
+// pominięcie programów wskazanych przez operatora. Odwzorowuje reguły renderera profilu.
 
 import { DANACO_HOOKS } from "./catalog.ts";
 import type { DanacoHookEntry, HookEventName } from "./catalog.ts";
 
-/** Mapa nazw wdrożeniowych `dcc_*` na nazwy obowiązujące `danaco-*` w kluczu rejestracji. */
+/** Nazwy wdrożeniowe `dcc_*` na obowiązujące `danaco-*`. */
 const HOOK_PROGRAM_ALIASES: Readonly<Record<string, string>> = {
   dcc_guard_hook: "danaco-guard-hook",
   dcc_secrets_policy_hook: "danaco-secrets-hook",
@@ -25,7 +24,6 @@ const HOOK_PROGRAM_ALIASES: Readonly<Record<string, string>> = {
   dcc_rules_single_test_hook: "danaco-single-test-hook",
 };
 
-/** Mapa dawnych polskich nazw argumentów programów hooków na odpowiedniki obowiązujące. */
 const HOOK_ARGUMENT_ALIASES: Readonly<Record<string, string>> = {
   "po-bledzie": "after-failure",
   przed: "before",
@@ -36,10 +34,10 @@ const HOOK_ARGUMENT_ALIASES: Readonly<Record<string, string>> = {
   reguly: "rules",
 };
 
-/** Zdarzenia, w których program pozostaje mimo wpisu pominięcia (sam decyduje o działaniu). */
+/** Zdarzenia, w których program pozostaje mimo pominięcia. */
 const SKIPPED_KEEP_EVENTS: readonly HookEventName[] = ["SessionStart", "SubagentStart"];
 
-/** Sufiks wpisu pominięcia, który pomija jedynie tekst zasady, a nie samą rejestrację. */
+/** Sufiks wpisu pominięcia dotyczącego tylko tekstu zasady, a nie rejestracji. */
 const RULE_SUFFIX = ":rule";
 
 function canonicalProgram(name: string): string {
@@ -47,7 +45,6 @@ function canonicalProgram(name: string): string {
   return HOOK_PROGRAM_ALIASES[base] ?? base;
 }
 
-/** Rozwija dawną nazwę argumentu na odpowiednik obowiązujący. */
 function argumentAlias(argument: string): string {
   return HOOK_ARGUMENT_ALIASES[argument] ?? argument;
 }
@@ -80,7 +77,7 @@ function removeSkipped(entries: readonly DanacoHookEntry[], skipped: readonly st
   );
 }
 
-/** Finalna lista hooków: katalog bez powtórzeń i bez programów pominiętych przez operatora. */
+/** Finalna lista hooków: bez powtórzeń i bez programów pominiętych przez operatora. */
 function resolveDanacoHooks(skipped: readonly string[] = []): DanacoHookEntry[] {
   return removeSkipped(deduplicate(DANACO_HOOKS), skipped);
 }

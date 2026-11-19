@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólne pomoce testów uchwytu workera: zegar sterowany ręcznie oraz udawane porty terminala,
+// Wspólne pomoce testów uchwytu procesu roboczego: zegar sterowany ręcznie oraz udawane porty terminala,
 // rendezvous, procesu, magazynu stanu i przygotowania uruchomienia.
 
 import type { Clock } from "../../src/shared/index.ts";
@@ -23,7 +23,7 @@ import type {
 } from "../../src/agents/worker-ports.ts";
 
 /**
- * Zegar testowy: czas płynie tylko po wywołaniu `advance`, a odliczania odpalają w kolejności.
+ * Zegar testowy: czas płynie tylko po wywołaniu `advance`, a odliczania są wykonywane w kolejności.
  */
 class ManualClock implements Clock {
   private time = 1_000_000;
@@ -45,7 +45,7 @@ class ManualClock implements Clock {
     };
   }
 
-  /** Przesuwa czas o `ms` i odpala po kolei odliczania, które przypadły w tym czasie. */
+  /** Przesuwa czas o `ms` i wykonuje po kolei odliczania, które przypadły w tym czasie. */
   advance(ms: number): void {
     const target = this.time + ms;
     for (;;) {
@@ -109,7 +109,7 @@ class FakeTerminal implements TerminalPort {
   }
 }
 
-/** Klient rendezvous testowy: zapamiętuje polecenia i pozwala wstrzyknąć komunikaty workera. */
+/** Klient rendezvous testowy: zapamiętuje polecenia i pozwala wstrzyknąć komunikaty procesu roboczego. */
 class FakeRendezvous {
   readonly sent: RendezvousCommand[] = [];
   handlers: RendezvousHandlers | undefined;

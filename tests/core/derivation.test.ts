@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy grafu derywacji: kolejność topologiczna, cykle, przeliczanie pochodnych i plan zmian.
+
 import { expect, test } from "bun:test";
 import { ok } from "../../src/shared/index.ts";
 import { CYCLE_CODE, buildDerivationGraph, derivationPlan, explainDerivation, runDerivations } from "../../src/core/derivation.ts";
@@ -55,11 +58,13 @@ test("stores are ordered topologically with registration order preserved among e
 
 test("a dependency cycle is reported with its path and a missing dependency names the unknown store", () => {
   expect(() => buildDerivationGraph([store("a", ["b"]), store("b", ["c"]), store("c", ["a"])])).toThrow(/a -> b -> c -> a/);
+  let code: string | undefined;
   try {
     buildDerivationGraph([store("a", ["a"])]);
   } catch (failure) {
-    expect((failure as { code: string }).code).toBe(CYCLE_CODE);
+    code = (failure as { code: string }).code;
   }
+  expect(code).toBe(CYCLE_CODE);
   expect(() => buildDerivationGraph([store("a", ["ghost"])])).toThrow(/ghost/);
 });
 

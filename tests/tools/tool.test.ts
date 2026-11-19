@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy walidacji wejścia narzędzi oraz rejestru narzędzi.
+
 import { expect, test } from "bun:test";
 import { ToolError, ToolRegistry, toolToWire, validateInput } from "../../src/tools/tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition } from "../../src/tools/tool.ts";

@@ -2,6 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Porównanie obsługi kolejki wiadomości oraz pytań nadzorcy i debuggera z nagraniami pierwowzoru.
+
 process.env["TZ"] = "UTC";
 import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -109,7 +112,6 @@ function execute(scenario: Scenario): string {
       };
       result["ret"] = (run[scenario.fn] as () => PyValue)();
     } catch (failure) {
-      if (process.env["EH_DEBUG"]) console.error((failure as Error).stack);
       result["error"] = (failure as Error).name;
     }
     Object.assign(result, { out: context.output.join(""), state: store.state, saves: store.saves, appended: store.appended, calls, goal: goalCalls });

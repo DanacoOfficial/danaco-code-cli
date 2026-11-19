@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Porównanie guarda celu usuwania z nagraniem pierwowzoru oraz kontrola podpowiedzi o katalogu
+// tymczasowym.
+
 import { describe, expect, test } from "bun:test";
 import { bindRmTargetGuard, evaluate } from "../../../src/hooks/danaco/guards/rm-target-guard.ts";
 import { ENV, label, loadFixture, messages } from "./guard-fixtures.ts";

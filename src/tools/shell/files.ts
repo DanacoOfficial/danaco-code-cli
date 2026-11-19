@@ -2,17 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pliki zadań: zapis atomowy, odczyt JSON, rozmiar i wiersze plików, odczyt strumieni wyjścia od
-// przesunięcia (pełne wiersze), kursor przyrostowy i sprawdzanie, czy proces o danym PID żyje.
+// Pliki zadań: zapis atomowy, odczyt JSON, rozmiary i wiersze plików, odczyt wyjścia od
+// przesunięcia, kursor przyrostowy i kontrola żywotności procesu.
 
 import fs from "node:fs";
 import path from "node:path";
 import { collapseCr, stripAnsi } from "./text.ts";
 
-/**
- * Zapis atomowy: plik tymczasowy w tym samym katalogu i `rename`; po błędzie plik tymczasowy jest
- * usuwany, a błąd rzucany dalej. Prawa domyślnie 0600.
- */
+/** Zapis atomowy przez plik tymczasowy i `rename`; po błędzie plik tymczasowy jest usuwany. Prawa 0600. */
 function atomicWrite(filePath: string, text: string, mode = 0o600): void {
   const tmp = filePath + ".tmp" + process.pid + "." + Math.floor(Math.random() * 1e9);
   try {
@@ -37,9 +34,7 @@ function readJson(filePath: string): Record<string, unknown> | null {
   }
 }
 
-/**
- * Bezpieczna nazwa katalogu sesji: znaki spoza `[A-Za-z0-9._-]` zamienione na `_`, do 80 znaków.
- */
+/** Bezpieczna nazwa katalogu sesji: znaki spoza `[A-Za-z0-9._-]` zamieniane na `_`, do 80 znaków. */
 function safeName(value: string): string {
   const cleaned = (value ?? "").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 80).replace(/^\.+|\.+$/g, "");
   return cleaned === "" ? "session" : cleaned;
@@ -92,14 +87,16 @@ function fileLines(filePath: string): number {
   const size = fileSize(filePath);
   if (size === 0) return 0;
   let last = 10;
+  let handle: number | undefined;
   try {
-    const handle = fs.openSync(filePath, "r");
+    handle = fs.openSync(filePath, "r");
     const buffer = Buffer.alloc(1);
     fs.readSync(handle, buffer, 0, 1, size - 1);
-    fs.closeSync(handle);
     last = buffer[0] ?? 10;
   } catch {
     last = 10;
+  } finally {
+    if (handle !== undefined) fs.closeSync(handle);
   }
   return countNewlines(filePath) + (last === 10 ? 0 : 1);
 }
@@ -125,11 +122,7 @@ interface Chunk {
   offset: number;
 }
 
-/**
- * Odczyt od `offset` do `limitBytes`: przy trwającym zadaniu (`final=false`) kończy na ostatnim
- * pełnym wierszu, a bez żadnego `\n` poniżej limitu nie zwraca nic, aby niedokończony wiersz
- * trafił do następnego odczytu.
- */
+/** Odczyt od `offset` do `limitBytes`; przy `final=false` kończy na ostatnim pełnym wierszu. */
 function readChunk(filePath: string, offset: number, limitBytes: number, final: boolean): Chunk {
   const size = fileSize(filePath);
   if (offset >= size) return { text: "", offset: size };
@@ -143,15 +136,12 @@ function readChunk(filePath: string, offset: number, limitBytes: number, final: 
   return { text: data.toString("utf-8"), offset: offset + data.length };
 }
 
-/** Okno odczytu: tekst, nowe przesunięcie i liczba pominiętych wierszy środka. */
+/** Okno odczytu z liczbą pominiętych wierszy. */
 interface Window extends Chunk {
   skipped: number;
 }
 
-/**
- * Jak `readChunk`, ale przy wyjściu większym niż `cap` zwraca początek (`head` bajtów) i koniec
- * z pominiętym środkiem i liczbą pominiętych wierszy.
- */
+/** Jak `readChunk`; przy wyjściu większym niż `cap` zwraca początek (`head` bajtów), koniec i liczbę pominiętych wierszy. */
 function readWindow(filePath: string, offset: number, final: boolean, cap: number, head: number): Window {
   const size = fileSize(filePath);
   if (size - offset <= cap) return { ...readChunk(filePath, offset, cap, final), skipped: 0 };
@@ -167,14 +157,14 @@ function readWindow(filePath: string, offset: number, final: boolean, cap: numbe
   };
 }
 
-/** Koniec pliku (do `size` bajtów) bez sekwencji sterujących i z zwiniętymi przerysowaniami. */
+/** Koniec pliku (do `size` bajtów) bez ANSI i ze zwiniętymi przerysowaniami. */
 function tailOf(filePath: string, size = 4096): string {
   const total = fileSize(filePath);
   const data = readBytes(filePath, Math.max(0, total - size), Math.min(size, total));
   return stripAnsi(collapseCr(data.toString("utf-8")));
 }
 
-/** Koniec pliku do przeszukania wzorcem postępu: bez ANSI, `\r` traktowany jak koniec wiersza. */
+/** Koniec pliku dla wzorca postępu: bez ANSI, `\r` jako koniec wiersza. */
 function rawTail(filePath: string, size: number): string {
   const total = fileSize(filePath);
   const data = readBytes(filePath, Math.max(0, total - size), Math.min(size, total));
@@ -191,7 +181,7 @@ function formatCursor(stdoutOffset: number, stderrOffset: number): string {
   return stdoutOffset + "." + stderrOffset;
 }
 
-/** Czas startu procesu z pola 22 `/proc/<pid>/stat`; pusty napis, gdy brak procesu. */
+/** Czas startu z pola 22 `/proc/<pid>/stat`; brak procesu daje pusty napis. */
 function processStart(pid: number): string {
   try {
     const stat = fs.readFileSync("/proc/" + pid + "/stat", "utf-8");
@@ -202,10 +192,7 @@ function processStart(pid: number): string {
   }
 }
 
-/**
- * Czy proces żyje (nie jest zombie) i jest tym samym procesem (porównanie czasu startu chroni
- * przed ponownym użyciem PID); brak prawa do sygnału liczy się jako żywy.
- */
+/** Czy proces żyje (nie jest zombie) i ma ten sam czas startu (ochrona przed ponownym użyciem PID); `EPERM` oznacza żywy. */
 function processAlive(pid: number, start = ""): boolean {
   if (pid <= 0) return false;
   try {
@@ -224,7 +211,6 @@ function processAlive(pid: number, start = ""): boolean {
   return start === "" || fields.length <= 19 || fields[19] === start;
 }
 
-/** Zwraca pełną ścieżkę pliku w katalogu zadania. */
 function jobFile(directory: string, name: string): string {
   return path.join(directory, name);
 }

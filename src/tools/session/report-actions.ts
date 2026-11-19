@@ -6,7 +6,7 @@
 // kontekst akcji niesie ustawienia, zegar i katalogi sesji.
 
 import { existsSync, realpathSync, statSync, accessSync, constants } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, join } from "node:path";
 import { keyValue, markdown, panel, table, timeline, viewModel } from "../../view/index.ts";
 import type { Severity, TimelineEntry } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";

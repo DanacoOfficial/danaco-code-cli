@@ -1,4 +1,5 @@
-# Podsystem files — inwentarz narzędzi i przypadków brzegowych pierwowzoru
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+# Podsystem `files` — inwentarz narzędzi i przypadków brzegowych pierwowzoru
 
 Źródło: `/danaco-nexus/danaco-projects/danaco-code-mcp/files/danaco_files/{read_tools,write_tools,search,ops,state,events,program}.py`
 oraz testy `files/tests/*.py`. Port: `src/tools/files/`, testy `tests/tools/files/`.

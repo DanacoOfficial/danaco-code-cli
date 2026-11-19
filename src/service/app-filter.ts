@@ -19,7 +19,7 @@ function keepNames(mapping: unknown, allowed: ReadonlySet<string>): Record<strin
   return Object.fromEntries(entries.filter(([name]) => allowed.has(name)));
 }
 
-// Żądanie jest zmieniane w miejscu; wynik mówi, czy coś usunięto.
+// Żądanie jest zmieniane w miejscu; wynik wskazuje, czy cokolwiek usunięto.
 function filterApplicationRequest(
   request: Record<string, unknown>,
   allowed: ReadonlySet<string>,

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pliki zadań podsystemu session: odczyt magazynu zadań programu Tasks
-// (`<katalog>/<sesja>.json`), czas, gotowość, kolejność, liczniki i zapis atomowy plików raportu.
+// Pliki zadań podsystemu session: odczyt magazynu programu Tasks, czas, gotowość, kolejność,
+// liczniki i zapis atomowy plików raportu.
 
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -46,22 +46,25 @@ interface StateCounters {
 /** Ranga priorytetu do sortowania (pilne najpierw). */
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
-/**
- * Czas UTC z `RRRR-MM-DD[THH:MM[:SS]][Z]` jako milisekundy epoki; `undefined` dla pustego albo
- * złego.
- */
+/** Czas UTC w formacie ISO 8601 (data z opcjonalnym czasem i `Z`) jako milisekundy epoki; `undefined` dla błędnego. */
 function parseTime(text: string): number | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?Z?$/.exec(text ?? "");
   if (match === null) return undefined;
   const part = (index: number): number => Number(match[index] ?? 0);
   const value = Date.UTC(part(1), part(2) - 1, part(3), part(4), part(5), part(6));
-  return Number.isNaN(value) ? undefined : value;
+  if (Number.isNaN(value)) return undefined;
+  const check = new Date(value);
+  const exact =
+    check.getUTCFullYear() === part(1) &&
+    check.getUTCMonth() === part(2) - 1 &&
+    check.getUTCDate() === part(3) &&
+    check.getUTCHours() === part(4) &&
+    check.getUTCMinutes() === part(5) &&
+    check.getUTCSeconds() === part(6);
+  return exact ? value : undefined;
 }
 
-/**
- * Zapis przez plik tymczasowy w tym samym katalogu i `rename`; błąd nie zostawia pliku
- * częściowego. Katalog docelowy powstaje w razie potrzeby.
- */
+/** Zapis przez plik tymczasowy w tym samym katalogu i `rename`; katalog docelowy powstaje w razie potrzeby. */
 function atomicWrite(path: string, text: string): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o770 });
   const temporary = path + "." + randomBytes(4).toString("hex") + ".tmp";
@@ -85,10 +88,7 @@ function errorReason(failure: unknown): string {
   return "Error";
 }
 
-/**
- * Zadania z pliku magazynu (numer → zadanie); brak pliku daje pusty obiekt, plik nieczytelny
- * błąd `permission`/`not_found`, a niepoprawny JSON albo struktura błąd `invalid_argument`.
- */
+/** Zadania z pliku magazynu (numer → zadanie); brak pliku daje pusty obiekt, inne błędy to `ToolError`. */
 function readTasks(path: string): Record<string, TaskRecord> {
   let raw: string;
   try {
@@ -123,10 +123,7 @@ function views(tasks: Record<string, TaskRecord>): TaskRecord[] {
   });
 }
 
-/**
- * Zadanie `pending`, którego wszystkie blokady są zakończone albo anulowane (usunięta blokada nie
- * blokuje).
- */
+/** Zadanie `pending`, którego wszystkie blokady są zakończone, anulowane albo usunięte. */
 function isReady(task: TaskRecord, byId: Record<string, TaskRecord>): boolean {
   return task.status === "pending" && (task.blockedBy ?? []).every((blocker) => RESOLVED.has(byId[blocker]?.status ?? "completed"));
 }
@@ -152,10 +149,7 @@ function counts(items: TaskRecord[]): Record<string, number> {
   return result;
 }
 
-/**
- * Liczniki pulpitu z pliku stanu zadań: `total, open, pending, in_progress, blocked, ready, done,
- * cancelled, overdue`; brak albo nieczytelny plik daje zera. `overdue` = otwarte z `due` < teraz.
- */
+/** Liczniki pulpitu z pliku stanu zadań; brak albo nieczytelny plik daje zera, `overdue` to otwarte z `due` w przeszłości. */
 function readState(path: string, nowMs: number): StateCounters {
   const result: StateCounters = { total: 0, open: 0, pending: 0, in_progress: 0, blocked: 0, ready: 0, done: 0, cancelled: 0, overdue: 0 };
   let tasks: Record<string, TaskRecord>;

@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Prezentacja wyników lsp: ścieżki względne wobec korzenia, skrót trafień, tekst zapasowy wiersz
-// po wierszu oraz węzły widoku (tabela, panel, ostrzeżenie).
+// Prezentacja wyników lsp: ścieżki względne, skrót trafień, tekst zapasowy i węzły widoku.
 
 import * as path from "node:path";
 import { markdown, panel, table } from "../../view/index.ts";
@@ -14,7 +13,7 @@ import type { TableCell, TableColumn, ViewNode } from "../../view/index.ts";
  */
 type Item = Record<string, unknown>;
 
-/** Skrót trafień dla danych wyniku: liczba i pierwsze pozycje `plik:wiersz`. */
+/** Skrót trafień: liczba i pierwsze pozycje `plik:wiersz`. */
 interface Hits {
   count: number;
   first: string[];
@@ -27,7 +26,7 @@ function relative(filePath: string, root: string): string {
   return filePath;
 }
 
-/** Skrót trafień: liczba pozycji i pierwsze `previewFirst` jako `plik:wiersz`. */
+/** Skrót trafień: liczba pozycji i pierwsze `previewFirst`. */
 function hits(items: readonly Item[], root: string, previewFirst: number): Hits {
   const first = items
     .slice(0, previewFirst)
@@ -36,7 +35,7 @@ function hits(items: readonly Item[], root: string, previewFirst: number): Hits 
   return { count: items.length, first };
 }
 
-/** Miejsce pozycji: `plik:wiersz` albo sam wiersz, gdy pozycja nie ma pliku. */
+/** Miejsce pozycji: `plik:wiersz` albo sam wiersz. */
 function place(item: Item, root: string): string {
   return typeof item["path"] === "string" && item["path"] ? relative(String(item["path"]), root) + ":" + String(item["line"] ?? 1) : String(item["line"] ?? 1);
 }
@@ -82,7 +81,7 @@ function itemsTable(items: readonly Item[], root: string): ViewNode {
   return table(columns, items.map((item) => columns.map((column) => cell(item, column.key, root))));
 }
 
-/** Panel wyniku z tabelą (albo panelem hover) i opcjonalnym ostrzeżeniem. */
+/** Panel wyniku z treścią i opcjonalnym ostrzeżeniem. */
 function resultView(title: string, summary: string, body: ViewNode | null, warning: string): ViewNode {
   const children: ViewNode[] = body === null ? [] : [body];
   if (warning) children.push({ ...markdown("warning: " + warning), severity: "warning" });

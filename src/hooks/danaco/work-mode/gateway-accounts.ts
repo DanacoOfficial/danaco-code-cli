@@ -94,7 +94,7 @@ function fetchAccounts(url: string, credential: string, timeoutSeconds: number):
   });
 }
 
-/** Widok kont z bramy API; poświadczenie idzie wyłącznie na adres pętli zwrotnej. */
+/** Widok kont z bramy API; poświadczenie jest wysyłane wyłącznie na adres pętli zwrotnej. */
 async function gatewayView(env: EnvSource, timeoutSeconds?: number): Promise<PyDict> {
   const values = readGroup(GATEWAY, env);
   const base = values.BASE_URL ?? "";

@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy handlera kontekstu sesji hooków Danaco.
+
 import { expect, test } from "bun:test";
 import { SESSION_ENV_VARIABLES, sessionContext } from "../../src/hooks/danaco/handlers/session.ts";
 

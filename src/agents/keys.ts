@@ -37,7 +37,7 @@ const WORKFLOW = defineGroup("WORKFLOW", {
   CAS_PATH: { kind: "optional" },
 });
 
-/** Wartości domyślne grupy zadań w tle są zgodne z oryginałem. */
+/** Wartości domyślne grupy zadań w tle są zgodne z pierwowzorem. */
 const JOB = defineGroup("JOB", {
   ORPHAN_GRACE_MS: { kind: "number", fallback: 5000 },
   DEAD_EPOCH_MS: { kind: "number", fallback: 172800000 },
@@ -96,7 +96,7 @@ const JOB = defineGroup("JOB", {
   KEEP_EMPTY_SESSIONS: { kind: "boolean", fallback: false },
 });
 
-/** Bez przekazanego środowiska używamy środowiska domyślnego z src/config. */
+/** Bez przekazanego środowiska używane jest środowisko domyślne sektora konfiguracji. */
 function readAgentConfig(env?: EnvSource) {
   return readGroup(AGENT, env);
 }

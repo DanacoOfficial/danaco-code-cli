@@ -59,7 +59,7 @@ interface OperationDeps {
   execAllowed: () => Promise<boolean>;
 }
 
-/** Wynik operacji w kształcie danych narzędzia oryginału. */
+/** Wynik operacji w kształcie danych narzędzia. */
 interface OperationResult {
   operation: string;
   analysis: string;

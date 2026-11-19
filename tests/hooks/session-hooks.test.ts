@@ -133,4 +133,3 @@ test("a failure of the language hook ends with exit code zero and an error notic
     expect(run.stderr).toContain("danaco_lang_policy_hook");
   });
 });
-

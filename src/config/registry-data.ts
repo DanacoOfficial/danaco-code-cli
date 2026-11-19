@@ -1307,7 +1307,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Jakość kodu",
     program: "danaco-code-cli",
     description:
-      "Nazwa pliku dziennika obserwacji w katalogu stanu hooków, zgodnie z opisem przy definicji zmiennej. W bieżącym kodzie żaden moduł nie odczytuje tej wartości, więc zmiana nie wpływa na działanie kontroli.",
+      "Nazwa pliku dziennika obserwacji w katalogu stanu hooków. W bieżącym kodzie żaden moduł nie odczytuje tej wartości, więc zmiana nie wpływa na działanie kontroli.",
     effect:
       "Zmiana nie ma obecnie skutku w działaniu kodu.",
     execution: "brak",
@@ -2084,15 +2084,87 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_PERMISSION_ACCEPT_EDITS_BLOCKED_OPTIONS",
+    kind: "list",
+    fallback: ["rg:--pre", "rg:--hostname-bin", "test:-v", "test:-R"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Lista opcji poleceń powłoki, które wykluczają zgodę automatyczną w trybie acceptEdits i rozpoznanie polecenia jako tylko do odczytu w trybie plan. Wpis ma postać polecenie:opcja. Opcje z listy uruchamiają inny program albo obliczają argument, więc polecenie z taką opcją zawsze trafia do pytania.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_ACCEPT_EDITS_COMMANDS",
+    kind: "list",
+    fallback: ["cat", "ls", "pwd", "echo", "grep", "rg", "head", "tail", "wc", "which", "true", "test", "touch"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Lista poleceń powłoki przyjmowanych bez pytania w trybie acceptEdits. Polecenie przechodzi tylko wtedy, gdy rozbiór powłoki jest pełny, nazwa i argumenty są stałe, a ścieżki argumentów i cele przekierowań leżą w katalogach roboczych. Ta sama lista bez poleceń zapisu wyznacza polecenia tylko do odczytu w trybie plan.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_ACCEPT_EDITS_WRITE_COMMANDS",
+    kind: "list",
+    fallback: ["touch"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Polecenia z listy DANACO_PERMISSION_ACCEPT_EDITS_COMMANDS, których argumenty są celami zapisu. Ich ścieżki są sprawdzane jako zapis w katalogach roboczych, a w trybie plan takie polecenia są traktowane jak zmieniające stan.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PERMISSION_ALWAYS_ALLOW",
     kind: "list",
     fallback: [],
     tab: "Code CLI / Uprawnienia",
     program: "danaco-code-cli",
     description:
-      "Lista wzorców nazw narzędzi, które bramka uprawnień zawsze dopuszcza bez pytania. Wzorzec może być nazwą narzędzia, przedrostkiem zakończonym gwiazdką albo samą gwiazdką, która dopuszcza każde narzędzie. Pusta lista oznacza brak narzędzi dopuszczonych w ten sposób.",
+      "Lista wzorców nazw narzędzi, które bramka uprawnień dopuszcza bez pytania. Wzorzec może być nazwą narzędzia, nazwą z gwiazdką, nazwą serwera MCP w postaci mcp__serwer albo samą gwiazdką. Wpis nie znosi reguły odmowy, reguły pytania, listy serwerów MCP, blokady zakresu katalogów ani trybu plan, a przy regułach wyłącznie zarządzanych i przy usterce ustawień jest pomijany. Wartość z pliku ustawień projektu nie obowiązuje. Pusta lista oznacza brak narzędzi dopuszczonych w ten sposób.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_AUTO_MAX_CONSECUTIVE_DENIALS",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Liczba kolejnych odmów klasyfikatora w trybie auto, po której decyzja wraca do operatora. Wartość niedodatnia albo nieliczbowa jest zastępowana wartością domyślną.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_AUTO_MAX_TOTAL_DENIALS",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Łączna liczba odmów klasyfikatora w sesji trybu auto, po której decyzja wraca do operatora. Wartość niedodatnia albo nieliczbowa jest zastępowana wartością domyślną.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_AUTO_SAFE_TOOLS",
+    kind: "list",
+    fallback: ["TaskCreate", "TaskUpdate", "TaskGet", "TaskList", "AskUserQuestion", "ExitPlanMode"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Narzędzia przyjmowane w trybie auto bez wywołania klasyfikatora. Nazwa jest porównywana dokładnie, a narzędzie serwera MCP o nazwie narzędzia wbudowanego z listy nie korzysta.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
   },
   {
@@ -2102,9 +2174,205 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uprawnienia",
     program: "danaco-code-cli",
     description:
-      "Określa, czy tryb bypassPermissions jest dostępny. Tryb pomija bramkę uprawnień wyłącznie wtedy, gdy jest wybrany, ta zmienna ma wartość prawdziwą, a wykonanie nie jest zdalne. Przy wartości fałszywej wybór trybu bypassPermissions nie pomija bramki.",
+      "Określa, czy tryb bypassPermissions jest dostępny. Tryb działa wyłącznie wtedy, gdy jest wybrany, ta zmienna ma wartość prawdziwą, wykonanie nie jest zdalne i żadna warstwa ustawień nie zawiera disableBypassPermissionsMode o wartości disable. Tryb niedostępny jest zastępowany trybem default, a jego wybór w trakcie sesji jest odrzucany. Reguły odmowy i reguły pytania obowiązują także w tym trybie.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_CONTEXT_CHARS",
+    kind: "number",
+    fallback: 12000,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków rozmowy dołączanej do zapytania klasyfikatora bezpieczeństwa. Wpisy starsze, które się nie mieszczą, są pomijane w całości; opis ocenianego działania nie jest skracany.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_CONTEXT_ITEMS",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnich wpisów rozmowy (wiadomości operatora i wywołań narzędzi) dołączanych do zapytania klasyfikatora bezpieczeństwa.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_ENABLED",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Włącza klasyfikator bezpieczeństwa i jest warunkiem dostępności trybu auto. Błąd, przekroczenie czasu albo nieczytelny werdykt klasyfikatora nigdy nie dają zgody: żądanie trafia do pytania operatora. Klasyfikator włączony bez portu modelu zwraca wyłącznie werdykty niedokończone.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_MAX_TOKENS",
+    kind: "number",
+    fallback: 1024,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Limit tokenów odpowiedzi klasyfikatora bezpieczeństwa przekazywany portowi modelu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_MODEL",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Oznaczenie modelu klasyfikatora bezpieczeństwa. Pusta wartość oznacza model wybrany przez port modelu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_PROMPT_PATH",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku z treścią polecenia klasyfikatora bezpieczeństwa, która zastępuje treść wbudowaną. Pusta wartość oznacza treść wbudowaną. Pliku nieczytelnego albo pustego nie zastępuje treść wbudowana: klasyfikator zwraca wtedy werdykty niedokończone.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_SCOPE",
+    kind: "string",
+    fallback: "auto",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Zakres pracy klasyfikatora bezpieczeństwa. Wartość auto oznacza ocenę tylko w trybie auto, a wartość all dodatkowo kontrolę każdego żądania przed regułami zezwolenia w pozostałych trybach. Wartość nieznana jest traktowana jak auto.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+    allowed: ["auto", "all"],
+  },
+  {
+    name: "DANACO_PERMISSION_CLASSIFIER_TIMEOUT_MS",
+    kind: "number",
+    fallback: 15000,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Limit czasu jednej oceny klasyfikatora bezpieczeństwa w milisekundach. Po jego przekroczeniu werdykt jest niedokończony i żądanie trafia do pytania operatora.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_COMMAND_MAX_CHARS",
+    kind: "number",
+    fallback: 32768,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Największa długość polecenia powłoki poddawanego rozbiorowi. Polecenie dłuższe ma rozbiór nierozstrzygnięty, więc nie dostaje zgody automatycznej ani zezwolenia z reguły ze specyfikatorem.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_COMMAND_MAX_DEPTH",
+    kind: "number",
+    fallback: 16,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Największa głębokość zagnieżdżenia podstawień i podpowłok w rozbiorze polecenia powłoki. Po jej przekroczeniu rozbiór jest nierozstrzygnięty.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_COMMAND_WRAPPERS",
+    kind: "list",
+    fallback: [
+      "sh", "bash", "zsh", "dash", "env", "sudo", "doas", "su", "xargs", "eval", "exec", "command", "builtin", "nohup", "time", "timeout",
+      "nice", "ionice", "stdbuf", "setsid", "watch", "strace",
+    ],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Polecenia, które uruchamiają inne polecenie podane w argumentach. Reguły odmowy i pytania są dopasowywane także do każdego końcowego ciągu argumentów takiego polecenia oraz do poleceń rozebranych z argumentu będącego tekstem powłoki, więc odmowa Bash(curl *) obejmuje timeout 5 curl i sh -c z poleceniem curl. Reguły zezwolenia widzą wyłącznie polecenie w zapisie podanym.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_DENY_INSTEAD_OF_PROMPTING",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Odpowiednik ustawienia permissions.denyInsteadOfPrompting ze środowiska. Przy wartości prawdziwej żądanie, które wymagałoby pytania operatora, kończy się odmową. Ustawienie niczego nie zezwala i działa po regułach, klasyfikatorze i hooku zgody.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_EDIT_TOOLS",
+    kind: "list",
+    fallback: ["Write", "Edit", "MultiEdit", "NotebookEdit"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Narzędzia edycji przyjmowane bez pytania w trybie acceptEdits, gdy ich ścieżka zapisu jest ustalona i leży w katalogach roboczych. Narzędzie z listy bez wpisu w DANACO_PERMISSION_TOOL_PATHS nie dostaje zgody automatycznej.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_LOCAL_SETTINGS_FILE",
+    kind: "string",
+    fallback: "settings.local.json",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku ustawień lokalnych projektu w katalogu konfiguracji projektu. Plik niesie blok permissions warstwy local i jest miejscem zapisu reguł dodawanych z miejscem docelowym localSettings.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_MANAGED_DROPIN_DIR_NAME",
+    kind: "string",
+    fallback: "managed-settings.d",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa katalogu dokładek ustawień zarządzanych, leżącego obok pliku ustawień zarządzanych. Pliki z końcówką .json są scalane w kolejności nazw. Błędna albo nieczytelna dokładka jest błędem warstwy polityki i wyłącza zgody automatyczne.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_MANAGED_SETTINGS_PATH",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Bezwzględna ścieżka pliku ustawień zarządzanych (warstwa polityki). Bez tej wartości używana jest zmienna DANACO_MANAGED_SOURCE ustawiana przez launcher, a bez obu warstwy polityki nie ma. Ścieżka względna oraz plik nieistniejący, nieczytelny albo błędny są błędem warstwy polityki i wyłączają zgody automatyczne. Wartość z pliku ustawień projektu nie obowiązuje.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
   },
   {
@@ -2114,11 +2382,217 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uprawnienia",
     program: "danaco-code-cli",
     description:
-      "Domyślny tryb uprawnień bramki narzędzi. Tryb default wymaga zgody zgodnie z regułami, acceptEdits automatycznie przyjmuje narzędzia edycji (Write, Edit, MultiEdit, NotebookEdit), dontAsk pomija pytanie o potwierdzenie, a bypassPermissions pomija bramkę, o ile dostępność tego trybu włącza zmienna DANACO_PERMISSION_BYPASS_AVAILABLE.",
+      "Domyślny tryb uprawnień ze środowiska. Tryb default pyta zgodnie z regułami, plan przepuszcza tylko żądania niezmieniające stanu, acceptEdits przyjmuje narzędzia edycji i bezpieczne polecenia powłoki w katalogach roboczych, dontAsk odmawia żądaniu, które wymagałoby pytania, auto oddaje takie żądania klasyfikatorowi bezpieczeństwa, a bypassPermissions zezwala na wszystko, czego nie zatrzymała reguła odmowy albo pytania. Zapis manual oznacza default. Pierwszeństwo przed tą zmienną mają flaga --permission-mode oraz permissions.defaultMode z warstw managed i flag, a za nią są warstwy local, project i user.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia. Wartość spoza czterech trybów jest zastępowana trybem default.",
+      "Zmiana obowiązuje od następnej sesji. Wartość nieznana jest pomijana, a tryb niedostępny (bypassPermissions, auto) jest zastępowany trybem default.",
     execution: "brak",
-    allowed: ["default", "acceptEdits", "dontAsk", "bypassPermissions"],
+    allowed: ["default", "plan", "acceptEdits", "dontAsk", "auto", "bypassPermissions", "manual"],
+  },
+  {
+    name: "DANACO_PERMISSION_PLAN_ALLOWED_TOOLS",
+    kind: "list",
+    fallback: ["ExitPlanMode", "AskUserQuestion", "TaskCreate", "TaskUpdate"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Narzędzia, których tryb plan nie zatrzymuje mimo zmiany stanu. Pozostałe żądania zmieniające stan dostają w trybie plan pytanie, którego nie znosi reguła zezwolenia, wpis always-allow ani hook zgody.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_PROTECTED_PATHS",
+    kind: "list",
+    fallback: [
+      ".git", ".danaco", ".vscode", ".idea", ".husky", ".cargo", ".devcontainer", ".yarn", ".mvn", ".gitconfig", ".gitmodules",
+      ".bashrc", ".bash_profile", ".zshrc", ".zprofile", ".profile",
+    ],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwy katalogów i plików chronionych. Zapis narzędziem albo przekierowaniem powłoki do ścieżki, której dowolny człon ma nazwę z listy, dostaje pytanie operatora, którego nie znosi reguła zezwolenia, tryb acceptEdits ani skrót trybu auto. Tryb bypassPermissions i wpis always-allow działają bez zmian. Pusta lista wyłącza ochronę.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_RULES_PATH",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku ustawień warstwy flag z blokiem permissions (reguły allow, deny i ask oraz klucze zakresu katalogów). Ścieżka względna jest liczona od katalogu roboczego sesji. Pusta wartość oznacza brak pliku; tekst flagi --settings jest scalany po tym pliku.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SAFE_REDIRECT_TARGETS",
+    kind: "list",
+    fallback: ["/dev/null"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Cele przekierowań zapisu w poleceniach powłoki, które nie podlegają kontroli zakresu katalogów.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SETTINGS_DIR_NAME",
+    kind: "string",
+    fallback: ".danaco",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa katalogu konfiguracji z plikami ustawień uprawnień: w katalogu domowym dla warstwy user i w katalogu projektu dla warstw project i local.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SETTINGS_FILE",
+    kind: "string",
+    fallback: "settings.json",
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pliku ustawień warstw user i project w katalogu konfiguracji. Plik niesie blok permissions oraz klucze list serwerów MCP.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SETTINGS_MAX_BYTES",
+    kind: "number",
+    fallback: 1048576,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pliku ustawień uprawnień w bajtach. Plik większy jest pomijany z diagnostyką i w każdej warstwie wyłącza zgody automatyczne.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SHELL_CWD_FIELDS",
+    kind: "list",
+    fallback: ["cwd"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwy pól wejścia narzędzia powłoki, które podają katalog wykonania polecenia. Ścieżki względne z argumentów i przekierowań polecenia są liczone od tego katalogu przy kontroli zakresu i przy regułach Read oraz Edit. Bez takiego pola obowiązuje katalog sesji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SHELL_TOOLS",
+    kind: "list",
+    fallback: ["Bash"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Narzędzia, których pole command przechodzi rozbiór powłoki bash. Polecenie innego narzędzia jest traktowane jak nierozstrzygnięte: obejmują je reguły odmowy i pytania, a reguła zezwolenia ze specyfikatorem go nie obejmuje.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SUGGESTION_EXACT_COMMANDS",
+    kind: "list",
+    fallback: [
+      "sh", "bash", "zsh", "env", "sudo", "doas", "su", "xargs", "eval", "exec", "command", "nohup", "time", "timeout",
+      "nice", "ssh", "watch", "strace", "python", "python3", "node", "bun", "perl", "ruby",
+    ],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Polecenia, dla których sugerowana reguła zezwolenia zawiera dokładny tekst polecenia zamiast przedrostka. Są to polecenia uruchamiające inne polecenia, więc reguła przedrostka obejmowałaby dowolny program.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_SUGGESTION_PREFIX_WORDS",
+    kind: "number",
+    fallback: 2,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Liczba początkowych słów polecenia w sugerowanej regule zezwolenia z gwiazdką. Wartość mniejsza niż 1 jest zastępowana wartością domyślną.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_TOOL_ALIASES",
+    kind: "list",
+    fallback: ["WebFetch=Fetch", "WebSearch=SearchWeb", "Glob=SearchFile", "Grep=SearchContent"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Nazwy zgodności narzędzi w regułach. Wpis ma postać nazwa=narzędzie: reguła zapisana pod nazwą z lewej strony obowiązuje narzędzie z prawej, więc WebFetch(domain:example.org) dotyczy narzędzia Fetch. Wpis o innym zapisie jest pomijany z komunikatem.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_TOOL_PATHS",
+    kind: "list",
+    fallback: [
+      "Read=read:file_path|paths",
+      "SearchContent=read:path|paths",
+      "SearchFile=read:path|pattern",
+      "Stat=read:paths",
+      "Write=write:file_path|path",
+      "Write=read:content_from",
+      "Edit=write:file_path|path",
+      "MultiEdit=write:file_path|path",
+      "NotebookEdit=write:file_path|notebook_path|path",
+      "SearchCode=read:path",
+      "Bash=read:cwd|stdin_file",
+      "Bash=write?:save_to",
+      "GitStatus=read:repo",
+      "GitDiff=read:repo",
+      "GitLog=read:repo",
+      "GitShow=read:repo",
+      "GitBranch=write?:repo",
+      "GitCommit=write?:repo",
+      "Lsp=read:file|root",
+    ],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Mapa narzędzi na pola wejścia ze ścieżkami. Wpis ma postać Narzędzie=dostęp:pole|pole, gdzie dostęp to read albo write, a znak zapytania po dostępie oznacza pole opcjonalne. Ścieżki z mapy przechodzą kanonizację, kontrolę zakresu katalogów i dopasowanie reguł Read oraz Edit. Brak ścieżki zapisu nieopcjonalnej i błędny wpis czynią ścieżki narzędzia nieustalonymi, co wyklucza zgodę automatyczną.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_TRUSTED_PROJECT_ROOTS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Bezwzględne ścieżki katalogów, w których projekty są zaufane. Plik ustawień projektu i plik lokalny projektu przyznają uprawnienia (reguły zezwolenia, katalogi dodatkowe, tryb acceptEdits, lista dozwolonych serwerów MCP) tylko wtedy, gdy korzeń projektu leży w jednym z tych katalogów. W pozostałych projektach z obu plików działają wyłącznie wpisy zacieśniające, a wpisy pominięte są zgłaszane operatorowi. Wartość z pliku ustawień projektu nie obowiązuje.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_UPDATE_MAX_ITEMS",
+    kind: "number",
+    fallback: 4096,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Największa łączna liczba aktualizacji, reguł i katalogów w jednej liście aktualizacji uprawnień z hooka zgody albo z odpowiedzi klienta. Lista większa jest odrzucana w całości.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
   },
   {
     name: "DANACO_PLATFORM",
@@ -4625,7 +5099,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia git",
     program: "danaco-code-cli",
     description:
-      "Lista dodatkowych ścieżek chronionych, które narzędzie git traktuje jako chronione. Ścieżki względne są rozwiązywane względem katalogu roboczego, a znak tyldy na początku oznacza katalog domowy. Lista jest łączona ze ścieżkami z zmiennej DANACO_TOOLS_FILES_PATHS_PROTECTED.",
+      "Lista dodatkowych ścieżek chronionych, które narzędzie git traktuje jako chronione. Ścieżki względne są rozwiązywane względem katalogu roboczego, a znak tyldy na początku oznacza katalog domowy. Lista jest łączona ze ścieżkami ze zmiennej DANACO_TOOLS_FILES_PATHS_PROTECTED.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia. Pozycje listy rozdziela się przecinkami, a puste pozycje są pomijane.",
     execution: "brak",
@@ -6383,7 +6857,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Narzędzia sieci",
     program: "danaco-code-cli",
     description:
-      "Przełącznik zapisu zdarzeń podglądu operatora dla narzędzi sieci. Zamaskowane zdarzenia trafiają do pliku preview/events.jsonl w katalogu sesji oraz do stanu web.json z ostatnimi zdarzeniami. Wartość 0 wyłącza ten zapis. Błąd zapisu nie zmienia wyniku narzędzia.",
+      "Przełącznik zapisu zdarzeń podglądu operatora dla narzędzi sieci. Zamaskowane zdarzenia trafiają do pliku events.jsonl w podkatalogu preview katalogu sesji oraz do stanu web.json z ostatnimi zdarzeniami. Wartość 0 wyłącza ten zapis. Błąd zapisu nie zmienia wyniku narzędzia.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -6513,11 +6987,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     kind: "boolean",
     fallback: false,
     tab: "Code CLI / Usługi",
-    program: "danaco-config-deploy (systemd/nexus/enabled.tsv)",
+    program: "danaco-config-deploy (wykaz enabled.tsv w katalogu systemd serwera nexus)",
     description:
       "Włącza usługę danaco-too.service (Danaco Too to projekt w budowie, nie świadczona usługa) przy wdrożeniu konfiguracji na danaco-server.",
     effect:
-      "Przy wartości false danaco-config-deploy nie tworzy dowiązania multi-user.target.wants/danaco-too.service, a istniejące dowiązanie usuwa i zatrzymuje jednostkę przy następnym wdrożeniu. Wartość true przywraca dowiązanie. Pozostałe jednostki projektu nie zależą od tej zmiennej.",
+      "Przy wartości false danaco-config-deploy nie tworzy dowiązania danaco-too.service w katalogu multi-user.target.wants, a istniejące dowiązanie usuwa i zatrzymuje jednostkę przy następnym wdrożeniu. Wartość true przywraca dowiązanie. Pozostałe jednostki projektu nie zależą od tej zmiennej.",
     execution: "brak",
   },
   {

@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Audyt ogona: tokeny wysyłane po ostatnim znaczniku i powód ich obecności według rankingu z
-// oryginału.
+// pierwowzoru.
 
 import type { ContentBlockParam } from "../sdk/types.ts";
 import { isStampableEntry } from "./placement.ts";

@@ -1,6 +1,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { describe, expect, test } from "bun:test";
 import { pythonJson } from "../../../src/shared/python-json.ts";
 import {
@@ -60,7 +61,17 @@ test("the mount table parser decodes octal escapes and skips short lines", () =>
 });
 
 test("the bound system disk guard reads the mount table once and evaluates in the given directory", () => {
-  const bound = bindDiskGuard({ messages, env: { ...ENV, DANACO_WORK_MOUNTINFO: mountinfoPath }, system });
+  let reads = 0;
+  const counting = {
+    ...system,
+    readText: (path: string) => {
+      reads += 1;
+      return system.readText(path);
+    },
+  };
+  const bound = bindDiskGuard({ messages, env: { ...ENV, DANACO_WORK_MOUNTINFO: mountinfoPath }, system: counting });
   const item = fixture.evaluate.find((entry) => entry.expected !== null);
   expect(bound.evaluate(item?.command ?? "", item?.cwd ?? "")).toEqual(item?.expected ?? null);
+  expect(bound.evaluate(item?.command ?? "", item?.cwd ?? "")).toEqual(item?.expected ?? null);
+  expect(reads).toBe(1);
 });

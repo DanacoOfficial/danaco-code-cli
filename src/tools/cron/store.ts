@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Trwały plik JSON zadań w katalogu `cron` sesji: transakcje pod blokadą plikową, zapis atomowy i
-// odkładanie uszkodzonego pliku.
+// Trwały plik JSON zadań sesji: transakcje pod blokadą, zapis atomowy, odkładanie uszkodzonego pliku.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,12 +10,9 @@ import { acquireLock } from "./locks.ts";
 import type { CronSettings } from "./settings.ts";
 import { formatFileStamp } from "./time.ts";
 
-/** Stan zadania: aktywne, zakończone limitem uruchomień albo wygasłe. */
+/** Stan: aktywne, zakończone limitem uruchomień, wygasłe. */
 type JobState = "active" | "completed" | "expired";
 
-/**
- * Akcja bash: polecenie, limit czasu, znacznik zgody i opcjonalny katalog roboczy (rozwiązany).
- */
 interface BashAction {
   type: "bash";
   command: string;
@@ -25,20 +21,14 @@ interface BashAction {
   cwd?: string;
 }
 
-/** Akcja komunikatu: tekst dopisywany do skrzynki sesji. */
 interface MessageAction {
   type: "message";
   text: string;
 }
 
-/** Akcja zadania: polecenie bash albo komunikat. */
 type CronAction = BashAction | MessageAction;
 
-/**
- * Zapisane zadanie cykliczne. Czasy są lokalne bez strefy (`YYYY-MM-DDTHH:MM:SS`), puste pole
- * `last_run`/`expires` to brak wartości, `max_runs` równe `null` to brak limitu, `last_exit`
- * pojawia się po pierwszym zakończonym poleceniu.
- */
+/** Zadanie; czasy lokalne bez strefy, puste pola i `max_runs: null` oznaczają brak wartości. */
 interface CronJob {
   id: string;
   name: string;
@@ -54,7 +44,7 @@ interface CronJob {
   last_exit?: number;
 }
 
-/** Magazyn jest nieczytelny (uszkodzony JSON); transakcja kończy się bez nadpisania pliku. */
+/** Magazyn jest nieczytelny; transakcja kończy się bez nadpisania pliku. */
 class StoreError extends Error {
   constructor(message: string) {
     super(message);
@@ -62,7 +52,7 @@ class StoreError extends Error {
   }
 }
 
-/** Zawartość magazynu w transakcji: lista zadań i licznik identyfikatorów `seq`. */
+/** Zawartość magazynu w transakcji: zadania i licznik `seq`. */
 class Document {
   seq: number;
   jobs: CronJob[];
@@ -73,51 +63,41 @@ class Document {
     this.jobs = raw.filter((job): job is CronJob => typeof job === "object" && job !== null && !Array.isArray(job) && "id" in job);
   }
 
-  /** Nadaje kolejny identyfikator `cron-N`. */
   nextId(): string {
     this.seq += 1;
     return "cron-" + this.seq;
   }
 
-  /** Znajduje zadanie po identyfikatorze albo zwraca `undefined`. */
   find(jobId: string): CronJob | undefined {
     return this.jobs.find((job) => job.id === jobId);
   }
 
-  /** Zwraca zadania w stanie `active`. */
   active(): CronJob[] {
     return this.jobs.filter((job) => job.state === "active");
   }
 
-  /** Zrzut dokumentu do zapisu: wersja 1, licznik i zadania. */
   dump(): Record<string, unknown> {
     return { version: 1, seq: this.seq, jobs: this.jobs };
   }
 }
 
-/** Prawa katalogów magazynu (konto i grupa sesji). */
+// Prawa katalogów magazynu (konto i grupa sesji) oraz plików (tylko konto).
 const DIRECTORY_MODE = 0o770;
-/** Prawa plików magazynu (tylko konto). */
 const FILE_MODE = 0o600;
 
-/**
- * Magazyn zadań jednej sesji. Katalog `cron` powstaje przy pierwszej transakcji, plik `jobs.json`
- * przy pierwszej zmianie; transakcje są wyłączne w procesie i między procesami.
- */
+/** Magazyn zadań jednej sesji; transakcje są wyłączne w procesie i między procesami. */
 class CronStore {
   readonly #sessionDir: string;
   readonly #settings: CronSettings;
   readonly #now: () => number;
   #busy = false;
 
-  /** Wiąże magazyn z katalogiem sesji, ustawieniami i źródłem czasu. */
   constructor(sessionDir: string, settings: CronSettings, now: () => number) {
     this.#sessionDir = sessionDir;
     this.#settings = settings;
     this.#now = now;
   }
 
-  /** Katalog sesji, w którym leży magazyn i skrzynka. */
   get sessionDir(): string {
     return this.#sessionDir;
   }
@@ -129,16 +109,11 @@ class CronStore {
     return path;
   }
 
-  /** Ścieżka skrzynki sesji `inbox.jsonl`. */
   inboxPath(): string {
     return join(this.#sessionDir, "inbox.jsonl");
   }
 
-  /**
-   * Wykonuje transakcję: blokada, odczyt, modyfikacja dokumentu i atomowy zapis, gdy zawartość
-   * się zmieniła. Wyjątek z `fn` przerywa transakcję bez zapisu. Transakcja zagnieżdżona jest
-   * błędem programu.
-   */
+  /** Transakcja pod blokadą; zapis tylko po zmianie zawartości, wyjątek z `fn` go blokuje. */
   transaction<T>(fn: (document: Document) => T): T {
     if (this.#busy) throw new StoreError("nested cron store transaction");
     const root = this.directory(true);
@@ -157,16 +132,12 @@ class CronStore {
     }
   }
 
-  /** Kopia wszystkich zadań bez modyfikacji magazynu (poza utworzeniem katalogu). */
+  /** Kopia wszystkich zadań bez modyfikacji magazynu. */
   snapshot(): CronJob[] {
     return this.transaction((document) => document.jobs.map((job) => ({ ...job })));
   }
 
-  /**
-   * Czyta plik magazynu: brak pliku i pusty plik to pusty magazyn; uszkodzony JSON albo wartość
-   * niebędąca obiektem jest odkładana jako `jobs.json.corrupt-<czas>` (z przyrostkiem liczby, gdy
-   * taka nazwa już istnieje) i zgłaszana jako `StoreError`.
-   */
+  /** Brak lub pusty plik to pusty magazyn; uszkodzony jest odkładany jako `jobs.json.corrupt-<czas>`. */
   #read(path: string): Record<string, unknown> {
     let content: string;
     try {

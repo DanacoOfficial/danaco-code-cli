@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kontrola i normalizacja adresu, rozpoznanie adresów IP niepublicznych (ochrona SSRF, także IPv4
-// ukryte w IPv6), lista odrzucanych hostów, rozwiązywanie nazw z limitem czasu oraz nagłówki
-// żądania z listy dozwolonej.
+// Kontrola i normalizacja adresu, rozpoznanie adresów niepublicznych (ochrona SSRF), lista
+// odrzucanych hostów, rozwiązywanie nazw z limitem czasu i nagłówki żądania z listy dozwolonej.
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -12,17 +11,12 @@ import { sleep } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
 import type { FetchConfig } from "./config.ts";
 
-/**
- * Błąd transportu i polityki sieci. `code` pochodzi z listy kodów rdzenia (invalid_argument,
- * ssrf_blocked, not_found, network, loop, binary, no_match); `retryable` oznacza błąd
- * przejściowy.
- */
+/** Błąd transportu i polityki sieci; `retryable` oznacza błąd przejściowy. */
 class WebError extends Error {
   readonly code: string;
   readonly hint: string;
   readonly retryable: boolean;
 
-  /** Błąd z kodem rdzenia, komunikatem, podpowiedzią i znacznikiem błędu przejściowego. */
   constructor(code: string, message: string, hint = "", retryable = false) {
     super(message);
     this.name = "WebError";
@@ -32,13 +26,9 @@ class WebError extends Error {
   }
 }
 
-/** Podpowiedź dołączana do każdej blokady adresu. */
 const NO_BYPASS_HINT = "Do not look for a workaround.";
 
-/**
- * Adres po kontroli i normalizacji: host w ASCII (IDNA) małymi literami bez nawiasów IPv6, port
- * jawny, ścieżka z zapytaniem oraz postać znormalizowana bez fragmentu.
- */
+/** Adres po kontroli i normalizacji (host w ASCII bez nawiasów IPv6, port jawny, postać bez fragmentu). */
 interface Target {
   scheme: string;
   host: string;
@@ -47,20 +37,15 @@ interface Target {
   url: string;
 }
 
-/** Nagłówki żądania dozwolone w polu `headers` (bez Authorization, Cookie i podobnych). */
+/** Nagłówki dozwolone w polu `headers`. */
 const ALLOWED_HEADERS = ["accept", "accept-language", "cache-control", "if-none-match", "if-modified-since", "range", "referer", "user-agent"] as const;
 
-/** Nazwy hostów usług metadanych chmury blokowane bez rozwiązywania. */
+/** Nazwy hostów metadanych chmury blokowane bez rozwiązywania. */
 const METADATA_HOSTS = ["metadata.google.internal", "metadata.goog", "metadata", "instance-data", "instance-data.ec2.internal", "metadata.azure.internal"];
 
-/** Znak sterujący ASCII niedopuszczalny w adresie i wartości nagłówka. */
 const CONTROL_CHAR = /[\x00-\x1f\x7f]/;
 
-/**
- * Sprawdza i rozkłada adres: długość, znaki sterujące, schemat http/https, obecność hosta, brak
- * danych uwierzytelniających; zwraca znormalizowany `Target` albo rzuca `WebError`
- * invalid_argument.
- */
+/** Sprawdza i rozkłada adres do `Target`; naruszenie to `WebError` invalid_argument. */
 function parseUrl(raw: unknown, maxLength: number): Target {
   if (typeof raw !== "string" || raw.trim().length === 0)
     throw new WebError("invalid_argument", "Field url is required.", 'Provide a full address, e.g. url="https://example.org/".');
@@ -90,13 +75,9 @@ function parseUrl(raw: unknown, maxLength: number): Target {
   return { scheme, host, port, pathQuery, url };
 }
 
-/** Adres IPv4 jako liczba 32-bitowa albo IPv6 jako BigInt 128-bitowy. */
 type IpValue = { v: 4; n: number } | { v: 6; n: bigint };
 
-/**
- * Zamienia tekst adresu IPv4 albo IPv6 na wartość liczbową; `undefined` dla tekstu niebędącego
- * adresem.
- */
+/** Adres IP jako wartość liczbowa; `undefined` dla tekstu niebędącego adresem. */
 function ipValue(text: string): IpValue | undefined {
   const kind = isIP(text);
   if (kind === 4) {
@@ -125,7 +106,6 @@ function ipValue(text: string): IpValue | undefined {
   return { v: 6, n };
 }
 
-/** Czy wartość IPv4 należy do sieci `base/prefix`. */
 function in4(n: number, base: string, prefix: number): boolean {
   const b = ipValue(base);
   if (b === undefined || b.v !== 4) return false;
@@ -133,7 +113,6 @@ function in4(n: number, base: string, prefix: number): boolean {
   return ((n & maskBits) >>> 0) === ((b.n & maskBits) >>> 0);
 }
 
-/** Czy wartość IPv6 należy do sieci `base/prefix`. */
 function in6(n: bigint, base: string, prefix: number): boolean {
   const b = ipValue(base);
   if (b === undefined || b.v !== 6) return false;
@@ -141,28 +120,27 @@ function in6(n: bigint, base: string, prefix: number): boolean {
   return n >> shift === b.n >> shift;
 }
 
-/** Sieci usług metadanych chmury w IPv4. */
-const METADATA_V4: Array<[string, number]> = [["169.254.169.254", 32], ["169.254.170.2", 32], ["169.254.169.123", 32], ["100.100.100.200", 32], ["192.0.0.192", 32], ["168.63.129.16", 32]];
-/** Sieci usług metadanych chmury w IPv6. */
-const METADATA_V6: Array<[string, number]> = [["fd00:ec2::254", 128], ["fd00:ec2::23", 128]];
+/** Sieci metadanych chmury. */
+const METADATA_IPV4_NETWORKS: Array<[string, number]> = [["169.254.169.254", 32], ["169.254.170.2", 32], ["169.254.169.123", 32], ["100.100.100.200", 32], ["192.0.0.192", 32], ["168.63.129.16", 32]];
+const METADATA_IPV6_NETWORKS: Array<[string, number]> = [["fd00:ec2::254", 128], ["fd00:ec2::23", 128]];
 
-/** Sieci IPv4 prywatne w rozumieniu rejestru IANA (jak `ipaddress.is_private`). */
-const PRIVATE_V4: Array<[string, number]> = [["0.0.0.0", 8], ["10.0.0.0", 8], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 29], ["192.0.0.170", 31], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["240.0.0.0", 4], ["255.255.255.255", 32]];
+/** Sieci IPv4 prywatne według rejestru IANA. */
+const PRIVATE_IPV4_NETWORKS: Array<[string, number]> = [["0.0.0.0", 8], ["10.0.0.0", 8], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 29], ["192.0.0.170", 31], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["240.0.0.0", 4], ["255.255.255.255", 32]];
 
-/** Sieci IPv6 prywatne (bez wyjątków 2001::/23 uznanych za publiczne). */
-const PRIVATE_V6: Array<[string, number]> = [["::1", 128], ["::", 128], ["::ffff:0:0", 96], ["64:ff9b:1::", 48], ["100::", 64], ["2001::", 23], ["2001:db8::", 32], ["2001:10::", 28], ["fc00::", 7], ["fe80::", 10]];
+/** Sieci IPv6 prywatne. */
+const PRIVATE_IPV6_NETWORKS: Array<[string, number]> = [["::1", 128], ["::", 128], ["::ffff:0:0", 96], ["64:ff9b:1::", 48], ["100::", 64], ["2001::", 23], ["2001:db8::", 32], ["2001:10::", 28], ["fc00::", 7], ["fe80::", 10]];
 
-/** Podsieci 2001::/23 zarejestrowane jako publicznie osiągalne. */
+/** Podsieci 2001::/23 osiągalne publicznie. */
 const PUBLIC_V6_EXCEPTIONS: Array<[string, number]> = [["2001:1::1", 128], ["2001:1::2", 128], ["2001:3::", 32], ["2001:4:112::", 48], ["2001:20::", 28], ["2001:30::", 28]];
 
-/** Powód odrzucenia adresu IPv4 albo pusty napis dla adresu publicznego. */
+/** Powód odrzucenia adresu IPv4 albo pusty napis. */
 function reason4(n: number): string {
-  if (METADATA_V4.some(([base, prefix]) => in4(n, base, prefix))) return "cloud metadata address";
+  if (METADATA_IPV4_NETWORKS.some(([base, prefix]) => in4(n, base, prefix))) return "cloud metadata address";
   if (in4(n, "127.0.0.0", 8)) return "loopback address";
   if (in4(n, "169.254.0.0", 16)) return "link-local address";
   if (n === 0) return "unspecified address";
   if (in4(n, "224.0.0.0", 4)) return "multicast address";
-  if (PRIVATE_V4.some(([base, prefix]) => in4(n, base, prefix))) return "private address";
+  if (PRIVATE_IPV4_NETWORKS.some(([base, prefix]) => in4(n, base, prefix))) return "private address";
   if (in4(n, "240.0.0.0", 4)) return "reserved address";
   if (in4(n, "100.64.0.0", 10)) return "non-public address";
   return "";
@@ -182,26 +160,21 @@ function embedded4(n: bigint): number[] {
   return found;
 }
 
-/**
- * Powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis dla adresu publicznego.
- */
+/** Powód odrzucenia adresu IPv6 (bez adresów ukrytych) albo pusty napis. */
 function reason6(n: bigint): string {
-  if (METADATA_V6.some(([base, prefix]) => in6(n, base, prefix))) return "cloud metadata address";
+  if (METADATA_IPV6_NETWORKS.some(([base, prefix]) => in6(n, base, prefix))) return "cloud metadata address";
   if (n === 1n) return "loopback address";
   if (in6(n, "fe80::", 10)) return "link-local address";
   if (n === 0n) return "unspecified address";
   if (in6(n, "ff00::", 8)) return "multicast address";
   if (PUBLIC_V6_EXCEPTIONS.some(([base, prefix]) => in6(n, base, prefix))) return "";
   if (in6(n, "::ffff:0:0", 96)) return "";
-  if (PRIVATE_V6.some(([base, prefix]) => in6(n, base, prefix))) return "private address";
+  if (PRIVATE_IPV6_NETWORKS.some(([base, prefix]) => in6(n, base, prefix))) return "private address";
   if (!in6(n, "2000::", 3)) return "reserved address";
   return "";
 }
 
-/**
- * Powód odrzucenia adresu IP albo pusty napis, gdy adres jest publiczny. Dla IPv6 sprawdza także
- * adresy IPv4 ukryte w adresie; tekst niebędący adresem IP daje „invalid address”.
- */
+/** Powód odrzucenia adresu IP albo pusty napis; dla IPv6 sprawdza też ukryte adresy IPv4. */
 function blockedReason(address: string): string {
   const ip = ipValue(address);
   if (ip === undefined) return "invalid address";
@@ -226,7 +199,6 @@ function parseNetwork(entry: string): { ip: IpValue; prefix: number } | undefine
   return { ip, prefix };
 }
 
-/** Czy adres IP należy do sieci wpisu (wersje IP muszą się zgadzać). */
 function inNetwork(address: string, network: { ip: IpValue; prefix: number }): boolean {
   const ip = ipValue(address);
   if (ip === undefined || ip.v !== network.ip.v) return false;
@@ -241,7 +213,7 @@ function inNetwork(address: string, network: { ip: IpValue; prefix: number }): b
   return false;
 }
 
-/** Czy host (po nazwie) albo któryś z jego adresów pasuje do wpisów listy odrzuconych. */
+/** Czy host albo jego adres pasuje do wpisów listy odrzuconych. */
 function deniedMatch(host: string, ips: string[], denied: string[], networksOnly: boolean): boolean {
   for (const rawEntry of denied) {
     const entry = rawEntry.replace(/^\*+/, "");
@@ -257,10 +229,7 @@ function deniedMatch(host: string, ips: string[], denied: string[], networksOnly
   return false;
 }
 
-/**
- * Odrzuca hosty z listy odrzuconych oraz (bez `allowLocal`) nazwy metadanych chmury i
- * `localhost`.
- */
+/** Odrzuca hosty z listy odrzuconych oraz (bez `allowLocal`) nazwy metadanych i `localhost`. */
 function checkHostName(host: string, cfg: FetchConfig): void {
   if (cfg.hostsDenied.length > 0 && deniedMatch(host, [], cfg.hostsDenied, false))
     throw new WebError("ssrf_blocked", "The host is on the denied list (DANACO_TOOLS_WEB_HOSTS_DENIED).", NO_BYPASS_HINT);
@@ -279,12 +248,9 @@ function checkAddresses(host: string, ips: string[], cfg: FetchConfig): void {
   }
 }
 
-/** Funkcja rozwiązująca nazwę hosta na listę adresów IP (wstrzykiwana w testach). */
 type Resolver = (host: string, port: number, timeoutMs: number) => Promise<string[]>;
 
-/**
- * Rozwiązuje nazwę systemowym DNS z limitem czasu; przekroczenie i błąd to `WebError` network.
- */
+/** Rozwiązuje nazwę systemowym DNS z limitem czasu; błąd to `WebError` network. */
 async function systemResolver(host: string, _port: number, timeoutMs: number, clock: Clock): Promise<string[]> {
   const controller = new AbortController();
   const timer = sleep(timeoutMs, clock, controller.signal).then(() => "timeout" as const, () => "cancelled" as const);
@@ -296,11 +262,7 @@ async function systemResolver(host: string, _port: number, timeoutMs: number, cl
   return [...new Set(outcome)];
 }
 
-/**
- * Zwraca adresy IP hosta zatwierdzone przez politykę sieci (lista niepusta) albo rzuca
- * `WebError`. Adres IP podany wprost nie jest rozwiązywany; nazwa jest sprawdzana przed
- * rozwiązaniem, adresy po.
- */
+/** Zwraca adresy IP hosta zatwierdzone przez politykę sieci albo rzuca `WebError`; adres IP wprost nie jest rozwiązywany. */
 async function resolveHost(host: string, port: number, cfg: FetchConfig, timeoutMs: number, clock: Clock, resolver?: Resolver): Promise<string[]> {
   const name = host.replace(/\.+$/, "").toLowerCase();
   checkHostName(name, cfg);
@@ -310,10 +272,7 @@ async function resolveHost(host: string, port: number, cfg: FetchConfig, timeout
   return ips;
 }
 
-/**
- * Zwraca nagłówki z listy dozwolonej (nazwy małymi literami); nagłówek spoza listy, wartość ze
- * znakiem sterującym albo dłuższa niż limit powodują błąd, nie ciche pominięcie.
- */
+/** Zwraca nagłówki z listy dozwolonej (nazwy małymi literami); nagłówek spoza listy lub niepoprawna wartość to błąd. */
 function sanitizeHeaders(headers: unknown, valueMax: number): Record<string, string> {
   const clean: Record<string, string> = {};
   if (headers === undefined || headers === null) return clean;

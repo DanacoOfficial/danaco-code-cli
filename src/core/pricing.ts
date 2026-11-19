@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Wycena zużycia tokenów: cenniki modeli i warstwy długiego promptu, podział zapisu pamięci
+// podręcznej na okna 5m i 1h, mnożniki organizacji i regionu oraz rozwiązywanie ceny modelu.
 
 interface PricingTier {
   readonly inputPerM: number;
@@ -45,7 +48,7 @@ interface CostBreakdown {
   readonly unknownModel: boolean;
 }
 
-/** Cennik domyślny z oryginału dla modeli spoza katalogu, o ile resolver na to pozwala. */
+/** Cennik domyślny zgodny z pierwowzorem, stosowany dla modeli spoza katalogu, o ile resolver na to pozwala. */
 const DEFAULT_PRICING: ModelPricing = {
   inputPerM: 5,
   outputPerM: 25,

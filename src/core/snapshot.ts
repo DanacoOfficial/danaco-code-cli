@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Obrazy sesji: zapis blobów magazynów w magazynie treściowo-adresowanym, skrót nagłówka obrazu,
+// weryfikacja przy przywracaniu, różnice między obrazami oraz łańcuch obrazów po rodzicach.
 
 import type { ContentBlob } from "./store.ts";
 import type { ContentStore } from "./content-store.ts";

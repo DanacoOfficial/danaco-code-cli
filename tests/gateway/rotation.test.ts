@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy wyboru konta w silniku z podstawionym dostawcą: przejście do następnego konta po
+// Testy wyboru konta w Code CLI z podstawionym dostawcą: przejście do następnego konta po
 // odrzuceniu, odświeżenie tokenu przed wykluczeniem, odpowiedzi przy braku kont i zliczanie
 // zużycia.
 
@@ -21,7 +21,7 @@ import {
   createRotatingFetch,
 } from "../../src/gateway/index.ts";
 
-const BODY = JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 5, messages: [{ role: "user", content: "hi" }] });
+const BODY = JSON.stringify({ model: "danaco-haiku-4-5", max_tokens: 5, messages: [{ role: "user", content: "hi" }] });
 const SSE = [
   'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":12,"output_tokens":1}}}\n\n',
   'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":4}}\n\n',
@@ -52,7 +52,7 @@ async function setup(names: string[], now: () => number = () => 1_800_000_000) {
   return { registry, pool };
 }
 
-describe("account rotation in the engine", () => {
+describe("account rotation in Code CLI", () => {
   test("a rate-limited account is excluded and the request continues on the next account", async () => {
     const { registry, pool } = await setup(["account-1", "account-2"]);
     const seen: string[] = [];
@@ -86,7 +86,7 @@ describe("account rotation in the engine", () => {
       expect(response.status).toBe(200);
       expect(await response.text()).toBe(SSE);
       expect(seen).toEqual(["Bearer token-account-1", "Bearer token-account-2"]);
-      expect(pool.excluded("account-1", "claude-haiku-4-5")).toBe(true);
+      expect(pool.excluded("account-1", "danaco-haiku-4-5")).toBe(true);
       expect(pool.snapshot().inflight).toEqual({});
       expect(ledger.day()[1]["account-2"]).toMatchObject({ requests: 1, input_tokens: 12, output_tokens: 4 });
       expect(limits.usageWindow("account-2")).toEqual({ "5h": 0.25, "7d": null });
@@ -120,7 +120,7 @@ describe("account rotation in the engine", () => {
   test("when every account is limited the response is a 429 with the time of the nearest renewal", async () => {
     const now = 1_800_000_000;
     const { registry, pool } = await setup(["account-1"], () => now);
-    pool.reject("account-1", 429, { "retry-after": "3600" }, "claude-haiku-4-5");
+    pool.reject("account-1", 429, { "retry-after": "3600" }, "danaco-haiku-4-5");
     const rotating = createRotatingFetch({
       registry,
       pool,
@@ -141,7 +141,7 @@ describe("account rotation in the engine", () => {
     const none = createRotatingFetch({ registry: empty.registry, pool: empty.pool, group: "g", events: () => undefined });
     expect((await none("https://api.example.test/v1/messages", { method: "POST", body: BODY })).status).toBe(503);
     const { registry, pool } = await setup(["account-1"]);
-    pool.reject("account-1", 401, {}, "claude-haiku-4-5");
+    pool.reject("account-1", 401, {}, "danaco-haiku-4-5");
     const replaced = createRotatingFetch({ registry, pool, group: "g", events: () => undefined, fetch: async () => new Response("{}") });
     const response = await replaced("https://api.example.test/v1/messages", { method: "POST", body: BODY });
     expect(response.status).toBe(503);
@@ -165,5 +165,23 @@ describe("account rotation in the engine", () => {
     expect(pool.snapshot().inflight).toEqual({ "account-1": 1 });
     await response.body?.cancel();
     expect(pool.snapshot().inflight).toEqual({});
+  });
+
+  test("the rejection event reports the request size in bytes and not in characters", async () => {
+    const { registry, pool } = await setup(["account-1"]);
+    const events: string[] = [];
+    const body = JSON.stringify({ model: "danaco-haiku-4-5", max_tokens: 5, messages: [{ role: "user", content: "Zażółć gęślą jaźń" }] });
+    const bytes = new TextEncoder().encode(body).byteLength;
+    const rotating = createRotatingFetch({
+      registry,
+      pool,
+      group: "g",
+      rotationMaxSeconds: 1,
+      events: (line) => events.push(line),
+      fetch: async () => new Response("{}", { status: 403 }),
+    });
+    await rotating("https://api.example.test/v1/messages", { method: "POST", body });
+    expect(bytes).toBeGreaterThan(body.length);
+    expect(events.find((line) => line.startsWith("request rejected:"))).toContain(`bytes=${bytes},`);
   });
 });

@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Złożenie funkcji bramy dla jednego silnika, aby silnik działał bez osobnego procesu bramy:
+// Złożenie funkcji bramy dla Code CLI, aby działał bez osobnego procesu bramy:
 // rejestr kont, pula, limity, pomiar zużycia, dzienniki i funkcja fetch dla klienta API.
 
 import { mkdirSync } from "node:fs";
@@ -29,7 +29,7 @@ import { createRotatingFetch } from "./rotation.ts";
 /**
  * Pusty adres serwera proxy oznacza połączenie bezpośrednie; środowisko uruchomieniowe i tak
  * respektuje zmienne HTTPS_PROXY i NO_PROXY, więc zmienna jest potrzebna tylko wtedy, gdy ruch
- * silnika ma iść przez inny serwer proxy niż reszta procesów.
+ * Code CLI ma iść przez inny serwer proxy niż reszta procesów.
  */
 const EGRESS = defineGroup("API_GATEWAY", {
   EGRESS_PROXY_URL: { kind: "optional" },
@@ -101,8 +101,8 @@ function holdUntilDone(response: Response, release: () => void): Response {
 }
 
 /**
- * Licznik zużycia jest zapisywany co pięć sekund i przy zamknięciu, tak jak w bramie, żeby
- * przerwanie procesu traciło najwyżej kilka sekund rozliczeń. Bez rotacji żądanie idzie zawsze
+ * Licznik zużycia jest zapisywany co pięć sekund i przy zamknięciu, aby przerwanie procesu
+ * traciło najwyżej kilka sekund rozliczeń. Bez rotacji żądanie idzie zawsze
  * na aktywne konto grupy, a blokady kont są tylko notowane.
  */
 async function createEngineGateway(options: EngineGatewayOptions): Promise<EngineGateway> {
@@ -154,6 +154,15 @@ async function createEngineGateway(options: EngineGatewayOptions): Promise<Engin
     excludingStatusCodes: extra.ROTATION_ENABLED ? keys.excludingStatusCodes : [],
     rotationMaxSeconds: keys.rotationMaxSeconds,
     unknownResetMaxSeconds: keys.unknownResetMaxSeconds,
+    requestHeaders: {
+      stripPrefixes: keys.stripRequestHeaderPrefixes,
+      removed: keys.requestHeadersRemoved,
+      userAgent: keys.requestUserAgent,
+    },
+    responseHeadersAllowed: keys.responseHeadersAllowed,
+    ...(keys.modelAliasEnabled && {
+      modelAlias: { clientPrefix: keys.modelAliasClientPrefix, upstreamPrefix: keys.modelAliasUpstreamPrefix },
+    }),
     fetch: proxied,
     ...(options.session !== undefined && { session: options.session }),
   });

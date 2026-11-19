@@ -31,7 +31,7 @@ let server: https.Server | undefined;
 /** Port serwera HTTPS. */
 let port = 0;
 /** Nazwy SNI odebrane przez serwer. */
-const sni: string[] = [];
+const serverNames: string[] = [];
 /** Ścieżka certyfikatu testowego. */
 let certPath = "";
 
@@ -40,12 +40,11 @@ beforeAll(async () => {
   const cert = join(dir, "cert.pem");
   const key = join(dir, "key.pem");
   execSync(`openssl req -x509 -newkey rsa:2048 -keyout ${key} -out ${cert} -days 1 -nodes -subj /CN=tls.test -addext subjectAltName=DNS:tls.test`, { stdio: "ignore" });
-  server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert), SNICallback: (name, callback) => { sni.push(name); callback(null, undefined as never); } }, (req, res) => {
+  server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert), SNICallback: (name, callback) => { serverNames.push(name); callback(null, undefined as never); } }, (req, res) => {
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify({ host: req.headers.host }));
   });
   await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", () => resolve()));
-  /** Port nasłuchu po starcie. */
   port = (server!.address() as AddressInfo).port;
   certPath = cert;
 });

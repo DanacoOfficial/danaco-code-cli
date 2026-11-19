@@ -114,7 +114,7 @@ const BACKUP_MEMBER = re(
 );
 const WORDS_FEATURE: ReadonlySet<string> = new Set(["backup", "kopia", "copy", "snapshot", "migawka"]);
 
-/** Od jakiego podobieństwa treści nowy plik uznajemy za kopię oryginału. */
+/** Najmniejsze podobieństwo treści, od którego nowy plik jest uznawany za kopię oryginału. */
 const BACKUP_SIMILARITY_THRESHOLD = 0.8;
 
 /** Największy rozmiar pliku porównywanego z zapisywaną treścią. */

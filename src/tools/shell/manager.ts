@@ -7,6 +7,7 @@
 // zdarzenia i zatrzymanie grupy procesów.
 
 import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { sleep } from "../../shared/index.ts";
@@ -187,8 +188,12 @@ class JobManager {
     const event = new Notifier();
     this.#events.set(job.jobId, event);
     const logFd = fs.openSync(jobFile(job.directory, "runner.log"), "a", 0o600);
-    const child = spawn(process.execPath, [RUNNER_PATH, "run", job.directory], { env, stdio: ["ignore", logFd, logFd], detached: true });
-    fs.closeSync(logFd);
+    let child: ChildProcess;
+    try {
+      child = spawn(process.execPath, [RUNNER_PATH, "run", job.directory], { env, stdio: ["ignore", logFd, logFd], detached: true });
+    } finally {
+      fs.closeSync(logFd);
+    }
     child.unref();
     const settle = (): void => {
       job.result = null;

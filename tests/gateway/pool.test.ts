@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy puli kont: ciąg 500 operacji odtwarzany na puli silnika i porównywany krok po kroku z
-// wynikami oryginalnej puli bramy zapisanymi w fixtures/original-pool.json.
+// Testy puli kont: ciąg 500 operacji odtwarzany na puli Code CLI i porównywany krok po kroku z
+// wynikami oryginalnej puli bramy zapisanymi w pliku original-pool.json.
 
 import { describe, expect, test } from "bun:test";
 import scenario from "./fixtures/original-pool.json";

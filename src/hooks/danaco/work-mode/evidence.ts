@@ -99,7 +99,7 @@ function asText(value: unknown): string {
   return pyStr(value);
 }
 
-/** Słownik pola albo wyjątek `TypeError` jak przy niewłaściwym typie. */
+/** Słownik pola albo wyjątek `AttributeError` jak przy niewłaściwym typie. */
 function dictOf(value: PyValue | undefined): PyDict {
   if (isPyDict(value)) return value;
   throw new PythonAttributeError(`'${pyTypeName(value)}' object has no attribute 'get'`);

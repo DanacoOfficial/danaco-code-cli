@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólne elementy testów podsystemu vm: katalog tymczasowy z klientem zastępczym `danaco-vm`
-// na początku PATH, próbny katalog programów, środowisko podsystemu i kontekst narzędzia.
+// Wspólne elementy testów podsystemu vm: klient zastępczy `danaco-vm` w PATH, próbny katalog
+// programów, środowisko podsystemu i kontekst narzędzia.
 
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,10 +19,7 @@ import type { ViewModel } from "../../../src/view/index.ts";
 import { buildVmTools, registerVm, vmRuntime } from "../../../src/tools/vm/index.ts";
 import type { VmRuntime } from "../../../src/tools/vm/index.ts";
 
-/**
- * Skrypt klienta zastępczego: wypisuje argumenty, zapisuje plik zrzutu, drukuje adres podglądu
- * i kończy kodem 3 dla `fail`.
- */
+/** Skrypt klienta zastępczego; wypisuje argumenty i kończy kodem 3 dla `fail`. */
 const FAKE_VM = `#!/bin/sh
 echo "args: $*"
 for last; do :; done
@@ -34,17 +31,14 @@ case "$*" in *big*) i=0; while [ $i -lt 400 ]; do echo "xxxxxxxxxxxxxxxxxxxxxxxx
 exit 0
 `;
 
-/** Tworzy katalog tymczasowy prób. */
 function makeRoot(): string {
   return mkdtempSync(join(tmpdir(), "danaco-vm-test-"));
 }
 
-/** Usuwa katalog prób. */
 function removeRoot(root: string): void {
   rmSync(root, { recursive: true, force: true });
 }
 
-/** Instaluje klienta zastępczego w `root/bin/danaco-vm`. */
 function installFakeVm(root: string): void {
   mkdirSync(join(root, "bin"), { recursive: true });
   const path = join(root, "bin", "danaco-vm");
@@ -52,13 +46,11 @@ function installFakeVm(root: string): void {
   chmodSync(path, 0o755);
 }
 
-/** Zapisuje plik JSON, tworząc katalogi. */
 function writeJson(path: string, data: unknown): void {
   mkdirSync(join(path, ".."), { recursive: true });
   writeFileSync(path, JSON.stringify(data), "utf8");
 }
 
-/** Zapisuje skill `name` w próbnym katalogu programów. */
 function writeSkill(catalog: string, name: string, body = "Machine skill " + name + "."): string {
   const path = join(catalog, "skills", name, "SKILL.md");
   mkdirSync(join(catalog, "skills", name), { recursive: true });
@@ -78,7 +70,6 @@ function baseEnvironment(root: string, extra: EnvSource = {}, withFakeVm = true)
   };
 }
 
-/** Środowisko podsystemu dla katalogu prób. */
 function makeRuntime(root: string, extra: EnvSource = {}, withFakeVm = true): VmRuntime {
   return vmRuntime(baseEnvironment(root, extra, withFakeVm));
 }
@@ -93,7 +84,6 @@ const instantClock: Clock = {
   },
 };
 
-/** Zapis prób: widoki wyemitowane i prośby do bramki uprawnień. */
 interface Probe {
   emitted: ViewModel[];
   requests: PermissionRequest[];
@@ -121,7 +111,6 @@ function makeContext(root: string, probe: Probe, decision: PermissionDecision = 
   };
 }
 
-/** Środowisko prób przypisane rejestrowi przy jego budowie. */
 const REGISTRY_ENVIRONMENTS = new WeakMap<ToolRegistry, EnvSource>();
 
 /** Rejestr z narzędziami vm zbudowanymi dla środowiska; środowisko trafia do kontekstu wywołań. */
@@ -140,7 +129,6 @@ async function callTool(registry: ToolRegistry, name: string, input: Record<stri
   return registry.call(name, input, { ...ctx, env: REGISTRY_ENVIRONMENTS.get(registry) ?? ctx.env });
 }
 
-/** Tekst wyniku powodzenia; niepowodzenie rzuca z komunikatem błędu. */
 function textOf(result: Result<ToolResult, ToolError>): string {
   if (!result.ok) throw new Error("tool failed: " + result.error.code + ": " + result.error.message);
   return result.value.text ?? "";

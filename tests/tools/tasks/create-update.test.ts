@@ -6,7 +6,7 @@
 // zmienne grupy TOOLS_TASKS, tablica, kopia Code CLI i izolacja sesji.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ToolContext } from "../../../src/tools/tool.ts";
 import type { ToolRegistry } from "../../../src/tools/tool.ts";
@@ -225,7 +225,6 @@ test("the board file follows every change, strikes through completed tasks and c
 
 test("a failed board copy and a foreign mirror file surface as warn lines after the confirmation", async () => {
   const target = join(dir, "danaco-session");
-  const { mkdirSync } = await import("node:fs");
   mkdirSync(join(target, "tasks.md"), { recursive: true });
   await withEnv(ctx, { DANACO_SESSION: target }, async () => {
     const text = (await call(reg, ctx, "TaskCreate", { subject: "a" })).text;

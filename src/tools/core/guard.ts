@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polityka ścieżek chronionych: kanoniczna postać ścieżki (`~`, ścieżka względna, `..`,
-// dowiązania), decyzja o ochronie według listy ze zmiennej, członów `.gnupg`, `.ssh`, `.sekrety`
-// i listy zapasowej, dziennik decyzji oraz wzorce wykluczeń dla wyszukiwania.
+// Polityka ścieżek chronionych: kanonizacja ścieżki, decyzja o ochronie, dziennik decyzji i wzorce wykluczeń.
 
 import { createHash } from "node:crypto";
 import { lstatSync, realpathSync } from "node:fs";
@@ -15,10 +13,7 @@ import type { CoreRuntime } from "./environment.ts";
 import { coreSettings, protectedPathsSetting } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-/**
- * Dostęp do ścieżki odrzucony przez politykę; komunikat nie ujawnia, czy ścieżka istnieje, ani
- * jej treści. Kod błędu to `protected_path`.
- */
+/** Dostęp odrzucony przez politykę; komunikat nie ujawnia istnienia ścieżki. Kod błędu: `protected_path`. */
 class PolicyDenied extends ToolError {
   constructor(message = "Protected path: access denied by policy.") {
     super("protected_path", message);
@@ -26,38 +21,30 @@ class PolicyDenied extends ToolError {
   }
 }
 
-/**
- * Zewnętrzny guard sekretów (odpowiednik modułu `secrets_guard` hooków): `secretPath` orzeka o
- * ścieżce względem katalogu roboczego, `file` wskazuje źródło na potrzeby raportu.
- */
+/** Zewnętrzny guard sekretów: `secretPath` orzeka o ścieżce względem `cwd`, `file` wskazuje źródło. */
 interface SecretsGuard {
   file: string;
   secretPath(path: string, cwd: string): boolean;
 }
 
-/** Stan źródła listy chronionej w procesie: zainstalowany guard, przyczyna braku i ogłoszenie. */
 interface GuardState {
   guard: SecretsGuard | null;
   reason: string;
   announced: boolean;
 }
 
-/** Przyczyna domyślna: Danaco Code nie ładuje modułu Pythona z katalogu guardów. */
 const FALLBACK_REASON = "secrets_guard is not loaded by Danaco Code; the fallback list is in use";
 
-/** Stan procesu; `installSecretsGuard` podmienia go na czas sesji. */
 const state: GuardState = { guard: null, reason: FALLBACK_REASON, announced: false };
 
-/**
- * Instaluje guard sekretów albo wraca do listy zapasowej z podaną przyczyną; zeruje ogłoszenie.
- */
+/** Instaluje guard sekretów albo wraca do listy zapasowej z przyczyną; zeruje ogłoszenie. */
 function installSecretsGuard(guard: SecretsGuard | null, reason = guard === null ? FALLBACK_REASON : ""): void {
   state.guard = guard;
   state.reason = reason;
   state.announced = false;
 }
 
-/** Raport o źródle listy chronionej: źródło, plik guardu, przyczyna i wpisy ze zmiennej. */
+/** Raport o źródle listy chronionej. */
 interface GuardStatus {
   source: string;
   file: string;
@@ -65,7 +52,6 @@ interface GuardStatus {
   protected_env: string[];
 }
 
-/** Źródło listy chronionej do jawnego raportu: `secrets_guard` albo `fallback` z przyczyną. */
 function guardStatus(runtime: CoreRuntime): GuardStatus {
   return {
     source: state.guard === null ? "fallback" : "secrets_guard",
@@ -75,16 +61,12 @@ function guardStatus(runtime: CoreRuntime): GuardStatus {
   };
 }
 
-/** Rozwija `~` i `~/…` do katalogu domowego ze środowiska. */
 function expandUser(path: string, env: EnvSource): string {
   if (path === "~" || path.startsWith("~/")) return (env["HOME"] ?? "~") + path.slice(1);
   return path;
 }
 
-/**
- * Rozwiązuje dowiązania jak `realpath` w trybie łagodnym: najgłębszy istniejący przedrostek jest
- * rozwiązywany, a brakująca reszta doklejana bez zmian.
- */
+/** `realpath` w trybie łagodnym: rozwiązuje istniejący przedrostek, a brakującą resztę dokleja. */
 function realpathLoose(path: string): string {
   let current = path;
   let rest = "";
@@ -100,11 +82,7 @@ function realpathLoose(path: string): string {
   }
 }
 
-/**
- * Zwraca postać leksykalną i rozwiązaną ścieżki: `~`, ścieżka względna wobec `cwd`, `..`,
- * dowiązania symboliczne. Wartość pusta, biała, z bajtem zerowym albo niebędąca napisem rzuca
- * `PolicyDenied`.
- */
+/** Postać leksykalna i rozwiązana ścieżki; wartość pusta, z bajtem zerowym albo niebędąca napisem rzuca `PolicyDenied`. */
 function canonical(path: unknown, cwd: string, env: EnvSource): [string, string] {
   if (typeof path !== "string" || !path.trim() || path.includes("\u0000")) throw new PolicyDenied("Path is empty or contains a zero byte.");
   const expanded = expandUser(path.trim(), env);
@@ -112,9 +90,7 @@ function canonical(path: unknown, cwd: string, env: EnvSource): [string, string]
   return [lexical, realpathLoose(lexical)];
 }
 
-/**
- * Czy ścieżka leży pod korzeniem z poszanowaniem granicy członu; korzeń `/` obejmuje wszystko.
- */
+/** Czy ścieżka leży pod korzeniem (z granicą członu); korzeń `/` obejmuje wszystko. */
 function isUnder(path: string, root: string): boolean {
   const trimmed = root.replace(/\/+$/, "") || "/";
   return path === trimmed || path.startsWith(trimmed + "/") || trimmed === "/";
@@ -127,7 +103,6 @@ function protectedEntries(env: EnvSource): string[] {
     .filter((item) => item.trim().length > 0);
 }
 
-/** Korzenie chronione w postaci leksykalnej i rozwiązanej, bez duplikatów. */
 function protectedRoots(runtime: CoreRuntime): string[] {
   const { env, cwd } = runtime;
   const roots: string[] = [];
@@ -139,34 +114,25 @@ function protectedRoots(runtime: CoreRuntime): string[] {
   return roots;
 }
 
-/** Człony chronione zawsze, także z zainstalowanym guardem. */
+// Człony chronione zawsze (`ALWAYS_SEGMENTS`) i tylko bez guardu sekretów (`FALLBACK_SEGMENTS`),
+// sufiksy szablonów plików środowiska oraz drzewa listy zapasowej.
 const ALWAYS_SEGMENTS = [".gnupg"];
-/** Człony chronione listą zapasową, gdy guard sekretów nie jest zainstalowany. */
 const FALLBACK_SEGMENTS = [".sekrety", ".ssh", ".gnupg"];
-/** Sufiksy szablonów plików środowiska, które nie są poświadczeniem. */
 const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".tpl"];
-/** Drzewa i pliki listy zapasowej. */
 const FALLBACK_TREES = ["/root", "/etc/shadow", "/etc/gshadow"];
 
-/** Czy którykolwiek człon ścieżki należy do listy członów. */
 function segmentHit(path: string, segments: string[]): boolean {
   return path.split("/").some((part) => segments.includes(part));
 }
 
-/**
- * Lista zapasowa: pliki środowiska (`.env`, `.env.*` poza szablonami, `*.env`), `/root`
- * i hasła systemowe.
- */
+/** Lista zapasowa: pliki środowiska (poza szablonami), `/root` i hasła systemowe. */
 function fallbackHit(path: string): boolean {
   const name = basename(path);
   const envFile = name === ".env" || name.endsWith(".env") || (name.startsWith(".env.") && !ENV_TEMPLATE_SUFFIXES.some((suffix) => name.endsWith(suffix)));
   return envFile || FALLBACK_TREES.some((tree) => path === tree || path.startsWith(tree + "/") || (tree.startsWith("/etc/") && path.startsWith(tree)));
 }
 
-/**
- * Czy ścieżka (po kanonizacji i rozwiązaniu dowiązań) jest chroniona. Błąd kanonizacji i wyjątek
- * guardu oznaczają ochronę; sprawdzane są obie postacie ścieżki.
- */
+/** Czy ścieżka (obie postacie) jest chroniona; błąd kanonizacji i wyjątek guardu oznaczają ochronę. */
 function isProtected(path: unknown, cwd: string | undefined, runtime: CoreRuntime): boolean {
   let lexical: string;
   let real: string;
@@ -200,10 +166,7 @@ function announceSource(runtime: CoreRuntime): void {
   audit({ event: "guard_source", source: info.source, file: info.file, reason: info.reason }, runtime);
 }
 
-/**
- * Zwraca ścieżkę rozwiązaną albo rzuca `PolicyDenied`; decyzję zapisuje w dzienniku jako skrót
- * ścieżki bez treści. Ścieżka niepoprawna daje zdarzenie z przyczyną `invalid`.
- */
+/** Zwraca ścieżkę rozwiązaną albo rzuca `PolicyDenied`; decyzję zapisuje w dzienniku jako skrót ścieżki. */
 function checkPath(op: string, path: unknown, cwd: string | undefined, tool: string, runtime: CoreRuntime): string {
   announceSource(runtime);
   let real: string;
@@ -236,11 +199,7 @@ function partitionPaths(paths: Iterable<string>, cwd: string | undefined, runtim
   return [allowed, hidden];
 }
 
-/**
- * Wzorce wykluczeń dla `rg --glob`: człony chronione według stanu guardu oraz wpisy listy
- * chronionej leżące w `root` jako wzorzec ze ścieżką względną (`!`, dwie gwiazdki, ścieżka,
- * dwie gwiazdki).
- */
+/** Wzorce wykluczeń dla `rg --glob`: człony chronione oraz wpisy listy chronionej leżące w `root`. */
 function exclusionGlobs(root: string, runtime: CoreRuntime): string[] {
   const segments = state.guard === null ? FALLBACK_SEGMENTS : ALWAYS_SEGMENTS;
   const patterns = segments.map((name) => "!**/" + name + "/**");

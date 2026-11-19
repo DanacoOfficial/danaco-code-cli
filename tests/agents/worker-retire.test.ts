@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy decyzji o wycofaniu workera: kolejność odmów przed odczytem i po odczycie, pusta
-// bezczynna sesja, zaparkowany fork i porzucona przestarzała wersja.
+// Testy decyzji o wycofaniu procesu roboczego: kolejność odmów przed odczytem i po odczycie, pusta
+// bezczynna sesja, zaparkowana kopia sesji i porzucona przestarzała wersja.
 
 import { expect, test } from "bun:test";
 import {
@@ -82,7 +82,7 @@ function read(partial: Partial<RetireRead>): RetireRead {
   };
 }
 
-test("the precheck refuses in the pierwowzor order before reading state", () => {
+test("the precheck refuses in the documented order before reading state", () => {
   expect(retirePrecheck(facts({ transitioning: true }), WINDOWS)).toEqual({
     retired: false,
     reason: "in-progress",

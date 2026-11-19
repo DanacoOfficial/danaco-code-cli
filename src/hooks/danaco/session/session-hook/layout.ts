@@ -4,7 +4,8 @@
 //
 // Katalogi sesji kont Danaco Official. Układ i reguły szukania są przeniesione z hooka serwera
 // bez zmian, bo z tych katalogów korzystają też narzędzia serwera: jeden identyfikator sesji to
-// jeden katalog, a szukanie obejmuje dawne drzewo, domy kont i katalogi projektów.
+// jeden katalog, a szukanie obejmuje katalog główny sesji, układy `danaco-users`, domy kont i
+// katalogi projektów.
 
 import { readFileSync, realpathSync, statSync, unlinkSync } from "node:fs";
 import { basename, join, normalize } from "node:path";

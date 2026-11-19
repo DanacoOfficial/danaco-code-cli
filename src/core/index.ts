@@ -1,6 +1,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Publiczny punkt wejścia rdzenia sesji: ponowny eksport wszystkich modułów sektora core.
 
 export * from "./keys.ts";
 export * from "./errors.ts";

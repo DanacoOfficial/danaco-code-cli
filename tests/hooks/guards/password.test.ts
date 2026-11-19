@@ -4,8 +4,8 @@
 //
 // Testy modułu hasła: ustawienie, odblokowanie, zmiana i usunięcie hasła, przyjęcie stanu z
 // drugiego serwera, wysyłka, licznik nieudanych prób, dostęp doraźny, odblokowanie podagenta i
-// przebieg programu z wierszami wyniku. Oczekiwane wartości pochodzą z uruchomienia
-// `guards/password.py`.
+// przebieg programu z wierszami wyniku. Oczekiwane wartości pochodzą z uruchomienia skryptu
+// `password.py`.
 
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";

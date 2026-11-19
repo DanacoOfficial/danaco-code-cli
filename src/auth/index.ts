@@ -2,6 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
+// Publiczny interfejs sektora uwierzytelniania: ponowne eksporty modułów poświadczeń, OAuth i
+// dostawców tokenu.
 
 export * from "./credentials.ts";
 export * from "./redact.ts";

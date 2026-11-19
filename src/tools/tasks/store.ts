@@ -148,8 +148,11 @@ class TaskStore {
   #tryLock(): boolean {
     try {
       const fd = openSync(this.#lockPath, "wx", 0o660);
-      writeSync(fd, String(this.#clock.now()), null, "utf8");
-      closeSync(fd);
+      try {
+        writeSync(fd, String(this.#clock.now()), null, "utf8");
+      } finally {
+        closeSync(fd);
+      }
       return true;
     } catch (error) {
       if ((error as { code?: string }).code === "EEXIST") return false;

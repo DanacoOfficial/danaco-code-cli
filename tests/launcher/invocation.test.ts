@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy przenoszą przypadki launchera w Pythonie dotyczące opcji wywołania: roli sesji, zmiennych
-// procesu w tle, rodzaju wywołania i profilu domyślnego konta.
+// Testy sprawdzają opcje wywołania: rolę sesji, zmienne procesu w tle, rodzaj wywołania i profil
+// domyślny konta.
 
 import { expect, test } from "bun:test";
 import {

@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Render zapisuje profile serwera w `/etc/danaco/<konto>/<projekt>/<profil>/`, a katalog testowy
-// trzyma je w `profiles/`; moduł odnajduje profil w obu układach tak jak launcher w Pythonie.
+// trzyma je w podkatalogu `profiles`; moduł odnajduje profil w obu układach.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { accessSync, constants } from "node:fs";
@@ -69,7 +69,7 @@ function subdirectories(path: string): string[] {
   }
 }
 
-// Profil spoza katalogu kont zostaje czytelny w `profiles/`, żeby dało się go ponownie
+// Profil spoza katalogu kont zostaje czytelny w podkatalogu `profiles`, żeby dało się go ponownie
 // wyrenderować.
 function profileDirectory(
   store: string,
@@ -106,7 +106,7 @@ function isPlainDirectory(path: string): boolean {
   }
 }
 
-// Profile z układu sprzed `/etc/danaco` są dopisywane tylko wtedy, gdy nie ma ich w katalogu kont.
+// Profile z podkatalogu `profiles` są dopisywane tylko wtedy, gdy nie ma ich w katalogu kont.
 function renderedProfiles(store: string, layout: ProfileLayout): Map<string, string> {
   const root = layout.root;
   const result = new Map<string, string>();

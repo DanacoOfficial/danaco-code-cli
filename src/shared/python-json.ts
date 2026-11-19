@@ -3,9 +3,8 @@
 // Version: 1.1.0
 //
 // Zapis JSON w formacie `json.dumps` Pythona, aby pliki stanu i odciski wywołań miały identyczną
-// postać: separatory `, ` i `: `, znaki spoza ASCII bez ucieczki i opcjonalne sortowanie kluczy.
-// Liczbę całkowitą o wartości zmiennoprzecinkowej (np. 1.0) zapisujemy jak całkowitą, bo po
-// odczycie JSON ich nie odróżnimy.
+// postać: separatory `, ` i `: `, znaki spoza ASCII bez ucieczki, opcjonalne sortowanie kluczy.
+// Liczba całkowita zapisana jako 1.0 jest zapisywana jak całkowita, bo po odczycie JSON są nieodróżnialne.
 
 /** Porównuje napisy w kolejności punktów kodowych, tak jak sortowanie kluczy w Pythonie. */
 function compareCodePoints(left: string, right: string): number {
@@ -37,11 +36,7 @@ function pythonString(text: string, ensureAscii: boolean): string {
   return quoted.replace(/[\u0080-\uffff]/g, (unit) => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 
-/**
- * Zapisuje wartość w formacie `json.dumps`. Przy `sortKeys` klucze obiektów są sortowane, przy
- * `ensureAscii` znaki spoza ASCII dostają ucieczkę; wartość nieserializowalna jest zapisywana
- * jako jej postać tekstowa.
- */
+/** Zapisuje wartość jak `json.dumps`; wartość nieserializowalna trafia jako tekst. */
 function pythonJson(value: unknown, sortKeys = false, ensureAscii = false): string {
   if (value === null || value === undefined) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
@@ -57,11 +52,7 @@ function pythonJson(value: unknown, sortKeys = false, ensureAscii = false): stri
   return pythonString(String(value), ensureAscii);
 }
 
-/**
- * Zapisuje wartość w formacie `json.dumps` z wcięciem: każdy element w osobnym wierszu, wcięcie
- * o `indent` spacji na poziom, separator elementów `,` bez spacji, puste tablice i obiekty jako
- * `[]` i `{}`, tak jak w Pythonie.
- */
+/** Wariant z wcięciem: element w osobnym wierszu, separator `,` bez spacji, puste `[]` i `{}`. */
 function pythonJsonPretty(value: unknown, indent = 1, ensureAscii = false, level = 0): string {
   const inner = "\n" + " ".repeat(indent * (level + 1));
   const outer = "\n" + " ".repeat(indent * level);

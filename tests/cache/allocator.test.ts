@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy allokatora znaczników: limit zależny od polityki, plan deterministyczny, przypięcia, TTL i blok chroniony.
+
 import { expect, test } from "bun:test";
 import { createAllocator, limitForPolicy } from "../../src/cache/allocator.ts";
 import { createEstimator } from "../../src/cache/estimator.ts";
@@ -63,4 +66,23 @@ test("allocator: wrong segment order returns an error", () => {
   const plan = allocator.plan({ blocks: [{ id: "new", kind: "turn", text: "x", age: 0 }, { id: "tools", kind: "tool", text: "y" }] });
   expect(plan.ok).toBe(false);
   if (!plan.ok) expect(plan.error.code).toBe("cache.segment-order");
+});
+
+test("allocator: no marker or pin is ever placed on the protected leading block", () => {
+  const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecastWithGap(60));
+  const result = allocator.plan({ blocks: input, pins: ["tools"] });
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  expect(keys.protectLeadingBlocks).toBe(1);
+  expect(result.value.breakpoints.every((b) => b.index >= keys.protectLeadingBlocks)).toBe(true);
+});
+
+test("allocator: the number of protected leading blocks comes from configuration", () => {
+  const wide = resolveCacheKeys({ DANACO_CACHE_PROTECT_LEADING_BLOCKS: "2" });
+  const allocator = createAllocator(wide, createEstimator(wide.charsPerToken, wide.forecastAlpha), forecastWithGap(60));
+  const result = allocator.plan({ blocks: input });
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  expect(wide.protectLeadingBlocks).toBe(2);
+  expect(result.value.breakpoints.every((b) => b.index >= 2)).toBe(true);
 });

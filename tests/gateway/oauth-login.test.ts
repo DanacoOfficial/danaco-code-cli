@@ -1,9 +1,10 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy logowania OAuth w dwóch żądaniach. Punkt końcowy tokenów jest podstawiony, więc testy nie
-// łączą się z siecią; sprawdzają, że weryfikator PKCE zostaje w silniku, a stan działa
+// Testy logowania OAuth w dwóch żądaniach. Wymiana tokenów jest podstawiona, więc testy nie
+// łączą się z siecią; sprawdzają, że weryfikator PKCE zostaje w procesie Code CLI, a stan działa
 // jednorazowo.
 
 import { describe, expect, test } from "bun:test";
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
 import { AccountRegistry, MemoryStateStore, OAuthLoginFlow, handleAccountControl } from "../../src/gateway/index.ts";
+import { createOAuthLoginFlow } from "../../src/gateway/oauth-login.ts";
 
 const ENV = {
   DANACO_OAUTH_CLIENT_ID: "client-test",
@@ -75,7 +77,7 @@ describe("two-step OAuth login for the desktop client", () => {
       const started = await oauth.begin("home");
       const first = await oauth.complete(`abc#${started.state}`, undefined);
       expect(first.name).toBe("home");
-      expect(oauth.complete(`abc#${started.state}`, undefined)).rejects.toThrow("the login state is unknown or has expired");
+      await expect(oauth.complete(`abc#${started.state}`, undefined)).rejects.toThrow("the login state is unknown or has expired");
     });
   });
 
@@ -86,7 +88,7 @@ describe("two-step OAuth login for the desktop client", () => {
       const oauth = new OAuthLoginFlow({ keys: readSectorKeys(ENV), directory, fetch: tokenEndpoint(bodies), now: () => now });
       const started = await oauth.begin("late");
       now += 10 * 60 * 1000;
-      expect(oauth.complete("x", started.state)).rejects.toThrow("expired");
+      await expect(oauth.complete("x", started.state)).rejects.toThrow("expired");
       expect(bodies.length).toBe(0);
       expect(oauth.pendingCount()).toBe(0);
     });
@@ -97,4 +99,14 @@ describe("two-step OAuth login for the desktop client", () => {
     const response = await handleAccountControl({ type: "account_login", method: "oauth" }, { registry, group: "g" });
     expect(response.error?.code).toBe("ACCOUNT_LOGIN_UNAVAILABLE");
   });
+});
+
+test("createOAuthLoginFlow falls back to the sanctioned Claude Code client when no OAuth settings are given", async () => {
+  const flow = createOAuthLoginFlow({}, readSectorKeys({}));
+  expect(flow).toBeDefined();
+  const started = await (flow as OAuthLoginFlow).begin("default");
+  const url = new URL(started.url);
+  expect(url.origin).toBe("https://platform.claude.com");
+  expect(url.searchParams.get("client_id")).toBe("9d1c250a-e61b-44d9-88ed-5944d1962f5e");
+  expect(url.searchParams.get("scope")).toBe("org:create_api_key user:profile user:inference");
 });

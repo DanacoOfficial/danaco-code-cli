@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Dziennik zdarzeń sesji tylko do dopisywania, z magazynem w pamięci albo w pliku JSONL oraz
+// ponownym wczytaniem zapisanych zdarzeń.
+
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { EnvelopedEvent } from "./event.ts";
@@ -24,7 +28,7 @@ class MemorySink implements JournalSink {
 class JsonlFileSink implements JournalSink {
   readonly #path: string;
   #ready: Promise<void> | undefined;
-  /** Do dysku sięgamy dopiero przy pierwszej operacji. */
+  /** Dostęp do dysku następuje dopiero przy pierwszej operacji. */
   constructor(path: string) {
     this.#path = path;
   }

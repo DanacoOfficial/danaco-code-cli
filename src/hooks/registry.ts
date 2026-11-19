@@ -1,17 +1,13 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Rejestr hooków przechowuje handlery przypisane do celu. Handlery rdzenia są wykonywane po
-// handlerach wtyczek.
 
 import type { HookHandler, HookTarget } from "./types.ts";
 
-/** Rejestr handlerów hooków per cel; zwraca je z rdzeniem na końcu łańcucha. */
+/** Rejestr handlerów hooków przypisanych do celu. */
 class HookRegistry {
   #byTarget = new Map<HookTarget, HookHandler[]>();
 
-  /** Dodaje handler do celu i zwraca funkcję, która go wyrejestrowuje. */
   register(target: HookTarget, handler: HookHandler): () => void {
     const list = this.#byTarget.get(target) ?? [];
     list.push(handler);
@@ -30,7 +26,7 @@ class HookRegistry {
     return true;
   }
 
-  /** Zwraca handlery celu w kolejności wykonania: najpierw wtyczki, na końcu rdzeń. */
+  /** Zwraca handlery celu w kolejności wykonania: najpierw plugin, na końcu rdzeń. */
   handlersFor(target: HookTarget): HookHandler[] {
     const list = this.#byTarget.get(target) ?? [];
     return [...list].sort((a, b) => Number(a.isCore === true) - Number(b.isCore === true));

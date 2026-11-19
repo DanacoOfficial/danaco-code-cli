@@ -44,7 +44,7 @@ const context: Command = {
 const version: Command = {
   name: "version",
   aliases: [],
-  description: "Pokazuje wersję silnika i protokołu.",
+  description: "Pokazuje wersję Danaco Code i protokołu.",
   argumentHint: "",
   kind: "local",
   run: (_args, ctx) => ({ text: "Danaco Code " + (ctx.danacoVersion || "—") + ", protokół " + (ctx.protocolVersion || "—") + "." }),

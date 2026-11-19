@@ -1,8 +1,6 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Testy punktu wejścia podsystemu core: pusta lista narzędzi i funkcja rejestrująca.
 
 import { expect, test } from "bun:test";
 import { CORE_TOOLS, registerCore } from "../../../src/tools/core/index.ts";

@@ -24,6 +24,11 @@ test("the fork arguments drop stream and session flags and keep profile flags", 
   ]);
 });
 
+test("an argument named like an object property is kept and does not stop the scan", () => {
+  const args = ["constructor", "toString", "--debug"];
+  expect(sideQuestionArguments(args, "s1", 10).slice(0, 3)).toEqual(["constructor", "toString", "--debug"]);
+});
+
 test("the answer is read from the last result line", () => {
   const stdout = '{"type":"system"}\n{"type":"result","result":"forty two"}\n';
   expect(sideQuestionAnswer(stdout)).toBe("forty two");

@@ -71,7 +71,7 @@ function endWith(socket: Socket, response: ControlResponse): void {
   socket.end(JSON.stringify(response) + "\n");
 }
 
-/** Wolnego odbiorcę subskrypcji odłączamy, zamiast bez końca buforować dla niego ramki. */
+/** Wolny odbiorca subskrypcji jest odłączany, zamiast bez końca buforować dla niego ramki. */
 function writeFrame(socket: Socket, frame: unknown, maxBufferedBytes: number): void {
   if (socket.destroyed) return;
   if (socket.writableLength > maxBufferedBytes) {
@@ -150,7 +150,7 @@ function ackDeps(socket: Socket, clock: Clock) {
   };
 }
 
-/** Kolejność obsługi zgodna z oryginałem. Gniazdo dzierżawy pozostaje otwarte po odpowiedzi. */
+/** Kolejność obsługi jest zgodna z pierwowzorem. Gniazdo dzierżawy pozostaje otwarte po odpowiedzi. */
 async function serveLine(
   socket: Socket,
   line: string,
@@ -252,7 +252,7 @@ function acceptConnection(
   socket.on("data", onData);
 }
 
-/** Zajęty adres może zwolnić poprzedni demon, więc wiązanie ponawiamy do limitu prób. */
+/** Zajęty adres może zwolnić poprzedni demon, więc wiązanie jest ponawiane do limitu czasu. */
 async function bindWithRetry(
   server: Server,
   path: string,
@@ -279,8 +279,8 @@ async function bindWithRetry(
 }
 
 /**
- * Przed wiązaniem usuwamy pozostały plik gniazda. Opcja `skipUnlink` pozostawia ten plik następcy,
- * który przejmuje nasłuchiwanie; bez niej zamknięcie usuwa plik.
+ * Przed wiązaniem usuwany jest pozostały plik gniazda. Opcja `skipUnlink` pozostawia ten plik
+ * następcy, który przejmuje nasłuchiwanie; bez niej zamknięcie usuwa plik.
  */
 async function startControlSocket(
   path: string,

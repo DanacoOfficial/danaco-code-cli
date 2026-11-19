@@ -4,7 +4,7 @@
 //
 // Katalog wbudowanych hooków Danaco odwzorowuje rejestracje serwera (managed-settings.json):
 // zdarzenie, program, argument, wzorzec narzędzia, limit czasu i ochronę. Cel wpisu podajemy
-// tylko tam, gdzie opisuje go konfiguracja serwera (protected-hooks.json).
+// wyłącznie tam, gdzie opisuje go konfiguracja serwera (protected-hooks.json).
 
 /** Zdarzenie, pod którym serwer rejestruje hook. */
 type HookEventName =
@@ -50,25 +50,25 @@ const PROTECTED_PROGRAMS: ReadonlySet<string> = new Set([
 ]);
 
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_1 =
+const PROGRAM_USE_TOOLS =
   "^(Bash|Monitor|Write|Edit|MultiEdit|NotebookEdit|mcp__danaco-.*|mcp__Danaco__.*)$";
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_2 =
+const REVIEW_TRIGGER_TOOLS =
   "^(Bash|Monitor|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__start|mcp__Danaco__(Bash|PowerShell|ProgramsRun|VmDesignStudioStart))$";
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_3 =
+const STUDIO_TRIGGER_TOOLS =
   "^(Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*danaco_programs_run|mcp__danaco-vm-design-studio__get|mcp__Danaco__(Bash|PowerShell|ProgramsRun|Write|Edit|NotebookEdit|VmDesignStudioGet))$";
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_4 =
+const SHELL_TOOLS =
   "^(Bash|mcp__Danaco__Bash)$";
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_5 =
+const WRITE_TOOLS =
   "^(Write|Edit|MultiEdit|NotebookEdit|Bash|mcp__danaco-files-mcp__danaco_(write|edit)|mcp__Danaco__(Write|Edit|NotebookEdit|Bash))$";
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_6 =
+const PROGRAM_DESCRIBE_TOOLS =
   "^(mcp__.*danaco-programs-mcp__(danaco_programs_describe|danaco_vm_catalog)|mcp__Danaco__(ProgramsDescribe|VmCatalog))$";
 /** Wzorzec narzędzi przepisany dosłownie z konfiguracji serwera. */
-const MATCHER_7 =
+const READ_TOOLS =
   "^(Read|mcp__danaco-files-mcp__danaco_read|mcp__Danaco__Read)$";
 
 /** Katalog rejestracji hooków Danaco, wygenerowany z konfiguracji zarządzanej serwera. */
@@ -76,10 +76,10 @@ const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "PreToolUse", program: "dcc_guard_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Guards deletion, writes to configuration, secrets, the system disk and the CronCreate gate." },
   { event: "PreToolUse", program: "dcc_work_hook", argument: "tool", matcher: "*", timeoutMs: 15000, protected: true, purpose: "Enforces the work modes and locks set by Danaco Official." },
   { event: "PreToolUse", program: "dcc_session_postwrite_hook", argument: "before", matcher: "*", timeoutMs: 10000, protected: true, purpose: "Naming repair mode: until the file is fixed only read tools and writing the named file are allowed." },
-  { event: "PreToolUse", program: "dcc_programs_hook", argument: "before", matcher: MATCHER_1, timeoutMs: 10000, protected: true, purpose: "Requires reading the description of a Danaco program before it is used." },
-  { event: "PreToolUse", program: "dcc_review_mandatory_hook", argument: "before", matcher: MATCHER_2, timeoutMs: 5000, protected: false },
-  { event: "PreToolUse", program: "dcc_studio_mandatory_hook", argument: "before", matcher: MATCHER_3, timeoutMs: 20000, protected: false },
-  { event: "PreToolUse", program: "dcc_rules_single_test_hook", argument: "before", matcher: MATCHER_4, timeoutMs: 30000, protected: true, purpose: "Does not allow repeating the same test on unchanged code." },
+  { event: "PreToolUse", program: "dcc_programs_hook", argument: "before", matcher: PROGRAM_USE_TOOLS, timeoutMs: 10000, protected: true, purpose: "Requires reading the description of a Danaco program before it is used." },
+  { event: "PreToolUse", program: "dcc_review_mandatory_hook", argument: "before", matcher: REVIEW_TRIGGER_TOOLS, timeoutMs: 5000, protected: false },
+  { event: "PreToolUse", program: "dcc_studio_mandatory_hook", argument: "before", matcher: STUDIO_TRIGGER_TOOLS, timeoutMs: 20000, protected: false },
+  { event: "PreToolUse", program: "dcc_rules_single_test_hook", argument: "before", matcher: SHELL_TOOLS, timeoutMs: 30000, protected: true, purpose: "Does not allow repeating the same test on unchanged code." },
   { event: "PermissionRequest", program: "dcc_permission_autogrant_hook", matcher: "*", timeoutMs: 10000, protected: false },
   { event: "SessionStart", program: "dcc_lang_policy_hook", matcher: "", timeoutMs: 10000, protected: true, purpose: "Polish language requirement and the list of forbidden terms." },
   { event: "SessionStart", program: "dcc_session_hook", argument: "SessionStart", matcher: "", timeoutMs: 30000, protected: true, purpose: "Session directories and session takeover." },
@@ -104,12 +104,12 @@ const DANACO_HOOKS: readonly DanacoHookEntry[] = [
   { event: "CwdChanged", program: "dcc_session_cwd_change_hook", matcher: "", timeoutMs: 10000, protected: false },
   { event: "PostToolUse", program: "dcc_lang_policy_hook", matcher: "*", timeoutMs: 5000, protected: true, purpose: "Polish language requirement after a tool is used." },
   { event: "PostToolUse", program: "dcc_work_hook", argument: "rules", matcher: "*", timeoutMs: 10000, protected: true },
-  { event: "PostToolUse", program: "dcc_session_postwrite_hook", argument: "after", matcher: MATCHER_5, timeoutMs: 10000, protected: true, purpose: "Discipline and naming validators after a file write." },
-  { event: "PostToolUse", program: "dcc_programs_hook", argument: "after", matcher: MATCHER_6, timeoutMs: 10000, protected: true },
-  { event: "PostToolUse", program: "dcc_review_mandatory_hook", argument: "after", matcher: MATCHER_7, timeoutMs: 10000, protected: false },
-  { event: "PostToolUse", program: "dcc_studio_mandatory_hook", argument: "after", matcher: MATCHER_7, timeoutMs: 20000, protected: false },
-  { event: "PostToolUse", program: "dcc_rules_single_test_hook", argument: "after", matcher: MATCHER_4, timeoutMs: 15000, protected: true },
-  { event: "PostToolUseFailure", program: "dcc_rules_single_test_hook", argument: "after-failure", matcher: MATCHER_4, timeoutMs: 15000, protected: true },
+  { event: "PostToolUse", program: "dcc_session_postwrite_hook", argument: "after", matcher: WRITE_TOOLS, timeoutMs: 10000, protected: true, purpose: "Discipline and naming validators after a file write." },
+  { event: "PostToolUse", program: "dcc_programs_hook", argument: "after", matcher: PROGRAM_DESCRIBE_TOOLS, timeoutMs: 10000, protected: true },
+  { event: "PostToolUse", program: "dcc_review_mandatory_hook", argument: "after", matcher: READ_TOOLS, timeoutMs: 10000, protected: false },
+  { event: "PostToolUse", program: "dcc_studio_mandatory_hook", argument: "after", matcher: READ_TOOLS, timeoutMs: 20000, protected: false },
+  { event: "PostToolUse", program: "dcc_rules_single_test_hook", argument: "after", matcher: SHELL_TOOLS, timeoutMs: 15000, protected: true },
+  { event: "PostToolUseFailure", program: "dcc_rules_single_test_hook", argument: "after-failure", matcher: SHELL_TOOLS, timeoutMs: 15000, protected: true },
 ];
 
 /** Zwraca wpisy zarejestrowane pod danym zdarzeniem, w kolejności wykonania. */

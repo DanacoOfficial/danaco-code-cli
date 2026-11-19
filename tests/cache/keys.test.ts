@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy kluczy sektora cache: wartości domyślne i nadpisania.
+
 import { expect, test } from "bun:test";
 import { groupNames } from "../../src/config/index.ts";
 import { CACHE_POLICY, resolveCacheKeys } from "../../src/cache/keys.ts";

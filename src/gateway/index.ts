@@ -2,6 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
+// Reeksport modułów sektora bramy.
 
 export * from "./account-command.ts";
 export * from "./account-control.ts";

@@ -1,0 +1,141 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Przebieg trybu auto: skróty bez klasyfikatora, ocena klasyfikatorem oraz liczniki odmów, po
+// których decyzja wraca do operatora. Kontroler nigdy nie zezwala bez skrótu albo werdyktu zgody.
+
+import { readGroup } from "../config/index.ts";
+import type { EnvSource } from "../config/index.ts";
+import { positiveInteger } from "./classifier.ts";
+import type { SafetyClassifier, SafetyVerdict } from "./classifier.ts";
+import { PERMISSION } from "./keys.ts";
+import { modeAvailability } from "./modes.ts";
+import type { ModeAvailability, ModeConstraints } from "./modes.ts";
+import type {
+  AutoModeController,
+  AutoModeDecision,
+  AutoModeFacts,
+  ClassifierContext,
+  DenialState,
+  PermissionRequest,
+} from "./types.ts";
+
+/** Ustawienia trybu auto: narzędzia przyjmowane bez klasyfikatora i progi odmów. */
+interface AutoModeSettings {
+  safeTools: ReadonlySet<string>;
+  maxConsecutiveDenials: number;
+  maxTotalDenials: number;
+}
+
+/** Przedrostek nazw narzędzi serwerów MCP (stała protokołu). */
+const MCP_TOOL_PREFIX = "mcp__";
+
+function autoModeSettingsFromConfig(env: EnvSource): AutoModeSettings {
+  const values = readGroup(PERMISSION, env);
+  const defaults = PERMISSION.members;
+  return {
+    safeTools: new Set(values.AUTO_SAFE_TOOLS),
+    maxConsecutiveDenials: positiveInteger(values.AUTO_MAX_CONSECUTIVE_DENIALS, defaults.AUTO_MAX_CONSECUTIVE_DENIALS.fallback),
+    maxTotalDenials: positiveInteger(values.AUTO_MAX_TOTAL_DENIALS, defaults.AUTO_MAX_TOTAL_DENIALS.fallback),
+  };
+}
+
+/** Tryb auto jest niedostępny przy `disableAutoMode` albo bez włączonego klasyfikatora. */
+function autoModeAvailability(constraints: ModeConstraints): ModeAvailability {
+  return modeAvailability("auto", constraints);
+}
+
+/** Dopasowanie dokładne; żądanie przypisane serwerowi MCP bez pełnej nazwy narzędzia nie korzysta z listy. */
+function isSafeTool(request: PermissionRequest, safeTools: ReadonlySet<string>): boolean {
+  if (typeof request.tool !== "string") return false;
+  if (request.mcpServer !== undefined && !request.tool.startsWith(MCP_TOOL_PREFIX)) return false;
+  return safeTools.has(request.tool);
+}
+
+function shortcut(reason: string): AutoModeDecision {
+  return { outcome: "allow", reason, viaClassifier: false };
+}
+
+function unfinished(reason: string, viaClassifier: boolean): AutoModeDecision {
+  return { outcome: "ask", reason, viaClassifier, checkIncomplete: true };
+}
+
+function limitReason(state: DenialState, settings: AutoModeSettings): string | undefined {
+  if (state.total >= settings.maxTotalDenials)
+    return `auto mode reached ${settings.maxTotalDenials} denials in this session; the operator decides`;
+  if (state.consecutive >= settings.maxConsecutiveDenials)
+    return `auto mode reached ${settings.maxConsecutiveDenials} consecutive denials; the operator decides`;
+  return undefined;
+}
+
+/** Wyjątek klasyfikatora daje brak werdyktu, czyli pytanie operatora. */
+async function classifyGuarded(
+  classifier: SafetyClassifier,
+  request: PermissionRequest,
+  context: ClassifierContext | undefined,
+): Promise<SafetyVerdict | undefined> {
+  try {
+    return await classifier.classify(request, context);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Liczniki odmów należą do jednego kontrolera, czyli do jednej sesji. */
+function createAutoModeController(settings: AutoModeSettings, classifier: SafetyClassifier): AutoModeController {
+  const state: DenialState = { consecutive: 0, total: 0 };
+
+  /** Znacznik `incomplete` jest sprawdzany przed zgodą, więc werdykt sprzeczny nie zezwala. */
+  function settle(verdict: SafetyVerdict | undefined): AutoModeDecision {
+    if (typeof verdict !== "object" || verdict === null || Boolean(verdict.incomplete))
+      return unfinished(verdict?.reason ?? "the safety check could not complete", true);
+    if (verdict.approvable === true) {
+      state.consecutive = 0;
+      return { outcome: "allow", reason: "approved by the safety classifier", viaClassifier: true };
+    }
+    state.consecutive += 1;
+    state.total += 1;
+    const denied: AutoModeDecision = {
+      outcome: "deny",
+      reason: verdict.reason ?? "blocked by the safety classifier",
+      viaClassifier: true,
+    };
+    return Array.isArray(verdict.suggestions) && verdict.suggestions.length > 0
+      ? { ...denied, hints: [...verdict.suggestions] }
+      : denied;
+  }
+
+  async function resolve(request: PermissionRequest, facts: AutoModeFacts, context?: ClassifierContext): Promise<AutoModeDecision> {
+    if (facts.acceptEditsWouldAllow === true) return shortcut("the action would be allowed in acceptEdits mode");
+    if (isSafeTool(request, settings.safeTools)) return shortcut("the tool is on the auto mode safe list");
+    if (classifier.enabled !== true) return unfinished("the safety classifier is not enabled", false);
+    const limit = limitReason(state, settings);
+    if (limit !== undefined) return { outcome: "ask", reason: limit, viaClassifier: false };
+    return settle(await classifyGuarded(classifier, request, context));
+  }
+
+  /** Decyzja nigdy nie kończy się wyjątkiem: usterka przebiegu daje pytanie operatora. */
+  async function decide(request: PermissionRequest, facts: AutoModeFacts, context?: ClassifierContext): Promise<AutoModeDecision> {
+    try {
+      return await resolve(request, facts, context);
+    } catch {
+      return unfinished("the safety check could not complete", false);
+    }
+  }
+
+  function recordOperatorDecision(approved: boolean): void {
+    if (limitReason(state, settings) !== undefined) {
+      state.consecutive = 0;
+      state.total = 0;
+      return;
+    }
+    if (approved === true) state.consecutive = 0;
+  }
+
+  return { decide, recordOperatorDecision, denials: () => ({ ...state }) };
+}
+
+export { autoModeSettingsFromConfig, autoModeAvailability, createAutoModeController };
+export type { AutoModeSettings };

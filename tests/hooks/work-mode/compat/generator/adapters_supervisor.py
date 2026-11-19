@@ -1,3 +1,9 @@
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Adaptery modułu supervisor: wywołania funkcji pierwowzoru dla nagrywania wyników.
+
 import json, os, pwd, types
 import gateway_runner as GR
 import supervisor as SUP

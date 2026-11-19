@@ -2,22 +2,13 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zadania o tym samym kluczu (np. zapisy jednego pliku) wykonują się po kolei, a zadania o
-// różnych kluczach równolegle.
+// Kolejka zadań: ten sam klucz po kolei, różne klucze równolegle.
 
-/**
- * Kolejka kluczowana. `run` wykonuje zadanie po zakończeniu wcześniejszych zadań tego samego
- * klucza i zwraca jego wynik; `pendingKeys` podaje liczbę kluczy z niezakończonymi zadaniami.
- */
 interface KeyedQueue {
   run<T>(key: string, task: () => Promise<T>): Promise<T>;
   pendingKeys(): number;
 }
 
-/**
- * Tworzy kolejkę kluczowaną. Błąd zadania trafia do jego wywołującego i nie zatrzymuje
- * następnych zadań klucza; wpis klucza znika, gdy jego kolejka się opróżni.
- */
 function createKeyedQueue(): KeyedQueue {
   const tails = new Map<string, Promise<unknown>>();
   return {

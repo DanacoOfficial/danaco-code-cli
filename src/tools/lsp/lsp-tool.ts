@@ -85,6 +85,7 @@ Do NOT use it to find a symbol by name across the repository; use SearchCode. Do
 
 Example: operation "definition", file "/project/src/preview.py", line 61, column 5.`;
 
+/** Definicja narzędzia Lsp z granicami schematu odczytanymi z ustawień. */
 function createLspTool(options: LspToolOptions = {}): ToolDefinition {
   const bounds = readLspSettings(options.env ?? {});
   return {
@@ -136,6 +137,7 @@ function createLspTool(options: LspToolOptions = {}): ToolDefinition {
   };
 }
 
+/** Wynik narzędzia Lsp: dane, tekst zapasowy z maskowaniem i widok. */
 function presentLsp(result: OperationResult, settings: LspSettings): ToolResult {
   const items = (result.locations ?? result.symbols ?? result.diagnostics ?? []) as unknown as Item[];
   const hover = result.hover === undefined ? undefined : maskResult(result.hover).text;

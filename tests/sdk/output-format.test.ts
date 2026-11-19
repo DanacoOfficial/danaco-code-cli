@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { normalizeOutputFormat } from "../../src/sdk/messages.ts";
 import { serializeBody } from "../../src/sdk/wire.ts";
 
-const BASE = { model: "claude-haiku-4-5", max_tokens: 10, messages: [{ role: "user" as const, content: "hi" }] };
+const BASE = { model: "danaco-haiku-4-5", max_tokens: 10, messages: [{ role: "user" as const, content: "hi" }] };
 const SCHEMA = { type: "json_schema", schema: { type: "object" } };
 
 describe("structured output format", () => {

@@ -3,8 +3,8 @@
 // Version: 1.1.0
 //
 // Akumulator składa migawkę wiadomości ze zdarzeń strumienia według reguł oryginału (kolejność
-// zdarzeń, delty bloków, kopiowanie zużycia). Emiter zdarzeń oddaje finalną wiadomość i tekst, a
-// kontrakt akumulatora jest zgodny z zasobem wiadomości.
+// zdarzeń, delty bloków, kopiowanie zużycia); emiter udostępnia zdarzenia pochodne oraz finalną
+// wiadomość i tekst.
 
 import { DanacoError, createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
@@ -96,11 +96,10 @@ function applyDelta(block: ContentBlock | undefined, delta: ContentDelta): Conte
 }
 
 /**
- * Redukuje migawkę o zdarzenie. `message_start` ustawia migawkę (druga w rzędzie to błąd
- * kolejności); każde inne zdarzenie przed startem to błąd; `message_stop` zwraca migawkę bez
- * czyszczenia; blok startowy jest kopiowany, a blok typu `fallback` zmienia model; w
- * `message_delta` powód zakończenia i `output_tokens` są kopiowane zawsze, pozostałe pola
- * zużycia i pola najwyższego poziomu tylko gdy różne od null.
+ * Redukuje migawkę o zdarzenie: `message_start` ustawia migawkę (drugi w rzędzie jest błędem
+ * kolejności), każde inne zdarzenie przed startem jest błędem, blok `fallback` zmienia model. W
+ * `message_delta` powód zakończenia i `output_tokens` są kopiowane zawsze, pozostałe pola tylko
+ * gdy różne od null.
  */
 function reduceSnapshot(snapshot: Snapshot | undefined, event: StreamEvent, onToolJsonError: (message: string) => void): Snapshot | undefined {
   if (event.type === "message_start") {
@@ -179,9 +178,8 @@ type MessageStreamEventName = keyof MessageStreamEvents;
 
 /**
  * Emiter strumienia wiadomości: przyjmuje zdarzenia, utrzymuje migawkę i listę odebranych
- * wiadomości, emituje zdarzenia pochodne (tekst, cytowanie, wejście narzędzia, myślenie, podpis,
- * kompakcja, blok, wiadomość), a po zakończeniu finalną wiadomość. Błąd przerwania staje się
- * zdarzeniem `abort`, inne błędy zdarzeniem `error` jako błąd silnika z przyczyną.
+ * wiadomości, emituje zdarzenia pochodne, a po zakończeniu finalną wiadomość. Błąd przerwania
+ * staje się zdarzeniem `abort`, inne błędy zdarzeniem `error` (`DanacoError` z przyczyną).
  */
 class MessageStream {
   readonly messages: Snapshot[] = [];
@@ -319,7 +317,7 @@ class MessageStream {
     }
   }
 
-  /** Kończy strumień normalnie: finalizacja migawki, zdarzenia `finalMessage` i `end`. */
+  /** Kończy strumień normalnie: emituje `finalMessage` (gdy istnieje) i `end`. */
   finish(): void {
     if (this.#ended) return;
     const last = this.receivedMessages.at(-1);
@@ -329,9 +327,7 @@ class MessageStream {
     this.#emit("end");
   }
 
-  /**
-   * Finalizuje migawkę jak oryginał: po zakończeniu albo bez fragmentów zgłasza błędy dosłowne.
-   */
+  /** Zwraca i czyści migawkę; po zakończeniu strumienia albo bez fragmentów zgłasza błąd. */
   finalizeSnapshot(): Snapshot {
     if (this.#ended) throw new DanacoError("STREAM_ENDED", ENDED_MESSAGE);
     const snapshot = this.#snapshot;
@@ -448,7 +444,7 @@ class MessageAccumulator {
   get current(): Snapshot | null {
     return this.stream.currentMessage ?? null;
   }
-  /** Przyjmuje zdarzenie; zdarzenie błędu ze strumienia zgłasza błąd silnika z typem błędu. */
+  /** Przyjmuje zdarzenie; zdarzenie błędu ze strumienia zgłasza `DanacoError` z typem błędu. */
   push(event: StreamEvent): Snapshot | null {
     if (event.type === "error") throw new DanacoError(`STREAM_${event.error.type}`, event.error.message);
     this.stream.push(event);

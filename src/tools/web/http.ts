@@ -19,7 +19,7 @@ import type { RequestPlan } from "./transport.ts";
 import { WebError, parseUrl, resolveHost, sanitizeHeaders } from "./url.ts";
 import type { Resolver } from "./url.ts";
 
-/** Opcje jednego pobrania; `cfg` jest wymagane, pozostałe mają wartości domyślne oryginału. */
+/** Opcje jednego pobrania; `cfg` jest wymagane, pozostałe mają wartości domyślne pierwowzoru. */
 interface FetchOptions {
   cfg: FetchConfig;
   method?: string;

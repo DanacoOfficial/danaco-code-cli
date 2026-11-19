@@ -52,8 +52,7 @@ interface ModuleDeps {
 function startQuestionThread(sleepSeconds: (seconds: number) => void): DebuggerDeps["startThread"] {
   return (body): QuestionThread => {
     let stopFlag = false;
-    let finished: Promise<void> | null = null;
-    finished = Promise.resolve().then(() => body(() => stopFlag, sleepSeconds));
+    const finished: Promise<void> = Promise.resolve().then(() => body(() => stopFlag, sleepSeconds));
     return {
       stop: () => {
         stopFlag = true;
@@ -207,7 +206,7 @@ function createModulePorts(rt: WiringRuntime, deps: ModuleDeps): Omit<EventPorts
     },
     adhoc: {
       prepare: (state, session, argument, cwd) => adhoc.prepare(adhocDeps, state, session, argument, cwd),
-      receive: (state, store, session) => adhoc.receive(adhocDeps, state, rt.stateDirectory(), session) + (store === undefined ? "" : ""),
+      receive: (state, _store, session) => adhoc.receive(adhocDeps, state, rt.stateDirectory(), session),
     },
     resume: {
       ID_ISSUES: resume.ID_ISSUES,

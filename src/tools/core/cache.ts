@@ -13,13 +13,13 @@ import type { Clock } from "../../shared/index.ts";
 import { ToolError } from "../tool.ts";
 import { tempDir } from "./environment.ts";
 import type { CoreRuntime } from "./environment.ts";
-import { coreSettings } from "./settings.ts";
+import { TOOLS_CORE, coreSettings } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
 /** Długość etagu z ustawień, ograniczona do zakresu z ustawień (domyślnie 4–64). */
 function etagLength(env: EnvSource): number {
   const settings = coreSettings(env);
-  const length = Number.isInteger(settings.ETAG_LEN) ? settings.ETAG_LEN : 12;
+  const length = Number.isInteger(settings.ETAG_LEN) ? settings.ETAG_LEN : TOOLS_CORE.members.ETAG_LEN.fallback;
   return Math.max(settings.ETAG_LEN_MIN, Math.min(settings.ETAG_LEN_MAX, length));
 }
 
@@ -332,7 +332,8 @@ class SnapshotStore {
       const path = this.#path(snapshot);
       try {
         if (path === undefined) throw new Error("no snapshot directory");
-        record = JSON.parse(readFileSync(path, "utf8")) as SnapshotRecord;
+        const parsed = JSON.parse(readFileSync(path, "utf8")) as SnapshotRecord | null;
+        record = parsed !== null && typeof parsed === "object" && Array.isArray(parsed.items) ? parsed : undefined;
       } catch {
         record = undefined;
       }

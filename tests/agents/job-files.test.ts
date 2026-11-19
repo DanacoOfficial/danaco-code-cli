@@ -3,14 +3,15 @@
 // Version: 1.1.0
 //
 // Testy plików zadań w tle na prawdziwym katalogu: odczyt i zapis stanu zadania oraz odczyt,
-// kwarantanna i zmiana rejestru workerów.
+// kwarantanna i zmiana rejestru procesów roboczych.
 
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -30,8 +31,16 @@ import type { Clock } from "../../src/shared/index.ts";
 const MAX_BYTES = 8388608;
 const LIMITS = { maxBytes: MAX_BYTES, maxCells: 10000 };
 
+const directories: string[] = [];
+
+afterEach(() => {
+  while (directories.length > 0) rmSync(directories.pop() as string, { recursive: true, force: true });
+});
+
 function directory(): string {
-  return mkdtempSync(join(tmpdir(), "danaco-jobs-"));
+  const created = mkdtempSync(join(tmpdir(), "danaco-jobs-"));
+  directories.push(created);
+  return created;
 }
 
 function clockAt(now: number): Clock {
@@ -155,8 +164,8 @@ test("a written state is indented JSON for its owner only and reads back equal",
   const text = readFileSync(path, "utf8");
   expect(text.startsWith('{\n  "state": "done"')).toBe(true);
   const read = await readJobState(dir, MAX_BYTES);
-  expect(read.kind).toBe("ok");
-  if (read.kind === "ok") expect(read.job).toEqual(job);
+  if (read.kind !== "ok") throw new Error("expected a state");
+  expect(read.job).toEqual(job);
   expect(readdirSync(dir)).toEqual(["state.json"]);
 });
 

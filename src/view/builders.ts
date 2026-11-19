@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Konstruktory węzłów `ViewModel` i modelu nadrzędnego oraz typowy widok błędu API. Pól
-// opcjonalnych nie ustawiamy na undefined.
+// Konstruktory węzłów `ViewModel` i widoku błędu API.
 
 import type {
   Card,
@@ -31,10 +30,7 @@ import type {
   ViewNode,
 } from "./view-model.ts";
 
-/**
- * Serializowalny kształt błędu API przyjmowany z sektora SDK. `requestId` i `type` bywają null,
- * `retryable` bywa nieobecne; widok błędu traktuje te braki jako wartości zastępcze.
- */
+/** Kształt błędu API z sektora SDK; pola `requestId`, `type` i `retryable` bywają puste. */
 interface ErrorLike {
   status: number;
   requestId: string | null;
@@ -43,62 +39,42 @@ interface ErrorLike {
   retryable?: boolean;
 }
 
-/**
- * Składa model nadrzędny w wersji 1 z korzenia i opcjonalnych metadanych; bez metadanych nie
- * dodaje pola `meta`.
- */
+/** Składa model nadrzędny w wersji 1; bez metadanych pomija pole `meta`. */
 function viewModel(root: ViewNode, meta?: ViewModelMeta): ViewModel {
   return meta === undefined ? { version: 1, root } : { version: 1, root, meta };
 }
 
-/**
- * Tworzy węzeł panelu z tytułem i opcjonalną treścią; bez treści właściwości pozostaje pusty.
- */
 function panel(title: string, body?: string): PanelNode {
   const props: PanelProps = body === undefined ? {} : { body };
   return { kind: "panel", title, props };
 }
 
-/**
- * Tworzy węzeł treści markdown.
- */
 function markdown(text: string): MarkdownNode {
   return { kind: "markdown", props: { text } };
 }
 
-/**
- * Tworzy węzeł tabeli z kolumnami i wierszami; stronicowanie i sortowanie dokłada się osobno.
- */
+/** Stronicowanie i sortowanie węzła tabeli dokłada się osobno. */
 function table(columns: TableColumn[], rows: TableCell[][]): TableNode {
   return { kind: "table", props: { columns, rows } };
 }
 
-/**
- * Tworzy węzeł drzewa z listy pozycji; zagnieżdżenie niosą pola children poszczególnych pozycji.
- */
+/** Zagnieżdżenie niosą pola children pozycji. */
 function tree(nodes: TreeItem[]): TreeNode {
   return { kind: "tree", props: { nodes } };
 }
 
-/**
- * Tworzy węzeł listy par klucz–wartość.
- */
 function keyValue(entries: KeyValueEntry[]): KeyValueNode {
   return { kind: "keyvalue", props: { entries } };
 }
 
-/**
- * Tworzy węzeł logu z wierszy; `follow` ustawia się tylko, gdy podano, aby nie wymuszać wartości.
- */
+/** Pole `follow` jest ustawiane tylko, gdy podano. */
 function log(lines: string[], follow?: boolean): LogNode {
   return follow === undefined
     ? { kind: "log", props: { lines } }
     : { kind: "log", props: { lines, follow } };
 }
 
-/**
- * Tworzy węzeł postępu; pola `total` i `label` ustawia tylko wtedy, gdy zostały podane.
- */
+/** Pola `total` i `label` są ustawiane tylko, gdy podano. */
 function progress(value: number, total?: number, label?: string): ProgressNode {
   const props: ProgressProps = { value };
   if (total !== undefined) props.total = total;
@@ -106,33 +82,22 @@ function progress(value: number, total?: number, label?: string): ProgressNode {
   return { kind: "progress", props };
 }
 
-/**
- * Tworzy węzeł zbioru kart.
- */
 function cards(items: Card[]): CardsNode {
   return { kind: "cards", props: { cards: items } };
 }
 
-/**
- * Tworzy węzeł diffu z sekcji zmian; ścieżkę pliku ustawia tylko, gdy została podana.
- */
+/** Ścieżka pliku jest ustawiana tylko, gdy podano. */
 function diff(hunks: DiffHunk[], path?: string): DiffNode {
   return path === undefined
     ? { kind: "diff", props: { hunks } }
     : { kind: "diff", props: { hunks, path } };
 }
 
-/**
- * Tworzy węzeł osi czasu ze zdarzeń.
- */
 function timeline(entries: TimelineEntry[]): TimelineNode {
   return { kind: "timeline", props: { entries } };
 }
 
-/**
- * Buduje widok błędu API jako listę par z severity error; braki `type` i `requestId` zastępuje
- * wartościami „unknown” i „none”, a `retryable` sprowadza do łańcucha logicznego.
- */
+/** Braki `type` i `requestId` są zastępowane wartościami „unknown” i „none”. */
 function errorPanel(error: ErrorLike): KeyValueNode {
   const entries: KeyValueEntry[] = [
     { key: "status", value: String(error.status) },
@@ -144,16 +109,10 @@ function errorPanel(error: ErrorLike): KeyValueNode {
   return { kind: "keyvalue", severity: "error", title: "API error", props: { entries } };
 }
 
-/**
- * Zwraca kopię węzła z ustawionym identyfikatorem, zachowując jego rodzaj i pozostałe pola.
- */
 function withId<N extends ViewNode>(node: N, id: string): N {
   return { ...node, id };
 }
 
-/**
- * Zwraca kopię węzła z ustawioną listą akcji, zachowując jego rodzaj i pozostałe pola.
- */
 function withActions<N extends ViewNode>(node: N, actions: ViewAction[]): N {
   return { ...node, actions };
 }

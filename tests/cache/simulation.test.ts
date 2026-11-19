@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy symulacji scenariuszy względem planu bazowego.
+
 import { expect, test } from "bun:test";
 import { createAllocator } from "../../src/cache/allocator.ts";
 import { createEstimator } from "../../src/cache/estimator.ts";

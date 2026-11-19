@@ -2,25 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zapis i odczyt chwil w formacie `YYYY-MM-DDTHH:MM:SS` czasu lokalnego bez strefy oraz składanie
-// dat z pól lokalnych.
+// Zapis i odczyt chwil w czasie lokalnym bez strefy oraz składanie dat z pól lokalnych.
 
-/** Wzorzec zapisu chwili w magazynie: data i czas lokalny bez strefy, z sekundami. */
 const TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/;
 
-/** Liczba milisekund w sekundzie. */
 const MS_PER_SECOND = 1000;
-/** Liczba milisekund w minucie. */
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 
-/** Dopełnia liczbę zerami do dwóch cyfr. */
 function two(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/**
- * Zapisuje chwilę (ms od epoki) jako lokalny `YYYY-MM-DDTHH:MM:SS`; milisekundy są odcinane.
- */
+/** Zapisuje chwilę (ms od epoki) w czasie lokalnym; milisekundy są odcinane. */
 function formatTime(ms: number): string {
   const date = new Date(ms);
   return (
@@ -29,11 +22,7 @@ function formatTime(ms: number): string {
   );
 }
 
-/**
- * Czyta lokalny `YYYY-MM-DDTHH:MM:SS` na ms od epoki. Tekst w innym kształcie albo z polami poza
- * zakresem kalendarza rzuca błąd typu `RangeError`, tak aby wykonawca potraktował zadanie jako
- * nieprawidłowe.
- */
+/** Czyta chwilę z magazynu; zły kształt lub data spoza kalendarza rzuca `RangeError`. */
 function parseTime(text: string): number {
   const match = TIME_PATTERN.exec(text);
   if (match === null) throw new RangeError("invalid time: " + text);
@@ -53,12 +42,11 @@ function formatFileStamp(ms: number): string {
   );
 }
 
-/** Odcina milisekundy chwili (odpowiednik `replace(microsecond=0)`). */
+/** Odcina milisekundy chwili. */
 function floorToSecond(ms: number): number {
   return Math.floor(ms / MS_PER_SECOND) * MS_PER_SECOND;
 }
 
-/** Odcina sekundy i milisekundy chwili do pełnej minuty czasu lokalnego. */
 function floorToMinute(ms: number): number {
   const date = new Date(ms);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes()).getTime();

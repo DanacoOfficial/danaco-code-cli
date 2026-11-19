@@ -137,11 +137,11 @@ function buildPayload(run: FilesRun, arg: Record<string, unknown>, mode: string,
   const mark = existing !== undefined && codec === existing.encoding ? existing.byteOrderMark : new Uint8Array();
   const encoded = encodeText(text, codec);
   if (encoded === undefined) throw argumentError("content contains characters unavailable in the encoding " + codec + ".", "Save as utf-8 or change the content.");
-  const joined = mode === "append" ? Buffer.concat([base, encoded]) : mode === "prepend" ? Buffer.concat([mark, encoded, base.subarray(mark.length)]) : Buffer.concat([text.startsWith("﻿") ? new Uint8Array() : mark, encoded]);
+  const joined = mode === "append" ? Buffer.concat([base, encoded]) : mode === "prepend" ? Buffer.concat([mark, encoded, base.subarray(mark.length)]) : Buffer.concat([text.charCodeAt(0) === 0xfeff ? new Uint8Array() : mark, encoded]);
   return { newBytes: joined, oldText: existing?.text ?? "", newText: "", isText: true };
 }
 
-/** Potwierdzenie jednowierszowe: `OK <sha8> <N>B +A-R`, `OK = <sha8>` albo `DRY …`. */
+/** Potwierdzenie jednowierszowe: skrót, rozmiar i liczby wierszy dodanych i usuniętych; `OK =` dla treści identycznej, `DRY` dla podglądu. */
 function writeConfirmation(size: number, sha8: string, added: number, removed: number, identical: boolean, dryRun: boolean): string {
   if (identical) return "OK = " + sha8;
   return (dryRun ? "DRY" : "OK") + " " + sha8 + " " + size + "B +" + added + "-" + removed;

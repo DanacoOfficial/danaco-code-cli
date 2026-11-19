@@ -35,15 +35,13 @@ import { activeEvidence, directoriesSessionAboutId, everythingFinished } from ".
 import type { GoalDeps } from "./goal.ts";
 import { sessionDirectory } from "./limits.ts";
 import type { LimitsDeps } from "./limits.ts";
-import { routeNotice } from "./notice.ts";
+import { officialNotice, routeNotice } from "./notice.ts";
 import type { NoticeDeps } from "./notice.ts";
 import type { PyDict } from "./python-value.ts";
-import { officialNotice } from "./notice.ts";
 import { publishGate, statusLine } from "./chat-silence.ts";
 import type { ChatDeps, ChatEvidence } from "./chat-silence.ts";
-import { PLUGIN, WORK, stateDir, teraz } from "./state.ts";
+import { PLUGIN, Store, WORK, stateDir, teraz } from "./state.ts";
 import type { RandomBytes, StateDeps } from "./state.ts";
-import { Store } from "./state.ts";
 import type { ReportsDeps } from "./reports.ts";
 
 /** Ustawienia środowiska uruchomieniowego, które operator może podać zmiennymi środowiska. */

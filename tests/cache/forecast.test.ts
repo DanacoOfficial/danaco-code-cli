@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy prognozy odstępów między żądaniami.
+
 import { expect, test } from "bun:test";
 import { createForecast } from "../../src/cache/forecast.ts";
 

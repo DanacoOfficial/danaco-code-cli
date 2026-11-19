@@ -109,11 +109,6 @@ function writeInPlace(path: string, data: Uint8Array, existing: Stats, mode: num
   return statSync(path);
 }
 
-/** Kopiuje atrybuty rozszerzone (brak w Bun → pominięte). */
-function copyXattrs(_source: string, _target: string): void {
-  return;
-}
-
 /**
  * Publikacja nowego pliku przez twarde dowiązanie; istniejący cel to `stale`; brak obsługi →
  * rename.
@@ -184,7 +179,6 @@ function writeFile(path: string, data: Uint8Array, existing: Stats | undefined, 
       closeSync(fd);
     }
     if (existing !== undefined) {
-      copyXattrs(path, temporary);
       try {
         chownSync(temporary, existing.uid, existing.gid);
       } catch {
@@ -230,7 +224,7 @@ function backupFile(run: FilesRun, path: string, data: Uint8Array): string {
   const directory = backupDir(run.settings, run.env);
   try {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const stamp = new Date(run.ctx.clock.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "").replace("T", "T");
+    const stamp = new Date(run.ctx.clock.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "");
     const target = join(directory, basename(path) + "." + stamp + "." + sha256Hex(data).slice(0, 8) + ".bak");
     writeFileSync(target, data, { mode: 0o600, flag: "w" });
     chmodSync(target, 0o600);
@@ -335,13 +329,14 @@ async function withPathLock<T>(path: string, work: () => Promise<T>): Promise<T>
   const current = new Promise<void>((resolve) => {
     release = resolve;
   });
-  LOCKS.set(path, previous.then(() => current));
+  const chain = previous.then(() => current);
+  LOCKS.set(path, chain);
   await previous;
   try {
     return await work();
   } finally {
     release();
-    if (LOCKS.get(path) === current) LOCKS.delete(path);
+    if (LOCKS.get(path) === chain) LOCKS.delete(path);
   }
 }
 

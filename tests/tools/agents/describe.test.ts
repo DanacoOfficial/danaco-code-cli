@@ -93,7 +93,7 @@ test("role, scope, worktree, request, error and running lines appear only when t
   expect(text).toContain("error: boom");
   const working = agentDescription(sample({ state: "working", result: "", runnerPid: process.pid }), store, env.settings, NOW, { withResult: true });
   expect(working).toContain("Work in progress; result: AgentResult with wait_s or a notification at the nearest step.");
-  expect(working).not.toContain("rola:");
+  expect(working).not.toContain("role:");
 });
 
 test("a sent message is rendered with sender and UTC clock in the description", () => {

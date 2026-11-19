@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Migawki stronicowania raportu dla kursorów `<id>.<pozycja>`: zapis migawki z metadanymi, odczyt
-// strony, czas życia i limit liczby migawek w procesie.
+// Migawki stronicowania raportu dla kursorów `<id>.<pozycja>`.
 
 import { randomBytes } from "node:crypto";
 import { ToolError } from "../tool.ts";
 
-/** Zapisana migawka: pozycje, metadane akcji, sesja i chwila utworzenia (ms). */
+/** Zapisana migawka: pozycje, metadane, sesja i chwila utworzenia (ms). */
 interface SnapshotRecord {
   items: unknown[];
   meta: Record<string, unknown>;
@@ -16,19 +15,16 @@ interface SnapshotRecord {
   created: number;
 }
 
-/** Granice magazynu: czas życia migawki w sekundach i najwyższa liczba migawek. */
+/** Granice magazynu: czas życia (s) i liczba migawek. */
 interface SnapshotLimits {
   ttlS: number;
   max: number;
 }
 
-/** Postać kursora: identyfikator migawki i pozycja początkowa strony. */
+/** Kursor: identyfikator migawki i pozycja strony. */
 const CURSOR_PATTERN = /^([A-Za-z0-9_-]{4,32})\.(\d{1,9})$/;
 
-/**
- * Magazyn migawek. Migawka wypchnięta limitem albo starsza niż TTL znika; wygasły, nieznany
- * albo cudzy (inna sesja) kursor daje błąd `cursor_expired`. Czas przychodzi z zewnątrz (zegar).
- */
+/** Magazyn migawek; nieważny kursor daje `cursor_expired`. */
 class SnapshotStore {
   readonly #items = new Map<string, SnapshotRecord>();
 
@@ -44,7 +40,7 @@ class SnapshotStore {
     return snapshot + ".0";
   }
 
-  /** Rozbija kursor na identyfikator i pozycję; zła postać to `cursor_expired`. */
+  /** Rozbija kursor; zła postać to `cursor_expired`. */
   static splitCursor(cursor: unknown): { snapshot: string; start: number } {
     const match = typeof cursor === "string" ? CURSOR_PATTERN.exec(cursor) : null;
     if (match === null || match[1] === undefined || match[2] === undefined)
@@ -52,7 +48,7 @@ class SnapshotStore {
     return { snapshot: match[1], start: Number.parseInt(match[2], 10) };
   }
 
-  /** Migawka kursora albo błąd `cursor_expired` (brak, wygasła, inna sesja, zła postać). */
+  /** Migawka kursora albo błąd `cursor_expired`. */
   get(cursor: unknown, session: string, now: number, limits: SnapshotLimits): SnapshotRecord {
     const { snapshot } = SnapshotStore.splitCursor(cursor);
     this.#expire(now, limits.ttlS);
@@ -62,10 +58,7 @@ class SnapshotStore {
     return record;
   }
 
-  /**
-   * Strona migawki od pozycji z kursora: pozycje, kursor następnej strony albo pusty napis,
-   * liczba pozycji.
-   */
+  /** Strona migawki od pozycji kursora: pozycje, następny kursor i liczba pozycji. */
   page(cursor: unknown, size: number, session: string, now: number, limits: SnapshotLimits): { items: unknown[]; next: string; total: number } {
     const record = this.get(cursor, session, now, limits);
     const { snapshot, start } = SnapshotStore.splitCursor(cursor);
@@ -74,7 +67,7 @@ class SnapshotStore {
     return { items: record.items.slice(start, end), next, total: record.items.length };
   }
 
-  /** Liczba migawek w pamięci (do testów i diagnostyki). */
+  /** Liczba migawek w pamięci. */
   size(): number {
     return this.#items.size;
   }
@@ -84,7 +77,7 @@ class SnapshotStore {
   }
 }
 
-/** Wspólny magazyn migawek podsystemu session dla całego procesu. */
+/** Wspólny magazyn migawek procesu. */
 const SNAPSHOTS = new SnapshotStore();
 
 export { SnapshotStore, SNAPSHOTS };

@@ -4,6 +4,7 @@
 // Version: 1.1.0
 //
 // Konfiguracja nadzorcy i składnia poleceń włączających nadzór (`/danaco-supervision-on`).
+
 import { readFileSync, realpathSync } from "node:fs";
 import type { EnvSource } from "../../../config/index.ts";
 import type { FileLock } from "../../../shared/file-lock.ts";
@@ -27,8 +28,8 @@ import { PythonFloat, deepCopy, formatG, isPyDict, parsePythonJson, pyNumber, py
 import type { PyDict, PyValue } from "./python-value.ts";
 
 /**
- * Zależności nadzorcy; wszystko, co w oryginale pochodzi z procesu, jest tu wstrzykiwane, żeby
- * testy działały na katalogu tymczasowym.
+ * Zależności nadzorcy; wartości zależne od procesu są wstrzykiwane, aby testy mogły działać na
+ * katalogu tymczasowym.
  */
 interface SupervisorDeps {
   readonly messages: HookMessages;
@@ -227,7 +228,7 @@ function parseArgument(deps: SupervisorDeps, argument: string, settings?: PyDict
   return { minuty: minutes, model, model_nazwa: name, wytyczne: headCodePoints(pythonStrip(c), 2000) };
 }
 
-/** Wytyczne Danaco Official dla tej sesji; starszy stan zapisywał je w polu `nacisk`. */
+/** Wytyczne Danaco Official dla tej sesji; gdy brak pola `wytyczne`, używane jest pole `nacisk`. */
 function guidelinesSupervision(settings: PyDict): string {
   return pythonStrip(pyStr(pyTruthy(settings["wytyczne"]) ? settings["wytyczne"] : pyTruthy(settings["nacisk"]) ? settings["nacisk"] : ""));
 }

@@ -4,7 +4,7 @@
 //
 // Rozbiór HTML: tokenizer znaczników z dekodowaniem encji oraz drzewo dokumentu z danymi nagłówka
 // (tytuł, meta, base, link). Znaczniki pomijane, limity głębokości i liczby węzłów oraz
-// domknięcia domyślne odpowiadają oryginałowi.
+// domknięcia domyślne odpowiadają pierwowzorowi.
 
 /**
  * Element drzewa HTML: nazwa znacznika małymi literami, atrybuty, rodzic i dzieci (węzły albo
@@ -89,9 +89,7 @@ const ENTITIES: Record<string, string> = Object.fromEntries([
   ["circ", "ˆ"], ["tilde", "˜"], ["ne", "≠"], ["le", "≤"], ["ge", "≥"], ["infin", "∞"], ["deg", "°"], ["check", "✓"],
 ]);
 
-/**
- * Wzorzec encji nazwanej albo liczbowej; średnik końcowy jest opcjonalny dla encji liczbowych.
- */
+/** Wzorzec encji nazwanej albo liczbowej; średnik końcowy jest opcjonalny. */
 const ENTITY = /&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);?/g;
 
 function decodeEntities(text: string): string {
@@ -105,8 +103,8 @@ function decodeEntities(text: string): string {
       const point = Number(body.slice(1));
       return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
     }
-    const known = ENTITIES[body];
-    return known === undefined || !whole.endsWith(";") ? (known ?? whole) : known;
+    const known = Object.hasOwn(ENTITIES, body) ? ENTITIES[body] : undefined;
+    return known ?? whole;
   });
 }
 

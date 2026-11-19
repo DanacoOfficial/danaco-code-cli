@@ -1,11 +1,17 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Obsługa żądań sterujących klienta: inicjalizacja (z walidacją pól i komunikatami oryginału),
+// Obsługa żądań sterujących klienta: inicjalizacja (z walidacją pól i komunikatami pierwowzoru),
 // przerwanie tury, zakończenie sesji, zmiana trybu uprawnień, modelu i budżetu myślenia oraz
 // zapytania o stan.
 
+import type { Result } from "../shared/index.ts";
+import type { ModeChangeError } from "../permissions/context.ts";
+import { validateModeOverride } from "../permissions/mcp.ts";
+import { parseExternalMode } from "../permissions/modes.ts";
+import type { UpdateError } from "../permissions/types.ts";
 import { PERMISSION_MODES } from "./protocol.ts";
 import type { ControlRequestBody, PermissionMode } from "./protocol.ts";
 import type { HookMatcher, SessionState } from "./state.ts";
@@ -16,7 +22,7 @@ type ControlResult =
   | { ok: true; response?: Record<string, unknown> }
   | { ok: false; error: string; code?: string };
 
-/** Zależności obsługi żądań: stan sesji i operacje na turach oraz silniku. */
+/** Zależności obsługi żądań: stan sesji oraz operacje na turach i modelu. */
 interface ControlContext {
   state: SessionState;
   version: string;
@@ -26,6 +32,8 @@ interface ControlContext {
   dropQueued(): string[];
   endSession(): void;
   setModel(model: string): void;
+  setPermissionMode?(mode: string): Result<PermissionMode, ModeChangeError>;
+  setMcpOverride?(server: string, mode: string | null): Result<void, UpdateError>;
   contextUsage(): Record<string, unknown>;
   sessionCost(): Record<string, unknown>;
   settings(): Record<string, unknown>;
@@ -106,7 +114,7 @@ function initializeResponse(context: ControlContext): Record<string, unknown> {
 
 /**
  * Obsługuje inicjalizację. Błędny kształt list serwerów MCP, hooków albo skilli kończy się odmową
- * z komunikatem oryginału; poprawne wartości trafiają do stanu sesji, a odpowiedź opisuje sesję.
+ * z komunikatem pierwowzoru; poprawne wartości trafiają do stanu sesji, a odpowiedź opisuje sesję.
  */
 function initialize(
   request: Extract<ControlRequestBody, { subtype: "initialize" }>,
@@ -135,13 +143,19 @@ const INVALID_MODE = `Cannot set permission mode: must be one of ${[...PERMISSIO
   .sort()
   .join(", ")}`;
 
-/** Zmienia tryb uprawnień; tryb spoza listy kończy się odmową z kodem `invalid_mode`. */
+/**
+ * Zmienia tryb uprawnień; zapis `manual` oznacza `default`. Tryb spoza listy kończy się odmową z
+ * kodem `invalid_mode`, a tryb wyłączony ustawieniami albo niedostępny kodem `mode_unavailable`.
+ */
 function setPermissionMode(mode: unknown, context: ControlContext): ControlResult {
-  if (typeof mode !== "string" || !PERMISSION_MODES.includes(mode as PermissionMode)) {
-    return refuse(INVALID_MODE, "invalid_mode");
+  const parsed = typeof mode === "string" ? parseExternalMode(mode) : undefined;
+  if (parsed === undefined) return refuse(INVALID_MODE, "invalid_mode");
+  const changed = context.setPermissionMode?.(parsed);
+  if (changed !== undefined && !changed.ok) {
+    return refuse(`Cannot set permission mode to ${parsed}: ${changed.error.message}`, "mode_unavailable");
   }
-  context.state.permissionMode = mode as PermissionMode;
-  return accept({ mode });
+  context.state.permissionMode = parsed;
+  return accept({ mode: parsed });
 }
 
 /** Zmienia model sesji; pusty model kończy się odmową. */
@@ -165,10 +179,6 @@ function interrupt(
   return accept({ turn: running ? "stopped" : "idle", cancelled });
 }
 
-/**
- * Wykonuje żądanie sterujące klienta. Żądanie spoza obsługiwanych kończy się odmową z komunikatem
- * `Unsupported control request subtype: <podtyp>` i kodem `unsupported_request`.
- */
 // Nadpisanie trybu uprawnień MCP per serwer; mode null zdejmuje nadpisanie (tylko zacieśnia kanał).
 function setMcpOverride(
   body: Extract<ControlRequestBody, { subtype: "set_mcp_permission_mode_override" }>,
@@ -177,14 +187,15 @@ function setMcpOverride(
   if (typeof body.serverName !== "string" || body.serverName === "") {
     return refuse("set_mcp_permission_mode_override: serverName must be a non-empty string");
   }
-  if (body.mode !== null && !PERMISSION_MODES.includes(body.mode)) {
-    return refuse(INVALID_MODE, "invalid_mode");
-  }
-  context.state.mcpPermissionOverrides[body.serverName] = body.mode;
+  const checked = validateModeOverride(body.mode);
+  if (!checked.ok) return refuse(INVALID_MODE, "invalid_mode");
+  const applied = context.setMcpOverride?.(body.serverName, body.mode);
+  if (applied !== undefined && !applied.ok) return refuse(applied.error.message, "invalid_mode");
+  context.state.mcpPermissionOverrides[body.serverName] = checked.value ?? null;
   return accept();
 }
 
-// Cofnięcie samej rozmowy delegujemy do silnika; bez tej zdolności żądanie jest nieobsługiwane.
+// Cofnięcie samej rozmowy jest delegowane do sesji; bez tej zdolności żądanie jest nieobsługiwane.
 function rewindConversation(
   body: Extract<ControlRequestBody, { subtype: "rewind_conversation" }>,
   context: ControlContext,
@@ -204,7 +215,7 @@ function rewindConversation(
   return done ? accept() : refuse("rewind_conversation: the target message was not found");
 }
 
-// Odczyt zasobu MCP i wywołanie narzędzia MCP delegujemy do klienta MCP; bez niego nieobsługiwane.
+// Odczyt zasobu MCP i wywołanie narzędzia MCP są delegowane do klienta MCP; bez niego żądanie jest nieobsługiwane.
 function unsupported(subtype: string): ControlResult {
   return refuse(`Unsupported control request subtype: ${subtype}`, "unsupported_request");
 }
@@ -245,6 +256,10 @@ async function mcpCall(
   }
 }
 
+/**
+ * Wykonuje żądanie sterujące klienta. Żądanie spoza obsługiwanych kończy się odmową z komunikatem
+ * `Unsupported control request subtype: <podtyp>` i kodem `unsupported_request`.
+ */
 function handleControlRequest(
   body: ControlRequestBody,
   context: ControlContext,

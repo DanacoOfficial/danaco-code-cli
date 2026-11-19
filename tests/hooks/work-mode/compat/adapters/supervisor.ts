@@ -1,3 +1,9 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Adapter testów zgodności: przekłada przypadki z nagrań wzorca na wywołania modułu nadzorcy.
+
 import { join } from "node:path";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import * as S from "../../../../../src/hooks/danaco/work-mode/supervisor.ts";

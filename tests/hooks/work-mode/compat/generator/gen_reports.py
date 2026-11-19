@@ -1,4 +1,10 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Generator przypadków modułu reports: zapisuje cases-reports.json dla nagrywania pierwowzoru.
+
 import json, os
 
 cases = []
@@ -120,8 +126,7 @@ add("write_cost_report", ["zzzz9999", "{SB}/t/sess.jsonl", "", ""], files=files,
 log = "\n".join([json.dumps({"sesja": "S1", "zdarzenie": "odmowa", "czas": "2026-11-18T10:00:00+00:00"}), json.dumps({"sesja": "S1", "zdarzenie": "odmowa", "czas": "2026-11-18T12:00:00+00:00"}),
                  json.dumps({"sesja": "S2", "zdarzenie": "odmowa", "czas": "2026-11-18T12:00:00+00:00"}), json.dumps({"sesja": "S1", "zdarzenie": "inne", "czas": "2026-11-18T12:00:00+00:00"}),
                  "zła \"odmowa\" S1", json.dumps({"sesja": "S1", "zdarzenie": "odmowa", "czas": "nie czas"}), json.dumps({"sesja": "S1", "zdarzenie": "odmowa"})]) + "\n"
-rf = {"log.jsonl": log, "log.jsonl.1": log.replace("S1", "S1", 1)}
-T = 1763460000.0  # 2025-11-18
+rf = {"log.jsonl": log, "log.jsonl.1": log}
 for since in (0, 1763460000.0 + 3600 * 24 * 365 * 0.0, 1779000000.0, 4e9):
     add("refusals", ["{SB}/log.jsonl", "S1", since], files=rf)
 add("refusals", ["{SB}/nolog.jsonl", "S1", 0])
@@ -145,7 +150,6 @@ rv_files = dict(files)
 rv_files.update({"log.jsonl": log, "sess/2026-11-18-abcd1234/nadzor-raport.md": "- a\n- b\nx\n- c\n", "sess/2026-11-18-abcd1234/current-report.md": "x",
                  "sess/2026-11-18-abcd1234/README.md": "# T\n## Cel \nCel z README\ndruga\n## Inne\n", "tr.jsonl": tail})
 rv_env = {"DANACO_SESSION": "{SB}/sess/2026-11-18-abcd1234"}
-nowt = 1763460000.0 + 7 * 86400
 add("report_view", [STATE, SESS, "", "{SB}/tr.jsonl", "{SB}", "{SB}/log.jsonl", 3, "{SB}/agents", 1763499999.0], files=rv_files, env=rv_env, dirs=["sess/2026-11-18-abcd1234"], id="report-1")
 add("report_view", [STATE, SESS, "2", "{SB}/tr.jsonl", "{SB}", "{SB}/log.jsonl", 0, "", 1763499999.0], files=rv_files, env=rv_env, id="report-hours")
 add("report_view", [STATE2, SESS, "1,5", "", "", "{SB}/log.jsonl", 1, "", 1763499999.0], files=rv_files, env=rv_env, id="report-state2")

@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Usługa cron składa magazyn, akcje, operacje na zadaniach i wykonawcę dla jednego katalogu sesji
-// z przekazanym środowiskiem, zegarem, ujściem zdarzeń i polityką ścieżek.
+// Usługa cron składa magazyn, akcje, operacje na zadaniach i wykonawcę dla jednego katalogu sesji.
 
 import type { EnvSource } from "../../config/index.ts";
 import { systemClock } from "../../shared/index.ts";
@@ -19,10 +18,7 @@ import { silentSink } from "./sink.ts";
 import type { CronSink } from "./sink.ts";
 import { CronStore } from "./store.ts";
 
-/**
- * Opcje budowy usługi. Środowisko i katalog roboczy są obowiązkowe (pochodzą z kontekstu
- * wywołania); brakujący zegar jest systemowy, brakujące ujście puste.
- */
+/** Opcje usługi: środowisko i katalog roboczy są obowiązkowe, brakujący zegar jest systemowy. */
 interface CronServiceOptions {
   sessionDir: string;
   env: EnvSource;

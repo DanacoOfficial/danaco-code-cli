@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy detektora pokrycia: wykrywanie endpointu zdejmującego znaczniki i znacznik api_system.
+
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
 import { apiSystemMarkerUnsupported, assessCoverage } from "../../src/cache/coverage.ts";

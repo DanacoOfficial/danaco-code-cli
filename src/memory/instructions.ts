@@ -117,7 +117,7 @@ function directoryChain(cwd: string, projectRoot: string | undefined, excluded: 
 
 /**
  * Importy są rozpoznawane tylko w tekście zwykłym (poza kodem), jak skan tokenów markdown w
- * oryginale.
+ * pierwowzorze.
  */
 function scannableText(text: string): string {
   const withoutFences = text.replace(/```[\s\S]*?```/g, " ");
@@ -125,7 +125,7 @@ function scannableText(text: string): string {
   return withoutInline.replace(/<!--([\s\S]*?)-->/g, (_match, inner: string) => " " + inner + " ");
 }
 
-/** Odrzuca uchwyty @@ i symbole #%^&*(), żeby wzmianki typu @użytkownik nie były importem. */
+/** Odrzuca cele zaczynające się od @ (zapis @@) albo od symboli #%^&*(), które nie są ścieżką. */
 function isImportTarget(target: string): boolean {
   if (target.startsWith("@")) return false;
   if (/^[#%^&*()]+/.test(target)) return false;
@@ -133,7 +133,8 @@ function isImportTarget(target: string): boolean {
 }
 
 /**
- * Wzorzec i obróbka (ucięcie po "#", odescape spacji) pochodzą z oryginału; wynik bez duplikatów.
+ * Wzorzec i obróbka (ucięcie po "#", zdjęcie znaków ucieczki ze spacji) pochodzą z pierwowzoru;
+ * wynik nie zawiera powtórzeń.
  */
 function parseImports(text: string, filePath: string, homeDir: string): readonly string[] {
   const found = new Set<string>();
@@ -319,7 +320,7 @@ interface InstructionSources {
 const MANAGED_POLICY_PATH = "<managed-settings>";
 
 /**
- * Kolejność jak w oryginale: zarządzane, użytkownika, katalogi od korzenia do cwd, na końcu
+ * Kolejność jak w pierwowzorze: zarządzane, użytkownika, katalogi od korzenia do cwd, na końcu
  * dodatkowe katalogi.
  */
 async function loadInstructions(sources: InstructionSources, config: MemoryConfig, fs: InstructionFs = nodeInstructionFs): Promise<InstructionsResult> {
@@ -383,8 +384,7 @@ function statsOf(files: readonly InstructionFile[], durationMs: number): Instruc
 /**
  * Raport limitów treści instrukcji: limit pojedynczego pliku = max(minimum, udział okna
  * kontekstu), limit sumy = max(minimum sumy, limit pliku); wskazuje pliki ponad limit,
- * przekroczenie
- * sumy i trzy największe pliki.
+ * przekroczenie sumy i trzy największe pliki.
  */
 interface ContentLimitReport {
   readonly limitChars: number;
@@ -452,7 +452,7 @@ type LoadReason = "session_start" | "cwd_changed" | "file_changed" | "manual" | 
 
 /**
  * Ładunek zdarzenia "memory.instructions_loaded" dla jednego pliku; odpowiednik pól hooka
- * InstructionsLoaded z oryginału.
+ * InstructionsLoaded z pierwowzoru.
  */
 interface InstructionsLoadedPayload {
   readonly filePath: string;

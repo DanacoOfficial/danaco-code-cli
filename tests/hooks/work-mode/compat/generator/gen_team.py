@@ -1,4 +1,10 @@
 # Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+# (c) 2026 Danaco Official. All rights reserved.
+# Danaco Code
+# Version: 1.1.0
+#
+# Generator przypadków modułu team: zapisuje cases-team.json dla nagrywania pierwowzoru.
+
 import json
 
 cases = []

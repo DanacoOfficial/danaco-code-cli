@@ -5,7 +5,7 @@
 // Wczytuje listy kont z pliku `accounts.conf`, jedynego miejsca z nazwami kont używanymi przez
 // guardy. Brak pliku albo jego uszkodzenie daje listy puste i jeden wiersz na standardowym
 // wyjściu błędów, dzięki czemu usterka konfiguracji nigdy nie odblokowuje dostępu. Zachowanie
-// odpowiada `guards/accounts_guard.py` na serwerze.
+// odpowiada skryptowi `accounts_guard.py` na serwerze.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";

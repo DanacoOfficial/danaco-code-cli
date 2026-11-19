@@ -2,11 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Guard dostępu do komputera Danaco Official (wołany przez guard narzędzi, grupa GUARD) odmawia
+// Guard dostępu do komputera Danaco Official (wywoływany przez guard narzędzi, grupa GUARD) odmawia
 // poleceń prowadzących do komputera: ssh, scp, sftp, rsync, sshfs i pokrewnych, adresu w sieci
 // WireGuard, nazwy klucza, znacznika drogi, starego tunelu i narzędzi pulpitu. Dostęp mają konta
-// z listy lub profilu znacznika, tylko w sesji odblokowanej. Port
-// `guards/computer_access_guard.py`.
+// z listy lub profilu znacznika, tylko w sesji odblokowanej. Port skryptu
+// `computer_access_guard.py`.
 
 import { userInfo } from "node:os";
 import { defineGroup, readGroup } from "../../../config/index.ts";
@@ -126,7 +126,7 @@ function ipv4Number(octets: readonly number[]): number {
   return ((octets[0] ?? 0) * 2 ** 24) + ((octets[1] ?? 0) << 16) + ((octets[2] ?? 0) << 8) + (octets[3] ?? 0);
 }
 
-/** Rozbiera adres IPv4 ściśle jak `ipaddress.IPv4Address`; błąd zgłasza wyjątkiem. */
+/** Analizuje adres IPv4 ściśle jak `ipaddress.IPv4Address`; błąd zgłasza wyjątkiem. */
 function parseIpv4Address(text: string): number {
   if (!text) throw new RangeError("Address cannot be empty");
   const parts = text.split(".");

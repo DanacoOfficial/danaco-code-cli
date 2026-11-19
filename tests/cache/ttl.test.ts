@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy wyboru TTL z modelu kosztu.
+
 import { expect, test } from "bun:test";
 import { createCostModel } from "../../src/cache/cost-model.ts";
 import { chooseTtl } from "../../src/cache/ttl.ts";

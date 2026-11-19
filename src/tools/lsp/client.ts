@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klient LSP po stdio dla jednego procesu serwera języka: start z `initialize`, żądania z limitem
-// czasu, kolejka zapisu odporna na serwer nieczytający, odpowiedzi na żądania serwera,
-// synchronizacja dokumentów, diagnostyka i zamknięcie całej grupy procesów.
+// Klient LSP po stdio dla jednego procesu serwera języka: start, żądania z limitem czasu, kolejka
+// zapisu, odpowiedzi na żądania serwera, synchronizacja dokumentów, diagnostyka i zamknięcie grupy procesów.
 
 import { spawn } from "node:child_process";
 import * as path from "node:path";

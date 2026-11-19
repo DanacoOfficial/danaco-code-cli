@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólne elementy narzędzi git: warstwa wywołań zbudowana ze środowiska kontekstu, bramka
-// uprawnień przed zapisem oraz zamaskowany wynik z widokiem i danymi.
+// Wspólne elementy narzędzi git: warstwa wywołań, bramka uprawnień oraz zamaskowany wynik.
 
 import { basename, join } from "node:path";
 import { ToolError } from "../tool.ts";
@@ -16,7 +15,7 @@ import { GitRunner } from "./repo.ts";
 import { readGitSettings } from "./settings.ts";
 import type { GitSettings } from "./settings.ts";
 
-/** Zestaw potrzebny każdemu narzędziu: warstwa git, ustawienia i katalogi sesji. */
+/** Warstwa git, ustawienia i katalogi sesji potrzebne każdemu narzędziu. */
 interface GitEnvironment {
   git: GitRunner;
   settings: GitSettings;
@@ -34,10 +33,7 @@ function repoName(root: string): string {
   return basename(root) || root;
 }
 
-/**
- * Pyta bramkę uprawnień o zgodę na działanie z skutkami; `deny` i `ask` bez operatora kończą
- * błędem `permission` z powodem, bo narzędzie nie prowadzi dialogu.
- */
+/** Pyta bramkę uprawnień; `deny` i `ask` kończą się błędem `permission`, bo narzędzie nie prowadzi dialogu. */
 async function requirePermission(ctx: ToolContext, tool: string, sideEffects: SideEffects, input: Record<string, unknown>, target: string): Promise<void> {
   const decision = await ctx.permission({ tool, sideEffects, input, target });
   if (decision.behavior === "allow") return;
@@ -50,10 +46,7 @@ function storePreview(envr: GitEnvironment, ctx: ToolContext, target: string, pa
   return storeDiff(envr.previewDir, target, patch, ctx.clock);
 }
 
-/**
- * Składa wynik narzędzia: widok, dane i tekst zapasowy po maskowaniu poświadczeń; tekst jest
- * ucięty do limitu z nadwyżką w pliku sesji.
- */
+/** Składa wynik: widok, dane i tekst po maskowaniu poświadczeń; tekst jest ucinany do limitu, nadwyżka trafia do pliku. */
 function toolResult(envr: GitEnvironment, ctx: ToolContext, root: ViewNode, data: unknown, text: string, label: string): ToolResult {
   const finalized = finalizeText(maskResult(text).text, envr.settings.resultMaxChars, label, envr.overflowDir, ctx.clock);
   return { view: viewModel(maskValue(root)), data: maskValue(data), text: finalized.text };

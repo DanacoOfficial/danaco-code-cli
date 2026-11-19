@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Silnik przenośny uruchamia sesję we własnym procesie, dlatego złożenie sesji z profilu zwraca
+// Code CLI uruchamia sesję we własnym procesie, dlatego złożenie sesji z profilu zwraca
 // środowisko, argumenty, pliki katalogu sesji i listę serwerów aplikacji zamiast wywoływać osobny
-// program, jak robił to launcher w Pythonie.
+// program.
 
 import { join } from "node:path";
 import { buildArguments, relayServers } from "./arguments.ts";
@@ -57,7 +57,7 @@ interface ComposeInput {
   config?: LauncherConfig;
 }
 
-// Kolejność kroków jest ta sama co w launcherze, bo pliki sesji zależą od argumentów wywołującego
+// Kolejność kroków wynika z zależności: pliki sesji zależą od argumentów wywołującego
 // i od konfiguracji systemowej warstwy konta.
 function composeSession(input: ComposeInput): ComposedSession {
   const config = input.config ?? readLauncherConfig({});

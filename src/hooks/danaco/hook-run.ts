@@ -2,15 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólna postać wyniku, który hook serwera oddaje procesowi: treść na standardowe wyjście, tekst
-// na wyjście błędów i kod wyjścia. Usterka hooka kończy się kodem 0 i komunikatem błędu, jak na
-// serwerze.
+// Wynik hooka: treść, tekst błędów i kod wyjścia.
 
 import type { HookMessages, HookOutput } from "./messages.ts";
 
-/**
- * Wynik uruchomienia hooka: kod wyjścia, opcjonalna treść dla klienta i opcjonalny tekst błędu.
- */
+/** Wynik uruchomienia hooka. */
 interface HookRun {
   exitCode: number;
   output?: HookOutput;
@@ -18,12 +14,10 @@ interface HookRun {
   variables?: Record<string, string | null>;
 }
 
-/** Zwraca wynik bez treści: hook nie ma nic do przekazania. */
 function passed(): HookRun {
   return { exitCode: 0 };
 }
 
-/** Zwraca wynik z treścią dla klienta. */
 function answered(output: HookOutput): HookRun {
   return { exitCode: 0, output };
 }
@@ -39,15 +33,13 @@ function pythonRepr(text: string): string {
   return quote + escaped + quote;
 }
 
-/** Opisuje błąd w postaci `Nazwa('komunikat')`, odpowiadającej `repr(wyjątek)` na serwerze. */
+/** Opisuje błąd jak `repr(wyjątek)` na serwerze. */
 function errorRepr(error: unknown): string {
   if (error instanceof Error) return error.name + "(" + pythonRepr(error.message) + ")";
   return "Error(" + pythonRepr(String(error)) + ")";
 }
 
-/**
- * Zwraca wynik usterki hooka: kod 0 i komunikat błędu z katalogu komunikatów na wyjściu błędów.
- */
+/** Zwraca usterkę hooka: kod 0 i komunikat błędu. */
 function failed(messages: HookMessages, key: string, error: unknown): HookRun {
   return { exitCode: 0, stderr: messages.notice(key, { error: errorRepr(error) }, false) };
 }

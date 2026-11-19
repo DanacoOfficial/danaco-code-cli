@@ -1,18 +1,12 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-//
-// Polityka ścieżek podsystemu cron: katalog roboczy polecenia musi istnieć, być katalogiem i
-// leżeć poza katalogami chronionymi.
 
 import { realpathSync, statSync } from "node:fs";
 import { isAbsolute, resolve, sep } from "node:path";
 import { ToolError } from "../tool.ts";
 
-/**
- * Sprawdzacz ścieżek: zwraca ścieżkę rozwiązaną albo rzuca `ToolError` z kodem `protected_path`.
- * Wymienny przez wstrzyknięcie, aby podsystem mógł korzystać z polityki rdzenia, gdy powstanie.
- */
+/** Sprawdzacz ścieżek: zwraca ścieżkę rozwiązaną albo rzuca `ToolError` (`protected_path`). */
 type PathGuard = (op: "read" | "write", path: string, tool: string) => string;
 
 /** Komunikat odmowy, który nie ujawnia, czy ścieżka istnieje. */
@@ -23,11 +17,7 @@ function isUnder(path: string, root: string): boolean {
   return path === normalizedRoot || path.startsWith(normalizedRoot + sep);
 }
 
-/**
- * Buduje sprawdzacz odrzucający ścieżki nieistniejące, niebędące katalogami oraz leżące pod
- * którymkolwiek z `protectedRoots` (porównanie po `realpath`, także dla korzeni). Ścieżka
- * względna jest rozwiązywana względem `cwd`.
- */
+/** Odrzuca ścieżki nieistniejące, niebędące katalogami i leżące pod `protectedRoots`. */
 function defaultPathGuard(protectedRoots: string[], cwd: string): PathGuard {
   return (op, path, tool) => {
     void op;

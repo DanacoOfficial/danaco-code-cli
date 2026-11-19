@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Silnik nie może zależeć od programu Hunspell, dlatego reguły końcówek i słowa słownika pl_PL
-// przenosimy do jednego pliku w UTF-8, który klasyfikator wad kodowania wczytuje u siebie.
+// Code CLI nie może zależeć od programu Hunspell, dlatego reguły końcówek i słowa słownika pl_PL
+// są przenoszone do jednego pliku w UTF-8, który klasyfikator wad kodowania wczytuje samodzielnie.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

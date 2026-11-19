@@ -2,6 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
+// Wybór TTL znacznika według oczekiwanej wartości odczytów.
 
 import type { CostModel } from "./cost-model.ts";
 import type { Ttl } from "./keys.ts";

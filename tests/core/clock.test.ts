@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy zegara sesji: tryb wirtualny, czas logiczny oraz wstrzymanie i wznowienie w trybie rzeczywistym.
+
 import { expect, test } from "bun:test";
 import type { Clock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";

@@ -1,11 +1,15 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy pętli trybu usługi na silniku udawanym: wiersze tury, wynik każdego zakończenia, żądania
+// Testy pętli trybu usługi na atrapie sesji: wiersze tury, wynik każdego zakończenia, żądania
 // sterujące, pytanie o uprawnienie, przerwanie, zakończenie sesji, błędy wejścia i uruchomienia.
 
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { join } from "node:path";
+import { createBuiltinRegistry } from "../../src/commands/index.ts";
+import { createWorkspace, runtimeIn } from "../permissions/gate-fixture.ts";
 import { runService } from "../../src/service/runner.ts";
 import type { EngineHooks, ServiceEngine, ServiceOptions } from "../../src/service/runner.ts";
 import { readServiceConfig } from "../../src/service/keys.ts";
@@ -16,6 +20,9 @@ import { ToolRegistry } from "../../src/tools/tool.ts";
 import { createCommandRegistry } from "../../src/commands/index.ts";
 
 type Row = Record<string, unknown>;
+
+const workspace = createWorkspace();
+afterAll(() => workspace.cleanup());
 
 /** Strumień wejścia sterowany z testu: wiersze dopisywane w trakcie i zamknięcie. */
 class Input implements AsyncIterable<string> {
@@ -268,12 +275,115 @@ test("bypass mode allows a tool without asking the client", async () => {
     decided = (await hooks.permission({ tool: "Bash", sideEffects: "exec", input: {} })).behavior;
     return replyOk(text, events, new AbortController().signal, hooks);
   };
-  const { input, rows, done } = harness(behavior, { permissionMode: "bypassPermissions" });
+  const permissions = runtimeIn(workspace, { DANACO_PERMISSION_BYPASS_AVAILABLE: "true" }, { cli: { mode: "bypassPermissions" } });
+  const { input, rows, done } = harness(behavior, { permissions });
   input.push(user("go"));
   input.close();
   await done;
   expect(decided).toBe("allow");
   expect(rows.some((row) => row.type === "control_request")).toBe(false);
+  expect((rows[0] as Row).permissionMode).toBe("bypassPermissions");
+});
+
+test("a bypass mode that is not available starts as default and asks the client", async () => {
+  let decided = "";
+  const behavior: Behavior = async (text, events, _signal, hooks) => {
+    decided = (await hooks.permission({ tool: "Bash", sideEffects: "exec", input: {} })).behavior;
+    return replyOk(text, events, new AbortController().signal, hooks);
+  };
+  const { input, rows, done } = harness(behavior, { permissionMode: "bypassPermissions" });
+  input.push(user("go"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect((rows[0] as Row).permissionMode).toBe("default");
+  expect(rows.some((row) => row.type === "control_request")).toBe(true);
+  input.close();
+  await done;
+  expect(decided).toBe("deny");
+});
+
+test("set_permission_mode accepts the manual alias and refuses a mode that is not available", async () => {
+  const { input, rows, done } = harness(replyOk, { permissions: runtimeIn(workspace) });
+  input.push(control("c1", { subtype: "set_permission_mode", mode: "manual" }));
+  input.push(control("c2", { subtype: "set_permission_mode", mode: "bypassPermissions" }));
+  input.push(control("c3", { subtype: "set_permission_mode", mode: "bubble" }));
+  input.push(control("c4", { subtype: "set_permission_mode", mode: "acceptEdits" }));
+  input.push(control("c5", { subtype: "get_settings" }));
+  input.close();
+  await done;
+  const answers = rows.map((row) => row.response as Row);
+  expect(answers[0]?.response).toEqual({ mode: "default" });
+  expect(answers[1]?.error_code).toBe("mode_unavailable");
+  expect(String(answers[1]?.error)).toContain("bypassPermissions");
+  expect(answers[2]?.error_code).toBe("invalid_mode");
+  expect(answers[3]?.response).toEqual({ mode: "acceptEdits" });
+});
+
+test("plan mode denies a state-changing tool without asking the client and lets reads through", async () => {
+  const decided: string[] = [];
+  const behavior: Behavior = async (text, events, _signal, hooks) => {
+    const target = join(workspace.cwd, "a.txt");
+    const write = await hooks.permission({ tool: "Write", sideEffects: "write", input: { file_path: target } });
+    const read = await hooks.permission({ tool: "Read", sideEffects: "read", input: { file_path: target } });
+    decided.push(`${write.behavior}:${write.reason}`, read.behavior);
+    return replyOk(text, events, new AbortController().signal, hooks);
+  };
+  const { input, rows, done } = harness(behavior, { permissions: runtimeIn(workspace, {}, { cli: { mode: "plan" } }) });
+  input.push(user("go"));
+  input.close();
+  await done;
+  expect(decided).toEqual(["deny:Plan mode does not allow tools that change state.", "allow"]);
+  expect(rows.some((row) => row.type === "control_request")).toBe(false);
+  expect(((rows.at(-1) as Row).permission_denials as Row[]).map((denial) => denial.tool_name)).toEqual(["Write"]);
+});
+
+test("the client question carries suggestions and the updates of the answer are applied", async () => {
+  const permissions = runtimeIn(workspace);
+  const decided: string[] = [];
+  const behavior: Behavior = async (text, events, _signal, hooks) => {
+    events.toolStart?.({ id: "tu1", name: "Bash", input: { command: "git status" } });
+    const request = { tool: "Bash", sideEffects: "exec" as const, input: { command: "git status" } };
+    decided.push((await hooks.permission(request)).behavior, (await hooks.permission(request)).behavior);
+    return replyOk(text, events, new AbortController().signal, hooks);
+  };
+  const { input, rows, errors, done } = harness(behavior, { permissions });
+  input.push(user("run"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const asks = rows.filter((row) => row.type === "control_request");
+  const body = (asks[0] as Row).request as Row;
+  const suggestion = { type: "addRules", rules: [{ toolName: "Bash", ruleContent: "git status" }], behavior: "allow", destination: "session" };
+  expect(body.permission_suggestions).toEqual([{ ...suggestion, destination: "localSettings" }]);
+  expect(body.decision_reason).toBe("confirmation required by default");
+  const response = { behavior: "allow", updatedPermissions: [suggestion, { type: "setMode", mode: "bypassPermissions", destination: "session" }] };
+  input.push({ type: "control_response", response: { subtype: "success", request_id: (asks[0] as Row).request_id, response } });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const second = rows.filter((row) => row.type === "control_request")[1] as Row;
+  const narrow = { behavior: "allow", updatedPermissions: [suggestion] };
+  input.push({ type: "control_response", response: { subtype: "success", request_id: second.request_id, response: narrow } });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  input.close();
+  await done;
+  expect(decided).toEqual(["allow", "allow"]);
+  expect(errors.some((text) => text.includes("permission updates were not applied"))).toBe(true);
+  expect(permissions.context.rules.map((rule) => `${rule.source}:${rule.tool}(${rule.content})`)).toEqual(["session:Bash(git status)"]);
+  expect(permissions.mode()).toBe("default");
+});
+
+test("command effects reach the permission state: mode, plan toggle and working directory", async () => {
+  const permissions = runtimeIn(workspace);
+  permissions.setMode("acceptEdits");
+  const { input, rows, errors, done } = harness(replyOk, { permissions, commands: createBuiltinRegistry() });
+  input.push(user("/plan"));
+  input.push(control("c1", { subtype: "get_settings" }));
+  input.push(user("/plan"));
+  input.push(user(`/add-dir ${workspace.outside}`));
+  input.push(user("/add-dir /missing-directory-for-test"));
+  input.push(user("/permissions auto"));
+  input.close();
+  await done;
+  expect(permissions.mode()).toBe("acceptEdits");
+  expect(permissions.directories.list().map((entry) => entry.path)).toEqual([workspace.cwd, workspace.outside]);
+  expect(errors.filter((text) => text.startsWith("[service]")).length).toBe(2);
+  expect(rows.filter((row) => row.subtype === "local_command_output").length).toBe(5);
 });
 
 test("interrupt aborts the running turn, which ends with error_during_execution", async () => {
@@ -354,13 +464,13 @@ test("run_tool executes through the tool runner and answers with the tool result
   const { input, rows, done } = harness(replyOk, {
     runTool: async (request) => {
       seen.push(request.name);
-      const decision = await request.permission({ tool: "Write", sideEffects: "write", input: {} });
+      const decision = await request.permission({ tool: "Write", sideEffects: "write", input: { file_path: join(workspace.cwd, "a.txt") } });
       return {
         ok: true,
         result: { view: { version: 1, root: { kind: "text" } } as never, text: decision.behavior },
       };
     },
-    permissionMode: "acceptEdits",
+    permissions: runtimeIn(workspace, {}, { cli: { mode: "acceptEdits" } }),
   });
   input.push(control("t1", { subtype: "run_tool", name: "Write", input: { path: "a" } }));
   input.close();
@@ -386,6 +496,30 @@ test("run_tool refuses a missing name and is unsupported without a tool runner",
   expect(((second.rows[0] as Row).response as Row).error).toBe(
     "Unsupported control request subtype: run_tool",
   );
+});
+
+test("run_tool, side_question and account requests answer with an error when their handler rejects", async () => {
+  const { input, rows, done } = harness(replyOk, {
+    runTool: async () => {
+      throw new Error("tool runner failed");
+    },
+    forkRunner: async () => {
+      throw new Error("fork failed");
+    },
+    accounts: async () => {
+      throw new Error("accounts failed");
+    },
+  });
+  input.push(control("t1", { subtype: "run_tool", name: "Read", input: {} }));
+  input.push(control("s1", { subtype: "side_question", question: "why" }));
+  input.push(control("a1", { subtype: "accounts_list" }));
+  input.close();
+  await done;
+  const errors = rows.map((row) => (row.response as Row).error);
+  expect(errors).toHaveLength(3);
+  expect(errors).toContain("tool runner failed");
+  expect(errors).toContain("fork failed");
+  expect(errors).toContain("accounts failed");
 });
 
 test("account requests are answered through the accounts port", async () => {

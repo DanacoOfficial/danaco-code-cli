@@ -2,17 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupa zmiennych DANACO_TOOLS_LSP_* z wartościami domyślnymi oryginału, odczyt listy ścieżek
-// chronionych wspólnej z podsystemem files i środowisko procesów potomnych budowane z
-// przekazanego środowiska.
+// Zmienne DANACO_TOOLS_LSP_* i środowisko procesów potomnych.
 
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-/**
- * Grupa TOOLS_LSP: każda liczba z oryginału jest tu zmienną z tą samą wartością domyślną.
- * `SERVERS=off` wyłącza uruchamianie serwerów języków i zostawia analizę lokalną.
- */
+/** Grupa TOOLS_LSP; `SERVERS=off` wyłącza serwery języków i zostawia analizę lokalną. */
 const TOOLS_LSP = defineGroup("TOOLS_LSP", {
   SERVERS: { kind: "string", fallback: "auto" },
   IDLE_S: { kind: "number", fallback: 300 },
@@ -40,10 +35,7 @@ const TOOLS_LSP = defineGroup("TOOLS_LSP", {
   MESSAGE_MAX_CHARS: { kind: "number", fallback: 500 },
 });
 
-/**
- * Grupa TOOLS_FILES czytana tylko w zakresie listy ścieżek chronionych; definicja jest czysta
- * (bez rejestracji), więc nie koliduje z podsystemem files.
- */
+/** Grupa TOOLS_FILES: tylko lista ścieżek chronionych. */
 const PROTECTED_PATHS_GROUP = defineGroup("TOOLS_FILES", {
   PATHS_PROTECTED: { kind: "string", fallback: "" },
 });
@@ -51,10 +43,7 @@ const PROTECTED_PATHS_GROUP = defineGroup("TOOLS_FILES", {
 /** Odczytane wartości grupy TOOLS_LSP. */
 type LspSettings = ReturnType<typeof readLspSettings>;
 
-/**
- * Czyta ustawienia podsystemu ze środowiska. Wartości liczbowe ujemne albo zerowe tam, gdzie
- * oryginał wymagał co najmniej 1 (`IDLE_S`, `MAX_SERVERS`), są podnoszone do 1.
- */
+/** Czyta ustawienia ze środowiska; `IDLE_S` i `MAX_SERVERS` są podnoszone do co najmniej 1. */
 function readLspSettings(env: EnvSource) {
   const values = readGroup(TOOLS_LSP, env);
   return {
@@ -65,10 +54,7 @@ function readLspSettings(env: EnvSource) {
   };
 }
 
-/**
- * Czyta dodatkowe ścieżki chronione z `DANACO_TOOLS_FILES_PATHS_PROTECTED`; lista jest
- * rozdzielona dwukropkami, puste pozycje są pomijane.
- */
+/** Ścieżki chronione z `DANACO_TOOLS_FILES_PATHS_PROTECTED` (dwukropki, bez pustych pozycji). */
 function readProtectedEntries(env: EnvSource): string[] {
   return readGroup(PROTECTED_PATHS_GROUP, env)
     .PATHS_PROTECTED.split(":")
@@ -76,14 +62,14 @@ function readProtectedEntries(env: EnvSource): string[] {
     .filter((item) => item.length > 0);
 }
 
-/** Nazwy zmiennych systemowych przekazywanych procesom potomnym. */
+/** Zmienne przekazywane procesom potomnym. */
 const COMMAND_NAMES: ReadonlySet<string> = new Set(["PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "TERM", "TZ", "TMPDIR", "SHELL", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"]);
-/** Przedrostki nazw zmiennych przekazywanych procesom potomnym. */
+/** Przedrostki przekazywanych zmiennych. */
 const COMMAND_PREFIXES = ["LC_"] as const;
-/** Fragmenty nazw niosących poświadczenie; taka zmienna nie jest przekazywana. */
+/** Fragmenty nazw poświadczeń (zmienne nieprzekazywane). */
 const BLOCKED_FRAGMENTS = ["TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY", "PRIVATE_KEY", "AUTH"] as const;
 
-/** Środowisko procesu potomnego: zmienne z listy dozwolonej, bez nazw poświadczeń. */
+/** Środowisko procesu potomnego z listy dozwolonej, bez poświadczeń. */
 function commandEnvironment(env: EnvSource): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [name, value] of Object.entries(env)) {

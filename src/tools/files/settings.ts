@@ -2,18 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Grupa zmiennych TOOLS_FILES (limity odczytu, wyszukiwania i zapisu, katalogi stanu i kopii,
-// ochrona ścieżek) i odczyt wartości ze środowiska z wartościami domyślnymi oryginału.
+// Grupa zmiennych TOOLS_FILES (limity, katalogi stanu i kopii, ochrona ścieżek) z wartościami domyślnymi.
 
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";
 import type { EnvSource, Values } from "../../config/index.ts";
 
-/**
- * Grupa zmiennych podsystemu files. Każda liczba z oryginału jest tu zmienną z tą samą wartością
- * domyślną; pełne nazwy mają postać `DANACO_TOOLS_FILES_<NAZWA>`.
- */
+/** Zmienne `DANACO_TOOLS_FILES_<NAZWA>` podsystemu files z wartościami domyślnymi. */
 const TOOLS_FILES = defineGroup("TOOLS_FILES", {
   MAX_BATCH: { kind: "number", fallback: 20 },
   MAX_STAT_PATHS: { kind: "number", fallback: 200 },
@@ -152,11 +148,7 @@ function backupDir(settings: FilesSettings, env: EnvSource): string {
   return settings.BACKUP_DIR !== "" ? settings.BACKUP_DIR : join(stateDir(settings, env), "backups");
 }
 
-/**
- * Najwyższa liczba znaków wyniku przyjmowana przez powierzchnię: `RESULT_MAX_CHARS` nie mniej niż
- * `RESULT_MIN_CHARS` (oryginał liczy ją z MAX_MCP_OUTPUT_TOKENS i sufitu; tu sufit jest
- * ustawieniem).
- */
+/** Najwyższa liczba znaków wyniku: `RESULT_MAX_CHARS`, nie mniej niż `RESULT_MIN_CHARS`. */
 function resultLimit(settings: FilesSettings): number {
   return Math.max(settings.RESULT_MIN_CHARS, settings.RESULT_MAX_CHARS);
 }

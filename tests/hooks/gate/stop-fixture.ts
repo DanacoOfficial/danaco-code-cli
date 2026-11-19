@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Środowisko testowe agentów Stop: przygotowanie katalogu przypadku, uruchomienie portu w Bun,
-// migawka plików stanu i zamiana ścieżki katalogu na znacznik, wspólne dla porównania z oryginałem
-// i testów.
+// migawka plików stanu i zamiana ścieżki katalogu na znacznik, wspólne dla porównania z
+// pierwowzorem i testów.
 
 import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
@@ -68,7 +68,7 @@ function prepareRoot(root: string, stopCase: StopCase): void {
   }
 }
 
-/** Zmienne środowiska przypadku wspólne dla oryginału i portu. */
+/** Zmienne środowiska przypadku wspólne dla pierwowzoru i portu. */
 function caseEnvironment(stopCase: StopCase, root: string): Record<string, string> {
   const env: Record<string, string> = { DANACO_WORK_STATE: join(root, "state"), HOME: join(root, "home") };
   for (const [name, value] of Object.entries(stopCase.env ?? {})) env[name] = expand(value, root);
@@ -109,7 +109,7 @@ function snapshot(root: string): Record<string, string> {
   return result;
 }
 
-/** Wynik portu w postaci porównywalnej z wynikiem oryginału. */
+/** Wynik portu w postaci porównywalnej z wynikiem pierwowzoru. */
 function portResult(stopCase: StopCase, root: string): StopResult {
   const run = runPort(stopCase, root);
   return {

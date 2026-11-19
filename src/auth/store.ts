@@ -5,7 +5,7 @@
 // Magazyn poświadczeń w pliku (tryb 0600) z zapisem atomowym i wykrywaniem zmian dokonanych przez
 // inny proces. Wariant pamięciowy służy do testów.
 
-import { chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { DanacoError } from "../shared/index.ts";
 import { isStoredCredentials } from "./credentials.ts";
@@ -73,9 +73,14 @@ class FileCredentialStore implements CredentialStore {
   async write(credentials: StoredCredentials): Promise<void> {
     await mkdir(dirname(this.path), { recursive: true, mode: DIR_MODE });
     const temporary = `${this.path}.tmp.${process.pid.toString(16)}`;
-    await writeFile(temporary, JSON.stringify(credentials, null, 2), { mode: FILE_MODE });
-    await chmod(temporary, FILE_MODE);
-    await rename(temporary, this.path);
+    try {
+      await writeFile(temporary, JSON.stringify(credentials, null, 2), { mode: FILE_MODE });
+      await chmod(temporary, FILE_MODE);
+      await rename(temporary, this.path);
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => undefined);
+      throw error;
+    }
     this.#mtime = (await stat(this.path)).mtimeMs;
     this.#cached = credentials;
   }

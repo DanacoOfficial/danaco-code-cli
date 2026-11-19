@@ -92,14 +92,14 @@ function tryDecode(body: Uint8Array, name: string): [string, string] | undefined
 
 /**
  * Zwraca (tekst, nazwa kodowania). Kolejność: pole `charset`, BOM, nagłówek Content-Type,
- * znacznik w
- * treści, UTF-8, cp1250; ostatecznie UTF-8 z zamiennikami.
+ * znacznik w treści, UTF-8, cp1250; ostatecznie UTF-8 z zamiennikami.
  */
 function decodeBody(body: Uint8Array, contentType: string, forced: string, sniffBytes: number): [string, string] {
   const candidates: string[] = [];
   if (forced) candidates.push(forced);
   if (body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) candidates.push("utf-8");
-  else if ((body[0] === 0xff && body[1] === 0xfe) || (body[0] === 0xfe && body[1] === 0xff)) candidates.push("utf-16");
+  else if (body[0] === 0xff && body[1] === 0xfe) candidates.push("utf-16le");
+  else if (body[0] === 0xfe && body[1] === 0xff) candidates.push("utf-16be");
   const header = /charset\s*=\s*["']?([A-Za-z0-9_.:-]+)/i.exec(contentType);
   if (header) candidates.push(header[1]!);
   const head = Buffer.from(body.subarray(0, sniffBytes)).toString("latin1");

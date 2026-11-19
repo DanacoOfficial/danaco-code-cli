@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Magazyn diagnostyki sesji: dziennik błędów o ograniczonej długości, wolne operacje, alert paska
+// deweloperskiego oraz sumy metryk sesji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -15,7 +18,7 @@ const DEFAULT_SLOW_OPERATION_WINDOW_MS = 10000;
 
 const DEFAULT_ALERT_TTL_MS = 60000;
 
-/** Nazwy metryk sesji zgodne z miernikami oryginału. */
+/** Nazwy metryk sesji zgodne z miernikami pierwowzoru. */
 const METRIC_NAMES = [
   "session.count",
   "lines_of_code.added",

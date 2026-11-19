@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje narzędzi plikowych (Read, Write, Edit, NotebookEdit, Stat, SearchFile, SearchContent)
-// i ich rejestracja w rejestrze.
+// Definicje i rejestracja narzędzi plikowych.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { EDIT } from "./edit.ts";

@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dziennik żądań i dziennik limitów kont, przeniesione z bramy w tym samym formacie wierszy JSON.
+// Dziennik żądań i dziennik limitów kont w formacie wierszy JSON.
 // Wpisy nie zawierają treści żądań ani odpowiedzi, tokenów kont ani poświadczeń sesji.
 
 import { chmodSync, closeSync, fstatSync, openSync, readdirSync, statSync, unlinkSync, writeSync, constants } from "node:fs";
@@ -102,7 +102,7 @@ class RequestLog {
     this.cleanup(nowSeconds);
   }
 
-  /** Katalog jest przeglądany najwyżej raz na godzinę, chyba że podano `force`. */
+  /** Katalog jest przeglądany najwyżej raz na godzinę, z wyjątkiem wywołania z `force`. */
   cleanup(nowSeconds: number = Date.now() / 1000, force = false): string[] {
     if (!force && nowSeconds - this.#lastCleanup < 3600) return [];
     this.#lastCleanup = nowSeconds;

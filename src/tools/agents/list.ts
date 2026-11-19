@@ -2,8 +2,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Narzędzie AgentList: wykaz agentów sesji z filtrem stanu i oczekiwaniem do 3 s na zmianę stanu
-// dowolnego agenta (postęp przez `emit`) oraz odnośnikami do wykazu i stanów agentów.
+// Narzędzie AgentList: wykaz agentów sesji z filtrem stanu i oczekiwaniem do `WAIT_MAX_S` s na
+// zmianę stanu dowolnego agenta (postęp przez `emit`) oraz odnośnikami do wykazu i stanów agentów.
 
 import { sleep } from "../../shared/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";

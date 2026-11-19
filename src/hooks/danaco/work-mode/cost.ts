@@ -57,7 +57,7 @@ function pyInt(value: PyValue | undefined): number {
     if (!/^[+-]?\d+(?:_\d+)*$/.test(text)) throw new PythonValueError(`invalid literal for int(): '${value}'`);
     return Number(text.replaceAll("_", ""));
   }
-  if (value === null || value === undefined || Array.isArray(value) || (isPyDict(value))) throw new TypeError("int() argument");
+  if (value === null || value === undefined || Array.isArray(value) || isPyDict(value)) throw new TypeError("int() argument");
   const number = pyNumber(value);
   if (!Number.isFinite(number)) throw new PythonValueError("cannot convert to integer");
   return Math.trunc(number);

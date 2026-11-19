@@ -127,9 +127,11 @@ async function waitForEvent(runtime: ShellRuntime, job: Job, input: Input, offse
   const startedMonotonic = context.clock.monotonicNow();
   const effectiveUntil = until !== "" ? until : defaultUntil;
   const cancel = context.clock.setTimeout(() => context.emit(viewModel(progress(0, undefined, waitMessage(runtime, job, pattern, effectiveUntil, startedMonotonic)))), 1000);
-  const result = await runtime.manager.waitEvent(job, offsets, seconds * 1000, effectiveUntil, pattern, context.signal);
-  cancel();
-  return [pattern, result];
+  try {
+    return [pattern, await runtime.manager.waitEvent(job, offsets, seconds * 1000, effectiveUntil, pattern, context.signal)];
+  } finally {
+    cancel();
+  }
 }
 
 /** `action=list`: wiersze stanu zadań w tle z etykietą; brak zadań daje `0`. */

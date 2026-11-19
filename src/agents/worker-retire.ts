@@ -8,7 +8,7 @@
 
 import { AWAITING_PROMPT, SESSION_CRON, isSettled } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
-import { NON_BLOCKING_KINDS } from "./worker-phase.ts";
+import { ARTIFACT_WATCH, NON_BLOCKING_KINDS } from "./worker-phase.ts";
 
 type RetireRefusal =
   | "in-progress"
@@ -58,7 +58,7 @@ function hasRecentInput(facts: RetireFacts, idleMs: number): boolean {
   return facts.lastInputAt !== undefined && facts.now - facts.lastInputAt < idleMs;
 }
 
-/** Kolejność odmów jest zgodna z oryginałem. Wynik `undefined` pozwala odczytać stan zadania. */
+/** Kolejność odmów jest zgodna z pierwowzorem. Wynik `undefined` pozwala odczytać stan zadania. */
 function retirePrecheck(facts: RetireFacts, windows: RetireWindows): RetireDecision | undefined {
   if (facts.transitioning) return refuse("in-progress");
   if (facts.hasOutcome) return refuse("no-state");
@@ -171,11 +171,11 @@ function inFlightView(job: JobState, read: RetireRead, abandoned: boolean): InFl
   const shed = read.shedMonitoringOnly || abandoned;
   const drained = shed ? (job.inFlight?.drainableMonitors ?? 0) : 0;
   const all = job.inFlight?.kinds ?? [];
-  return { drained, kinds: all.filter((kind) => kind !== "artifact_watch" || drained === 0) };
+  return { drained, kinds: all.filter((kind) => kind !== ARTIFACT_WATCH || drained === 0) };
 }
 
 /**
- * Brak liczników liczymy jak pracę w toku, chyba że zadanie porzuciła wersja bez rodowodu
+ * Brak liczników jest liczony jak praca w toku, chyba że zadanie porzuciła wersja bez rodowodu
  * interaktywnego.
  */
 function inFlightRefusal(
@@ -227,7 +227,7 @@ function retireWithState(
   return { retired: true, cause: retireCause(job, read, view, retirable), idleMs };
 }
 
-/** Kolejność sprawdzeń jest zgodna z oryginałem; ocena zadania ze stanem następuje na końcu. */
+/** Kolejność sprawdzeń jest zgodna z pierwowzorem; ocena zadania ze stanem następuje na końcu. */
 function retireAfterRead(
   facts: RetireFacts,
   read: RetireRead,

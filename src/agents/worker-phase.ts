@@ -234,7 +234,7 @@ interface ReplyFacts {
 }
 
 /**
- * Odpowiedź przekazujemy najpierw kanałem rendezvous. Jeśli on zawiedzie, następna tura i sesja
+ * Odpowiedź jest przekazywana najpierw kanałem rendezvous. Jeśli on zawiedzie, następna tura i sesja
  * zablokowana kończą się odmową, a pozostałe odpowiedzi trafiają do pseudoterminala.
  */
 function replySteps(facts: ReplyFacts): ReplyStep[] {
@@ -279,6 +279,7 @@ function hostDeathDetail(exec: boolean): string {
 }
 
 export {
+  ARTIFACT_WATCH,
   NON_BLOCKING_KINDS,
   describePhase,
   canEnterPhase,

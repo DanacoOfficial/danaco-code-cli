@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy kompaktacji: granica kompaktacji, klasyfikacja wiadomości, wyłącznik zapętlenia,
+// mikrokompaktacja wyników narzędzi i decyzja o kompaktacji.
+
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
 import { thresholdsFor } from "../../src/core/context-window.ts";

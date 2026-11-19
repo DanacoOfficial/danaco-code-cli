@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Składa gotowe sektory w silnik: ustawienia, logowanie, klient API, narzędzia z bramką
+// Składa gotowe sektory w sesję Code CLI: ustawienia, logowanie, klient API, narzędzia z kontrolą
 // uprawnień, plan cache i historię rozmowy. Hooki działają przy starcie sesji, każdej wiadomości
 // oraz przed i po każdym narzędziu.
 
@@ -39,10 +39,13 @@ import type { ProgramConnectors } from "../programs/connectors.ts";
 import { loadSkills, skillTool, SKILLS } from "../skills/index.ts";
 import { readGroup } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
+import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
+import { classifierModelPort } from "./classifier-port.ts";
+import type { ClassifierModelPort } from "../permissions/types.ts";
 
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
 
@@ -64,6 +67,8 @@ interface EngineOptions {
   // Identyfikator sesji do wznowienia; historia rozmowy jest wtedy wczytywana z katalogu sesji.
   resume?: string;
   group?: string;
+  // Odbiera port modelu klasyfikatora uprawnień, gdy klient API sesji jest gotowy.
+  onClassifierPort?(port: ClassifierModelPort): void;
 }
 
 interface Engine {
@@ -140,8 +145,13 @@ function wireTools(registry: ToolRegistry): WireToolDefinition[] {
   }));
 }
 
-function systemPrompt(keys: EngineKeys, cwd: string): string {
-  return `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+/**
+ * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
+ * pierwszy blok `system`. Instrukcje projektu (`DANACO.md`) wchodzą na końcu, o ile istnieją.
+ */
+function systemPrompt(keys: EngineKeys, cwd: string, instructions = ""): string {
+  const base = `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+  return instructions.trim() === "" ? base : `${base}\n\nProject instructions:\n\n${instructions}`;
 }
 
 /** Brak jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`. */
@@ -177,11 +187,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   if (skills.length > 0) registry.register(skillTool(skills));
   const programs = await connectPrograms(registry, options.env);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
+  const instructions = loadedInstructions.text;
+  const withheldNotice = describeWithheld(loadedInstructions);
+  if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
   const session = prepareSession(keys, options.resume);
   const historyFile = transcriptPath(session.dir, keys.transcriptFile);
   const restored = options.resume === undefined ? undefined : loadTranscript(historyFile);
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
+  options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
   // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
   await journal.load();
@@ -269,7 +284,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
           model,
           maxTokens: keys.maxTokens,
           maxTurns: keys.maxTurns,
-          system: systemPrompt(keys, options.cwd),
+          system: systemPrompt(keys, options.cwd, instructions),
           tools: wireTools(registry),
           history,
           send: (params, abort) => client.messages.stream(params, { signal: abort }),

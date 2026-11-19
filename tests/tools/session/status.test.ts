@@ -5,7 +5,7 @@
 // Testy narzędzia Status: układy pulpitu, sekcje, pola, etag i przełącznik.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ToolError, ToolRegistry } from "../../../src/tools/tool.ts";
 import type { ToolResult } from "../../../src/tools/tool.ts";
@@ -258,5 +258,4 @@ test("the status switch gives the disabled code and the registry exposes both to
   expect(rejected.ok).toBe(false);
   if (!rejected.ok) expect(rejected.error.code).toBe("invalid_argument");
   expect(() => registerSession(registry)).toThrow(ToolError);
-  mkdirSync(join(env.root, "unused"));
 });

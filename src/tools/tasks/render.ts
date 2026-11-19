@@ -33,7 +33,7 @@ interface RenderOptions {
   barWidth: number;
 }
 
-/** Wiersz zadania: `id<TAB>status<TAB>priority<TAB>temat` + pary owner/wait/due/tags i pasek. */
+/** Wiersz zadania: `id<TAB>status<TAB>priority<TAB>temat` + pary przypisania, wait, due, tags i pasek. */
 function row(task: TaskView, byId: TaskMap, options: RenderOptions, indent = "", withStatus = true): string {
   const cells = [task.id];
   if (withStatus) cells.push(task.status, String(task["priority"] ?? "normal"));
@@ -164,15 +164,18 @@ function renderView(view: ViewName, items: TaskView[], byId: TaskMap, markdown: 
   return markdown ? renderMarkdownList(items, byId) : renderList(items, byId, groupBy, options);
 }
 
+/** Pola wpisu historii zapisywane jako lista (`+id`/`-id` albo klucze), a nie para `old→new`. */
+const LIST_CHANGE_FIELDS: ReadonlySet<string> = new Set(["blockedBy", "blocks", "metadata"]);
+
 /** Zmiana wpisu historii: `old→new` dla pary, listy po przecinku. */
-function changeText(value: unknown): string {
-  if (Array.isArray(value) && value.length === 2 && !value.some((v) => typeof v === "string" && (v.startsWith("+") || v.startsWith("-")))) return String(value[0]) + "→" + String(value[1]);
+function changeText(field: string, value: unknown): string {
+  if (Array.isArray(value) && value.length === 2 && !LIST_CHANGE_FIELDS.has(field)) return String(value[0]) + "→" + String(value[1]);
   return Array.isArray(value) ? value.map(String).join(",") : String(value);
 }
 
 /** Wiersz historii `r<rev> <ts> <zdarzenie|zmiany>[ — komentarz]`. */
 function historyLine(entry: HistoryEntry): string {
-  const body = entry.event ?? Object.entries(entry.changes ?? {}).map(([field, value]) => field + ":" + changeText(value)).join(" ");
+  const body = entry.event ?? Object.entries(entry.changes ?? {}).map(([field, value]) => field + ":" + changeText(field, value)).join(" ");
   const comment = entry.comment ? " — " + entry.comment : "";
   return ("r" + entry.rev + " " + entry.ts + " " + body + comment).trimEnd();
 }

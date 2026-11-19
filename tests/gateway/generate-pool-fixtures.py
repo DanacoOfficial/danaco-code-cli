@@ -3,7 +3,7 @@
 # Version: 1.1.0
 #
 # Generator scenariusza puli kont: wykonuje losowy, ale ustalony ziarnem ciąg operacji na
-# oryginalnej klasie AccountPool i zapisuje operacje z wynikami do fixtures/original-pool.json.
+# oryginalnej klasie AccountPool i zapisuje operacje z wynikami do pliku wyjściowego original-pool.json.
 # Użycie: python3 -B -I generate-pool-fixtures.py <katalog-biblioteki-bramy> <plik-wyjściowy>
 
 import json
@@ -102,7 +102,8 @@ for index in range(500):
     step["excluded"] = [pool.excluded(n, "claude-opus-4-1") for n in names]
     steps.append(step)
 
-json.dump({"accounts": pool.accounts(), "start": 1_800_000_000.0, "steps": steps}, open(sys.argv[2], "w", encoding="utf-8"),
-          ensure_ascii=False)
+result = {"accounts": pool.accounts(), "start": 1_800_000_000.0, "steps": steps}
+with open(sys.argv[2], "w", encoding="utf-8") as handle:
+    json.dump(result, handle, ensure_ascii=False)
 shutil.rmtree(directory)
 print("ok", len(steps), "steps", sorted({s["op"] for s in steps}))

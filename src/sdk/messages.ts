@@ -22,6 +22,8 @@ import { envelope } from "./envelope.ts";
 import type { EnvelopedEvent } from "./envelope.ts";
 import { ApiError } from "./errors.ts";
 import { mergeBetas, upstreamModelFor } from "./gateway.ts";
+import { ensureSanctionedIdentity, forbiddenFieldFor } from "./auth-contract.ts";
+import type { AuthPathKind } from "./auth-contract.ts";
 
 /** Opcje jednego wywołania zasobu: limit czasu, ponowienia, sygnał i metadane sesji. */
 interface CallOptions {
@@ -47,11 +49,7 @@ const ADAPTIVE_THINKING_MODELS: ReadonlySet<string> = new Set(["claude-mythos-pr
 const STREAMING_REQUIRED_MESSAGE =
   "Streaming is required for operations that may take longer than 10 minutes.";
 
-/**
- * Wylicza limit czasu dla żądania bez strumienia: gdy przewidywany czas generowania
- * (max_tokens w tempie tokenów na godzinę z ustawień) przekracza limit domyślny albo max_tokens
- * przekracza limit modelu, zgłasza błąd z dosłownym komunikatem; inaczej zwraca limit domyślny.
- */
+/** Limit czasu żądania bez strumienia; przy zbyt długim generowaniu zgłasza STREAMING_REQUIRED. */
 function calculateNonstreamingTimeoutMs(maxTokens: number, keys: SectorKeys, modelOutputLimit?: number): number {
   const defaultMs = keys.requestTimeoutSeconds * 1000;
   const expectedMs = (3600000 * maxTokens) / keys.nonstreamingTokensPerHour;
@@ -66,10 +64,7 @@ interface MessageStreamResult extends AsyncIterable<EnvelopedEvent> {
   requestId: string;
 }
 
-/**
- * Pole `output_format` jest wycofane, ale nadal przyjmowane: oryginał przenosi je do
- * `output_config.format` i odrzuca żądanie, w którym podano oba pola naraz.
- */
+/** Przenosi wycofane `output_format` do `output_config.format`; oba naraz to błąd. */
 function normalizeOutputFormat(params: MessageCreateParams): MessageCreateParams {
   if (params.output_format === undefined) return params;
   if (params.output_config?.format !== undefined)
@@ -81,18 +76,30 @@ function normalizeOutputFormat(params: MessageCreateParams): MessageCreateParams
   return { ...rest, output_config: { ...(params.output_config ?? {}), format } };
 }
 
-/**
- * Zasób wiadomości nad transportem. Treść drutu zawsze powstaje z kanonicznej serializacji, a
- * flagi beta z parametrów i ustawień trafiają do nagłówka bez duplikatów.
- */
+/** Tor klienta i przełącznik wstrzykiwania tożsamości. */
+interface IdentityGate {
+  pathKind: AuthPathKind | undefined;
+  identityGateEnabled: boolean;
+}
+
+/** Odrzuca pola zakazane pod wersją ścisłą API dosłownym błędem walidacji. */
+function assertVersionContract(params: MessageCreateParams, apiVersion: string): void {
+  const field = forbiddenFieldFor(apiVersion, params as unknown as Record<string, unknown>);
+  if (field !== undefined)
+    throw new DanacoError("FORBIDDEN_FIELD", `${field}: this field is not supported with anthropic-version ${apiVersion}`);
+}
+
+/** Zasób wiadomości nad transportem; treść drutu z kanonicznej serializacji, bety w nagłówku. */
 class Messages {
   readonly #transport: Transport;
   readonly #keys: SectorKeys;
   readonly #logger: Logger;
-  constructor(transport: Transport, keys: SectorKeys, logger: Logger = noopLogger) {
+  readonly #gate: IdentityGate;
+  constructor(transport: Transport, keys: SectorKeys, logger: Logger = noopLogger, gate: Partial<IdentityGate> = {}) {
     this.#transport = transport;
     this.#keys = keys;
     this.#logger = logger;
+    this.#gate = { pathKind: gate.pathKind, identityGateEnabled: gate.identityGateEnabled ?? false };
   }
 
   /**
@@ -118,12 +125,7 @@ class Messages {
     return data;
   }
 
-  /**
-   * Otwiera strumień zdarzeń z jednym żądaniem: iteracja i `finalMessage()` dzielą to samo
-   * połączenie (bez iteracji `finalMessage()` samo zużywa strumień). Każde zdarzenie jest w
-   * kopercie z jednym identyfikatorem żądania i numerem próby; nieznane typy są pomijane, a
-   * zdarzenie błędu kończy strumień błędem API.
-   */
+  /** Otwiera strumień zdarzeń w kopertach z jednym identyfikatorem żądania; `finalMessage()` dzieli połączenie. */
   stream(raw: MessageCreateParams, options: CallOptions = {}): MessageStreamResult {
     const params = normalizeOutputFormat(raw);
     this.#warnDeprecatedThinking(params);
@@ -184,7 +186,9 @@ class Messages {
     };
   }
 
-  #requestFor(params: MessageCreateParams, options: CallOptions, timeoutMs: number, path: string): RequestOptions {
+  #requestFor(input: MessageCreateParams, options: CallOptions, timeoutMs: number, path: string): RequestOptions {
+    assertVersionContract(input, this.#keys.apiVersion);
+    const params = this.#withIdentity(input);
     const request: RequestOptions = {
       method: "post",
       path,
@@ -200,6 +204,12 @@ class Messages {
     return request;
   }
 
+  /** Na torze subskrypcyjnym wstawia literał tożsamości jako blok[0] `system` (bez mutacji wejścia). */
+  #withIdentity(params: MessageCreateParams): MessageCreateParams {
+    if (!this.#gate.identityGateEnabled || this.#gate.pathKind !== "subscription") return params;
+    return { ...params, system: ensureSanctionedIdentity(params.system, this.#keys.identityLiteral) };
+  }
+
   /** Ostrzega o przestarzałym `thinking.type = "enabled"` dla modeli z listy. */
   #warnDeprecatedThinking(params: MessageCreateParams): void {
     const upstream = upstreamModelFor(params.model, this.#keys);
@@ -210,5 +220,5 @@ class Messages {
   }
 }
 
-export type { CallOptions, MessageStreamResult };
-export { Messages, calculateNonstreamingTimeoutMs, normalizeOutputFormat, MESSAGES_PATH, COUNT_TOKENS_PATH, STREAMING_REQUIRED_MESSAGE, ADAPTIVE_THINKING_MODELS };
+export type { CallOptions, IdentityGate, MessageStreamResult };
+export { Messages, assertVersionContract, calculateNonstreamingTimeoutMs, normalizeOutputFormat, MESSAGES_PATH, COUNT_TOKENS_PATH, STREAMING_REQUIRED_MESSAGE, ADAPTIVE_THINKING_MODELS };

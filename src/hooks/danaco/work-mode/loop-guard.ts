@@ -84,7 +84,7 @@ function signalName(deps: LoopDeps, signal: string): string {
   return SIGNALS.includes(signal) ? text(deps, `work_mode.loop.signal.${signal}`) : signal;
 }
 
-/** Progi z `loop.json`; wartość o innym typie niż domyślna jest pomijana, tak jak w oryginale. */
+/** Progi z `loop.json`; wartość o innym typie niż domyślna jest pomijana, tak jak w pierwowzorze. */
 function configuration(deps: LoopDeps): PyDict {
   const result = deepCopy(DEFAULT);
   const file = readGroup(LOOP, deps.env).CONFIG || joinPath(deps.codeDirectory, "loop.json");
@@ -110,7 +110,7 @@ function configuration(deps: LoopDeps): PyDict {
   return result;
 }
 
-// Typy porównujemy tak jak `type(a) is type(b)`: wartość logiczna nie jest liczbą całkowitą, a
+// Typy są porównywane jak `type(a) is type(b)`: wartość logiczna nie jest liczbą całkowitą, a
 // liczba zmiennoprzecinkowa nie jest całkowitą.
 function sameType(left: PyValue, right: PyValue | undefined): boolean {
   const kind = (value: PyValue | undefined): string => {

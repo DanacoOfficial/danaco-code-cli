@@ -121,7 +121,7 @@ function globToRegex(pattern: string, braceMax: number): RegExp {
 /** Wykluczenie w stylu gitignore: bez `/` pasuje do dowolnego członu, ze `/` od korzenia. */
 function excludeToRegex(pattern: string, braceMax: number): RegExp {
   const body = globToRegex(pattern.replace(/\/+$/, ""), braceMax).source.slice(4, -2);
-  return pattern.replace(/^\/+|\/+$/g, "").includes("/") ? new RegExp("^(?:" + body + ")(?:/.*)?$") : new RegExp("^(?:.*/)?(?:" + body + ")(?:/.*)?$");
+  return pattern.replace(/\/+$/, "").includes("/") ? new RegExp("^(?:" + body + ")(?:/.*)?$") : new RegExp("^(?:.*/)?(?:" + body + ")(?:/.*)?$");
 }
 
 /** Początkowe człony wzorca bez znaków specjalnych (od nich zaczyna się przeszukiwanie). */

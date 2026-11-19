@@ -61,14 +61,16 @@ function decodeCursor(value: string): MonitorState {
  */
 function readNew(file: string, offset: number, final: boolean, limit: number): [string[], number] {
   let data: Buffer;
+  let handle: number | undefined;
   try {
-    const handle = fs.openSync(file, "r");
+    handle = fs.openSync(file, "r");
     const buffer = Buffer.alloc(limit);
     const read = fs.readSync(handle, buffer, 0, limit, offset);
-    fs.closeSync(handle);
     data = buffer.subarray(0, read);
   } catch {
     return [[], offset];
+  } finally {
+    if (handle !== undefined) fs.closeSync(handle);
   }
   if (data.length === 0) return [[], offset];
   const cut = data.lastIndexOf(10);

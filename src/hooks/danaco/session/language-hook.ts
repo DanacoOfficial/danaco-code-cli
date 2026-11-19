@@ -2,11 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Hook języka (`SessionStart`, `SubagentStart` i `PostToolUse`, grupa SESSION) wnosi do kontekstu
-// wymóg języka polskiego z przypomnieniem wad kodowania oraz jednorazowe w sesji przypomnienie po
-// użyciu narzędzia. Lista określeń zakazanych (`forbidden-terms.tsv`) nie jest czytana, bo
-// decyzją operatora tylko wady kodowania podlegają tej warstwie. Port
-// `session/danaco-language-hook`.
+// Hook języka (grupa SESSION): wymóg języka polskiego z przypomnieniem wad kodowania (bez listy
+// `forbidden-terms.tsv`) przy starcie sesji i podagenta oraz przypomnienie po użyciu narzędzia, raz
+// na sesję. Port `danaco-language-hook`.
 
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,16 +17,10 @@ import { pythonJson } from "../../../shared/python-json.ts";
 import { ruleSkipped } from "../skipped.ts";
 import { safeName } from "../state.ts";
 
-/** Nazwa hooka na liście hooków pomijanych. */
 const LANGUAGE_HOOK_NAME = "danaco-language-hook";
-
-/** Podkatalog katalogu stanu hooków z plikami wydanych przypomnień. */
 const REMINDER_DIRECTORY = "language";
 
-/**
- * Czy przypomnienie o języku nie było jeszcze wydane w tej sesji; wydanie zapisuje stan w pliku
- * sesji w katalogu stanu hooków. Bez identyfikatora sesji przypomnienie jest zawsze należne.
- */
+/** Czy przypomnienie nie było jeszcze wydane w sesji; zapisuje stan wydania. */
 function reminderDue(sessionId: string, stateDirectory: string): boolean {
   if (!sessionId) return true;
   const directory = join(stateDirectory, REMINDER_DIRECTORY);
@@ -47,10 +39,6 @@ function reminderDue(sessionId: string, stateDirectory: string): boolean {
   return !issued;
 }
 
-/**
- * Zależności hooka języka: komunikaty, środowisko, katalog stanu hooków i opcjonalny tekst
- * przypomnienia wad kodowania dołączany do wymogu języka.
- */
 interface LanguageHookDeps {
   messages: HookMessages;
   env: EnvSource;
@@ -58,11 +46,7 @@ interface LanguageHookDeps {
   defectReminder?: string;
 }
 
-/**
- * Uruchamia hook języka: pominięty hook nie daje treści; po użyciu narzędzia wydaje przypomnienie
- * raz na sesję, a na starcie sesji i podagenta wnosi wymóg języka z przypomnieniem wad kodowania.
- * Usterka kończy się komunikatem błędu.
- */
+/** Uruchamia hook; pominięty hook nie daje treści, usterka kończy się komunikatem błędu. */
 function languageHook(event: unknown, deps: LanguageHookDeps): HookRun {
   try {
     if (typeof event !== "object" || event === null || Array.isArray(event)) throw new TypeError("event is not an object");

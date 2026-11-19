@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -95,7 +96,7 @@ test("serializeBody produces byte-identical output for equal parameters regardle
   const bytes = serializeBody(a);
   expect(bytes).toBe(serializeBody(b));
   expect(bytes).toBe(
-    '{"model":"danaco-haiku-4-5","max_tokens":8,"messages":[{"role":"user","content":[{"type":"text","text":"hi","cache_control":{"type":"ephemeral","ttl":"1h"}}]}],"system":"s"}',
+    '{"model":"danaco-haiku-4-5","max_tokens":8,"system":"s","messages":[{"role":"user","content":[{"type":"text","text":"hi","cache_control":{"type":"ephemeral","ttl":"1h"}}]}]}',
   );
   expect(bytes.includes("betas")).toBe(false);
 });

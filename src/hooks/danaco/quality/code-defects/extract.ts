@@ -2,16 +2,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Ustalenie, jaką treść doda do pliku wywołanie narzędzia zapisu (cały plik, jedna edycja albo
-// lista edycji) i jaką treść ma commit (pole `message` albo `-m` i `--message` polecenia `git
-// commit`, także z dokumentu wbudowanego). Edycje stosujemy do aktualnej treści pliku, a gdy się
-// nie da, sprawdzamy sam wstawiany fragment.
+// Ustalenie treści dodawanej do pliku przez narzędzie zapisu oraz treści commitu (pole `message`
+// albo opcje `-m` i `--message` polecenia `git commit`, także z dokumentu wbudowanego). Edycje są
+// stosowane do aktualnej treści pliku, a gdy to niemożliwe, sprawdzany jest sam wstawiany fragment.
 
 import { isAbsolute, join, resolve } from "node:path";
 import { ShellSyntaxError, shellWords } from "../../shell-words.ts";
 import type { SourceStyle } from "./comments.ts";
 
-// --- Zmiana pliku i język ---
 /** Zmiana pliku: ścieżka bezwzględna, treść przed i po zapisie oraz znacznik nowego pliku. */
 interface ProposedChange {
   path: string;
@@ -20,7 +18,6 @@ interface ProposedChange {
   newFile: boolean;
 }
 
-/** Rozszerzenia plików z komentarzami w stylu `//`. */
 const SLASH_EXTENSIONS = new Set([
   ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".go", ".rs", ".java", ".kt", ".swift", ".c", ".h", ".cpp", ".hpp", ".cs",
 ]);
@@ -36,14 +33,11 @@ function sourceStyle(path: string, text: string): SourceStyle | undefined {
   return undefined;
 }
 
-// --- Zmiany z narzędzi zapisu ---
-/** Zwraca pole tekstowe wejścia albo `undefined`, gdy pola nie ma albo nie jest napisem. */
 function stringField(input: Record<string, unknown>, name: string): string | undefined {
   const value = input[name];
   return typeof value === "string" ? value : undefined;
 }
 
-/** Jedna edycja: stary fragment, nowy fragment i znacznik zastępowania wszystkich wystąpień. */
 interface Edit {
   oldText: string;
   newText: string;
@@ -76,7 +70,6 @@ function applyEdit(text: string, edit: Edit): string | undefined {
   return edit.all ? text.split(edit.oldText).join(edit.newText) : text.replace(edit.oldText, () => edit.newText);
 }
 
-/** Zwraca zmianę dla edycji: treść po zastosowaniu albo sam wstawiany fragment. */
 function editChange(path: string, current: string | undefined, edits: readonly Edit[]): ProposedChange | undefined {
   if (edits.length === 0) return undefined;
   if (current === undefined) {
@@ -96,8 +89,8 @@ function editChange(path: string, current: string | undefined, edits: readonly E
 }
 
 /**
- * Zwraca zmianę pliku wynikającą z wywołania narzędzia zapisu albo `undefined`, gdy wywołanie
- * nie niesie treści do kontroli. `readText` zwraca aktualną treść pliku albo `undefined`.
+ * Zwraca zmianę pliku z wywołania narzędzia zapisu albo `undefined`, gdy brak treści do kontroli;
+ * `readText` zwraca aktualną treść pliku albo `undefined`.
  */
 function proposedChange(
   input: Record<string, unknown>,
@@ -113,11 +106,9 @@ function proposedChange(
   return editChange(path, current, editsOf(input));
 }
 
-// --- Treść commitu ---
 /** Operatory powłoki, które rozdzielają polecenia w jednym wierszu. */
 const OPERATORS = new Set(["&&", "||", ";", "|", "&"]);
 
-/** Ciała dokumentów wbudowanych (`<<EOF`) w poleceniu. */
 function heredocBodies(command: string): string[] {
   const bodies: string[] = [];
   const pattern = /<<-?\s*['"]?(\w+)['"]?[^\n]*\n([\s\S]*?)\n[ \t]*\1(?=\s|$|\)|"|')/g;
@@ -125,7 +116,7 @@ function heredocBodies(command: string): string[] {
   return bodies;
 }
 
-/** Zwraca wartości opcji `-m` i `--message` z słów polecenia `git commit`. */
+/** Zwraca wartości opcji `-m` i `--message` ze słów polecenia `git commit`. */
 function messageOptions(words: readonly string[]): string[] {
   const values: string[] = [];
   for (let index = 0; index < words.length; index++) {
@@ -141,8 +132,8 @@ function messageOptions(words: readonly string[]): string[] {
 }
 
 /**
- * Zwraca teksty komunikatów commitu z polecenia powłoki: wartości opcji `-m` i `--message`
- * poleceń `git commit` oraz ciała dokumentów wbudowanych, gdy polecenie zawiera `git commit`.
+ * Zwraca komunikaty commitu z opcji `-m` i `--message` poleceń `git commit` oraz z dokumentów
+ * wbudowanych; polecenie bez `git commit` daje pustą listę.
  */
 function commitMessagesFromCommand(command: string): string[] {
   if (!/\bgit\s+(?:-\S+\s+)*commit\b/.test(command)) return [];

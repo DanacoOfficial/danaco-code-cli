@@ -1,9 +1,10 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Store trybu planu: tryb planowania i tryb powrotu, dokument planu z krokami oraz akceptacja
-// operatora. Załączniki dla następnej tury odpowiadają plan_mode, plan_mode_exit i reentry.
+// operatora. Załączniki dla następnej tury odpowiadają typom plan_mode, plan_mode_exit i plan_mode_reentry.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -11,7 +12,7 @@ import type { ContentBlob, CoreConfig, EnvelopedEvent, HealthReport, StateStore,
 import { HEALTH_OK, violations } from "../core/index.ts";
 import type { PlanConfig } from "./keys.ts";
 import type { ApprovalRequest, ApprovalResponse, PlanDocument, PlanMode, PlanStep, ReminderKind, StepStatus } from "./transitions.ts";
-import { bindApproval, canTransition, currentStep, dependenciesSatisfied, isEditable, isExecutable, isValidSlug, pickSlug, progressOf, reminderFor, reorderSteps, stepViolations } from "./transitions.ts";
+import { bindApproval, canTransition, currentStep, dependenciesSatisfied, isEditable, isExecutable, isValidSlug, pickSlug, planReturnMode, progressOf, reminderFor, reorderSteps, stepViolations } from "./transitions.ts";
 
 interface PlanAttachment {
   readonly type: "plan_mode" | "plan_mode_exit" | "plan_mode_reentry";
@@ -204,7 +205,7 @@ function createPlanStore(deps: PlanStoreDeps): StateStore<PlanState, PlanEvent, 
           if (payload.binding !== "bound") return { ...state, lastResponse: payload.response };
           const answered = state.pendingApproval ? { ...state.pendingApproval, answered: true } : null;
           if (!payload.response.approved) return { ...state, mode: "rejected", pendingApproval: answered, lastResponse: payload.response, feedback: payload.response.feedback ?? null };
-          const returnMode = payload.response.permissionMode ?? state.returnMode;
+          const returnMode = planReturnMode(payload.response.permissionMode, state.returnMode);
           const base = { ...state, mode: "approved" as PlanMode, pendingApproval: answered, lastResponse: payload.response, feedback: payload.response.feedback ?? null, returnMode };
           return config.autoExitOnApprove ? { ...base, mode: "off", hasExitedBefore: true, pendingAttachment: { type: "plan_mode_exit", planFilePath: state.planFilePath ?? "", planExists: state.fileExists } } : base;
         }
@@ -241,7 +242,7 @@ function createPlanStore(deps: PlanStoreDeps): StateStore<PlanState, PlanEvent, 
             slug = picked.slug;
             collided = picked.collided;
           }
-          return ok([{ type: "plan.entered", payload: { returnMode: command.payload.returnMode ?? state.returnMode, slug, planFilePath: planFilePath(config, slug), collided } }]);
+          return ok([{ type: "plan.entered", payload: { returnMode: planReturnMode(command.payload.returnMode, state.returnMode), slug, planFilePath: planFilePath(config, slug), collided } }]);
         }
         case "plan.exit":
           if (state.mode === "off") return err(new Error("You are not in plan mode"));

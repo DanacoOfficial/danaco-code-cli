@@ -2,8 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Silnik nie może wołać programu Hunspell, dlatego jego rozbiór końcówek odtwarzamy na danych
-// słownika pl_PL wbudowanych w silnik; klasyfikator rozpoznaje dzięki temu orzeczenie i odmianę.
+// Code CLI nie może wywoływać programu Hunspell, dlatego rozbiór końcówek jest odtwarzany na
+// danych słownika pl_PL wbudowanych w program; klasyfikator rozpoznaje dzięki temu orzeczenie
+// i odmianę.
 
 import morphologyText from "./polish-morphology.txt" with { type: "text" };
 
@@ -89,7 +90,7 @@ function isFiniteVerb(word: string, verbWords: ReadonlySet<string>): boolean {
   return analyze(word).some((item) => FINITE_FLAGS.has(item.flag) && /[ćc]$/.test(item.stem));
 }
 
-// Słowa spoza słownika, np. angielskie hybrydy, porównujemy z krótką polską końcówką.
+// Słowa spoza słownika, np. angielskie hybrydy, są porównywane z krótką polską końcówką.
 function formOf(word: string, base: string): boolean {
   const lower = word.toLowerCase();
   if (lower === base) return true;

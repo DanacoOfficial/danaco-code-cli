@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy pętli rozmowy: tury, wywołania narzędzi, limit tur, pauza tury i kompaktacja historii.
+
 import { expect, test } from "bun:test";
 import { runLoop } from "../../src/engine/index.ts";
 import type { LoopOptions, ToolCall } from "../../src/engine/index.ts";
@@ -103,6 +106,25 @@ test("the loop stops at the turn limit when the model keeps calling tools", asyn
   const seen: MessageCreateParams[] = [];
   const looping = message([{ type: "tool_use", id: "tool-1", name: "Read", input: {} }], "tool_use");
   const result = await runLoop(options([looping, looping, looping], seen, { maxTurns: 2 }));
+  expect(result.end).toBe("max_turns");
+  expect(seen.length).toBe(2);
+});
+
+test("a paused turn is continued with another request instead of being reported as completed", async () => {
+  const seen: MessageCreateParams[] = [];
+  const paused = message([{ type: "text", text: "partial" }], "pause_turn");
+  const opts = options([paused, message([{ type: "text", text: "finished" }], "end_turn")], seen);
+  const result = await runLoop(opts);
+  expect(result.end).toBe("completed");
+  expect(result.turns).toBe(2);
+  expect(seen.length).toBe(2);
+  expect(seen[1]?.messages.at(-1)).toEqual({ role: "assistant", content: [{ type: "text", text: "partial" }] });
+});
+
+test("a paused turn that never finishes ends at the turn limit", async () => {
+  const seen: MessageCreateParams[] = [];
+  const paused = message([{ type: "text", text: "partial" }], "pause_turn");
+  const result = await runLoop(options([paused, paused, paused], seen, { maxTurns: 2 }));
   expect(result.end).toBe("max_turns");
   expect(seen.length).toBe(2);
 });

@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pytanie poboczne `/btw` jest liczone w osobnym rozwidleniu sesji, żeby nie dotknąć głównej
-// rozmowy, jak w przekaźniku launchera.
+// Pytanie poboczne `/btw` jest rozstrzygane w osobnym rozwidleniu sesji, aby nie naruszyć głównej
+// rozmowy, jak w relay launchera.
 
 import type { ControlResult } from "./control.ts";
 
@@ -29,7 +29,7 @@ const DROPPED_FLAGS: Record<string, number> = {
 };
 
 /**
- * Flagi strumienia i tożsamości sesji nie wchodzą do rozwidlenia; pytanie idzie na wejście.
+ * Flagi strumienia i tożsamości sesji są pomijane w rozwidleniu; pytanie jest przekazywane na wejście.
  */
 function sideQuestionArguments(
   args: readonly string[],
@@ -40,7 +40,7 @@ function sideQuestionArguments(
   for (let index = 0; index < args.length; index++) {
     const argument = args[index] ?? "";
     const name = argument.split("=", 1)[0] ?? "";
-    const drop = DROPPED_FLAGS[name];
+    const drop = Object.hasOwn(DROPPED_FLAGS, name) ? DROPPED_FLAGS[name] : undefined;
     if (drop !== undefined) {
       index += argument.includes("=") ? 0 : drop;
       continue;

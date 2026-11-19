@@ -5,7 +5,7 @@
 // Hook sesji kont Danaco Official. Przy każdym zdarzeniu sesji odnajduje albo zakłada katalog
 // sesji, uaktualnia session.json pod blokadą pliku, bo zdarzenia jednej sesji przychodzą
 // równolegle, i oddaje modelowi wskazanie katalogu, README i celu. Zmienne sesji wracają jako
-// mapa, bo silnik sam ustawia środowisko narzędzi zamiast dopisywać je do pliku środowiska
+// mapa, bo Code CLI samo ustawia środowisko narzędzi zamiast dopisywać je do pliku środowiska
 // klienta.
 
 import { basename, join } from "node:path";

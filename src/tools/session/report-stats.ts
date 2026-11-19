@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Statystyki i konfiguracja raportu: liczniki zdarzeń, narzędzi, zadań i wpisów (akcja stats)
-// oraz wykaz efektywnych zmiennych DANACO_TOOLS_* z maskowaniem (akcja config).
+// Statystyki raportu (akcja stats) i wykaz efektywnych zmiennych DANACO_TOOLS_* (akcja config).
 
 import type { ActivityEvent } from "./activity.ts";
 import { mask } from "./guard.ts";

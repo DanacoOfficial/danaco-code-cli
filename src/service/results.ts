@@ -101,7 +101,7 @@ function usageObject(totals: UsageTotals): Record<string, unknown> {
   };
 }
 
-/** Sposób zakończenia tury podawany budowniczemu wiersza wyniku. */
+/** Sposób zakończenia tury przekazywany do funkcji `buildResult`. */
 type TurnEnd =
   | { kind: "completed" }
   | { kind: "max_turns"; maxTurns: number }

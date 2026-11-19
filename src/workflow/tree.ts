@@ -2,34 +2,30 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Budowa i walidacja drzewa węzłów oraz wyznaczanie dzieci każdego węzła. To samo drzewo służy do
-// projektowania i do monitoringu.
+// Budowa i walidacja drzewa węzłów workflow.
 
 import { DanacoError, err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { NodeId, Workflow, WorkflowNode } from "./types.ts";
 
-/** Drzewo workflow w budowie: zbiera węzły, wskazuje korzeń i waliduje spójność odwołań. */
+/** Drzewo workflow w budowie z walidacją odwołań. */
 class WorkflowTree {
   private readonly nodes: Map<NodeId, WorkflowNode>;
   private rootId: NodeId | undefined;
   constructor() {
     this.nodes = new Map();
   }
-  /** Dodaje węzeł do drzewa i zwraca go. */
   add(node: WorkflowNode): WorkflowNode {
     this.nodes.set(node.id, node);
     return node;
   }
-  /** Ustawia korzeń drzewa na węzeł o danym identyfikatorze. */
   setRoot(id: NodeId): void {
     this.rootId = id;
   }
-  /** Zwraca węzeł o danym identyfikatorze albo undefined. */
   get(id: NodeId): WorkflowNode | undefined {
     return this.nodes.get(id);
   }
-  /** Zwraca identyfikatory dzieci węzła zależnie od jego rodzaju; agent nie ma dzieci. */
+  /** Identyfikatory dzieci węzła zależnie od rodzaju; agent nie ma dzieci. */
   childrenOf(id: NodeId): NodeId[] {
     const node = this.nodes.get(id);
     if (!node) return [];
@@ -48,7 +44,7 @@ class WorkflowTree {
         return [];
     }
   }
-  /** Waliduje drzewo: wymaga istniejącego korzenia i obecności każdego wskazanego dziecka. */
+  /** Wymaga istniejącego korzenia i obecności każdego wskazanego dziecka. */
   validate(): Result<Workflow, DanacoError> {
     if (this.rootId === undefined) {
       return err(new DanacoError("workflow_no_root", "The workflow has no root node."));

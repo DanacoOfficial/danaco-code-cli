@@ -5,6 +5,7 @@
 //
 // Debuger „Danaco Agent”: osobny proces przechodzi po plikach kodu projektu, a każdą poprawkę
 // zatwierdza w drzewie roboczym gałęzi debugowania.
+
 import { createHash } from "node:crypto";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -49,6 +50,7 @@ const DEFAULT_CONFIGURATION: PyDict = {
   email: "support@danaco-group.pl",
   max_wierszy: 20000,
   max_bajtow: 800000,
+  // Powtórzenie ".cjs" na końcu listy odwzorowuje pierwowzór i jest częścią kontraktu.
   rozszerzenia: [".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".vue", ".svelte", ".sh", ".bash", ".php", ".go", ".rs", ".java", ".kt", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs",
     ".rb", ".sql", ".css", ".scss", ".html", ".lua", ".pl", ".swift", ".dart", ".service", ".timer", ".cjs"],
   bez_rozszerzenia: ["Dockerfile", "Makefile"],
@@ -221,8 +223,8 @@ function rootRepo(env: EnvSource, cwd: string): string | null {
 }
 
 /**
- * Katalog historii debugowania: `<projekt>/debugowanie/<repozytorium>/`, a poza projektem
- * `.git/danaco-debugowanie/`.
+ * Katalog historii debugowania: podkatalog `debugowanie` katalogu projektu (z nazwą repozytorium),
+ * a poza projektem podkatalog `danaco-debugowanie` katalogu `.git`.
  */
 function directoryDebugging(root: string): string {
   const path = realPath(root);

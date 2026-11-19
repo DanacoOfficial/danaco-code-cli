@@ -203,7 +203,7 @@ describe("SearchFile views and paging", () => {
 });
 
 describe("SearchFile sizes view", () => {
-  /** Katalog a: 3 pliki po 100 B; b: 1 plik 1000 B; b/c: 2 pliki po 50 B. */
+  /** Drzewo testowe: a ma 3 pliki po 100 B, b ma plik 1000 B oraz b/c z 2 plikami po 50 B. */
   function tree(): string {
     for (let index = 0; index < 3; index++) fixture.put("tree/a/f" + index + ".txt", "x".repeat(100));
     fixture.put("tree/b/big.bin", "y".repeat(1000));

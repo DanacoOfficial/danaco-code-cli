@@ -1,62 +1,93 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Kształt decyzji bramki uprawnień (zezwól, zapytaj, odmów, przepuść) wraz z powodem i opcjami
-// oraz konstruktory decyzji.
+// Kształt decyzji bramki uprawnień (zezwól, zapytaj, odmów, przepuść) wraz z powodem, sugestiami i
+// aktualizacjami uprawnień oraz konstruktory decyzji.
 
-/** Zachowanie bramki wobec żądania: zezwól, zapytaj, odmów albo przepuść. */
+import type { PermissionMode } from "./modes.ts";
+import type { PermissionRule, PermissionSuggestion, PermissionUpdate } from "./types.ts";
+
 type PermissionBehavior = "allow" | "ask" | "deny" | "passthrough";
 
-/** Źródło decyzji: tryb, reguła, hook, kontrola bezpieczeństwa albo rozstrzygnięcie domyślne. */
-type PermissionReasonType = "mode" | "rule" | "hook" | "safetyCheck" | "default";
+/** Rodzaj `scope` to zakres katalogów, `policy` to ustawienie polityki, `mcp` to serwer MCP. */
+type PermissionReasonType = "mode" | "rule" | "hook" | "safetyCheck" | "scope" | "policy" | "mcp" | "default";
 
-/** Powód decyzji: źródło i opcjonalny szczegół opisowy. */
 interface PermissionReason {
   type: PermissionReasonType;
   detail?: string;
+  mode?: PermissionMode;
+  rule?: PermissionRule;
 }
 
-/**
- * Decyzja bramki: zachowanie, powód oraz opcjonalne zmienione wejście, podpowiedzi i znaczniki.
- */
+/** Pole `suggestions` niesie podpowiedzi tekstowe, a `permissionSuggestions` typowane sugestie. */
 interface PermissionDecision {
   behavior: PermissionBehavior;
   reason: PermissionReason;
   updatedInput?: unknown;
   suggestions?: string[];
+  permissionSuggestions?: PermissionSuggestion[];
+  updatedPermissions?: PermissionUpdate[];
   suppressAlwaysAllowRule?: boolean;
   checkIncomplete?: boolean;
+  blockedPath?: string;
+  forwardToParent?: boolean;
+}
+
+interface AskOptions {
+  suggestions?: string[];
+  permissionSuggestions?: PermissionSuggestion[];
+  suppressAlwaysAllowRule?: boolean;
+  checkIncomplete?: boolean;
+  blockedPath?: string;
+  forwardToParent?: boolean;
+}
+
+interface DenyOptions {
+  suggestions?: string[];
+  blockedPath?: string;
 }
 
 function reason(type: PermissionReasonType, detail?: string): PermissionReason {
   return detail === undefined ? { type } : { type, detail };
 }
 
-function allow(why: PermissionReason, updatedInput?: unknown): PermissionDecision {
-  return updatedInput === undefined ? { behavior: "allow", reason: why } : { behavior: "allow", reason: why, updatedInput };
+function modeReason(mode: PermissionMode, detail?: string): PermissionReason {
+  return { ...reason("mode", detail), mode };
 }
 
-function ask(why: PermissionReason, options: { suggestions?: string[]; checkIncomplete?: boolean } = {}): PermissionDecision {
+function ruleReason(rule: PermissionRule, detail?: string): PermissionReason {
+  return { ...reason("rule", detail), rule };
+}
+
+function allow(why: PermissionReason, updatedInput?: unknown, updatedPermissions?: PermissionUpdate[]): PermissionDecision {
   return {
-    behavior: "ask",
+    behavior: "allow",
     reason: why,
-    ...(options.suggestions !== undefined ? { suggestions: options.suggestions } : {}),
-    ...(options.checkIncomplete !== undefined ? { checkIncomplete: options.checkIncomplete } : {}),
+    ...(updatedInput !== undefined ? { updatedInput } : {}),
+    ...(updatedPermissions !== undefined ? { updatedPermissions } : {}),
   };
 }
 
-function deny(why: PermissionReason, options: { suggestions?: string[] } = {}): PermissionDecision {
-  return {
-    behavior: "deny",
-    reason: why,
-    ...(options.suggestions !== undefined ? { suggestions: options.suggestions } : {}),
-  };
+function ask(why: PermissionReason, options: AskOptions = {}): PermissionDecision {
+  return { behavior: "ask", reason: why, ...options };
+}
+
+function deny(why: PermissionReason, options: DenyOptions = {}): PermissionDecision {
+  return { behavior: "deny", reason: why, ...options };
 }
 
 function passthrough(why: PermissionReason): PermissionDecision {
   return { behavior: "passthrough", reason: why };
 }
 
-export { reason, allow, ask, deny, passthrough };
-export type { PermissionBehavior, PermissionReasonType, PermissionReason, PermissionDecision };
+export { reason, modeReason, ruleReason, allow, ask, deny, passthrough };
+export type {
+  PermissionBehavior,
+  PermissionReasonType,
+  PermissionReason,
+  PermissionDecision,
+  AskOptions,
+  DenyOptions,
+};

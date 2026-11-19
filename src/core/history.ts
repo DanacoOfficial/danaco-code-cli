@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Magazyny tożsamości sesji (identyfikator, rodzic, projekt, przejścia między sesjami) oraz historii
+// tur rozmowy (otwieranie i zamykanie tur, żądania, kompaktacja, rozgałęzienia i cofanie).
 
 import { err, newId, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -10,7 +13,7 @@ import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, V
 import { HEALTH_OK, violations } from "./store.ts";
 import { CoreError } from "./errors.ts";
 
-/** Rodzaje przejść między sesjami są takie same jak w oryginale (lista kOa). */
+/** Rodzaje przejść między sesjami zgodne z pierwowzorem. */
 const TRANSITION_KINDS = [
   "clear",
   "fork",
@@ -50,7 +53,7 @@ interface Transition {
   readonly at: number;
 }
 
-/** Błąd występuje, gdy projekt ma ustawioną część z trzech katalogów albo brak projektu. */
+/** Błąd występuje, gdy ustawiono tylko część z trzech katalogów projektu. */
 class NoProjectDirectoryError extends CoreError {
   constructor() {
     super("ERR_CORE_NO_PROJECT_DIRECTORY", "This session has no working directory.");
@@ -112,7 +115,7 @@ interface SessionIdentityView extends ViewModel {
   readonly lastTransition: Transition | undefined;
 }
 
-/** Przy wyłączonym przekazywaniu lista jest pusta (wzorzec sessionIdsHandedOnFrom). */
+/** Przy wyłączonym przekazywaniu lista jest pusta. */
 function handedOnSessionIds(state: SessionIdentityState): readonly string[] {
   return state.handOnDisabled ? [] : [...state.earlierSessionIds, state.id];
 }

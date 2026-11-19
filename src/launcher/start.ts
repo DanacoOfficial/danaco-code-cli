@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Start z profilem zastępuje fazę sesji launchera w Pythonie: zamiast uruchamiać osobny program,
-// zwraca środowisko, argumenty i katalog startowy, z którymi silnik wystartuje we własnym procesie.
+// Start z profilem zwraca środowisko, argumenty i katalog startowy, z którymi Code CLI wystartuje
+// we własnym procesie, zamiast uruchamiać osobny program.
 
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -66,8 +66,8 @@ interface ProfileLaunch {
   notes: string[];
 }
 
-// Silnik przenośny czyta konfigurację systemową, katalog sesji i serwery MCP ze swoich grup
-// zmiennych, a nie z flag programu launchera, dlatego profil wskazuje je tymi zmiennymi.
+// Code CLI czyta konfigurację systemową, katalog sesji i serwery MCP ze swoich grup zmiennych,
+// a nie z flag programu launchera, dlatego profil wskazuje je tymi zmiennymi.
 function engineEnvironment(files: Record<string, Buffer>, runtime: string): Record<string, string> {
   const environment: Record<string, string> = {
     DANACO_ENGINE_SESSION_DIR: dirname(runtime),
@@ -81,7 +81,7 @@ function engineEnvironment(files: Record<string, Buffer>, runtime: string): Reco
 /**
  * Pliki sesji są zapisywane w katalogu `runtime` z prawami tylko dla konta, bo zawierają
  * ustawienia i konfigurację serwerów MCP profilu. Poświadczenie bramy zostaje puste, ponieważ
- * silnik przenośny loguje się własnym rejestrem kont zamiast sesji bramy z fazy hosta.
+ * Code CLI loguje się własnym rejestrem kont zamiast sesji bramy z fazy hosta.
  */
 function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): ProfileLaunch {
   const invocation = parseInvocation(argv);
@@ -112,7 +112,7 @@ function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): Profi
     },
     {
       role,
-      term: host.term ?? "xterm-256color",
+      ...(host.term !== undefined ? { term: host.term } : {}),
       invocation: invocationKind(invocation),
       pathEntries: [join(runtime, "bin"), "/usr/local/bin", "/usr/bin", "/bin"],
       extraEnvironment:

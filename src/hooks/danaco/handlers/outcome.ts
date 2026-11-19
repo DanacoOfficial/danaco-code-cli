@@ -2,13 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wspólny kształt rozstrzygnięcia handlera hooka Danaco (zezwól, odmów, zapytaj, wstrzyknij
-// kontekst) wraz z komunikatem i powodem oraz konstruktory tych rozstrzygnięć.
+// Kształt rozstrzygnięcia handlera hooka Danaco oraz konstruktory rozstrzygnięć.
 
-/** Rozstrzygnięcie handlera: zezwolenie, odmowa, pytanie albo wstrzyknięcie kontekstu. */
 type DanacoHookAction = "allow" | "deny" | "ask" | "context";
 
-/** Wynik handlera: rozstrzygnięcie, opcjonalny komunikat, zmienione wejście i powód. */
 interface DanacoHookOutcome {
   action: DanacoHookAction;
   notice?: string;

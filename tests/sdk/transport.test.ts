@@ -172,7 +172,7 @@ test("Transport layers headers in the prototype order, counts retries in the hea
     "x-danaco-request-id",
   ]);
   expect(headers.authorization).toBe("Bearer T");
-  expect(headers["anthropic-beta"]).toBe("context-1m");
+  expect(headers["anthropic-beta"]).toBe("oauth-2025-04-20,context-1m");
   expect(headers["x-default"]).toBe("2");
   expect(headers["x-danaco-sdk-retry-count"]).toBe("0");
   expect(headers["x-danaco-sdk-arch"]).toBe("arm64");
@@ -247,6 +247,8 @@ test("log helpers mask secret headers, build six-digit request log ids, and vali
   expect(resolveLogLevel("debug", "x", logger)).toBe("debug");
   expect(resolveLogLevel("loud", "DANACO_SDK_LOG", logger)).toBeUndefined();
   expect(warnings[0]).toBe('DANACO_SDK_LOG was set to "loud", expected one of ["off","error","warn","info","debug"]');
+  expect(resolveLogLevel("constructor", "DANACO_SDK_LOG", logger)).toBeUndefined();
+  expect(warnings.length).toBe(2);
   const calls: string[] = [];
   const leveled = leveledLogger({ error: () => calls.push("e"), warn: () => calls.push("w"), info: () => calls.push("i"), debug: () => calls.push("d") }, "warn");
   leveled.error("x");

@@ -2,30 +2,26 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Akcja activity raportu: filtry stanów i narzędzi, wybór ostatnich zdarzeń z resztą do
-// stronicowania, maskowanie zdarzeń i tekst w układzie activity.md.
+// Akcja activity raportu: filtry, wybór zdarzeń, maskowanie i tekst w układzie activity.md.
 
 import { formatRow } from "./activity.ts";
 import type { ActivityEvent, RowLayout } from "./activity.ts";
 import { argumentError } from "./arguments.ts";
 import { mask } from "./guard.ts";
 
-/** Stany zdarzeń dziennika dopuszczane w filtrze `statuses`. */
+/** Stany dopuszczane w filtrze `statuses`. */
 const ACTIVITY_STATUSES = ["ok", "unchanged", "error", "denied", "limit", "running", "exited", "stopped"] as const;
-/** Pola dotyczące wyłącznie action=activity. */
+/** Pola akcji activity. */
 const ACTIVITY_ONLY_FIELDS = ["statuses", "tools", "limit"] as const;
-/** Znacznik widoku migawki kursora akcji activity. */
+/** Znacznik widoku kursora activity. */
 const ACTIVITY_VIEW = "activity";
 
-/** Błąd argumentów raportu z przedrostkiem jak w oryginale. */
+/** Błąd argumentów raportu z przedrostkiem. */
 function reportArgumentError(message: string, hint = ""): ReturnType<typeof argumentError> {
   return argumentError("Argument error: " + message, hint);
 }
 
-/**
- * Stany z pola `statuses` (najwyżej `max`, ze zbioru stanów dziennika); brak = wszystkie (pusta
- * lista).
- */
+/** Stany z pola `statuses` (najwyżej `max`); brak oznacza wszystkie. */
 function cleanStatuses(value: unknown, max: number): string[] {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) throw reportArgumentError("statuses must be a list of strings.", 'Example: statuses=["error","denied"].');
@@ -36,12 +32,12 @@ function cleanStatuses(value: unknown, max: number): string[] {
   return [...new Set(cleaned)];
 }
 
-/** Klucz porównania nazw narzędzi: małe litery, bez przedrostka `danaco_` i bez znaków `_`. */
+/** Klucz nazwy narzędzia: małe litery, bez przedrostka `danaco_` i znaków `_`. */
 function toolKey(name: string): string {
   return name.trim().toLowerCase().replace(/^danaco_/, "").replaceAll("_", "");
 }
 
-/** Klucze nazw narzędzi z pola `tools` (najwyżej `max`); brak = wszystkie (pusta lista). */
+/** Klucze nazw z pola `tools` (najwyżej `max`); brak oznacza wszystkie. */
 function cleanTools(value: unknown, max: number): string[] {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && item.trim() !== "")) throw reportArgumentError("tools must be a list of non-empty strings.", 'Example: tools=["Read","Bash"].');
@@ -49,19 +45,14 @@ function cleanTools(value: unknown, max: number): string[] {
   return [...new Set((value as string[]).map((item) => toolKey(item)))];
 }
 
-/**
- * Zdarzenia po filtrach: ostatnie `limit` w kolejności czasu oraz starsze od najnowszego do
- * najstarszego.
- */
+/** Ostatnie `limit` zdarzeń po filtrach oraz starsze, od najnowszego do najstarszego. */
 function selectEvents(events: ActivityEvent[], statuses: string[], tools: string[], limit: number): { shown: ActivityEvent[]; older: ActivityEvent[] } {
   const chosen = events.filter((event) => (statuses.length === 0 || statuses.includes(String(event.status ?? "ok"))) && (tools.length === 0 || tools.includes(toolKey(String(event.tool ?? "")))));
   const cut = Math.max(0, chosen.length - limit);
   return { shown: chosen.slice(cut), older: chosen.slice(0, cut).reverse() };
 }
 
-/**
- * Kopia zdarzenia z zamaskowanymi poświadczeniami w polach tekstowych (także w listach `detail`).
- */
+/** Kopia zdarzenia z zamaskowanymi poświadczeniami w polach tekstowych i listach. */
 function maskEvent(event: ActivityEvent): ActivityEvent {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(event)) {
@@ -72,10 +63,7 @@ function maskEvent(event: ActivityEvent): ActivityEvent {
   return result as ActivityEvent;
 }
 
-/**
- * Wiersze jak w activity.md (najnowsze na końcu); nagłówek `activity: k z m zdarzeń`, gdy filtr
- * ucinał; pusto → `0`.
- */
+/** Wiersze jak w activity.md; nagłówek `activity: k of m events`, gdy filtr ucinał; pusto → `0`. */
 function activityText(shown: ActivityEvent[], total: number, layout: RowLayout): string {
   if (shown.length === 0 && total === 0) return "0";
   const rows = shown.map((event) => mask(formatRow(event, layout)));

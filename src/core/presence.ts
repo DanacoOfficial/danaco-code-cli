@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Magazyn obecności operatora: czas ostatniej interakcji i zatwierdzenia, fokus terminala,
+// aktywność przewijania oraz stan pętli głównej.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -16,7 +19,7 @@ import { HEALTH_OK, violations } from "./store.ts";
 const DEFAULT_SCROLL_IDLE_MS = 150;
 
 /**
- * Czas w ms bez interakcji, po którym operatora uznajemy za nieobecnego przy nieznanym fokusie.
+ * Czas w ms bez interakcji, po którym operator jest uznawany za nieobecnego przy nieznanym fokusie.
  */
 const DEFAULT_IDLE_THRESHOLD_MS = 60000;
 

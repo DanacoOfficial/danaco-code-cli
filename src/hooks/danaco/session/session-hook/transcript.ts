@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Dziennik rozmowy w katalogu sesji. Plik dziennika wiążemy dowiązaniem twardym, żeby katalog
+// Dziennik rozmowy w katalogu sesji. Plik dziennika jest wiązany dowiązaniem twardym, aby katalog
 // sesji zawsze pokazywał bieżący stan i przetrwał czyszczenie katalogu źródłowego; gdy dowiązanie
-// jest niemożliwe (inny system plików, brak uprawnień), dopisujemy przyrost albo kopiujemy
-// całość.
+// jest niemożliwe (inny system plików, brak uprawnień), dopisywany jest przyrost albo kopiowana
+// jest całość.
 
 import {
   closeSync,
@@ -29,8 +29,8 @@ import type { SessionContext } from "./context.ts";
 const CHUNK = 1048576;
 
 /**
- * Nazwa sesji nadana w kliencie: plik custom-title.json obok dziennika albo wpis w
- * sessions/*.json konfiguracji konta.
+ * Nazwa sesji nadana w kliencie: plik custom-title.json obok dziennika albo wpis w plikach JSON
+ * podkatalogu `sessions` konfiguracji konta.
  */
 function sessionName(ctx: SessionContext, sid: string, source: string): unknown {
   if (source) {
@@ -47,7 +47,7 @@ function sessionName(ctx: SessionContext, sid: string, source: string): unknown 
 }
 
 /**
- * Ostatni wpis `custom-title` dziennika; plik czytamy od końca porcjami, bo dziennik bywa duży.
+ * Ostatni wpis `custom-title` dziennika; plik jest czytany od końca porcjami, bo dziennik bywa duży.
  */
 function transcriptTitle(source: string): string {
   let descriptor: number;
@@ -146,7 +146,7 @@ function attachIncrementally(source: string, target: string): void {
 }
 
 /**
- * Sprawia, że cel jest tym samym plikiem co źródło; dłuższej wersji w katalogu sesji nie cofamy.
+ * Sprawia, że cel jest tym samym plikiem co źródło; dłuższa wersja w katalogu sesji nie jest cofana.
  */
 function link(ctx: SessionContext, source: string, target: string): void {
   try {

@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Hook trybów pracy może włączyć ciszę czatu w pliku `chat-gate.json`; wtedy tekst modelu nie
-// trafia do klienta, a wywołania narzędzi przechodzą, tak jak w przekaźniku launchera.
+// trafia do klienta, a wywołania narzędzi przechodzą, tak jak w relay launchera.
 
 import { readFileSync, statSync } from "node:fs";
 
@@ -12,7 +12,7 @@ interface GateState {
   reply_until?: number;
 }
 
-// Plik jest czytany ponownie tylko po zmianie czasu modyfikacji; błąd odczytu oznacza brak ciszy.
+// Odczyt tylko po zmianie czasu modyfikacji; brak pliku znosi ciszę, nieczytelna treść zachowuje stan.
 class ChatGate {
   private checked = Number.NEGATIVE_INFINITY;
   private mtime: number | undefined;

@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Stronicowanie i skróty wyniku: etag treści, odpowiedź „bez zmian”, migawki list dla kursorów
-// `ID.N` (TTL, limit liczby, przynależność do sesji) oraz mieszczenie wierszy strony w budżecie
-// znaków.
+// Stronicowanie wyniku: etag treści, migawki list dla kursorów `ID.N` i mieszczenie wierszy w budżecie znaków.
 
 import { createHash, randomBytes } from "node:crypto";
 import { ToolError } from "../tool.ts";
@@ -39,16 +37,12 @@ function cursorExpired(message = "cursor expired or unknown; repeat the query wi
   return new ToolError("cursor_expired", message);
 }
 
-/**
- * Pamięć migawek wyniku dla kursorów. Migawka wypchnięta limitem albo starsza niż TTL znika;
- * kursor z innej sesji jest odrzucany jak wygasły.
- */
+/** Pamięć migawek dla kursorów; migawka wypchnięta limitem albo starsza niż TTL znika, kursor z innej sesji jest odrzucany. */
 class SnapshotStore {
   readonly #items = new Map<string, Snapshot>();
   #ttlMs: number;
   #max: number;
 
-  /** Ustawia czas życia migawek w sekundach i ich najwyższą liczbę. */
   constructor(ttlS: number, max: number) {
     this.#ttlMs = ttlS * 1000;
     this.#max = Math.max(1, max);
@@ -76,10 +70,7 @@ class SnapshotStore {
     return id + ".0";
   }
 
-  /**
-   * Rozkłada kursor na identyfikator migawki i pozycję początkową; zła postać to
-   * `cursor_expired`.
-   */
+  /** Rozkłada kursor na identyfikator migawki i pozycję; zła postać to `cursor_expired`. */
   static splitCursor(cursor: unknown): [string, number] {
     const match = typeof cursor === "string" ? /^([A-Za-z0-9_-]{4,32})\.(\d{1,9})$/.exec(cursor) : null;
     if (match === null) throw cursorExpired("cursor has an invalid form; repeat the query without the cursor field");
@@ -111,14 +102,12 @@ function fitLines(lines: readonly string[], maxChars: number): number {
   return lines.length;
 }
 
-/** Wynik strony listy: pokazane wiersze, linie sterujące i kursor następnej strony. */
 interface Page {
   shown: string[];
   control: string[];
   cursor: string;
 }
 
-/** Opis strony do wyliczenia: pozycje, przesunięcie, limit, etykieta narzędzia i render. */
 interface PageRequest {
   items: unknown[];
   offset: number;
@@ -145,10 +134,7 @@ function renderPage(window: unknown[], render: (item: unknown) => string, maxCha
   return rows;
 }
 
-/**
- * Strona wyniku listowego. Kursor z poprzedniej odpowiedzi czyta migawkę bez ponownego
- * przeszukiwania; przy ucięciu powstaje migawka z kursorem i linia `…[+NL, cursor=…]`.
- */
+/** Strona wyniku listowego; kursor czyta migawkę, a przy ucięciu powstaje migawka i linia `…[+NL, cursor=…]`. */
 function pageItems(store: SnapshotStore, request: PageRequest, restoreRender?: (meta: Record<string, unknown>) => (item: unknown) => string): Page {
   let { items, render } = request;
   let start = Math.max(request.offset, 0);

@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Kompaktacja rozmowy: granica kompaktacji, klasyfikacja wiadomości, wyłącznik zapętlenia, czyszczenie
+// starych wyników narzędzi (mikrokompaktacja) oraz decyzja o kompaktacji na podstawie progów.
 
 import type { CoreConfig } from "./keys.ts";
 import type { EventInput } from "./event.ts";
@@ -129,12 +132,12 @@ function thrashMessage(config: Pick<CoreConfig, "thrashTurns" | "thrashTrips">):
   );
 }
 
-/** Tekst zastępujący wyczyszczony wynik narzędzia, jak w oryginale. */
+/** Tekst zastępujący wyczyszczony wynik narzędzia, zgodny z pierwowzorem. */
 const CLEARED_PLACEHOLDER = "[Old tool result content cleared]";
 
 const PERSISTED_PREFIX = "<persisted-output>";
 
-/** Domyślna liczba tokenów za obraz w wyniku narzędzia, jak w oryginale. */
+/** Domyślna liczba tokenów za obraz w wyniku narzędzia, zgodna z pierwowzorem. */
 const DEFAULT_IMAGE_TOKENS = 2000;
 
 /** Gdy podany, zastępuje szacunek liczony po blokach. */
@@ -183,7 +186,7 @@ function preservedLines(content: string | readonly ContentBlock[], markers: read
   return markers.filter((marker) => content.some((block) => block.type === "text" && block.text.includes(marker)));
 }
 
-/** Obraz liczymy stałą liczbą tokenów; pusta treść daje 0. */
+/** Obraz jest liczony stałą liczbą tokenów; pusta treść daje 0. */
 function resultTokens(content: string | readonly ContentBlock[], options: MicrocompactOptions): number {
   if (options.estimateTokens) return options.estimateTokens(content);
   const text = options.estimateTextTokens ?? ((value: string) => estimateTokensByChars(value));

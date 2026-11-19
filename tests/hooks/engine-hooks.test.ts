@@ -1,12 +1,18 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy hooków Code CLI: wiązanie sesji, opakowanie wykonania narzędzi, żądania uprawnień i wyłączenie grupy.
+
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { createEngineHooks } from "../../src/hooks/engine-hooks.ts";
-import type { HookedCall, HookedOutcome } from "../../src/hooks/engine-hooks.ts";
+import { createEngineHooks, permissionHookPort } from "../../src/hooks/engine-hooks.ts";
+import type { HookedCall, HookedOutcome, HookedPermissionDecision, HookedPermissionRequest } from "../../src/hooks/engine-hooks.ts";
+import type { DanacoPort } from "../../src/hooks/danaco/adapter.ts";
+import type { PermissionUpdate } from "../../src/permissions/types.ts";
 
 const CLOCK = { now: () => 1731960000 * 1000, monotonicNow: () => 0, setTimeout: () => () => undefined };
 const SIGNAL = new AbortController().signal;
@@ -126,6 +132,66 @@ test("a message blocked by a hook is not sent and carries the reason", async () 
 test("the approval hook grants a permission request only in an automatic-grant profile", async () => {
   expect(await hooksFor({}, "danaco-official/session").permissionRequest({ tool: "Write", input: {} })).toEqual({ behavior: "allow", reason: "Granted by a hook." });
   expect(await hooksFor({}, "other/session").permissionRequest({ tool: "Write", input: {} })).toBeUndefined();
+});
+
+/** Hooki z portem programu zgody zwracającym podaną decyzję zdarzenia PermissionRequest. */
+function hooksGranting(decision: Record<string, unknown>, seen: unknown[] = []) {
+  counter += 1;
+  const dir = join(workspace, "session-" + counter);
+  mkdirSync(dir, { recursive: true });
+  const port: DanacoPort = (event) => {
+    seen.push(event);
+    return { exitCode: 0, output: { hookSpecificOutput: { hookEventName: "PermissionRequest", decision } } };
+  };
+  const hooks = createEngineHooks({
+    env: { DANACO_SINGLE_TEST_DIR: join(dir, "test-once") },
+    cwd: "/danaco-nexus/danaco-projects/danaco-code",
+    clock: CLOCK,
+    account: "tester",
+    hostName: "host.example",
+    profile: "other/x",
+    extraPorts: new Map([["dcc_permission_autogrant_hook", port]]),
+  });
+  hooks.bind({ id: "session-" + counter, dir });
+  return hooks;
+}
+
+test("a permission hook receives the suggestions and its grant carries the changed input and the updates", async () => {
+  const seen: unknown[] = [];
+  const updates = [{ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "npm test" }], behavior: "allow", destination: "session" }];
+  const hooks = hooksGranting({ behavior: "allow", updatedInput: { command: "npm test" }, updatedPermissions: updates }, seen);
+  const suggestions = [{ type: "setMode", mode: "acceptEdits", destination: "session" }];
+  const granted = await hooks.permissionRequest({ tool: "Bash", input: { command: "npm  test" }, suggestions });
+  expect(granted).toEqual({ behavior: "allow", reason: "Granted by a hook.", updatedInput: { command: "npm test" }, updatedPermissions: updates });
+  expect(seen[0]).toMatchObject({ tool_name: "Bash", tool_input: { command: "npm  test" }, permission_suggestions: suggestions });
+  const plain = await hooksGranting({ behavior: "allow" }).permissionRequest({ tool: "Bash", input: {}, suggestions: [] });
+  expect(plain).toEqual({ behavior: "allow", reason: "Granted by a hook." });
+  const denied = await hooksGranting({ behavior: "deny", message: "Not here.", updatedPermissions: updates }).permissionRequest({ tool: "Bash", input: {} });
+  expect(denied).toEqual({ behavior: "deny", reason: "Not here." });
+});
+
+test("the permission hook port turns protocol updates into typed updates and passes suggestions in protocol form", async () => {
+  const asked: HookedPermissionRequest[] = [];
+  const answering = (answer: HookedPermissionDecision | undefined) => ({
+    permissionRequest: async (request: HookedPermissionRequest) => {
+      asked.push(request);
+      return answer;
+    },
+  });
+  const wire = [{ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "npm test" }], behavior: "allow", destination: "localSettings" }];
+  const typed: PermissionUpdate[] = [{ type: "addRules", rules: [{ tool: "Bash", content: "npm test" }], behavior: "allow", destination: "local" }];
+  const request = { tool: "Bash", input: { command: "npm test" } };
+  const port = permissionHookPort(answering({ behavior: "allow", reason: "ok", updatedInput: { command: "ls" }, updatedPermissions: wire }), {});
+  expect(await port(request, undefined, typed)).toEqual({ behavior: "allow", reason: "ok", updatedInput: { command: "ls" }, updatedPermissions: typed });
+  expect(asked[0]).toEqual({ tool: "Bash", input: { command: "npm test" }, suggestions: wire });
+  expect(await permissionHookPort(answering({ behavior: "allow", reason: "ok" }), {})({ tool: "Bash", input: "text" })).toEqual({ behavior: "allow", reason: "ok" });
+  expect(asked[1]).toEqual({ tool: "Bash", input: {} });
+  expect(await permissionHookPort(answering({ behavior: "deny", reason: "no" }), {})(request)).toEqual({ behavior: "deny", reason: "no" });
+  expect(await permissionHookPort(answering(undefined), {})(request)).toBeUndefined();
+  const invalid = [{ type: "setMode", mode: "bubble", destination: "session" }];
+  expect(await permissionHookPort(answering({ behavior: "allow", reason: "ok", updatedPermissions: invalid }), {})(request)).toBeUndefined();
+  const limited = permissionHookPort(answering({ behavior: "allow", reason: "ok", updatedPermissions: wire }), { DANACO_PERMISSION_UPDATE_MAX_ITEMS: "1" });
+  expect(await limited(request)).toBeUndefined();
 });
 
 test("the off value of the hook group switches every Danaco hook off", async () => {

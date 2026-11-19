@@ -4,7 +4,7 @@
 //
 // Diagnoza chybień cache. Odcisk żądania (hashe systemu, narzędzi, znaczników i wiadomości)
 // pozwala wskazać, co zmieniło się między kolejnymi żądaniami, i przypisać przyczynę chybienia
-// jak w oryginale.
+// jak w pierwowzorze.
 
 import type { MessageParam, TextBlockParam } from "../sdk/types.ts";
 import type { CacheKeys, Ttl } from "./keys.ts";
@@ -59,7 +59,7 @@ interface RequestFingerprint {
   messageHashes: string[];
 }
 
-/** Znacznik cache_control nie może zmieniać odcisku, więc przed hashowaniem go usuwamy. */
+/** Znacznik cache_control nie może zmieniać odcisku, dlatego przed hashowaniem jest usuwany. */
 function withoutCacheControl<T extends object>(value: T): Omit<T, "cache_control"> {
   if (!("cache_control" in value)) return value;
   const { cache_control: _, ...rest } = value as T & { cache_control?: unknown };
@@ -75,7 +75,7 @@ function canonicalJson(value: unknown): string {
   return "{" + entries.map(([key, item]) => JSON.stringify(key) + ":" + canonicalJson(item)).join(",") + "}";
 }
 
-/** Tekst dłuższy niż próg reprezentują długość oraz hashe początku i końca, jak w oryginale. */
+/** Tekst dłuższy niż próg jest reprezentowany przez długość oraz hashe początku i końca, jak w pierwowzorze. */
 function sampledHash(hasher: Hasher, text: string, keys: CacheKeys, kind: string): string {
   if (text.length <= keys.hashLongTextChars) return hasher.hash(kind + "\u0000" + text);
   return hasher.hash([kind, text.length, hasher.hash(text.slice(0, keys.hashSampleChars)), hasher.hash(text.slice(-keys.hashSampleChars))].join(":"));
@@ -185,8 +185,8 @@ function compareFingerprints(previous: RequestFingerprint, next: RequestFingerpr
 }
 
 /**
- * Zerwanie cache to odczyt poniżej 95 procent poprzedniego i spadek co najmniej o próg z
- * konfiguracji.
+ * Zerwanie cache to odczyt poniżej wskazanego w konfiguracji ułamka poprzedniego odczytu (domyślnie
+ * 95 procent) i spadek co najmniej o próg z konfiguracji.
  */
 function cacheBroke(previousRead: number, currentRead: number, keys: CacheKeys): boolean {
   return currentRead < previousRead * keys.ledgerHitRatio && previousRead - currentRead >= keys.ledgerMissMinTokens;
@@ -231,7 +231,7 @@ function diagnoseMiss(changes: FingerprintChanges | undefined, context: MissCont
   return attribution;
 }
 
-/** Opisy diagnostyczne są po angielsku i w kolejności oryginału. */
+/** Opisy diagnostyczne są po angielsku i w kolejności pierwowzoru. */
 function describeChanges(changes: FingerprintChanges): string[] {
   const reasons: string[] = [];
   if (changes.systemPromptChanged) reasons.push("system prompt changed (" + (changes.systemCharDelta >= 0 ? "+" : "") + changes.systemCharDelta + " chars)");

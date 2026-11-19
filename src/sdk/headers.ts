@@ -3,26 +3,19 @@
 // Version: 1.1.0
 //
 // Warstwa bazowa nagłówków żądania w kolejności oryginału: Accept, agent żądań, licznik ponowień,
-// limit czasu, opis platformy i wersja API, a po nich ścieżka logowania (klucz API albo token
-// Bearer).
+// limit czasu, platforma, wersja API i ścieżka logowania.
 
-/** Jedna z dwóch ścieżek logowania: token Bearer albo klucz API. */
 type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string };
 
-/** Dane środowiska uruchomieniowego potrzebne do nagłówków platformy. */
 interface RuntimeInfo {
   platform: string;
   arch: string;
   version: string;
 }
 
-/** Lista nagłówków w ustalonej kolejności, jako pary nazwa–wartość. */
 type HeaderEntries = ReadonlyArray<readonly [string, string]>;
 
-/**
- * Zamienia nazwę systemu na postać z nagłówka: ios, android, darwin, win32, freebsd, openbsd,
- * linux mają nazwy własne; inna niepusta wartość daje `Other:<nazwa>`, pusta `Unknown`.
- */
+/** Nazwa systemu w postaci z nagłówka; nieznana niepusta daje `Other:<nazwa>`, pusta `Unknown`. */
 function normalizeOs(platform: string): string {
   const name = platform.toLowerCase();
   if (name.includes("ios")) return "iOS";
@@ -36,10 +29,6 @@ function normalizeOs(platform: string): string {
   return "Unknown";
 }
 
-/**
- * Zamienia nazwę architektury na postać z nagłówka: x32, x64 (także x86_64), arm, arm64 (także
- * aarch64); inna niepusta wartość daje `other:<nazwa>`, pusta `unknown`.
- */
 function normalizeArch(arch: string): string {
   if (arch === "x32") return "x32";
   if (arch === "x86_64" || arch === "x64") return "x64";
@@ -49,10 +38,7 @@ function normalizeArch(arch: string): string {
   return "unknown";
 }
 
-/**
- * Buduje sześć nagłówków platformy w kolejności oryginału: język, wersja pakietu, system,
- * architektura, środowisko uruchomieniowe i jego wersja.
- */
+/** Sześć nagłówków platformy w kolejności oryginału. */
 function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEntries {
   return [
     ["x-danaco-sdk-lang", "js"],
@@ -64,10 +50,7 @@ function platformHeaders(runtime: RuntimeInfo, packageVersion: string): HeaderEn
   ];
 }
 
-/**
- * Dane warstwy bazowej. `retryCount` to numer ponowienia od zera; `timeoutMs` podaje się tylko,
- * gdy żądanie niesie własny limit czasu (wartość pusta albo zero pomija nagłówek limitu).
- */
+/** Dane warstwy bazowej; `timeoutMs` podaje się tylko dla własnego limitu żądania (zero pomija nagłówek). */
 interface HeaderInput {
   auth: AuthPath;
   apiVersion: string;
@@ -77,16 +60,11 @@ interface HeaderInput {
   platform: HeaderEntries;
 }
 
-/** Nagłówki ścieżki logowania: klucz API jako `x-api-key`, token jako `authorization: Bearer`. */
 function authEntry(auth: AuthPath): readonly [string, string] {
   return auth.kind === "apiKey" ? ["x-api-key", auth.apiKey] : ["authorization", `Bearer ${auth.token}`];
 }
 
-/**
- * Buduje warstwę bazową w kolejności oryginału: accept, user-agent, licznik ponowień, limit
- * czasu w pełnych sekundach (tylko dla własnego limitu żądania), nagłówki platformy, wersja API,
- * a na końcu ścieżka logowania.
- */
+/** Warstwa bazowa w kolejności oryginału; limit czasu zapisywany w pełnych sekundach. */
 function buildHeaders(input: HeaderInput): HeaderEntries {
   const entries: Array<readonly [string, string]> = [
     ["accept", "application/json"],
@@ -106,7 +84,6 @@ function headersToObject(entries: HeaderEntries): Record<string, string> {
   return result;
 }
 
-/** Zwraca same nazwy nagłówków w kolejności listy. */
 function headerNames(entries: HeaderEntries): string[] {
   return entries.map(([name]) => name);
 }

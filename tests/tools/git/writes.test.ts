@@ -23,18 +23,16 @@ function lastMessage(): string {
   return git(fx.root, ["log", "-1", "--format=%B"]);
 }
 
-test("listBranches: the single branch is current with its last subject and an upstream is reported after push", () => {
-  return (async () => {
-    const branches = await listBranches(fx.runner, fx.root);
-    expect(branches.map((b) => [b.name, b.current])).toEqual([["work", true]]);
-    expect(branches[0]?.subject).toBe("feat(core): initial");
-    const remote = join(fx.base, "remote.git");
-    mkdirSync(remote);
-    git(remote, ["init", "-q", "--bare", "-b", "work"]);
-    git(fx.root, ["remote", "add", "origin", remote]);
-    git(fx.root, ["push", "-q", "-u", "origin", "work"]);
-    expect((await listBranches(fx.runner, fx.root))[0]?.upstream).toBe("origin/work");
-  })();
+test("listBranches: the single branch is current with its last subject and an upstream is reported after push", async () => {
+  const branches = await listBranches(fx.runner, fx.root);
+  expect(branches.map((b) => [b.name, b.current])).toEqual([["work", true]]);
+  expect(branches[0]?.subject).toBe("feat(core): initial");
+  const remote = join(fx.base, "remote.git");
+  mkdirSync(remote);
+  git(remote, ["init", "-q", "--bare", "-b", "work"]);
+  git(fx.root, ["remote", "add", "origin", remote]);
+  git(fx.root, ["push", "-q", "-u", "origin", "work"]);
+  expect((await listBranches(fx.runner, fx.root))[0]?.upstream).toBe("origin/work");
 });
 
 test("createBranch and switchBranch: create without switching keeps the current branch, switch changes it and create with switch moves at once", async () => {

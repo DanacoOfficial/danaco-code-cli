@@ -2,14 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wybór fragmentów wyniku: sekcja według nagłówka, bloki pasujące do wyrażenia z kontekstem,
-// wycinek JSON ścieżką, zwięzły albo wcięty zapis JSON oraz stronicowanie tekstu w granicach
-// bajtów UTF-8.
+// Wybór fragmentów wyniku: sekcja według nagłówka, bloki pasujące do wyrażenia, wycinek JSON
+// ścieżką, zapis JSON i stronicowanie tekstu w bajtach UTF-8.
 
 import { WebError } from "./url.ts";
 import type { Block } from "./renderer.ts";
 
-/** Limity: długość wzorca, przeszukiwana część bloku, próg zwięzłego JSON, podpowiedź sekcji. */
 interface SelectLimits {
   findMaxLength: number;
   matchMaxChars: number;
@@ -21,7 +19,7 @@ interface SelectLimits {
 /** Wzorzec z zagnieżdżonym kwantyfikatorem (ryzyko zawieszenia dopasowania). */
 const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*[+*{]/;
 
-/** Normalizacja tekstu nagłówka do porównań: zwinięte białe znaki, bez wielkości liter. */
+/** Normalizacja nagłówka do porównań: zwinięte białe znaki, małe litery. */
 function normalize(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -82,10 +80,10 @@ function pickMatches(blocks: Block[], pattern: string, context: number, limits: 
   return [result, hits.length];
 }
 
-/** Człon ścieżki: `[n]`, `[*]`, `["klucz"]`, `['klucz']` albo nazwa bez kropek i nawiasów. */
+/** Człon ścieżki: `[n]`, `[*]`, `["klucz"]` albo nazwa bez kropek i nawiasów. */
 const PATH_TOKEN = /\[(?:(-?\d+)|(\*)|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\]|([^.\[\]]+)/y;
 
-/** Wartości wskazane jednym członem ścieżki dla każdej z bieżących wartości. */
+/** Wartości wskazane jednym członem ścieżki. */
 function pathStep(values: unknown[], match: RegExpExecArray): unknown[] {
   const [, index, star, doubleQuoted, singleQuoted, name] = match;
   const key = name ?? doubleQuoted ?? singleQuoted ?? "";
@@ -103,9 +101,8 @@ function pathStep(values: unknown[], match: RegExpExecArray): unknown[] {
 }
 
 /**
- * Wycinek JSON ścieżką `a.b[0].c`, `items[*].name`, `["klucz z kropką"]` z opcjonalnym `$`; człon
- * `[*]` daje listę, pusta ścieżka wynikowa to no_match, zła składnia to invalid_argument z
- * pozycją.
+ * Wycinek JSON ścieżką (`a.b[0].c`, `items[*].name`, `["klucz"]`, opcjonalny `$`); `[*]` daje
+ * listę, pusty wynik to no_match, zła składnia to invalid_argument z pozycją.
  */
 function jsonSelect(data: unknown, path: string): unknown {
   let text = path.trim();
@@ -130,19 +127,14 @@ function jsonSelect(data: unknown, path: string): unknown {
   return wildcard ? values : values[0];
 }
 
-/**
- * Zapis JSON: napis bez zmian, struktura zwięźle powyżej progu, inaczej z wcięciem jednej spacji.
- */
+/** Zapis JSON: napis bez zmian, struktura zwięźle powyżej progu, inaczej z wcięciem. */
 function dumpJson(value: unknown, prettyMax: number): string {
   if (typeof value === "string") return value;
   const compact = JSON.stringify(value) ?? "null";
   return compact.length > prettyMax ? compact : (JSON.stringify(value, null, 1) ?? "null");
 }
 
-/**
- * Fragment tekstu w bajtach UTF-8: fragment, następny offset (0 na końcu), pominięte wiersze,
- * rozmiar całości.
- */
+/** Fragment tekstu w bajtach UTF-8; `nextOffset` równe 0 oznacza koniec. */
 interface Page {
   chunk: string;
   nextOffset: number;
@@ -151,9 +143,8 @@ interface Page {
 }
 
 /**
- * Wycina fragment tekstu w granicach bajtów UTF-8 od `offset`; cięcie na granicy znaku, a gdy to
- * możliwe (w drugiej połowie fragmentu) na końcu wiersza. Offset poza wynikiem to
- * invalid_argument.
+ * Wycina fragment tekstu w bajtach UTF-8 od `offset`, na granicy znaku i, gdy możliwe, na końcu
+ * wiersza; offset poza wynikiem to invalid_argument.
  */
 function paginate(text: string, offset: number, maxBytes: number): Page {
   const data = Buffer.from(text, "utf-8");
@@ -176,7 +167,6 @@ function paginate(text: string, offset: number, maxBytes: number): Page {
   return { chunk: data.subarray(start, end).toString("utf-8"), nextOffset, omitted, total };
 }
 
-/** Liczba znaków nowej linii od podanej pozycji do końca bufora. */
 function countNewlines(data: Buffer, from: number): number {
   let count = 0;
   for (let index = from; index < data.length; index++) if (data[index] === 0x0a) count++;

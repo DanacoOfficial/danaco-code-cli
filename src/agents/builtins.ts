@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Agenci wbudowani (Explore i Plan); model dziedziczony ma pułap rodziny, jak w oryginale.
+// Agenci wbudowani (Explore i Plan); model dziedziczony ma pułap rodziny, jak w pierwowzorze.
 
 import type { AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 
@@ -17,7 +17,7 @@ interface BuiltinAgentType {
   readOnly: boolean;
 }
 
-/** Agentom tylko do odczytu odbieramy każde narzędzie, które tworzy lub zmienia stan. */
+/** Agentom tylko do odczytu odebrane są wszystkie narzędzia, które tworzą lub zmieniają stan. */
 const READ_ONLY_DISALLOWED: string[] = [
   "write",
   "edit",
@@ -52,8 +52,8 @@ const PLAN: BuiltinAgentType = {
 const BUILTIN_AGENTS: BuiltinAgentType[] = [EXPLORE, PLAN];
 
 /**
- * Dla "inherit" bierzemy model rodzica, ale nie wyższy niż pułap rodziny, gdy go ustawiono.
- * Model podany wprost zwracamy bez zmian.
+ * Dla "inherit" przyjmowany jest model rodzica, ale nie wyższy niż pułap rodziny, gdy go ustawiono.
+ * Model podany wprost jest zwracany bez zmian.
  */
 function resolveInheritedModel(
   modelCode: string,

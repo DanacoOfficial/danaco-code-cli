@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pula serwerów języków: jeden proces na parę (język, korzeń projektu), ponowny start po awarii,
-// limit liczby procesów z wyjmowaniem najdawniej używanych, wygaszanie po bezczynności i
-// zamknięcie wszystkiego.
+// Pula serwerów języków: proces na parę (język, korzeń), restart po awarii, limit procesów i wygaszanie.
 
 import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
@@ -24,11 +22,7 @@ interface PoolEvent {
 /** Fabryka klientów podmienialna w testach. */
 type ClientFactory = (command: readonly string[], root: string) => LspClient;
 
-/**
- * Opcje puli: zegar, przekazane środowisko (PATH wyszukiwania i zmienne procesów serwerów),
- * funkcja czytająca aktualne ustawienia, wyszukiwanie poleceń, fabryka klientów i odbiorca
- * zdarzeń.
- */
+/** Opcje puli: zegar, środowisko, odczyt ustawień, wyszukiwanie poleceń, fabryka klientów i odbiorca zdarzeń. */
 interface PoolOptions {
   clock: Clock;
   env: EnvSource;
@@ -38,10 +32,7 @@ interface PoolOptions {
   onEvent?: (event: PoolEvent) => void;
 }
 
-/**
- * Pula klientów LSP kluczowana parą (język, korzeń). Równoległe `acquire` tej samej pary dzielą
- * jedno uruchomienie; klienci wyjęci z puli są zamykani po zwolnieniu wpisu.
- */
+/** Pula klientów LSP kluczowana parą (język, korzeń); równoległe `acquire` tej pary dzielą jedno uruchomienie. */
 class Pool {
   readonly #clock: Clock;
   readonly #settings: () => LspSettings;
@@ -66,10 +57,7 @@ class Pool {
     return language + "\0" + root;
   }
 
-  /**
-   * Działający klient dla pary (język, korzeń); uruchamia serwer przy pierwszym użyciu albo po
-   * awarii. Brak serwera dla języka → `LspError not_found`.
-   */
+  /** Klient dla pary (język, korzeń), uruchamiany przy pierwszym użyciu lub po awarii; brak serwera → `not_found`. */
   async acquire(language: string, root: string): Promise<LspClient> {
     const settings = this.#settings();
     const command = findServer(language, settings, this.#which);

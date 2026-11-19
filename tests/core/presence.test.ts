@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy magazynu obecności operatora: interakcje, fokus, przewijanie, stan pętli i zerowanie.
+
 import { expect, test } from "bun:test";
 import { systemClock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";

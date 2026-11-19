@@ -56,7 +56,7 @@ describe.if(HAVE_RG)("SearchContent with rg", () => {
     expect(fixture.emitted.some((view) => view.root.title === "search")).toBe(true);
   });
 
-  test("content mode renders plik:N:text, -n=false drops numbers, compact groups and -A/-B/-C add context", async () => {
+  test("content mode renders path:N:text, -n=false drops numbers, compact groups and -A/-B/-C add context", async () => {
     build();
     const base = { pattern: "target here", output_mode: "content" };
     expect(await grep(base)).toBe("sub/b.txt:2:target here");

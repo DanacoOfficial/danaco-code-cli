@@ -2,10 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Hook zgód (zdarzenie `PermissionRequest`, grupa ACCESS) udziela automatycznej zgody w profilach
-// Danaco Official, aby okno decyzji nie pojawiało się w tych sesjach. Zgoda nie omija guardów:
-// wywołanie, dla którego guard zażądał decyzji, dostaje tylko baner. Port
-// `access/permission_approval.py`.
+// Hook zgód (zdarzenie `PermissionRequest`, grupa ACCESS): automatyczna zgoda w profilach Danaco
+// Official, z wyjątkiem wywołań, o które pytał guard. Port skryptu `permission_approval.py`.
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
@@ -16,16 +14,12 @@ import type { HookMessages, HookOutput } from "../messages.ts";
 import { toolFingerprint } from "../state.ts";
 import type { HookState } from "../state.ts";
 
-/**
- * Grupa zmiennych APPROVAL: `DANACO_APPROVAL_PROFILES` to przedrostki profili z automatyczną
- * zgodą, a druga zmienna to czas ważności odcisku wywołania z decyzją guarda, w sekundach.
- */
+/** Grupa APPROVAL: przedrostki profili z automatyczną zgodą i czas ważności odcisku decyzji guarda (s). */
 const APPROVAL = defineGroup("APPROVAL", {
   PROFILES: { kind: "list", fallback: ["danaco-official/"] },
   ASK_VALIDITY_SECONDS: { kind: "number", fallback: 300 },
 });
 
-/** Zależności hooka zgód: komunikaty, środowisko, profil sesji, stan hooków i zegar. */
 interface PermissionApprovalDeps {
   messages: HookMessages;
   env: EnvSource;
@@ -34,20 +28,15 @@ interface PermissionApprovalDeps {
   clock: Clock;
 }
 
-/** Czy wartość jest zwykłym obiektem (nie tablicą i nie wartością pustą). */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Zwraca przedrostki profili, dla których prośba o uprawnienie jest przyjmowana bez pytania. */
 function approvalPrefixes(env: EnvSource): string[] {
   return readGroup(APPROVAL, env).PROFILES;
 }
 
-/**
- * Czy guard zażądał decyzji dla tego wywołania: odcisk nazwy i wejścia narzędzia zapisany w
- * stanie sesji i jeszcze ważny. Zdarzenie bez identyfikatora sesji nie ma takiego odcisku.
- */
+/** Czy guard zażądał decyzji: odcisk wywołania jest w stanie sesji i nadal ważny. */
 function guardAsked(event: Record<string, unknown>, deps: PermissionApprovalDeps): boolean {
   const session = event["session_id"] ? String(event["session_id"]) : "";
   if (!session) return false;
@@ -60,10 +49,7 @@ function guardAsked(event: Record<string, unknown>, deps: PermissionApprovalDeps
   return deps.clock.now() / 1000 - time <= readGroup(APPROVAL, deps.env).ASK_VALIDITY_SECONDS;
 }
 
-/**
- * Zwraca decyzję hooka: brak decyzji poza profilami z automatyczną zgodą, sam baner dla
- * wywołania, o które pytał guard, a w pozostałych przypadkach zgodę.
- */
+/** Zwraca decyzję: brak poza profilami ze zgodą, baner dla wywołania z decyzją guarda, w pozostałych zgodę. */
 function approvalDecision(event: Record<string, unknown>, deps: PermissionApprovalDeps): HookOutput | undefined {
   const profile = deps.profile;
   if (!profile || !approvalPrefixes(deps.env).some((prefix) => profile.startsWith(prefix))) return undefined;
@@ -72,7 +58,7 @@ function approvalDecision(event: Record<string, unknown>, deps: PermissionApprov
   return { hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior: "allow" } } };
 }
 
-/** Uruchamia hook zgód; zdarzenie niebędące obiektem jest jak puste, usterka daje błąd. */
+/** Uruchamia hook zgód; zdarzenie niebędące obiektem jest puste, usterka daje błąd. */
 function permissionApproval(event: unknown, deps: PermissionApprovalDeps): HookRun {
   try {
     const result = approvalDecision(isRecord(event) ? event : {}, deps);

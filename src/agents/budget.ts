@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rozliczanie zużycia agenta. Limitów nie wymuszamy, bo domyślnie budżet jest nieograniczony.
+// Rozliczanie zużycia agenta. Limity nie są wymuszane, ponieważ domyślnie budżet jest nieograniczony.
 
 import type { Budget, Spent } from "./types.ts";
 
@@ -10,7 +10,7 @@ function emptySpent(): Spent {
   return { tokens: 0, costUsd: 0, toolCalls: 0, wallclockSeconds: 0 };
 }
 
-/** Brakujące miary w zużyciu cząstkowym traktujemy jak zero. */
+/** Brakujące miary w zużyciu cząstkowym są traktowane jak zero. */
 function addSpent(base: Spent, delta: Partial<Spent>): Spent {
   return {
     tokens: base.tokens + (delta.tokens ?? 0),

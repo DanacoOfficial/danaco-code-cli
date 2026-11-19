@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy rozstrzygania konfiguracji oraz odczytu grup zmiennych środowiska DANACO_*.
+
 import { expect, test } from "bun:test";
 import {
   API_GATEWAY,

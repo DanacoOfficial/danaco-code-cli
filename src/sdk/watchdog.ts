@@ -2,19 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykrywanie zamarcia strumienia odpowiedzi (brak bajtów przez zadany czas) z ostrzeżeniami o
-// częściowym zastoju. Moduł odróżnia uśpienie systemu od prawdziwego zastoju i wylicza progi
-// bezczynności z ustawień i ich granic.
+// Wykrywanie zamarcia strumienia odpowiedzi z ostrzeżeniami o częściowym zastoju; odróżnia
+// uśpienie systemu od zastoju i wylicza progi bezczynności.
 
 import { DanacoError, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
 import type { Logger } from "./log.ts";
 
-/**
- * Błąd zamarcia strumienia: brak bajtów przez `idleMs`, z liczbą odebranych bajtów i czasem
- * do pierwszego bajtu.
- */
+/** Błąd zamarcia strumienia: brak bajtów przez `idleMs`. */
 class StreamIdleTimeoutError extends DanacoError {
   readonly idleMs: number;
   readonly bytesReceived: number;
@@ -30,10 +26,7 @@ class StreamIdleTimeoutError extends DanacoError {
   }
 }
 
-/**
- * Błąd uśpienia systemu w trakcie strumienia; żądanie jest przerywane, aby ponowić je na
- * nowym połączeniu.
- */
+/** Błąd uśpienia systemu w trakcie strumienia; żądanie jest ponawiane na nowym połączeniu. */
 class StreamSuspendedError extends DanacoError {
   readonly sleptMs: number;
   constructor(sleptMs: number) {
@@ -43,15 +36,11 @@ class StreamSuspendedError extends DanacoError {
   }
 }
 
-/** Ogranicza wartość do przedziału [min, max]. */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Parsuje liczbę sekund z tekstu ustawienia; wartości niebędące skończoną liczbą dodatnią
- * dają `undefined`.
- */
+/** Zwraca liczbę sekund tylko dla skończonej liczby dodatniej. */
 function positiveSeconds(raw: string | undefined): number | undefined {
   if (raw === undefined) return undefined;
   const parsed = Number(raw);
@@ -59,8 +48,8 @@ function positiveSeconds(raw: string | undefined): number | undefined {
 }
 
 /**
- * Próg bezczynności strumienia w milisekundach: jawne ustawienie omija dolny próg; w przeciwnym
- * razie wartość domyślna podniesiona do dolnego progu; wynik ograniczony do [minimum, maksimum].
+ * Próg bezczynności w ms: jawne ustawienie omija dolny próg, wartość domyślna jest do niego
+ * podnoszona; wynik mieści się w granicach [minimum, maksimum].
  */
 function streamIdleTimeoutMs(keys: SectorKeys): number {
   const explicit = positiveSeconds(keys.streamIdleTimeoutSeconds);
@@ -74,7 +63,6 @@ function firstByteTimeoutMs(keys: SectorKeys): number {
   return explicit === undefined ? streamIdleTimeoutMs(keys) : clamp(explicit, keys.timeoutMinSeconds, keys.streamIdleMaxSeconds) * 1000;
 }
 
-/** Dane do oceny, czy odliczanie spóźniło się przez uśpienie systemu. */
 interface SuspendCheck {
   armedAtMonotonic: number;
   armedAtWall: number;
@@ -82,9 +70,9 @@ interface SuspendCheck {
 }
 
 /**
- * Ocenia uśpienie: `lateMs` to opóźnienie odpalenia względem zegara monotonicznego, `sleptMs`
- * różnica między upływem czasu ściennego i monotonicznego; uśpienie, gdy odliczanie nie było
- * spóźnione o ponad połowę progu, a przeskok zegara ściennego przekracza połowę progu.
+ * Ocenia uśpienie: `lateMs` to różnica między upływem czasu monotonicznego a progiem, `sleptMs`
+ * to nadwyżka czasu ściennego nad monotonicznym. Uśpienie zachodzi, gdy czas monotoniczny upłynął
+ * o ponad połowę progu krócej niż próg, a nadwyżka czasu ściennego przekracza połowę progu.
  */
 function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sleptMs: number; suspended: boolean } {
   const monotonicElapsed = clock.monotonicNow() - check.armedAtMonotonic;
@@ -94,7 +82,6 @@ function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sle
   return { lateMs, sleptMs, suspended: lateMs < -check.idleMs / 2 && sleptMs > check.idleMs / 2 };
 }
 
-/** Zależności watchdoga: progi, zegar, dziennik i funkcja przerwania żądania. */
 interface WatchdogOptions {
   idleMs: number;
   stallStepsMs: readonly number[];
@@ -104,10 +91,8 @@ interface WatchdogOptions {
 }
 
 /**
- * Owija strumień bajtów: każdy odczyt ponownie uzbraja odliczanie; po kolejnych krokach zastoju
- * loguje ostrzeżenie; po upływie progu bez bajtów przerywa strumień błędem bezczynności albo,
- * gdy wykryto uśpienie systemu, błędem uśpienia. Pierwszy niepusty fragment ustala czas do
- * pierwszego bajtu.
+ * Owija strumień bajtów: każdy odczyt ponownie uzbraja odliczanie, kolejne kroki zastoju dają
+ * ostrzeżenie, a po upływie progu strumień jest przerywany błędem bezczynności albo uśpienia.
  */
 function watchStream(source: ReadableStream<Uint8Array>, options: WatchdogOptions): ReadableStream<Uint8Array> {
   const clock = options.clock ?? systemClock;

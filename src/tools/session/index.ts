@@ -2,13 +2,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Definicje narzędzi Status i Report oraz ich rejestracja w rejestrze narzędzi wbudowanych.
+// Narzędzia Status i Report oraz ich rejestracja.
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { REPORT_TOOL } from "./report.ts";
 import { STATUS_TOOL } from "./status.ts";
 
-/** Narzędzia podsystemu session w kolejności rejestracji. */
 const SESSION_TOOLS: ToolDefinition[] = [REPORT_TOOL, STATUS_TOOL];
 
 function registerSession(registry: ToolRegistry): void {

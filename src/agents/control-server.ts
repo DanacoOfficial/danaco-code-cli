@@ -4,7 +4,7 @@
 //
 // Logika decyzyjna serwera sterującego demona zadań w tle. Każde żądanie przechodzi kolejno przez
 // sprawdzenie gotowości, wersji protokołu i poprawności, a operacje wymagające uwierzytelnienia
-// przez klucz sterujący. Obsługa gniazd i terminala należy do innych modułów.
+// są dodatkowo weryfikowane kluczem sterującym. Obsługa gniazd i terminala należy do innych modułów.
 
 import { PROTOCOL_VERSION, parseDaemonOp, parseLeaseClient } from "./daemon-protocol.ts";
 import type { DaemonOp, Dispatch, KillSignal, LeaseClient } from "./daemon-protocol.ts";
@@ -140,7 +140,7 @@ function parseRequestLine(line: string): ParsedLine {
   return { ok: true, request: value as Record<string, unknown> };
 }
 
-/** Żądanie dłuższe niż limit, bez końca wiersza, odrzucamy bez czekania na resztę danych. */
+/** Żądanie dłuższe niż limit, bez końca wiersza, jest odrzucane bez czekania na resztę danych. */
 function oversizeRequest(bufferedBytes: number, maxBytes: number): ControlResponse | undefined {
   if (bufferedBytes <= maxBytes) return undefined;
   const megabytes = maxBytes >> 20;
@@ -262,8 +262,8 @@ function hasOp(short: string, context: ServerContext): ControlResponse {
 }
 
 /**
- * Zadanie `exec` z zapisanym wynikiem jedynie usuwamy z rejestru. Pozostałe kończymy sygnałem
- * (domyślnie `SIGTERM`) z powodem `handoff` albo `killed`.
+ * Zadanie `exec` z zapisanym wynikiem jest jedynie usuwane z rejestru. Pozostałe są kończone
+ * sygnałem (domyślnie `SIGTERM`) z powodem `handoff` albo `killed`.
  */
 function killOp(op: Extract<DaemonOp, { op: "kill" }>, context: ServerContext): ControlResponse {
   context.stallRespawnPending.delete(op.short);
@@ -405,8 +405,8 @@ function stalledRefusal(action: string): ControlResponse {
 }
 
 /**
- * Kolejność sprawdzeń zachowujemy zgodnie z oryginałem. Brak klucza dopuszcza klienta starego typu.
- * Po sprawdzeniu terminala ponawiamy kontrolę oczekiwania i tożsamości, bo stan mógł się zmienić.
+ * Kolejność sprawdzeń jest zgodna z pierwowzorem. Brak klucza dopuszcza klienta starego typu.
+ * Po sprawdzeniu terminala kontrola oczekiwania i tożsamości jest ponawiana, ponieważ stan mógł się zmienić.
  */
 async function attachGate(
   op: Extract<DaemonOp, { op: "attach" }>,
@@ -471,7 +471,7 @@ type SubscribeOpening =
   | { ok: false; response: ControlResponse }
   | { ok: true; handle: WorkerHandle; frames: Record<string, unknown>[]; end: boolean };
 
-/** Dla zakończonego zadania po migawce wysyłamy ramkę rozliczenia i zamykamy strumień. */
+/** Dla zakończonego zadania po migawce wysyłana jest ramka rozliczenia, a strumień zostaje zamknięty. */
 function subscribeOpening(
   op: Extract<DaemonOp, { op: "subscribe" }>,
   context: ServerContext,
@@ -551,7 +551,7 @@ function acknowledgement(op: string, short: string, handle: WorkerHandle): Contr
 }
 
 /**
- * Gdy identyfikator jednorazowy zgadza się z zapamiętanym rozstrzygnięciem, odpowiadamy z pamięci.
+ * Gdy identyfikator jednorazowy zgadza się z zapamiętanym rozstrzygnięciem, odpowiedź pochodzi z pamięci.
  * Poprzednie zlecenie o tym samym skrócie wydłuża czekanie jednorazowo; po upływie czasu wynikiem
  * jest `ESTALE`, a przy braku jakiegokolwiek procesu roboczego `ETIMEOUT`.
  */
@@ -646,7 +646,7 @@ interface RespawnFacts {
   countStall: boolean;
 }
 
-/** Flagę odpowiedzi po wznowieniu dodajemy tylko dla zadania w tempie aktywnym. */
+/** Flaga odpowiedzi po wznowieniu jest dodawana tylko dla zadania w tempie aktywnym, a w pozostałych usuwana. */
 function resumeFlags(flags: readonly string[], wasActive: boolean): string[] {
   if (!wasActive) return flags.filter((flag) => flag !== REPLY_ON_RESUME);
   return flags.includes(REPLY_ON_RESUME) ? [...flags] : [...flags, REPLY_ON_RESUME];
@@ -654,7 +654,7 @@ function resumeFlags(flags: readonly string[], wasActive: boolean): string[] {
 
 /**
  * Zlecenie ma źródło `respawn`. Istniejący transkrypt z wiadomościami wznawia rozmowę, a w innym
- * razie powtarzamy pierwotny sposób uruchomienia. Restart po zawieszeniu zwiększa jego licznik.
+ * razie powtarzany jest pierwotny sposób uruchomienia. Restart po zawieszeniu zwiększa jego licznik.
  */
 function respawnDispatch(dispatch: Dispatch, facts: RespawnFacts): Dispatch {
   const launch: Dispatch["launch"] = facts.hasMessages
@@ -695,7 +695,7 @@ function stallActionable(handle: WorkerHandle, ticks: number, thresholdTicks: nu
   return handle.heldOnSignIn !== true && handle.dispatch.launch.mode !== "exec";
 }
 
-/** Po wyczerpaniu limitu restartów rezygnujemy z dalszych prób, wcześniej uruchamiamy ponownie. */
+/** Po wyczerpaniu limitu restartów dalsze próby są zaniechane, wcześniej proces jest uruchamiany ponownie. */
 function stallDecision(handle: WorkerHandle, respawnLimit: number): "give-up" | "respawn" {
   return (handle.dispatch.attachStallRespawns ?? 0) >= respawnLimit ? "give-up" : "respawn";
 }

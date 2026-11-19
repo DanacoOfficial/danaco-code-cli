@@ -11,7 +11,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { defineGroup } from "../../../config/index.ts";
-import { enabled, eventLines, eventText, fingerprint, isOperatorMessage, messageText, normalizeText } from "../control-base.ts";
+import { enabled, eventText, fingerprint, isOperatorMessage, messageText, normalizeText } from "../control-base.ts";
 import type { JsonObject } from "../control-base.ts";
 import { answered, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
@@ -26,7 +26,7 @@ import { safeSession, stateDir } from "../work-mode/state.ts";
 import { developerAccounts, pythonLength, readTranscript, sessionAccount, withholdEvent } from "./stop-support.ts";
 import type { StopAgentDeps } from "./stop-support.ts";
 
-/** Wyłącznik awaryjny agenta (`DANACO_CODE_CLI_BREVITY_AGENT`, dawniej `DCC_BREVITY_AGENT`). */
+/** Wyłącznik awaryjny agenta (`DANACO_CODE_CLI_BREVITY_AGENT`). */
 const BREVITY_AGENT = defineGroup("BREVITY_AGENT", {});
 
 const AGENT_PREFIX = "brevity_agent";

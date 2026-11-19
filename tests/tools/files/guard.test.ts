@@ -2,11 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy strażnika ścieżek, maskowania, stronicowania i rejestru odczytów podsystemu files
-// (przypadki wspólne 1–9, 39 oraz logika pomocnicza).
+// Testy modułu guard (ścieżki chronione), maskowania, stronicowania i rejestru odczytów
+// podsystemu files (przypadki wspólne 1–9, 39 oraz logika pomocnicza).
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { SNAPSHOTS } from "../../../src/tools/files/common.ts";
 import { checkPath, exclusionGlobs, isProtected, maskResult } from "../../../src/tools/files/guard.ts";
@@ -188,7 +188,5 @@ describe("read registry", () => {
     expect(registry.loadSnapshot(paths[2]!)).toEqual(["aa", "text"]);
     expect(registry.saveSnapshot(paths[0]!, "aa", "x".repeat(2000), 1024)).toBe(false);
     expect(mergeSpans([[5, 6], [1, 2], [3, 4]])).toEqual([[1, 6]]);
-    writeFileSync(join(fixture.work, "unused.txt"), "x");
   });
 });
-

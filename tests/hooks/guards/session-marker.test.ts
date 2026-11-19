@@ -4,7 +4,7 @@
 //
 // Testy modułu znacznika sesji: zakres z pliku cgroup, tryby decyzji, odblokowanie w znaczniku,
 // listy kont w trybie `konto`, zapis i unieważnienie znaczników, znacznik nadzorcy i sprzątanie.
-// Oczekiwane wartości pochodzą z uruchomienia `guards/session_marker.py`.
+// Oczekiwane wartości pochodzą z uruchomienia skryptu `session_marker.py`.
 
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
@@ -36,7 +36,7 @@ afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 /** Stały czas prób (sekundy). */
 const NOW = 1_800_000_000.25;
 
-/** Zakres sesji próbnej i drugi zakres. */
+/** Zakres sesji próbnej. */
 const SCOPE = "danaco-agent-proj-prof-0123abcd";
 
 /** Drugi zakres sesji próbnej. */

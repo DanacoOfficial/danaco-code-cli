@@ -3,8 +3,7 @@
 // Version: 1.1.0
 //
 // Akcje zadań cyklicznych: polecenie bash w odłączonej grupie procesów (wyjście do pliku, limit
-// czasu, blokada nakładania, kończenie grup) oraz komunikat do skrzynki sesji `inbox.jsonl`.
-// Akcje nie uruchamiają agentów AI.
+// czasu, blokada nakładania) oraz komunikat do skrzynki sesji `inbox.jsonl`; bez agentów AI.
 
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -40,7 +39,6 @@ interface RunHandle {
   done: Promise<void>;
 }
 
-/** Wynik komunikatu: ścieżka skrzynki. */
 interface MessageHandle {
   inbox: string;
 }
@@ -51,10 +49,7 @@ interface ClaimedJob {
   lock: FileLock | null;
 }
 
-/**
- * Wykonawca akcji jednej sesji. Śledzi działające procesy, aby `terminateJob` i `terminateAll`
- * mogły zakończyć całe grupy procesów (SIGTERM, po zwłoce SIGKILL).
- */
+/** Wykonawca akcji sesji; śledzi procesy, aby kończyć całe grupy (SIGTERM, po zwłoce SIGKILL). */
 class CronActions {
   readonly #store: CronStore;
   readonly #settings: CronSettings;
@@ -65,7 +60,6 @@ class CronActions {
   readonly #running = new Map<number, { jobId: string; child: ChildProcess }>();
   readonly #pending = new Set<Promise<void>>();
 
-  /** Wiąże akcje z magazynem, ustawieniami, zegarem, ujściem, polityką ścieżek i środowiskiem. */
   constructor(store: CronStore, settings: CronSettings, clock: Clock, sink: CronSink, guard: PathGuard, env: EnvSource) {
     this.#store = store;
     this.#settings = settings;
@@ -118,8 +112,8 @@ class CronActions {
   }
 
   /**
-   * Blokada nakładania zadania (`cron/<id>.run.lock`, bez czekania). Zwraca uchwyt albo `null`,
-   * gdy poprzednie uruchomienie — także z innego procesu sesji — jeszcze trwa.
+   * Blokada nakładania zadania (plik `<id>.run.lock` w katalogu zadań, bez czekania). Zwraca
+   * uchwyt albo `null`, gdy poprzednie uruchomienie — także z innego procesu sesji — jeszcze trwa.
    */
   acquireRunLock(jobId: string): FileLock | null {
     return tryLock(join(this.#store.directory(true), jobId + ".run.lock"));
@@ -143,7 +137,7 @@ class CronActions {
     }, this.#settings.killGraceS * MS_PER_SECOND, { unref: true });
   }
 
-  /** Kod wyjścia w konwencji oryginału: ujemny numer sygnału, gdy proces został zabity. */
+  /** Kod wyjścia procesu albo ujemny numer sygnału, gdy proces został zabity. */
   #exitCode(code: number | null, signal: NodeJS.Signals | null): number {
     if (code !== null) return code;
     const number = signal === null ? 0 : osConstants.signals[signal];

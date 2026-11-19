@@ -28,7 +28,7 @@ function jsonSelect(data: unknown, path: string): unknown {
       walked += "[" + index + "]";
     } else {
       const name = key ?? double ?? single ?? "";
-      if (typeof current !== "object" || current === null || Array.isArray(current) || !(name in current)) {
+      if (typeof current !== "object" || current === null || Array.isArray(current) || !Object.hasOwn(current, name)) {
         const available = typeof current === "object" && current !== null && !Array.isArray(current) ? Object.keys(current).slice(0, 10).join(", ") : "";
         throw new Error("json_path stops at " + walked + ": no key " + name + (available !== "" ? ". Available: " + available : ""));
       }

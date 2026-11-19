@@ -6,7 +6,7 @@
 // Złożenie obsługi zdarzeń trybów pracy: z jednego zestawu opcji powstają zależności wszystkich
 // etapów (wiadomość, narzędzie, Stop, sesja, czuwanie), a wejście uruchamia wybrany tryb hooka.
 
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { bindAccounts } from "../guards/accounts-guard.ts";
 import { passwordContext, unlockPath, unlockedByParent, unlockedFlag, unlockedForGuard } from "../guards/password.ts";
 import { MODE_MARKER, decision as markerDecision, loggerSyslog, unlockedByMarker } from "../guards/session-marker.ts";
@@ -17,7 +17,7 @@ import { ControlBase } from "../control-base.ts";
 import * as account from "./account-variables.ts";
 import { questionAllowed, onStop, onTool, sessionStart } from "./chat-silence.ts";
 import * as decisions from "./decisions.ts";
-import { agentNotifications, beforeEvent, handleCommands, isSubagent, loopCostReport, measureLoop, teamAtEvent, writeCostReport } from "./event-flow.ts";
+import { agentNotifications, beforeEvent, handleCommands, loopCostReport, measureLoop, teamAtEvent, writeCostReport } from "./event-flow.ts";
 import { armObserverSafely, armWhenSupervisionEnabled, handleObserver, handleProcess, armProcess } from "./event-loops.ts";
 import type { DetachedKind, LoopDeps } from "./event-loops.ts";
 import { main } from "./event-main.ts";
@@ -27,7 +27,7 @@ import type { EventContext } from "./event-ports.ts";
 import { commandsWithQueue, receiveQueue } from "./event-queue.ts";
 import type { RulesHookPort } from "./event-session.ts";
 import type { StopPorts } from "./event-stop-ports.ts";
-import { evaluateTool, hardRules, refusalScope, toolsWriteTargets } from "./event-tool-evaluate.ts";
+import { hardRules, toolsWriteTargets } from "./event-tool-evaluate.ts";
 import { handleSubagentPrompt, handleTool, isPasswordMessage, limitMeasurement, passwordNoticeSafely } from "./event-tool-handle.ts";
 import type { HandleDeps, HandlePorts } from "./event-tool-handle.ts";
 import type { ToolPorts } from "./event-tool-ports.ts";
@@ -44,16 +44,13 @@ import { afterHook, lookupUserName } from "./hook-rules-run.ts";
 import { withNotices } from "./instant-commands.ts";
 import * as interruption from "./interruption.ts";
 import * as limits from "./limits.ts";
-import * as loopGuard from "./loop-guard.ts";
 import type { Verdict } from "./event-tool-ports.ts";
 import { checkWait } from "./wait-limits.ts";
 import type { WaitDeps } from "./wait-limits.ts";
 import { WorkflowNaming } from "./workflow-naming.ts";
-import { routeNotice } from "./notice.ts";
 import * as resume from "./resume.ts";
 import * as rules from "./rules.ts";
 import { trustedContentFromEnv } from "./rules-parse.ts";
-import { sleepSeconds } from "./event-wiring-runtime.ts";
 import { SessionRole, DEVELOPER } from "./session-role.ts";
 import * as subagentChannel from "./subagent-channel.ts";
 import * as supervisor from "./supervisor.ts";
@@ -64,7 +61,6 @@ import type { PyDict } from "./python-value.ts";
 import { safeSession, Store } from "./state.ts";
 import * as debuggerModule from "./debugger.ts";
 import { join } from "node:path";
-import { realpathSync } from "node:fs";
 import type { MailboxStore } from "./supervisor-mailbox.ts";
 import * as team from "./team.ts";
 
@@ -85,7 +81,7 @@ interface EventHandler {
   readonly runtime: WiringRuntime;
 }
 
-/** Nazwa podkatalogu skryptów i słownika nazw plików w serwerze: katalog reguł jest nad katalogiem trybów. */
+/** Ścieżka słownika nazw plików względem katalogu trybów: katalog reguł leży dwa poziomy wyżej. */
 const NAMING_DICTIONARY = ["..", "..", "rules", "file-name-members.tsv"] as const;
 
 /** Wejście i wyjście procesu: standardowe strumienie. */
@@ -280,10 +276,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
   });
   const deps = createEventDeps(rt, modules, prompt);
 
-  const evidenceStop = {
-    EXECUTION_GUARD: "",
-  };
-  void evidenceStop;
   const stop: StopPorts = {
     evidence: {
       EXECUTION_GUIDANCE: rt.messages.text("work_mode.evidence.execution_instruction"),
@@ -429,13 +421,6 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
 
   const context: MainContext = { deps, addition: { kontekst: "", komunikat: "" }, output: [], stop, rules: rulesHook, main: mainPorts, watch };
   holder.current = context;
-  void isSubagent;
-  void evaluateTool;
-  void refusalScope;
-  void routeNotice;
-  void sleepSeconds;
-  void loopGuard;
-  void MODE_MARKER;
   return {
     context,
     runtime: rt,

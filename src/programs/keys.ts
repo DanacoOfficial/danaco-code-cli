@@ -1,6 +1,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Zmienne `DANACO_PROGRAMS_*` połączeń MCP.
 
 import { defineGroup } from "../config/index.ts";
 

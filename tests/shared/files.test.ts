@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy zapisu atomowego plików oraz kolejki zadań szeregowanych według klucza.
+
 import { afterAll, expect, test } from "bun:test";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
@@ -42,15 +45,14 @@ test("a caller-provided temporary name is used and overwritten when it already e
 test("a failed rename removes the temporary file and leaves the target untouched", async () => {
   const target = join(directory, "missing-directory", "file.json");
   const temporary = join(directory, "orphan.tmp");
-  expect(writeFileAtomic(target, "text", { temporary })).rejects.toThrow();
-  await Promise.resolve();
+  await expect(writeFileAtomic(target, "text", { temporary })).rejects.toThrow();
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect((await readdir(directory)).includes("orphan.tmp")).toBe(false);
 });
 
 test("a write into a missing directory without a temporary name fails without leaving files", async () => {
   const before = await readdir(directory);
-  expect(writeFileAtomic(join(directory, "absent", "x.json"), "text")).rejects.toThrow();
+  await expect(writeFileAtomic(join(directory, "absent", "x.json"), "text")).rejects.toThrow();
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(await readdir(directory)).toEqual(before);
 });
@@ -91,7 +93,7 @@ test("a failing task rejects its caller, lets the next task run and the key is r
     throw new Error("write failed");
   });
   const next = queue.run("file", async () => "done");
-  expect(failing).rejects.toThrow("write failed");
+  await expect(failing).rejects.toThrow("write failed");
   expect(await next).toBe("done");
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(queue.pendingKeys()).toBe(0);

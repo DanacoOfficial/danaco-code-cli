@@ -237,6 +237,5 @@ function singleRequest(target: Target, ips: string[], headers: Record<string, st
   });
 }
 
-
 export { remaining, notify, mergeHeaders, chainHeaders, singleRequest, networkError };
 export type { RequestPlan };

@@ -2,9 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wykonawca harmonogramu przejmuje zadania z terminem pod transakcją magazynu, pomija terminy
-// zaległe i nakładające się, uruchamia akcje i prowadzi pętlę obiegu odporną na wyjątki. Przy
-// wyjściu procesu zatrzymuje procesy poleceń.
+// Wykonawca harmonogramu: przejmuje zadania z terminem, uruchamia akcje i prowadzi pętlę obiegu.
 
 import type { Clock } from "../../shared/index.ts";
 import type { ClaimedJob, CronActions } from "./actions.ts";
@@ -16,11 +14,7 @@ import type { CronSink } from "./sink.ts";
 import type { CronJob, CronStore } from "./store.ts";
 import { MS_PER_SECOND, floorToSecond, formatTime, parseTime } from "./time.ts";
 
-/**
- * Wykonawca jednej sesji. `claimDue` zmienia stan zadań w magazynie i zwraca kopie do
- * uruchomienia; `runOnce` je uruchamia; `start`/`stop` sterują pętlą opartą na zegarze
- * wstrzykniętym.
- */
+/** Wykonawca jednej sesji: `claimDue` przejmuje zadania, `runOnce` je uruchamia, `start`/`stop` sterują pętlą. */
 class CronScheduler {
   readonly #store: CronStore;
   readonly #actions: CronActions;
@@ -30,7 +24,6 @@ class CronScheduler {
   #cancelTick: (() => void) | null = null;
   #exitHandler: (() => void) | null = null;
 
-  /** Wiąże wykonawcę z magazynem, akcjami, ustawieniami, zegarem i ujściem sesji. */
   constructor(store: CronStore, actions: CronActions, settings: CronSettings, clock: Clock, sink: CronSink) {
     this.#store = store;
     this.#actions = actions;
@@ -55,9 +48,8 @@ class CronScheduler {
   }
 
   /**
-   * Aktualizuje jedno aktywne zadanie względem `nowMs`: wygasłe oznacza `expired`, przyszłe
-   * pomija, spóźnione ponad tolerancję przelicza bez startu, w tolerancji przejmuje (licznik,
-   * terminy, blokada nakładania dla bash). Zwraca kopię do uruchomienia albo `null`.
+   * Aktualizuje aktywne zadanie względem `nowMs`: wygasłe oznacza `expired`, spóźnione ponad
+   * tolerancję przelicza bez startu. Zwraca kopię do uruchomienia albo `null`.
    */
   #claim(job: CronJob, nowMs: number): ClaimedJob | null {
     if (job.expires !== "" && parseTime(job.expires) <= nowMs) {
@@ -88,9 +80,8 @@ class CronScheduler {
   }
 
   /**
-   * Wyznacza zadania do uruchomienia pod transakcją. Zadanie z nieprawidłowymi danymi jest
-   * oznaczane `expired` z audytem; nieudany zapis magazynu zwalnia zdobyte blokady i zgłasza
-   * błąd.
+   * Wyznacza zadania do uruchomienia pod transakcją; zadanie z nieprawidłowymi danymi jest
+   * oznaczane `expired`, a nieudany zapis magazynu zwalnia zdobyte blokady.
    */
   claimDue(nowMs: number): ClaimedJob[] {
     const due: ClaimedJob[] = [];
@@ -116,9 +107,7 @@ class CronScheduler {
     return due;
   }
 
-  /**
-   * Jeden obieg: uruchamia przejęte zadania, zwraca ich liczbę; błąd akcji nie przerywa reszty.
-   */
+  /** Jeden obieg: uruchamia przejęte zadania i zwraca ich liczbę; błąd akcji nie przerywa reszty. */
   runOnce(nowMs: number = floorToSecond(this.#clock.now())): number {
     let started = 0;
     for (const claimed of this.claimDue(nowMs)) {
@@ -164,7 +153,6 @@ class CronScheduler {
     return true;
   }
 
-  /** Zatrzymuje pętlę i wyrejestrowuje sprzątanie przy wyjściu. */
   stop(): void {
     if (this.#cancelTick !== null) this.#cancelTick();
     this.#cancelTick = null;

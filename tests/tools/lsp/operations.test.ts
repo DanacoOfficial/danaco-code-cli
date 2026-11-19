@@ -1,8 +1,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import * as fs from "node:fs";
 import * as path from "node:path";
 import { fromLspColumn, hoverText, lineOf, normalizeDiagnostics, normalizeLocations, normalizeSymbols, toLspColumn } from "../../../src/tools/lsp/normalize.ts";
 import { runOperation } from "../../../src/tools/lsp/operation.ts";
@@ -259,12 +259,11 @@ describe("operations through the fake server", () => {
     expect(pool.active()).toEqual([]);
   });
 
-  test("line reader refuses protected files and keeps the hover empty for a protected definition", async () => {
+  test("line reader refuses protected files", async () => {
     const secret = write(project.root, "restricted/keys.py", "def api_password():\n    return 'SECRET-XYZ-123'\n");
     const restore = withEnv({ DANACO_TOOLS_FILES_PATHS_PROTECTED: path.join(project.root, "restricted") });
     try {
       expect(lineOf(secret, 1, localContext(project.root))).toBe("");
-      expect(fs.existsSync(secret)).toBe(true);
     } finally {
       restore();
     }

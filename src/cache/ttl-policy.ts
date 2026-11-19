@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wybór czasu życia znacznika (5 minut albo 1 godzina) według łańcucha decyzji z oryginału:
+// Wybór czasu życia znacznika (5 minut albo 1 godzina) według łańcucha decyzji z pierwowzoru:
 // wymuszenie, zmienne, ustawienia, agent, subskrypcja, lista dozwolonych źródeł.
 
 import type { CacheKeys, Ttl } from "./keys.ts";
@@ -34,7 +34,7 @@ interface TtlDecision {
   reason: TtlReason;
 }
 
-/** Nazwę modelu porównujemy z listą rodzin wyłączonych bez rozróżniania wielkości liter. */
+/** Nazwa modelu jest porównywana z listą wyłączonych rodzin bez rozróżniania wielkości liter. */
 function cachingDisabledForModel(model: string, keys: CacheKeys): boolean {
   const lower = model.toLowerCase();
   return keys.disabledModelFamilies.some((family) => family !== "" && lower.includes(family.toLowerCase()));
@@ -45,12 +45,12 @@ function matchesSource(source: string, patterns: readonly string[]): boolean {
   return patterns.some((pattern) => (pattern.endsWith("*") ? source.startsWith(pattern.slice(0, -1)) : source === pattern));
 }
 
-/** Źródło resume_cache_warm traktujemy jak sdk. */
+/** Źródło resume_cache_warm jest traktowane jak sdk. */
 function isMainThreadSource(source: string, keys: CacheKeys): boolean {
   return matchesSource(source === "resume_cache_warm" ? "sdk" : source, keys.oneHourSources);
 }
 
-/** Kolejność sprawdzeń jest zgodna z oryginałem. */
+/** Kolejność sprawdzeń jest zgodna z pierwowzorem. */
 function resolveTtl(keys: CacheKeys, context: TtlContext): TtlDecision {
   if (context.cachingDisabledForModel === true) return { ttl: keys.ttlShort, reason: "caching_disabled" };
   if (keys.ttlForce5m) return { ttl: "5m", reason: "force_5m_env" };

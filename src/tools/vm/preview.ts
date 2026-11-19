@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zdarzenia panelu maszyn (rodzaj `vm`) w podglądzie operatora: stan sesji, cel `pula/zadanie`,
-// skrót wyjścia klienta i pola dodatkowe zrzutu, arkusza i adresu.
+// Zdarzenia panelu maszyn (rodzaj `vm`) w podglądzie operatora.
 
 import { keyValue, viewModel, withId } from "../../view/index.ts";
 import type { KeyValueEntry } from "../../view/index.ts";
@@ -12,13 +11,9 @@ import { jobId } from "./client.ts";
 import { toolName } from "./names.ts";
 import type { Call } from "./types.ts";
 
-/** Stan sesji w panelu maszyn. */
 type PreviewState = "running" | "ok" | "error" | "stopped";
 
-/**
- * Zdarzenie panelu maszyn: narzędzie, rodzina `Vm`, stan, cel `pula/zadanie`, skrót wyjścia
- * oraz pola dodatkowe: ścieżka zrzutu, adres podglądu, cel arkusza.
- */
+/** Zdarzenie panelu maszyn: narzędzie, stan, cel `pula/zadanie`, skrót wyjścia i pola dodatkowe (zrzut, adres, arkusz). */
 interface PreviewEvent {
   kind: "vm";
   tool: string;
@@ -31,17 +26,11 @@ interface PreviewEvent {
   sheet?: string;
 }
 
-/** Identyfikator węzła widoku zdarzeń panelu maszyn. */
 const PREVIEW_NODE_ID = "vm-preview";
-/** Wzorzec pierwszego adresu http w wyjściu podglądu. */
 const URL_PATTERN = /https?:\/\/[^\s"'<>]+/;
-/** Wzorzec wiersza ze ścieżką zrzutu w wyniku. */
 const SCREENSHOT_PATTERN = /^screenshot: (.+)$/m;
 
-/**
- * Tekst w jednym wierszu, najwyżej `limit` znaków; dłuższy ucięty na granicy słowa (gdy odstęp
- * leży w drugiej połowie) z wielokropkiem.
- */
+/** Tekst w jednym wierszu do `limit` znaków; dłuższy jest ucinany na granicy słowa (gdy odstęp leży w drugiej połowie) z wielokropkiem. */
 function clipLine(text: string, limit: number): string {
   const flat = text.split(/\s+/).filter((part) => part !== "").join(" ");
   if (flat.length <= limit) return flat;
@@ -62,10 +51,7 @@ function entriesOf(event: PreviewEvent): KeyValueEntry[] {
   return entries;
 }
 
-/**
- * Emituje zdarzenie panelu maszyn przez kanał widoków kontekstu; przy wyłączonym podglądzie
- * zwraca `undefined` i nic nie emituje. Cel to `pula/zadanie` albo sama pula bez zadania.
- */
+/** Emituje zdarzenie panelu maszyn; przy wyłączonym podglądzie zwraca `undefined`. Cel to `pula/zadanie` albo sama pula. */
 function emitPreview(call: Call, state: PreviewState, summary: string, extra: Partial<Pick<PreviewEvent, "screenshot" | "url" | "sheet">> = {}): PreviewEvent | undefined {
   if (!call.runtime.settings.PREVIEW_ENABLED) return undefined;
   const job = jobId(call.input, call.runtime);
@@ -75,11 +61,7 @@ function emitPreview(call: Call, state: PreviewState, summary: string, extra: Pa
   return event;
 }
 
-/**
- * Zdarzenie po wykonaniu operacji: stan `error` przy błędzie, `stopped` po udanym stop, inaczej
- * `ok`; skrót tekstu wyniku oraz ścieżka zrzutu, adres podglądu albo plik arkusza zależnie od
- * operacji.
- */
+/** Zdarzenie po operacji: `error` przy błędzie, `stopped` po udanym stop, inaczej `ok`; zawiera skrót wyniku oraz zrzut, adres albo plik arkusza. */
 function finishPreview(call: Call, text: string, failed: boolean): PreviewEvent | undefined {
   const extra: Partial<Pick<PreviewEvent, "screenshot" | "url" | "sheet">> = {};
   const textMax = call.runtime.settings.TEXT_MAX_CHARS;

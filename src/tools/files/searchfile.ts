@@ -232,7 +232,7 @@ async function runSearchFile(input: Record<string, unknown>, ctx: Parameters<Too
   return buildResult(run, { text, control: [...page.control, ...control], data, view, unchangedSince: input["unchanged_since"] });
 }
 
-/** Czy ścieżka istnieje i jest katalogiem (pomocnik testów i widoku). */
+/** Czy ścieżka istnieje i jest katalogiem. */
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();

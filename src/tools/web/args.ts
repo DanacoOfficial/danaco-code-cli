@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt argumentów wywołania (port pomocników rdzenia MCP): pola tekstowe, liczbowe, logiczne i
-// wyboru z zakresami i wartościami domyślnymi. Naruszenie zgłasza ToolError invalid_argument z
-// pełnym zdaniem.
+// Odczyt argumentów wywołania: pola tekstowe, liczbowe, logiczne i wyboru z zakresami i wartościami
+// domyślnymi; naruszenie zgłasza ToolError invalid_argument.
 
 import { ToolError } from "../tool.ts";
 

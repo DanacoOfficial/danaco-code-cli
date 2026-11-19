@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy rejestru workerów: żywotność, kontrola pliku, odczyt z leczeniem oraz adopcja workerów.
+// Testy rejestru procesów roboczych: żywotność, kontrola pliku, odczyt z naprawą oraz przejmowanie.
 
 import { expect, test } from "bun:test";
 import {

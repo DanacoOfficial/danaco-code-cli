@@ -1,3 +1,4 @@
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Podsystem `core` — wsparcie rdzenia dla narzędzi wbudowanych
 
 Port części pakietu `danaco_core` (pierwowzór: `/danaco-nexus/danaco-projects/danaco-code-mcp/core/danaco_core`), z których korzystają
@@ -34,7 +35,9 @@ z `src/config/index.ts` pod nazwą `DANACO_TOOLS_CORE_<NAZWA>`; inne formy nazw 
 
 | Zmienna | Typ | Domyślna | Znaczenie |
 |---|---|---|---|
-| `DANACO_TOOLS_CORE_ETAG_LEN` | liczba | 12 | długość etagu (ograniczana do 4–64) |
+| `DANACO_TOOLS_CORE_ETAG_LEN` | liczba | 12 | długość etagu (ograniczana do przedziału `ETAG_LEN_MIN`–`ETAG_LEN_MAX`) |
+| `DANACO_TOOLS_CORE_ETAG_LEN_MIN` | liczba | 4 | dolna granica długości etagu |
+| `DANACO_TOOLS_CORE_ETAG_LEN_MAX` | liczba | 64 | górna granica długości etagu |
 | `DANACO_TOOLS_CORE_CACHE_DIR` | tekst | `""` → `$TMPDIR/danaco-tools/cache` | katalog cache dyskowego i migawek (`cursors/`) |
 | `DANACO_TOOLS_CORE_CACHE_MAX_MB` | liczba | 64 | limit dysku `ContentCache` |
 | `DANACO_TOOLS_CORE_CACHE_MEMORY_BYTES` | liczba | 33554432 | limit pamięci `ContentCache` |
@@ -46,6 +49,7 @@ z `src/config/index.ts` pod nazwą `DANACO_TOOLS_CORE_<NAZWA>`; inne formy nazw 
 | `DANACO_TOOLS_CORE_MASK_RESULTS` | przełącznik | true | maskowanie treści wyniku (wyłącza wartość fałszywa: `0`, `false`, `no`, `off`) |
 | `DANACO_TOOLS_CORE_MASK_MIN_VALUE` | liczba | 8 | próg długości wartości pary w `mask` |
 | `DANACO_TOOLS_CORE_MASK_MIN_RESULT_VALUE` | liczba | 16 | próg długości wartości pary w `maskResult` |
+| `DANACO_TOOLS_CORE_PATH_HASH_LEN` | liczba | 12 | długość skrótu `path_hash` w dzienniku bezpieczeństwa |
 | `DANACO_TOOLS_CORE_RESULT_MAX_CHARS` | liczba | 10000 | sufit znaków wyniku |
 | `DANACO_TOOLS_CORE_CHARS_PER_TOKEN` | liczba | 2 | znaki na token w `resultLimit` |
 | `DANACO_TOOLS_CORE_RESULT_MARGIN_PCT` | liczba | 20 | margines procentowy w `resultLimit` (ograniczany 0–90) |
@@ -121,7 +125,7 @@ Spoza grupy: `DANACO_TOOLS_FILES_PATHS_PROTECTED` (grupa `TOOLS_FILES`, lista ś
 27. `protectedEntries`: `DANACO_TOOLS_FILES_PATHS_PROTECTED` dzielone dwukropkami, puste i białe pomijane, wpisy bez przycinania jak w pierwowzorze (`"a: b : :c d"` → `["a"," b ","c d"]`); przycięcie następuje w `protectedRoots`.
 28. `protectedRoots`: każdy wpis rozwijany (`~`, względny wobec cwd, `..`) w postaci leksykalnej i realpath, bez duplikatów.
 29. `isProtected`: błąd kanonizacji → `true`; sprawdzane są obie postacie (leksykalna i rozwiązana); chronione gdy pod którymkolwiek korzeniem; człon `.gnupg` zawsze; bez `secrets_guard` także człony `.sekrety`, `.ssh`, pliki środowiska (`.env`, `*.env`, `.env.*` poza szablonami `.example .sample .template .dist .tpl`), drzewo `/root`, `/etc/shadow`, `/etc/gshadow` (także `/etc/shadow-`); z zainstalowanym `secrets_guard` wołany `secretPath(item)` i `secretPath(item + "/")` z ustawionym `cwd`; wyjątek guardu → `true` (fail-closed).
-30. `checkPath(op, path, cwd, tool)`: zwraca ścieżkę rozwiązaną albo rzuca `PolicyDenied`; zapisuje zdarzenie `path` z `tool`, `op`, `decision` (`allow`/`deny`) i `path_hash` (12 znaków sha256 ścieżki rozwiązanej); ścieżka niepoprawna → zdarzenie z `reason: "invalid"` bez `path_hash`; pierwsze wywołanie w procesie zapisuje raz zdarzenie `guard_source` (`source`, `file`, `reason`).
+30. `checkPath(op, path, cwd, tool)`: zwraca ścieżkę rozwiązaną albo rzuca `PolicyDenied`; zapisuje zdarzenie `path` z `tool`, `op`, `decision` (`allow`/`deny`) i `path_hash` (pierwsze `PATH_HASH_LEN` znaków, domyślnie 12, sha256 ścieżki rozwiązanej); ścieżka niepoprawna → zdarzenie z `reason: "invalid"` bez `path_hash`; pierwsze wywołanie w procesie zapisuje raz zdarzenie `guard_source` (`source`, `file`, `reason`).
 31. Odmowa dla `/root`, `/root/notes.txt`, `/root/sub/new.txt`, `/root/.bashrc` przy każdej operacji, gdy `/root` jest wpisem chronionym; `/rootless/file.txt`, `/etc/hostname` pozostają otwarte.
 32. `filterPaths`/`partitionPaths`: kolejność zachowana; `partitionPaths` zwraca `[dozwolone, liczba ukrytych]`; `cwd` przekazywane do `isProtected`.
 33. `exclusionGlobs(root)`: `!**/<człon>/**` dla członów zależnych od stanu guardu (`ALWAYS` albo `FALLBACK`), potem `!**/<ścieżka względna>/**` dla korzeni chronionych leżących w `root` (nie równych `root`).

@@ -134,7 +134,7 @@ const FIXED_SECONDS = 1731960000;
 let workspace = "";
 let counter = 0;
 
-/** Wykonuje polecenie git w katalogu z ustaloną tożsamością i datami. */
+/** Wykonuje polecenie git z ustaloną tożsamością i datami. */
 function git(...args: string[]): void {
   execFileSync("git", args, { env: GIT_ENV, stdio: "ignore" });
 }
@@ -169,7 +169,7 @@ function bashEvent(repository: string, command: string, id: string, extra: Recor
   return { tool_name: "Bash", cwd: repository, session_id: "sesja-12345678", tool_input: { command }, tool_use_id: id, ...extra };
 }
 
-/** Zwraca odmowę z wyniku hooka albo `undefined`, gdy hook nie odmówił. */
+/** Zwraca sekcję `hookSpecificOutput` wyniku hooka albo `undefined`, gdy hook nie zwrócił decyzji. */
 function refusalOf(run: { output?: { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } } }) {
   return run.output?.hookSpecificOutput;
 }

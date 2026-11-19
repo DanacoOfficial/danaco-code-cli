@@ -21,7 +21,6 @@ import { decodeBody } from "./render.ts";
 import { asToolError, etagOf, httpError, previewSettings, requireNetwork } from "./runtime.ts";
 import type { Resolver } from "./url.ts";
 
-/** Nazwa narzędzia po zbudowaniu. */
 const SEARCH = "SearchWeb";
 
 /** Wzorzec nazwy domeny w polu `site`. */
@@ -39,7 +38,6 @@ const VOID_TAGS = new Set(["br", "img", "hr", "input", "meta", "link", "wbr"]);
 /** Nazwa domeny dostawcy domyślnego, której przekierowania `uddg` są rozwijane. */
 const PROVIDER_DOMAIN = "duckduckgo.com";
 
-/** Jeden wynik wyszukiwania. */
 interface SearchHit {
   title: string;
   url: string;
@@ -89,7 +87,6 @@ function resolveTarget(href: string, base: string): string {
   return absolute.href;
 }
 
-/** Zwija białe znaki do jednej spacji. */
 function squash(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
@@ -97,8 +94,7 @@ function squash(text: string): string {
 /**
  * Zbiera trójki (tytuł, adres, fragment) ze zdarzeń tokenizera: tytuł z odnośnika o klasie wyniku
  * (w trybie `loose` z każdego odnośnika w nagłówku h2/h3), fragment z elementu o klasie
- * zawierającej
- * `snippet`; reklamy (`result--ad`) i powtórzone adresy są pomijane.
+ * zawierającej `snippet`; reklamy (`result--ad`) i powtórzone adresy są pomijane.
  */
 class ResultParser {
   readonly results: SearchHit[] = [];
@@ -182,9 +178,7 @@ function parseResults(html: string, base: string, snippetMax: number): SearchHit
   return [];
 }
 
-/**
- * (zapytanie wysyłane z operatorem site:, zapytanie bez operatora); walidacja pól query i site.
- */
+/** Zwraca (zapytanie z operatorem site:, zapytanie bez operatora) i waliduje pola query oraz site. */
 function buildQuery(args: Args, settings: WebSettings): [string, string] {
   const query = textArgument(args, "query", true, 1, settings.SEARCH_MAX_QUERY);
   if (!query) throw new ToolError("invalid_argument", "Field query must not be empty.");
@@ -214,7 +208,7 @@ function resultsText(rows: SearchHit[]): string {
 }
 
 /**
- * Obsługa `SearchWeb`: walidacja, bramka uprawnień, żądanie do dostawcy, parser, podgląd i wynik.
+ * Obsługa `SearchWeb`: walidacja, kontrola uprawnień, żądanie do dostawcy, parser, podgląd i wynik.
  */
 async function searchHandler(args: Args, context: ToolContext, deps: SearchDeps): Promise<ToolResult> {
   const env = context.env;

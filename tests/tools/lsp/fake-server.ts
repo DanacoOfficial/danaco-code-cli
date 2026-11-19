@@ -111,7 +111,6 @@ function handle(message: Message): void {
       break;
     case "exit":
       process.exit(0);
-      break;
     default:
       if (id !== undefined) send({ jsonrpc: "2.0", id, error: { code: -32601, message: "unknown" } });
   }

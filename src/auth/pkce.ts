@@ -33,7 +33,7 @@ interface AuthorizeUrlInput {
   loginMethod?: string;
 }
 
-/** Kolejność parametrów adresu jest zgodna z oryginałem. */
+/** Kolejność parametrów adresu jest zgodna z pierwowzorem. */
 function buildAuthorizeUrl(input: AuthorizeUrlInput): string {
   const url = new URL(input.authorizeUrl);
   url.searchParams.append("code", "true");

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -78,7 +79,7 @@ const addDir: Command = {
   kind: "local",
   run: (args) => {
     if (args === "") return { text: "Podaj ścieżkę katalogu." };
-    return { text: "Dodano katalog roboczy " + args + ".", effect: { kind: "addDir", path: args } };
+    return { text: "Katalog roboczy do dodania: " + args + ".", effect: { kind: "addDir", path: args } };
   },
 };
 
@@ -102,7 +103,7 @@ const exportCommand: Command = {
   kind: "local",
   run: (args) => {
     if (args === "") return { text: "Podaj ścieżkę pliku docelowego." };
-    return { text: "Zapisuję rozmowę do " + args + ".", effect: { kind: "export", path: args } };
+    return { text: "Zapisywanie rozmowy do " + args + ".", effect: { kind: "export", path: args } };
   },
 };
 
@@ -121,7 +122,7 @@ const init: Command = {
   description: "Tworzy plik instrukcji projektu DANACO.md.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Tworzę plik instrukcji projektu.", effect: { kind: "init" } }),
+  run: () => ({ text: "Tworzenie pliku instrukcji projektu.", effect: { kind: "init" } }),
 };
 
 const tasks: Command = {
@@ -130,7 +131,7 @@ const tasks: Command = {
   description: "Otwiera widok zadań działających w tle.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram widok zadań.", effect: { kind: "openView", view: "tasks" } }),
+  run: () => ({ text: "Otwieranie widoku zadań.", effect: { kind: "openView", view: "tasks" } }),
 };
 
 const agents: Command = {
@@ -139,7 +140,7 @@ const agents: Command = {
   description: "Otwiera widok agentów działających w tle.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram widok agentów.", effect: { kind: "openView", view: "agents" } }),
+  run: () => ({ text: "Otwieranie widoku agentów.", effect: { kind: "openView", view: "agents" } }),
 };
 
 function extraCommands(): Command[] {

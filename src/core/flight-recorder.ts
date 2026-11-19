@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Rejestrator zdarzeń sesji w buforze pierścieniowym o ograniczonej pojemności: wycinki według
+// numeru sekwencji, czasu, typu i żądania, oś czasu w przedziałach oraz eksport w formacie JSONL.
 
 import type { CoreConfig } from "./keys.ts";
 import type { EnvelopedEvent, EventFilter } from "./event.ts";

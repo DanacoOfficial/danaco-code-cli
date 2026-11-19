@@ -1,10 +1,14 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy stanu hooków: nazwy plików, odciski narzędzi, zapis stanu guarda, blokady plików i
+// serializacja JSON zgodna z serwerem.
+
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileLockAvailable, flockFileLock } from "../../src/shared/file-lock.ts";
 import { pythonJson } from "../../src/shared/python-json.ts";
 import { HookState, STATE_ROOT_NAME, hooksStateDirectory, realPath, safeName, toolFingerprint } from "../../src/hooks/danaco/state.ts";
@@ -80,6 +84,12 @@ test("readGuardState returns an empty state when the file is missing or does not
   withDirectory((directory) => {
     const state = new HookState(directory);
     expect(state.readGuardState("missing")).toEqual({});
+    const file = state.guardStatePath("invalid");
+    mkdirSync(dirname(file), { recursive: true });
+    for (const text of ["[1, 2]", '"text"', "{broken"]) {
+      writeFileSync(file, text);
+      expect(state.readGuardState("invalid")).toEqual({});
+    }
   });
 });
 

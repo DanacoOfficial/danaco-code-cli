@@ -2,6 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
+// Kontrakty portu wykonawczego agentów.
 
 import type { AgentId, AgentSpec, Spent } from "./types.ts";
 

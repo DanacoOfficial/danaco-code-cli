@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Żądania sterujące silnika do klienta: wysłanie żądania z identyfikatorem, oczekiwanie na jedną
+// Żądania sterujące Code CLI do klienta: wysłanie żądania z identyfikatorem, oczekiwanie na jedną
 // odpowiedź, dopasowanie jej do żądania, wycofanie żądania po przerwaniu oczekiwania i odrzucenie
 // wszystkich oczekujących po zamknięciu wejścia.
 
@@ -91,14 +91,24 @@ function createControlRequests(deps: RequestsDeps): ControlRequests {
         request: body,
       };
       return new Promise<T>((resolve, reject) => {
+        const onAbort = (): void => {
+          if (pending.has(requestId)) withdraw(requestId);
+        };
+        const release = (): void => options.signal?.removeEventListener("abort", onAbort);
         const entry: PendingRequest = {
           request,
-          resolve: (value) => resolve(value as T),
-          reject,
+          resolve: (value) => {
+            release();
+            resolve(value as T);
+          },
+          reject: (reason) => {
+            release();
+            reject(reason);
+          },
           parse: options.parse,
         };
         pending.set(requestId, entry);
-        options.signal?.addEventListener("abort", () => withdraw(requestId), { once: true });
+        options.signal?.addEventListener("abort", onAbort, { once: true });
         deps.write(request);
       });
     },

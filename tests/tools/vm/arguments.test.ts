@@ -29,7 +29,7 @@ afterEach(() => {
   removeRoot(root);
 });
 
-/** Kod i komunikat błędu rzuconego przez funkcję; pusty napis bez błędu. */
+/** Kod i komunikat błędu narzędzia; `none` bez błędu, `other` dla błędu innego rodzaju. */
 function codeOf(fn: () => unknown): string {
   try {
     fn();

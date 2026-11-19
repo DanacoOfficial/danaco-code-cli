@@ -3,8 +3,7 @@
 // Version: 1.1.0
 //
 // Grupa zmiennych TOOLS_SHELL (DANACO_TOOLS_SHELL_<NAZWA>) i stałe reguły 3 sekund. Liczby i
-// progi oryginału są zmiennymi z wartością domyślną, a logika narzędzi czyta wyłącznie odczytane
-// wartości.
+// progi pierwowzoru są zmiennymi z wartością domyślną; logika narzędzi czyta tylko ich wartości.
 
 import path from "node:path";
 import { defineGroup, readGroup } from "../../config/index.ts";

@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy złożenia rejestru kont dla silnika i komendy `/account`: konto tymczasowe ze środowiska,
+// Testy złożenia rejestru kont dla Code CLI i komendy `/account`: konto tymczasowe ze środowiska,
 // ścieżki katalogu kont, przełączanie, logowanie, wylogowanie oraz klient na rejestrze kont.
 
 import { describe, expect, test } from "bun:test";
@@ -29,7 +29,7 @@ async function twoAccounts(): Promise<AccountRegistry> {
   return registry;
 }
 
-describe("account registry setup for the engine", () => {
+describe("account registry setup for Code CLI", () => {
   test("the accounts directory defaults to the home directory and follows the variable", () => {
     expect(accountsDirectory({}, "/home/u")).toBe("/home/u/.danaco/accounts");
     expect(accountsDirectory({ DANACO_AUTH_ACCOUNTS_DIR: "/srv/acc" }, "/home/u")).toBe("/srv/acc");
@@ -73,7 +73,7 @@ describe("account registry setup for the engine", () => {
       auth: { kind: "accounts", source: registry.authSourceFor("g"), url: "https://example.test" },
       fetch: fetch as unknown as typeof globalThis.fetch,
     });
-    const params = { model: "claude-haiku-4-5", messages: [{ role: "user" as const, content: "hi" }] };
+    const params = { model: "danaco-haiku-4-5", messages: [{ role: "user" as const, content: "hi" }] };
     await client.messages.countTokens(params);
     await registry.switchTo("g", "home");
     await client.messages.countTokens(params);

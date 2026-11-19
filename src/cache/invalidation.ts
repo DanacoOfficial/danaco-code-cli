@@ -15,7 +15,7 @@ interface Invalidation {
 }
 
 /**
- * Bloki porównujemy po hashach; powodem jest edycja, wstawienie, usunięcie lub zmiana kolejności.
+ * Bloki są porównywane po hashach; powodem jest edycja, wstawienie, usunięcie lub zmiana kolejności.
  */
 function explainInvalidation(previous: readonly Block[], current: readonly Block[]): Invalidation {
   const length = Math.min(previous.length, current.length);

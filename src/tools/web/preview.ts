@@ -2,21 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zdarzenia podglądu operatora rodzaju `web`: zamaskowane zdarzenie trafia do
-// `<katalog sesji>/preview/events.jsonl` (z rotacją po limicie) i do stanu `web.json` z ostatnimi
-// zdarzeniami. Błąd zapisu nigdy nie zmienia wyniku narzędzia.
+// Zdarzenia podglądu operatora rodzaju `web` zapisywane w `events.jsonl` (z rotacją) i `web.json`;
+// błąd zapisu nie zmienia wyniku narzędzia.
 
 import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Clock } from "../../shared/index.ts";
 import { mask } from "./mask.ts";
 
-/** Stan zdarzenia podglądu. */
 type PreviewState = "running" | "ok" | "error" | "stopped";
 
-/**
- * Zdarzenie podglądu: czas, narzędzie, rodzina, rodzaj `web`, stan, cel, opis i pola dodatkowe.
- */
 interface PreviewEvent {
   ts: string;
   tool: string;
@@ -28,10 +23,7 @@ interface PreviewEvent {
   [extra: string]: unknown;
 }
 
-/**
- * Ustawienia kanału podglądu: włączenie, katalog sesji, limit dziennika i liczba zachowanych
- * zdarzeń.
- */
+/** Ustawienia kanału podglądu. */
 interface PreviewSettings {
   enabled: boolean;
   sessionDir: string;
@@ -40,9 +32,8 @@ interface PreviewSettings {
   clock: Clock;
 }
 
-/** Prawa plików podglądu (konto i grupa sesji). */
+/** Prawa plików i katalogu podglądu (konto i grupa sesji). */
 const FILE_MODE = 0o660;
-/** Prawa katalogu podglądu. */
 const DIRECTORY_MODE = 0o770;
 
 /** Maskuje poświadczenia we wszystkich napisach wartości, także w listach i obiektach. */
@@ -62,7 +53,7 @@ function load(path: string): PreviewEvent[] {
   }
 }
 
-/** Przenosi dziennik do pliku `.1`, gdy przekracza limit; brak dziennika nie jest błędem. */
+/** Przenosi dziennik do pliku `.1`, gdy przekracza limit. */
 function rotate(journal: string, maxBytes: number): void {
   try {
     if (statSync(journal).size > maxBytes) renameSync(journal, journal + ".1");
@@ -71,7 +62,7 @@ function rotate(journal: string, maxBytes: number): void {
   }
 }
 
-/** Dopisuje zdarzenie do dziennika (z rotacją) i odświeża stan `web.json`. */
+/** Dopisuje zdarzenie do dziennika i odświeża `web.json`. */
 function append(event: PreviewEvent, settings: PreviewSettings): void {
   const root = join(settings.sessionDir, "preview");
   mkdirSync(root, { recursive: true, mode: DIRECTORY_MODE });
@@ -83,10 +74,7 @@ function append(event: PreviewEvent, settings: PreviewSettings): void {
   writeFileSync(latest, JSON.stringify(items, null, 1), { mode: FILE_MODE });
 }
 
-/**
- * Zapisuje zdarzenie podglądu rodzaju `web`; pola dodatkowe o wartości pustej są pomijane, napisy
- * maskowane. Wyłączony kanał albo błąd zapisu daje `undefined` i nie przerywa narzędzia.
- */
+/** Zapisuje zdarzenie podglądu; puste pola dodatkowe są pomijane, napisy maskowane. Wyłączony kanał albo błąd zapisu daje `undefined`. */
 function emitWeb(settings: PreviewSettings, tool: string, state: PreviewState, target: string, summary: string, extra: Record<string, unknown> = {}): PreviewEvent | undefined {
   if (!settings.enabled) return undefined;
   try {

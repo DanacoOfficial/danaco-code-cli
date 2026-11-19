@@ -2,32 +2,21 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Podział polecenia powłoki na słowa w regułach `shlex.split` Pythona (tryb POSIX, bez
-// komentarzy): białe znaki, cudzysłowy pojedyncze i podwójne, ukośnik wyłączający znak oraz puste
-// słowa w cudzysłowie.
+// Podział polecenia powłoki na słowa w regułach `shlex.split` Pythona (tryb POSIX, bez komentarzy).
 
-/** Błąd podziału polecenia: niezamknięty cudzysłów albo ukośnik na końcu tekstu. */
+/** Błąd podziału: niezamknięty cudzysłów albo ukośnik na końcu tekstu. */
 class ShellSyntaxError extends Error {}
 
-/** Białe znaki, które rozdzielają słowa polecenia. */
+/** Znaki rozdzielające słowa, ukośnik i cudzysłowy. */
 const WHITESPACE = " \t\r\n";
-
-/** Ukośnik, który wyłącza specjalne znaczenie następnego znaku. */
 const ESCAPE = "\\";
-
-/** Znaki, od których zaczyna się cytat pojedynczy albo podwójny. */
 const QUOTES = "'\"";
-
-/** Znaki cytatu, wewnątrz którego ukośnik wyłącza następny znak. */
 const ESCAPED_QUOTES = '"';
 
-/** Stan automatu pomiędzy słowami polecenia. */
 const BETWEEN = " ";
-
-/** Stan automatu wewnątrz słowa polecenia. */
 const WORD = "a";
 
-/** Stan automatu: znak stanu, bieżące słowo i znacznik, że słowo zawierało cytat. */
+/** Stan automatu i bieżące słowo. */
 interface ReadState {
   state: string;
   token: string;
@@ -35,7 +24,7 @@ interface ReadState {
   escapedState: string;
 }
 
-/** Obsługuje znak w stanie pomiędzy słowami; zwraca `true`, gdy słowo jest gotowe. */
+/** Funkcje `step*` obsługują znak; `true` oznacza gotowe słowo. */
 function stepBetween(read: ReadState, character: string): boolean {
   if (WHITESPACE.includes(character)) return read.token !== "" || read.quoted;
   if (character === ESCAPE) {
@@ -50,9 +39,6 @@ function stepBetween(read: ReadState, character: string): boolean {
   return false;
 }
 
-/**
- * Obsługuje znak wewnątrz cytatu; zwraca `true`, gdy słowo jest gotowe (nigdy w trybie POSIX).
- */
 function stepQuoted(read: ReadState, character: string): void {
   read.quoted = true;
   if (character === read.state) read.state = WORD;
@@ -62,7 +48,7 @@ function stepQuoted(read: ReadState, character: string): void {
   } else read.token += character;
 }
 
-/** Obsługuje znak po ukośniku; w cytacie zachowuje ukośnik, gdy znak nie jest cytatem. */
+/** Znak po ukośniku; w cudzysłowie ukośnik zostaje przed znakiem innym niż ukośnik i cudzysłów. */
 function stepEscaped(read: ReadState, character: string): void {
   if (QUOTES.includes(read.escapedState) && character !== read.state && character !== read.escapedState)
     read.token += read.state;
@@ -70,7 +56,6 @@ function stepEscaped(read: ReadState, character: string): void {
   read.state = read.escapedState;
 }
 
-/** Obsługuje znak wewnątrz słowa; zwraca `true`, gdy słowo jest gotowe. */
 function stepWord(read: ReadState, character: string): boolean {
   if (WHITESPACE.includes(character)) {
     read.state = BETWEEN;
@@ -84,16 +69,13 @@ function stepWord(read: ReadState, character: string): boolean {
   return false;
 }
 
-/** Zgłasza błąd końca tekstu w stanie niedomkniętym; w pozostałych stanach nic nie robi. */
+/** Zgłasza błąd, gdy tekst kończy się w stanie niedomkniętym. */
 function checkEnd(state: string): void {
   if (QUOTES.includes(state)) throw new ShellSyntaxError("No closing quotation");
   if (state === ESCAPE) throw new ShellSyntaxError("No escaped character");
 }
 
-/**
- * Dzieli polecenie na słowa jak `shlex.split` w trybie POSIX. Pusty cytat daje puste słowo;
- * niezamknięty cudzysłów albo ukośnik na końcu zgłaszają `ShellSyntaxError`.
- */
+/** Dzieli polecenie na słowa jak `shlex.split` w trybie POSIX. */
 function shellWords(command: string): string[] {
   const words: string[] = [];
   let read: ReadState = { state: BETWEEN, token: "", quoted: false, escapedState: BETWEEN };

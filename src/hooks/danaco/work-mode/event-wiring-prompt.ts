@@ -37,7 +37,6 @@ import * as reports from "./reports.ts";
 import * as resume from "./resume.ts";
 import * as supervisor from "./supervisor.ts";
 import * as supervisorConfig from "./supervisor-config.ts";
-import * as supervisorDefault from "./supervisor-default.ts";
 import * as verifier from "./verifier.ts";
 import { decodeLossy, runProcess } from "./python-process.ts";
 import { pyStr, pyTruthy, pyFloat } from "./python-value.ts";
@@ -60,7 +59,7 @@ const TAKEOVER_LIMIT = 14000;
 /** Czas oczekiwania na program przejęcia sesji, w sekundach. */
 const TAKEOVER_TIMEOUT_S = 25;
 
-/** Odliczenie sekund przed końcem limitu hooka, w którym widok weryfikacji doraźnej oddaje wynik. */
+/** Zapas czasu w sekundach odejmowany od limitu hooka, aby widok weryfikacji doraźnej zdążył oddać wynik. */
 const ADHOC_MARGIN_S = 4;
 
 /** Wspólna pamięć obsługi jednego zdarzenia: aktualny kontekst wyjścia i zadania do dokończenia przed końcem procesu. */
@@ -162,7 +161,7 @@ function takeover(rt: WiringRuntime, args: readonly string[]): string {
 }
 
 /** Dodatkowe wiersze widoku stanu: autopilot, cel, wznowienie, wykrywacz pętli i ostatnia weryfikacja doraźna. */
-function stateRows(rt: WiringRuntime, modules: ModuleDeps, state: PyDict, session: string): string {
+function stateRows(rt: WiringRuntime, state: PyDict, session: string): string {
   const autopilotDeps = { messages: rt.messages, env: rt.env, codeDirectory: rt.codeDirectory, clock: rt.clock };
   const rows: string[] = [autopilot.stateRow(autopilotDeps, state)];
   const target = goal.readGoal(rt.goal, session);
@@ -186,11 +185,10 @@ function stateRows(rt: WiringRuntime, modules: ModuleDeps, state: PyDict, sessio
       reason: Array.from(pyStr(reasonSource)).slice(0, 100).join(""),
     }));
   }
-  void modules;
   return rows.join("\n");
 }
 
-/** Widok pending decyzji: sprawy z datą, od której czekają. */
+/** Widok oczekujących decyzji: sprawy z datą, od której czekają. */
 function decisionsView(modules: ModuleDeps, state: PyDict, unread: number): string {
   const issues = decisions.collectIssues(modules.decisions, state, unread);
   const seen = decisions.issuesState(state)["seen"] as PyDict;
@@ -261,7 +259,7 @@ function createPromptPort(
     agentsView: (session, action, argument) => backgroundAgentsView(current(), session, action, argument),
     execute: (id, argument, event, session, store, state, command) => runExecutor(id, argument, execContext(current(), event, session, store as Store, state, command), execDeps),
     journal: (store, session) => logTail(store as Store, session, rt.messages),
-    stateRows: (state, session) => stateRows(rt, modules, state, session),
+    stateRows: (state, session) => stateRows(rt, state, session),
     writeCostReport: async (event, session, reason) => {
       const sessionId = pyTruthy(event["session_id"]) ? pyStr(event["session_id"]) : session;
       const transcript = pyTruthy(event["transcript_path"]) ? pyStr(event["transcript_path"]) : "";

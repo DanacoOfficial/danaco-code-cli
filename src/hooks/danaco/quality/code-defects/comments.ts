@@ -60,7 +60,7 @@ function blank(segment: string): string {
   return segment.replace(/[^\n]/g, " ");
 }
 
-/** Liczy wiersze zakończone w fragmencie. */
+/** Liczy znaki nowego wiersza we fragmencie. */
 function countLines(segment: string): number {
   let count = 0;
   for (let index = segment.indexOf("\n"); index !== -1; index = segment.indexOf("\n", index + 1)) count++;
@@ -82,7 +82,8 @@ function literalEnd(text: string, start: number): number {
 }
 
 /**
- * Zwraca pozycję za wyrażeniem regularnym zaczynającym się na `start` albo -1, gdy to nie ono.
+ * Zwraca pozycję za wyrażeniem regularnym zaczynającym się na `start` albo -1, gdy ukośnik nie
+ * rozpoczyna wyrażenia regularnego.
  */
 function regexEnd(text: string, start: number): number {
   let index = start + 1;

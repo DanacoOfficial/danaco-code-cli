@@ -42,3 +42,11 @@ test("a missing file or an unknown format is refused instead of resuming with an
     expect(() => loadTranscript(path)).toThrow("unsupported format");
   });
 });
+
+test("a file holding JSON null is refused as an unsupported format", () => {
+  withDir((dir) => {
+    const path = join(dir, "null.json");
+    writeFileSync(path, "null");
+    expect(() => loadTranscript(path)).toThrow("unsupported format");
+  });
+});

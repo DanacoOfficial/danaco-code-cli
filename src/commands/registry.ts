@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rejestr poleceń „/”. Przechowuje polecenia pod nazwą i aliasami, rozkłada wpisany wiersz na nazwę
-// polecenia i jego argument oraz udostępnia listę poleceń do podpowiedzi i do polecenia /help.
+// Rejestr poleceń „/”: wyszukiwanie po nazwie lub aliasie oraz rozkład wiersza na polecenie i argument.
 
 import type { Command } from "./types.ts";
 
@@ -12,7 +11,6 @@ interface ParsedInput {
   args: string;
 }
 
-/** Zwraca true, gdy wpisany wiersz zaczyna się od znaku ukośnika, czyli jest poleceniem. */
 function isCommandInput(input: string): boolean {
   return input.trimStart().startsWith("/");
 }
@@ -32,10 +30,10 @@ function createCommandRegistry(commands: Command[]) {
     return byName.get(nameOrAlias.replace(/^\//, ""));
   }
 
-  /** Rozkłada wiersz „/nazwa reszta” na polecenie i argument; zwraca undefined dla nieznanej nazwy. */
+  /** Rozkłada „/nazwa reszta” (separator: biały znak); nieznana nazwa daje undefined. */
   function parse(input: string): ParsedInput | undefined {
     const trimmed = input.trimStart().replace(/^\//, "");
-    const space = trimmed.indexOf(" ");
+    const space = trimmed.search(/\s/);
     const name = space === -1 ? trimmed : trimmed.slice(0, space);
     const args = space === -1 ? "" : trimmed.slice(space + 1).trim();
     const command = byName.get(name);

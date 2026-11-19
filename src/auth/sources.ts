@@ -2,8 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wybór źródła uwierzytelnienia w stałej kolejności: klucz API, token ze środowiska, token
-// z deskryptora pliku, magazyn OAuth, poświadczenie sesji bramy.
+// Wybór źródła uwierzytelnienia w stałej kolejności: polecenie apiKeyHelper, klucz API, token ze
+// środowiska, token z deskryptora pliku, magazyn OAuth, poświadczenie sesji bramy.
 
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";

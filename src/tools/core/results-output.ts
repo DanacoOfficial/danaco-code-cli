@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zapis wyniku do pliku (`save_to`): katalog wyników sesji, dozwolone korzenie ścieżek
-// bezwzględnych, cel nieopuszczający katalogu sesji, atomowe tworzenie pliku z sufiksem przy
-// kolizji albo nadpisaniem oraz odpowiedź z podglądem pierwszych wierszy.
+// Zapis wyniku do pliku (`save_to`): katalog wyników sesji, dozwolone korzenie, atomowe tworzenie pliku
+// i podgląd pierwszych wierszy.
 
 import { createHash, randomBytes } from "node:crypto";
 import { closeSync, constants, mkdirSync, openSync, realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
@@ -57,7 +56,7 @@ function realpathLoose(path: string): string {
   }
 }
 
-/** Rozwija `~` i `~/…` do katalogu domowego. */
+/** Rozwija wiodący `~` do katalogu domowego. */
 function expandUser(path: string, env: EnvSource): string {
   return path === "~" || path.startsWith("~/") ? (env["HOME"] ?? "~") + path.slice(1) : path;
 }
@@ -74,11 +73,7 @@ function inside(path: string, root: string): boolean {
   return path === root || path.startsWith(root.replace(/\/+$/, "") + "/");
 }
 
-/**
- * Docelowa ścieżka pliku (bez rozstrzygania kolizji nazw) albo `SaveError` / `PolicyDenied`:
- * względna pod `<sesja>/files/` bez wyjścia z tego katalogu, bezwzględna tylko w dozwolonych
- * korzeniach; każda przechodzi kontrolę polityki ścieżek dla zapisu.
- */
+/** Docelowa ścieżka: względna pod katalogiem `files` sesji, bezwzględna tylko w dozwolonych korzeniach; przechodzi politykę ścieżek. */
 function resolveSaveTarget(saveTo: unknown, session: string, tool: string, runtime: CoreRuntime): string {
   if (typeof saveTo !== "string" || !saveTo.trim() || saveTo.includes("\u0000")) throw new SaveError("The save_to field must be a non-empty path.");
   const value = expandUser(saveTo.trim(), runtime.env);
@@ -95,10 +90,7 @@ function resolveSaveTarget(saveTo: unknown, session: string, tool: string, runti
   return checkPath("write", target, undefined, tool, runtime);
 }
 
-/**
- * Otwiera nowy plik 0660 (`O_EXCL`); kolizja nazwy daje sufiks `-2`, `-3`…, a nadpisanie plik
- * tymczasowy.
- */
+/** Otwiera nowy plik 0660 (`O_EXCL`); kolizja daje sufiks `-2`, `-3`…, nadpisanie używa pliku tymczasowego. */
 function createTarget(target: string, overwrite: boolean, attempts: number): [number, string] {
   mkdirSync(dirname(target), { mode: 0o770, recursive: true });
   const extension = extname(target);
@@ -134,10 +126,7 @@ function sizeText(size: number): string {
   return (size / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
 }
 
-/**
- * Dokłada odnośnik `save_to write (<rozmiar>)`: zasób sesji `files/` dla ścieżki względnej,
- * inaczej plik.
- */
+/** Dokłada odnośnik `save_to write`: zasób sesji dla ścieżki względnej, inaczej plik. */
 function noteSavedLink(collector: LinkCollector, saveTo: string, session: string, written: string, size: number, env: EnvSource): void {
   const description = "save_to write (" + sizeText(size) + ")";
   const base = realpathLoose(join(sessionDir(session, false, env), "files"));
@@ -155,10 +144,7 @@ interface SavedText {
   preview: string;
 }
 
-/**
- * Opcje zapisu: narzędzie w dzienniku, liczba wierszy podglądu, pełny podgląd, kontekst,
- * odnośniki.
- */
+/** Opcje zapisu. */
 interface SaveOptions {
   tool?: string;
   previewLines?: number;
@@ -167,11 +153,7 @@ interface SaveOptions {
   collector: LinkCollector;
 }
 
-/**
- * Zapisuje tekst pod celem `save_to` (pierwszy wiersz pliku to oznaczenie pełne) i zwraca
- * ścieżkę, rozmiar, skrót `sha8`, liczbę wierszy i podgląd pierwszych wierszy (całość przy
- * `fullPreview`). Błąd zapisu usuwa niedokończony plik i rzuca `SaveError`.
- */
+/** Zapisuje tekst pod celem `save_to` i zwraca ścieżkę, rozmiar, skrót `sha8`, liczbę wierszy i podgląd; błąd usuwa niedokończony plik i rzuca `SaveError`. */
 function saveText(text: string, saveTo: string, session: string, options: SaveOptions): SavedText {
   const { runtime, collector } = options;
   const settings = coreSettings(runtime.env);

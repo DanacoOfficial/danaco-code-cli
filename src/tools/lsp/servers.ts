@@ -2,21 +2,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Tabela język → rozszerzenia i polecenia serwera, wybór serwera obecnego na hoście i wyznaczenie
-// korzenia projektu.
+// Tabela języków i serwerów oraz korzeń projektu.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSource } from "../../config/index.ts";
 import type { LspSettings } from "./settings.ts";
 
-/** Opis języka: rozszerzenia plików i kandydaci poleceń serwera w kolejności preferencji. */
+/** Rozszerzenia i serwery języka. */
 interface LanguageEntry {
   extensions: readonly string[];
   servers: readonly (readonly string[])[];
 }
 
-/** Język → rozszerzenia i serwery, jak w PROGRAM.md oryginału. */
+/** Język → rozszerzenia i serwery. */
 const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   python: { extensions: [".py", ".pyi"], servers: [["pyright-langserver", "--stdio"], ["pylsp"], ["jedi-language-server"]] },
   typescript: { extensions: [".ts", ".tsx", ".mts", ".cts"], servers: [["typescript-language-server", "--stdio"]] },
@@ -27,13 +26,13 @@ const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   cpp: { extensions: [".cc", ".cpp", ".cxx", ".hpp", ".hh", ".hxx"], servers: [["clangd"]] },
 };
 
-/** Nazwy języków w kolejności tabeli. */
+/** Nazwy języków. */
 const LANGUAGE_NAMES: readonly string[] = Object.keys(LANGUAGES);
 
-/** Identyfikatory dokumentu LSP różne od nazwy języka. */
+/** Wyjątki identyfikatorów dokumentu. */
 const LANGUAGE_IDS: Readonly<Record<string, string>> = { ".tsx": "typescriptreact", ".jsx": "javascriptreact", ".h": "c", ".hh": "cpp", ".hxx": "cpp" };
 
-/** Pliki oznaczające korzeń projektu. */
+/** Znaczniki korzenia projektu. */
 const ROOT_MARKERS: readonly string[] = ["pyproject.toml", "setup.py", "package.json", "tsconfig.json", "go.mod", "Cargo.toml", "compile_commands.json", ".git"];
 
 /** Rozszerzenie → nazwa języka. */
@@ -41,31 +40,28 @@ const EXTENSIONS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(LANGUAGES).flatMap(([name, entry]) => entry.extensions.map((extension) => [extension, name])),
 );
 
-/** Posortowana lista obsługiwanych rozszerzeń do podpowiedzi błędu. */
+/** Obsługiwane rozszerzenia (podpowiedź błędu). */
 const SUPPORTED_EXTENSIONS: readonly string[] = Object.keys(EXTENSIONS).sort();
 
-/** Język po rozszerzeniu pliku (bez rozróżniania wielkości liter) albo `null`. */
+/** Język po rozszerzeniu pliku albo `null`. */
 function languageFor(filePath: string): string | null {
   return EXTENSIONS[path.extname(filePath).toLowerCase()] ?? null;
 }
 
-/** Identyfikator dokumentu LSP: odmiana z tabeli `LANGUAGE_IDS` albo nazwa języka. */
+/** Identyfikator dokumentu: wpis z `LANGUAGE_IDS` albo nazwa języka. */
 function languageId(filePath: string, language: string): string {
   return LANGUAGE_IDS[path.extname(filePath).toLowerCase()] ?? language;
 }
 
-/** Sprawdza obecność polecenia w PATH; funkcja jest podmienialna w testach. */
+/** Sprawdza obecność polecenia w PATH. */
 type WhichFunction = (command: string) => string | null;
 
-/** Wyszukiwanie poleceń przez `Bun.which` w zmiennej PATH przekazanego środowiska. */
+/** Wyszukiwanie poleceń w PATH środowiska. */
 function whichIn(env: EnvSource): WhichFunction {
   return (command) => Bun.which(command, { PATH: env["PATH"] ?? "" });
 }
 
-/**
- * Pierwszy dostępny serwer języka jako polecenie z argumentami albo `null`, gdy serwery są
- * wyłączone (`SERVERS=off`), język jest nieznany albo żaden kandydat nie jest w PATH.
- */
+/** Pierwszy dostępny serwer języka (polecenie z argumentami) albo `null`. */
 function findServer(language: string, settings: LspSettings, which: WhichFunction): string[] | null {
   const entry = LANGUAGES[language];
   if (!settings.serversEnabled || entry === undefined) return null;
@@ -76,7 +72,7 @@ function findServer(language: string, settings: LspSettings, which: WhichFunctio
   return null;
 }
 
-/** Język → nazwa dostępnego serwera (pusty napis, gdy brak). */
+/** Język → nazwa dostępnego serwera albo pusty napis. */
 function availability(settings: LspSettings, which: WhichFunction): Record<string, string> {
   const result: Record<string, string> = {};
   for (const name of LANGUAGE_NAMES) {
@@ -95,10 +91,7 @@ function isDirectory(candidate: string): boolean {
   }
 }
 
-/**
- * Korzeń projektu: najbliższy katalog nadrzędny ze znacznikiem projektu, a bez znacznika katalog
- * pliku (albo sam katalog, gdy podano katalog).
- */
+/** Korzeń projektu: najbliższy katalog ze znacznikiem, a bez niego katalog pliku. */
 function projectRoot(target: string): string {
   const directory = isDirectory(target) ? target : path.dirname(target);
   let current = directory;

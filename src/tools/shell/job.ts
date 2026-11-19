@@ -2,18 +2,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Model jednego zadania `job-N`: metadane z `meta.json`, wynik z `result.json`, ścieżki plików
-// wyjścia, wyprowadzenie stanu z plików i prefiks ograniczeń zasobów dla podpowłoki.
+// Model zadania `job-N`: metadane, wynik, ścieżki plików wyjścia, stan wyprowadzony z plików
+// i prefiks ograniczeń zasobów.
 
 import path from "node:path";
 import { fileMtime, readJson } from "./files.ts";
 import { outputPercent } from "./output.ts";
 import { compileProgressRegex } from "./text.ts";
 
-/** Stan zadania wyprowadzony z plików. */
 type JobState = "running" | "done" | "failed" | "stopped" | "lost";
 
-/** Etykieta stanu w wierszu wyniku. */
 const STATE_LABELS: Record<JobState, string> = { running: "RUN", done: "DONE", failed: "FAIL", stopped: "STOP", lost: "FAIL" };
 
 /** Sygnały dopuszczone w `Jobs action=stop` i ich numery. */
@@ -22,16 +20,14 @@ const SIGNAL_NAMES: Record<string, number> = { TERM: 15, INT: 2, HUP: 1, KILL: 9
 /** Tryby powiadomienia o końcu zadania w tle. */
 const NOTIFY_MODES = ["none", "exit", "error"] as const;
 
-/** Tryb powiadomienia. */
 type NotifyMode = (typeof NOTIFY_MODES)[number];
 
-/** Nazwa zmiennej środowiska z plikiem postępu zadania w tle. */
 const PROGRESS_VARIABLE = "DANACO_TOOLS_SHELL_JOB_PROGRESS";
 
 /** Kod wyjścia po przekroczeniu limitu czasu. */
 const TIMEOUT_EXIT = 124;
 
-/** Treść `result.json`: kod, sygnał, limit czasu, zatrzymanie, zużycie, koniec i czas trwania. */
+/** Treść `result.json`. */
 interface JobResult {
   exitCode: number | null;
   signal: string;
@@ -43,7 +39,6 @@ interface JobResult {
   runnerError?: string;
 }
 
-/** Limity zasobów polecenia. */
 interface JobLimits {
   max_mem_mb?: number;
   max_cpu_s?: number;
@@ -74,18 +69,14 @@ interface JobMeta {
   internal: boolean;
 }
 
-/** Wartości domyślne metadanych dla pól pominiętych w `meta.json`. */
+/** Wartości domyślne pól pominiętych w `meta.json`. */
 const META_DEFAULTS: JobMeta = {
   job_id: "", session: "", command: "", cwd: "", label: "", background: false, started: 0, timeout_s: 0, merge_stderr: false,
   limits: {}, extra_env: {}, rerun_of: "", runner_pid: 0, runner_start: "", track_cwd: false, stdin_path: "", progress_regex: "",
   notify: "", handed_off: false, internal: false,
 };
 
-/**
- * Zadanie `job-N`: metadane, katalog, wynik i flaga utraty. Stan wynika z plików: brak wyniku
- * to `running` albo `lost`, wynik z `stopped` to `stopped`, kod 0 bez limitu czasu to `done`,
- * inaczej `failed`. Czas w milisekundach od epoki.
- */
+/** Zadanie `job-N`; stan wynika z plików (brak wyniku: `running` albo `lost`). Czasy w ms od epoki. */
 class Job {
   readonly directory: string;
   readonly meta: JobMeta;
@@ -97,12 +88,10 @@ class Job {
     this.meta = { ...META_DEFAULTS, ...meta, limits: { ...(meta.limits ?? {}) }, extra_env: { ...(meta.extra_env ?? {}) } };
   }
 
-  /** Identyfikator `job-N`. */
   get jobId(): string {
     return this.meta.job_id;
   }
 
-  /** Plik stdout zadania. */
   get stdoutPath(): string {
     return path.join(this.directory, "stdout.txt");
   }
@@ -112,7 +101,6 @@ class Job {
     return this.meta.merge_stderr ? this.stdoutPath : path.join(this.directory, "stderr.txt");
   }
 
-  /** Plik postępu zadania (`DANACO_TOOLS_SHELL_JOB_PROGRESS`). */
   get progressPath(): string {
     return path.join(this.directory, "progress");
   }
@@ -122,39 +110,32 @@ class Job {
     return this.result !== null || this.lost;
   }
 
-  /** Stan wyprowadzony z wyniku: running, lost, stopped, done albo failed. */
   get state(): JobState {
     if (this.result === null) return this.lost ? "lost" : "running";
     if (this.result.stopped) return "stopped";
     return this.result.exitCode === 0 && !this.result.timedOut ? "done" : "failed";
   }
 
-  /** Kod wyjścia albo `null`, gdy brak wyniku. */
   get exitCode(): number | null {
     return this.result === null ? null : this.result.exitCode;
   }
 
-  /** Opis błędu runnera albo pusty napis. */
   get runnerError(): string {
     return this.result?.runnerError ?? "";
   }
 
-  /** Nazwa sygnału kończącego (bez `SIG`) albo pusty napis. */
   get signalName(): string {
     return this.result?.signal ?? "";
   }
 
-  /** Czy zadanie przekroczyło limit czasu. */
   get timedOut(): boolean {
     return this.result?.timedOut === true;
   }
 
-  /** Czas końca w ms od epoki albo `null`. */
   get ended(): number | null {
     return this.result === null ? null : this.result.ended;
   }
 
-  /** Zużycie zasobów z wyniku (puste, gdy nieznane). */
   get usage(): Record<string, number> {
     return this.result?.usage ?? {};
   }
@@ -165,13 +146,13 @@ class Job {
     return Math.max(0, Math.floor(now - this.meta.started));
   }
 
-  /** Sekundy od ostatniego zapisu do plików wyjścia albo postępu (bezczynność). */
+  /** Sekundy od ostatniego zapisu do plików wyjścia albo postępu. */
   idleSeconds(now: number): number {
     const last = Math.max(this.meta.started, fileMtime(this.stdoutPath), fileMtime(this.stderrPath), fileMtime(this.progressPath));
     return Math.max(0, Math.floor((now - last) / 1000));
   }
 
-  /** Wiek zadania w sekundach: do końca dla zakończonego, do `now` dla trwającego. */
+  /** Wiek w sekundach: do końca zadania zakończonego, do `now` trwającego. */
   ageSeconds(now: number): number {
     const end = this.finished && this.ended !== null ? this.ended : now;
     return Math.max(0, Math.floor((end - this.meta.started) / 1000));
@@ -183,7 +164,6 @@ class Job {
     return pattern === null ? null : outputPercent(this.stdoutPath, this.stderrPath, pattern, window);
   }
 
-  /** Metadane do zapisu w `meta.json`. */
   toMeta(): Record<string, unknown> {
     return { ...this.meta };
   }
@@ -195,15 +175,11 @@ function jobFromDirectory(directory: string): Job | null {
   return new Job(directory, meta as Partial<JobMeta>);
 }
 
-/** Czy identyfikator ma postać `job-N`. */
 function isJobId(value: string): boolean {
   return /^job-\d+$/.test(value);
 }
 
-/**
- * Ograniczenia polecenia w podpowłoce: pamięć wirtualna (MB), czas CPU (s), obniżenie priorytetu
- * (nice). Podpowłoka chroni proces sesji przed limitem, więc stan sesji się nie zmienia.
- */
+/** Ograniczenia w podpowłoce (pamięć wirtualna w MB, czas CPU w s, `nice`), aby stan sesji się nie zmieniał. */
 function limitPrefix(limits: JobLimits): string {
   const parts: string[] = [];
   if ((limits.max_mem_mb ?? 0) > 0) parts.push("ulimit -S -v " + Math.floor(limits.max_mem_mb ?? 0) * 1024 + " || exit 125; ");
@@ -212,7 +188,6 @@ function limitPrefix(limits: JobLimits): string {
   return parts.join("");
 }
 
-/** Czy którykolwiek limit jest ustawiony. */
 function hasLimits(limits: JobLimits): boolean {
   return (limits.max_mem_mb ?? 0) > 0 || (limits.max_cpu_s ?? 0) > 0 || (limits.nice ?? 0) > 0;
 }

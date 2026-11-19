@@ -2,8 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kanonizacja ścieżki, rozpoznanie ścieżek chronionych (lista operatora i reguły zapasowe) i
-// maskowanie poświadczeń w tekście wyniku w podsystemie lsp, jak `mcp_guard` oryginału.
+// Kanonizacja i ochrona ścieżek oraz maskowanie poświadczeń w wynikach podsystemu lsp.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -11,19 +10,16 @@ import { ToolError } from "../tool.ts";
 import { readProtectedEntries } from "./settings.ts";
 import type { EnvSource } from "../../config/index.ts";
 
-/** Człony ścieżki zawsze chronione (katalogi kluczy i sekretów). */
+/** Człony ścieżki zawsze chronione. */
 const PROTECTED_SEGMENTS = [".sekrety", ".ssh", ".gnupg"] as const;
-/** Przyrostki plików środowiska będących szablonami, które nie są chronione. */
+/** Przyrostki szablonów plików środowiska (niechronione). */
 const ENV_TEMPLATE_SUFFIXES = [".example", ".sample", ".template", ".dist", ".tpl"] as const;
-/** Drzewa i pliki systemowe chronione bez listy operatora. */
+/** Chronione drzewa i pliki systemowe. */
 const PROTECTED_TREES = ["/root", "/etc/shadow", "/etc/gshadow"] as const;
 /** Komunikat odmowy; nie ujawnia, czy ścieżka istnieje. */
 const DENIED_MESSAGE = "Protected path: access denied by policy.";
 
-/**
- * Zwraca postać leksykalną i rozwiązaną ścieżki (`~` według HOME z przekazanego środowiska,
- * ścieżka względna wobec `cwd`, `..`, dowiązania). Pusta ścieżka albo znak zerowy dają `null`.
- */
+/** Postać leksykalna i rozwiązana ścieżki (`~`, ścieżka względna, `..`, dowiązania); pusta ścieżka albo znak zerowy dają `null`. */
 function canonical(value: string, cwd: string, env: EnvSource): { lexical: string; real: string } | null {
   if (value.trim().length === 0 || value.includes("\0")) return null;
   const trimmed = value.trim();
@@ -39,13 +35,13 @@ function canonical(value: string, cwd: string, env: EnvSource): { lexical: strin
   return { lexical, real };
 }
 
-/** Czy `candidate` leży w drzewie `root` (albo jest nim); korzeń `/` obejmuje wszystko. */
+/** Czy `candidate` leży w drzewie `root` albo jest nim. */
 function isUnder(candidate: string, root: string): boolean {
   const trimmed = root.replace(/\/+$/, "") || "/";
   return trimmed === "/" || candidate === trimmed || candidate.startsWith(trimmed + "/");
 }
 
-/** Chronione korzenie z listy operatora w postaci leksykalnej i rozwiązanej. */
+/** Chronione korzenie z listy operatora. */
 function protectedRoots(cwd: string, env: EnvSource): string[] {
   const roots: string[] = [];
   for (const entry of readProtectedEntries(env)) {
@@ -56,20 +52,20 @@ function protectedRoots(cwd: string, env: EnvSource): string[] {
   return roots;
 }
 
-/** Czy nazwa pliku jest plikiem środowiska (`.env`, `*.env`, `.env.*` poza szablonami). */
+/** Czy nazwa jest plikiem środowiska (poza szablonami). */
 function isEnvFile(name: string): boolean {
   if (name === ".env" || name.endsWith(".env")) return true;
   return name.startsWith(".env.") && !ENV_TEMPLATE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
-/** Reguły zapasowe: człony chronione, pliki środowiska, drzewa systemowe. */
+/** Reguły zapasowe ochrony ścieżek. */
 function fallbackHit(candidate: string): boolean {
   if (candidate.split("/").some((part) => (PROTECTED_SEGMENTS as readonly string[]).includes(part))) return true;
   if (isEnvFile(path.basename(candidate))) return true;
   return PROTECTED_TREES.some((tree) => candidate === tree || candidate.startsWith(tree + "/") || (tree.startsWith("/etc/") && candidate.startsWith(tree)));
 }
 
-/** Czy ścieżka (po kanonizacji) jest chroniona; ścieżka niepoprawna liczy się jako chroniona. */
+/** Czy ścieżka jest chroniona; niepoprawna liczy się jako chroniona. */
 function isProtected(value: string, cwd: string, env: EnvSource): boolean {
   const forms = canonical(value, cwd, env);
   if (forms === null) return true;
@@ -79,17 +75,14 @@ function isProtected(value: string, cwd: string, env: EnvSource): boolean {
   return candidates.some(fallbackHit);
 }
 
-/**
- * Zwraca ścieżkę rozwiązaną albo rzuca `ToolError protected_path`; komunikat nie zdradza
- * istnienia ani treści pliku.
- */
+/** Zwraca ścieżkę rozwiązaną albo rzuca `ToolError protected_path` bez ujawniania pliku. */
 function checkPath(value: string, cwd: string, env: EnvSource): string {
   const forms = canonical(value, cwd, env);
   if (forms === null || isProtected(value, cwd, env)) throw new ToolError("protected_path", DENIED_MESSAGE);
   return forms.real;
 }
 
-/** Próg długości wartości pary nazwa=wartość, powyżej którego wartość jest maskowana. */
+/** Wartości do tej długości nie są maskowane. */
 const MIN_RESULT_VALUE = 16;
 /** Blok klucza prywatnego PEM. */
 const BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g;
@@ -101,21 +94,18 @@ const BEARER = /\b(bearer)\s+[A-Za-z0-9\-._~+/]{16,}=*/gi;
 const KNOWN = /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9\-_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
 /** Dane logowania w adresie URL. */
 const URL_USERINFO = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:)[^\s@/]+(@)/gi;
-/** Para nazwa=wartość dla nazw niosących poświadczenie. */
+/** Para nazwa=wartość z nazwą poświadczenia. */
 const PAIR = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY|AUTH)[A-Za-z0-9_]*)(\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi;
-/** Nazwy zmiennych ze ścieżką, których wartości nie są sekretem. */
+/** Nazwy zmiennych ze ścieżką (nie sekret). */
 const PATH_SUFFIX = /(?:_PATH|_FILE|_DIR)$/i;
-/** Wyrażenie z kropkami w stylu odwołania w kodzie. */
+/** Odwołanie w kodzie z kropkami. */
 const DOTTED = /^[A-Za-z_]\w*(?:\.\w+)+$/;
 
 function marker(kind: string): string {
   return "[MASKED: " + kind + "]";
 }
 
-/**
- * Maskuje poświadczenia w tekście wyniku narzędzia w stałej kolejności reguł; zwraca tekst
- * i listę rodzajów zamaskowanych fragmentów. Krótkie wartości i wyrażenia kodu zostają.
- */
+/** Maskuje poświadczenia w tekście wyniku (stała kolejność reguł); zwraca tekst i rodzaje zamaskowanych fragmentów. */
 function maskResult(text: string): { text: string; found: string[] } {
   if (text.length === 0) return { text, found: [] };
   const found: string[] = [];

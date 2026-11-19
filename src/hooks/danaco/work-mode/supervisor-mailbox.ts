@@ -5,6 +5,7 @@
 //
 // Skrzynka nadzorcy: plik JSON w katalogu stanu, poza zasięgiem modelu, i raport dla Danaco
 // Official.
+
 import { createHash } from "node:crypto";
 import { appendFileSync, chmodSync, existsSync, renameSync, writeFileSync } from "node:fs";
 import { joinPath } from "../python-path.ts";
@@ -20,7 +21,8 @@ import { msg } from "./supervisor-config.ts";
 import type { SupervisorDeps } from "./supervisor-config.ts";
 
 /**
- * Katalog skrzynek w katalogu stanu; oryginał tworzy go przy każdym odwołaniu, z prawami 0700.
+ * Katalog stanu, w którym leży podkatalog skrzynek; podkatalog jest tworzony przy każdym
+ * odwołaniu, z prawami 0700.
  */
 interface MailboxStore {
   readonly katalog: string;
@@ -98,7 +100,7 @@ function nowIso(deps: SupervisorDeps): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${zone}`;
 }
 
-/** Godzina lokalna `GG:MM`; zero oznacza „teraz”, jak w oryginale. */
+/** Godzina lokalna `GG:MM`; brak wartości albo zero oznacza bieżący czas. */
 function hourText(deps: SupervisorDeps, moment?: PyValue | null): string {
   const seconds = moment !== undefined && moment !== null && pyNumber(moment) ? pyNumber(moment) : deps.clock.now() / 1000;
   const date = new Date(seconds * 1000);

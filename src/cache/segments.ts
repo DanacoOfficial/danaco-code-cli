@@ -2,6 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
+// Klasyfikacja bloków do segmentów T0, T1 i T2.
 
 import type { Block, BlockInput, BlockKind, Segment } from "./block.ts";
 
@@ -9,9 +10,7 @@ interface SegmentRules {
   t1MinAgeTurns: number;
 }
 
-/**
- * Narzędzia i system to T0, kontekst T1, a tury starsze niż próg T1 także T1; świeże tury to T2.
- */
+/** Narzędzia i system to T0, kontekst T1, tury od progu wieku T1, pozostałe tury T2. */
 function classifyKind(kind: BlockKind, age: number, rules: SegmentRules): Segment {
   if (kind === "tool" || kind === "system") return "T0";
   if (kind === "context") return "T1";

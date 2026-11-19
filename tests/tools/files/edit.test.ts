@@ -23,7 +23,7 @@ afterEach(() => {
   fixture.dispose();
 });
 
-const SHA8 = "[0-9a-f]{8}";
+const SHORT_HASH = "[0-9a-f]{8}";
 const HEADER = "# " + MARK_FULL + "\n";
 
 /** Rejestruje odczyt pliku (pełny albo z zakresami). */
@@ -44,7 +44,7 @@ async function edit(path: string, fields: Record<string, unknown>) {
   return fixture.call("Edit", { file_path: path, ...fields });
 }
 
-/** Kod błędu Edit. */
+/** Błąd Edit (kod, komunikat, podpowiedź). */
 async function editError(path: string, fields: Record<string, unknown>) {
   return fixture.error("Edit", { file_path: path, ...fields });
 }
@@ -53,7 +53,7 @@ describe("Edit replace", () => {
   test("a single replacement gives the confirmation grammar, marks the file once and registers the new content", async () => {
     const path = make("a.py", "x = 1\ny = 2\n");
     const result = await edit(path, { old_string: "y = 2", new_string: "y = 3" });
-    expect(result.text).toMatch(new RegExp("^OK 1x " + SHA8 + " \\+1-1 undo=" + SHA8 + "$"));
+    expect(result.text).toMatch(new RegExp("^OK 1x " + SHORT_HASH + " \\+1-1 undo=" + SHORT_HASH + "$"));
     expect(readFileSync(path, "utf-8")).toBe(HEADER + "x = 1\ny = 3\n");
     expect(result.view.root.kind).toBe("diff");
     expect((result.data as Record<string, unknown>)["links"]).toEqual([{ path, description: "changed: +1/−1 lines" }]);
@@ -102,7 +102,7 @@ describe("Edit replace", () => {
     expect((await editError(path, { old_string: "(", new_string: "x", regex: true })).code).toBe("invalid_argument");
     expect((await editError(path, { old_string: "(\\d)", new_string: "$5", regex: true, replace_all: true })).code).toBe("invalid_argument");
     const idempotent = await edit(path, { old_string: "(1-2)", new_string: "$1", regex: true });
-    expect(idempotent.text).toMatch(new RegExp("^OK 1x " + SHA8 + " \\+0-0$"));
+    expect(idempotent.text).toMatch(new RegExp("^OK 1x " + SHORT_HASH + " \\+0-0$"));
   });
 
   test("no match is diagnosed: tabs versus spaces, closest fragment with line_range hint and letter case", async () => {
@@ -216,19 +216,19 @@ describe("Edit lines, inserts and batches", () => {
     expect((await editError(path, { edits: [] })).code).toBe("invalid_argument");
     fixture.setEnv("DANACO_TOOLS_FILES_EDIT_BATCH", "0");
     expect((await editError(path, { edits: [{ old_string: "AA", new_string: "b" }] })).code).toBe("disabled");
-    const independent = computeEdits("a b", [operation({ old: "a", new: "b" }), operation({ old: "b b", new: "c" })], "sequential", true, { maxMatches: 100, listLines: 6, closestMinRatio: 50, closestScanLines: 100 }, 400, 200);
-    expect(independent.text).toBe("c");
+    const sequential = computeEdits("a b", [operation({ old: "a", new: "b" }), operation({ old: "b b", new: "c" })], "sequential", true, { maxMatches: 100, listLines: 6, closestMinRatio: 50, closestScanLines: 100 }, 400, 200);
+    expect(sequential.text).toBe("c");
   });
 });
 
 describe("Edit undo, dry_run, files and validation", () => {
   test("undo restores the previous content, removes a file created by edit and is refused after external changes", async () => {
     const path = make("a.txt", "before\n");
-    const undoId = (await edit(path, { old_string: "before", new_string: "after" })).data as Record<string, unknown>;
-    const result = await edit(path, { undo: undoId["undo_id"] });
-    expect(result.text).toMatch(new RegExp("^OK undo " + SHA8 + "$"));
+    const first = (await edit(path, { old_string: "before", new_string: "after" })).data as Record<string, unknown>;
+    const result = await edit(path, { undo: first["undo_id"] });
+    expect(result.text).toMatch(new RegExp("^OK undo " + SHORT_HASH + "$"));
     expect(readFileSync(path, "utf-8")).toBe("before\n");
-    expect((result.data as Record<string, unknown>)["links"]).toEqual([{ path, description: "restored (undo " + undoId["undo_id"] + ")" }]);
+    expect((result.data as Record<string, unknown>)["links"]).toEqual([{ path, description: "restored (undo " + first["undo_id"] + ")" }]);
     const other = make("b.txt", "other\n");
     const second = ((await edit(path, { old_string: "before", new_string: "again" })).data as Record<string, unknown>)["undo_id"];
     expect((await editError(other, { undo: second })).code).toBe("invalid_argument");
@@ -250,7 +250,7 @@ describe("Edit undo, dry_run, files and validation", () => {
     const path = make("a.txt", "one\ntwo\n");
     const before = readFileSync(path, "utf-8");
     const result = await edit(path, { old_string: "two", new_string: "three", dry_run: true });
-    expect((result.text ?? "").split("\n")[0]).toMatch(new RegExp("^DRY 1x " + SHA8 + " \\+1-1$"));
+    expect((result.text ?? "").split("\n")[0]).toMatch(new RegExp("^DRY 1x " + SHORT_HASH + " \\+1-1$"));
     expect(result.text).toContain("-two");
     expect(result.text).toContain("+three");
     expect(readFileSync(path, "utf-8")).toBe(before);

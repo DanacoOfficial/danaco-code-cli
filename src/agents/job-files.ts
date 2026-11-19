@@ -3,8 +3,8 @@
 // Version: 1.1.0
 //
 // Pliki stanu zadań w tle i rejestr procesów roboczych. Pliki mogą być uszkodzone lub podmienione,
-// więc przed odczytem sprawdzamy ich typ i rozmiar, a wadliwy rejestr odkładamy do kwarantanny.
-// Zapisy są atomowe, dostępne tylko dla właściciela i wykonywane kolejno w obrębie procesu.
+// więc przed odczytem sprawdzany jest ich typ i rozmiar, a wadliwy rejestr trafia do kwarantanny.
+// Zapisy są atomowe, dostępne tylko dla konta pliku i wykonywane kolejno w obrębie procesu.
 
 import { lstatSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
@@ -52,8 +52,8 @@ function knownTempo(value: unknown): Tempo | undefined {
 }
 
 /**
- * Zapisy ze starszych wersji nie mają tempa ani czasu stanu końcowego, więc uzupełniamy je
- * ze starej flagi potrzeby. Pola nieznane tej wersji zachowujemy, aby nie gubić danych.
+ * Zapisy ze starszych wersji nie mają tempa ani czasu stanu końcowego, więc są uzupełniane
+ * ze starej flagi potrzeby. Pola nieznane tej wersji są zachowywane, aby nie gubić danych.
  */
 function parseJobState(raw: unknown): JobState | undefined {
   if (!isRecord(raw)) return undefined;
@@ -80,8 +80,8 @@ function parseJobState(raw: unknown): JobState | undefined {
 }
 
 /**
- * Plik, który nie jest zwykłym plikiem lub przekracza limit rozmiaru, odrzucamy bez czytania.
- * Pozostałe błędy odczytu uznajemy za przejściowe, bo plik mógł być właśnie zapisywany.
+ * Plik, który nie jest zwykłym plikiem lub przekracza limit rozmiaru, jest odrzucany bez czytania,
+ * podobnie jak plik z niepoprawnym JSON. Pozostałe błędy odczytu są uznawane za przejściowe.
  */
 async function readJobState(jobDirectory: string, maxBytes: number): Promise<JobRead> {
   const path = join(jobDirectory, STATE_FILE);
@@ -119,7 +119,7 @@ interface RosterFileRead extends RosterRead {
   action: RosterAction;
 }
 
-/** Wadliwy plik zachowujemy pod nazwą z końcówką `.corrupt.<czas>` na potrzeby diagnozy. */
+/** Wadliwy plik jest zachowywany pod nazwą z końcówką `.corrupt.<czas>` na potrzeby diagnozy. */
 async function quarantine(path: string, now: number): Promise<void> {
   await rename(path, path + ".corrupt." + now).catch(() => {});
 }
@@ -130,8 +130,8 @@ function failedRead(supervisorPid: number, now: number, action: RosterAction): R
 }
 
 /**
- * Nieczytelny rejestr zastępujemy pustym, ze znacznikiem błędu odczytu, aby demon mógł działać.
- * Plik niebędący zwykłym plikiem usuwamy, a pozostałe wadliwe odkładamy do kwarantanny.
+ * Nieczytelny rejestr jest zastępowany pustym, ze znacznikiem błędu odczytu, aby demon mógł działać.
+ * Plik niebędący zwykłym plikiem jest usuwany, a pozostałe wadliwe trafiają do kwarantanny.
  */
 async function readRosterFile(
   path: string,
@@ -174,7 +174,7 @@ interface RosterDeps {
   limits: RosterLimits;
 }
 
-/** Zmiany rejestru wykonujemy kolejno, a zapis opatrujemy identyfikatorem nadzorcy i czasem. */
+/** Zmiany rejestru są wykonywane kolejno, a zapis jest opatrywany identyfikatorem nadzorcy i czasem. */
 function updateRoster(
   path: string,
   change: (roster: Roster) => Roster | void,
@@ -226,7 +226,7 @@ function takeExitCause(jobDirectory: string, maxBytes: number): string | undefin
   return takeSmallFile(join(jobDirectory, EXIT_CAUSE_FILE), maxBytes);
 }
 
-/** Szczegół z innej przyczyny niż podana pochodzi z wcześniejszego wyjścia, więc go pomijamy. */
+/** Szczegół z innej przyczyny niż podana pochodzi z wcześniejszego wyjścia, więc jest pomijany. */
 function takeExitDetail(jobDirectory: string, cause: string, maxBytes: number): string | undefined {
   const text = takeSmallFile(join(jobDirectory, EXIT_DETAIL_FILE), maxBytes);
   if (!text) return undefined;
@@ -252,7 +252,7 @@ function writeExitCause(jobDirectory: string, cause: string): void {
   }
 }
 
-/** Błąd zapisu pomijamy, bo proces roboczy kończy pracę i nie ma już gdzie go zgłosić. */
+/** Błąd zapisu jest pomijany, ponieważ proces roboczy kończy pracę i nie ma już gdzie go zgłosić. */
 function writeExitDetail(
   jobDirectory: string,
   cause: string,

@@ -2,9 +2,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Strumień odpowiedzi SSE albo NDJSON jako iteracja po sparsowanych elementach. Strumień chroni
-// przed ponownym użyciem, kończy się cicho po przerwaniu, przerywa kontroler przy nienormalnym
-// końcu, daje się rozdzielić na dwa strumienie i zapisać z powrotem jako NDJSON.
+// Strumień odpowiedzi SSE albo NDJSON jako iteracja po sparsowanych elementach; chroniony przed
+// ponownym użyciem, możliwy do rozdzielenia i zapisu z powrotem jako NDJSON.
 
 import { ApiError, isAbortLike } from "./errors.ts";
 import { LineDecoder, sseFromResponse } from "./sse.ts";
@@ -12,17 +11,11 @@ import type { ServerSentEvent } from "./sse.ts";
 import { isKnownEventType } from "./stream-events.ts";
 import type { Logger } from "./log.ts";
 
-/** Komunikat błędu przy ponownej iteracji po zużytym strumieniu. */
 const CONSUMED_STREAM_MESSAGE = "Cannot iterate over a consumed stream, use `.tee()` to split the stream.";
 
-/** Fabryka iteratora elementów strumienia. */
 type IteratorFactory<T> = () => AsyncIterator<T>;
 
-/**
- * Strumień elementów nad fabryką iteratora. Pierwsza iteracja oznacza strumień jako zużyty;
- * przerwanie podczas iteracji kończy ją cicho; iteracja zakończona inaczej niż normalnie
- * przerywa kontroler.
- */
+/** Strumień nad fabryką iteratora; pierwsza iteracja oznacza go jako zużyty, przerwanie kończy iterację cicho. */
 class Stream<T> implements AsyncIterable<T> {
   readonly controller: AbortController;
   readonly #factory: IteratorFactory<T>;
@@ -33,10 +26,9 @@ class Stream<T> implements AsyncIterable<T> {
   }
 
   /**
-   * Strumień zdarzeń z odpowiedzi SSE: zdarzenie `completion` i znane zdarzenia wiadomości oraz
-   * sesji są parsowane jako JSON; `ping` pomijany; `error` zgłasza błąd API ze statusem pustym,
-   * treścią sparsowaną albo surową i nagłówkami odpowiedzi; nieznane nazwy są ignorowane; błąd
-   * parsowania jest logowany w dwóch wpisach i rzucany dalej.
+   * Strumień zdarzeń z odpowiedzi SSE: `completion` i znane zdarzenia są parsowane jako JSON,
+   * `ping` jest pomijany, `error` zgłasza błąd API, nieznane nazwy są ignorowane; błąd parsowania
+   * jest logowany i rzucany dalej.
    */
   static fromSSEResponse<T>(response: Response, controller: AbortController, logger?: Logger): Stream<T> {
     let consumed = false;

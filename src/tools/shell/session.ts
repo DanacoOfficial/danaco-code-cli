@@ -149,6 +149,8 @@ class ShellSession {
     });
     fs.closeSync(logFd);
     session.#process = child;
+    // Błąd zapisu do zamkniętego stdin nie może przerwać procesu; koniec powłoki zgłasza zdarzenie `exit`.
+    child.stdin?.on("error", () => undefined);
     const ready = new Promise<boolean>((resolve) => {
       session.#ready = resolve;
     });
@@ -207,14 +209,17 @@ class ShellSession {
 
   /** Obsługuje wiersz kanału: `ready` albo `done <kod> <katalog>`. */
   #line(line: string): void {
-    const parts = line.split(" ", 3);
-    if (parts[0] === "ready") this.#ready?.(true);
-    else if (parts[0] === "done" && parts.length === 3 && parts[2] !== undefined) {
-      const callback = this.#callbacks.get(parts[2]);
-      this.#callbacks.delete(parts[2]);
-      const code = /^-?\d+$/.test(parts[1] ?? "") ? Number(parts[1]) : 1;
-      callback?.(code);
+    if (line.split(" ", 1)[0] === "ready") {
+      this.#ready?.(true);
+      return;
     }
+    const match = /^done (\S*) (.+)$/.exec(line);
+    if (match === null) return;
+    const codeText = match[1] ?? "";
+    const directory = match[2] ?? "";
+    const callback = this.#callbacks.get(directory);
+    this.#callbacks.delete(directory);
+    callback?.(/^-?\d+$/.test(codeText) ? Number(codeText) : 1);
   }
 
   /**

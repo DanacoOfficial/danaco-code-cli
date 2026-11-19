@@ -21,7 +21,7 @@ import { pyStrOf, pythonBasename, pythonDirname } from "./python-string-ops.ts";
 import { pyTruthy } from "./python-value.ts";
 import type { PyDict } from "./python-value.ts";
 
-/** Katalog programów zaufanych, korzeń pluginu i katalog ustawień klienta bywają przeniesione, więc idą ze zmiennych. */
+/** Katalog programów zaufanych, katalog główny pluginu i katalog ustawień klienta bywają przeniesione, więc pochodzą ze zmiennych. */
 const PROTECTION = defineGroup("PROTECTION", {
   PROGRAMS_DIRECTORY: { kind: "string", fallback: "/danaco-nexus/danaco-programs/bin/" },
   PLUGIN_ROOT: { kind: "optional" },

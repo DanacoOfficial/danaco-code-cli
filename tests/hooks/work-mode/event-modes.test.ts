@@ -2,6 +2,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Porównanie stosowania poleceń do stanu sesji z nagraniami pierwowzoru: skryptowane moduły dowodów, limitów, nadzorcy i zespołu.
+
 process.env["TZ"] = "UTC";
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
@@ -11,10 +14,9 @@ import { gunzipSync } from "node:zlib";
 import { CommandCatalog } from "../../../src/hooks/danaco/work-mode/commands.ts";
 import { makePorts } from "./event-fakes.ts";
 import { applyCommands } from "../../../src/hooks/danaco/work-mode/event-modes.ts";
-import type { EventContext, EventDeps, EventPorts } from "../../../src/hooks/danaco/work-mode/event-ports.ts";
+import type { EventContext, EventDeps } from "../../../src/hooks/danaco/work-mode/event-ports.ts";
 import { isOsError } from "../../../src/hooks/danaco/work-mode/python-io.ts";
-import { PythonValueError } from "../../../src/hooks/danaco/guards/python-os.ts";
-import { deepCopy, isPyDict, parsePythonJson, pythonDumps } from "../../../src/hooks/danaco/work-mode/python-value.ts";
+import { deepCopy, parsePythonJson, pythonDumps } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 import type { PyDict, PyValue } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 
 interface Scenario {

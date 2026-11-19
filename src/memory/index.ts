@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Publiczny interfejs sektora pamięci: klucze konfiguracji, instrukcje projektu, plik pamięci,
+// magazyn i wyszukiwanie.
 
 export * from "./keys.ts";
 export * from "./instructions.ts";

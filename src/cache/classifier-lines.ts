@@ -46,7 +46,7 @@ function lineEdgesHashAt(line: ClassifierLine, hasher: Hasher, offset: number): 
   return hasher.hash(line.blockEnds.slice(0, index + 1).join(","));
 }
 
-/** Ostatni znacznik w regionie transkryptu jest reklasyfikowany jako akcja, jak w oryginale. */
+/** Ostatni znacznik w regionie transkryptu jest reklasyfikowany jako akcja, jak w pierwowzorze. */
 function buildLine(blocks: readonly LineBlock[], hasher: Hasher): ClassifierLine {
   const parts: string[] = [];
   const ends: number[] = [];

@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Dziennik żądań wątku głównego: numeracja promptów, ostatnie żądanie i odpowiedź, TTL pamięci
+// podręcznej z odnowieniami, ziarno wznowienia sesji oraz stan po kompaktacji.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -115,8 +118,8 @@ const INITIAL: RequestJournalState = {
 };
 
 /**
- * Pytanie o TTL odtwarzamy tylko z nasiona, które ma pytanie i czas żądania nie późniejszy niż
- * `now`.
+ * Pytanie o TTL jest odtwarzane tylko z ziarna wznowienia, które zawiera pytanie i czas żądania
+ * nie późniejszy niż `now`.
  */
 function askFromSeed(seed: ResumeSeed | null, now: number): CacheAsk | null {
   if (seed === null || seed.ask === undefined || seed.requestAt === null || seed.requestAt > now) return null;

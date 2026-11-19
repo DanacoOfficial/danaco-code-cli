@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy porównań wersji silnika: rozpoznanie kanału i stempla builda, wersji nowszej, innego
+// Testy porównań wersji Code CLI: rozpoznanie kanału i stempla budowania, wersji nowszej, innego
 // kanału oraz osiągnięcia progu wersji.
 
 import { expect, test } from "bun:test";

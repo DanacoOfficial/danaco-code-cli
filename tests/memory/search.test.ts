@@ -1,6 +1,10 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy wyszukiwania w pamięci: tokenizacja, ranking BM25, zastępowanie i usuwanie dokumentów oraz
+// wyróżnienia fragmentów.
+
 import { expect, test } from "bun:test";
 import { Bm25Index, highlight, tokenize } from "../../src/memory/search.ts";
 

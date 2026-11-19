@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy linii klasyfikatora: budowa linii, przeżywający znacznik i klasyfikacja wyniku.
+
 import { expect, test } from "bun:test";
 import { createHasher } from "../../src/cache/prefix.ts";
 import { buildLine, classifyOutcome, findSurvivingMarker } from "../../src/cache/classifier-lines.ts";

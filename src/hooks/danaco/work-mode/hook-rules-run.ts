@@ -21,7 +21,7 @@ import { FloatConversionError, floatOf } from "./rules-deps.ts";
 import { formatFixed } from "./rules-text.ts";
 import {
   ErrorDocument, ExceededTime, Facts, FORMAT, HOOK_RULES, MAX_CONTEXT, evaluateConditions as evaluateConditionsHook, MAX_LOCKS_STOP, MAX_LOG_B, MAX_OUTPUT_RUN, MAX_SIZE_B, POWER, SET_INPUT_ALLOWED, TIME_MARGIN_S, accountName,
-  allowedActions, budgetSeconds, dictOf, fromIso, getKey, hide, hookLimit, isIntValue, isStr, isoTimestamp, listOf, matchRule, noticeText, nowIso, nowSeconds, protectedReason,
+  allowedActions, budgetSeconds, dictOf, fromIso, getKey, hide, hookLimit, isIntValue, isStr, listOf, matchRule, noticeText, nowIso, nowSeconds, protectedReason,
   renderLabel, route, rulesFile, serverName, stateDirectory,
 } from "./hook-rules-core.ts";
 import type { HookRulesDeps } from "./hook-rules-core.ts";
@@ -148,8 +148,8 @@ class RuleState {
   }
 
   /**
-   * Wyłącznik awaryjny jest wiążący tylko wtedy, gdy plik należy do roota, bo konto sesji nie
-   * może nim wyłączać reguł.
+   * Wyłącznik awaryjny jest wiążący tylko wtedy, gdy plik należy do użytkownika root, bo konto
+   * sesji nie może nim wyłączać reguł.
    */
   killSwitch(): boolean {
     try {

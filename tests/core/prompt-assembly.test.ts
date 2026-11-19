@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy składania promptu systemowego: sekcje, granica części stabilnej i dynamicznej, skrót i unieważnianie.
+
 import { expect, test } from "bun:test";
 import { systemClock } from "../../src/shared/index.ts";
 import { VirtualClock } from "../../src/core/clock.ts";
@@ -90,7 +93,7 @@ test("invalidation increments the epoch, records any reason and defaults to othe
   expect(k.view<PromptAssemblyView>(ID).lastInvalidationReason).toBe("weather");
   k.dispatch(ID, { type: "prompt.forgetAll", payload: null, actor: "system" });
   expect(k.view<PromptAssemblyView>(ID).epoch).toBe(4);
-  expect(view.sections).toEqual([]);
+  expect(k.view<PromptAssemblyView>(ID).sections).toEqual([]);
   expect(promptAssemblyStore.restore(promptAssemblyStore.snapshot(state(k)))).toEqual(state(k));
   expect(promptAssemblyStore.invariants(state(k)).ok).toBe(true);
 });

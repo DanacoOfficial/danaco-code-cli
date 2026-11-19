@@ -1,4 +1,10 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Adapter testów zgodności: przekłada przypadki z nagrań wzorca na wywołania modułu debuggera.
+
+import { appendFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as D from "../../../../../src/hooks/danaco/work-mode/debugger.ts";
 import type { DebuggerDeps } from "../../../../../src/hooks/danaco/work-mode/debugger.ts";
@@ -93,4 +99,3 @@ export const ADAPTERS: Record<string, (a: A, item: any, sb: string, env: Record<
   finish: (a, c, sb, env) => D.finish(build(env), stateStore(a[0], sb) as never, a[1], a[2]),
   loop: (a, c, sb, env) => [D.loop(build(env), a[0], a[1], stateStore(a[2], sb) as never, a[3])],
 };
-void readFileSync;

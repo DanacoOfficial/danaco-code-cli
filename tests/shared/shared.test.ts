@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy elementów wspólnych: wynik, błędy, identyfikatory, zegar, backoff, zdarzenia i tekst.
+
 import { expect, test } from "bun:test";
 import {
   DanacoError,
@@ -29,13 +32,14 @@ test("result: ok, err and unwrap", () => {
   expect(unwrap(ok(7))).toBe(7);
   const failure = err("bad");
   expect(failure.ok).toBe(false);
+  let caught: unknown;
   try {
     unwrap(failure);
-    expect(true).toBe(false);
-  } catch (caught) {
-    expect(caught).toBeInstanceOf(ResultError);
-    expect((caught as ResultError).error).toBe("bad");
+  } catch (thrown) {
+    caught = thrown;
   }
+  expect(caught).toBeInstanceOf(ResultError);
+  expect((caught as ResultError).error).toBe("bad");
 });
 
 test("errors: code, cause and normalization", () => {
@@ -86,11 +90,11 @@ test("clock: system clock and abortable sleep", async () => {
   const controller = new AbortController();
   const aborted = sleep(5, fake, controller.signal);
   controller.abort();
-  expect(aborted).rejects.toThrow("aborted");
+  await expect(aborted).rejects.toThrow("aborted");
   expect(fired).toBeUndefined();
   const already = new AbortController();
   already.abort();
-  expect(sleep(5, fake, already.signal)).rejects.toThrow("aborted");
+  await expect(sleep(5, fake, already.signal)).rejects.toThrow("aborted");
 });
 
 test("backoff: growth, cap and jitter variants", () => {

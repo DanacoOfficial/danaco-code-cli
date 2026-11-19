@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy stanu zadania w tle: klasyfikacja stanu, rozliczenie zadania i obraz zadania bez workera.
+// Testy stanu zadania w tle: klasyfikacja stanu, rozliczenie zadania i obraz zadania bez procesu roboczego.
 
 import { expect, test } from "bun:test";
 import {

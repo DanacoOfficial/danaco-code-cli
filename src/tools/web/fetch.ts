@@ -219,7 +219,7 @@ function singleResult(url: string, args: Args, resp: WebResponse, output: Render
   return { view, data, text };
 }
 
-/** Obsługa `Fetch`: walidacja pól, bramka uprawnień, pobranie pojedyncze albo wsadowe. */
+/** Obsługa `Fetch`: walidacja pól, kontrola uprawnień, pobranie pojedyncze albo wsadowe. */
 async function fetchHandler(args: Args, context: ToolContext, deps: FetchDeps): Promise<ToolResult> {
   const env = context.env;
   const settings = readWebSettings(env);

@@ -8,7 +8,7 @@
 
 import type { CacheKeys, Ttl } from "./keys.ts";
 
-/** Przyczyny chybienia z oryginału, z etykietami po angielsku do wiersza statusu. */
+/** Przyczyny chybienia z pierwowzoru, z etykietami po angielsku do wiersza statusu. */
 const MISS_CAUSE_LABELS = {
   system_prompt_changed: "system prompt changed",
   tools_changed: "tool definitions changed",

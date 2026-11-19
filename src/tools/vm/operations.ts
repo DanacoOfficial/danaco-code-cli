@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { boolArg, intArg, invalid, pathArg, serverPath, textArg } from "./arguments.ts";
-import { catalogDir, VMS_FILE } from "./catalog-dir.ts";
+import { catalogDir, skillPath, VMS_FILE } from "./catalog-dir.ts";
 import { clipResult, outcome, profileArgs, runVm } from "./client.ts";
 import { ANDROID_PROFILES, CLIENT_FLAGS, CLIENT_OPERATIONS, COMMON_SKILL, EXEC_VERBS, POOL_SKILLS } from "./names.ts";
 import { emitPreview } from "./preview.ts";
@@ -50,7 +50,7 @@ async function toolInfo(call: Call): Promise<Outcome> {
   } catch (error) {
     lines.push("machine listing (vms.json) unavailable: " + (error instanceof Error ? error.message : String(error)));
   }
-  const skillFile = join(root, "skills", skill, "SKILL.md");
+  const skillFile = skillPath(call.runtime, skill);
   lines.push("Machine skill: " + skillFile + "; shared rules: skill " + COMMON_SKILL + ".");
   if (include) {
     try {

@@ -91,7 +91,8 @@ function isFork(session: Session): boolean {
 }
 
 /**
- * Idzie po rodzicach do najwyższego osiągalnego przodka; pętla albo brak przodka kończą marsz.
+ * Przechodzi po rodzicach do najwyższego osiągalnego przodka; pętla albo brak przodka kończą
+ * przechodzenie.
  */
 function sessionRoot(ctx: SessionContext, sid: string, session: Session): [string, Session] {
   const seen = new Set([sid]);

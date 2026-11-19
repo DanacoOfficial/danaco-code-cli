@@ -38,12 +38,10 @@ function fixedClock(seconds = NOW): Clock & { seconds: number } {
   return clock;
 }
 
-/** Katalog tymczasowy testu. */
 function tempDir(): string {
   return mkdtempSync(join(tmpdir(), "danaco-tasks-"));
 }
 
-/** Usuwa katalog tymczasowy. */
 function cleanup(dir: string): void {
   rmSync(dir, { recursive: true, force: true });
 }
@@ -72,7 +70,6 @@ function makeContext(dir: string, options: { clock?: Clock; session?: string; en
   };
 }
 
-/** Rejestr z narzędziami zadań. */
 function registry(): ToolRegistry {
   const reg = new ToolRegistry();
   registerTasks(reg);
@@ -93,7 +90,6 @@ async function failure(reg: ToolRegistry, ctx: ToolContext, name: string, input:
   return result.error;
 }
 
-/** Plik stanu sesji kontekstu. */
 function stateFile(ctx: ToolContext): string {
   return join(ctx.session.dir, "tasks", ctx.session.id + ".json");
 }

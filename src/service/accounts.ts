@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Żądania kont są rozszerzeniem względem oryginału; odpowiedź obsługi kont bramy trafia do
+// Żądania kont są rozszerzeniem względem pierwowzoru; odpowiedź obsługi kont bramy trafia do
 // klienta bez zmian.
 
 import type { AccountControlRequest, AccountControlResponse } from "../gateway/account-control.ts";
@@ -44,8 +44,8 @@ function toRequest(body: Record<string, unknown>): AccountControlRequest | strin
     : { type: "account_logout", account_id: id };
 }
 
-// Wynik bramy, także z błędem konta, idzie w odpowiedzi pozytywnej, żeby klient zawsze dostał
-// aktualną listę kont.
+// Wynik bramy, także z błędem konta, jest zwracany jako odpowiedź pozytywna, aby klient zawsze
+// otrzymał aktualną listę kont.
 async function handleAccountRequest(
   body: Record<string, unknown>,
   port: AccountsPort | undefined,

@@ -76,9 +76,18 @@ function ensureDir(directory: string): boolean {
 /** Zapis atomowy pliku tekstowego 0600 przez plik tymczasowy i podmianę. */
 function atomicWriteText(path: string, text: string): void {
   const temporary = join(dirname(path), ".tmp-" + process.pid + "-" + Math.random().toString(36).slice(2));
-  writeFileSync(temporary, text, { encoding: "utf-8", mode: 0o600 });
-  chmodSync(temporary, 0o600);
-  renameSync(temporary, path);
+  try {
+    writeFileSync(temporary, text, { encoding: "utf-8", mode: 0o600 });
+    chmodSync(temporary, 0o600);
+    renameSync(temporary, path);
+  } catch (failure) {
+    try {
+      unlinkSync(temporary);
+    } catch {
+      void 0;
+    }
+    throw failure;
+  }
 }
 
 /**

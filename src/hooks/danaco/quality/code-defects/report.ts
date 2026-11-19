@@ -2,14 +2,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Raport wykrywacza wad kodowania w dwóch językach: każda pozycja podaje wiersz, nazwę reguły,
-// wskazówkę poprawy i fragment tekstu. Liczba pozycji jest ograniczona, a pozostałe są zliczane.
+// Raport wykrywacza wad kodowania w dwóch językach z ograniczoną liczbą pozycji i licznikiem reszty.
 
 import type { HookMessages } from "../../messages.ts";
 import type { Defect } from "./types.ts";
 
-// --- Opis trafień ---
-/** Opis trafień w dwóch językach (angielski, polski). */
 type Described = [english: string, polish: string];
 
 function describeOne(messages: HookMessages, defect: Defect): Described {
@@ -20,10 +17,7 @@ function describeOne(messages: HookMessages, defect: Defect): Described {
   return [english, polish];
 }
 
-/**
- * Opisuje trafienia: do `limit` pozycji rozdzielonych średnikami, a resztę jako liczbę
- * pozostałych. Odmowy są przed ostrzeżeniami.
- */
+/** Opisuje trafienia: do `limit` pozycji, resztę jako liczbę pozostałych; odmowy są przed ostrzeżeniami. */
 function describeDefects(messages: HookMessages, defects: readonly Defect[], limit: number): Described {
   const ordered = [...defects].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "deny" ? -1 : 1));
   const shown = ordered.slice(0, limit).map((defect) => describeOne(messages, defect));

@@ -2,9 +2,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy funkcji bramy wbudowanych w silnik: ustawienia, nagłówki, informacje o żądaniu, alias
+// Testy funkcji bramy wbudowanych w Code CLI: ustawienia, nagłówki, informacje o żądaniu, alias
 // modeli i wykluczanie kont. Wyniki są porównywane z wynikami oryginalnej bramy zapisanymi w
-// fixtures/original-outputs.json przez generate-fixtures.py.
+// pliku original-outputs.json przez generate-fixtures.py.
 
 import { describe, expect, test } from "bun:test";
 import original from "./fixtures/original-outputs.json";
@@ -85,7 +85,7 @@ describe("account exclusion compared with the original gateway", () => {
 
   test("a 401 or 403 without a permission error blocks the account without an end date", () => {
     for (const status of [401, 403]) {
-      const result = exclusionFor(status, {}, 100, "claude-opus-4-1", 0);
+      const result = exclusionFor(status, {}, 100, "danaco-opus-4-1", 0);
       expect(result.kind).toBe("replace");
       expect(result.until).toBe(Number.POSITIVE_INFINITY);
       expect(result.model).toBe("");

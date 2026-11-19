@@ -1,6 +1,9 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy kontraktu widoku: konstruktory węzłów, widok błędu API oraz poprawki i ich scalanie.
+
 import { expect, test } from "bun:test";
 import { cards, diff, errorPanel, keyValue, log, markdown, panel, progress, table, timeline, tree, viewModel, withActions, withId } from "../../src/view/builders.ts";
 import { appendPatch, coalescePatches, propsPatch, removePatch, replacePatch } from "../../src/view/patch.ts";

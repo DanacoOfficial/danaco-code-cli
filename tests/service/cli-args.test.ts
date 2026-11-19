@@ -3,7 +3,7 @@
 // Version: 1.1.0
 //
 // Testy argumentów trybu wydruku i trybu strumieniowego: odczyt flag i treści, wybór pętli usługi
-// oraz sprawdzenie zgodności flag z komunikatami oryginału.
+// oraz sprawdzenie zgodności flag z komunikatami pierwowzoru.
 
 import { expect, test } from "bun:test";
 import {

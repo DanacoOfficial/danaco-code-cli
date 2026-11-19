@@ -3,7 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Porównuje moduły work-mode z wynikami oryginału w Pythonie zapisanymi w `fixtures/expected-*.json`; każdy przypadek ma ten sam wynik, kod błędu i treść plików.
+// Porównuje moduły work-mode z wynikami oryginału w Pythonie zapisanymi w plikach `expected-*.json`
+// katalogu nagrań; każdy przypadek ma ten sam wynik, kod błędu i treść plików.
+
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

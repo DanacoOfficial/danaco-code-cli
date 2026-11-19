@@ -1,6 +1,8 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Zmienne `DANACO_SESSION_*`: rodzaj sesji (interaktywna albo w tle) i identyfikatory zdalne.
 
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
@@ -18,7 +20,7 @@ interface SessionAppContext {
   readonly remoteSessionId?: string;
 }
 
-// Rodzaj sesji w tle rozpoznajemy po obcięciu białych znaków, jak w oryginale.
+// Rodzaj sesji jest porównywany po obcięciu białych znaków, zgodnie z pierwowzorem.
 function resolveSessionAppContext(env: EnvSource): SessionAppContext {
   const values = readGroup(SESSION, env);
   return {

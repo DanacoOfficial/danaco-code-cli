@@ -2,17 +2,15 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zamiana surowej odpowiedzi HTTP na wartość: brak treści dla 204, surowa odpowiedź dla trybu
-// binarnego i strumienia, JSON według typu treści z identyfikatorami żądania, w pozostałych
-// przypadkach tekst.
+// Zamiana odpowiedzi HTTP na wartość: null dla 204, surowa odpowiedź dla trybu binarnego i
+// strumienia, JSON z identyfikatorami żądania, inaczej tekst.
 
-/** Opcje istotne dla parsowania: strumień i tryb binarny. */
 interface ParseOptions {
   stream?: boolean;
   binaryResponse?: boolean;
 }
 
-/** Wynik udanego żądania: odpowiedź, opcje, kontroler, dane dziennika i numer próby od zera. */
+/** Wynik udanego żądania; numer próby liczony od zera. */
 interface RequestResult<O extends ParseOptions = ParseOptions> {
   response: Response;
   options: O;
@@ -23,16 +21,12 @@ interface RequestResult<O extends ParseOptions = ParseOptions> {
   attempt: number;
 }
 
-/** Zwraca prawdę, gdy typ treści to JSON (`application/json` albo zakończony `+json`). */
 function isJsonContentType(contentType: string | null): boolean {
   const base = contentType?.split(";")[0]?.trim() ?? "";
   return base.includes("application/json") || base.endsWith("+json");
 }
 
-/**
- * Dla obiektu niebędącego tablicą dopisuje nieenumerowalne pola `_request_id` i `_workspace_id`
- * z nagłówków odpowiedzi. Wartości puste, prymitywy i tablice wracają bez zmian.
- */
+/** Dopisuje nieenumerowalne `_request_id` i `_workspace_id` do obiektów (nie tablic). */
 function attachResponseIds<T>(value: T, response: Response): T {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   Object.defineProperty(value, "_request_id", { value: response.headers.get("request-id"), enumerable: false, configurable: true });
@@ -44,11 +38,6 @@ function attachResponseIds<T>(value: T, response: Response): T {
   return value;
 }
 
-/**
- * Zamienia odpowiedź na wartość: dla strumienia i trybu binarnego zwraca odpowiedź bez odczytu,
- * dla 204 zwraca `null`, dla JSON z `content-length: 0` zwraca `undefined`, dla JSON parsuje
- * i dopisuje identyfikatory, w pozostałych przypadkach zwraca tekst.
- */
 async function parseResponse(response: Response, options: ParseOptions): Promise<unknown> {
   if (options.stream || options.binaryResponse) return response;
   if (response.status === 204) return null;

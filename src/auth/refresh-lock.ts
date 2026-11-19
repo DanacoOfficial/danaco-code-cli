@@ -3,13 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Blokada międzyprocesowa odświeżania tokenu OAuth. Kilka sesji korzysta z jednego magazynu
-// poświadczeń, a token odświeżenia jest jednorazowy, więc odświeżać może tylko jeden proces naraz.
+// Blokada międzyprocesowa odświeżania tokenu OAuth (token odświeżenia jest jednorazowy).
 
 import { mkdir, rmdir, stat, utimes } from "node:fs/promises";
 import { join } from "node:path";
 
-/** Nazwa katalogu blokady w katalogu magazynu, jak w pierwowzorze. */
+/** Nazwa katalogu blokady, jak w pierwowzorze. */
 const LOCK_NAME = ".oauth_refresh.lock";
 
 type LockOutcome = { acquired: true; release: () => Promise<void> } | { acquired: false; reason: "lock_busy" | "lock_error" };
@@ -23,9 +22,8 @@ interface RefreshLockOptions {
 }
 
 /**
- * Blokadą jest katalog, bo jego utworzenie jest niepodzielne także na dyskach sieciowych. Proces trzymający blokadę
- * odnawia czas modyfikacji co 5 s, więc blokada starsza niż 60 s należy do procesu, który zginął, i
- * może zostać usunięta. Po pięciu nieudanych próbach z przerwą 1–2 s wynik to `lock_busy`.
+ * Blokadą jest katalog (jego utworzenie jest niepodzielne także na dyskach sieciowych), odnawiany
+ * co 5 s; starszy niż 60 s jest porzucony. Po próbie i pięciu ponowieniach wynik to `lock_busy`.
  */
 async function acquireRefreshLock(directory: string, options: RefreshLockOptions = {}): Promise<LockOutcome> {
   const staleMs = options.staleMs ?? 60_000;
