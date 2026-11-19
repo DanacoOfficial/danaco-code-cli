@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,7 +9,9 @@ import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
 const ENGINE = defineGroup("ENGINE", {
-  MODEL: { kind: "string", fallback: "claude-haiku-4-5" },
+  // Skrót modelu po stronie klienta; bramę 127.0.0.1:18480 mapuje przedrostek klienta na dostawcę.
+  // Surowe nazwy modeli dostawcy nie występują w kodzie.
+  MODEL: { kind: "string", fallback: "danaco-haiku-4-5" },
   MAX_TOKENS: { kind: "number", fallback: 8192 },
   MAX_TURNS: { kind: "number", fallback: 50 },
   SYSTEM_PROMPT: {
@@ -20,6 +23,9 @@ const ENGINE = defineGroup("ENGINE", {
   SESSION_DIR: { kind: "optional" },
   SESSIONS_ROOT: { kind: "optional" },
   TRANSCRIPT_FILE: { kind: "string", fallback: "history.json" },
+  // Dziennik żądań: zdarzenia tury (JSONL w katalogu sesji) do odtworzenia kosztu i przebiegu.
+  JOURNAL_FILE: { kind: "string", fallback: "events.jsonl" },
+  JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
   TOOL_RESULT_MAX_CHARS: { kind: "number", fallback: 100000 },
   AUTO_COMPACT_TOKENS: { kind: "number", fallback: 750000 },
   COMPACT_MAX_TOKENS: { kind: "number", fallback: 16000 },
@@ -40,6 +46,8 @@ interface EngineKeys {
   sessionDir: string | undefined;
   sessionsRoot: string | undefined;
   transcriptFile: string;
+  journalFile: string;
+  journalBackend: string;
   toolResultMaxChars: number;
   autoCompactTokens: number;
   compactMaxTokens: number;
@@ -56,6 +64,8 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     sessionDir: values.SESSION_DIR,
     sessionsRoot: values.SESSIONS_ROOT,
     transcriptFile: values.TRANSCRIPT_FILE,
+    journalFile: values.JOURNAL_FILE,
+    journalBackend: values.JOURNAL_BACKEND,
     toolResultMaxChars: values.TOOL_RESULT_MAX_CHARS,
     autoCompactTokens: values.AUTO_COMPACT_TOKENS,
     compactMaxTokens: values.COMPACT_MAX_TOKENS,

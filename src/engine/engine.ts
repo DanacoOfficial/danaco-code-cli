@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -19,7 +20,7 @@ import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
-import type { MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
+import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
@@ -38,6 +39,9 @@ import type { ProgramConnectors } from "../programs/connectors.ts";
 import { loadSkills, skillTool, SKILLS } from "../skills/index.ts";
 import { readGroup } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
+import { openJournal } from "../core/journal.ts";
+import type { EnvelopedEvent } from "../core/event.ts";
+import type { JournalBackend } from "../core/keys.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
@@ -178,6 +182,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const restored = options.resume === undefined ? undefined : loadTranscript(historyFile);
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
+  // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
+  const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
+  await journal.load();
   const persist = (): void =>
     saveTranscript(historyFile, {
       sessionId: session.id,
@@ -186,6 +193,22 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       savedAt: new Date().toISOString(),
       messages: history,
     });
+  // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
+  // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
+  const recordUsage = (message: Message, requestId: string): void => {
+    const now = Date.now();
+    const event: EnvelopedEvent = {
+      seq: journal.lastSeq + 1,
+      logicalTs: now,
+      wallTs: now,
+      sessionId: session.id,
+      type: "usage.settled",
+      requestId,
+      actor: "model",
+      payload: { requestId, model, modelCode: model, attempt: 1, usage: message.usage },
+    };
+    journal.append(event);
+  };
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
@@ -233,8 +256,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         return { end: "completed", turns: 0, last: undefined };
       }
       history.push({ role: "user", content: prompt.content });
+      // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
+      const recording: LoopEvents = {
+        ...events,
+        message(message, requestId) {
+          events.message?.(message, requestId);
+          recordUsage(message, requestId);
+        },
+      };
       try {
-        return await runLoop({
+        const result = await runLoop({
           model,
           maxTokens: keys.maxTokens,
           maxTurns: keys.maxTurns,
@@ -250,11 +281,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
             prompt: keys.compactPrompt,
           },
           classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
-          events,
+          events: recording,
           signal,
         });
+        // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
+        const stop = await hooks.run("Stop", { stop_reason: result.end }, signal);
+        for (const notice of stop.notices) notify(notice);
+        return result;
       } finally {
         persist();
+        await journal.flush();
       }
     },
   };

@@ -5,3 +5,4 @@
 export * from "./keys.ts";
 export * from "./loop.ts";
 export * from "./engine.ts";
+export * from "./transcript.ts";
