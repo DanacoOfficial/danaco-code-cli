@@ -316,7 +316,7 @@ class TurnDriver {
       const idle = this.#host.background() === 0;
       if (idle && grace) return false;
       grace = idle;
-      await inbox.arrival(signal, idle ? (this.#host.graceMs ?? 50) : (this.#host.pollMs ?? 250));
+      await inbox.arrival(signal, idle ? (this.#host.graceMs ?? 50) : (this.#host.pollMs ?? 1000));
     }
   }
 }
