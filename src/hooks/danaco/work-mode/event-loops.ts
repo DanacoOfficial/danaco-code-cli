@@ -20,7 +20,7 @@ import { safeSession } from "./state.ts";
 
 const PASSWORD_COMMAND = new RegExp(`(?:^[${PYTHON_SPACE_CLASS}]*|<command-name>[${PYTHON_SPACE_CLASS}]*)/(?:[${PYTHON_WORD_CLASS}.-]+:)?(?:auth|password|has[lł]o)(?![${PYTHON_WORD_CLASS}])`, "iu");
 
-type DetachedKind = "observer" | "nadzor" | "debug";
+type DetachedKind = "observer" | "nadzor" | "debug" | "dorazna" | "weryfikator";
 
 /** Plik blokady procesu: trzymanie blokady trwa do `close`. */
 interface LockFile {
