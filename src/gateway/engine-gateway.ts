@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -26,9 +27,9 @@ import type { RequestRole } from "./pool.ts";
 import { createRotatingFetch } from "./rotation.ts";
 
 /**
- * Pusty adres pośrednika oznacza połączenie bezpośrednie; środowisko uruchomieniowe i tak
+ * Pusty adres serwera proxy oznacza połączenie bezpośrednie; środowisko uruchomieniowe i tak
  * respektuje zmienne HTTPS_PROXY i NO_PROXY, więc zmienna jest potrzebna tylko wtedy, gdy ruch
- * silnika ma iść przez inny pośrednik niż reszta procesów.
+ * silnika ma iść przez inny serwer proxy niż reszta procesów.
  */
 const EGRESS = defineGroup("API_GATEWAY", {
   EGRESS_PROXY_URL: { kind: "optional" },

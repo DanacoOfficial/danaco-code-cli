@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -139,11 +140,10 @@ function errorDetail(errorType: string, errorMessage: string): string {
 }
 
 /**
- * Wyznacza blokadę konta z kodu odpowiedzi, nagłówków limitu i treści błędu dostawcy. Kody z
- * `replaceCodes`: `permission_error` o organizacji daje „denied” (całe konto), inny
- * `permission_error` blokuje model żądania na okres domyślny, reszta daje „replace”. Pozostałe
- * odpowiedzi: termin odnowienia z dostawcy; okno 5h/7d blokuje całe konto, inne okno albo brak
- * danych o zużyciu blokuje tylko model.
+ * Wyznacza blokadę konta z kodu odpowiedzi, nagłówków limitu i błędu dostawcy.
+ * `replaceCodes`: `permission_error` z organizacją → „denied” (konto),
+ * z modelem → model na okres domyślny, inaczej → „replace”. Pozostałe:
+ * termin odnowienia od dostawcy; okno 5h/7d → konto, węższe lub brak → model.
  */
 function exclusionFor(
   status: number,

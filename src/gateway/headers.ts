@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -61,7 +62,7 @@ function startsWithAny(name: string, prefixes: readonly string[]): boolean {
 }
 
 /**
- * Zwraca nagłówki wewnętrzne żądania z nazwami zapisanymi małymi literami; bramka odczytuje je
+ * Zwraca nagłówki wewnętrzne żądania z nazwami zapisanymi małymi literami; brama odczytuje je
  * przed usunięciem z żądania.
  */
 function internalHeaders(

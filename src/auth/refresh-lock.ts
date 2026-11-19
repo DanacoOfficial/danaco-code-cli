@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -22,7 +23,7 @@ interface RefreshLockOptions {
 }
 
 /**
- * Blokadą jest katalog, bo jego utworzenie jest niepodzielne także na dyskach sieciowych. Właściciel
+ * Blokadą jest katalog, bo jego utworzenie jest niepodzielne także na dyskach sieciowych. Proces trzymający blokadę
  * odnawia czas modyfikacji co 5 s, więc blokada starsza niż 60 s należy do procesu, który zginął, i
  * może zostać usunięta. Po pięciu nieudanych próbach z przerwą 1–2 s wynik to `lock_busy`.
  */

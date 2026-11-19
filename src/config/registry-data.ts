@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6622,7 +6623,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Miejsca",
     program: "danaco-code-cli",
     description:
-      "Plik tablicy montowań, z którego strażnik dysku odczytuje punkty montowania. Brak wartości oznacza plik /proc/self/mountinfo.",
+      "Plik tablicy montowań, z którego kontrola dysku odczytuje punkty montowania. Brak wartości oznacza plik /proc/self/mountinfo.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
