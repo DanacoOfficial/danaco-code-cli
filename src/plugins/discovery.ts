@@ -13,9 +13,13 @@ import { locateManifest } from "./manifest.ts";
 import type { PluginFs } from "./manifest.ts";
 import type { PluginOrigin } from "./enable.ts";
 
+/** Kontener pluginów narzędzi wbudowanych. */
+const BUILTIN_PLUGINS_DIRECTORY = join(import.meta.dir, "..", "tools", "native", "plugins");
+
 interface DiscoverySources {
   pluginDirs: readonly string[];
   containerDirs: readonly string[];
+  builtinDirs?: readonly string[];
 }
 
 interface DiscoveryOptions {
@@ -23,6 +27,7 @@ interface DiscoveryOptions {
   configDirs?: readonly string[];
   cacheDir?: string;
   marketplaceDirs?: readonly string[];
+  builtinDirs?: readonly string[];
 }
 
 interface PluginCandidate {
@@ -41,6 +46,7 @@ function buildSources(options: DiscoveryOptions): DiscoverySources {
   return {
     pluginDirs: [...(options.pluginDirs ?? []), ...(options.configDirs ?? [])],
     containerDirs: [...(options.cacheDir !== undefined ? [options.cacheDir] : []), ...(options.marketplaceDirs ?? [])],
+    builtinDirs: [...(options.builtinDirs ?? [BUILTIN_PLUGINS_DIRECTORY])],
   };
 }
 
@@ -52,6 +58,12 @@ function candidateFor(dir: string, origin: PluginOrigin, fs: PluginFs): PluginCa
   return { dir: resolved, origin, manifestPath: located.value };
 }
 
+function containerCandidates(root: string, origin: PluginOrigin, fs: PluginFs): (PluginCandidate | undefined)[] {
+  const resolvedRoot = resolve(expandHome(root));
+  if (!fs.isDirectory(resolvedRoot)) return [];
+  return fs.listEntries(resolvedRoot).map((entry) => candidateFor(join(resolvedRoot, entry), origin, fs));
+}
+
 function discoverCandidates(sources: DiscoverySources, fs: PluginFs): PluginCandidate[] {
   const out: PluginCandidate[] = [];
   const seen = new Set<string>();
@@ -60,14 +72,11 @@ function discoverCandidates(sources: DiscoverySources, fs: PluginFs): PluginCand
     seen.add(candidate.dir);
     out.push(candidate);
   };
+  for (const root of sources.builtinDirs ?? []) for (const candidate of containerCandidates(root, "builtin", fs)) add(candidate);
   for (const dir of sources.pluginDirs) add(candidateFor(dir, "dir", fs));
-  for (const root of sources.containerDirs) {
-    const resolvedRoot = resolve(expandHome(root));
-    if (!fs.isDirectory(resolvedRoot)) continue;
-    for (const entry of fs.listEntries(resolvedRoot)) add(candidateFor(join(resolvedRoot, entry), "container", fs));
-  }
+  for (const root of sources.containerDirs) for (const candidate of containerCandidates(root, "container", fs)) add(candidate);
   return out;
 }
 
-export { expandHome, buildSources, discoverCandidates };
+export { BUILTIN_PLUGINS_DIRECTORY, expandHome, buildSources, discoverCandidates };
 export type { DiscoverySources, DiscoveryOptions, PluginCandidate };
