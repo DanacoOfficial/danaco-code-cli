@@ -30,14 +30,36 @@ import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
 import { createOutputClassifier } from "../hooks/danaco/quality/code-defects/classifier.ts";
 import type { EngineHooks } from "../hooks/engine-hooks.ts";
-import { DanacoError } from "../shared/index.ts";
+import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
 import { connectPrograms } from "../programs/connectors.ts";
 import type { ProgramConnectors } from "../programs/connectors.ts";
-import { loadSkills, skillTool, SKILLS } from "../skills/index.ts";
-import { readGroup } from "../config/index.ts";
+import { registryTools, scopedRoots } from "../programs/index.ts";
+import type { McpToolsRuntime } from "../programs/index.ts";
+import {
+  loadSkills,
+  skillTool,
+  SKILLS,
+  skillDirectoriesFromEnv,
+  resolveOverrides,
+  catalogTools,
+} from "../skills/index.ts";
+import {
+  PLUGINS,
+  buildSources,
+  createPluginHost,
+  registryMcp,
+  toInitPlugin,
+  nodePluginFs,
+  pluginModelTools,
+  loadMarketplaces,
+  registerPluginHooks,
+} from "../plugins/index.ts";
+import type { InitPluginView } from "../plugins/index.ts";
+import type { ServerRequestConsent } from "../programs/index.ts";
+import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
@@ -84,8 +106,13 @@ interface Engine {
   agents: AgentRegistry;
   programs: ProgramConnectors;
   skills: string[];
+  // Załadowane pluginy w kształcie wiersza init protokołu usługi.
+  plugins: InitPluginView[];
   send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
   setModel(model: string): void;
+  // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
+  reloadPlugins(): string;
+  reloadSkills(): string;
 }
 
 // Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
@@ -183,9 +210,55 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const registered = createBuiltinRegistry(options.env);
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
-  const skills = loadSkills(readGroup(SKILLS, options.env).DIRS);
-  if (skills.length > 0) registry.register(skillTool(skills));
-  const programs = await connectPrograms(registry, options.env);
+  // Pluginy: odkrycie katalogów i kontenerów, rejestr i komponenty; wyłącznik grupy wyłącza odkrywanie.
+  const pluginFs = nodePluginFs();
+  const pluginValues = readGroup(PLUGINS, options.env);
+  const pluginSources = isGroupEnabled(PLUGINS, options.env)
+    ? buildSources({ configDirs: pluginValues.DIRS, cacheDir: pluginValues.CACHE_DIR, marketplaceDirs: pluginValues.MARKETPLACES })
+    : { pluginDirs: [], containerDirs: [] };
+  const pluginHost = createPluginHost({ sources: pluginSources, enabled: pluginValues.ENABLED, projectDir: options.cwd, fs: pluginFs });
+  const pluginSkillSource = { skillDirectories: () => pluginHost.registry().plugins.flatMap((plugin) => plugin.components.skillDirs) };
+
+  // Umiejętności: katalog projektu, użytkownika, lista DIRS i katalogi z pluginów; projekt przesłania resztę.
+  const skillValues = readGroup(SKILLS, options.env);
+  const skillOverrides = resolveOverrides(undefined, skillValues.DISABLED);
+  const CATALOG_SKILL_TOOLS = ["Skill", "ListSkills", "SearchSkills", "SuggestSkills", "ProposeSkills"];
+  const buildSkillTools = () => {
+    const discovered = loadSkills(skillDirectoriesFromEnv(options.cwd, options.env, pluginSkillSource), skillValues.DESCRIPTION_LIMIT);
+    if (discovered.length > 0) registry.register(skillTool(discovered, { overrides: skillOverrides }));
+    for (const tool of catalogTools(discovered, skillOverrides)) registry.register(tool);
+    return discovered;
+  };
+  let skills = buildSkillTools();
+
+  // Narzędzia modelu podsystemu pluginów: wykaz, wyszukiwanie, propozycja, instalacja i publikacja.
+  const marketplaces = loadMarketplaces(pluginValues.MARKETPLACES, pluginFs).registry;
+  for (const tool of pluginModelTools({ registry: () => pluginHost.registry(), marketplaces })) registry.register(tool);
+
+  // Serwery MCP: dawna konfiguracja, projekt i serwery z pluginów; zgoda na żądania serwera domyślnie odmawia.
+  const denyConsent: ServerRequestConsent = { confirm: async () => false };
+  const programs = await connectPrograms(registry, options.env, {
+    cwd: options.cwd,
+    pluginServers: registryMcp(pluginHost.registry(), options.cwd).servers,
+    consent: denyConsent,
+    roots: () => scopedRoots([options.cwd]),
+  });
+
+  // Narzędzia rejestru i łączników MCP nad danymi połączeń.
+  const programsRuntime: McpToolsRuntime = {
+    connectors: () =>
+      programs.servers.map((server) => ({
+        name: server.name,
+        kind: server.kind === "proxy" ? ("proxy" as const) : ("server" as const),
+        ...(server.detail !== undefined ? { description: server.detail } : {}),
+      })),
+    searchRegistry: async () => ok([]),
+    refresh: async () => ok(await programs.refresh()),
+    waitForSettled: async () => {
+      await programs.settled();
+    },
+  };
+  for (const tool of registryTools(programsRuntime)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
@@ -227,6 +300,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
+  // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
+  // (polecenia) należy do sektora hooków i bramki uprawnień, dlatego domyślny runner przepuszcza.
+  const pluginHookRunner = (): undefined => undefined;
+  const registerPluginHookSpecs = (): void => {
+    for (const plugin of pluginHost.registry().plugins)
+      registerPluginHooks(hooks.registry, plugin.name, plugin.components.hookSpecs, { runner: pluginHookRunner });
+  };
+  registerPluginHookSpecs();
   const notify = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "hooks" }));
   const title = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "session-title" }));
   const confirm = async (call: ToolCall, reason: string): Promise<boolean> => {
@@ -252,7 +333,12 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
     tools: registry,
     programs,
-    skills: skills.map((item) => item.name),
+    get skills() {
+      return skills.map((item) => item.name);
+    },
+    get plugins() {
+      return pluginHost.registry().list().map(toInitPlugin);
+    },
     agents: options.agents ?? new AgentRegistry(),
     hooks,
     accounts,
@@ -260,6 +346,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     gateway,
     setModel(next) {
       model = next;
+    },
+    reloadPlugins() {
+      const next = pluginHost.reload();
+      registerPluginHookSpecs();
+      return `Reloaded ${next.plugins.length} plugin(s); ${Object.keys(next.failures).length} failed.`;
+    },
+    reloadSkills() {
+      for (const name of CATALOG_SKILL_TOOLS) registry.unregister(name);
+      skills = buildSkillTools();
+      return `Reloaded ${skills.length} skill(s).`;
     },
     async send(text, events, signal) {
       if (accounts.activeFor(group) === undefined) throw noAuth();

@@ -1,0 +1,43 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { decideEnable, evaluateEnable } from "../../src/plugins/enable.ts";
+
+test("an explicit plugin directory is always enabled", () => {
+  const decision = decideEnable({ name: "x", origin: "dir", enabled: [] });
+  expect(decision.enabled).toBe(true);
+  expect(decision.reason).toContain("explicit");
+});
+
+test("a container plugin is disabled unless listed", () => {
+  expect(decideEnable({ name: "x", origin: "container", enabled: [] }).enabled).toBe(false);
+  expect(decideEnable({ name: "x", origin: "container", enabled: ["y"] }).enabled).toBe(false);
+  expect(decideEnable({ name: "x", origin: "container", enabled: ["x"] }).enabled).toBe(true);
+});
+
+test("a marketplace-qualified entry only matches its marketplace", () => {
+  expect(decideEnable({ name: "x", marketplace: "mk", origin: "container", enabled: ["x@mk"] }).enabled).toBe(true);
+  expect(decideEnable({ name: "x", marketplace: "other", origin: "container", enabled: ["x@mk"] }).enabled).toBe(false);
+  expect(decideEnable({ name: "x", origin: "container", enabled: ["x@mk"] }).enabled).toBe(false);
+});
+
+test("a disable entry overrides an earlier enable and last match wins", () => {
+  expect(decideEnable({ name: "x", origin: "container", enabled: ["x", "-x"] }).enabled).toBe(false);
+  expect(decideEnable({ name: "x", origin: "container", enabled: ["-x", "x"] }).enabled).toBe(true);
+  expect(decideEnable({ name: "x", origin: "container", enabled: ["!x"] }).reason).toContain("disabled");
+});
+
+test("evaluateEnable keeps order and reports per-candidate decisions", () => {
+  const evaluated = evaluateEnable(
+    [
+      { name: "a", origin: "dir" as const },
+      { name: "b", origin: "container" as const },
+      { name: "c", marketplace: "mk", origin: "container" as const },
+    ],
+    ["c@mk"],
+  );
+  expect(evaluated.map((item) => item.decision.enabled)).toEqual([true, false, true]);
+  expect(evaluated[0]?.candidate.name).toBe("a");
+});

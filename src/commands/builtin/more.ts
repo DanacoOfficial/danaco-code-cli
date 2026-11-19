@@ -7,6 +7,7 @@
 // otwarcie dalszych widoków. Odczyty budują tekst z kontekstu, a zmiany zlecają efekt hostowi.
 
 import type { Command } from "../types.ts";
+import { runSkillDoctor, skillDirectoriesFromEnv, skillDoctorReport } from "../../skills/index.ts";
 
 const RENDERERS = ["default", "fullscreen"];
 
@@ -186,10 +187,10 @@ const reloadPlugins: Command = {
 const skillDoctor: Command = {
   name: "skill-doctor",
   aliases: [],
-  description: "Otwiera widok nieużywanych umiejętności.",
+  description: "Sprawdza nagłówki umiejętności i wypisuje pliki z zepsutym frontmatter.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieranie przeglądu umiejętności.", effect: { kind: "openView", view: "skills" } }),
+  run: (_args, ctx) => ({ text: skillDoctorReport(runSkillDoctor(skillDirectoriesFromEnv(ctx.cwd, process.env))) }),
 };
 
 const keybindings: Command = {

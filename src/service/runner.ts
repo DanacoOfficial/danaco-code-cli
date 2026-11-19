@@ -41,6 +41,7 @@ import { parseExternalMode } from "../permissions/modes.ts";
 import type {
   ControlRequestBody,
   ControlRequestRow,
+  InitPlugin,
   PermissionMode,
   RunToolResult,
   UserInputRow,
@@ -68,6 +69,9 @@ interface ServiceEngine {
   accountControl?: AccountsPort;
   hooks?: { registry: HookRegistry };
   tools?: ToolRegistry;
+  plugins?: InitPlugin[];
+  reloadPlugins?(): string;
+  reloadSkills?(): string;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -243,6 +247,7 @@ async function runService(options: ServiceOptions): Promise<number> {
         permissionMode: state.permissionMode,
         mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
         skills: state.skills,
+        plugins: engine.plugins ?? [],
         slashCommands: options.commands?.list().map((command) => command.name) ?? [],
         uuid: options.newUuid(),
         sessionId,
@@ -297,6 +302,9 @@ async function runService(options: ServiceOptions): Promise<number> {
         parent_tool_use_id: null,
       };
       return { uuid: options.newUuid(), text: effect.prompt, row };
+    } else if (effect.kind === "reload") {
+      if (effect.target === "plugins") engine.reloadPlugins?.();
+      else if (effect.target === "skills") engine.reloadSkills?.();
     }
     return undefined;
   };

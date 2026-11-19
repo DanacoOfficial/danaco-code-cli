@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -9,6 +10,7 @@
 import type { ContentBlock, Message, Usage } from "../sdk/types.ts";
 import type {
   ErrorResultRow,
+  InitPlugin,
   InitRow,
   ModelUsage,
   PermissionDenial,
@@ -221,6 +223,7 @@ interface InitInfo {
   permissionMode: PermissionMode;
   mcpServers: { name: string; status: string }[];
   skills: string[];
+  plugins?: InitPlugin[];
   slashCommands?: string[];
   uuid: string;
   sessionId: string;
@@ -241,7 +244,7 @@ function buildInit(info: InitInfo): InitRow {
     slash_commands: info.slashCommands ?? [],
     output_style: "default",
     skills: info.skills,
-    plugins: [],
+    plugins: info.plugins ?? [],
     uuid: info.uuid,
     session_id: info.sessionId,
   };
