@@ -1,0 +1,153 @@
+<!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+# Narzędzia wbudowane Danaco Code CLI
+
+Dokument opisuje narzędzia wbudowane w Danaco Code CLI na gałęzi `danacotools-engine` repozytorium `/danaco-nexus/danaco-projects/danaco-code`: skład, model pracy w tle, wykaz startowy i ładowanie definicji na żądanie, mechanizm przenoszenia kodu narzędzi, widoki dla Operatora, panel zadań w tle oraz zmienne `DANACO_…`. Ścieżki bez przedrostka odnoszą się do katalogu repozytorium. Liczby pochodzą z pliku `src/tools/native/IMPORT.json` (przeniesienie z 19.11.2026, rewizja źródła `62f25e0a2791decb92ecacb8fb040edbe7833eb5`) oraz z uruchomień wykonanych 19.11.2026.
+
+## 1. Skład
+
+Kod narzędzi powstaje w katalogu `/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/integration/native` (gałąź `danacotools-integration` repozytorium `/danaco-nexus/danaco-projects/danaco-code-mcp`). Do Code CLI trafia wpięta kopia `src/tools/native`: 921 plików, 16 programów, 130 narzędzi, 19 pluginów. Plików kopii nie zmienia się w Code CLI; zmianę wykonuje się w źródle i przenosi ponownie (punkt 4).
+
+| Program | Liczba narzędzi | Narzędzia |
+|---|---|---|
+| `safety` | 1 | `Undo` |
+| `files` | 8 | `Read`, `SearchFile`, `SearchContent`, `Stat`, `Write`, `Edit`, `NotebookEdit`, `Delete` |
+| `terminal` | 4 | `Bash`, `PowerShell`, `Work`, `Monitor` |
+| `web` | 2 | `Fetch`, `SearchWeb` |
+| `tasks` | 5 | `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`, `TaskDispatch` |
+| `session` | 9 | `Report`, `Status`, `SessionCost`, `SessionAudit`, `SessionPolicy`, `SessionAttach`, `SessionWorkspace`, `SessionCheckpoint`, `SessionRewind` |
+| `agents` | 11 | `AgentStart`, `AgentResult`, `AgentSend`, `AgentStop`, `AgentList`, `AgentWorkflow`, `AgentWait`, `AgentHandback`, `AgentReview`, `AgentMerge`, `AgentDebug` |
+| `programs` | 20 | `SearchPrograms`, `ProgramsCatalog`, `ProgramsDescribe`, `ProgramsRun` oraz 16 narzędzi kategorii `Programs3d` … `ProgramsWeb` |
+| `vm` | 43 | `VmCatalog` oraz narzędzia maszyn `VmLinux*`, `VmWindows*`, `VmAndroid*`, `VmDesignStudio*` |
+| `cron` | 3 | `CronCreate`, `CronList`, `CronDelete` |
+| `lsp` | 4 | `Lsp`, `SearchCode`, `CodeRename`, `CodeProfile` |
+| `git` | 9 | `GitStatus`, `GitDiff`, `GitLog`, `GitShow`, `GitBranch`, `GitCommit`, `GitCheckpoint`, `GitStage`, `GitReview` |
+| `verify` | 5 | `TestRun`, `TestGate`, `EvidenceRecord`, `EvidenceVerify`, `CodeAnalyze` |
+| `prompt-query` | 1 | `PromptQuery` |
+| `sub-assist` | 3 | `SubpromAssist`, `SubcorAssist`, `SubverAssist` |
+| `media` | 2 | `MediaRead`, `MediaVoice` |
+
+Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te 130 narzędzi oraz 9 narzędzi Code CLI: `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`. Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/bridge/contract.ts` (funkcja `adaptNativeTool`).
+
+Dawne porty narzędzi (`src/tools/files`, `shell`, `git`, `lsp`, `web`, `cron`, `session`, `vm`, `core`) są usunięte razem z ich dokumentami. W katalogach `src/tools/agents` i `src/tools/tasks` pozostają pliki dawnych portów, z których korzystają moduły `Agent`, `AgentControl` i `TaskStop`; ich narzędzia (`AgentStart`, `AgentResult`, `AgentSend`, `AgentStop`, `AgentList`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate` dawnej rodziny) nie są rejestrowane — te nazwy należą do narzędzi natywnych.
+
+## 2. Model pracy: każde wywołanie w tle
+
+1. Wywołanie narzędzia natywnego wraca od razu z potwierdzeniem przyjęcia: identyfikator zadania `work-N`, stan `queued` albo `running`. Wywołanie odrzucone (na przykład błędne argumenty albo pełna kolejka, kod `queue_full`) wraca ze stanem `rejected`, kodem błędu i wskazówką. Tryb pierwszoplanowy nie istnieje.
+2. Zadanie wykonuje wykonawca rdzenia (`Executor.submit` w `src/tools/native/core/executor.ts`). Wynik wchodzi do rozmowy sam, jako zdarzenie doręczenia `result`, przed następnym żądaniem do modelu (`src/engine/loop.ts`, funkcja `injectDeliveries`). Model nie odpytuje stanu i nie czeka: kontynuuje inną pracę albo kończy turę.
+3. Zadanie dłuższe niż próg timera dostaje zdarzenia `timer` ze stanem, powtarzane co ustalony odstęp, aż do zakończenia.
+4. Wynik w kontekście ma domyślnie do 1000 znaków. Pełny wynik leży w pliku `<DANACO_SESSION>/native/results/work-N.txt`. Parametr wywołania `max_chars` zmienia limit jednego wywołania w granicach `DANACO_TOOLS_CORE_RESULT_LIMIT_MAX`.
+5. Rodzaje zdarzeń doręczeń: `result` (wynik), `timer` (stan zadania długiego), `status` (notatka o postępie), `notice` (powiadomienie narzędzia, na przykład `Monitor`), `operator` (wiadomość Operatora), `definition` (schemat i skill narzędzia).
+
+Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_ENGINE_SYSTEM_PROMPT`, wartość domyślna w `src/engine/keys.ts` i `src/config/registry-data.ts`) opisuje ten model pracy: wywołanie wraca natychmiast z `work-N`, wynik przychodzi sam, nie należy odpytywać ani czekać, wynik ma do 1000 znaków, a pełny leży w pliku w katalogu sesji.
+
+## 3. Wykaz startowy i ładowanie na żądanie
+
+| Element | Zachowanie | Miejsce w kodzie |
+|---|---|---|
+| Wykaz startowy | każde narzędzie natywne ma w polu `tools` żądania opis krótki do 500 znaków i schemat otwarty (`type: object`, `additionalProperties: true`) | `src/tools/bridge/contract.ts` (`adaptNativeTool`, `openSchema`), stała `SHORT_LIMIT` w `src/tools/native/core/catalog.ts` |
+| Źródło opisu krótkiego, schematu i skilla | `src/tools/native/plugins/<plugin>/tools/<Narzędzie>/tool.json`, `schema.json`, `SKILL.md` | katalog `src/tools/native/plugins` |
+| Definicja na żądanie | przy pierwszym wywołaniu narzędzia w sesji rdzeń doręcza zdarzenie `definition` z pełnym schematem i skillem; wywołanie z poprawnymi argumentami wykonuje się od razu | `src/tools/native/core/definitions.ts` |
+| Ponowne doręczenie definicji | powody zdarzenia: `first_call`, `invalid_arguments`, `explicit` (parametr `definition` wywołania), `compaction` | pole `reason` zdarzenia `definition` |
+| Plik definicji | `<DANACO_SESSION>/native/catalog/…`; ścieżkę podaje pole `definitionPath` zdarzenia | `src/tools/native/core/definitions.ts` |
+| Pluginy natywne w mechanizmie pluginów Code CLI | skrypt przenoszenia generuje `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json`; `loadPlugins` ładuje 19 pluginów, każdy z jednym katalogiem skilla na narzędzie | `scripts/tools-import.ts`, `tests/tools/bridge/contract.test.ts` |
+
+## 4. Mechanizm przenoszenia
+
+| Polecenie | Działanie | Kod wyjścia |
+|---|---|---|
+| `bun scripts/tools-import.ts` | kopiuje źródło do `src/tools/native`, usuwa pliki nieobecne w źródle, generuje manifesty pluginów w formacie Code CLI, uzupełnia `dependencies` w `package.json`, zapisuje `src/tools/native/IMPORT.json` | 0 po przeniesieniu |
+| `bun scripts/tools-import.ts --check` | porównuje kopię z wykazem `IMPORT.json` i ze źródłem | 0: kopia zgodna; 1: kopia zmieniona poza przeniesieniem; 2: kopia nienaruszona, lecz starsza od źródła |
+| `bun scripts/tools-import.ts --check --no-source` | kontrola kopii bez dostępu do źródła | 0 albo 1 |
+
+Katalog źródła wskazuje opcja `--source <ścieżka>` albo zmienna `DANACO_TOOLS_IMPORT_SOURCE`; wartość domyślna to `/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/integration/native`. Poza kopią pozostają katalogi `node_modules`, `tests`, `bench`, `docs`, `coverage`, `core/scripts`, `media/assets/store` oraz pliki `*.test.ts`, `README.md`, `plugin.source.json`, `.gitignore`, `package.json`, `bun.lock`, `bunfig.toml`, `tsconfig.json`. Plik `IMPORT.json` zapisuje stan źródła (ścieżka, rewizja, gałąź), liczniki, zależności wykonawcze, pluginy z narzędziami i skróty SHA-256 plików kopii.
+
+## 5. Widoki dla Operatora
+
+Model widoku buduje `src/view/native-view.ts` z pól zdarzenia doręczenia i z pola `data` wyniku. Każdy widok to węzeł `panel` kontraktu `ViewModel` w wersji 1: `id` równe identyfikatorowi zadania (`work-N`), `title`, `severity`, treść w `props.body`, węzły szczegółowe w `children`, metadane `meta.source = "native"`. Widok własny narzędzia (`ToolResult.view` o kształcie `ViewModel`) przechodzi bez zmian (rodzaj `own`).
+
+| Rodzaj widoku | Warunek | Waga | Węzły i akcje |
+|---|---|---|---|
+| `receipt` | potwierdzenie przyjęcia | `info` | pary: zadanie, narzędzie, polecenie, stan; akcja `stop` (narzędzie `Work`, `action=stop`, `id`) |
+| `rejected` | wywołanie odrzucone | `error` | pary: kod, komunikat, wskazówka, plik definicji |
+| `status` | zdarzenie `status` | `info` | węzeł `progress`: udział z notatki (`40%`) albo czas pracy w sekundach; akcja `stop` |
+| `timer` | zdarzenie `timer` | `notice` | pary: czas pracy, odstęp do następnego stanu; węzeł `progress`; akcja `stop` |
+| `result` | wynik bez cech szczególnych | `success`, `error` (błąd), `warning` (stan `stopped`, `lost`) | pary: stan, czas, kod wyjścia, sygnał, liczba znaków, plik pełnego wyniku |
+| `alarm` | `data.status = "blocked"` albo `data.blocked = true` | `error`, tytuł „ALARM przed zapisem” | pary: zapis wstrzymany, plan, pozycje niepotwierdzone, operacja; bez akcji |
+| `rollback` | `data.status = "rolled_back"` | `warning`, tytuł „Samoczynne wycofanie” | pary: zapis wycofany samoczynnie, operacja |
+| `plan` | `data.plan_id` albo `data.plan` (napis), wynik bez błędu | `notice`, tytuł „Plan plan-N (krok 1 z 2)” | pary: plan, pliki, zamiany, wiersze dodane i usunięte, operacje, konflikty; akcja `apply` z `plan_id` (dla narzędzia z poleceniami także `action=apply`) |
+| `diff` | treść z różnicą zunifikowaną (`@@`) albo próbka `-N`/`+N` wyniku zapisu | jak `result` | węzeł `diff` na plik: ścieżka i fragmenty z wierszami `add`, `del`, `ctx` |
+| `tasks` | narzędzie `Task*`, `data.items` z polami `id` i `status` | jak `result` | liczniki statusów i tabela: zadanie, status, priorytet, temat, przypisanie, postęp; kolejność od `in_progress` do `cancelled` |
+| `vm` | `data.pool` i `data.vm_session` | jak `result` | pary: pula, sesja maszyny, stan maszyny, slot, wznowienie, etag |
+| `notice` | zdarzenie `notice` | `notice` | pary: temat, plik pełnej treści, liczba pominiętych znaków |
+| `operator` | zdarzenie `operator` | `notice` | pary: nadawca, plik pełnej treści |
+| `definition` | zdarzenie `definition` | `info` | pary: narzędzie, plugin, powód, skill, plik definicji; bez treści schematu |
+
+Kolejność rozstrzygania wyniku: `alarm`, `rollback`, `plan`, `tasks`, `vm`, `diff`, `result`. Węzły `diff` dołączają także do widoków `alarm` i `plan`, gdy treść zawiera różnicę. Widoki agentów w tle (`src/view/agents-view.ts`) używają tych samych wag stanu: błąd `error`, zatrzymanie `warning`, praca `info`, zakończenie `success`.
+
+### Protokół usługi
+
+| Wiersz | Pola | Stan |
+|---|---|---|
+| `system` / `tool_view` | `tool_use_id`, `view`, `uuid`, `session_id` | działa: `src/service/runner.ts` wysyła każdy widok z `emit(view)`, także widok zdarzenia doręczenia, w czasie trwającej tury |
+| `system` / `tool_delivery` | `work_id`, `tool`, `command`, `event`, `view_kind`, `state`, `is_error`, `result_path`, `in_context`, `at`, `view`, `uuid`, `session_id` | typ `ToolDeliveryRow` w `src/service/protocol.ts` i funkcja `toolDeliveryRow` w `src/service/tool-events.ts`; wysyłanie wiersza z `src/service/runner.ts` nie jest jeszcze podłączone |
+
+Pole `in_context` ma wartość `false` dla zdarzeń zadań Operatora i okien asystentów, które nie wchodzą do kontekstu agenta.
+
+## 6. Panel zadań w tle
+
+Panel buduje `src/view/work-panel.ts` z rejestru zadań rdzenia (`Executor.works()`) i z limitów (`Executor.settings`). Sterowanie wywołuje kod Code CLI na polecenie wpisane przez Operatora; model nie ma dostępu do tych funkcji.
+
+| Polecenie Operatora | Działanie w rdzeniu | Odpowiedź |
+|---|---|---|
+| `/tasks` | brak; odczyt `works()` | limity i wykaz `work-N`: stan, czas, priorytet, narzędzie, notatka |
+| `/tasks stop work-N [powód]` | `Executor.stop(id, powód)` | „Zatrzymywanie zadania work-N.”, „Zadanie work-N jest już zakończone (stan).” albo „Nie ma zadania work-N w tej sesji.” |
+| `/tasks parallel N` | `Executor.configure({ parallel: N })`, N od 1 | „Limit równoległości: N.” |
+| `/tasks parallel <Narzędzie> N` | `configure({ parallelPerTool })` z kluczem nazwy narzędzia wielkimi literami | „Limit równoległości narzędzia <Narzędzie>: N.” |
+| `/tasks priority work-N P` | `Executor.prioritize(id, P)`, P od -1000 do 1000; tylko zadanie w kolejce | „Priorytet zadania work-N: P.” albo odmowa dla zadania, które nie czeka |
+| `/tasks priority <Narzędzie> P` | `configure({ priorities })` | „Priorytet narzędzia <Narzędzie>: P.” |
+| `/tasks queue N` | `configure({ queueMax: N })`, N od 1 | „Limit kolejki: N.” |
+
+Polecenie `/tasks` (`src/commands/builtin/extra.ts`) bez argumentów zwraca efekt `{ kind: "openView", view: "tasks" }`, a z argumentami efekt `{ kind: "workPanel", action }`; błędne argumenty kończą się wierszem „Użycie: /tasks …” bez efektu. Funkcja `runWorkPanel(executor, action, now)` wykonuje akcję i zwraca tekst oraz model widoku (węzeł `panel` o identyfikatorze `native-works`: pary limitów i karty zadań z akcją `stop` dla zadań w toku). Wykonanie obu efektów przez host sesji terminalowej (`src/launcher/slash.ts`, funkcja `applyEffect`) i przez tryb usługi nie jest jeszcze podłączone: host odpowiada komunikatem o nieobsługiwanym efekcie.
+
+## 7. Zmienne
+
+| Zmienna | Wartość domyślna | Znaczenie |
+|---|---|---|
+| `DANACO_SESSION` | katalog sesji Code CLI (ustawia `src/tools/bridge/session.ts`) | katalog sesji; wszystkie pliki narzędzi leżą w `<DANACO_SESSION>/native` |
+| `DANACO_TOOLS_IMPORT_SOURCE` | `/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/integration/native` | katalog źródła dla `scripts/tools-import.ts` |
+| `DANACO_ENGINE_SYSTEM_PROMPT` | tekst z punktu 2 | bazowa konfiguracja systemowa wysyłana do modelu |
+| `DANACO_TOOLS_CORE_RESULT_LIMIT` | 1000 | limit znaków wyniku w kontekście |
+| `DANACO_TOOLS_CORE_RESULT_LIMIT_MAX` | 200000 | górna granica limitu jednego wywołania (`max_chars`) |
+| `DANACO_TOOLS_CORE_WORK_PARALLEL` | 8 | liczba zadań działających jednocześnie |
+| `DANACO_TOOLS_CORE_WORK_PARALLEL_<NARZĘDZIE>` | brak | limit równoległości jednego narzędzia |
+| `DANACO_TOOLS_CORE_WORK_PRIORITY_<NARZĘDZIE>` | 0 | priorytet zadań narzędzia w kolejce, od -1000 |
+| `DANACO_TOOLS_CORE_WORK_QUEUE_MAX` | 256 | długość kolejki zadań oczekujących |
+| `DANACO_TOOLS_CORE_WORK_POOL_LIMIT`, `DANACO_TOOLS_CORE_WORK_POOL_LIMIT_<PULA>` | 16 | limit równoległości puli |
+| `DANACO_TOOLS_CORE_WORK_POOL_TOOL_<NARZĘDZIE>` | brak | przydział narzędzia do puli |
+| `DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS` | 60000 | czas pracy, po którym zadanie dostaje timer |
+| `DANACO_TOOLS_CORE_WORK_TIMER_INTERVAL_MS` | 60000 | odstęp zdarzeń `timer` |
+| `DANACO_TOOLS_CORE_WORK_STOP_GRACE_MS` | 2000 | karencja przed wymuszeniem zatrzymania |
+| `DANACO_TOOLS_CORE_WORK_LOST_FOREIGN` | `mark` | zadania utracone innej rozmowy: `mark` (oznaczenie) albo `skip` (pominięcie) |
+| `DANACO_TOOLS_CORE_MASK_RESULTS` | `true` | maskowanie sekretów w wynikach |
+| `DANACO_TOOLS_CORE_MASK_MIN_VALUE`, `DANACO_TOOLS_CORE_MASK_MIN_RESULT_VALUE` | 8, 16 | najmniejsza długość wartości maskowanej |
+| `DANACO_TOOLS_CORE_PATH_HASH_LEN` | 12 | długość skrótu ścieżki w nazwach plików sesji |
+| `DANACO_TOOLS_FILES_PATHS_PROTECTED` | pusta | ścieżki chronione przed odczytem i zapisem |
+| `DANACO_TOOLS_CORE_SERVICE_MAX` | 16 | liczba procesów usługowych |
+| `DANACO_TOOLS_CORE_DEFERRED_MAX`, `DANACO_TOOLS_CORE_DEFERRED_MIN_INTERVAL_MS` | 64, 1000 | liczba zadań odroczonych i najmniejszy odstęp ich wznowień |
+| `DANACO_TOOLS_CORE_DEFINITION_DELIVERY` | `true` | doręczanie definicji narzędzia przy pierwszym wywołaniu |
+| `DANACO_TOOLS_CORE_DEFINITION_LIMIT`, `DANACO_TOOLS_CORE_DEFINITION_SKILL_LIMIT` | 24000, 3000 | limity znaków zdarzenia `definition` i części skilla |
+
+Zmienne `DANACO_TOOLS_CORE_*` czyta `src/tools/native/core/settings.ts` (funkcja `readSettings`). Limity `parallel`, `parallelPerTool`, `priorities` i `queueMax` Operator zmienia w trakcie sesji panelem z punktu 6; zmiana obowiązuje do końca sesji. Zmienne poszczególnych programów opisują pola `variables` manifestów `src/tools/native/plugins/<plugin>/plugin.json`.
+
+## 8. Kontrole
+
+| Kontrola | Plik | Liczba testów |
+|---|---|---|
+| Model widoku dla każdego rodzaju zdarzenia i wyniku | `tests/view/native-view.test.ts` | 21 |
+| Panel zadań w tle: wykaz, limity, priorytety, zatrzymanie, praca na wykonawcy rdzenia | `tests/view/work-panel.test.ts` | 9 |
+| Wiersz `tool_delivery` dla każdego rodzaju zdarzenia | `tests/service/tool-events.test.ts` | 3 |
+| Polecenie `/tasks` | `tests/commands/tasks-panel.test.ts` | 3 |
+| Adapter kontraktu: widok potwierdzenia i zdarzenia | `tests/tools/bridge/contract.test.ts` | 5 |
+
+Polecenia kontroli: `bun x tsc -p tsconfig.json` oraz `bun test tests/view tests/service/tool-events.test.ts tests/commands tests/tools/bridge`.
