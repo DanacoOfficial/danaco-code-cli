@@ -25,6 +25,7 @@ interface BenchOptions {
   env?: Record<string, string>;
   limits?: Partial<DeliveryLimits>;
   prompt?(text: string): PromptContent;
+  review?(delivered: Delivered): Promise<string[]>;
   sessionId?: string;
   dir?: string;
 }
@@ -98,7 +99,7 @@ function createBench(options: BenchOptions): Bench {
   const context = (signal: AbortSignal = controller.signal): ToolContext =>
     createToolContext({ env, cwd: dir, signal, session: { dir, id: sessionId }, emit: () => {}, permission: async () => ({ behavior: "allow" }) });
   const inbox = new DeliveryInbox({ wakeDelayMs: 5, ...options.limits });
-  const link = createNativeLink({ sessions, inbox, context: () => context() });
+  const link = createNativeLink({ sessions, inbox, context: () => context(), ...(options.review === undefined ? {} : { review: options.review }) });
   const sessionId = options.sessionId ?? "session-under-test";
   const hub = loopSignals(sessionId);
   const bench: Bench = {

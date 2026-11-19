@@ -215,6 +215,26 @@ test("a notification blocked by a hook stays in the inbox and enters the convers
   expect(lastUser(created.history)[0]).toBe("go on");
 });
 
+test("a result waits for its hooks before it enters the conversation and the session does not end meanwhile", async () => {
+  let release: (notes: string[]) => void = () => {};
+  const reviewed = new Promise<string[]>((resolve) => (release = resolve));
+  const created = bench({
+    model: (_params, request) => (request === 1 ? use("call-1", "Bash", { command: "echo reviewed-result" }) : say("report " + String(request))),
+    review: () => reviewed,
+  });
+  const sending = created.driver.send("run", created.events, created.signal);
+  await until(() => created.delivered.some((delivered) => delivered.event.type === "result" && delivered.event.tool === "Bash"));
+  await until(() => created.finished.length === 1);
+  expect(resultsIn(userTexts(created.history))).toEqual([]);
+  expect(created.link.background()).toBe(1);
+  release(["note of the hook"]);
+  await sending;
+  const woken = lastUser(created.history)[0] ?? "";
+  expect(woken).toContain("reviewed-result");
+  expect(woken.indexOf("note of the hook")).toBeGreaterThan(woken.indexOf("reviewed-result"));
+  expect(created.link.background()).toBe(0);
+});
+
 test("an interrupted wait for background work ends the send and leaves the work running", async () => {
   const created = bench({ model: (_params, request) => (request === 1 ? use("call-1", "Bash", { command: "cat gate" }) : say("started")) });
   gate(created.dir);

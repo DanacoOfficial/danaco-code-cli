@@ -45,8 +45,12 @@ function answer(request: number): Response {
   return new Response(text, { headers: { "content-type": "text/event-stream", "request-id": "request-" + String(request) } });
 }
 
-function quietHooks(): EngineHooks {
+function quietHooks(reviewed: string[] = []): EngineHooks {
   const hooks = {
+    async delivered(delivery: { workId: string; tool: string }) {
+      reviewed.push(delivery.tool + " " + delivery.workId);
+      return ["note of the result hook"];
+    },
     registry: {},
     bind: () => {},
     run: async () => ({ notices: [], contexts: [], action: "allow" }),
@@ -90,7 +94,8 @@ test("a session runs a built-in tool in the background, is woken by its result a
     DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port),
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
   };
-  const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const reviewed: string[] = [];
+  const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(reviewed) });
   const kinds: string[] = [];
   engine.signals.onAny((signal) => void kinds.push(signal.type === "turn_start" ? signal.type + ":" + signal.origin : signal.type));
   const result = await engine.send("run the tool", {}, new AbortController().signal);
@@ -103,6 +108,8 @@ test("a session runs a built-in tool in the background, is woken by its result a
   expect(texts(messages[3])).toBe("report 2");
   expect(texts(messages[4])).toStartWith("<task-notification>");
   expect(texts(messages[4])).toContain("engine-under-test");
+  expect(texts(messages[4])).toContain("<system-reminder>\nnote of the result hook\n</system-reminder>");
+  expect(reviewed).toEqual(["Bash " + texts(messages[2])]);
   expect(JSON.stringify(last["system"])).toContain("Narzędzia wbudowane");
   const bash = (last["tools"] as Row[]).find((tool) => tool["name"] === "Bash");
   expect(bash?.["input_schema"]).toEqual({ type: "object" });

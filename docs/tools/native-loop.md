@@ -102,6 +102,7 @@ Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punk
 | Zamknięcie sesji | `Engine.close(powód)` wywołuje `native.shutdown`: zatrzymuje zadania w tle, procesy usługowe i odliczanie zadań odroczonych. Tryb usługi czeka na wynik. `BootedSession.close()` rozpoczyna zamknięcie, a `BootedSession.shutdown()` czeka na rozliczenie |
 | Wznowienie sesji | narzędzia sesji otwiera pierwsza tura; zadania utracone z poprzednim procesem rdzeń zgłasza zdarzeniem `result` ze stanem `lost`, które wchodzi do rozmowy w pierwszym kroku tej tury |
 | Kompakcja | zdarzenia czekające w skrzynce pozostają i wchodzą do rozmowy po streszczeniu; `executor.compacted()` zeruje stan załadowania definicji narzędzi; tury sprzed kompakcji nie dają się odciąć |
+| Hooki wyniku zadania w tle | zdarzenie `result` przed wejściem do skrzynki przechodzi przez `EngineHooks.delivered` (`PostToolUse` albo `PostToolUseFailure` z `tool_use_id` równym `work-N`); teksty zwrócone przez hooki wchodzą do rozmowy za wynikiem w znaczniku `<system-reminder>`; późniejsze zdarzenia czekają na zakończenie hooków, więc kolejność zostaje, a wynik w trakcie hooków liczy się jako zadanie w tle |
 | Transkrypt | `history.json` zawiera wiadomości ze zdarzeń oraz pole `turns` (numer, wiadomość, czasy, pozycja w historii); zapis bez pola `turns` jest nadal odczytywany |
 | Dziennik żądań | tura ze zdarzeń zapisuje zużycie zdarzeniem `usage.settled` tak jak tura Operatora |
 | Pamięć podręczna promptu | zdarzenia są dopisywane wyłącznie na końcu rozmowy, do wiadomości, która nie była jeszcze wysłana, albo jako nowa wiadomość |
@@ -113,7 +114,7 @@ Sterowanie rozmową (`conversation`): `turns()`, `stop(powód)` (przerywa turę 
 | Kontrola | Plik |
 |---|---|
 | skrzynka: kolejność, łączenie, limity, przepełnienie, wybudzenie (13 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/deliveries.test.ts` |
-| tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora, blokada hooka, przerwanie, zamknięcie, zadanie utracone (12 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/turns.test.ts` |
+| tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora, blokada hooka, hooki wyniku, przerwanie, zamknięcie, zadanie utracone (13 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/turns.test.ts` |
 | sesja złożona przez `createEngine` na zastępczym serwerze modelu: narzędzie w tle, tura ze zdarzenia, wykaz startowy, transkrypt, dziennik żądań, zamknięcie (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/session.test.ts` |
 | sygnały (4 testy), sterowanie rozmową i połączenie `loop` (8 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/signals.test.ts`, `conversation.test.ts` |
 | tryb usługi: tura ze zdarzeń w bezczynności i po turze, zamknięcie narzędzi (2 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/service/runner.test.ts` |
