@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NativeSessions } from "../../src/tools/bridge/session.ts";
-import { NATIVE_WITHHELD, REMAINING_WITHHELD } from "../../src/tools/bridge/tools.ts";
+import { NATIVE_WITHHELD, OPERATOR_WINDOWS, REMAINING_WITHHELD } from "../../src/tools/bridge/tools.ts";
 import { extraAgentsTools } from "../../src/tools/agents/index.ts";
 import { createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool } from "../../src/tools/registry.ts";
 import type { ToolRegistry } from "../../src/tools/tool.ts";
@@ -19,6 +19,8 @@ import type { ToolRegistry } from "../../src/tools/tool.ts";
 const IMPORT_RECORD = join(import.meta.dir, "..", "..", "src", "tools", "native", "IMPORT.json");
 const REMAINING = ["Agent", "AgentControl", "ScheduleWakeup", "SendMessage", "SubagentHandback", "TeamCreate", "TeamStatus", "TeamTeardown", "Workflow"];
 const SHORT_LIMIT = 500;
+/** Narzędzia sterowane wyłącznie przez Operatora: znacznik `operator` wykazu przeniesienia oraz okna Operatora. */
+const OPERATOR_ONLY = ["SessionRewind", "SubcorAssist", "SubpromAssist", "SubverAssist"];
 
 let dir = "";
 let sessions = new NativeSessions();
@@ -28,9 +30,16 @@ function env(): Record<string, string> {
   return { PATH: "/usr/bin:/bin", HOME: dir };
 }
 
+function importRecord(): { tools: { name: string; operator: boolean }[] } {
+  return JSON.parse(readFileSync(IMPORT_RECORD, "utf8")) as { tools: { name: string; operator: boolean }[] };
+}
+
 function importedTools(): string[] {
-  const record = JSON.parse(readFileSync(IMPORT_RECORD, "utf8")) as { tools: { name: string }[] };
-  return record.tools.map((tool) => tool.name);
+  return importRecord().tools.map((tool) => tool.name);
+}
+
+function offeredTools(): string[] {
+  return importedTools().filter((name) => !Object.hasOwn(NATIVE_WITHHELD, name) && !OPERATOR_ONLY.includes(name));
 }
 
 function contextWith(behavior: "allow" | "ask" | "deny", asked: string[] = [], reason?: string) {
@@ -59,9 +68,8 @@ afterEach(async () => {
 
 test("the registry holds every imported native tool except the withheld ones and every remaining Code CLI tool", () => {
   const imported = importedTools();
-  const native = imported.filter((name) => !Object.hasOwn(NATIVE_WITHHELD, name));
   expect(imported.length).toBe(130);
-  expect(registry.names()).toEqual([...native, ...REMAINING].sort());
+  expect(registry.names()).toEqual([...offeredTools(), ...REMAINING].sort());
   expect(remainingToolDefinitions(env()).map((tool) => tool.name).sort()).toEqual(REMAINING);
 });
 
@@ -77,12 +85,18 @@ test("no name repeats and the withheld tools are named in the overlap table only
 test("a native tool enters the start listing with its short description and an open schema", () => {
   const native = new Set(importedTools());
   const wire = registry.wire().filter((tool) => native.has(tool.name));
-  expect(wire.length).toBe(130 - Object.keys(NATIVE_WITHHELD).length);
+  expect(wire.map((tool) => tool.name)).toEqual(offeredTools().sort());
   for (const tool of wire) {
     expect(tool.description.length).toBeGreaterThan(0);
     expect(tool.description.length).toBeLessThanOrEqual(SHORT_LIMIT);
     expect(tool.input_schema).toEqual({ type: "object", properties: {}, additionalProperties: true });
   }
+});
+
+test("a tool driven only by the Operator is not offered to the model", () => {
+  const marked = importRecord().tools.filter((tool) => tool.operator).map((tool) => tool.name);
+  expect([...marked, ...OPERATOR_WINDOWS].sort()).toEqual(OPERATOR_ONLY);
+  for (const name of OPERATOR_ONLY) expect(registry.get(name)).toBeUndefined();
 });
 
 test("SearchWeb leaves the registry when the Operator switches web search off", () => {
