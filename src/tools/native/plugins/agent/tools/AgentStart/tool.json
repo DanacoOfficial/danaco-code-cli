@@ -1,0 +1,20 @@
+{
+  "name": "AgentStart",
+  "plugin": "agent",
+  "short": "Uruchamia agenta w tle jako osobny proces Code CLI, który nie widzi rozmowy, i po zakończeniu jego tury doręcza raport: stan, podsumowanie, zmiany, testy, pytania i koszt. Użyj do samodzielnej, dłuższej albo równoległej pracy, którą da się opisać w całości w zadaniu. Kilku agentów zależnych od siebie prowadzi AgentWorkflow, a krótki odczyt albo jedno polecenie wykonuj bezpośrednio.",
+  "program": {
+    "key": "agents",
+    "directory": "agents"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "AgentSend",
+    "AgentResult",
+    "AgentStop",
+    "AgentList",
+    "AgentWorkflow",
+    "TaskDispatch"
+  ]
+}

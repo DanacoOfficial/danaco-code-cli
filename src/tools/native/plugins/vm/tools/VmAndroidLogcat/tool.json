@@ -1,0 +1,18 @@
+{
+  "name": "VmAndroidLogcat",
+  "plugin": "vm",
+  "short": "Zwraca dziennik urządzenia Android: domyślnie ostrzeżenia i błędy, z powtórzeniami zwiniętymi i śladami stosu skróconymi do ramek aplikacji. Użyj do diagnozy awarii i błędów aplikacji, także tylko od ostatniego uruchomienia; elementy ekranu podaje VmAndroidUi, a start aplikacji wykonuje VmAndroidRun.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidRun",
+    "VmAndroidInstall",
+    "VmAndroidUi",
+    "VmAndroidExec"
+  ]
+}

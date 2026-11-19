@@ -1,0 +1,159 @@
+{
+  "tool": "SessionPolicy",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "check",
+          "batch",
+          "paths",
+          "rules"
+        ],
+        "description": "Polecenie: check (ocena jednego planowanego wywołania); batch (ocena wielu planowanych wywołań, jeden wiersz na wywołanie); paths (ocena samych ścieżek dla odczytu albo zapisu); rules (obowiązujące reguły, zakres zapisu i podłączone usługi podglądu). Domyślnie check."
+      },
+      "write_scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "maxItems": 64,
+        "description": "Katalogi dozwolone do zapisu przyjęte w ocenie; pusta lista oznacza brak ograniczenia. Domyślnie zakres bieżącego agenta ze środowiska."
+      },
+      "cwd": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Katalog, względem którego rozwiązywane są ścieżki względne. Domyślnie katalog roboczy sesji."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text (zwięzłe wiersze) albo json (dane strukturalne). Domyślnie text."
+      },
+      "tool": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z0-9]*$",
+        "maxLength": 64,
+        "description": "Nazwa narzędzia planowanego wywołania. Domyślnie brak (wymagany)."
+      },
+      "input": {
+        "type": "object",
+        "description": "Parametry planowanego wywołania w postaci, w jakiej zostałyby przekazane narzędziu. Domyślnie pusty obiekt."
+      },
+      "verbose": {
+        "type": "boolean",
+        "description": "Pokazuje także warstwy z werdyktem allow. Domyślnie false."
+      },
+      "calls": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "items": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*$",
+              "maxLength": 64
+            },
+            "input": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "tool"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Planowane wywołania: obiekty z polami tool i input. Domyślnie brak (wymagany). Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
+      },
+      "paths": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "description": "Ścieżki do oceny. Domyślnie brak (wymagany)."
+      },
+      "op": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write"
+        ],
+        "description": "Rodzaj operacji: read albo write. Domyślnie write."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "check",
+    "entries": {
+      "check": {
+        "description": "ocena jednego planowanego wywołania",
+        "required": [
+          "tool"
+        ],
+        "parameters": [
+          "write_scope",
+          "cwd",
+          "format",
+          "tool",
+          "input",
+          "verbose"
+        ]
+      },
+      "batch": {
+        "description": "ocena wielu planowanych wywołań, jeden wiersz na wywołanie",
+        "required": [
+          "calls"
+        ],
+        "parameters": [
+          "write_scope",
+          "cwd",
+          "format",
+          "calls"
+        ]
+      },
+      "paths": {
+        "description": "ocena samych ścieżek dla odczytu albo zapisu",
+        "required": [
+          "paths"
+        ],
+        "parameters": [
+          "write_scope",
+          "cwd",
+          "format",
+          "paths",
+          "op"
+        ]
+      },
+      "rules": {
+        "description": "obowiązujące reguły, zakres zapisu i podłączone usługi podglądu",
+        "required": [],
+        "parameters": [
+          "write_scope",
+          "cwd",
+          "format"
+        ]
+      }
+    }
+  }
+}

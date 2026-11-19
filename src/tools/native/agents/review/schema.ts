@@ -1,0 +1,83 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { issuesText, validateInput } from "../../core/index.ts";
+import type { JsonSchemaObject } from "../../core/index.ts";
+
+const TYPES: readonly string[] = ["string", "number", "integer", "boolean", "array", "object", "null"];
+const KEYWORDS: readonly string[] = [
+  "type", "description", "enum", "default", "minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems",
+  "pattern", "items", "properties", "required", "additionalProperties", "examples", "title",
+];
+const DEPTH_MAX = 12;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function typeProblems(node: Record<string, unknown>, path: string): string[] {
+  const declared = node["type"];
+  if (declared === undefined) return [];
+  const list = Array.isArray(declared) ? declared : [declared];
+  return list.filter((item) => typeof item !== "string" || !TYPES.includes(item)).map((item) => path + "type: nieznany typ " + String(item));
+}
+
+function patternProblems(node: Record<string, unknown>, path: string): string[] {
+  const pattern = node["pattern"];
+  if (pattern === undefined) return [];
+  if (typeof pattern !== "string") return [path + "pattern: oczekiwano napisu"];
+  try {
+    new RegExp(pattern);
+    return [];
+  } catch {
+    return [path + "pattern: niepoprawne wyrażenie regularne"];
+  }
+}
+
+function requiredProblems(node: Record<string, unknown>, path: string): string[] {
+  const required = node["required"];
+  if (required === undefined) return [];
+  if (!Array.isArray(required) || required.some((name) => typeof name !== "string")) return [path + "required: oczekiwano tablicy nazw"];
+  const properties = isRecord(node["properties"]) ? node["properties"] : {};
+  return (required as string[]).filter((name) => !(name in properties)).map((name) => path + "required: pole " + name + " nie ma definicji w properties");
+}
+
+function nodeProblems(node: unknown, path: string, depth: number): string[] {
+  if (!isRecord(node)) return [path + "definicja musi być obiektem"];
+  if (depth > DEPTH_MAX) return [path + "zagnieżdżenie głębsze niż " + String(DEPTH_MAX)];
+  const problems = Object.keys(node).filter((key) => !KEYWORDS.includes(key)).map((key) => path + key + ": słowo nieobsługiwane");
+  problems.push(...typeProblems(node, path), ...patternProblems(node, path), ...requiredProblems(node, path));
+  if (node["enum"] !== undefined && !Array.isArray(node["enum"])) problems.push(path + "enum: oczekiwano tablicy");
+  if (node["items"] !== undefined) problems.push(...nodeProblems(node["items"], path + "items.", depth + 1));
+  const properties = node["properties"];
+  if (properties !== undefined && !isRecord(properties)) problems.push(path + "properties: oczekiwano obiektu");
+  if (isRecord(properties)) for (const [name, child] of Object.entries(properties)) problems.push(...nodeProblems(child, path + name + ".", depth + 1));
+  return problems;
+}
+
+/** Naruszenia definicji schematu wyniku; pusta lista oznacza schemat, który walidator rdzenia sprawdza w całości. */
+function schemaProblems(schema: unknown): string[] {
+  if (!isRecord(schema)) return ["schemat musi być obiektem"];
+  if (schema["type"] !== "object") return ["type: schemat wyniku musi mieć typ object"];
+  if (!isRecord(schema["properties"])) return ["properties: wymagany wykaz pól wyniku"];
+  return nodeProblems(schema, "", 0);
+}
+
+/** Naruszenia schematu przez wartość, jednym wierszem; pusty napis oznacza zgodność. */
+function resultProblems(schema: JsonSchemaObject, value: unknown): string {
+  return issuesText(validateInput(schema, value));
+}
+
+/** Odczytuje wartość pola wskazanego ścieżką `a.b[0].c`; brak pola daje `undefined`. */
+function fieldAt(value: unknown, path: string): unknown {
+  let current: unknown = value;
+  for (const part of path.match(/[^.[\]]+/g) ?? []) {
+    if (Array.isArray(current)) current = current[Number(part)];
+    else if (isRecord(current)) current = current[part];
+    else return undefined;
+  }
+  return current;
+}
+
+export { isRecord, schemaProblems, resultProblems, fieldAt };

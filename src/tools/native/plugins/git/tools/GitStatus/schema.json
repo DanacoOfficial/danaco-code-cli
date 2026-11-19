@@ -1,0 +1,74 @@
+{
+  "tool": "GitStatus",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "repos": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Katalogi kilku repozytoriów albo drzew roboczych; zastępuje repo. Domyślnie brak."
+      },
+      "untracked": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "all",
+          "no"
+        ],
+        "description": "Pliki nieśledzone: normal, all (rozwija katalogi) albo no. Domyślnie normal."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000,
+        "description": "Najwyżej tyle plików na grupę w tekście wyniku. Domyślnie 200."
+      },
+      "stat": {
+        "type": "boolean",
+        "description": "Dodaje liczbę dodanych i usuniętych wierszy każdego pliku. Domyślnie false."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,210 @@
+{
+  "tool": "SearchContent",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 5000,
+        "description": "Wyrażenie regularne ripgrep do wyszukania; najwyżej 5000 znaków. Domyślnie brak (wymagany, gdy patterns jest pominięty)."
+      },
+      "patterns": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "maxItems": 10,
+        "description": "Kilka wyrażeń w jednym wywołaniu; pierwszy wiersz podaje liczniki na wzorzec. Domyślnie brak."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Plik lub katalog do przeszukania. Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Dodatkowe pliki i katalogi do przeszukania; najwyżej 200. Domyślnie brak."
+      },
+      "glob": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Filtr nazw plików w składni glob (*.py); kilka filtrów rozdziela spacja. Domyślnie brak."
+      },
+      "type": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_+-]+$",
+        "description": "Typ plików ripgrep (ts, py, rust, md). Domyślnie brak."
+      },
+      "output_mode": {
+        "type": "string",
+        "enum": [
+          "content",
+          "files_with_matches",
+          "count"
+        ],
+        "description": "Wynik: files_with_matches (pliki), content (wiersze) albo count (liczby). Domyślnie files_with_matches."
+      },
+      "-A": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Wiersze kontekstu po trafieniu, 0–100; tylko output_mode=content. Domyślnie wartość -C (0)."
+      },
+      "-B": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Wiersze kontekstu przed trafieniem, 0–100; tylko output_mode=content. Domyślnie wartość -C (0)."
+      },
+      "-C": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Wiersze kontekstu przed i po trafieniu, 0–100; tylko output_mode=content. Domyślnie 0."
+      },
+      "-i": {
+        "type": "boolean",
+        "description": "Ignoruje wielkość liter. Domyślnie false."
+      },
+      "-n": {
+        "type": "boolean",
+        "description": "Numeruje wiersze; tylko output_mode=content. Domyślnie true."
+      },
+      "multiline": {
+        "type": "boolean",
+        "description": "Dopuszcza dopasowanie przez granice wierszy. Domyślnie false."
+      },
+      "head_limit": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najwyższa liczba wierszy wyniku na stronie; 0 oznacza brak limitu. Domyślnie 1000."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Liczba pominiętych wierszy wyniku. Domyślnie 0."
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]+$",
+        "description": "Wartość cursor z pierwszego wiersza poprzedniego wyniku; zwraca kolejną stronę. Domyślnie brak."
+      },
+      "fixed_strings": {
+        "type": "boolean",
+        "description": "Traktuje pattern jako tekst dosłowny. Domyślnie false."
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "path",
+          "mtime",
+          "rank"
+        ],
+        "description": "Kolejność plików: path, mtime (od najnowszych) albo rank (definicje i źródła przed testami, dokumentacją i plikami generowanymi). Domyślnie kolejność ripgrep."
+      },
+      "max_columns": {
+        "type": "integer",
+        "minimum": 20,
+        "description": "Najwyższa liczba znaków w wierszu wyniku; dłuższy wiersz jest obcinany. Domyślnie 500."
+      },
+      "max_count_per_file": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najwyższa liczba trafień w jednym pliku; 0 oznacza brak limitu. Domyślnie 0."
+      },
+      "files_without_match": {
+        "type": "boolean",
+        "description": "Zwraca pliki bez trafień. Domyślnie false."
+      },
+      "adaptive": {
+        "type": "boolean",
+        "description": "Wartość true zwraca liczniki i pierwsze trafienia zamiast treści, gdy trafień jest więcej niż 50; false zawsze zwraca samą treść. Domyślnie liczniki przed treścią, gdy treść przekracza limit znaków."
+      },
+      "count_by": {
+        "type": "string",
+        "enum": [
+          "file",
+          "dir",
+          "ext"
+        ],
+        "description": "Liczniki grupowane według file, dir albo ext. Domyślnie brak."
+      },
+      "dedupe_lines": {
+        "type": "boolean",
+        "description": "Zwija identyczne wiersze z liczbą wystąpień. Domyślnie false."
+      },
+      "only_matching": {
+        "type": "boolean",
+        "description": "Zwraca same dopasowane fragmenty; tylko output_mode=content. Domyślnie false."
+      },
+      "trim": {
+        "type": "boolean",
+        "description": "Usuwa białe znaki z początku i końca wierszy. Domyślnie false."
+      },
+      "enclosing": {
+        "type": "boolean",
+        "description": "Dodaje nazwę obejmującej funkcji, metody albo klasy (wiersz ▸ nazwa); języki rozpoznawane przez strukturę plików. Domyślnie false."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "code",
+          "comments",
+          "strings"
+        ],
+        "description": "Ogranicza trafienia do kodu, komentarzy albo napisów. Domyślnie brak."
+      },
+      "include_hidden": {
+        "type": "boolean",
+        "description": "Przeszukuje także pliki i katalogi ukryte (nazwa z kropką). Domyślnie false."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól wyniku w postaci json; reszta jest pomijana. Domyślnie wszystkie."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 64,
+        "description": "Etag poprzedniego wyniku; zgodny daje potwierdzenie bez treści. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,183 @@
+{
+  "tool": "SessionWorkspace",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "add",
+          "remove",
+          "list",
+          "status",
+          "set",
+          "resolve",
+          "search",
+          "diff",
+          "checkpoint"
+        ],
+        "description": "Polecenie: add (dodaje repozytorium albo katalog pod aliasem); remove (odłącza korzeń; pliki pozostają bez zmian); list (korzenie z trybem, rodzajem i zakresem zapisu); status (stan git każdego repozytorium: gałąź, zmiany, rewizje przed i za); set (zmienia tryb, repozytorium główne albo zakres zapisu korzenia); resolve (zamienia adres alias:ścieżka na ścieżkę bezwzględną i podaje, czy zapis jest dozwolony); search (wyszukuje pliki i treść we wszystkich korzeniach, wynik pogrupowany według aliasu); diff (podsumowanie zmian we wszystkich repozytoriach); checkpoint (tworzy wspólny punkt rollback wszystkich korzeni). Domyślnie list."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka repozytorium albo katalogu. Domyślnie brak (wymagany)."
+      },
+      "alias": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+        "description": "Alias korzenia: małe litery, cyfry, podkreślnik i łącznik. Domyślnie nazwa katalogu w poleceniu add; w pozostałych wymagany."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "write",
+          "read"
+        ],
+        "description": "Tryb korzenia: write (zapis) albo read (tylko odczyt). Domyślnie read przy dodaniu, bez zmiany przy set."
+      },
+      "primary": {
+        "type": "boolean",
+        "description": "Ustawia korzeń jako repozytorium główne. Domyślnie false; pierwszy korzeń jest główny."
+      },
+      "aliases": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+        },
+        "minItems": 1,
+        "maxItems": 32,
+        "description": "Zawężenie do wskazanych aliasów. Domyślnie wszystkie korzenie."
+      },
+      "write_scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 64,
+        "description": "Podkatalogi korzenia dopuszczone do zapisu; pusty wykaz przywraca cały korzeń. Domyślnie bez zmiany."
+      },
+      "address": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Adres alias:ścieżka albo ścieżka. Domyślnie brak (wymagany)."
+      },
+      "pattern": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wyrażenie regularne szukane w treści plików. Domyślnie brak (wyszukiwanie po nazwie)."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wzorzec nazw plików (*, **, ?); z pattern zawęża pliki. Domyślnie brak."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "Najwyższa liczba trafień na korzeń. Domyślnie 5."
+      },
+      "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Etykieta punktu. Domyślnie punkt wspólny."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "add": {
+        "description": "dodaje repozytorium albo katalog pod aliasem",
+        "required": [
+          "path"
+        ],
+        "parameters": [
+          "path",
+          "alias",
+          "mode",
+          "primary"
+        ]
+      },
+      "remove": {
+        "description": "odłącza korzeń; pliki pozostają bez zmian",
+        "required": [
+          "alias"
+        ],
+        "parameters": [
+          "alias"
+        ]
+      },
+      "list": {
+        "description": "korzenie z trybem, rodzajem i zakresem zapisu",
+        "required": [],
+        "parameters": []
+      },
+      "status": {
+        "description": "stan git każdego repozytorium: gałąź, zmiany, rewizje przed i za",
+        "required": [],
+        "parameters": [
+          "aliases"
+        ]
+      },
+      "set": {
+        "description": "zmienia tryb, repozytorium główne albo zakres zapisu korzenia",
+        "required": [
+          "alias"
+        ],
+        "parameters": [
+          "alias",
+          "mode",
+          "primary",
+          "write_scope"
+        ]
+      },
+      "resolve": {
+        "description": "zamienia adres alias:ścieżka na ścieżkę bezwzględną i podaje, czy zapis jest dozwolony",
+        "required": [
+          "address"
+        ],
+        "parameters": [
+          "address"
+        ]
+      },
+      "search": {
+        "description": "wyszukuje pliki i treść we wszystkich korzeniach, wynik pogrupowany według aliasu",
+        "required": [],
+        "parameters": [
+          "pattern",
+          "name",
+          "limit",
+          "aliases"
+        ]
+      },
+      "diff": {
+        "description": "podsumowanie zmian we wszystkich repozytoriach",
+        "required": [],
+        "parameters": [
+          "aliases"
+        ]
+      },
+      "checkpoint": {
+        "description": "tworzy wspólny punkt rollback wszystkich korzeni",
+        "required": [],
+        "parameters": [
+          "label",
+          "aliases"
+        ]
+      }
+    }
+  }
+}

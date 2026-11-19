@@ -1,0 +1,143 @@
+{
+  "tool": "CodeRename",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "apply"
+        ],
+        "description": "Polecenie: plan (podgląd zmiany nazwy z identyfikatorem planu; niczego nie zapisuje); apply (wykonuje plan zmiany nazwy jedną operacją z kontrolą po zapisie). Domyślnie plan."
+      },
+      "file": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Plik kodu z symbolem. Domyślnie brak (wymagany)."
+      },
+      "new_name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Nowa nazwa symbolu. Domyślnie brak (wymagany)."
+      },
+      "symbol": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Nazwa albo ścieżka kwalifikowana symbolu (Klasa.metoda); narzędzie samo wyznacza pozycję. Domyślnie brak (wtedy wymagane line i column)."
+      },
+      "line": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Wiersz symbolu od 1, gdy nie podano symbol. Domyślnie brak."
+      },
+      "column": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Kolumna symbolu od 1, gdy nie podano symbol. Domyślnie 1."
+      },
+      "root": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu."
+      },
+      "scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 100,
+        "description": "Katalogi i pliki zakresu; zmiana pliku spoza zakresu wymaga potwierdzenia. Domyślnie korzeń projektu."
+      },
+      "analysis": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "semantic",
+          "text"
+        ],
+        "description": "Sposób wyznaczenia odwołań: semantic (tylko serwer języka), text (cały identyfikator w kodzie), auto (serwer języka, a bez niego text). Domyślnie auto."
+      },
+      "include_comments": {
+        "type": "boolean",
+        "description": "Zamienia nazwę także w komentarzach plików tej samej rodziny języka. Domyślnie false."
+      },
+      "include_strings": {
+        "type": "boolean",
+        "description": "Zamienia nazwę także w napisach plików tej samej rodziny języka. Domyślnie false."
+      },
+      "diff_lines": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2000,
+        "description": "Liczba wierszy próbki różnic w podglądzie; pełna różnica trafia do pliku sesji. Domyślnie 30."
+      },
+      "timeout_s": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 600,
+        "description": "Limit pracy serwera języka w sekundach; po limicie obowiązuje analysis. Domyślnie 20."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu. Domyślnie brak (wymagany)."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 500,
+        "description": "Elementy z alarmu potwierdzone jako zamierzone (pliki poza zakresem, kolizje nazw, inne definicje, zmiany inne niż nazwa). Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "plan",
+    "entries": {
+      "plan": {
+        "description": "podgląd zmiany nazwy z identyfikatorem planu; niczego nie zapisuje",
+        "required": [
+          "file",
+          "new_name"
+        ],
+        "parameters": [
+          "file",
+          "new_name",
+          "symbol",
+          "line",
+          "column",
+          "root",
+          "scope",
+          "analysis",
+          "include_comments",
+          "include_strings",
+          "diff_lines",
+          "timeout_s"
+        ]
+      },
+      "apply": {
+        "description": "wykonuje plan zmiany nazwy jedną operacją z kontrolą po zapisie",
+        "required": [
+          "plan_id"
+        ],
+        "parameters": [
+          "plan_id",
+          "intended"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "tool": "VmAndroidInfo",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "include_skill": {
+        "type": "boolean",
+        "description": "Zapisuje skill maszyny w pliku sesji i oznacza go jako odczytany. Domyślnie true."
+      },
+      "section": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Fragment nagłówka sekcji skilla zwracanej w wyniku zamiast opisu puli. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

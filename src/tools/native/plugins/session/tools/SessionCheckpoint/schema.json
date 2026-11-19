@@ -1,0 +1,204 @@
+{
+  "tool": "SessionCheckpoint",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "list",
+          "show",
+          "diff",
+          "restore",
+          "pin",
+          "label",
+          "remove",
+          "settings"
+        ],
+        "description": "Polecenie: create (tworzy punkt kontrolny bieżącego stanu plików); list (wykaz punktów od najnowszego: numer tury, czas, etykieta, liczba plików, rozmiar); show (szczegóły punktu i pliki zmienione w sesji); diff (różnica od punktu do stanu bieżącego albo do innego punktu: zestawienie i pliki); restore (przywraca pliki do stanu punktu: bez plan_id podgląd plików zmienianych, tworzonych i usuwanych, z plan_id wykonanie); pin (przypina punkt albo zdejmuje przypięcie); label (zmienia etykietę punktu); remove (usuwa punkty: z checkpoint_ids podgląd, z plan_id wykonanie); settings (pokazuje ustawienia punktów; zmiana wymaga roli Operatora). Domyślnie list."
+      },
+      "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Etykieta punktu kontrolnego. Domyślnie „punkt ręczny” albo „tura N”."
+      },
+      "pinned": {
+        "type": "boolean",
+        "description": "Przypina punkt: nie podlega usuwaniu ponad limit. Domyślnie true w poleceniu pin, false w poleceniu create."
+      },
+      "automatic": {
+        "type": "boolean",
+        "description": "Punkt automatyczny końca tury; ustawia wyłącznie sygnał końca tury Code CLI z rolą Operatora. Domyślnie false."
+      },
+      "turn": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000,
+        "description": "Numer tury punktu; 0 z automatic=true zapisuje sam stan początkowy. Domyślnie tura w toku."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000,
+        "description": "Najwyżej tyle punktów. Domyślnie 20."
+      },
+      "checkpoint_id": {
+        "type": "string",
+        "pattern": "^cp-[0-9]+$",
+        "description": "Identyfikator punktu kontrolnego (cp-N; cp-0 to stan początkowy sesji). Domyślnie najnowszy punkt."
+      },
+      "against": {
+        "type": "string",
+        "pattern": "^cp-[0-9]+$",
+        "description": "Drugi punkt porównania. Domyślnie bieżący stan plików."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 500,
+        "description": "Pliki i katalogi zawężające operację (ścieżki bezwzględne albo względem katalogu roboczego). Domyślnie wszystkie pliki punktu."
+      },
+      "patch": {
+        "type": "boolean",
+        "description": "Dołącza różnice treści plików tekstowych. Domyślnie false (zestawienie i wykaz plików)."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje zaplanowaną operację. Domyślnie brak (podgląd)."
+      },
+      "confirm_external": {
+        "type": "boolean",
+        "description": "Potwierdza nadpisanie plików zmienionych po punkcie poza narzędziami sesji, wymienionych w alarmie podglądu. Domyślnie false."
+      },
+      "checkpoint_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^cp-[0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Identyfikatory punktów do usunięcia. Domyślnie brak."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "turn",
+          "manual",
+          "off"
+        ],
+        "description": "Tryb punktów: turn (po każdej turze), manual (tylko ręcznie), off (wyłączone). Domyślnie bez zmiany."
+      },
+      "max_points": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000,
+        "description": "Limit liczby punktów. Domyślnie bez zmiany."
+      },
+      "max_size_mb": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000,
+        "description": "Limit rozmiaru magazynu w MiB. Domyślnie bez zmiany."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "create": {
+        "description": "tworzy punkt kontrolny bieżącego stanu plików",
+        "required": [],
+        "parameters": [
+          "label",
+          "pinned",
+          "automatic",
+          "turn"
+        ]
+      },
+      "list": {
+        "description": "wykaz punktów od najnowszego: numer tury, czas, etykieta, liczba plików, rozmiar",
+        "required": [],
+        "parameters": [
+          "limit"
+        ]
+      },
+      "show": {
+        "description": "szczegóły punktu i pliki zmienione w sesji",
+        "required": [],
+        "parameters": [
+          "checkpoint_id"
+        ]
+      },
+      "diff": {
+        "description": "różnica od punktu do stanu bieżącego albo do innego punktu: zestawienie i pliki",
+        "required": [],
+        "parameters": [
+          "checkpoint_id",
+          "against",
+          "paths",
+          "patch"
+        ]
+      },
+      "restore": {
+        "description": "przywraca pliki do stanu punktu: bez plan_id podgląd plików zmienianych, tworzonych i usuwanych, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "checkpoint_id",
+          "paths",
+          "plan_id",
+          "confirm_external"
+        ]
+      },
+      "pin": {
+        "description": "przypina punkt albo zdejmuje przypięcie",
+        "required": [],
+        "parameters": [
+          "checkpoint_id",
+          "pinned"
+        ]
+      },
+      "label": {
+        "description": "zmienia etykietę punktu",
+        "required": [
+          "label"
+        ],
+        "parameters": [
+          "checkpoint_id",
+          "label"
+        ]
+      },
+      "remove": {
+        "description": "usuwa punkty: z checkpoint_ids podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "checkpoint_ids",
+          "plan_id"
+        ]
+      },
+      "settings": {
+        "description": "pokazuje ustawienia punktów; zmiana wymaga roli Operatora",
+        "required": [],
+        "parameters": [
+          "mode",
+          "max_points",
+          "max_size_mb"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "tool": "AgentStart",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "task": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Pełne zadanie: cel, zakres, zakazy, ścieżki bezwzględne i oczekiwany wynik; długość w granicach Operatora (zmienne DANACO_TOOLS_AGENTS_TASK_MIN_CHARS i DANACO_TOOLS_AGENTS_TASK_MAX_CHARS, domyślnie od 20 do 100000 znaków), krótsze zadanie jest odrzucane. Domyślnie brak (wymagany)."
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Krótki opis celu do wykazu agentów. Domyślnie początek task."
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "ogolny",
+          "orkiestrator",
+          "planowanie",
+          "rozpoznanie",
+          "weryfikator",
+          "wykonawca"
+        ],
+        "description": "Typ agenta i jego uprawnienia. Domyślnie typ z roli, bez roli typ domyślny konta."
+      },
+      "notify": {
+        "type": "string",
+        "enum": [
+          "none",
+          "finish",
+          "error"
+        ],
+        "description": "Samoczynne doręczenie wyniku tury: finish (zawsze), error (tylko błąd) albo none. Domyślnie wartość Operatora (finish)."
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "researcher",
+          "executor",
+          "controller",
+          "debugger"
+        ],
+        "description": "Rola ustawiająca wartości domyślne pozostałych pól. Domyślnie brak roli."
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Model agenta: nazwa krótka albo pełny identyfikator z listy konta. Domyślnie model roli, bez roli model konta."
+      },
+      "effort": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "description": "Wysiłek modelu: low, medium, high, xhigh albo max. Domyślnie wartość roli, bez roli wartość konta."
+      },
+      "directory": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Katalog roboczy agenta jako ścieżka bezwzględna. Domyślnie katalog roboczy tej sesji."
+      },
+      "max_turns": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit tur agenta łącznie ze wznowieniami. Domyślnie 0 (wartość roli, bez roli brak limitu)."
+      },
+      "budget_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Budżet w USD łącznie ze wznowieniami; po przekroczeniu agent zostaje zatrzymany, a wynik częściowy doręczony. Domyślnie 0 (wartość roli, bez roli brak budżetu własnego)."
+      },
+      "write_scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 10,
+        "description": "Jedyne katalogi zapisu agenta, rozłączne z zakresami pracujących agentów. Domyślnie zakres roli, bez roli brak zakresu."
+      },
+      "worktree": {
+        "type": "boolean",
+        "description": "Przydziela agentowi własny git worktree na osobnej gałęzi. Domyślnie wartość z roli (executor i debugger: true), bez roli false."
+      },
+      "result_schema": {
+        "type": "object",
+        "description": "Schemat JSON wyniku wymagany od agenta; wynik jest sprawdzany przed doręczeniem. Domyślnie brak (wynik tekstowy)."
+      },
+      "tasks": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 50,
+        "description": "Numery zadań listy sesji przekazanych agentowi; przypisanie i status ustawiane automatycznie. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "task"
+    ],
+    "additionalProperties": false
+  },
+  "commands": null
+}

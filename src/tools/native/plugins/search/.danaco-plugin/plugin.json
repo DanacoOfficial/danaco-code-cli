@@ -1,0 +1,17 @@
+{
+  "name": "search",
+  "version": "1.1.0",
+  "description": "Wyszukiwanie dobierane według przedmiotu pytania: SearchFile znajduje pliki po nazwie, SearchContent tekst w treści plików, SearchCode definicje symboli kodu, SearchPrograms programy katalogu, a SearchWeb informacje w sieci. Narzędzia niczego nie zmieniają w plikach; SearchWeb wykonuje żądanie sieciowe.",
+  "displayName": "Wyszukiwanie",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "SearchCode",
+    "SearchContent",
+    "SearchFile",
+    "SearchPrograms",
+    "SearchWeb"
+  ],
+  "skills": "tools"
+}

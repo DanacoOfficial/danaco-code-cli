@@ -1,0 +1,19 @@
+{
+  "name": "VmAndroidInfo",
+  "plugin": "vm",
+  "short": "Zwraca skrócony opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy) i zapisuje pełny opis ze skillem maszyny w pliku sesji. Użyj raz na początku pracy z emulatorem, bo bez tego odczytu start sesji i polecenia w urządzeniu są odrzucane; bieżącą zajętość gniazd pokazuje VmAndroidStatus.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidStart",
+    "VmAndroidExec",
+    "VmAndroidStatus",
+    "VmCatalog",
+    "Read"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "lsp",
+  "version": "1.1.0",
+  "description": "Nawigacja po kodzie i diagnostyka plików przez serwer języka z analizą lokalną jako rezerwą: definicje, odwołania, sygnatury, symbole, implementacje, hierarchia wywołań i podgląd zmiany nazwy.",
+  "displayName": "Serwery języka",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "Lsp"
+  ],
+  "skills": "tools"
+}

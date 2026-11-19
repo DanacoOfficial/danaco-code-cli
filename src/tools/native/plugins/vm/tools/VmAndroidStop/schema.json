@@ -1,0 +1,51 @@
+{
+  "tool": "VmAndroidStop",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; jego podanie wykonuje zatrzymanie. Domyślnie brak (podgląd)."
+      },
+      "get_paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "maxItems": 100,
+        "description": "Ścieżki plików urządzenia (na przykład /sdcard/Download/raport.txt) pobierane przed zatrzymaniem; wymaga plan_id i target_dir, a po błędzie pobrania plan pozostaje ważny. Domyślnie brak."
+      },
+      "target_dir": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Katalog docelowy na serwerze dla get_paths. Domyślnie brak."
+      },
+      "replace": {
+        "type": "boolean",
+        "description": "Pozwala nadpisać w target_dir pliki o innej treści. Domyślnie false."
+      },
+      "idle_stop": {
+        "type": "boolean",
+        "description": "Zatrzymanie po bezczynności zlecane zegarem sesji z ttl_min: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza plan_id i get_paths. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

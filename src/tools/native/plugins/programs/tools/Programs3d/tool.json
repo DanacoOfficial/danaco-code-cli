@@ -1,0 +1,20 @@
+{
+  "name": "Programs3d",
+  "plugin": "programs",
+  "short": "Wykaz programów do grafiki 3D: sceny i rendery w Blenderze, odtwarzanie modeli ze zdjęć, parametryczny CAD we FreeCAD i OpenSCAD oraz modele do stron internetowych i druku. Użyj, gdy zadanie wymaga sceny, renderu, bryły albo modelu 3D; montaż i kodowanie filmu z renderu są w ProgramsVideo.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsVideo",
+    "ProgramsGraphics"
+  ]
+}

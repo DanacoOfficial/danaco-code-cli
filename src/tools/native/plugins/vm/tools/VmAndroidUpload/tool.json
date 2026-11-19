@@ -1,0 +1,18 @@
+{
+  "name": "VmAndroidUpload",
+  "plugin": "vm",
+  "short": "Wysyła katalog z serwera do katalogu wejściowego sesji emulatora Android; kolejne wysłania obejmują tylko pliki o zmienionej treści, a pliki chronione są pomijane. Użyj, aby dostarczyć pakiet aplikacji i dane testowe przed VmAndroidInstall; wyniki z urządzenia pobiera VmAndroidGet.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidStart",
+    "VmAndroidGet",
+    "VmAndroidExec",
+    "VmAndroidInstall"
+  ]
+}

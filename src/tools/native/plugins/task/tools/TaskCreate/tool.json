@@ -1,0 +1,19 @@
+{
+  "name": "TaskCreate",
+  "plugin": "task",
+  "short": "Tworzy zadanie albo atomowy wsad zadań na liście zadań sesji, z priorytetem, tagami, terminem, zależnościami, kryterium ukończenia oraz zakresem zapisu i budżetem dla wykonawcy; zwraca numery nowych zadań. Użyj na początku pracy złożonej z kilku etapów, aby rozpisać plan widoczny dla Operatora. Istniejące zadania zmienia TaskUpdate, a czynności o wyznaczonej porze zleca CronCreate.",
+  "program": {
+    "key": "tasks",
+    "directory": "tasks"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "TaskUpdate",
+    "TaskList",
+    "TaskGet",
+    "TaskDispatch",
+    "EvidenceRecord"
+  ]
+}

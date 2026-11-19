@@ -1,0 +1,18 @@
+{
+  "name": "CronList",
+  "plugin": "cron",
+  "short": "Zwraca wykaz zadań terminowych sesji ze stanem, harmonogramem, następnym terminem i wynikiem ostatniego uruchomienia, a dla wskazanego zadania jego akcję, limity i historię uruchomień z plikami wyjścia. Użyj, aby sprawdzić, co jest zaplanowane, i poznać identyfikator zadania przed jego wstrzymaniem albo usunięciem. Zadania tworzy CronCreate, a zmienia i usuwa CronDelete.",
+  "program": {
+    "key": "cron",
+    "directory": "cron"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "CronCreate",
+    "CronDelete",
+    "Work",
+    "Status"
+  ]
+}

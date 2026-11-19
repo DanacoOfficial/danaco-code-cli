@@ -1,0 +1,222 @@
+{
+  "tool": "PromptQuery",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "count",
+          "list",
+          "show",
+          "add",
+          "edit",
+          "move",
+          "first",
+          "last",
+          "swap",
+          "order",
+          "remove",
+          "skip",
+          "requeue",
+          "clear",
+          "pause",
+          "resume"
+        ],
+        "description": "Polecenie: count (liczba pozycji oczekujących i stan wydawania; dostępne bez roli Operatora); list (wykaz numerowany kolejki i historia pozycji wydanych, pominiętych i usuniętych); show (pełna treść i metadane pozycji z kolejki albo historii); add (dodaje jedną pozycję (content) albo wiele (contents) na końcu albo od miejsca position); edit (zmienia treść pozycji oczekującej); move (przenosi pozycję na miejsce position); first (przenosi pozycję na początek kolejki); last (przenosi pozycję na koniec kolejki); swap (zamienia miejscami pozycje item i other); order (ustawia całą kolejność od nowa według listy items); remove (usuwa pozycje z kolejki; wpis pozostaje w historii jako usunięty); skip (pomija pozycję bez wydania; bez item pierwszą w kolejce); requeue (wstawia ponownie pozycję z historii jako nową pozycję kolejki); clear (czyści kolejkę, historię albo jedno i drugie); pause (wstrzymuje wydawanie; kolejkę nadal można zmieniać); resume (wznawia wydawanie od następnej zakończonej tury). Domyślnie count."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "queue",
+          "history",
+          "all"
+        ],
+        "description": "Zakres: queue (kolejka), history (historia) albo all. Domyślnie all w poleceniu list i queue w poleceniu clear."
+      },
+      "item": {
+        "type": "string",
+        "pattern": "^(prompt-[0-9]+|[1-9][0-9]*)$",
+        "description": "Pozycja: stały identyfikator prompt-N albo bieżący numer kolejny; w poleceniu skip pominięcie parametru wskazuje pierwszą pozycję. Domyślnie brak."
+      },
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Treść jednej pozycji. Domyślnie brak."
+      },
+      "contents": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Treści wielu pozycji w kolejności dodania. Domyślnie brak."
+      },
+      "position": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Miejsce docelowe liczone od 1; wartość większa od długości kolejki oznacza koniec. Domyślnie koniec kolejki."
+      },
+      "other": {
+        "type": "string",
+        "pattern": "^(prompt-[0-9]+|[1-9][0-9]*)$",
+        "description": "Druga pozycja zamiany: identyfikator prompt-N albo numer kolejny. Domyślnie brak (wymagany)."
+      },
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "pattern": "^(prompt-[0-9]+|[1-9][0-9]*)$"
+        },
+        "description": "Pozycje: identyfikatory prompt-N albo numery kolejne sprzed zmiany; w poleceniu order pełna nowa kolejność. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "count",
+    "entries": {
+      "count": {
+        "description": "liczba pozycji oczekujących i stan wydawania; dostępne bez roli Operatora",
+        "required": [],
+        "parameters": []
+      },
+      "list": {
+        "description": "wykaz numerowany kolejki i historia pozycji wydanych, pominiętych i usuniętych",
+        "required": [],
+        "parameters": [
+          "scope"
+        ]
+      },
+      "show": {
+        "description": "pełna treść i metadane pozycji z kolejki albo historii",
+        "required": [
+          "item"
+        ],
+        "parameters": [
+          "item"
+        ]
+      },
+      "add": {
+        "description": "dodaje jedną pozycję (content) albo wiele (contents) na końcu albo od miejsca position",
+        "required": [],
+        "parameters": [
+          "content",
+          "contents",
+          "position"
+        ]
+      },
+      "edit": {
+        "description": "zmienia treść pozycji oczekującej",
+        "required": [
+          "item",
+          "content"
+        ],
+        "parameters": [
+          "item",
+          "content"
+        ]
+      },
+      "move": {
+        "description": "przenosi pozycję na miejsce position",
+        "required": [
+          "item",
+          "position"
+        ],
+        "parameters": [
+          "item",
+          "position"
+        ]
+      },
+      "first": {
+        "description": "przenosi pozycję na początek kolejki",
+        "required": [
+          "item"
+        ],
+        "parameters": [
+          "item"
+        ]
+      },
+      "last": {
+        "description": "przenosi pozycję na koniec kolejki",
+        "required": [
+          "item"
+        ],
+        "parameters": [
+          "item"
+        ]
+      },
+      "swap": {
+        "description": "zamienia miejscami pozycje item i other",
+        "required": [
+          "item",
+          "other"
+        ],
+        "parameters": [
+          "item",
+          "other"
+        ]
+      },
+      "order": {
+        "description": "ustawia całą kolejność od nowa według listy items",
+        "required": [
+          "items"
+        ],
+        "parameters": [
+          "items"
+        ]
+      },
+      "remove": {
+        "description": "usuwa pozycje z kolejki; wpis pozostaje w historii jako usunięty",
+        "required": [],
+        "parameters": [
+          "item",
+          "items"
+        ]
+      },
+      "skip": {
+        "description": "pomija pozycję bez wydania; bez item pierwszą w kolejce",
+        "required": [],
+        "parameters": [
+          "item"
+        ]
+      },
+      "requeue": {
+        "description": "wstawia ponownie pozycję z historii jako nową pozycję kolejki",
+        "required": [
+          "item"
+        ],
+        "parameters": [
+          "item",
+          "position"
+        ]
+      },
+      "clear": {
+        "description": "czyści kolejkę, historię albo jedno i drugie",
+        "required": [],
+        "parameters": [
+          "scope"
+        ]
+      },
+      "pause": {
+        "description": "wstrzymuje wydawanie; kolejkę nadal można zmieniać",
+        "required": [],
+        "parameters": []
+      },
+      "resume": {
+        "description": "wznawia wydawanie od następnej zakończonej tury",
+        "required": [],
+        "parameters": []
+      }
+    }
+  }
+}

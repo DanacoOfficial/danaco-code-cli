@@ -1,0 +1,116 @@
+{
+  "tool": "GitLog",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium."
+      },
+      "range": {
+        "type": "string",
+        "description": "Rewizja lub zakres (a..b). Domyślnie HEAD."
+      },
+      "author": {
+        "type": "string",
+        "description": "Filtr autora (wyrażenie regularne). Domyślnie brak."
+      },
+      "since": {
+        "type": "string",
+        "description": "Rewizje od daty (2026-11-01, „2 weeks ago”). Domyślnie brak."
+      },
+      "until": {
+        "type": "string",
+        "description": "Rewizje do daty. Domyślnie brak."
+      },
+      "grep": {
+        "type": "string",
+        "description": "Filtr komunikatu (wyrażenie regularne). Domyślnie brak."
+      },
+      "pickaxe": {
+        "type": "string",
+        "description": "Rewizje zmieniające liczbę wystąpień podanego napisu w treści plików. Domyślnie brak."
+      },
+      "regex": {
+        "type": "string",
+        "description": "Rewizje, których zmienione wiersze pasują do wyrażenia regularnego. Domyślnie brak."
+      },
+      "follow": {
+        "type": "boolean",
+        "description": "Śledzi historię jednego pliku przez zmiany nazwy. Domyślnie false."
+      },
+      "symbol": {
+        "type": "string",
+        "description": "Nazwa albo ścieżka elementu (funkcja, klasa, klucz): historia rewizji zmieniających jego wiersze; wymaga jednego pliku w paths, wyklucza follow i stat. Domyślnie brak."
+      },
+      "stat": {
+        "type": "boolean",
+        "description": "Dodaje liczbę plików i wierszy każdej rewizji. Domyślnie false."
+      },
+      "group_by": {
+        "type": "string",
+        "enum": [
+          "type",
+          "author",
+          "day"
+        ],
+        "description": "Liczniki zamiast listy: type (typ Conventional Commits), author albo day. Domyślnie brak."
+      },
+      "max_count": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500,
+        "description": "Liczba rewizji. Domyślnie 30."
+      },
+      "skip": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000,
+        "description": "Liczba pomijanych rewizji (strona). Domyślnie 0."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,202 @@
+{
+  "tool": "CronCreate",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "run",
+          "tick"
+        ],
+        "description": "Polecenie: create (tworzy zadanie i zwraca wiersz: identyfikator, harmonogram, następny termin); run (uruchamia istniejące zadanie od razu, poza terminami i limitem max_runs; wynik jest doręczany zawsze); tick (termin zadania zgłaszany przez zegar harmonogramu; poza terminem niczego nie uruchamia (do uruchomienia ręcznego służy run)). Domyślnie create."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet (identyfikator i stan), normal albo verbose (z akcją i limitami). Domyślnie normal."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól wyniku do zwrócenia w postaci pole=wartość, na przykład id, name, state, schedule, next_run, last_run, last_exit; nieznana nazwa jest odrzucana z wykazem dostępnych pól. Domyślnie wiersz zwięzły."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "schedule": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Wyrażenie cron z pięcioma polami (minuta godzina dzień miesiąc dzień_tygodnia) albo interwał (every 10m, 30s, 2h, 1d); wyklucza at. Domyślnie brak."
+      },
+      "at": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Jednorazowe uruchomienie: czas względny (10m, 2h, 1d) albo data ISO 8601; wyklucza schedule. Domyślnie brak."
+      },
+      "command": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20000,
+        "description": "Polecenie bash uruchamiane w terminie; wyklucza message. Domyślnie brak."
+      },
+      "message": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "description": "Przypomnienie doręczane do kontekstu w terminie i dopisywane do inbox.jsonl sesji; wyklucza command. Domyślnie brak."
+      },
+      "confirm_command": {
+        "type": "boolean",
+        "description": "Jawna zgoda na polecenie wykonywane cyklicznie bez ponownego pytania o zgodę (wymagana z command). Domyślnie false."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Identyfikatory wzorców zmiany albo usuwania plików wymienione w alarmie, uznane za zamierzone. Domyślnie brak."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 604800,
+        "description": "Limit czasu jednego uruchomienia polecenia w sekundach. Domyślnie 900."
+      },
+      "cwd": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog roboczy polecenia. Domyślnie katalog roboczy sesji."
+      },
+      "max_runs": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Liczba uruchomień terminowych, po której zadanie się kończy. Domyślnie bez limitu."
+      },
+      "expires": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Wygaśnięcie: czas względny (2h, 1d) albo data ISO 8601. Domyślnie bez wygaśnięcia."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "Krótka nazwa zadania w wykazie. Domyślnie brak."
+      },
+      "deliver": {
+        "type": "string",
+        "enum": [
+          "always",
+          "error",
+          "change",
+          "none"
+        ],
+        "description": "Które uruchomienia terminowe są doręczane do kontekstu: always (każde), error (tylko nieudane), change (tylko gdy wynik różni się od poprzedniego), none (żadne; stan pokazuje CronList). Przypomnienie wycisza wyłącznie none. Domyślnie always."
+      },
+      "run_max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200000,
+        "description": "Limit znaków wyniku każdego uruchomienia terminowego w kontekście. Domyślnie limit wspólny (1000)."
+      },
+      "overlap": {
+        "type": "string",
+        "enum": [
+          "skip",
+          "queue"
+        ],
+        "description": "Termin w czasie trwania poprzedniego uruchomienia: skip (pominięcie) albo queue (jedno uruchomienie zaraz po zakończeniu). Domyślnie skip."
+      },
+      "run_now": {
+        "type": "boolean",
+        "description": "Zleca dodatkowe uruchomienie zaraz po utworzeniu, poza terminami i limitem max_runs; jego wynik jest doręczany osobno. Domyślnie false."
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^cron-[0-9]+$",
+        "description": "Identyfikator zadania (cron-N). Domyślnie brak (wymagany)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "create",
+    "entries": {
+      "create": {
+        "description": "tworzy zadanie i zwraca wiersz: identyfikator, harmonogram, następny termin",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "fields",
+          "format",
+          "schedule",
+          "at",
+          "command",
+          "message",
+          "confirm_command",
+          "intended",
+          "timeout_s",
+          "cwd",
+          "max_runs",
+          "expires",
+          "name",
+          "deliver",
+          "run_max_chars",
+          "overlap",
+          "run_now"
+        ]
+      },
+      "run": {
+        "description": "uruchamia istniejące zadanie od razu, poza terminami i limitem max_runs; wynik jest doręczany zawsze",
+        "required": [
+          "id"
+        ],
+        "parameters": [
+          "verbosity",
+          "fields",
+          "format",
+          "id"
+        ]
+      },
+      "tick": {
+        "description": "termin zadania zgłaszany przez zegar harmonogramu; poza terminem niczego nie uruchamia (do uruchomienia ręcznego służy run)",
+        "required": [
+          "id"
+        ],
+        "parameters": [
+          "verbosity",
+          "fields",
+          "format",
+          "id"
+        ]
+      }
+    }
+  }
+}

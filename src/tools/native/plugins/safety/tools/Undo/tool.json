@@ -1,0 +1,51 @@
+{
+  "name": "Undo",
+  "plugin": "safety",
+  "short": "Cofa operacje zmieniające pliki wykonane w sesji: ostatnią, wskazaną albo wszystkie zmiany jednego pliku od podanego momentu; podaje też wykaz operacji i różnicę treści każdej z nich. Użyj po błędnym zapisie, edycji albo usunięciu wykonanym narzędziami sesji; pozycje kosza przywraca także Delete, a stan całej tury albo rewizji repozytorium przywracają SessionRewind i GitCheckpoint.",
+  "program": {
+    "key": "safety",
+    "directory": "safety"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "last",
+      "description": "cofa ostatnią operację sesji (operacje cofające są pomijane)",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "operation",
+      "description": "cofa operację o podanym identyfikatorze, także operację cofającą (ponowienie)",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "file",
+      "description": "cofa wszystkie zmiany jednego pliku od wskazanego momentu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz operacji od najnowszej",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "szczegóły operacji z różnicą treści",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Edit",
+    "Write",
+    "NotebookEdit",
+    "Delete",
+    "SessionRewind",
+    "GitCheckpoint"
+  ]
+}

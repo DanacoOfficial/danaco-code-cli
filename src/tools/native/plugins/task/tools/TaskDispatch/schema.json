@@ -1,0 +1,249 @@
+{
+  "tool": "TaskDispatch",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "run",
+          "resume",
+          "status",
+          "list",
+          "stop"
+        ],
+        "description": "Polecenie: plan (pokazuje, które zadania zostaną przekazane i które odroczone, bez uruchamiania agentów); run (przekazuje zadania agentom); resume (wznawia przekazanie przerwane końcem procesu: rozlicza agentów i prowadzi dalsze fale); status (zwraca stan przekazania albo wykaz przekazań sesji); list (zwraca wykaz przekazań sesji, po wierszu na przekazanie); stop (zatrzymuje agentów przekazania i zwalnia ich zadania). Domyślnie plan."
+      },
+      "tasks": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^#?[0-9]{1,9}$",
+          "minimum": 1
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Numery zadań do przekazania (liczby albo napisy, także z prefiksem #); zadanie niegotowe trafia do odroczonych z powodem. Domyślnie wszystkie gotowe zadania."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Przekazuje wyłącznie zadania z co najmniej jednym z tagów. Domyślnie brak filtra."
+      },
+      "min_priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "urgent"
+        ],
+        "description": "Najniższy priorytet przekazywanych zadań. Domyślnie low."
+      },
+      "max_agents": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 64,
+        "description": "Najwyższa liczba zadań przekazanych w jednej fali, przycinana do limitu Operatora. Domyślnie limit Operatora (4)."
+      },
+      "budget_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Budżet w USD agenta zadania, które nie ma własnego budżetu, przycinany do limitu Operatora. Domyślnie 0 (bez budżetu)."
+      },
+      "budget_total_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Budżet łączny przekazania w USD; zadania ponad kwotę są odraczane. Domyślnie 0 (limit Operatora albo brak limitu)."
+      },
+      "default_scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Zakres zapisu (ścieżki bezwzględne) dla zadań bez własnego write_scope. Domyślnie brak: zadanie bez zakresu jest odraczane, o ile typ agenta nie jest tylko do odczytu."
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "ogolny",
+          "orkiestrator",
+          "planowanie",
+          "rozpoznanie",
+          "weryfikator",
+          "wykonawca"
+        ],
+        "description": "Typ agentów; rozpoznanie, weryfikator i planowanie nie wymagają zakresu zapisu. Domyślnie typ z roli albo konta."
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "researcher",
+          "executor",
+          "controller",
+          "debugger"
+        ],
+        "description": "Rola ustawiająca wartości domyślne agentów. Domyślnie brak roli."
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Model agentów. Domyślnie model roli, konta albo typu."
+      },
+      "effort": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "description": "Wysiłek modelu agentów. Domyślnie wartość z roli albo konta."
+      },
+      "directory": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog roboczy agentów jako ścieżka bezwzględna. Domyślnie katalog roboczy sesji."
+      },
+      "max_turns": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Limit tur każdego agenta. Domyślnie wartość z roli."
+      },
+      "worktree": {
+        "type": "boolean",
+        "description": "Przydziela każdemu agentowi własny git worktree. Domyślnie wartość z roli."
+      },
+      "instructions": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "Tekst dopisywany do zadania każdego agenta (zakazy, standardy, oczekiwany wynik). Domyślnie brak."
+      },
+      "on_done": {
+        "type": "string",
+        "enum": [
+          "review",
+          "complete"
+        ],
+        "description": "Skutek deklaracji WYKONANE: review zostawia zadanie w toku do przeglądu, complete zamyka zadanie. Domyślnie review."
+      },
+      "waves": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10,
+        "description": "Najwyższa liczba fal; kolejna fala przekazuje zadania odblokowane zamknięciem poprzednich i wymaga on_done=complete. Domyślnie 1."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^dispatch-[0-9]+$",
+        "description": "Identyfikator planu z polecenia plan; wykonuje dokładnie ten plan i wyklucza parametry wyboru. Domyślnie brak (plan z parametrów wywołania)."
+      },
+      "dispatch_id": {
+        "type": "string",
+        "pattern": "^dispatch-[0-9]+$",
+        "description": "Identyfikator przekazania z wyniku polecenia run albo plan. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "plan",
+    "entries": {
+      "plan": {
+        "description": "pokazuje, które zadania zostaną przekazane i które odroczone, bez uruchamiania agentów",
+        "required": [],
+        "parameters": [
+          "tasks",
+          "tags",
+          "min_priority",
+          "max_agents",
+          "budget_usd",
+          "budget_total_usd",
+          "default_scope",
+          "type",
+          "role",
+          "model",
+          "effort",
+          "directory",
+          "max_turns",
+          "worktree",
+          "instructions",
+          "on_done",
+          "waves"
+        ]
+      },
+      "run": {
+        "description": "przekazuje zadania agentom",
+        "required": [],
+        "parameters": [
+          "tasks",
+          "tags",
+          "min_priority",
+          "max_agents",
+          "budget_usd",
+          "budget_total_usd",
+          "default_scope",
+          "type",
+          "role",
+          "model",
+          "effort",
+          "directory",
+          "max_turns",
+          "worktree",
+          "instructions",
+          "on_done",
+          "waves",
+          "plan_id"
+        ]
+      },
+      "resume": {
+        "description": "wznawia przekazanie przerwane końcem procesu: rozlicza agentów i prowadzi dalsze fale",
+        "required": [
+          "dispatch_id"
+        ],
+        "parameters": [
+          "dispatch_id"
+        ]
+      },
+      "status": {
+        "description": "zwraca stan przekazania albo wykaz przekazań sesji",
+        "required": [],
+        "parameters": [
+          "dispatch_id"
+        ]
+      },
+      "list": {
+        "description": "zwraca wykaz przekazań sesji, po wierszu na przekazanie",
+        "required": [],
+        "parameters": []
+      },
+      "stop": {
+        "description": "zatrzymuje agentów przekazania i zwalnia ich zadania",
+        "required": [
+          "dispatch_id"
+        ],
+        "parameters": [
+          "dispatch_id"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "name": "SessionCheckpoint",
+  "plugin": "session",
+  "short": "Zapisuje stan plików przestrzeni roboczej jako punkt kontrolny sesji, bez udziału git i razem z plikami nieśledzonymi, po każdej turze i na żądanie; porównuje punkty ze stanem bieżącym i przywraca całość albo wybrane pliki w dwóch krokach. Użyj przed ryzykowną zmianą wielu plików i do powrotu do wcześniejszego stanu; jedną operację cofa Undo, a punkt w repozytorium tworzy GitCheckpoint.",
+  "program": {
+    "key": "session",
+    "directory": "session/checkpoint"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "create",
+      "description": "tworzy punkt kontrolny bieżącego stanu plików",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz punktów od najnowszego: numer tury, czas, etykieta, liczba plików, rozmiar",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "szczegóły punktu i pliki zmienione w sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "diff",
+      "description": "różnica od punktu do stanu bieżącego albo do innego punktu: zestawienie i pliki",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "restore",
+      "description": "przywraca pliki do stanu punktu: bez plan_id podgląd plików zmienianych, tworzonych i usuwanych, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "pin",
+      "description": "przypina punkt albo zdejmuje przypięcie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "label",
+      "description": "zmienia etykietę punktu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "remove",
+      "description": "usuwa punkty: z checkpoint_ids podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "settings",
+      "description": "pokazuje ustawienia punktów; zmiana wymaga roli Operatora",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Undo",
+    "GitCheckpoint",
+    "GitDiff",
+    "SessionWorkspace",
+    "SessionRewind",
+    "SessionPolicy"
+  ]
+}

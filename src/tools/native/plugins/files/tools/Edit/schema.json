@@ -1,0 +1,440 @@
+{
+  "tool": "Edit",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "edit",
+          "plan",
+          "apply"
+        ],
+        "description": "Polecenie: edit (zmiana jednego pliku); plan (podgląd zamiany masowej albo zmiany wielu plików, zwraca plan_id; każdy zmieniany plik wymaga wcześniejszego odczytu albo zgodnej sumy); apply (wykonanie planu z podglądu jedną transakcją). Domyślnie edit."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku do edycji. Domyślnie brak (wymagany w edit)."
+      },
+      "old_string": {
+        "type": "string",
+        "description": "Fragment do zastąpienia; pusty napis w nieistniejącym pliku tworzy plik. Dopasowanie pomija różnice wcięć, białych znaków i końców wierszy. Domyślnie brak."
+      },
+      "new_string": {
+        "type": "string",
+        "description": "Tekst zastępczy; pusty napis usuwa fragment. Domyślnie brak."
+      },
+      "replace_all": {
+        "type": "boolean",
+        "description": "Zastępuje wszystkie dopasowania old_string; wyklucza occurrence. Domyślnie false."
+      },
+      "occurrence": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer dopasowania do zastąpienia; wyklucza replace_all. Domyślnie brak."
+      },
+      "regex": {
+        "type": "boolean",
+        "description": "Traktuje old_string jako wyrażenie regularne, a new_string może zawierać grupy ($1); wyklucza whitespace. Domyślnie false."
+      },
+      "expected_count": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Wymagana liczba dopasowań; inna liczba odrzuca zmianę. Domyślnie brak."
+      },
+      "line_range": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Zakres wierszy [od, do] zastępowany przez new_string. Domyślnie brak."
+      },
+      "insert_after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wiersz kotwicy, po którym wstawiany jest new_string. Domyślnie brak."
+      },
+      "insert_before": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wiersz kotwicy, przed którym wstawiany jest new_string. Domyślnie brak."
+      },
+      "at_line": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer wiersza: pozycja wstawienia albo zawężenie kotwicy. Domyślnie brak."
+      },
+      "in_lines": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Zakres wierszy [od, do], w którym szukany jest old_string. Domyślnie cały plik albo granice target."
+      },
+      "whitespace": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "trailing",
+          "indent",
+          "normalize"
+        ],
+        "description": "Tolerancja białych znaków: exact, trailing, indent albo normalize; styl pliku jest zachowany. Domyślnie normalize."
+      },
+      "on_missing": {
+        "type": "string",
+        "enum": [
+          "error",
+          "skip"
+        ],
+        "description": "Zachowanie przy braku dopasowania: error albo skip. Domyślnie error."
+      },
+      "target": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Funkcja, klasa albo metoda: nazwa albo ścieżka Klasa.metoda. Domyślnie brak."
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Klucz JSON, YAML albo TOML: ścieżka a.b[0].c. Domyślnie brak."
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Sekcja Markdown: tytuł albo ścieżka Tytuł > Podtytuł. Domyślnie brak."
+          },
+          "cell": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Komórka notebooka: numer od 0 albo identyfikator; zmiana dotyczy źródła komórki. Domyślnie brak."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Cel strukturalny zmiany: {symbol}, {key}, {section} albo {cell}; granice wyznacza narzędzie, a zmiana poza nimi wstrzymuje zapis alarmem. Domyślnie brak."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "code",
+          "comments",
+          "strings",
+          "all"
+        ],
+        "description": "Strefy składni objęte zamianą: code, comments, strings albo all. Domyślnie code przy replace_all identyfikatora w pliku kodu, w pozostałych przypadkach all."
+      },
+      "whole_identifier": {
+        "type": "boolean",
+        "description": "Dopasowuje wyłącznie cały identyfikator, bez części dłuższej nazwy. Domyślnie true przy replace_all identyfikatora, w pozostałych przypadkach false."
+      },
+      "edits": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "items": {
+          "type": "object",
+          "properties": {
+            "old_string": {
+              "type": "string"
+            },
+            "new_string": {
+              "type": "string"
+            },
+            "replace_all": {
+              "type": "boolean"
+            },
+            "occurrence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regex": {
+              "type": "boolean"
+            },
+            "expected_count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "line_range": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "insert_after": {
+              "type": "string",
+              "minLength": 1
+            },
+            "insert_before": {
+              "type": "string",
+              "minLength": 1
+            },
+            "at_line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in_lines": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "whitespace": {
+              "type": "string",
+              "enum": [
+                "exact",
+                "trailing",
+                "indent",
+                "normalize"
+              ]
+            },
+            "on_missing": {
+              "type": "string",
+              "enum": [
+                "error",
+                "skip"
+              ]
+            },
+            "target": {
+              "type": "object",
+              "properties": {
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Funkcja, klasa albo metoda: nazwa albo ścieżka Klasa.metoda. Domyślnie brak."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Klucz JSON, YAML albo TOML: ścieżka a.b[0].c. Domyślnie brak."
+                },
+                "section": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Sekcja Markdown: tytuł albo ścieżka Tytuł > Podtytuł. Domyślnie brak."
+                },
+                "cell": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ],
+                  "description": "Komórka notebooka: numer od 0 albo identyfikator; zmiana dotyczy źródła komórki. Domyślnie brak."
+                }
+              },
+              "additionalProperties": false
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "code",
+                "comments",
+                "strings",
+                "all"
+              ]
+            },
+            "whole_identifier": {
+              "type": "boolean"
+            },
+            "file_path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "new_string"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Zmiany wykonywane transakcyjnie (wszystkie albo żadna); wyklucza pola pojedynczej zmiany. W poleceniu plan pozycja może wskazać własny file_path. Domyślnie brak. Pola pozycji o nazwach parametrów narzędzia mają to samo znaczenie."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Elementy spoza celu wymienione w alarmie, potwierdzone jako zamierzone (ścieżka elementu albo plik::ścieżka). Domyślnie brak."
+      },
+      "validate": {
+        "type": "string",
+        "enum": [
+          "off",
+          "warn",
+          "reject"
+        ],
+        "description": "Kontrola składni po zapisie (JSON, YAML, TOML, XML, kod): off, warn albo reject (nowy błąd wycofuje zapis). Domyślnie reject."
+      },
+      "dry_run": {
+        "type": "boolean",
+        "description": "Zwraca różnicę bez zapisu. Domyślnie false."
+      },
+      "expect_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8,64}$",
+        "description": "Oczekiwany sha256 pliku (8–64 znaki szesnastkowe); niezgodny odrzuca zmianę. Domyślnie brak."
+      },
+      "diff": {
+        "type": "string",
+        "enum": [
+          "none",
+          "stat",
+          "unified"
+        ],
+        "description": "Różnica w wyniku: none, stat albo unified. Domyślnie stat (unified przy dry_run=true)."
+      },
+      "context_lines": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 50,
+        "description": "Liczba wierszy kontekstu różnicy unified, 0–50. Domyślnie 0 (3 przy dry_run=true)."
+      },
+      "undo": {
+        "type": "string",
+        "description": "Identyfikator operacji z wyniku (op-N) albo last; przywraca poprzednią treść tak jak narzędzie Undo. Domyślnie brak."
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "maxItems": 500,
+        "description": "Pliki objęte zmianą. Domyślnie brak."
+      },
+      "glob": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wzorzec nazw plików objętych zmianą (na przykład src/**/*.ts), względem path. Domyślnie brak."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog, względem którego rozwijany jest glob. Domyślnie katalog roboczy."
+      },
+      "known": {
+        "type": "object",
+        "description": "Sumy kontrolne zmienianych plików {ścieżka: początek sha256, 8–64 znaki}; zgodna suma zastępuje odczyt pliku narzędziem Read. Domyślnie brak."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu (plan-N). Domyślnie brak (wymagany)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "edit",
+    "entries": {
+      "edit": {
+        "description": "zmiana jednego pliku",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "file_path",
+          "old_string",
+          "new_string",
+          "replace_all",
+          "occurrence",
+          "regex",
+          "expected_count",
+          "line_range",
+          "insert_after",
+          "insert_before",
+          "at_line",
+          "in_lines",
+          "whitespace",
+          "on_missing",
+          "target",
+          "scope",
+          "whole_identifier",
+          "edits",
+          "intended",
+          "validate",
+          "dry_run",
+          "expect_sha256",
+          "diff",
+          "context_lines",
+          "undo"
+        ]
+      },
+      "plan": {
+        "description": "podgląd zamiany masowej albo zmiany wielu plików, zwraca plan_id; każdy zmieniany plik wymaga wcześniejszego odczytu albo zgodnej sumy",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "file_path",
+          "old_string",
+          "new_string",
+          "replace_all",
+          "occurrence",
+          "regex",
+          "expected_count",
+          "line_range",
+          "insert_after",
+          "insert_before",
+          "at_line",
+          "in_lines",
+          "whitespace",
+          "on_missing",
+          "target",
+          "scope",
+          "whole_identifier",
+          "edits",
+          "intended",
+          "validate",
+          "files",
+          "glob",
+          "path",
+          "expect_sha256",
+          "known"
+        ]
+      },
+      "apply": {
+        "description": "wykonanie planu z podglądu jedną transakcją",
+        "required": [
+          "plan_id"
+        ],
+        "parameters": [
+          "verbosity",
+          "plan_id"
+        ]
+      }
+    }
+  }
+}

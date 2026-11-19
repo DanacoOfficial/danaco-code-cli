@@ -1,0 +1,94 @@
+{
+  "name": "lsp",
+  "title": "Serwery języka",
+  "version": "1.1.0",
+  "kind": "program",
+  "family": null,
+  "programs": [
+    "lsp"
+  ],
+  "description": "Nawigacja po kodzie i diagnostyka plików przez serwer języka z analizą lokalną jako rezerwą: definicje, odwołania, sygnatury, symbole, implementacje, hierarchia wywołań i podgląd zmiany nazwy.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "Lsp",
+      "short": "Odpowiada na pytania o znaczenie kodu przez serwer języka: definicja i odwołania symbolu, sygnatura, symbole pliku, błędy kompilatora we wskazanych plikach, implementacje, hierarchia wywołań i podgląd zmiany nazwy. Użyj, gdy symbol jest już znany, oraz po edycji do sprawdzenia błędów pliku; symbol po fragmencie nazwy znajdzie SearchCode, a tekst w plikach SearchContent.",
+      "program": "lsp",
+      "path": "tools/Lsp",
+      "side_effects": "read",
+      "operator": false,
+      "commands": [
+        "definition",
+        "references",
+        "hover",
+        "document_symbols",
+        "workspace_symbols",
+        "diagnostics",
+        "rename",
+        "implementations",
+        "type_definition",
+        "call_hierarchy",
+        "code_actions",
+        "servers"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "lsp",
+      "tool": "Lsp",
+      "path": "tools/Lsp/SKILL.md",
+      "description": "Nawigacja po kodzie przez serwer języka (pyright, typescript-language-server, gopls, rust-analyzer, clangd) z analizą lokalną jako rezerwą: definicja, odwołania z rolami, sygnatura, symbole pliku i projektu, diagnostyka wielu plików, podgląd zmiany nazwy, implementacje, definicja typu, hierarchia wywołań, akcje kodu. Używaj, gdy pada „gdzie jest zdefiniowane”, „kto tego używa”, „pokaż sygnaturę”, „jakie błędy ma ten plik”, „kto wywołuje tę funkcję”, „co implementuje ten interfejs”, oraz po edycji pliku, aby sprawdzić diagnostykę."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_LSP_FILE_BYTES_MAX",
+      "default": "1048576",
+      "description": "limit rozmiaru pliku",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_IDLE_S",
+      "default": "600",
+      "description": "wygaszenie serwera po bezczynności",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_INDEX_MAX_FILES",
+      "default": "20000",
+      "description": "limit plików indeksu",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_MAX_SERVERS",
+      "default": "4",
+      "description": "limit serwerów w puli",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_RETRY_S",
+      "default": "300",
+      "description": "czas bez ponownych prób po nieudanym uruchomieniu serwera",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_SERVERS",
+      "default": "all",
+      "description": "`off` albo lista dozwolonych serwerów lub języków",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_TIMEOUT_MAX_S",
+      "default": "120",
+      "description": "górna granica `timeout_s`",
+      "source": "lsp/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_LSP_TIMEOUT_S",
+      "default": "20",
+      "description": "domyślny limit pracy serwera",
+      "source": "lsp/README.md"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "media",
+  "version": "1.1.0",
+  "description": "Odczyt treści obrazów, skanów, plików PDF, nagrań i wideo w procesie Code CLI oraz głos Operatora: dyktowanie, odczyt tekstu głosem i rozmowa głosowa. MediaRead czyta gotowe pliki i jest dostępne agentowi; MediaVoice obsługuje mowę na żywo, a dyktowanie, rozmowę i zatrzymanie uruchamia wyłącznie Operator.",
+  "displayName": "Multimedia",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "MediaRead",
+    "MediaVoice"
+  ],
+  "skills": "tools"
+}

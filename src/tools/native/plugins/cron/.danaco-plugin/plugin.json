@@ -1,0 +1,15 @@
+{
+  "name": "cron",
+  "version": "1.1.0",
+  "description": "Harmonogram sesji: polecenia bash i przypomnienia wykonywane według wyrażenia cron, co interwał albo jednorazowo, z wynikiem każdego uruchomienia doręczanym zdarzeniem i terminami trwałymi po wznowieniu sesji. Zadanie tworzy i uruchamia ręcznie CronCreate, wykaz z historią uruchomień podaje CronList, a wstrzymanie, wznowienie i usunięcie do kosza sesji wykonuje CronDelete; zadania nie uruchamiają agentów.",
+  "displayName": "Zadania terminowe",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "CronCreate",
+    "CronDelete",
+    "CronList"
+  ],
+  "skills": "tools"
+}

@@ -1,0 +1,156 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
+import type { Stats } from "node:fs";
+import { join, sep } from "node:path";
+import { sha256 } from "../../safety/index.ts";
+
+/** Stan jednego pliku albo dowiązania: skrót treści, prawa i rozmiar. */
+interface Entry {
+  kind: "file" | "link";
+  hash: string;
+  mode: number;
+  size: number;
+  /** `false`: plik ponad limit rozmiaru, treść poza magazynem (znany tylko odcisk rozmiaru i czasu). */
+  stored: boolean;
+  /** Cel dowiązania symbolicznego. */
+  target?: string;
+}
+
+interface Skipped {
+  protected: number;
+  large: number;
+  overflow: boolean;
+  /** Liczba wpisów pominiętych przez wykaz wykluczeń; brak w punktach starszego zapisu. */
+  excluded?: number;
+}
+
+interface Scan {
+  files: Map<string, Entry>;
+  skipped: Skipped;
+  /** Katalogi i pliki pominięte przez wykaz wykluczeń: ich stanu punkt nie zapisuje ani nie odtwarza. */
+  excluded: string[];
+  /** Puste katalogi korzeni. */
+  empty: string[];
+}
+
+/** Wiersz pamięci skrótów: plik o tym samym rozmiarze i czasach nie jest czytany ponownie. */
+interface StatRow {
+  size: number;
+  mtime: number;
+  ctime: number;
+  hash: string;
+}
+
+/** Odbiorca treści plików; `has` pozwala pominąć odczyt pliku już obecnego w magazynie. */
+interface BlobSink {
+  has(hash: string): boolean;
+  put(hash: string, data: Uint8Array): void;
+}
+
+interface ScanOptions {
+  exclude: ReadonlySet<string>;
+  /** Katalogi pomijane w całości (katalog sesji leżący w korzeniu). */
+  avoid: readonly string[];
+  fileMaxBytes: number;
+  maxFiles: number;
+  isProtected(path: string): boolean;
+  cache: Map<string, StatRow>;
+  sink?: BlobSink;
+}
+
+/** Człon ścieżki pomijany zawsze: wnętrze repozytorium zmieniają wyłącznie polecenia git. */
+const REPOSITORY_SEGMENT = ".git";
+const PERMISSION_BITS = 0o7777;
+
+function entryStat(path: string): Stats | null {
+  try {
+    return lstatSync(path);
+  } catch {
+    return null;
+  }
+}
+
+function sameEntry(left: Entry | null | undefined, right: Entry | null | undefined): boolean {
+  if (left === null || left === undefined || right === null || right === undefined) return (left ?? null) === (right ?? null);
+  return left.kind === right.kind && left.hash === right.hash && left.mode === right.mode;
+}
+
+function linkEntry(path: string, stat: Stats): Entry {
+  const target = readlinkSync(path);
+  return { kind: "link", hash: sha256("link:" + target), mode: stat.mode & PERMISSION_BITS, size: 0, stored: true, target };
+}
+
+function cachedHash(path: string, stat: Stats, options: ScanOptions): string | null {
+  const row = options.cache.get(path);
+  if (row === undefined || row.size !== stat.size || row.mtime !== stat.mtimeMs || row.ctime !== stat.ctimeMs) return null;
+  return options.sink === undefined || options.sink.has(row.hash) ? row.hash : null;
+}
+
+function fileEntry(path: string, stat: Stats, options: ScanOptions): Entry {
+  const mode = stat.mode & PERMISSION_BITS;
+  if (stat.size > options.fileMaxBytes) return { kind: "file", hash: "stat:" + String(stat.size) + ":" + String(stat.mtimeMs), mode, size: stat.size, stored: false };
+  const known = cachedHash(path, stat, options);
+  if (known !== null) return { kind: "file", hash: known, mode, size: stat.size, stored: true };
+  const data = readFileSync(path);
+  const hash = sha256(data);
+  options.cache.set(path, { size: stat.size, mtime: stat.mtimeMs, ctime: stat.ctimeMs, hash });
+  options.sink?.put(hash, data);
+  return { kind: "file", hash, mode, size: data.length, stored: true };
+}
+
+function visit(path: string, options: ScanOptions, scan: Scan): void {
+  if (options.isProtected(path)) {
+    scan.skipped.protected += 1;
+    return;
+  }
+  const stat = entryStat(path);
+  if (stat === null || (!stat.isFile() && !stat.isSymbolicLink())) return;
+  if (scan.files.size >= options.maxFiles) {
+    scan.skipped.overflow = true;
+    return;
+  }
+  try {
+    const entry = stat.isSymbolicLink() ? linkEntry(path, stat) : fileEntry(path, stat, options);
+    if (!entry.stored) scan.skipped.large += 1;
+    scan.files.set(path, entry);
+  } catch {
+    scan.skipped.protected += 1;
+  }
+}
+
+function walk(directory: string, options: ScanOptions, scan: Scan): void {
+  let items;
+  try {
+    items = readdirSync(directory, { withFileTypes: true }).sort((left, right) => (left.name < right.name ? -1 : 1));
+  } catch {
+    return;
+  }
+  if (items.length === 0) scan.empty.push(directory);
+  for (const item of items) {
+    if (scan.skipped.overflow) return;
+    const path = join(directory, item.name);
+    if (item.name === REPOSITORY_SEGMENT || options.avoid.includes(path)) continue;
+    if (options.exclude.has(item.name)) scan.excluded.push(path);
+    else if (item.isDirectory()) walk(path, options, scan);
+    else visit(path, options, scan);
+  }
+}
+
+/** Odczytuje stan plików korzeni; z odbiorcą `sink` zapisuje treść plików nieobecnych w magazynie. */
+function scanRoots(roots: readonly string[], options: ScanOptions): Scan {
+  const scan: Scan = { files: new Map(), skipped: { protected: 0, large: 0, overflow: false }, excluded: [], empty: [] };
+  for (const root of roots) walk(root, options, scan);
+  scan.empty = scan.empty.filter((directory) => !roots.includes(directory));
+  scan.skipped.excluded = scan.excluded.length;
+  return scan;
+}
+
+function rootOf(path: string, roots: readonly string[]): string | null {
+  return roots.find((root) => path.startsWith(root + sep)) ?? null;
+}
+
+export { scanRoots, sameEntry, entryStat, rootOf };
+export type { Entry, Scan, Skipped, StatRow, BlobSink, ScanOptions };

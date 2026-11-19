@@ -1,0 +1,20 @@
+{
+  "name": "VmWindowsExec",
+  "plugin": "vm",
+  "short": "Wykonuje polecenie PowerShell albo serię poleceń w działającej maszynie Windows i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do budowania, instalacji i testów w odizolowanym systemie Windows 11; polecenia na serwerze wykonuje PowerShell, a pliki między serwerem i maszyną przenoszą VmWindowsUpload i VmWindowsGet.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmWindowsInfo",
+    "VmWindowsUpload",
+    "VmWindowsGet",
+    "VmWindowsStart",
+    "PowerShell",
+    "VmWindowsInput"
+  ]
+}

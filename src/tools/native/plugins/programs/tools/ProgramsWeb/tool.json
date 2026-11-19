@@ -1,0 +1,21 @@
+{
+  "name": "ProgramsWeb",
+  "plugin": "programs",
+  "short": "Wykaz programów do stron i aplikacji WWW: SEO i treść, przeglądarki bez okna i kontrola stron, witryny statyczne i systemy CMS, frameworki serwerowe oraz frontend i komponenty interfejsu. Użyj, gdy trzeba zbudować, sprawdzić albo zmierzyć stronę; testy przeglądarkowe są w ProgramsTests, a treść jednej strony pobiera Fetch.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsTests",
+    "Fetch",
+    "ProgramsGraphics"
+  ]
+}

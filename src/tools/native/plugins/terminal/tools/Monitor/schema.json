@@ -1,0 +1,142 @@
+{
+  "tool": "Monitor",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "subscribe",
+          "list",
+          "cancel"
+        ],
+        "description": "Polecenie: subscribe (rejestracja subskrypcji wyjścia); list (wykaz aktywnych subskrypcji); cancel (anulowanie subskrypcji). Domyślnie subscribe."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól wyniku do zwrócenia; reszta pomijana. Domyślnie wszystkie."
+      },
+      "work_id": {
+        "type": "string",
+        "pattern": "^work-[0-9]+$",
+        "description": "Obserwowane zadanie w formacie work-N. Domyślnie wszystkie działające zadania w tle sesji."
+      },
+      "pattern": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Wyrażenie regularne filtrujące wiersze; zdarzenia końca zadań przychodzą zawsze. Domyślnie wszystkie wiersze."
+      },
+      "pattern_stop": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Wyrażenie regularne; pierwsze trafienie jest doręczane od razu i kończy subskrypcję. Domyślnie brak."
+      },
+      "ignore_case": {
+        "type": "boolean",
+        "description": "Dopasowanie wzorców bez rozróżniania wielkości liter. Domyślnie false."
+      },
+      "stream": {
+        "type": "string",
+        "enum": [
+          "all",
+          "stdout",
+          "stderr"
+        ],
+        "description": "Obserwowany strumień: all, stdout albo stderr. Domyślnie all."
+      },
+      "max_lines": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500,
+        "description": "Najwyższa liczba wierszy jednego zdarzenia (ostatnie); nadmiar zwinięty do licznika. Domyślnie 50."
+      },
+      "min_interval_s": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3600,
+        "description": "Najmniejszy odstęp między zdarzeniami z wierszami w sekundach. Domyślnie 30."
+      },
+      "on_silence_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Zdarzenie po tylu sekundach bez nowego wyjścia (wykrycie zawieszenia). Domyślnie brak."
+      },
+      "backlog": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 500,
+        "description": "Liczba ostatnich istniejących wierszy dołączonych do potwierdzenia rejestracji. Domyślnie 0."
+      },
+      "subscription_id": {
+        "type": "string",
+        "pattern": "^work-[0-9]+$",
+        "description": "Identyfikator subskrypcji (work-N wywołania, które ją zarejestrowało). Domyślnie brak."
+      },
+      "all": {
+        "type": "boolean",
+        "description": "Anuluje wszystkie aktywne subskrypcje. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "subscribe",
+    "entries": {
+      "subscribe": {
+        "description": "rejestracja subskrypcji wyjścia",
+        "required": [],
+        "parameters": [
+          "format",
+          "fields",
+          "work_id",
+          "pattern",
+          "pattern_stop",
+          "ignore_case",
+          "stream",
+          "max_lines",
+          "min_interval_s",
+          "on_silence_s",
+          "backlog"
+        ]
+      },
+      "list": {
+        "description": "wykaz aktywnych subskrypcji",
+        "required": [],
+        "parameters": [
+          "format",
+          "fields"
+        ]
+      },
+      "cancel": {
+        "description": "anulowanie subskrypcji",
+        "required": [],
+        "parameters": [
+          "format",
+          "fields",
+          "subscription_id",
+          "all"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "safety",
+  "version": "1.1.0",
+  "description": "Cofanie operacji zmieniających pliki wykonanych w sesji narzędziami zapisu, edycji i usuwania oraz poleceniami terminala: ostatniej, wskazanej albo wszystkich zmian jednego pliku, z wykazem operacji i różnicą treści. Cofnięcie wielu plików i cofnięcie utworzenia pliku ma podgląd przed wykonaniem, a każde cofnięcie samo daje się cofnąć.",
+  "displayName": "Cofanie zmian",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "Undo"
+  ],
+  "skills": "tools"
+}

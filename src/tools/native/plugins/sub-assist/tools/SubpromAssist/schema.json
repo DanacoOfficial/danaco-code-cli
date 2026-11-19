@@ -1,0 +1,198 @@
+{
+  "tool": "SubpromAssist",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "status",
+          "open",
+          "close",
+          "compose",
+          "revise",
+          "edit",
+          "approve",
+          "reject",
+          "answer",
+          "list",
+          "show",
+          "events"
+        ],
+        "description": "Polecenie: status (stan okna, propozycji i pytań); open (otwiera okno boczne); close (zamyka okno boczne; stan pozostaje); compose (przekazuje treść do redakcji i tworzy propozycję); revise (przycisk Popraw: nowa wersja propozycji według uwag albo ponowienie redakcji po błędzie); edit (przycisk Zmień: Operator podaje własne brzmienie propozycji jako nową wersję); approve (przycisk Zatwierdź: zatwierdza propozycję i wysyła ją do kolejki albo od razu do agenta głównego); reject (przycisk Odrzuć: zamyka propozycję bez wysyłki); answer (odpowiada na pytanie asystenta i wznawia redakcję po ostatniej odpowiedzi); list (wykaz propozycji); show (podgląd propozycji z wersjami); events (zdarzenia okna bocznego od wskazanego numeru). Domyślnie status."
+      },
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Treść Operatora: materiał do redakcji (compose) albo nowe brzmienie propozycji (edit). Domyślnie brak (wymagany)."
+      },
+      "proposal_id": {
+        "type": "string",
+        "pattern": "^proposal-[0-9]+$",
+        "description": "Identyfikator propozycji. Domyślnie jedyna propozycja otwarta."
+      },
+      "remarks": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Uwagi Operatora do propozycji. Domyślnie brak (wymagany dla propozycji gotowej)."
+      },
+      "handoff": {
+        "type": "boolean",
+        "description": "Wartość true oddaje nową wersję asystentowi do ponownej redakcji. Domyślnie false."
+      },
+      "target": {
+        "type": "string",
+        "enum": [
+          "queue",
+          "main"
+        ],
+        "description": "Cel wysyłki: queue (kolejka promptów) albo main (od razu do agenta głównego). Domyślnie brak (wymagany)."
+      },
+      "position": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Pozycja docelowa w kolejce, tylko dla target queue. Domyślnie koniec kolejki."
+      },
+      "reason": {
+        "type": "string",
+        "description": "Powód odrzucenia. Domyślnie brak."
+      },
+      "question_id": {
+        "type": "string",
+        "pattern": "^question-[0-9]+$",
+        "description": "Identyfikator pytania. Domyślnie jedyne pytanie bez odpowiedzi."
+      },
+      "answer": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Odpowiedź Operatora. Domyślnie brak (wymagany)."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "all",
+          "open",
+          "closed"
+        ],
+        "description": "Zakres wykazu: all, open (otwarte) albo closed (wysłane i odrzucone). Domyślnie all."
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer wersji do pokazania. Domyślnie ostatnia."
+      },
+      "after": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Numer ostatniego znanego zdarzenia. Domyślnie 0."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "status",
+    "entries": {
+      "status": {
+        "description": "stan okna, propozycji i pytań",
+        "required": [],
+        "parameters": []
+      },
+      "open": {
+        "description": "otwiera okno boczne",
+        "required": [],
+        "parameters": []
+      },
+      "close": {
+        "description": "zamyka okno boczne; stan pozostaje",
+        "required": [],
+        "parameters": []
+      },
+      "compose": {
+        "description": "przekazuje treść do redakcji i tworzy propozycję",
+        "required": [
+          "content"
+        ],
+        "parameters": [
+          "content"
+        ]
+      },
+      "revise": {
+        "description": "przycisk Popraw: nowa wersja propozycji według uwag albo ponowienie redakcji po błędzie",
+        "required": [],
+        "parameters": [
+          "proposal_id",
+          "remarks"
+        ]
+      },
+      "edit": {
+        "description": "przycisk Zmień: Operator podaje własne brzmienie propozycji jako nową wersję",
+        "required": [
+          "content"
+        ],
+        "parameters": [
+          "proposal_id",
+          "content",
+          "handoff"
+        ]
+      },
+      "approve": {
+        "description": "przycisk Zatwierdź: zatwierdza propozycję i wysyła ją do kolejki albo od razu do agenta głównego",
+        "required": [
+          "target"
+        ],
+        "parameters": [
+          "proposal_id",
+          "target",
+          "position"
+        ]
+      },
+      "reject": {
+        "description": "przycisk Odrzuć: zamyka propozycję bez wysyłki",
+        "required": [],
+        "parameters": [
+          "proposal_id",
+          "reason"
+        ]
+      },
+      "answer": {
+        "description": "odpowiada na pytanie asystenta i wznawia redakcję po ostatniej odpowiedzi",
+        "required": [
+          "answer"
+        ],
+        "parameters": [
+          "question_id",
+          "answer"
+        ]
+      },
+      "list": {
+        "description": "wykaz propozycji",
+        "required": [],
+        "parameters": [
+          "scope"
+        ]
+      },
+      "show": {
+        "description": "podgląd propozycji z wersjami",
+        "required": [],
+        "parameters": [
+          "proposal_id",
+          "version"
+        ]
+      },
+      "events": {
+        "description": "zdarzenia okna bocznego od wskazanego numeru",
+        "required": [],
+        "parameters": [
+          "after"
+        ]
+      }
+    }
+  }
+}

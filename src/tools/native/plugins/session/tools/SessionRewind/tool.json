@@ -1,0 +1,56 @@
+{
+  "name": "SessionRewind",
+  "plugin": "session",
+  "short": "Cofa turę rozmowy i wykonuje ją ponownie: przywraca pliki do punktu kontrolnego sprzed tury, obcina rozmowę i przekazuje wiadomość ze wskazówką albo z nową treścią, a stan sprzed cofnięcia zachowuje jako próbę do porównania i przyjęcia. Narzędzie uruchamia wyłącznie Operator; agent nie cofa własnych tur, a same pliki przywraca narzędziem SessionCheckpoint albo Undo.",
+  "program": {
+    "key": "session",
+    "directory": "session/rewind"
+  },
+  "side_effects": "write",
+  "operator": true,
+  "commands": [
+    {
+      "name": "retry",
+      "description": "powtarza ostatnią turę inaczej: z hint podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "change",
+      "description": "wraca do wybranej tury ze zmienioną treścią polecenia: z turn i message podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "list",
+      "description": "tury z punktami kontrolnymi i zachowanymi próbami",
+      "side_effects": "read",
+      "operator": true
+    },
+    {
+      "name": "compare",
+      "description": "różnice plików i zestawienie między próbą a stanem bieżącym albo drugą próbą",
+      "side_effects": "read",
+      "operator": true
+    },
+    {
+      "name": "adopt",
+      "description": "przyjmuje zachowaną próbę jako obowiązującą: z attempt podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": true
+    },
+    {
+      "name": "preview",
+      "description": "pokazuje, co cofnie powrót do tury: pliki, tury i zadania w tle do zatrzymania",
+      "side_effects": "read",
+      "operator": true
+    }
+  ],
+  "related": [
+    "SessionCheckpoint",
+    "Undo",
+    "GitCheckpoint",
+    "Work",
+    "Status"
+  ]
+}

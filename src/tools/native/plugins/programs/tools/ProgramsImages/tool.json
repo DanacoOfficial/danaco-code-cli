@@ -1,0 +1,20 @@
+{
+  "name": "ProgramsImages",
+  "plugin": "programs",
+  "short": "Wykaz programów do zdjęć: skalowanie, konwersja i wywoływanie RAW, usuwanie tła i retusz modelami, kodowanie do AVIF, WebP i JPEG XL, zmniejszanie rozmiaru plików oraz metadane EXIF i ocena jakości. Użyj, gdy trzeba przetworzyć albo zoptymalizować gotowe zdjęcia; projektowanie grafiki jest w ProgramsGraphics, a generowanie obrazów z opisu w ProgramsAi.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsGraphics",
+    "ProgramsAi"
+  ]
+}

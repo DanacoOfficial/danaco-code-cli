@@ -1,0 +1,20 @@
+{
+  "name": "VmAndroidStart",
+  "plugin": "vm",
+  "short": "Uruchamia sesję emulatora Android 15 (telefon albo tablet) z czystego wzorca i zajmuje gniazdo do zatrzymania; przy zajętych gniazdach stoi w kolejce, a gotowość przychodzi sama. Użyj przed instalacją i testem aplikacji; może od razu wysłać katalog z plikami i ustawić samoczynne zatrzymanie po bezczynności. Wymaga wcześniejszego VmAndroidInfo.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidInfo",
+    "VmAndroidStatus",
+    "VmAndroidUpload",
+    "VmAndroidStop",
+    "VmAndroidExec",
+    "VmAndroidInstall"
+  ]
+}

@@ -1,0 +1,314 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { createHash } from "node:crypto";
+import { ToolError, defineCommandTool, findWaitingCommand } from "../../core/index.ts";
+import type { JsonSchemaProperty, PermissionDecision, PermissionRequest, SideEffects, ToolContext, ToolResult } from "../../core/index.ts";
+import { DESTRUCTIVE_COMMAND_PATTERNS } from "../../safety/index.ts";
+import { FORMAT_PROPERTY, isRecord, optionalService, render, textOf } from "./common.ts";
+import { builtinProfile, commandDialect, inspectPlannedCommand, isWithin, plannedPaths, readWriteScope, resolvePath, stringsOf } from "./profile.ts";
+import type { PlannedPath, ToolProfile } from "./profile.ts";
+
+type Verdict = "allow" | "ask" | "deny";
+type LayerName = "registry" | "waiting" | "guard" | "scope" | "command" | "hooks" | "permission";
+
+/** Ocena jednej warstwy; `unknown` oznacza brak danych do przewidzenia decyzji. */
+interface LayerResult {
+  layer: LayerName;
+  verdict: Verdict | "unknown";
+  detail: string;
+}
+
+interface PlannedCall {
+  tool: string;
+  input: Record<string, unknown>;
+  cwd: string;
+}
+
+/** Usługa `tools`: opis narzędzia z rejestru i naruszenia schematu wejścia; `null` dla nazwy nieznanej. */
+interface ToolCatalog {
+  describe(name: string, input: Record<string, unknown>): { sideEffects: SideEffects; problems?: readonly string[] } | null;
+}
+
+interface HookFinding {
+  rule: string;
+  decision: "allow" | "ask" | "deny" | "context" | "warn";
+  reason?: string;
+  /** Reguła w trybie obserwacji: zapisuje zdarzenie, nie blokuje wywołania. */
+  observe?: boolean;
+}
+
+/** Usługa `hooks`: ocena reguł hooków dla planowanego wywołania bez jego wykonania. */
+interface HookPreview {
+  preview(call: PlannedCall): readonly HookFinding[] | Promise<readonly HookFinding[]>;
+}
+
+/** Usługa `permissions`: decyzja bramki uprawnień bez pytania Operatora i bez zapisu zgody. */
+interface PermissionPreview {
+  preview(request: PermissionRequest): PermissionDecision | Promise<PermissionDecision>;
+}
+
+interface Prediction {
+  tool: string;
+  effects: SideEffects;
+  verdict: Verdict;
+  /** Czy każda warstwa została oceniona; wartość `false` oznacza werdykt częściowy. */
+  complete: boolean;
+  layers: LayerResult[];
+}
+
+const LAYER_LABEL: Record<LayerName, string> = {
+  registry: "rejestr narzędzi",
+  waiting: "polecenie czekające",
+  guard: "strażnica ścieżek",
+  scope: "zakres zapisu",
+  command: "polecenie zmieniające pliki",
+  hooks: "hooki",
+  permission: "uprawnienia",
+};
+const MAX_LISTED = 4;
+
+const SHARED: Record<string, JsonSchemaProperty> = {
+  write_scope: {
+    type: "array",
+    items: { type: "string", minLength: 1, maxLength: 4096 },
+    maxItems: 64,
+    description: "Katalogi dozwolone do zapisu przyjęte w ocenie; pusta lista oznacza brak ograniczenia. Domyślnie zakres bieżącego agenta ze środowiska.",
+  },
+  cwd: { type: "string", minLength: 1, maxLength: 4096, description: "Katalog, względem którego rozwiązywane są ścieżki względne. Domyślnie katalog roboczy sesji." },
+  format: FORMAT_PROPERTY,
+};
+
+const CALL_PROPERTIES: Record<string, JsonSchemaProperty> = {
+  tool: { type: "string", pattern: "^[A-Z][A-Za-z0-9]*$", maxLength: 64, description: "Nazwa narzędzia planowanego wywołania. Domyślnie brak (wymagany)." },
+  input: { type: "object", description: "Parametry planowanego wywołania w postaci, w jakiej zostałyby przekazane narzędziu. Domyślnie pusty obiekt." },
+};
+
+function listed(items: readonly string[]): string {
+  const shown = items.slice(0, MAX_LISTED).join(", ");
+  return items.length > MAX_LISTED ? shown + " +" + (items.length - MAX_LISTED) : shown;
+}
+
+function registryLayer(call: PlannedCall, context: ToolContext): { profile: ToolProfile; layer: LayerResult } {
+  const catalog = optionalService<ToolCatalog>(context, "tools");
+  if (catalog === null) {
+    const profile = builtinProfile(call.tool);
+    const detail = profile.source === "assumed" ? "narzędzie spoza profilu wbudowanego; przyjęto skutek write" : "profil wbudowany, skutek " + profile.effects;
+    return { profile, layer: { layer: "registry", verdict: profile.source === "assumed" ? "unknown" : "allow", detail } };
+  }
+  const described = catalog.describe(call.tool, call.input);
+  if (described === null) return { profile: builtinProfile(call.tool), layer: { layer: "registry", verdict: "deny", detail: "narzędzie nie istnieje w rejestrze" } };
+  const profile: ToolProfile = { name: call.tool, effects: described.sideEffects, source: "registry" };
+  const problems = described.problems ?? [];
+  if (problems.length > 0) return { profile, layer: { layer: "registry", verdict: "deny", detail: "wejście niezgodne ze schematem: " + listed(problems) } };
+  return { profile, layer: { layer: "registry", verdict: "allow", detail: "skutek " + profile.effects } };
+}
+
+function waitingLayer(call: PlannedCall): LayerResult | null {
+  if (commandDialect(call.tool, call.input) === null) return null;
+  const name = findWaitingCommand(String(call.input["command"]), commandDialect(call.tool, call.input) ?? "bash", { platform: process.platform === "win32" ? "windows" : "unix" });
+  if (name === null) return { layer: "waiting", verdict: "allow", detail: "brak polecenia czekającego" };
+  return { layer: "waiting", verdict: "deny", detail: "polecenie " + name + " jest odrzucane; wynik zadania w tle jest doręczany samoczynnie" };
+}
+
+function guardLayer(paths: readonly PlannedPath[], call: PlannedCall, context: ToolContext): LayerResult {
+  const denied = paths.filter((item) => context.guard.isProtected(item.resolved, call.cwd));
+  if (denied.length > 0) return { layer: "guard", verdict: "deny", detail: "ścieżka chroniona: " + listed(denied.map((item) => item.parameter + "=" + item.path)) };
+  return { layer: "guard", verdict: "allow", detail: paths.length === 0 ? "wywołanie nie wskazuje ścieżek" : "ścieżek sprawdzonych: " + paths.length };
+}
+
+function scopeLayer(profile: ToolProfile, paths: readonly PlannedPath[], scope: readonly string[], context: ToolContext): LayerResult {
+  if (scope.length === 0) return { layer: "scope", verdict: "allow", detail: "brak ograniczenia zakresu zapisu" };
+  const written = paths.filter((item) => item.op === "write");
+  const outside = written.filter((item) => !isWithin(item.resolved, context.session.dir) && !scope.some((root) => isWithin(item.resolved, root)));
+  if (outside.length > 0) return { layer: "scope", verdict: "deny", detail: "zapis poza zakresem: " + listed(outside.map((item) => item.parameter + "=" + item.path)) };
+  if (profile.effects === "exec") return { layer: "scope", verdict: "unknown", detail: "skutków zapisu wykonywanego polecenia nie da się w pełni przewidzieć; wykryte cele mieszczą się w zakresie" };
+  if (profile.effects === "write" && written.length === 0) return { layer: "scope", verdict: "unknown", detail: "narzędzie zapisujące bez wskazanej ścieżki docelowej" };
+  return { layer: "scope", verdict: "allow", detail: written.length === 0 ? "wywołanie niczego nie zapisuje" : "zapis w zakresie: " + written.length };
+}
+
+function commandLayer(call: PlannedCall): LayerResult | null {
+  const inspection = inspectPlannedCommand(call.tool, call.input);
+  if (inspection === null) return null;
+  if (inspection.hits.length === 0) return { layer: "command", verdict: "allow", detail: "brak wzorca edycji albo usuwania plików" };
+  const names = inspection.hits.map((hit) => hit.id + (hit.mass ? " [masowe]" : ""));
+  return { layer: "command", verdict: "ask", detail: "alarm przed wykonaniem i potwierdzenie zamiaru: " + listed(names) };
+}
+
+async function hooksLayer(call: PlannedCall, context: ToolContext): Promise<LayerResult> {
+  const hooks = optionalService<HookPreview>(context, "hooks");
+  if (hooks === null) return { layer: "hooks", verdict: "unknown", detail: "usługa podglądu hooków niepodłączona" };
+  const findings = await hooks.preview(call);
+  const blocking = findings.filter((item) => item.observe !== true);
+  const describe = (items: readonly HookFinding[]): string => listed(items.map((item) => item.rule + (item.reason === undefined ? "" : " (" + item.reason.slice(0, 80) + ")")));
+  const denied = blocking.filter((item) => item.decision === "deny");
+  if (denied.length > 0) return { layer: "hooks", verdict: "deny", detail: "odmowa reguły: " + describe(denied) };
+  const asking = blocking.filter((item) => item.decision === "ask");
+  if (asking.length > 0) return { layer: "hooks", verdict: "ask", detail: "pytanie reguły: " + describe(asking) };
+  const noted = findings.filter((item) => item.decision !== "allow");
+  return { layer: "hooks", verdict: "allow", detail: noted.length === 0 ? "żadna reguła nie blokuje" : "bez blokady; uwagi reguł: " + describe(noted) };
+}
+
+async function permissionLayer(profile: ToolProfile, call: PlannedCall, paths: readonly PlannedPath[], context: ToolContext): Promise<LayerResult> {
+  const permissions = optionalService<PermissionPreview>(context, "permissions");
+  if (permissions === null) return { layer: "permission", verdict: "unknown", detail: "usługa podglądu uprawnień niepodłączona (skutek " + profile.effects + ")" };
+  const request: PermissionRequest = { tool: call.tool, sideEffects: profile.effects, input: call.input };
+  const target = (paths.find((item) => item.op === "write") ?? paths[0])?.resolved;
+  if (target !== undefined) request.target = target;
+  const decision = await permissions.preview(request);
+  return { layer: "permission", verdict: decision.behavior, detail: decision.reason ?? (decision.behavior === "ask" ? "wymagana zgoda Operatora" : "decyzja bramki uprawnień") };
+}
+
+function strictest(layers: readonly LayerResult[]): Verdict {
+  if (layers.some((item) => item.verdict === "deny")) return "deny";
+  return layers.some((item) => item.verdict === "ask") ? "ask" : "allow";
+}
+
+/** Przewiduje decyzję wszystkich warstw dla jednego planowanego wywołania; niczego nie wykonuje i nie pyta Operatora. */
+async function predict(call: PlannedCall, scope: readonly string[], context: ToolContext): Promise<Prediction> {
+  const { profile, layer } = registryLayer(call, context);
+  const paths = plannedPaths(profile, call.input, call.cwd, context.env);
+  const layers = [layer, waitingLayer(call), guardLayer(paths, call, context), scopeLayer(profile, paths, scope, context), commandLayer(call), await hooksLayer(call, context), await permissionLayer(profile, call, paths, context)];
+  const present = layers.filter((item): item is LayerResult => item !== null);
+  return { tool: call.tool, effects: profile.effects, verdict: strictest(present), complete: present.every((item) => item.verdict !== "unknown"), layers: present };
+}
+
+function layerLine(item: LayerResult): string {
+  return (item.verdict === "unknown" ? "?" : item.verdict) + " " + LAYER_LABEL[item.layer] + ": " + item.detail;
+}
+
+function headline(prediction: Prediction): string {
+  const unknown = prediction.layers.filter((item) => item.verdict === "unknown").length;
+  return prediction.verdict + " " + prediction.tool + " [" + prediction.effects + "] — " + (prediction.complete ? "ocena pełna" : "ocena częściowa, warstw bez oceny: " + unknown);
+}
+
+function workingDirectory(input: Record<string, unknown>, context: ToolContext): string {
+  return typeof input["cwd"] === "string" ? resolvePath(input["cwd"], context.cwd, context.env) : context.cwd;
+}
+
+function callOf(raw: unknown, cwd: string): PlannedCall {
+  if (!isRecord(raw) || typeof raw["tool"] !== "string") throw new ToolError("invalid_argument", "Planowane wywołanie wymaga pola tool.");
+  return { tool: raw["tool"], input: isRecord(raw["input"]) ? raw["input"] : {}, cwd };
+}
+
+function record(prediction: Prediction, call: PlannedCall, context: ToolContext): void {
+  const input = createHash("sha256").update(JSON.stringify(call.input), "utf8").digest("hex").slice(0, 16);
+  context.audit({ event: "policy_preview", target: prediction.tool, verdict: prediction.verdict, complete: prediction.complete, input });
+}
+
+async function check(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  const cwd = workingDirectory(input, context);
+  const call = callOf(input, cwd);
+  const prediction = await predict(call, readWriteScope(input["write_scope"], cwd, context.env), context);
+  record(prediction, call, context);
+  const shown = input["verbose"] === true ? prediction.layers : prediction.layers.filter((item) => item.verdict !== "allow");
+  return render(input, [headline(prediction), ...shown.map(layerLine)], prediction);
+}
+
+function batchLine(index: number, prediction: Prediction): string {
+  const decisive = prediction.layers.find((item) => item.verdict === prediction.verdict && prediction.verdict !== "allow");
+  const reason = decisive === undefined ? (prediction.complete ? "" : " (ocena częściowa)") : ": " + LAYER_LABEL[decisive.layer] + " — " + decisive.detail;
+  return index + 1 + " " + prediction.verdict + " " + prediction.tool + reason;
+}
+
+async function batch(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  const cwd = workingDirectory(input, context);
+  const scope = readWriteScope(input["write_scope"], cwd, context.env);
+  const predictions: Prediction[] = [];
+  for (const raw of Array.isArray(input["calls"]) ? input["calls"] : []) {
+    const call = callOf(raw, cwd);
+    const prediction = await predict(call, scope, context);
+    record(prediction, call, context);
+    predictions.push(prediction);
+  }
+  const count = (verdict: Verdict): number => predictions.filter((item) => item.verdict === verdict).length;
+  const partial = predictions.filter((item) => !item.complete).length;
+  const lines = ["allow " + count("allow") + ", ask " + count("ask") + ", deny " + count("deny") + (partial > 0 ? " | ocena częściowa: " + partial : ""), ...predictions.map((item, index) => batchLine(index, item))];
+  return render(input, lines, { allow: count("allow"), ask: count("ask"), deny: count("deny"), predictions });
+}
+
+async function paths(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  const cwd = workingDirectory(input, context);
+  const scope = readWriteScope(input["write_scope"], cwd, context.env);
+  const op = textOf(input["op"], "write");
+  const rows = stringsOf(input["paths"]).map((path) => {
+    const resolved = resolvePath(path, cwd, context.env);
+    if (context.guard.isProtected(resolved, cwd)) return { path, verdict: "deny" as const, reason: "ścieżka chroniona" };
+    const outside = op === "write" && scope.length > 0 && !isWithin(resolved, context.session.dir) && !scope.some((root) => isWithin(resolved, root));
+    return outside ? { path, verdict: "deny" as const, reason: "poza zakresem zapisu" } : { path, verdict: "allow" as const, reason: "" };
+  });
+  context.audit({ event: "policy_preview", target: "paths:" + op, verdict: rows.some((row) => row.verdict === "deny") ? "deny" : "allow", complete: true });
+  return render(input, rows.map((row) => row.verdict + " " + row.path + (row.reason === "" ? "" : ": " + row.reason)), { op, rows });
+}
+
+/** Wiersz listy chronionej z reguł strażnicy rdzenia (`context.guard.rules()`), bez tekstu stałego. */
+function guardLine(context: ToolContext): string {
+  const guard = context.guard.rules();
+  const groups: [string, readonly string[]][] = [
+    ["katalogi Operatora", guard.roots],
+    ["człony", guard.segments],
+    ["nazwy", guard.names],
+    ["drzewa", [...guard.trees, ...guard.prefixes]],
+    ["wnętrze repozytorium (zapis)", guard.repositorySegments],
+  ];
+  const parts = groups.filter(([, items]) => items.length > 0).map(([label, items]) => label + " " + listed(items));
+  return "strażnica ścieżek: " + parts.join("; ") + (guard.external ? "; sekrety rozstrzyga usługa Code CLI" : "");
+}
+
+async function rules(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  const cwd = workingDirectory(input, context);
+  const scope = readWriteScope(input["write_scope"], cwd, context.env);
+  const connected = (name: string): boolean => optionalService<unknown>(context, name) !== null;
+  const services = { tools: connected("tools"), hooks: connected("hooks"), permissions: connected("permissions") };
+  const state = (present: boolean): string => (present ? "podłączona" : "niepodłączona");
+  const lines = [
+    "zakres zapisu: " + (scope.length === 0 ? "bez ograniczenia" : scope.join(", ")) + "; katalog sesji zawsze dozwolony",
+    guardLine(context),
+    "polecenia czekające: odrzucane (sleep, wait, watch, tail -f, read -t, pętle odpytujące)",
+    "polecenia zmieniające pliki: " + DESTRUCTIVE_COMMAND_PATTERNS.length + " wzorców dających alarm przed wykonaniem",
+    "usługi podglądu: rejestr " + state(services.tools) + ", hooki " + state(services.hooks) + ", uprawnienia " + state(services.permissions),
+  ];
+  return render(input, lines, { writeScope: scope, sessionDir: context.session.dir, guard: context.guard.rules(), services, commandPatterns: DESTRUCTIVE_COMMAND_PATTERNS.length });
+}
+
+const sessionPolicy = defineCommandTool({
+  name: "SessionPolicy",
+  title: "Podgląd polityki sesji",
+  description:
+    "Przewiduje decyzję dla planowanego wywołania bez jego wykonania: rejestr i schemat, polecenia czekające, strażnica ścieżek, zakres zapisu (write_scope), alarm poleceń zmieniających pliki, hooki i uprawnienia. Zwraca werdykt allow, ask albo deny z przyczyną; warstwa bez danych jest oznaczona znakiem zapytania.",
+  sideEffects: "read",
+  annotations: { readOnlyHint: true, idempotentHint: true },
+  control: true,
+  defaultCommand: "check",
+  shared: SHARED,
+  commands: {
+    check: {
+      description: "ocena jednego planowanego wywołania",
+      properties: { ...CALL_PROPERTIES, verbose: { type: "boolean", description: "Pokazuje także warstwy z werdyktem allow. Domyślnie false." } },
+      required: ["tool"],
+      run: check,
+    },
+    batch: {
+      description: "ocena wielu planowanych wywołań, jeden wiersz na wywołanie",
+      properties: {
+        calls: { type: "array", minItems: 1, maxItems: 50, items: { type: "object", properties: CALL_PROPERTIES, required: ["tool"], additionalProperties: false }, description: "Planowane wywołania: obiekty z polami tool i input. Domyślnie brak (wymagany)." },
+      },
+      required: ["calls"],
+      run: batch,
+    },
+    paths: {
+      description: "ocena samych ścieżek dla odczytu albo zapisu",
+      properties: {
+        paths: { type: "array", minItems: 1, maxItems: 200, items: { type: "string", minLength: 1, maxLength: 4096 }, description: "Ścieżki do oceny. Domyślnie brak (wymagany)." },
+        op: { type: "string", enum: ["read", "write"], description: "Rodzaj operacji: read albo write. Domyślnie write." },
+      },
+      required: ["paths"],
+      run: paths,
+    },
+    rules: { description: "obowiązujące reguły, zakres zapisu i podłączone usługi podglądu", run: rules },
+  },
+});
+
+export { sessionPolicy, predict };
+export type { Verdict, LayerName, LayerResult, PlannedCall, ToolCatalog, HookFinding, HookPreview, PermissionPreview, Prediction };

@@ -1,0 +1,18 @@
+{
+  "name": "VmAndroidInput",
+  "plugin": "vm",
+  "short": "Wysyła do urządzenia Android serię gestów i klawiszy: dotknięcie, przesunięcie, przeciągnięcie, przewinięcie, wpisanie tekstu i klawisz, z opcjonalnym zrzutem ekranu po serii. Użyj do obsługi interfejsu aplikacji; współrzędne elementów podaje VmAndroidUi, a polecenia systemowe wykonuje VmAndroidExec.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidScreenshot",
+    "VmAndroidExec",
+    "VmAndroidUi",
+    "VmAndroidRun"
+  ]
+}

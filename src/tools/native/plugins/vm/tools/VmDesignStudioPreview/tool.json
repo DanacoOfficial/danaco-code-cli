@@ -1,0 +1,18 @@
+{
+  "name": "VmDesignStudioPreview",
+  "plugin": "vm",
+  "short": "Zwraca polecenie tunelu i adres podglądu ekranu sandboxa projektowego w przeglądarce. Użyj, gdy człowiek ma zobaczyć pracę w sandboxie na żywo; obraz dla agenta zapisuje VmDesignStudioScreenshot, a render finalny zleca VmDesignStudioRender.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioScreenshot",
+    "VmDesignStudioSheet",
+    "VmDesignStudioRender",
+    "VmDesignStudioStatus"
+  ]
+}

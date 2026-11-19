@@ -1,0 +1,49 @@
+{
+  "name": "MediaRead",
+  "plugin": "media",
+  "short": "Odczytuje treść plików multimedialnych: tekst z obrazu, skanu i PDF z pewnością rozpoznania, opis obrazu, transkrypcję nagrania z sygnaturami czasu, klatki kluczowe wideo oraz typ pliku rozpoznany po treści. Użyj dla pliku, którego nie da się przeczytać jako tekst; plik tekstowy czyta Read, a mowę na żywo i odczyt głosem obsługuje MediaVoice.",
+  "program": {
+    "key": "media",
+    "directory": "media"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "ocr",
+      "description": "tekst z obrazu, skanu albo stron PDF z pewnością i położeniem wierszy",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "image",
+      "description": "opis obrazu: format, wymiary, metadane, tekst oraz opis od modelu sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "audio",
+      "description": "transkrypcja nagrania z sygnaturami czasu i rozpoznaniem języka",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "video",
+      "description": "metadane wideo, klatki kluczowe w zadanym odstępie, tekst z klatek i transkrypcja ścieżki dźwiękowej",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "info",
+      "description": "typ pliku rozpoznany po treści i jego parametry",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Read",
+    "Stat",
+    "SessionAttach",
+    "MediaVoice"
+  ]
+}

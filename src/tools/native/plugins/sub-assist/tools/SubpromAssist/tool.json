@@ -1,0 +1,90 @@
+{
+  "name": "SubpromAssist",
+  "plugin": "sub-assist",
+  "short": "Okno boczne asystenta promptu Operatora: redaguje treść Operatora w propozycję promptu zadaniowego, a po zatwierdzeniu wysyła ją do kolejki PromptQuery albo od razu do agenta głównego. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać i otrzymuje wyłącznie zatwierdzoną treść jako wiadomość Operatora.",
+  "program": {
+    "key": "sub-assist",
+    "directory": "sub-assist"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "status",
+      "description": "stan okna, propozycji i pytań",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "open",
+      "description": "otwiera okno boczne",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "close",
+      "description": "zamyka okno boczne; stan pozostaje",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "compose",
+      "description": "przekazuje treść do redakcji i tworzy propozycję",
+      "side_effects": "network",
+      "operator": false
+    },
+    {
+      "name": "revise",
+      "description": "przycisk Popraw: nowa wersja propozycji według uwag albo ponowienie redakcji po błędzie",
+      "side_effects": "network",
+      "operator": false
+    },
+    {
+      "name": "edit",
+      "description": "przycisk Zmień: Operator podaje własne brzmienie propozycji jako nową wersję",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "approve",
+      "description": "przycisk Zatwierdź: zatwierdza propozycję i wysyła ją do kolejki albo od razu do agenta głównego",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "reject",
+      "description": "przycisk Odrzuć: zamyka propozycję bez wysyłki",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "answer",
+      "description": "odpowiada na pytanie asystenta i wznawia redakcję po ostatniej odpowiedzi",
+      "side_effects": "network",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz propozycji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "podgląd propozycji z wersjami",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "events",
+      "description": "zdarzenia okna bocznego od wskazanego numeru",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "PromptQuery",
+    "SubcorAssist",
+    "SubverAssist"
+  ]
+}

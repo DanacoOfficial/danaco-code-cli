@@ -1,0 +1,100 @@
+{
+  "name": "Work",
+  "plugin": "terminal",
+  "short": "Zarządza zadaniami w tle sesji uruchomionymi przez dowolne narzędzie: podaje wykaz i stan z postępem, nowe wyjście oraz zapisany wynik z innym filtrem, zatrzymuje i ponawia zadania, a zakończone usuwa do kosza sesji. Użyj, aby sprawdzić, co jeszcze działa, przerwać polecenie albo obejrzeć pełny wynik bez ponownego uruchamiania. Bieżące wyjście zdarzeniami dostarcza Monitor, a plan pracy prowadzi rodzina Task.",
+  "program": {
+    "key": "terminal",
+    "directory": "terminal/work"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "list",
+      "description": "wykaz zadań, jeden wiersz na zadanie",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "status",
+      "description": "stan zadania z postępem i końcem wyjścia",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "output",
+      "description": "nowe wyjście zadania od cursor",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "result",
+      "description": "ponowne doręczenie zapisanego wyniku z innym limitem, trybem albo filtrem",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stop",
+      "description": "zatrzymanie zadania, wielu zadań, zadań narzędzia albo wszystkich",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "rerun",
+      "description": "ponowienie wywołania jako nowe zadanie",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "purge",
+      "description": "usunięcie zakończonych zadań do kosza sesji: podgląd, potem plan_id",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "sessions",
+      "description": "sesje terminala: nazwa, PID, zajętość, zadanie, katalog",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "timers",
+      "description": "timery długich zadań; próg i okres zmienia Operator",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "pause",
+      "description": "wstrzymanie startu zadań z kolejki; z work_id albo all także procesów (Operator)",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "resume",
+      "description": "wznowienie kolejki i wstrzymanych procesów (Operator)",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "limits",
+      "description": "limity równoległości i priorytety; zmiana wymaga zgody Operatora",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "priority",
+      "description": "priorytet zadania oczekującego w kolejce (Operator)",
+      "side_effects": "exec",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Monitor",
+    "Bash",
+    "PowerShell",
+    "Undo",
+    "Status",
+    "TaskList",
+    "AgentList"
+  ]
+}

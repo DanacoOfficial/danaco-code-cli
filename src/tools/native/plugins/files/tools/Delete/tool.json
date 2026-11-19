@@ -1,0 +1,44 @@
+{
+  "name": "Delete",
+  "plugin": "files",
+  "short": "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: podgląd z wykazem pozycji i odwołań pozostających w innych plikach, potem wykonanie; pokazuje też zawartość kosza i przywraca z niego pozycje. Użyj zamiast polecenia rm w terminalu, gdy plik albo katalog ma zniknąć z możliwością przywrócenia; fragment treści pliku usuwa Edit, a zmianę treści cofa Undo.",
+  "program": {
+    "key": "files",
+    "directory": "files/delete"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "plan",
+      "description": "podgląd usunięcia z identyfikatorem planu; niczego nie usuwa",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "apply",
+      "description": "wykonuje plan: przenosi pozycje do kosza sesji jedną operacją",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "restore",
+      "description": "przywraca z kosza sesji pozycje operacji usunięcia, wszystkie albo wskazane",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz kosza sesji od najnowszej operacji",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Undo",
+    "Edit",
+    "SearchFile",
+    "SearchContent",
+    "Bash"
+  ]
+}

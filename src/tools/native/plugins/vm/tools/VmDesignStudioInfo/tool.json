@@ -1,0 +1,19 @@
+{
+  "name": "VmDesignStudioInfo",
+  "plugin": "vm",
+  "short": "Zwraca skrócony opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy) i zapisuje pełny opis ze skillem maszyny w pliku sesji. Użyj raz na początku pracy nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start sandboxa i polecenia w nim są odrzucane; bieżącą zajętość gniazd pokazuje VmDesignStudioStatus.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioStart",
+    "VmDesignStudioExec",
+    "VmDesignStudioStatus",
+    "VmCatalog",
+    "Read"
+  ]
+}

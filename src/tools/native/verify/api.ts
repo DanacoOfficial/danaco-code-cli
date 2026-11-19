@@ -1,0 +1,113 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import type { ToolContext } from "../core/index.ts";
+import { listRecords } from "./common.ts";
+import { describeCondition, doneVerdict, evaluateDoneWhen, parseDoneWhen } from "./donewhen.ts";
+import type { DoneVerdict } from "./donewhen.ts";
+import { evaluate, findEvidence } from "./evidence.ts";
+import type { EvidenceStatus } from "./evidence.ts";
+import { RUNS } from "./runner.ts";
+import type { RunCounts, RunRecord } from "./runner.ts";
+
+interface EvidenceView {
+  id: string;
+  name: string;
+  claim: string;
+  status: EvidenceStatus;
+  at: number;
+  changed: string[];
+}
+
+/** Dowód z powiązaniem z zadaniem i poleceniem dowodowym. */
+interface SessionEvidenceView extends EvidenceView {
+  taskId: string | null;
+  command: string | null;
+}
+
+interface DoneWhenView {
+  verdict: DoneVerdict;
+  met: number;
+  total: number;
+  /** Opisy kryteriów niespełnionych albo niesprawdzalnych. */
+  missing: string[];
+}
+
+interface RunView {
+  id: string;
+  status: string;
+  framework: string;
+  counts: RunCounts;
+  at: number;
+  fingerprint: string;
+}
+
+interface VerdictView {
+  id: string;
+  verdict: string;
+  at: number;
+  fingerprint: string;
+}
+
+/**
+ * Wąski interfejs programu `verify` dla programów `tasks` i `session`; integrator podłącza obiekt
+ * `verifyService` pod nazwą usługi `verify`. Żadna metoda nie wykonuje poleceń dowodowych.
+ */
+interface VerifyApi {
+  taskEvidence(context: ToolContext, taskId: string): Promise<EvidenceView[]>;
+  /** Dowody sesji od najnowszego z bieżącym stanem: najnowszy każdej nazwy, opcjonalnie jednego zadania. */
+  evidence(context: ToolContext, filter?: { taskId?: string; limit?: number }): Promise<SessionEvidenceView[]>;
+  doneWhen(context: ToolContext, taskId: string | null, doneWhen: unknown, dir?: string): Promise<DoneWhenView>;
+  lastTestRun(context: ToolContext, dir?: string): RunView | null;
+  lastGate(context: ToolContext, dir?: string): VerdictView | null;
+  lastAnalysis(context: ToolContext, dir?: string): VerdictView | null;
+}
+
+interface StoredVerdict {
+  id: string;
+  at: number;
+  dir: string;
+  verdict: string;
+  fingerprint: string | { id: string };
+}
+
+function lastVerdict(context: ToolContext, kind: string, dir: string | undefined): VerdictView | null {
+  const found = listRecords<StoredVerdict>(context, kind).find((item) => dir === undefined || item.dir === dir);
+  if (found === undefined) return null;
+  return { id: found.id, verdict: found.verdict, at: found.at, fingerprint: typeof found.fingerprint === "string" ? found.fingerprint : found.fingerprint.id };
+}
+
+const verifyService: VerifyApi = {
+  async taskEvidence(context, taskId) {
+    const states = await evaluate(context, findEvidence(context, { taskId, latestPerName: true }));
+    return states.map((state) => ({ id: state.evidence.id, name: state.evidence.name, claim: state.evidence.claim, status: state.status, at: state.evidence.at, changed: state.changed }));
+  },
+  async evidence(context, filter = {}) {
+    const found = findEvidence(context, { taskId: filter.taskId, latestPerName: true }).slice(0, filter.limit ?? 50);
+    const states = await evaluate(context, found);
+    return states.map((state) => ({
+      id: state.evidence.id,
+      name: state.evidence.name,
+      claim: state.evidence.claim,
+      status: state.status,
+      at: state.evidence.at,
+      changed: state.changed,
+      taskId: state.evidence.taskId,
+      command: state.evidence.command,
+    }));
+  },
+  async doneWhen(context, taskId, doneWhen, dir) {
+    const results = await evaluateDoneWhen(context, parseDoneWhen(doneWhen), { taskId, dir: dir ?? context.cwd, execute: false, input: {} });
+    return { verdict: doneVerdict(results), met: results.filter((item) => item.met).length, total: results.length, missing: results.filter((item) => !item.met).map((item) => describeCondition(item.condition) + ": " + item.detail) };
+  },
+  lastTestRun(context, dir) {
+    const found = listRecords<RunRecord>(context, RUNS).find((item) => dir === undefined || item.dir === dir);
+    return found === undefined ? null : { id: found.id, status: found.status, framework: found.framework, counts: found.counts, at: found.at, fingerprint: found.fingerprint.id };
+  },
+  lastGate: (context, dir) => lastVerdict(context, "gates", dir),
+  lastAnalysis: (context, dir) => lastVerdict(context, "analyses", dir),
+};
+
+export { verifyService };
+export type { VerifyApi, EvidenceView, SessionEvidenceView, DoneWhenView, RunView, VerdictView };

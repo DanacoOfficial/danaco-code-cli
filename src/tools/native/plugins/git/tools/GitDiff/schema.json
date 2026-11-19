@@ -1,0 +1,97 @@
+{
+  "tool": "GitDiff",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium."
+      },
+      "staged": {
+        "type": "boolean",
+        "description": "Różnica indeksu (zmiany zaindeksowane). Domyślnie false."
+      },
+      "base": {
+        "type": "string",
+        "description": "Rewizja wyjściowa. Domyślnie brak."
+      },
+      "target": {
+        "type": "string",
+        "description": "Rewizja docelowa (wymaga base). Domyślnie brak."
+      },
+      "stat": {
+        "type": "boolean",
+        "description": "Tylko zestawienie zmian zamiast fragmentów. Domyślnie false."
+      },
+      "context": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200,
+        "description": "Liczba wierszy kontekstu. Domyślnie 3."
+      },
+      "function_context": {
+        "type": "boolean",
+        "description": "Rozszerza fragmenty do całych funkcji. Domyślnie false."
+      },
+      "symbol": {
+        "type": "string",
+        "description": "Nazwa albo ścieżka elementu (funkcja, klasa, klucz); zostają fragmenty w jego granicach wyznaczonych w nowej stronie różnicy (rewizja target, indeks albo plik roboczy), wymaga jednego pliku w paths. Domyślnie brak."
+      },
+      "word_diff": {
+        "type": "boolean",
+        "description": "Różnica na poziomie słów ([-stare-]{+nowe+}) dla dokumentów i długich wierszy; suma liczy zmienione segmenty słów. Domyślnie false."
+      },
+      "ignore_whitespace": {
+        "type": "boolean",
+        "description": "Pomija zmiany samych białych znaków. Domyślnie false."
+      },
+      "ignore_moved": {
+        "type": "boolean",
+        "description": "Bloki przeniesione oznacza jednym wierszem zamiast wypisywać je dwa razy. Domyślnie false."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

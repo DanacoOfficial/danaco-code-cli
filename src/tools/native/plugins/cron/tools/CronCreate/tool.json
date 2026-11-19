@@ -1,0 +1,38 @@
+{
+  "name": "CronCreate",
+  "plugin": "cron",
+  "short": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie wykonywane według wyrażenia cron, co stały interwał albo jednorazowo o wskazanej porze, z wynikiem każdego uruchomienia doręczanym zdarzeniem; potrafi też uruchomić istniejące zadanie od razu. Użyj zamiast czekania i pętli odpytującej, gdy coś ma się stać później albo cyklicznie. Zadanie nie uruchamia agentów, a polecenie wykonywane teraz zleca Bash.",
+  "program": {
+    "key": "cron",
+    "directory": "cron"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "create",
+      "description": "tworzy zadanie i zwraca wiersz: identyfikator, harmonogram, następny termin",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "run",
+      "description": "uruchamia istniejące zadanie od razu, poza terminami i limitem max_runs; wynik jest doręczany zawsze",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "tick",
+      "description": "termin zadania zgłaszany przez zegar harmonogramu; poza terminem niczego nie uruchamia (do uruchomienia ręcznego służy run)",
+      "side_effects": "exec",
+      "operator": false
+    }
+  ],
+  "related": [
+    "CronList",
+    "CronDelete",
+    "Bash",
+    "Work",
+    "Undo"
+  ]
+}

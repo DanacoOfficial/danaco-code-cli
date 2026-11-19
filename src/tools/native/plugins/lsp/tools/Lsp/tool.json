@@ -1,0 +1,93 @@
+{
+  "name": "Lsp",
+  "plugin": "lsp",
+  "short": "Odpowiada na pytania o znaczenie kodu przez serwer języka: definicja i odwołania symbolu, sygnatura, symbole pliku, błędy kompilatora we wskazanych plikach, implementacje, hierarchia wywołań i podgląd zmiany nazwy. Użyj, gdy symbol jest już znany, oraz po edycji do sprawdzenia błędów pliku; symbol po fragmencie nazwy znajdzie SearchCode, a tekst w plikach SearchContent.",
+  "program": {
+    "key": "lsp",
+    "directory": "lsp"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "definition",
+      "description": "definicja symbolu pod pozycją",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "references",
+      "description": "odwołania pogrupowane według pliku z podziałem na definicję, import, użycie i test",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "hover",
+      "description": "sygnatura i pierwsze zdanie dokumentacji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "document_symbols",
+      "description": "symbole pliku",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "workspace_symbols",
+      "description": "symbole projektu po fragmencie nazwy",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "diagnostics",
+      "description": "diagnostyka jednego albo wielu plików, posortowana według wagi",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "rename",
+      "description": "podgląd zmiany nazwy symbolu z kontrolą kompletności; niczego nie zapisuje (zapis wykonuje CodeRename)",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "implementations",
+      "description": "implementacje interfejsu albo typy pochodne",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "type_definition",
+      "description": "definicja typu symbolu (wymaga serwera języka)",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "call_hierarchy",
+      "description": "wołający i wołani funkcji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "code_actions",
+      "description": "akcje kodu serwera języka dla zakresu wierszy (wykaz bez wykonania)",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "servers",
+      "description": "stan puli serwerów języka i serwery dostępne na hoście",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "SearchCode",
+    "SearchContent",
+    "CodeRename",
+    "CodeAnalyze",
+    "Read",
+    "Edit"
+  ]
+}

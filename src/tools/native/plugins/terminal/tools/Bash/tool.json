@@ -1,0 +1,25 @@
+{
+  "name": "Bash",
+  "plugin": "terminal",
+  "short": "Wykonuje polecenie bash na hoście sesji jako zadanie w tle i zwraca wiersz stanu z kodem wyjścia oraz skrócone wyjście; katalog, zmienne i funkcje pozostają między wywołaniami. Użyj do budowania, testów, instalacji i programów wiersza poleceń, gdy czynność nie ma własnego narzędzia. Polecenia czekające, interaktywne oraz masową edycję i usuwanie plików odrzuca: pliki czyta Read, zmienia Edit, usuwa Delete, a wyjście długiego polecenia śledzi Monitor.",
+  "program": {
+    "key": "terminal",
+    "directory": "terminal"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "PowerShell",
+    "Work",
+    "Monitor",
+    "Read",
+    "Edit",
+    "Write",
+    "Delete",
+    "Undo",
+    "CronCreate",
+    "SearchContent",
+    "VmLinuxExec"
+  ]
+}

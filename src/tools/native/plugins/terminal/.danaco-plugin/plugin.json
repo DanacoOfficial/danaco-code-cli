@@ -1,0 +1,16 @@
+{
+  "name": "terminal",
+  "version": "1.1.0",
+  "description": "Wykonywanie poleceń bash i PowerShell na hoście sesji jako zadań w tle ze strażnicą poleceń czekających, interaktywnych i zmieniających pliki oraz nadzór nad zadaniami w tle wszystkich narzędzi. Polecenie uruchamia Bash albo PowerShell, stan, wynik, zatrzymanie i ponowienie zadania daje Work, a bieżące wyjście zdarzeniami dostarcza Monitor; każde wywołanie wraca natychmiast, wynik przychodzi zdarzeniem i ma w kontekście do 1000 znaków.",
+  "displayName": "Terminal i zadania w tle",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "Bash",
+    "Monitor",
+    "PowerShell",
+    "Work"
+  ],
+  "skills": "tools"
+}

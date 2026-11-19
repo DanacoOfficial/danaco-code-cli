@@ -1,0 +1,20 @@
+{
+  "name": "ProgramsDevops",
+  "plugin": "programs",
+  "short": "Wykaz programów do pracy na serwerach: kontenery i infrastruktura jako kod, transfer plików, zdalny dostęp, poczta, serwery aplikacji, kolejki i obserwowalność, operacje na plikach, archiwa oraz procesy systemu. Użyj, gdy zadanie dotyczy wdrożenia, utrzymania usługi albo plików na serwerze; ustalanie przyczyny awarii i spowolnień jest w ProgramsDiagnostics.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsDiagnostics",
+    "ProgramsSecurity"
+  ]
+}

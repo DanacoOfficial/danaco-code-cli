@@ -1,0 +1,33 @@
+{
+  "name": "CodeRename",
+  "plugin": "code",
+  "short": "Zmienia nazwę funkcji, klasy, metody albo zmiennej wraz ze wszystkimi odwołaniami w projekcie: najpierw podgląd zmian z wykazem pozostałych wystąpień starej nazwy, potem zapis wszystkich plików naraz z samoczynnym wycofaniem przy nowym błędzie. Użyj zamiast ręcznej zamiany tekstu w wielu plikach; sam zasięg zmiany bez zapisu pokaże Lsp.",
+  "program": {
+    "key": "lsp",
+    "directory": "lsp/code"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "plan",
+      "description": "podgląd zmiany nazwy z identyfikatorem planu; niczego nie zapisuje",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "apply",
+      "description": "wykonuje plan zmiany nazwy jedną operacją z kontrolą po zapisie",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Lsp",
+    "Undo",
+    "Edit",
+    "SearchContent",
+    "CodeAnalyze",
+    "TestRun"
+  ]
+}
