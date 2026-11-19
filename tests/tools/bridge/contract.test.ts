@@ -36,7 +36,7 @@ test("an adapted tool keeps name, side effects and annotations and returns the r
   expect(calls).toEqual([["Stat", { paths: ["/a"] }]]);
   expect(result.text).toBe("work-7");
   expect(result.isError).toBeUndefined();
-  expect(result.view).toEqual(viewModel(markdown("work-7"), { source: "native" }));
+  expect(result.view).toMatchObject({ version: 1, meta: { source: "native" }, root: { kind: "panel", id: "work-7", title: "work-7 Stat — przyjęto", props: { body: "work-7" } } });
 });
 
 test("a rejected receipt is an error result with the reason in the text", () => {
@@ -51,7 +51,8 @@ test("a delivery event carries a heading once, the text for the agent and a view
   expect(deliveredText({ type: "status", id: "work-7", tool: "Bash", command: null, at: 0, text: "work-7 Bash: działa 2 min", state: "running", elapsedMs: 120000, note: "" })).toBe("work-7 Bash: działa 2 min");
   const own = viewModel(markdown("own view"));
   expect(toDelivered(resultEvent({ view: own })).view).toBe(own);
-  expect(toDelivered(resultEvent({ view: { anything: true } })).view).toEqual(viewModel(markdown("work-7 Stat [done, 4 ms]\nbody"), { source: "native" }));
+  expect(toDelivered(resultEvent({ view: own })).kind).toBe("own");
+  expect(toDelivered(resultEvent({ view: { anything: true } }))).toMatchObject({ kind: "result", view: { version: 1, meta: { source: "native" }, root: { kind: "panel", id: "work-7", title: "work-7 Stat — done, 4 ms", props: { body: "body" } } } });
 });
 
 test("bindings of all six areas compose and a repeated service or option is a composition error", () => {
