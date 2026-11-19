@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,6 +6,7 @@
 // Publiczny interfejs sektora agentów; inne sektory importują go tylko stąd.
 
 export * from "./types.ts";
+export * from "./shared-types.ts";
 export * from "./keys.ts";
 export * from "./budget.ts";
 export * from "./roles.ts";
