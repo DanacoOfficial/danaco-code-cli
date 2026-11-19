@@ -22,6 +22,8 @@ interface Skill {
   model?: string;
   version?: string;
   license?: string;
+  /** Narzędzie wbudowane, którego dotyczy skill (`metadata.tool`); treść doręcza definicja narzędzia. */
+  tool?: string;
   broken?: boolean;
 }
 
@@ -50,6 +52,11 @@ function asToolList(value: FrontmatterValue | undefined): string[] {
   return [];
 }
 
+function toolOf(value: FrontmatterValue | undefined): string | undefined {
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  return asString(value["tool"]);
+}
+
 function firstBodyLine(body: string): string {
   for (const line of body.split("\n")) {
     const trimmed = line.trim();
@@ -73,6 +80,7 @@ function buildSkill(args: BuildSkillArgs): Skill {
   const license = asString(fields["license"]);
   const userInvocable = asBoolean(fields["user-invocable"]);
   const disableModelInvocation = asBoolean(fields["disable-model-invocation"]);
+  const tool = toolOf(fields["metadata"]);
   return {
     name: asString(fields["name"]) ?? entry,
     description: asString(fields["description"])?.slice(0, descriptionLimit) ?? "",
@@ -84,6 +92,7 @@ function buildSkill(args: BuildSkillArgs): Skill {
     ...(model !== undefined ? { model } : {}),
     ...(version !== undefined ? { version } : {}),
     ...(license !== undefined ? { license } : {}),
+    ...(tool !== undefined ? { tool } : {}),
     ...(userInvocable !== undefined ? { userInvocable } : {}),
     ...(disableModelInvocation !== undefined ? { disableModelInvocation } : {}),
   };

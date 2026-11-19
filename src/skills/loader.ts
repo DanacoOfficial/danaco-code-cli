@@ -6,7 +6,7 @@
 // Wczytuje umiejętności z katalogów; przy powtórzonej nazwie wygrywa katalog podany wcześniej.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { parseSkillFrontmatter } from "./frontmatter.ts";
 import type { FrontmatterValue } from "./frontmatter.ts";
 import { buildSkill } from "./metadata.ts";
@@ -20,16 +20,29 @@ function isDirectory(path: string): boolean {
   }
 }
 
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** Katalog z własnym `SKILL.md` jest jedną umiejętnością (katalogi z pluginów); inny jest korzeniem umiejętności. */
+function skillEntries(root: string): { root: string; entries: string[] } {
+  if (isFile(join(root, "SKILL.md"))) return { root: dirname(root), entries: [basename(root)] };
+  try {
+    return { root, entries: readdirSync(root).sort() };
+  } catch {
+    return { root, entries: [] };
+  }
+}
+
 function loadSkills(directories: readonly string[], descriptionLimit = 1024): Skill[] {
   const skills = new Map<string, Skill>();
-  for (const root of directories) {
-    if (!isDirectory(root)) continue;
-    let entries: string[];
-    try {
-      entries = readdirSync(root).sort();
-    } catch {
-      continue;
-    }
+  for (const listed of directories) {
+    if (!isDirectory(listed)) continue;
+    const { root, entries } = skillEntries(listed);
     for (const entry of entries) {
       const directory = join(root, entry);
       let text: string;
