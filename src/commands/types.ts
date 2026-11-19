@@ -42,7 +42,8 @@ type CommandEffect =
   | { kind: "review" }
   | { kind: "setColor"; color: string }
   | { kind: "setRenderer"; renderer: string }
-  | { kind: "importFile"; path: string };
+  | { kind: "importFile"; path: string }
+  | { kind: "operatorTool"; tool: string; input: Record<string, unknown>; window?: string };
 
 interface CommandResult {
   text: string;
