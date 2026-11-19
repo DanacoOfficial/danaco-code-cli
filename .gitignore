@@ -12,3 +12,6 @@ coverage/
 .env
 .env.*
 danaco-official/
+in.txt
+*.tmp
+*.bak

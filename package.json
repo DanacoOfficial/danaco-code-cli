@@ -1,7 +1,5 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
 {
+  "_danaco": {"model": "danaco-agent-5-0", "agent": "Danaco Agent", "environment": "Danaco Code CLI", "publisher": "Danaco Official"},
   "name": "danaco-code",
   "version": "1.1.0",
   "private": true,
@@ -20,6 +18,7 @@
     "start": "bun src/cli.ts",
     "version:print": "bun src/cli.ts --version",
     "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test",
     "format": "biome format --write ."
   },
   "devDependencies": {
