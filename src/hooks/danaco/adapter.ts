@@ -28,6 +28,7 @@ import type { HookMessages } from "./messages.ts";
 import { resolveDanacoHooks } from "./resolution.ts";
 import { skippedEntries } from "./skipped.ts";
 import type { HookState } from "./state.ts";
+import { formerToolNames, isNativeToolName } from "../../permissions/native-names.ts";
 
 /**
  * Zależności uruchomieniowe hooków Danaco: komunikaty, środowisko, zegar, konto procesu, nazwa
@@ -181,11 +182,14 @@ function decisionFromRun(run: HookRun): HookDecision | undefined {
 
 /**
  * Czy wzorzec narzędzia z katalogu obejmuje narzędzie: wzorzec pusty, `*` i brak wzorca obejmują
- * wszystkie, a w pozostałych przypadkach wyrażenie regularne musi pasować do nazwy narzędzia.
+ * wszystkie, a w pozostałych przypadkach wyrażenie regularne musi pasować do nazwy narzędzia albo do
+ * nazwy, pod którą narzędzie natywne występuje na serwerze MCP Danaco (tabela zmian nazw).
  */
 function matcherCovers(matcher: string | null, tool: unknown): boolean {
   if (matcher === null || matcher === "" || matcher === "*") return true;
-  return typeof tool === "string" && new RegExp(matcher).test(tool);
+  if (typeof tool !== "string") return false;
+  const pattern = new RegExp(matcher);
+  return pattern.test(tool) || (isNativeToolName(tool) && formerToolNames(tool).some((name) => pattern.test(name)));
 }
 
 /** Dopisuje nazwę zdarzenia do ładunku, gdy ładunek jest obiektem bez tej nazwy. */

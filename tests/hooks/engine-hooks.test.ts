@@ -199,3 +199,36 @@ test("the off value of the hook group switches every Danaco hook off", async () 
   expect(await hooks.prompt("hello", SIGNAL)).toEqual({ blocked: false, content: "hello" });
   expect(await hooks.permissionRequest({ tool: "Write", input: {} })).toBeUndefined();
 });
+
+test("hooks fire for native tools under their own names before the call, after the receipt and after the delivered result", async () => {
+  const hooks = hooksFor();
+  const seen: string[] = [];
+  const note = (event: string) => ({
+    name: "observer:" + event,
+    budgetMs: 1000,
+    run: (payload: unknown) => {
+      const data = payload as Record<string, unknown>;
+      seen.push(`${event}:${String(data["tool_name"])}:${String(data["tool_use_id"])}`);
+      return event === "PostToolUse" && data["work_id"] !== undefined ? { context: "result of " + String(data["work_id"]) + " seen" } : undefined;
+    },
+  });
+  for (const event of ["PreToolUse", "PostToolUse", "PostToolUseFailure"] as const) hooks.registry.register(event, note(event));
+  const { calls, execute } = recorder({ content: "work-7", isError: false });
+  const wrapped = hooks.wrapExecute(execute);
+  for (const name of ["Work", "Stat", "SearchContent", "TaskList"]) await wrapped({ id: "call-" + name, name, input: {} }, SIGNAL);
+  expect(calls.map((call) => call.name)).toEqual(["Work", "Stat", "SearchContent", "TaskList"]);
+  expect(await hooks.delivered({ workId: "work-7", tool: "Stat", text: "OK", isError: false }, SIGNAL)).toEqual(["result of work-7 seen"]);
+  expect(await hooks.delivered({ workId: "work-8", tool: "Bash", text: "ERR", isError: true }, SIGNAL)).toEqual([]);
+  expect(seen).toEqual([
+    "PreToolUse:Work:call-Work",
+    "PostToolUse:Work:call-Work",
+    "PreToolUse:Stat:call-Stat",
+    "PostToolUse:Stat:call-Stat",
+    "PreToolUse:SearchContent:call-SearchContent",
+    "PostToolUse:SearchContent:call-SearchContent",
+    "PreToolUse:TaskList:call-TaskList",
+    "PostToolUse:TaskList:call-TaskList",
+    "PostToolUse:Stat:work-7",
+    "PostToolUseFailure:Bash:work-8",
+  ]);
+});
