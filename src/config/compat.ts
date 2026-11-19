@@ -2,21 +2,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zgodność ze zmiennymi środowiska, które ustawia powłoka uruchamiająca silnik jako proces agenta.
-// Powłoka przekazuje adres interfejsu API i poświadczenia pod nazwami pierwowzoru; silnik odczytuje
-// je jako własne zmienne DANACO_*, aby działał bez modyfikacji powłoki. Mapowanie dotyczy wyłącznie
-// adresowania API i uwierzytelniania; zmienna DANACO_* ustawiona wprost ma pierwszeństwo.
+// Zgodność ze zmiennymi powłoki, która uruchamia silnik jako proces agenta. Pod nazwami pierwowzoru
+// przekazuje adres API, poświadczenia i nadpisania podagenta; silnik czyta je jako własne zmienne
+// DANACO_*. Zmienna DANACO_* ustawiona wprost ma pierwszeństwo przed nazwą pierwowzoru.
 
 import type { EnvSource } from "./env.ts";
 
-// Nazwa po lewej to zmienna silnika; po prawej nazwy, z których silnik ją uzupełnia, gdy jest pusta.
-// Kolejność nazw źródłowych wyznacza pierwszeństwo: pierwsza obecna wartość wygrywa.
+// Klucz to zmienna silnika; lista to nazwy pierwowzoru uzupełniające ją (pierwsza obecna wygrywa).
 const COMPAT: Record<string, readonly string[]> = {
   DANACO_AUTH_API_URL: ["ANTHROPIC_BASE_URL"],
   DANACO_AUTH_API_KEY: ["ANTHROPIC_API_KEY"],
   DANACO_AUTH_TOKEN: ["ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_SESSIONS_OAUTH_TOKEN"],
   DANACO_ACCOUNT_CONFIG_DIR: ["CLAUDE_CONFIG_DIR"],
   DANACO_ENGINE_TMPDIR: ["CLAUDE_CODE_TMPDIR"],
+  // Nadpisania podagenta z pierwowzoru: model i limit równoległych podagentów.
+  DANACO_AGENT_DEFAULT_MODEL: ["CLAUDE_CODE_SUBAGENT_MODEL"],
+  DANACO_AGENTS_MAX_RUNNING: ["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"],
 };
 
 /** Zwraca pierwszą niepustą wartość spośród podanych nazw w środowisku. */
@@ -28,11 +29,8 @@ function firstPresent(env: EnvSource, names: readonly string[]): string | undefi
   return undefined;
 }
 
-/**
- * Składa środowisko uzupełnione o zgodność: dla każdej zmiennej silnika, która nie ma wartości,
- * bierze wartość ze zmiennej pierwowzoru. Zmienna DANACO_* już ustawiona pozostaje nietknięta, więc
- * konfiguracja Danaco zawsze ma pierwszeństwo przed nazwami pierwowzoru.
- */
+// Uzupełnia każdą pustą zmienną silnika wartością ze zmiennej pierwowzoru; zmienna DANACO_* już
+// ustawiona pozostaje nietknięta, więc konfiguracja Danaco ma pierwszeństwo.
 function withLegacyEnv(env: EnvSource): EnvSource {
   const merged: EnvSource = { ...env };
   for (const [target, sources] of Object.entries(COMPAT)) {

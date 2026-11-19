@@ -23,3 +23,12 @@ test("token sources are tried in order of precedence", () => {
   const env = withLegacyEnv({ CLAUDE_CODE_OAUTH_TOKEN: "oauth", CLAUDE_CODE_SESSIONS_OAUTH_TOKEN: "sessions" });
   expect(env.DANACO_AUTH_TOKEN).toBe("oauth");
 });
+
+test("legacy subagent variables fill the native agent variables", () => {
+  const env = withLegacyEnv({
+    CLAUDE_CODE_SUBAGENT_MODEL: "opus",
+    CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS: "4",
+  });
+  expect(env.DANACO_AGENT_DEFAULT_MODEL).toBe("opus");
+  expect(env.DANACO_AGENTS_MAX_RUNNING).toBe("4");
+});
