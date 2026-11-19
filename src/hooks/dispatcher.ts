@@ -1,22 +1,24 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Dyspozytor hooków uruchamia łańcuch handlerów z limitem czasu, przekazuje zmienione wejście do
-// kolejnego handlera i składa rozstrzygnięcie.
+// Dyspozytor hooków uruchamia łańcuch handlerów z limitem czasu i składa rozstrzygnięcie.
 
 import type { Clock } from "../shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
 import type { DispatchResult, HookAction, HookContext, HookHandler } from "./types.ts";
 
-/** Znacznik zwracany, gdy handler nie zdążył w swoim limicie czasu. */
+// Znaczniki wyniku handlera: przekroczony limit czasu albo błąd.
 const TIMEOUT = Symbol("timeout");
+const FAILURE = Symbol("failure");
 
-/**
- * Uruchamia obietnicę z limitem czasu na podanym zegarze. Zwraca znacznik przy przekroczeniu
- * limitu albo gdy obietnica odrzuci; w przeciwnym razie zwraca jej wynik i anuluje odliczanie.
- */
-function withTimeout<T>(work: Promise<T>, ms: number, clock: Clock): Promise<T | typeof TIMEOUT> {
+// Obietnica z limitem czasu: TIMEOUT przy przekroczeniu, FAILURE przy odrzuceniu, inaczej wynik.
+function withTimeout<T>(
+  work: Promise<T>,
+  ms: number,
+  clock: Clock,
+): Promise<T | typeof TIMEOUT | typeof FAILURE> {
   return new Promise((resolve) => {
     let settled = false;
     const cancel = clock.setTimeout(() => {
@@ -35,13 +37,13 @@ function withTimeout<T>(work: Promise<T>, ms: number, clock: Clock): Promise<T |
         if (settled) return;
         settled = true;
         cancel();
-        resolve(TIMEOUT);
+        resolve(FAILURE);
       },
     );
   });
 }
 
-/** Zebrane dotąd wyniki łańcucha: widoki, konteksty, komunikaty i znacznik jawnej decyzji. */
+// Zebrane wyniki łańcucha: widoki, konteksty, komunikaty i znacznik jawnej decyzji.
 interface Collected {
   views: ViewModel[];
   contexts: string[];
@@ -61,11 +63,7 @@ function makeResult(
   return reason === undefined ? base : { ...base, reason };
 }
 
-/**
- * Przebiega łańcuch handlerów z limitami czasu, przenosi zmienione wejście do kolejnego i zbiera
- * widoki. Odmowa albo pytanie przerywa łańcuch; przekroczony limit pomija handler, a przy twardym
- * limicie kończy odmową.
- */
+// Przebiega łańcuch handlerów; błąd lub limit zdarzenia bramkującego kończy odmową.
 async function dispatch(
   handlers: HookHandler[],
   payload: unknown,
@@ -78,9 +76,13 @@ async function dispatch(
     const outcome = await withTimeout(work, handler.budgetMs, context.clock);
     if (outcome === TIMEOUT) {
       if (context.hardKillOnBudget) {
-        const message = `hook ${handler.name} exceeded its ${handler.budgetMs} ms budget`;
-        return makeResult("deny", input, collected, message);
+        return makeResult("deny", input, collected, `hook ${handler.name} exceeded its ${handler.budgetMs} ms budget`);
       }
+      collected.notices.push(`hook ${handler.name} skipped: exceeded its ${handler.budgetMs} ms budget`);
+      continue;
+    }
+    if (outcome === FAILURE) {
+      collected.notices.push(`hook ${handler.name} pominięty: błąd wykonania`);
       continue;
     }
     if (!outcome) continue;
