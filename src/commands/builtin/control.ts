@@ -1,0 +1,94 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Polecenia sterujące zmieniają stan sesji za pośrednictwem efektu zwracanego hostowi. Same nie
+// dotykają rdzenia silnika, ponieważ sposób wykonania zależy od trybu uruchomienia.
+
+import type { Command } from "../types.ts";
+
+const PERMISSION_MODES = ["default", "acceptEdits", "plan", "dontAsk", "bypassPermissions", "auto"];
+
+const clear: Command = {
+  name: "clear",
+  aliases: ["new"],
+  description: "Rozpoczyna nową sesję z pustym kontekstem; poprzednia zostaje na dysku.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Rozpoczęto nową sesję.", effect: { kind: "clear" } }),
+};
+
+const compact: Command = {
+  name: "compact",
+  aliases: [],
+  description: "Streszcza bieżącą rozmowę i skraca kontekst.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Kontekst zostanie streszczony.", effect: { kind: "compact" } }),
+};
+
+const model: Command = {
+  name: "model",
+  aliases: [],
+  description: "Pokazuje model sesji albo ustawia nowy po podaniu oznaczenia.",
+  argumentHint: "[oznaczenie modelu]",
+  kind: "local",
+  run: (args, ctx) => {
+    if (args === "") {
+      const list = ctx.models.map((entry) => entry.code + " (" + entry.label + ")").join(", ");
+      return { text: "Model: " + (ctx.model || "—") + ". Dostępne: " + (list || "—") + "." };
+    }
+    const known = ctx.models.some((entry) => entry.code === args);
+    if (!known) return { text: "Nieznane oznaczenie modelu: " + args + "." };
+    return { text: "Zmieniono model na " + args + ".", effect: { kind: "setModel", model: args } };
+  },
+};
+
+const permissions: Command = {
+  name: "permissions",
+  aliases: ["permission"],
+  description: "Pokazuje tryb uprawnień albo ustawia nowy po podaniu nazwy.",
+  argumentHint: "[tryb]",
+  kind: "local",
+  run: (args, ctx) => {
+    if (args === "") return { text: "Tryb uprawnień: " + (ctx.permissionMode || "—") + ". Dostępne: " + PERMISSION_MODES.join(", ") + "." };
+    if (!PERMISSION_MODES.includes(args)) return { text: "Nieznany tryb uprawnień: " + args + "." };
+    return { text: "Zmieniono tryb uprawnień na " + args + ".", effect: { kind: "setPermissionMode", mode: args } };
+  },
+};
+
+const resume: Command = {
+  name: "resume",
+  aliases: [],
+  description: "Wznawia zapisaną sesję o podanym identyfikatorze.",
+  argumentHint: "<identyfikator sesji>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj identyfikator sesji do wznowienia." };
+    return { text: "Wznawiam sesję " + args + ".", effect: { kind: "resume", sessionId: args } };
+  },
+};
+
+const config: Command = {
+  name: "config",
+  aliases: [],
+  description: "Otwiera konfigurację silnika.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Otwieram konfigurację.", effect: { kind: "openConfig" } }),
+};
+
+const exitCommand: Command = {
+  name: "exit",
+  aliases: ["quit"],
+  description: "Kończy sesję.",
+  argumentHint: "",
+  kind: "local",
+  run: () => ({ text: "Kończę sesję.", effect: { kind: "quit" } }),
+};
+
+function controlCommands(): Command[] {
+  return [clear, compact, model, permissions, resume, config, exitCommand];
+}
+
+export { controlCommands };
