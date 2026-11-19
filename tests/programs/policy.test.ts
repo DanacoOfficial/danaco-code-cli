@@ -1,0 +1,94 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy polityki ładowania serwerów MCP: kolejność rozstrzygania (zabroniony, poza listą
+// dozwolonych, niezatwierdzony projekt, wyłączony, ładowanie) oraz wybór serwerów do załadowania.
+
+import { describe, expect, test } from "bun:test";
+import { buildPolicyContext, readPolicySettings, resolveServer, selectServers } from "../../src/programs/policy.ts";
+import type { PolicyContext } from "../../src/programs/policy.ts";
+import { memoryApprovalStore } from "../../src/programs/scopes.ts";
+import type { DiscoveredServer, DiscoveryResult, ServerScope } from "../../src/programs/config-discovery.ts";
+
+function server(name: string, scope: ServerScope): DiscoveredServer {
+  return { name, scope, spec: { kind: "stdio", command: "run", args: [], env: {} } };
+}
+
+function context(partial: Partial<PolicyContext>): PolicyContext {
+  return {
+    allowed: new Set(),
+    denied: new Set(),
+    managed: new Set(),
+    scopeSettings: { enabledJsonServers: [], disabledJsonServers: [], enableAllProject: false },
+    approvals: { approved: new Set(), rejected: new Set() },
+    ...partial,
+  };
+}
+
+describe("resolveServer", () => {
+  test("a denied server loses even when it is also allowed", () => {
+    const ctx = context({ denied: new Set(["x"]), allowed: new Set(["x"]) });
+    expect(resolveServer(server("x", "user"), ctx).outcome).toBe("denied");
+  });
+
+  test("an active allowlist blocks servers that are not on it", () => {
+    const ctx = context({ allowed: new Set(["y"]) });
+    expect(resolveServer(server("x", "user"), ctx).outcome).toBe("denied");
+    expect(resolveServer(server("y", "user"), ctx).outcome).toBe("load");
+  });
+
+  test("a managed server bypasses the allowlist and the project approval", () => {
+    const ctx = context({ allowed: new Set(["y"]), managed: new Set(["x"]) });
+    expect(resolveServer(server("x", "project"), ctx).outcome).toBe("load");
+  });
+
+  test("an empty allowlist means every server is allowed", () => {
+    expect(resolveServer(server("x", "user"), context({})).outcome).toBe("load");
+  });
+
+  test("a project server reflects its approval state", () => {
+    expect(resolveServer(server("x", "project"), context({})).outcome).toBe("pending_approval");
+    expect(resolveServer(server("x", "project"), context({ approvals: { approved: new Set(["x"]), rejected: new Set() } })).outcome).toBe("load");
+    expect(resolveServer(server("x", "project"), context({ approvals: { approved: new Set(), rejected: new Set(["x"]) } })).outcome).toBe("rejected");
+    expect(resolveServer(server("x", "project"), context({ scopeSettings: { enabledJsonServers: [], disabledJsonServers: ["x"], enableAllProject: false } })).outcome).toBe("skipped");
+  });
+
+  test("a user-scope server never needs project approval", () => {
+    expect(resolveServer(server("x", "user"), context({})).outcome).toBe("load");
+  });
+});
+
+describe("selectServers", () => {
+  test("only loadable servers appear in the load list", () => {
+    const discovery: DiscoveryResult = {
+      servers: new Map([
+        ["ok", server("ok", "user")],
+        ["pending", server("pending", "project")],
+        ["blocked", server("blocked", "user")],
+      ]),
+      errors: [],
+      projectServers: new Set(["pending"]),
+    };
+    const ctx = context({ denied: new Set(["blocked"]) });
+    const report = selectServers(discovery, ctx);
+    expect(report.load.map((item) => item.name)).toEqual(["ok"]);
+    expect(report.results.map((result) => result.outcome).sort()).toEqual(["denied", "load", "pending_approval"]);
+  });
+});
+
+describe("configuration helpers", () => {
+  test("readPolicySettings reads the allow and deny lists", () => {
+    const parsed = readPolicySettings({ DANACO_PROGRAMS_ALLOWED_SERVERS: "a,b", DANACO_PROGRAMS_DENIED_SERVERS: "c" });
+    expect(parsed).toEqual({ allowed: ["a", "b"], denied: ["c"] });
+  });
+
+  test("buildPolicyContext combines policy lists with the approval snapshot", () => {
+    const store = memoryApprovalStore({ "/p": { approved: ["srv"], rejected: [] } });
+    const ctx = buildPolicyContext({ DANACO_PROGRAMS_DENIED_SERVERS: "bad" }, store, "/p", ["mgr"]);
+    expect([...ctx.denied]).toEqual(["bad"]);
+    expect([...ctx.managed]).toEqual(["mgr"]);
+    expect([...ctx.approvals.approved]).toEqual(["srv"]);
+  });
+});

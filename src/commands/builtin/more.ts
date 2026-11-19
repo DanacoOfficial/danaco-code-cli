@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6,6 +7,7 @@
 // otwarcie dalszych widoków. Odczyty budują tekst z kontekstu, a zmiany zlecają efekt hostowi.
 
 import type { Command } from "../types.ts";
+import { runSkillDoctor, skillDirectoriesFromEnv, skillDoctorReport } from "../../skills/index.ts";
 
 const RENDERERS = ["default", "fullscreen"];
 
@@ -182,10 +184,10 @@ const reloadPlugins: Command = {
 const skillDoctor: Command = {
   name: "skill-doctor",
   aliases: [],
-  description: "Otwiera widok nieużywanych umiejętności.",
+  description: "Sprawdza nagłówki umiejętności i wypisuje pliki z zepsutym frontmatter.",
   argumentHint: "",
   kind: "local",
-  run: () => ({ text: "Otwieram przegląd umiejętności.", effect: { kind: "openView", view: "skills" } }),
+  run: (_args, ctx) => ({ text: skillDoctorReport(runSkillDoctor(skillDirectoriesFromEnv(ctx.cwd, process.env))) }),
 };
 
 const keybindings: Command = {

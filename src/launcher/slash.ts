@@ -21,7 +21,7 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel">;
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills">;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -39,7 +39,7 @@ function snapshot(host: SlashHost): CommandContext {
     tools: host.engine.toolNames,
     skills: host.engine.skills,
     slashCommands: host.registry.list().map((command) => command.name),
-    mcpServers: Object.keys(host.engine.programs.failures).map((name) => ({ name, status: "failed" })),
+    mcpServers: host.engine.programs.servers.map((server) => ({ name: server.name, status: server.status })),
     memoryFiles: [],
     hooks: [],
     models: [],
@@ -59,6 +59,11 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
     return { kind: "text", text: `Model set to ${effect.model}.` };
   }
   if (effect.kind === "sendPrompt") return { kind: "prompt", text: effect.prompt };
+  if (effect.kind === "reload") {
+    if (effect.target === "plugins") return { kind: "text", text: host.engine.reloadPlugins() };
+    if (effect.target === "skills") return { kind: "text", text: host.engine.reloadSkills() };
+    return { kind: "text", text: `Unknown reload target: ${effect.target}.` };
+  }
   return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
 }
 

@@ -1,0 +1,69 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { homedir } from "node:os";
+import { buildSources, discoverCandidates, expandHome } from "../../src/plugins/discovery.ts";
+import type { PluginFs } from "../../src/plugins/manifest.ts";
+
+function memFs(files: Record<string, string>): PluginFs {
+  const dirs = new Set<string>();
+  for (const path of Object.keys(files)) {
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
+  }
+  return {
+    readFile(path) {
+      const value = files[path];
+      return value !== undefined ? { ok: true, value } : { ok: false, error: `ENOENT ${path}` };
+    },
+    isDirectory: (path) => dirs.has(path),
+    isFile: (path) => Object.prototype.hasOwnProperty.call(files, path),
+    listEntries(path) {
+      const prefix = `${path}/`;
+      const names = new Set<string>();
+      for (const candidate of [...Object.keys(files), ...dirs]) {
+        if (!candidate.startsWith(prefix)) continue;
+        const name = candidate.slice(prefix.length).split("/")[0];
+        if (name !== undefined && name !== "") names.add(name);
+      }
+      return [...names].sort();
+    },
+  };
+}
+
+test("expandHome resolves the tilde prefix only", () => {
+  expect(expandHome("~")).toBe(homedir());
+  expect(expandHome("~/a")).toBe(`${homedir()}/a`);
+  expect(expandHome("/abs")).toBe("/abs");
+  expect(expandHome("rel")).toBe("rel");
+});
+
+test("buildSources splits explicit dirs from containers", () => {
+  const sources = buildSources({ pluginDirs: ["/p"], configDirs: ["/c"], cacheDir: "/cache", marketplaceDirs: ["/mk"] });
+  expect(sources.pluginDirs).toEqual(["/p", "/c"]);
+  expect(sources.containerDirs).toEqual(["/cache", "/mk"]);
+  expect(buildSources({}).containerDirs).toEqual([]);
+});
+
+test("discoverCandidates finds plugin dirs and container children", () => {
+  const fs = memFs({
+    "/explicit/.danaco-plugin/plugin.json": "{}",
+    "/cache/one/.danaco-plugin/plugin.json": "{}",
+    "/cache/two/plugin.json": "{}",
+    "/cache/not-a-plugin/readme.md": "x",
+  });
+  const candidates = discoverCandidates({ pluginDirs: ["/explicit"], containerDirs: ["/cache"] }, fs);
+  const dirs = candidates.map((candidate) => candidate.dir).sort();
+  expect(dirs).toEqual(["/cache/one", "/cache/two", "/explicit"]);
+  expect(candidates.find((candidate) => candidate.dir === "/explicit")?.origin).toBe("dir");
+  expect(candidates.find((candidate) => candidate.dir === "/cache/one")?.origin).toBe("container");
+});
+
+test("discoverCandidates skips missing roots and deduplicates", () => {
+  const fs = memFs({ "/p/.danaco-plugin/plugin.json": "{}" });
+  const candidates = discoverCandidates({ pluginDirs: ["/p", "/p"], containerDirs: ["/gone"] }, fs);
+  expect(candidates).toHaveLength(1);
+  expect(candidates[0]?.manifestPath).toBe("/p/.danaco-plugin/plugin.json");
+});

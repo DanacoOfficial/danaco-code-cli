@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -13,8 +14,8 @@ import {
 } from "../../src/config/index.ts";
 
 test("the registry carries every variable of the server registry exactly once", () => {
-  expect(REGISTRY_ENTRIES.length).toBe(551);
-  expect(new Set(registryNames()).size).toBe(551);
+  expect(REGISTRY_ENTRIES.length).toBe(572);
+  expect(new Set(registryNames()).size).toBe(572);
   expect(registryNames()).toEqual([...registryNames()].sort());
 });
 
@@ -80,18 +81,19 @@ test("credential-shaped defaults are not stored and are marked as sensitive", ()
     "DANACO_API_GATEWAY_STATIC_PLACEHOLDER_PREFIX",
     "DANACO_AUTH_API_KEY",
     "DANACO_AUTH_TOKEN",
+    "DANACO_PROGRAMS_OAUTH_CLIENT_SECRET",
   ]);
   for (const entry of sensitive) expect(entry.fallback).toBe("");
 });
 
 test("the inspection lists every variable and the tabs group all entries", () => {
   const inspected = inspectRegistry({ DANACO_API_GATEWAY_PORT: "19000" });
-  expect(inspected.length).toBe(551);
+  expect(inspected.length).toBe(572);
   expect(inspected.filter((item) => item.provenance === "environment").map((item) => item.entry.name)).toEqual([
     "DANACO_API_GATEWAY_PORT",
   ]);
   const tabs = entriesByTab();
-  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(551);
+  expect([...tabs.values()].reduce((sum, list) => sum + list.length, 0)).toBe(572);
   expect(tabs.get("Code CLI / Brama API")?.length).toBe(57);
   expect(tabs.get("")?.length).toBe(9);
 });

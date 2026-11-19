@@ -1,0 +1,51 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { expect, test } from "bun:test";
+import { discoverSkillDirectories, expandHome, skillDirectoriesFromEnv } from "../../src/skills/discovery.ts";
+
+test("expandHome rewrites a leading tilde only", () => {
+  expect(expandHome("~", "/home/me")).toBe("/home/me");
+  expect(expandHome("~/a/b", "/home/me")).toBe("/home/me/a/b");
+  expect(expandHome("/abs", "/home/me")).toBe("/abs");
+  expect(expandHome("rel", "/home/me")).toBe("rel");
+});
+
+test("directories follow the precedence order and duplicates are dropped", () => {
+  const dirs = discoverSkillDirectories({
+    cwd: "/proj",
+    projectDirName: ".danaco/skills",
+    userDir: "~/.danaco/skills",
+    extraDirs: ["~/x", "/abs"],
+    home: "/home/me",
+    pluginSource: { skillDirectories: () => ["/proj/.danaco/skills", "/plug"] },
+  });
+  expect(dirs).toEqual(["/proj/.danaco/skills", "/home/me/.danaco/skills", "/home/me/x", "/abs", "/plug"]);
+});
+
+test("without a plugin source only the three local tiers appear", () => {
+  const dirs = discoverSkillDirectories({
+    cwd: "/proj",
+    projectDirName: ".danaco/skills",
+    userDir: "/u/skills",
+    extraDirs: [],
+    home: "/home/me",
+  });
+  expect(dirs).toEqual(["/proj/.danaco/skills", "/u/skills"]);
+});
+
+test("the env builder reads the SKILLS group and appends plugin directories", () => {
+  const env = {
+    DANACO_SKILLS_USER_DIR: "/home/u/.danaco/skills",
+    DANACO_SKILLS_PROJECT_DIR_NAME: ".danaco/skills",
+    DANACO_SKILLS_DIRS: "/extra1,/extra2",
+  };
+  expect(skillDirectoriesFromEnv("/proj", env)).toEqual(["/proj/.danaco/skills", "/home/u/.danaco/skills", "/extra1", "/extra2"]);
+  expect(skillDirectoriesFromEnv("/proj", env, { skillDirectories: () => ["/plug"] })).toContain("/plug");
+});
+
+test("defaults keep the project tier pointing at the Danaco skills directory", () => {
+  const dirs = skillDirectoriesFromEnv("/proj", {});
+  expect(dirs[0]).toBe("/proj/.danaco/skills");
+});

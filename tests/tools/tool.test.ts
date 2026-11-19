@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -74,6 +75,15 @@ test("registry: duplicate names are rejected and the wire form carries the schem
   expect(registry.names()).toEqual(["Echo"]);
   expect(registry.wire()[0]).toEqual({ name: "Echo", description: "returns its input", input_schema: echo.inputSchema });
   expect(toolToWire(echo).input_schema).toBe(echo.inputSchema);
+});
+
+test("registry: unregister removes a tool and lets it be registered again", () => {
+  const registry = new ToolRegistry();
+  registry.register(echo);
+  expect(registry.unregister("Echo")).toBe(true);
+  expect(registry.get("Echo")).toBeUndefined();
+  expect(registry.unregister("Echo")).toBe(false);
+  expect(registry.register(echo).ok).toBe(true);
 });
 
 test("registry: call validates input, runs the tool and maps failures to tool errors", async () => {

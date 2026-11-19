@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -37,6 +38,7 @@ import { createPermissionGate } from "./permissions.ts";
 import type {
   ControlRequestBody,
   ControlRequestRow,
+  InitPlugin,
   PermissionMode,
   RunToolResult,
   UserInputRow,
@@ -64,6 +66,9 @@ interface ServiceEngine {
   accountControl?: AccountsPort;
   hooks?: { registry: HookRegistry };
   tools?: ToolRegistry;
+  plugins?: InitPlugin[];
+  reloadPlugins?(): string;
+  reloadSkills?(): string;
 }
 
 /** Zaczepy, które tryb usługi podaje przy tworzeniu silnika: bramka uprawnień i kanał widoków. */
@@ -232,6 +237,7 @@ async function runService(options: ServiceOptions): Promise<number> {
         permissionMode: state.permissionMode,
         mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
         skills: state.skills,
+        plugins: engine.plugins ?? [],
         slashCommands: options.commands?.list().map((command) => command.name) ?? [],
         uuid: options.newUuid(),
         sessionId,
@@ -281,6 +287,9 @@ async function runService(options: ServiceOptions): Promise<number> {
         parent_tool_use_id: null,
       };
       return { uuid: options.newUuid(), text: effect.prompt, row };
+    } else if (effect.kind === "reload") {
+      if (effect.target === "plugins") engine.reloadPlugins?.();
+      else if (effect.target === "skills") engine.reloadSkills?.();
     }
     return undefined;
   };
