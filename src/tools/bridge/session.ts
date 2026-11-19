@@ -18,7 +18,7 @@ type Listener = (delivered: Delivered) => void;
 interface NativeSession {
   native: Native;
   dir: string;
-  /** Zdarzenia dla kontekstu agenta od ostatniego odbioru; odbiór opróżnia kolejkę. */
+  /** Zdarzenia dla kontekstu agenta zebrane bez odbiorcy; odbiór opróżnia kolejkę. */
   drain(): Delivered[];
   subscribe(listener: Listener): () => void;
   shutdown(reason?: string): Promise<void>;
@@ -36,7 +36,7 @@ function openSession(context: BindingContext): NativeSession {
     const delivered = toDelivered(event);
     context.emit(delivered.view);
     if (forOperator(event)) return;
-    pending.push(delivered);
+    if (listeners.size === 0) pending.push(delivered);
     for (const listener of listeners) listener(delivered);
   };
   native = createNative({

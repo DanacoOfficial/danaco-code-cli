@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DanacoError, writeFileAtomicSync } from "../shared/index.ts";
 import type { MessageParam } from "../sdk/types.ts";
+import type { TurnRecord } from "./turns.ts";
 
 const TRANSCRIPT_VERSION = 1;
 
@@ -18,6 +19,8 @@ interface Transcript {
   cwd: string;
   savedAt: string;
   messages: MessageParam[];
+  /** Tury rozmowy; brak pola w zapisie sprzed jego wprowadzenia. */
+  turns?: TurnRecord[];
 }
 
 function transcriptPath(dir: string, fileName: string): string {

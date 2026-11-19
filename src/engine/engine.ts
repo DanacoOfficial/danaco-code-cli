@@ -38,6 +38,13 @@ import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
+import { DeliveryInbox } from "./deliveries.ts";
+import { createNativeLink } from "./native-link.ts";
+import { loopSignals, releaseLoopSignals } from "./signals.ts";
+import type { LoopSignals } from "./signals.ts";
+import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { TurnDriver } from "./turns.ts";
+import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
 import { connectPrograms } from "../programs/connectors.ts";
 import type { ProgramConnectors } from "../programs/connectors.ts";
 import { registryTools, scopedRoots } from "../programs/index.ts";
@@ -112,7 +119,16 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
+  /** Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`. */
+  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions): Promise<LoopResult>;
+  /** Jedna tura ze zdarzeń doręczenia czekających na agenta; `undefined`, gdy nic nie czeka. */
+  resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
+  settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
+  wake: WakePort;
+  signals: LoopSignals;
+  turns(): readonly TurnRecord[];
+  /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
+  close(reason?: string): Promise<void>;
   setModel(model: string): void;
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
@@ -286,6 +302,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const restored = options.resume === undefined ? undefined : loadTranscript(historyFile);
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
+  const turnRecords: TurnRecord[] = restored?.turns ? [...restored.turns] : [];
   options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
   // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
@@ -297,6 +314,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       cwd: options.cwd,
       savedAt: new Date().toISOString(),
       messages: history,
+      turns: turnRecords,
     });
   // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
   // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
@@ -340,6 +358,93 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     );
   };
   const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, () => hooks.variables()), { confirm, notify });
+  const signals = loopSignals(session.id);
+  const inbox = new DeliveryInbox({
+    batchEvents: keys.deliveryBatchEvents,
+    batchChars: keys.deliveryBatchChars,
+    queueEvents: keys.deliveryQueueEvents,
+    wakeDelayMs: keys.deliveryWakeDelayMs,
+  });
+  const native = createNativeLink({
+    sessions: nativeSessions,
+    inbox,
+    context: () => ({
+      env: { ...options.env, ...hooks.variables() },
+      cwd: options.cwd,
+      session,
+      permission: options.permission,
+      emit: options.emit ?? (() => {}),
+    }),
+  });
+  const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+    native.attach();
+    return runLoop({
+      model,
+      maxTokens: keys.maxTokens,
+      maxTurns: keys.maxTurns,
+      system: systemPrompt(keys, options.cwd, instructions),
+      tools: wireTools(registry),
+      history,
+      send: (params, abort) => client.messages.stream(params, { signal: abort }),
+      execute,
+      prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+      compaction: {
+        thresholdTokens: keys.autoCompactTokens,
+        maxTokens: keys.compactMaxTokens,
+        prompt: keys.compactPrompt,
+      },
+      classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
+      // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
+      events: {
+        ...events,
+        message(message, requestId) {
+          events.message?.(message, requestId);
+          recordUsage(message, requestId);
+        },
+      },
+      deliveries: () => driver.step(),
+      signal,
+    });
+  };
+  // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
+  const finished = async (turn: FinishedTurn, signal: AbortSignal): Promise<void> => {
+    const stop = await hooks.run("Stop", { stop_reason: turn.result.end }, signal);
+    for (const notice of stop.notices) notify(notice);
+    await native.turnEnded(turn).catch((failure: unknown) => notify(failure instanceof Error ? failure.message : String(failure)));
+  };
+  const driver: TurnDriver = new TurnDriver({
+    history,
+    inbox,
+    signals,
+    turns: turnRecords,
+    now: () => Date.now(),
+    loop,
+    async prompt(text, signal) {
+      const prompt = await hooks.prompt(text, signal, { notify, title });
+      const hookDirectory = hooks.variables()["DANACO_SESSION"];
+      if (hookDirectory) session.dir = hookDirectory;
+      return prompt;
+    },
+    blocked: notify,
+    finished,
+    async saved() {
+      persist();
+      await journal.flush();
+    },
+    background: () => native.background(),
+    compacted: () => native.compacted(),
+  });
+  let injected = 0;
+  registerConversation(
+    session.id,
+    createConversation({
+      driver,
+      dir: () => session.dir,
+      inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
+      saved: persist,
+      now: () => Date.now(),
+    }),
+  );
   return {
     get model() {
       return model;
@@ -374,53 +479,19 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       skills = buildSkillTools();
       return `Reloaded ${skills.length} skill(s).`;
     },
-    async send(text, events, signal) {
+    async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
-      const prompt = await hooks.prompt(text, signal, { notify, title });
-      const hookDirectory = hooks.variables()["DANACO_SESSION"];
-      if (hookDirectory) session.dir = hookDirectory;
-      if (prompt.blocked) {
-        notify(prompt.reason);
-        return { end: "completed", turns: 0, last: undefined };
-      }
-      history.push({ role: "user", content: prompt.content });
-      // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
-      const recording: LoopEvents = {
-        ...events,
-        message(message, requestId) {
-          events.message?.(message, requestId);
-          recordUsage(message, requestId);
-        },
-      };
-      try {
-        const result = await runLoop({
-          model,
-          maxTokens: keys.maxTokens,
-          maxTurns: keys.maxTurns,
-          system: systemPrompt(keys, options.cwd, instructions),
-          tools: wireTools(registry),
-          history,
-          send: (params, abort) => client.messages.stream(params, { signal: abort }),
-          execute,
-          prepare: (params) => applyRequestPlan(params, cacheKeys).params,
-          compaction: {
-            thresholdTokens: keys.autoCompactTokens,
-            maxTokens: keys.compactMaxTokens,
-            prompt: keys.compactPrompt,
-          },
-          classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
-          events: recording,
-          deliveries: () => nativeSessions.get(session.dir)?.drain().map((delivered) => delivered.text) ?? [],
-          signal,
-        });
-        // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
-        const stop = await hooks.run("Stop", { stop_reason: result.end }, signal);
-        for (const notice of stop.notices) notify(notice);
-        return result;
-      } finally {
-        persist();
-        await journal.flush();
-      }
+      return driver.send(text, events, signal, sendOptions);
+    },
+    resume: (events, signal) => driver.resume(events, signal),
+    settle: (events, signal) => driver.settle(events, signal),
+    wake: driver.wake,
+    signals,
+    turns: () => driver.turns(),
+    async close(reason) {
+      await native.close(reason);
+      releaseLoopSignals(session.id);
+      releaseConversation(session.id);
     },
   };
 }

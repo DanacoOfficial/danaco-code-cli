@@ -248,5 +248,5 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
   return { end: "max_turns", turns: options.maxTurns, last };
 }
 
-export { compactHistory, contextTokens, injectDeliveries, runLoop, toParam, toolCalls, toolResult };
+export { compactHistory, contextTokens, injectDeliveries, replyText, runLoop, toParam, toolCalls, toolResult };
 export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };
