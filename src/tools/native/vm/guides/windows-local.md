@@ -2,7 +2,7 @@
 
 | Pole | Wartość |
 |---|---|
-| Ścieżka dokumentu | `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/windows-local.md` · `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm/guides/windows-local.md` |
+| Ścieżka dokumentu | `native/vm/guides/windows-local.md` · `src/tools/native/vm/guides/windows-local.md` |
 | Klasa dokumentu | Specyfikacja |
 | Wersja | 1.1.0 |
 | Data | 2026-11-20 |
@@ -35,7 +35,7 @@
 
 ## 1. Przeznaczenie
 
-Element: maszyny wirtualne środowiska `windows` (Windows 11) w formie `local`, obsługiwane narzędziami `VmWindows*` programu `vm` Code CLI (`/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm`, kopia w Code CLI `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie na hoście, na którym działa Code CLI (serwer danaco-nexus, laptop, serwer klienta), z zasobów tego hosta: środowiska kontenerów `docker` albo `podman`, KVM, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
+Element: maszyny wirtualne środowiska `windows` (Windows 11) w formie `local`, obsługiwane narzędziami `VmWindows*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie na hoście, na którym działa Code CLI (serwer danaco-nexus, laptop, serwer klienta), z zasobów tego hosta: środowiska kontenerów `docker` albo `podman`, KVM, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
 
 Zakres: wybór formy, rejestr sesji, zdolność hosta, stos lokalny środowiska (obrazy, wzorzec, porty, katalog stanu, wymagania hosta, zasoby), limity, kody wyjścia, zmienne konfiguracji z wartościami domyślnymi. Wyłączenia: forma chmury tego środowiska, pozostałe środowiska, treść skilli maszyn z katalogu wzorców.
 
@@ -113,7 +113,7 @@ Formy nakładają się bez ograniczeń: jedna sesja Code CLI prowadzi jednocześ
 | `VmWindowsScreenshot` | klient VNC Code CLI na porcie VNC kontenera (5900) opublikowanym na `DANACO_VM_LOCAL_BIND_ADDRESS`, bez hasła, PNG 8-bitowy RGBA |
 | `VmWindowsInput` | zdarzenia RFB klienta VNC; `paste` przez schowek pulpitu (`DANACO_VM_LOCAL_WINDOWS_CLIPBOARD_WAIT_S`) |
 
-Opis parametrów i wyników każdego narzędzia zawiera jego skill w pluginie `vm` Code CLI (`/danaco-nexus/danaco-projects/danaco-code-mcp/native/plugins/vm/tools/<Narzędzie>/SKILL.md`). Funkcje narzędzi: `VmWindowsInfo` — opis puli z katalogu wzorców, skill maszyny, ten dokument i stan obu form; `VmWindowsStatus` — gniazda, kolejka i stan własnej sesji; `VmWindowsStart` — start sesji maszyny z wzorca; `VmWindowsStop` — zatrzymanie w dwóch krokach: plan, potem `plan_id`; `VmWindowsExec` — polecenie albo seria poleceń w maszynie; `VmWindowsUpload` — wysyłka katalogu hosta do maszyny; `VmWindowsGet` — pobranie plików z maszyny na host; `VmWindowsScreenshot` — zrzut ekranu PNG; `VmWindowsInput` — seria akcji ekranu.
+Opis parametrów i wyników każdego narzędzia zawiera jego skill w pluginie `vm` Code CLI (`native/plugins/vm/tools/<Narzędzie>/SKILL.md`). Funkcje narzędzi: `VmWindowsInfo` — opis puli z katalogu wzorców, skill maszyny, ten dokument i stan obu form; `VmWindowsStatus` — gniazda, kolejka i stan własnej sesji; `VmWindowsStart` — start sesji maszyny z wzorca; `VmWindowsStop` — zatrzymanie w dwóch krokach: plan, potem `plan_id`; `VmWindowsExec` — polecenie albo seria poleceń w maszynie; `VmWindowsUpload` — wysyłka katalogu hosta do maszyny; `VmWindowsGet` — pobranie plików z maszyny na host; `VmWindowsScreenshot` — zrzut ekranu PNG; `VmWindowsInput` — seria akcji ekranu.
 
 ## 2. Parametry
 
@@ -387,8 +387,8 @@ Ekran VNC (port 5900 kontenera) i podgląd noVNC (port 8006) obrazu dockur są p
 
 | Ścieżka | Konto:grupa | Tryb | Format | Rola |
 |---|---|---|---|---|
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/windows-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument (źródło) |
-| `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm/guides/windows-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument w Code CLI; katalog zmienia `DANACO_TOOLS_VM_GUIDES_DIR` |
+| `native/vm/guides/windows-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument (źródło) |
+| `src/tools/native/vm/guides/windows-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument w Code CLI; katalog zmienia `DANACO_TOOLS_VM_GUIDES_DIR` |
 | `$DANACO_SESSION/native/vm/sessions.json` | konto Code CLI | 0644 | JSON UTF-8 | rejestr sesji form |
 | `$DANACO_SESSION/native/vm/state.json` | konto Code CLI | 0644 | JSON UTF-8 | odczyty skilli, maszyny sesji (czasy, `ttl_min`, skróty wysłanych i pobranych plików, ostatni zrzut), znaczniki stanu pul |
 | `$DANACO_SESSION/native/vm/pools/<pula>.md` | konto Code CLI | 0644 | Markdown | pełny opis puli i skill maszyny zapisany przez `Info` albo `VmCatalog` |

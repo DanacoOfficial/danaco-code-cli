@@ -2,7 +2,7 @@
 
 | Pole | Wartość |
 |---|---|
-| Ścieżka dokumentu | `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/design-studio-cloud.md` · `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm/guides/design-studio-cloud.md` |
+| Ścieżka dokumentu | `native/vm/guides/design-studio-cloud.md` · `src/tools/native/vm/guides/design-studio-cloud.md` |
 | Klasa dokumentu | Specyfikacja |
 | Wersja | 1.1.0 |
 | Data | 2026-11-20 |
@@ -35,7 +35,7 @@
 
 ## 1. Przeznaczenie
 
-Element: maszyny wirtualne środowiska `design-studio` (sandbox projektowy (Debian 13 z ekranem X11)) w formie `cloud`, obsługiwane narzędziami `VmDesignStudio*` programu `vm` Code CLI (`/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm`, kopia w Code CLI `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie w chmurze maszyn Danaco środowiska `design-studio`, osiąganej z hosta Code CLI adresem `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` protokołem maszyn Danaco. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
+Element: maszyny wirtualne środowiska `design-studio` (sandbox projektowy (Debian 13 z ekranem X11)) w formie `cloud`, obsługiwane narzędziami `VmDesignStudio*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików, ekran i zatrzymanie w chmurze maszyn Danaco środowiska `design-studio`, osiąganej z hosta Code CLI adresem `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` protokołem maszyn Danaco. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
 
 Zakres: wybór formy, rejestr sesji, adres połączenia chmury środowiska, transport, uwierzytelnienie, protokół, rozliczenie, limity, kody wyjścia, zmienne konfiguracji z wartościami domyślnymi. Wyłączenia: forma lokalna tego środowiska, budowa maszyn po stronie chmury, pozostałe środowiska, treść skilli maszyn z katalogu wzorców.
 
@@ -54,7 +54,7 @@ Zakres: wybór formy, rejestr sesji, adres połączenia chmury środowiska, tran
 | **zdolność formy** | wynik sprawdzenia, czy forma obsłuży środowisko: pola `form`, `environment`, `available` (true albo false), `reasons` (powody niedostępności) i `details` (pary nazwa–wartość opisujące host albo połączenie) |
 | **rejestr sesji** | plik JSON `$DANACO_SESSION/native/vm/sessions.json` z formą każdej sesji maszyny uruchomionej w sesji Code CLI |
 | **`$DANACO_SESSION`** | katalog sesji Code CLI, ścieżka bezwzględna ze zmiennej środowiska procesu Code CLI; pliki narzędzi maszyn leżą w `$DANACO_SESSION/native/vm/` |
-| **katalog wzorców** | katalog z wykazem pul `vms.json` i skillami maszyn `<katalog wzorców>/skills/<skill>/SKILL.md`, domyślnie `/danaco-nexus/danaco-programs/catalog` |
+| **katalog wzorców** | katalog z wykazem pul `vms.json` i skillami maszyn `<katalog wzorców>/skills/<skill>/SKILL.md`, domyślnie `<korzeń programów>/catalog` |
 | **adres połączenia** | wartość `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT`: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port`; chmura środowiska `design-studio` ma własny adres, niezależny od trzech pozostałych chmur |
 | **usługa maszyn Danaco** | program `vm-broker` prowadzący pule maszyn, przydział gniazd, kolejkę, limity ról i czas sesji; słucha na gnieździe uniksowym `/run/danaco-vm-broker/api.sock` |
 | **brama chmury** | usługa przyjmująca połączenia `tls://` i `tcp://`, sprawdzająca wiersz uwierzytelnienia i przekazująca dalej protokół maszyn Danaco bez zmian |
@@ -123,7 +123,7 @@ Projekt sandboxa (`project` w `VmDesignStudioStart`) jest widoczny w sandboxie w
 | `VmDesignStudioPreview` | `{"op":"podglad"}`; polecenie tunelu i adres podglądu podaje chmura |
 | `VmDesignStudioProfile` | `{"op":"zmien-profil","profil"}` w strefie profilu docelowego |
 
-Opis parametrów i wyników każdego narzędzia zawiera jego skill w pluginie `vm` Code CLI (`/danaco-nexus/danaco-projects/danaco-code-mcp/native/plugins/vm/tools/<Narzędzie>/SKILL.md`). Funkcje narzędzi: `VmDesignStudioInfo` — opis puli z katalogu wzorców, skill maszyny, ten dokument i stan obu form; `VmDesignStudioStatus` — gniazda, kolejka i stan własnej sesji; `VmDesignStudioStart` — start sesji maszyny z wzorca; `VmDesignStudioStop` — zatrzymanie w dwóch krokach: plan, potem `plan_id`; `VmDesignStudioExec` — polecenie albo seria poleceń w maszynie; `VmDesignStudioUpload` — wysyłka katalogu hosta do maszyny; `VmDesignStudioGet` — pobranie plików z maszyny na host; `VmDesignStudioScreenshot` — zrzut ekranu PNG; `VmDesignStudioInput` — seria akcji ekranu; `VmDesignStudioSheet` — arkusz podglądu bieżącej pracy; `VmDesignStudioRender` — zlecenie, wykaz, anulowanie i odbiór renderu; `VmDesignStudioPreview` — adres podglądu noVNC; `VmDesignStudioProfile` — zmiana profilu sandboxa w obrębie rodzaju.
+Opis parametrów i wyników każdego narzędzia zawiera jego skill w pluginie `vm` Code CLI (`native/plugins/vm/tools/<Narzędzie>/SKILL.md`). Funkcje narzędzi: `VmDesignStudioInfo` — opis puli z katalogu wzorców, skill maszyny, ten dokument i stan obu form; `VmDesignStudioStatus` — gniazda, kolejka i stan własnej sesji; `VmDesignStudioStart` — start sesji maszyny z wzorca; `VmDesignStudioStop` — zatrzymanie w dwóch krokach: plan, potem `plan_id`; `VmDesignStudioExec` — polecenie albo seria poleceń w maszynie; `VmDesignStudioUpload` — wysyłka katalogu hosta do maszyny; `VmDesignStudioGet` — pobranie plików z maszyny na host; `VmDesignStudioScreenshot` — zrzut ekranu PNG; `VmDesignStudioInput` — seria akcji ekranu; `VmDesignStudioSheet` — arkusz podglądu bieżącej pracy; `VmDesignStudioRender` — zlecenie, wykaz, anulowanie i odbiór renderu; `VmDesignStudioPreview` — adres podglądu noVNC; `VmDesignStudioProfile` — zmiana profilu sandboxa w obrębie rodzaju.
 
 ## 2. Parametry
 
@@ -190,7 +190,7 @@ Host bez katalogu wzorców (laptop, serwer klienta bez dostępu do `DANACO_VM_LO
 
 | Zmienna | Typ | Wartość domyślna | Zakres lub format | Skutek zmiany |
 |---|---|---|---|---|
-| `DANACO_VM_LOCAL_CATALOG_DIR` | tekst | `/danaco-nexus/danaco-programs/catalog` | ścieżka | katalog wzorców na hoście katalogu (i na hoście Code CLI, gdy tam leży) |
+| `DANACO_VM_LOCAL_CATALOG_DIR` | tekst | `<korzeń programów>/catalog` | ścieżka | katalog wzorców na hoście katalogu (i na hoście Code CLI, gdy tam leży) |
 | `DANACO_VM_LOCAL_CATALOG_HOST` | tekst | `danaco-nexus` | tekst | host, z którego kopiowany jest katalog leżący poza hostem Code CLI |
 | `DANACO_VM_LOCAL_CATALOG_CACHE_DIR` | tekst | pusty | ścieżka | katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`) |
 | `DANACO_VM_LOCAL_CATALOG_SYNC_PROGRAM` | tekst | `rsync` | tekst | program kopii uruchamiany przez `context.spawn` |
@@ -378,8 +378,8 @@ Forma chmury nie nadaje kontu usługi uprawnień ACL do katalogu wyników render
 
 | Ścieżka | Konto:grupa | Tryb | Format | Rola |
 |---|---|---|---|---|
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/design-studio-cloud.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument (źródło) |
-| `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm/guides/design-studio-cloud.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument w Code CLI; katalog zmienia `DANACO_TOOLS_VM_GUIDES_DIR` |
+| `native/vm/guides/design-studio-cloud.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument (źródło) |
+| `src/tools/native/vm/guides/design-studio-cloud.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument w Code CLI; katalog zmienia `DANACO_TOOLS_VM_GUIDES_DIR` |
 | `$DANACO_SESSION/native/vm/sessions.json` | konto Code CLI | 0644 | JSON UTF-8 | rejestr sesji form |
 | `$DANACO_SESSION/native/vm/state.json` | konto Code CLI | 0644 | JSON UTF-8 | odczyty skilli, maszyny sesji (czasy, `ttl_min`, skróty wysłanych i pobranych plików, ostatni zrzut), znaczniki stanu pul |
 | `$DANACO_SESSION/native/vm/pools/<pula>.md` | konto Code CLI | 0644 | Markdown | pełny opis puli i skill maszyny zapisany przez `Info` albo `VmCatalog` |

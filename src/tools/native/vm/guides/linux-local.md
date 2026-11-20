@@ -2,7 +2,7 @@
 
 | Pole | Wartość |
 |---|---|
-| Ścieżka dokumentu | `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/linux-local.md` · `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm/guides/linux-local.md` |
+| Ścieżka dokumentu | `native/vm/guides/linux-local.md` · `src/tools/native/vm/guides/linux-local.md` |
 | Klasa dokumentu | Specyfikacja |
 | Wersja | 1.1.0 |
 | Data | 2026-11-20 |
@@ -34,7 +34,7 @@
 
 ## 1. Przeznaczenie
 
-Element: maszyny wirtualne środowiska `linux` (Debian 13) w formie `local`, obsługiwane narzędziami `VmLinux*` programu `vm` Code CLI (`/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm`, kopia w Code CLI `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików i zatrzymanie na hoście, na którym działa Code CLI (serwer danaco-nexus, laptop, serwer klienta), z zasobów tego hosta: środowiska kontenerów `docker` albo `podman`, KVM, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
+Element: maszyny wirtualne środowiska `linux` (Debian 13) w formie `local`, obsługiwane narzędziami `VmLinux*` programu `vm` Code CLI (`native/vm`, kopia w Code CLI `src/tools/native/vm`). Funkcja: start sesji maszyny z czystego wzorca, polecenia, przesył plików i zatrzymanie na hoście, na którym działa Code CLI (serwer danaco-nexus, laptop, serwer klienta), z zasobów tego hosta: środowiska kontenerów `docker` albo `podman`, KVM, procesora, pamięci i dysku. Każde wywołanie narzędzia działa w tle, a wynik doręcza Code CLI zdarzeniem `result`; narzędzia nie mają parametru oczekiwania.
 
 Zakres: wybór formy, rejestr sesji, zdolność hosta, stos lokalny środowiska (obrazy, wzorzec, porty, katalog stanu, wymagania hosta, zasoby), limity, kody wyjścia, zmienne konfiguracji z wartościami domyślnymi. Wyłączenia: forma chmury tego środowiska, pozostałe środowiska, treść skilli maszyn z katalogu wzorców.
 
@@ -110,7 +110,7 @@ Formy nakładają się bez ograniczeń: jedna sesja Code CLI prowadzi jednocześ
 | `VmLinuxUpload` | archiwum tar.gz pakowane do pliku w katalogu sesji maszyny na hoście, kopiowane `scp` do pliku `DANACO_VM_LOCAL_LINUX_TRANSFER_FILE` w maszynie i rozpakowane `tar -xzf` w katalogu pracy |
 | `VmLinuxGet` | archiwum `tar --hard-dereference -chzf` do pliku `DANACO_VM_LOCAL_LINUX_TRANSFER_FILE` w maszynie; rozmiar sprawdzany z limitem przed kopią `scp` na host, rozpakowanie strumieniowe w katalogu docelowym hosta |
 
-Opis parametrów i wyników każdego narzędzia zawiera jego skill w pluginie `vm` Code CLI (`/danaco-nexus/danaco-projects/danaco-code-mcp/native/plugins/vm/tools/<Narzędzie>/SKILL.md`). Funkcje narzędzi: `VmLinuxInfo` — opis puli z katalogu wzorców, skill maszyny, ten dokument i stan obu form; `VmLinuxStatus` — gniazda, kolejka i stan własnej sesji; `VmLinuxStart` — start sesji maszyny z wzorca; `VmLinuxStop` — zatrzymanie w dwóch krokach: plan, potem `plan_id`; `VmLinuxExec` — polecenie albo seria poleceń w maszynie; `VmLinuxUpload` — wysyłka katalogu hosta do maszyny; `VmLinuxGet` — pobranie plików z maszyny na host.
+Opis parametrów i wyników każdego narzędzia zawiera jego skill w pluginie `vm` Code CLI (`native/plugins/vm/tools/<Narzędzie>/SKILL.md`). Funkcje narzędzi: `VmLinuxInfo` — opis puli z katalogu wzorców, skill maszyny, ten dokument i stan obu form; `VmLinuxStatus` — gniazda, kolejka i stan własnej sesji; `VmLinuxStart` — start sesji maszyny z wzorca; `VmLinuxStop` — zatrzymanie w dwóch krokach: plan, potem `plan_id`; `VmLinuxExec` — polecenie albo seria poleceń w maszynie; `VmLinuxUpload` — wysyłka katalogu hosta do maszyny; `VmLinuxGet` — pobranie plików z maszyny na host.
 
 ## 2. Parametry
 
@@ -366,8 +366,8 @@ Porty:
 
 | Ścieżka | Konto:grupa | Tryb | Format | Rola |
 |---|---|---|---|---|
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/linux-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument (źródło) |
-| `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/vm/guides/linux-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument w Code CLI; katalog zmienia `DANACO_TOOLS_VM_GUIDES_DIR` |
+| `native/vm/guides/linux-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument (źródło) |
+| `src/tools/native/vm/guides/linux-local.md` | konto repozytorium | 0644 | Markdown UTF-8 | ten dokument w Code CLI; katalog zmienia `DANACO_TOOLS_VM_GUIDES_DIR` |
 | `$DANACO_SESSION/native/vm/sessions.json` | konto Code CLI | 0644 | JSON UTF-8 | rejestr sesji form |
 | `$DANACO_SESSION/native/vm/state.json` | konto Code CLI | 0644 | JSON UTF-8 | odczyty skilli, maszyny sesji (czasy, `ttl_min`, skróty wysłanych i pobranych plików, ostatni zrzut), znaczniki stanu pul |
 | `$DANACO_SESSION/native/vm/pools/<pula>.md` | konto Code CLI | 0644 | Markdown | pełny opis puli i skill maszyny zapisany przez `Info` albo `VmCatalog` |
