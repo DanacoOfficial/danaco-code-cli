@@ -56,6 +56,19 @@ Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta 
 - `session-ledger.createCacheSession`: `settle` po każdej odpowiedzi (normalizacja `usage`, księga,
   diagnoza chybień, pokrycie, audyt ogona, `cache.settled`), `compacted` (`expectDrop`,
   `cache.compact`) i `recovery` (ponowienia po 400, `cache.degraded`).
+- Wszystkie żądania sesji idą jedną drogą `RequestBase` pętli (`src/engine/loop.ts`): tura wątku
+  głównego, streszczenie kompakcji (`src/engine/compact-run.ts`, `querySource` `compact`, wspólny
+  prefiks z `skipCacheWrite`, a po błędzie albo odpowiedzi bez tekstu żądanie samodzielne bez
+  narzędzi) i wyciąg pamięci (`src/memory/extract.ts`, `querySource` `extract_memories`). Każda
+  odpowiedź trafia do `settle` (`usage.settled` i `cacheSession.settle`), a tryb żądania streszczenia
+  (`shared` albo `fallback` z przyczyną) zapisuje `cacheSession.compacted` w reakcji po udanej
+  kompakcji (`afterCompaction` w `src/engine/engine.ts`); kompakcję zastąpioną hookiem zapisuje tryb
+  `replaced_by_hook`.
+- Instrukcje projektu wchodzą do `system` segmentami T0 (pliki zarządzane i użytkownika), T1 (projekt
+  i plik lokalny) i T2 (pamięć automatyczna) w osobnych blokach `instructions` bez znacznika za
+  częścią dynamiczną; w napisie promptu segmenty rozdziela wiersz `__INSTRUCTIONS_SEGMENT_BOUNDARY__`,
+  który plan zdejmuje razem z markerem granicy (`system-blocks.composeSystemPrompt`,
+  `parseSystemPrompt`).
 - `inspection.createCacheInspector`: migawka żądania w postaci wysyłanej na drut (z blokiem
   tożsamości toru subskrypcyjnego) i panel na żądanie.
 - widok Operatora: `Engine.cache()` zwraca `CacheInspection` (`inspection`: stan `status` i panel

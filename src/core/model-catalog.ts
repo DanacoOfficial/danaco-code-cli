@@ -66,21 +66,26 @@ interface CatalogDefaults {
   readonly legacyOutputs: readonly LegacyOutputGroup[];
 }
 
-/** Okno i limit wyjścia rodziny modeli używanej przez Code CLI, gdy katalog nie ma jej rekordu. */
+/**
+ * Okno, natywne okno 1M i limit wyjścia rodziny modeli używanej przez Code CLI, gdy katalog nie ma
+ * jej rekordu.
+ */
 interface FamilyLimits {
   readonly family: string;
-  readonly window: number;
+  readonly window: ModelWindow;
+  readonly native1m?: boolean;
   readonly output: MaxOutput;
 }
 
-// Wartości z tabeli modeli pierwowzoru (qxb2:7497-8015); rodziny bez rekordu, np. claude-sonnet-4-5,
-// dostają wartości domyślne `hkt`, `cz` i `fz` (qxb2:21839-21844) z grupy MODEL.
+// Wartości wbudowanego katalogu modeli pierwowzoru: `context` (window, maximum_window,
+// clamp_long_context_without_beta, native_1m) i `max_output_tokens`.
 const FAMILY_LIMITS: readonly FamilyLimits[] = [
-  { family: "claude-haiku-4-5", window: 200000, output: { default: 64000, upper: 64000 } },
-  { family: "claude-sonnet-4-6", window: 1000000, output: { default: 128000, upper: 128000 } },
-  { family: "claude-opus-4-1", window: 200000, output: { default: 32000, upper: 32000 } },
-  { family: "claude-opus-4-8", window: 1000000, output: { default: 128000, upper: 128000 } },
-  { family: "claude-fable-5-2", window: 1000000, output: { default: 128000, upper: 128000 } },
+  { family: "claude-haiku-4-5", window: { window: 200000 }, output: { default: 32000, upper: 64000 } },
+  { family: "claude-sonnet-4-5", window: { window: 200000, maximumWindow: 1000000, clampLongContextWithoutBeta: true }, output: { default: 32000, upper: 64000 } },
+  { family: "claude-sonnet-4-6", window: { window: 200000, maximumWindow: 1000000 }, output: { default: 32000, upper: 128000 } },
+  { family: "claude-opus-4-1", window: { window: 200000 }, output: { default: 32000, upper: 32000 } },
+  { family: "claude-opus-4-8", window: { window: 1000000 }, native1m: true, output: { default: 64000, upper: 128000 } },
+  { family: "claude-fable-5-2", window: { window: 1000000 }, native1m: true, output: { default: 128000, upper: 128000 } },
 ];
 
 const DANACO_PREFIX = "danaco-";
@@ -252,6 +257,11 @@ class ModelCatalog {
     return clampLongContextWithoutBeta ? window : Math.min(window, maximumWindow);
   }
 
+  /** Okno zadeklarowane w rekordzie albo w tabeli rodzin; model spoza obu nie ma deklaracji. */
+  declaredWindow(idOrAlias: string): ModelWindow | undefined {
+    return this.resolve(idOrAlias)?.contextWindow ?? familyLimits(idOrAlias)?.window;
+  }
+
   /**
    * Limit pochodzi z rekordu; dla modelu spoza katalogu z grupy dawnych modeli albo z wartości
    * domyślnych. Żądana wartość jest ograniczana od góry limitem.
@@ -273,7 +283,7 @@ class ModelCatalog {
 
   /** Model bez rekordu: okno rodziny albo okno nieznanego modelu; wyłączony 1M ogranicza je do standardowego. */
   #windowWithoutRecord(idOrAlias: string, disable1m: boolean): number {
-    const window = familyLimits(idOrAlias)?.window ?? this.#defaults.unknownWindow;
+    const window = familyLimits(idOrAlias)?.window.window ?? this.#defaults.unknownWindow;
     return disable1m ? Math.min(window, this.#defaults.standardWindow) : window;
   }
 

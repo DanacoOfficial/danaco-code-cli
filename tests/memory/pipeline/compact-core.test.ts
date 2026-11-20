@@ -14,6 +14,7 @@ import { lastUserText, messagesOf, promptTooLong, replyWithUsage, startPipelineS
 import type { HookScript, PipelineOptions, PipelineSession, RecordedRequest, Script, StreamReply, StubReply } from "./gateway-stub.ts";
 import type { CompactionOutcome } from "../../../src/engine/compactor.ts";
 import type { LoopEvents } from "../../../src/engine/loop.ts";
+import type { ViewModel } from "../../../src/view/index.ts";
 
 type Row = Record<string, unknown>;
 
@@ -176,8 +177,28 @@ test("C3 wyłączenia: AUTO_COMPACT_ENABLED=false bez streszczenia, poziom bloka
   expect(summaries(off)).toHaveLength(0);
 });
 
+test("C1 przy źródle okna auto nie ma kompakcji przed żądaniem; kompakcję uruchamia prompt is too long i zużywa streszczenie wstępne", async () => {
+  const above = await start(scripted([replyWithUsage("r1", 170000)]));
+  await send(above, "pierwsza");
+  await send(above, "druga");
+  expect(above.engine.context().source).toBe("auto");
+  expect(above.engine.context().thresholds.compactAt).toBe(167000);
+  expect(above.gateway.requests.map(isSummary)).toEqual([false, false]);
+  await above.close();
+  const current = await start(scripted([replyWithUsage("r1", 150000), promptTooLong(210000, 200000)]));
+  await send(current, "pierwsza");
+  await settle(() => summaries(current).length === 1);
+  const result = await send(current, "druga");
+  expect(result.end).toBe("completed");
+  expect(current.gateway.requests.map(isSummary)).toEqual([false, true, false, false]);
+  expect(journalOf(current, "context.compact.precomputed").map((payload) => payload["kind"])).toEqual(["started", "applied"]);
+  const texts = messagesOf(current.gateway.requests.at(-1)!.body).map((message) => textOf(message["content"]));
+  expect(texts.slice(1)).toEqual(["r1", "druga"]);
+  expect(texts[0]).toContain("kept verbatim");
+});
+
 test("C4 żądanie streszczenia ma model, system i narzędzia tury oraz prompt pierwowzoru; odpowiedź bez <summary> nie zmienia historii", async () => {
-  const current = await start(scripted([replyWithUsage("r1", 970000)], [summaryReply("Brak bloku streszczenia.")]));
+  const current = await start(scripted([replyWithUsage("r1", 170000)], [summaryReply("Brak bloku streszczenia.")]), { env: WINDOW_FROM_ENV });
   await send(current, "pierwsza");
   await send(current, "druga");
   const [turn, summary, after] = current.gateway.requests;
@@ -186,7 +207,7 @@ test("C4 żądanie streszczenia ma model, system i narzędzia tury oraz prompt p
   expect(summary!.body["max_tokens"]).toBe(16000);
   const prompt = lastUserText(summary!.body);
   for (const part of ["1. Primary Request and Intent", "9. Optional Next Step", "<summary>", "Do NOT call any tools"]) expect(prompt).toContain(part);
-  expect(withoutMarkers(messagesOf(summary!.body).slice(0, -1))).toEqual(withoutMarkers(messagesOf(after!.body)));
+  expect(withoutMarkers(messagesOf(summary!.body).slice(0, -1))).toEqual(withoutMarkers(messagesOf(after!.body).slice(0, 1)));
   expect(messagesOf(after!.body).map((message) => textOf(message["content"]))).toEqual(["pierwsza", "r1", "druga"]);
   expect(journalOf(current, "context.compact.failed")).toEqual([{ trigger: "auto", reason: "no_summary_block", message: "Failed to generate conversation summary - the model's reply has no <summary> block" }]);
   expect(journalOf(current, "cache.compact")).toEqual([]);
@@ -228,13 +249,15 @@ test("C5 przy oknie ze zmiennej zostaje ostatnia grupa rund z notą, a wraca 5 o
   const messages = messagesOf(after.body);
   expect(messages).toHaveLength(3);
   expect(textOf(messages[0]!["content"])).toContain("The messages after this summary are the most recent messages from before compaction, kept verbatim.");
+  expect(textOf(messages[0]!["content"])).toContain("\n\n<system-reminder>\n<tools-used-before-summary>Read</tools-used-before-summary>\n</system-reminder>\nSummary:\n");
   expect(textOf(messages[1]!["content"])).toBe("zmienione");
   const restored = textOf(messages[2]!["content"]);
   expect(restored.startsWith("dalej")).toBe(true);
   for (const index of [7, 6, 5, 4, 3]) expect(restored).toContain(join(current.cwd, `src/f${index}.ts`));
   for (const index of [1, 2]) expect(restored).not.toContain(join(current.cwd, `src/f${index}.ts`));
   expect(restored).toContain("export const value6 = 'nowa treść';");
-  expect(restored).toContain("[File truncated: showing the first 5000 tokens]");
+  expect(restored).toContain(`Note: ${join(current.cwd, "src/f7.ts")} was read before the last conversation was summarized, but the contents are too large to include. Use Read tool if you need to access it.`);
+  expect(restored).not.toContain("x".repeat(100));
 });
 
 test("C6 częściowa kompakcja from i up_to zachowuje właściwą część z preservedSegment, a błąd daje partial_failed", async () => {
@@ -334,13 +357,19 @@ test("C10 trzy szybkie ponowne zapełnienia kończą turę wyłącznikiem rapid_
   expect(journalOf(current, "context.compact.breaker")).toEqual([{ kind: "rapid_refill", consecutiveRapidRefills: 3 }]);
 });
 
-test("C10 trzy kolejne nieudane streszczenia wyłączają kompakcję automatyczną do końca sesji", async () => {
-  const replies = [1, 2, 3, 4, 5].map((index) => replyWithUsage(`r${index}`, 170000));
-  const broken = [1, 2, 3].map(() => summaryReply("bez bloku"));
-  const current = await start(scripted(replies, broken), { env: WINDOW_FROM_ENV });
-  for (const text of ["1", "2", "3", "4", "5"]) await send(current, text);
+test("C10 trzy kolejne nieudane streszczenia wyłączają kompakcję automatyczną do końca pętli zapytania z komunikatem pierwowzoru, a następna wiadomość próbuje ponownie", async () => {
+  const replies = [1, 2, 3, 4].map((index) => toolUse(`call-${index}`, 170000));
+  const broken = [1, 2, 3, 4].map(() => summaryReply("bez bloku"));
+  const views: ViewModel[] = [];
+  const current = await start(scripted([...replies, replyWithUsage("koniec", 170000)], broken), { env: WINDOW_FROM_ENV, emit: (view) => views.push(view) });
+  await send(current, "pętla narzędzi");
   expect(summaries(current)).toHaveLength(3);
   expect(journalOf(current, "context.compact.breaker")).toEqual([{ kind: "failures", consecutiveFailures: 3 }]);
+  const notices = JSON.stringify(views);
+  expect(notices).toContain("Could not compact · Failed to generate conversation summary - the model's reply has no <summary> block");
+  expect(notices.split("Could not compact")).toHaveLength(2);
+  await send(current, "następna");
+  expect(summaries(current)).toHaveLength(4);
 });
 
 test("C11 hooki PreCompact, SessionStart i PostCompact w kolejności pierwowzoru z instrukcjami i odmową", async () => {
@@ -413,8 +442,9 @@ test("C12 wynik kompakcji niesie compact_boundary z metadanymi, a dziennik zdarz
   expect(systemText(summaries(current)[0]!.body)).toBe(systemText(current.gateway.requests[0]!.body));
 });
 
-test("C13 engine.compact z instrukcjami wykonuje kompakcję ręczną po turze w toku", async () => {
+test("C13 engine.compact z instrukcjami wykonuje kompakcję ręczną po turze w toku i zachowuje ostatnią grupę rund", async () => {
   const current = await start(scripted([]));
+  await expect(current.engine.compact({}, {}, new AbortController().signal)).rejects.toThrow("Not enough messages to compact.");
   await send(current, "pierwsza");
   const sending = send(current, "druga");
   const compacting = current.engine.compact({ instructions: "skup się na testach" }, {}, new AbortController().signal);
@@ -424,8 +454,10 @@ test("C13 engine.compact z instrukcjami wykonuje kompakcję ręczną po turze w 
   expect(outcome.boundary.compactMetadata.trigger).toBe("manual");
   expect(lastUserText(summaries(current)[0]!.body)).toContain("Additional Instructions:\nskup się na testach");
   expect(current.hookCalls.find((call) => call.target === "PreCompact")?.payload).toEqual({ trigger: "manual", custom_instructions: "skup się na testach" });
+  expect(outcome.kept.map((message) => textOf(message.content))).toEqual(["done 2"]);
   await send(current, "trzecia");
   const texts = messagesOf(current.gateway.requests.at(-1)!.body).map((message) => textOf(message["content"]));
-  expect(texts).toHaveLength(2);
+  expect(texts.slice(1)).toEqual(["done 2", "trzecia"]);
+  expect(texts[0]).toContain("kept verbatim");
   expect(texts[0]).not.toContain("Continue the conversation from where it left off");
 });

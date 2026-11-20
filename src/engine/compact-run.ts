@@ -231,12 +231,29 @@ function readPaths(messages: readonly MessageParam[], cwd: string): string[] {
   return [...seen];
 }
 
+/** Nazwa pliku w nocie pierwowzoru (`vu`): znaki `<` i `>` jako encje. */
+function escapedPath(path: string): string {
+  return path.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+/** Plik ponad limit tokenu wraca jako nota `compact_file_reference` zamiast obciętej treści, jak w pierwowzorze. */
 async function restoredFile(path: string, limitTokens: number): Promise<string | undefined> {
   const text = await readFile(path, "utf8").catch(() => undefined);
   if (text === undefined) return undefined;
-  const limit = limitTokens * CHARS_PER_TOKEN;
-  const body = text.length <= limit ? text : `${text.slice(0, limit)}\n\n[File truncated: showing the first ${limitTokens} tokens]`;
-  return reminder(`Called the Read tool with the following input: ${JSON.stringify({ file_path: path })}\nResult of calling the Read tool:\n${body}`);
+  if (text.length > limitTokens * CHARS_PER_TOKEN) {
+    return reminder(`Note: ${escapedPath(path)} was read before the last conversation was summarized, but the contents are too large to include. Use ${READ_TOOLS[0]} tool if you need to access it.`);
+  }
+  return reminder(`Called the Read tool with the following input: ${JSON.stringify({ file_path: path })}\nResult of calling the Read tool:\n${text}`);
+}
+
+/** Nazwy narzędzi wywołanych w wiadomościach, bez powtórzeń i posortowane (`Cee` pierwowzoru). */
+function toolNamesUsed(messages: readonly MessageParam[]): string[] {
+  const names = new Set<string>();
+  for (const message of messages) {
+    if (typeof message.content === "string") continue;
+    for (const block of message.content) if (block.type === "tool_use") names.add(block.name);
+  }
+  return [...names].sort();
 }
 
 /**
@@ -323,7 +340,7 @@ async function finishRun(context: RunContext, plan: CompactPlan, reply: SummaryR
   if (reply.text.trim() === "") throw new CompactFailure("no_summary", NO_SUMMARY_TEXT);
   if (!hasSummaryBlock(reply.text)) throw new CompactFailure("no_summary_block", NO_SUMMARY_BLOCK);
   const attachments = [...(await restoreFiles(context, plan)), ...(await sessionStart(context))];
-  const text = summaryMessageText(reply.text, { headTruncated: reply.ptlAttempts > 0, resume: plan.resume, kept: plan.after.length > 0 });
+  const text = summaryMessageText(reply.text, { headTruncated: reply.ptlAttempts > 0, resume: plan.resume, kept: plan.after.length > 0, toolsUsed: toolNamesUsed(plan.history) });
   const { summary, history } = assemble(plan, text, attachments);
   await postCompact(context, plan.trigger, reply.text);
   const postTokens = historyTokens(history);

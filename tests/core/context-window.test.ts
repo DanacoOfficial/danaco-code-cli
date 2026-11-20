@@ -7,7 +7,8 @@
 
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
-import { contextReport, levelFor, modelWindowInfo, thresholdsFor } from "../../src/core/context-window.ts";
+import { catalogWindowInfo, contextReport, levelFor, modelWindowInfo, thresholdsFor } from "../../src/core/context-window.ts";
+import { ModelCatalog, catalogDefaults } from "../../src/core/model-catalog.ts";
 
 const config = resolveCoreConfig({});
 
@@ -44,7 +45,7 @@ function report(usedTokens: number, env: Record<string, string> = {}, setting: n
   return contextReport({ usedTokens, model, setting, compactEnabled }, resolveCoreConfig(env));
 }
 
-test("the context report follows the worked example of the wiring document for a 200k window with 64k output", () => {
+test("the context report follows the worked example of a 200k window with 64k output", () => {
   const ok = report(100000);
   expect([ok.thresholds.effective, ok.thresholds.compactAt, ok.thresholds.warnAt, ok.thresholds.blockedAt]).toEqual([180000, 167000, 147000, 177000]);
   expect(ok.level).toEqual({ level: "ok" });
@@ -70,4 +71,21 @@ test("the indicator text matches the original wording for each window source and
   const unusable = report(10, { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "banana" });
   expect(unusable.notice).toBe('DANACO_CONTEXT_AUTO_COMPACT_WINDOW="banana" isn\'t a usable size, so Danaco Code ignores it. Set it to a size from 100k to 1M, such as 200k or 200000, or unset it.');
   expect(unusable.autoCompactWindow).toBe(200000);
+});
+
+test("window sources of the model families follow the built-in catalog: auto below the opt-in window, model-default for an unclamped maximum or a native 1M window", () => {
+  const catalog = new ModelCatalog([], catalogDefaults(config));
+  const source = (model: string, env: Record<string, string> = {}) => {
+    const settings = resolveCoreConfig(env);
+    const info = catalogWindowInfo(catalog, model, settings);
+    const report = contextReport({ usedTokens: 0, model: info, setting: undefined, compactEnabled: true }, settings);
+    return [info.contextWindow, info.apiContextWindowWithoutOptIn, info.longContextWindowWithoutOptIn, report.source];
+  };
+  expect(source("danaco-haiku-4-5")).toEqual([200000, 200000, 0, "auto"]);
+  expect(source("claude-sonnet-4-5")).toEqual([200000, 200000, 0, "auto"]);
+  expect(source("claude-sonnet-4-6")).toEqual([200000, 1000000, 0, "model-default"]);
+  expect(source("claude-opus-4-8")).toEqual([1000000, 1000000, 1000000, "model-default"]);
+  expect(source("danaco-fable-5-2")).toEqual([1000000, 1000000, 1000000, "model-default"]);
+  expect(source("model-without-family")).toEqual([1000000, 0, 0, "unknown-model"]);
+  expect(source("claude-opus-4-8", { DANACO_CONTEXT_DISABLE_1M_CONTEXT: "true" })[2]).toBe(0);
 });

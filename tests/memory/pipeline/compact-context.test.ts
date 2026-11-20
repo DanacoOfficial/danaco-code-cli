@@ -3,10 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test potoku kontekstu i kompakcji (kryteria D dokumentu
-// /danaco-nexus/danaco-projects/danaco-code/docs/memory/memory-compaction-wiring.md):
-// sesja Code CLI na zaślepce bramy, zegar ustawiany przez `setSystemTime`, żądania odczytywane
-// z zaślepki, zdarzenia z dziennika sesji.
+// Test potoku okna kontekstu, czyszczenia wyników i kompakcji: sesja Code CLI na zaślepce bramy, zegar
+// ustawiany przez `setSystemTime`, żądania odczytywane z zaślepki, zdarzenia z dziennika sesji.
 
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -67,19 +65,21 @@ function journalOf(rows: Row[], type: string): Row[] {
 }
 
 
-test("D1 context: okna i limity wyjścia rodzin modeli Code CLI bez katalogu modeli zgodne z tabelą pierwowzoru", async () => {
-  const expected: [string, number, number][] = [
-    ["danaco-haiku-4-5", 200000, 64000],
-    ["claude-sonnet-4-5", 200000, 32000],
-    ["claude-opus-4-8", 1000000, 128000],
-    ["claude-fable-5-2", 1000000, 128000],
-    ["stub-unknown-model", 200000, 32000],
+test("D1 context: okna, źródła okna i limity wyjścia rodzin modeli Code CLI bez katalogu modeli zgodne z wbudowanym katalogiem pierwowzoru", async () => {
+  const expected: [string, number, number, string][] = [
+    ["danaco-haiku-4-5", 200000, 32000, "auto"],
+    ["claude-sonnet-4-5", 200000, 32000, "auto"],
+    ["claude-sonnet-4-6", 200000, 32000, "model-default"],
+    ["claude-opus-4-1", 200000, 32000, "auto"],
+    ["claude-opus-4-8", 1000000, 64000, "model-default"],
+    ["claude-fable-5-2", 1000000, 128000, "model-default"],
+    ["stub-unknown-model", 1000000, 32000, "unknown-model"],
   ];
   const meter = await loadCostMeter({});
-  for (const [model, window, output] of expected) {
+  for (const [model, window, output, source] of expected) {
     session = await startPipelineSession(() => undefined, { env: { DANACO_ENGINE_MODEL: model } });
     const report = session.engine.context();
-    expect([report.contextWindow, report.thresholds.effective]).toEqual([window, window - Math.min(output, 20000)]);
+    expect([report.contextWindow, report.thresholds.effective, String(report.source)]).toEqual([window, window - Math.min(output, 20000), source]);
     expect(meter.limits(model)).toEqual({ contextWindow: window, maxOutputTokens: output });
     await session.close();
     session = undefined;
@@ -294,7 +294,7 @@ async function startResumed(script: Script, env: Record<string, string>): Promis
   writeFileSync(join(dir, "history.json"), JSON.stringify(saved) + "\n", { mode: 0o600 });
   const gateway = startGatewayStub(script);
   const hookCalls: HookCall[] = [];
-  const engineEnv = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: join(root, "home"), DANACO_AUTH_API_KEY: "test-key", DANACO_AUTH_API_URL: gateway.url, DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"), ...env };
+  const engineEnv = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: join(root, "home"), DANACO_AUTH_API_KEY: "test-key", DANACO_AUTH_API_URL: gateway.url, DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"), DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"), ...env };
   const engine = await createEngine({ env: engineEnv, cwd, launch: { kind: "resume", target: { sessionId: id }, fork: false, persist: true }, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls) });
   const journal = (): Row[] =>
     readFileSync(join(engine.session.dir, "events.jsonl"), "utf8")

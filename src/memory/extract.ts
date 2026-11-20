@@ -134,7 +134,8 @@ const NO_USAGE: Usage = { input_tokens: 0, output_tokens: 0, cache_creation_inpu
 
 /**
  * Przebieg w toku przy końcu kolejnej tury zostawia migawkę do jednego przebiegu końcowego
- * (`tengu_extract_memories_coalesced`); kursor wskazuje pierwszą wiadomość po ostatnim przebiegu.
+ * (`tengu_extract_memories_coalesced`). Kursor to ostatnia wiadomość objęta przebiegiem, jak uuid
+ * w pierwowzorze: po kompakcji, która ją usunęła, przebieg obejmuje całą historię.
  */
 class MemoryExtractor {
   readonly #host: ExtractionHost;
@@ -142,7 +143,7 @@ class MemoryExtractor {
   readonly #settings: ExtractionSettings;
   readonly #controller = new AbortController();
   readonly #now: () => number;
-  #cursor = 0;
+  #cursor: MessageParam | undefined;
   #turnsSince = 0;
   #running: Promise<void> | undefined;
   #stashed: readonly MessageParam[] | undefined;
@@ -175,12 +176,15 @@ class MemoryExtractor {
     while (this.#running !== undefined) await this.#running;
   }
 
-  /** Przebiegi w toku, także końcowy, kończą się w limicie czasu; po nim są przerywane. */
-  async close(): Promise<void> {
+  /**
+   * Z `drain` przebiegi w toku, także końcowy, kończą się w limicie czasu (`drainer` pierwowzoru tylko
+   * w trybie bez terminala); po nim albo bez `drain` są przerywane.
+   */
+  async close(drain: boolean): Promise<void> {
     this.#closing = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, this.#settings.drainMs);
+      timer = setTimeout(resolve, drain ? this.#settings.drainMs : 0);
     });
     await Promise.race([this.idle(), deadline]);
     clearTimeout(timer);
@@ -201,20 +205,20 @@ class MemoryExtractor {
   }
 
   #since(snapshot: readonly MessageParam[]): readonly MessageParam[] {
-    if (this.#cursor > snapshot.length) this.#cursor = 0;
-    return snapshot.slice(this.#cursor);
+    const at = this.#cursor === undefined ? -1 : snapshot.indexOf(this.#cursor);
+    return snapshot.slice(at + 1);
   }
 
   /** Zwraca `true`, gdy przebieg ma się odbyć; pominięcia przesuwają kursor jak w pierwowzorze. */
   #due(snapshot: readonly MessageParam[], trailing: boolean): boolean {
     const recent = this.#since(snapshot);
     if (wroteToMemory(recent, this.#host.directories())) {
-      this.#cursor = snapshot.length;
+      this.#cursor = snapshot.at(-1);
       this.#host.record("memory.auto.skipped", { reason: "direct_write", messageCount: recent.length });
       return false;
     }
     if (!hasProse(recent)) {
-      this.#cursor = snapshot.length;
+      this.#cursor = snapshot.at(-1);
       this.#host.record("memory.auto.skipped", { reason: "no_prose", messageCount: recent.length });
       return false;
     }
@@ -256,7 +260,7 @@ class MemoryExtractor {
         },
         signal: this.#controller.signal,
       });
-      this.#cursor = snapshot.length;
+      this.#cursor = snapshot.at(-1);
       this.#finish(written, started, { turns: result.turns, end: result.end, usage });
     } catch (failure) {
       if (!this.#controller.signal.aborted) this.#host.record("memory.auto.extract_failed", { error: failure instanceof Error ? failure.message : String(failure), durationMs: this.#now() - started });

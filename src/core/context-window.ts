@@ -28,11 +28,19 @@ function modelWindowInfo(contextWindow: number, maxOutputTokens: number, setting
   };
 }
 
-/** Okno i limit wyjścia modelu z katalogu sesji; model spoza katalogu i tabeli rodzin jest nierozpoznany. */
+/**
+ * Okno i limit wyjścia modelu z katalogu sesji; model spoza katalogu i tabeli rodzin jest nierozpoznany.
+ * Okno API bez opcji 1M i okno długie bez opcji 1M liczą się jak `fHo` i `Lya` pierwowzoru: okno
+ * maksymalne bez przycięcia do podstawowego oraz natywne okno 1M rodziny.
+ */
 function catalogWindowInfo(catalog: ModelCatalog, model: string, config: CoreConfig): ModelWindowInfo {
   const window = catalog.contextWindowOf(model, { disable1m: config.disable1mContext });
-  const recognized = catalog.resolve(model) !== undefined || familyLimits(model) !== undefined;
-  return modelWindowInfo(window, catalog.maxOutputOf(model).default, model, { recognized });
+  const declared = catalog.declaredWindow(model);
+  const family = familyLimits(model);
+  const recognized = catalog.resolve(model) !== undefined || family !== undefined;
+  const apiContextWindowWithoutOptIn = declared === undefined ? 0 : declared.clampLongContextWithoutBeta === true ? declared.window : (declared.maximumWindow ?? declared.window);
+  const longContextWindowWithoutOptIn = family?.native1m === true && !config.disable1mContext ? (declared?.window ?? 0) : 0;
+  return modelWindowInfo(window, catalog.maxOutputOf(model).default, model, { recognized, apiContextWindowWithoutOptIn, longContextWindowWithoutOptIn });
 }
 
 type ContextLevel = "ok" | "warn" | "compact" | "blocked";

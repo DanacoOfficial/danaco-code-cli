@@ -154,13 +154,13 @@ test("extraction tools read and write only inside the memory directories and the
     expect(notices).toEqual(["Saved 1 memory: project/project_release.md"]);
     const extraction = journal.replay().find((event) => event.type === "memory.auto.extraction")!.payload as Record<string, unknown>;
     expect(extraction).toMatchObject({ written: 1, memoriesSaved: 1, turnCount: 2, end: "completed", usage: { input_tokens: 6, output_tokens: 4, cache_read_input_tokens: 2 } });
-    await memory.close();
+    await memory.close(true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("closing the session waits for a running extraction and aborts it after the drain limit", async () => {
+test("closing a session without a terminal waits for a running extraction and aborts it after the drain limit", async () => {
   const root = mkdtempSync(join(tmpdir(), "danaco-auto-memory-"));
   try {
     const seen: MessageCreateParams[] = [];
@@ -168,7 +168,7 @@ test("closing the session waits for a running extraction and aborts it after the
     const gate = new Promise<void>((resolve) => (release = resolve));
     const { memory, journal } = await openMemory(root, [], seen, gate);
     memory.afterTurn(HISTORY);
-    const closing = memory.close();
+    const closing = memory.close(true);
     memory.afterTurn(HISTORY);
     release();
     await closing;
@@ -178,9 +178,49 @@ test("closing the session waits for a running extraction and aborts it after the
     const stuck = await openMemory(root, [], [], new Promise<void>(() => {}), "20");
     stuck.memory.afterTurn(HISTORY);
     expect(stuck.memory.extracting()).toBe(true);
-    await stuck.memory.close();
+    await stuck.memory.close(true);
     expect(stuck.memory.extracting()).toBe(false);
     expect(stuck.journal.replay().filter((event) => event.type.startsWith("memory.auto.extract"))).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("closing a terminal session aborts a running extraction at once instead of waiting for the drain limit", async () => {
+  const root = mkdtempSync(join(tmpdir(), "danaco-auto-memory-"));
+  try {
+    const terminal = await openMemory(root, [], [], new Promise<void>(() => {}));
+    terminal.memory.afterTurn(HISTORY);
+    expect(terminal.memory.extracting()).toBe(true);
+    const started = Date.now();
+    await terminal.memory.close(false);
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(terminal.memory.extracting()).toBe(false);
+    expect(terminal.journal.replay().filter((event) => event.type.startsWith("memory.auto.extract"))).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the extraction cursor is the last covered message, so a compaction that removed it hands the whole history to the next pass", async () => {
+  const root = mkdtempSync(join(tmpdir(), "danaco-auto-memory-"));
+  try {
+    const seen: MessageCreateParams[] = [];
+    const { memory, journal } = await openMemory(root, [], seen);
+    const first = [{ role: "user" as const, content: "Pierwsza wiadomość Operatora z treścią." }, { role: "assistant" as const, content: "Dobrze." }];
+    memory.afterTurn(first);
+    await memory.idle();
+    const summary = { role: "user" as const, content: "This session is being continued from a previous conversation." };
+    const compacted = [summary, { role: "assistant" as const, content: "r" }, { role: "user" as const, content: "Zapamiętaj proszę tabulatory zamiast spacji." }, { role: "assistant" as const, content: "Zapamiętam." }];
+    memory.afterTurn(compacted);
+    await memory.idle();
+    expect(seen).toHaveLength(2);
+    expect(JSON.stringify(seen[1]!.messages.at(-1)!.content)).toContain("Analyze the most recent ~4 messages above");
+    expect(journal.replay().filter((event) => event.type === "memory.auto.skipped")).toEqual([]);
+    memory.afterTurn([...compacted, { role: "user" as const, content: "ok" }, { role: "assistant" as const, content: "Gotowe." }]);
+    await memory.idle();
+    expect(journal.replay().filter((event) => event.type === "memory.auto.skipped").map((event) => event.payload)).toEqual([{ reason: "no_prose", messageCount: 2 }]);
+    await memory.close(true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -204,7 +244,7 @@ test("the prose gate counts operator words outside context blocks and moves the 
     expect(seen).toHaveLength(1);
     const prompt = seen[0]!.messages.at(-1)!.content;
     expect(typeof prompt === "string" ? prompt : JSON.stringify(prompt)).toContain("Analyze the most recent ~2 messages above");
-    await memory.close();
+    await memory.close(true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

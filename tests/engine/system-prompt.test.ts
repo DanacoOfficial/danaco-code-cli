@@ -9,7 +9,7 @@
 import { expect, test } from "bun:test";
 import { parseSystemPrompt } from "../../src/cache/system-blocks.ts";
 import { readEngineKeys, styledSystemBase, systemPrompt } from "../../src/engine/index.ts";
-import { mergeInstructions } from "../../src/memory/index.ts";
+import { instructionSegments, mergeInstructions, segmentTexts } from "../../src/memory/index.ts";
 import type { InstructionFile, InstructionType } from "../../src/memory/index.ts";
 import type { OutputStyle } from "../../src/output-styles/styles.ts";
 
@@ -28,14 +28,22 @@ function style(partial: Partial<OutputStyle> & { name: string }): OutputStyle {
 test("without memory files the prompt holds the stable part, the marker and the directory part only", () => {
   const parsed = parseSystemPrompt(systemPrompt(keys, "/work", mergeInstructions([]), MARKER), MARKER);
   expect(parsed.parts).toEqual([keys.systemPrompt, MARKER, DYNAMIC]);
-  expect(parsed.instructions).toBeUndefined();
+  expect(parsed.instructions).toEqual([]);
 });
 
-test("memory files follow the dynamic part as one instructions block in merge order", () => {
-  const files = [file("/home/.danaco/DANACO.md", "User", "Answer in Polish."), file("/p/DANACO.md", "Project", "Use bun.")];
+test("memory files of one segment follow the dynamic part as one instructions block in merge order", () => {
+  const files = [file("/home/.danaco/DANACO.md", "User", "Answer in Polish."), file("/home/.danaco/rules/r.md", "User", "Use bun.")];
   const parsed = parseSystemPrompt(systemPrompt(keys, "/work", mergeInstructions(files), MARKER), MARKER);
   expect(parsed.parts.slice(0, 3)).toEqual([keys.systemPrompt, MARKER, DYNAMIC]);
-  expect(parsed.instructions).toBe("Project instructions:\n\n# /home/.danaco/DANACO.md\n\nAnswer in Polish.\n\n# /p/DANACO.md\n\nUse bun.");
+  expect(parsed.instructions).toEqual(["Project instructions:\n\n# /home/.danaco/DANACO.md\n\nAnswer in Polish.\n\n# /home/.danaco/rules/r.md\n\nUse bun."]);
+});
+
+test("memory files of the T0, T1 and T2 segments become separate instructions blocks in segment order", () => {
+  const files = [file("/p/DANACO.md", "Project", "Use bun."), file("/home/.danaco/DANACO.md", "User", "Answer in Polish."), file("/m/MEMORY.md", "AutoMem", "- [tests](t.md)")];
+  const segments = segmentTexts(instructionSegments(files));
+  const parsed = parseSystemPrompt(systemPrompt(keys, "/work", segments, MARKER), MARKER);
+  expect(parsed.instructions).toEqual(["Project instructions:\n\n# /home/.danaco/DANACO.md\n\nAnswer in Polish.", "# /p/DANACO.md\n\nUse bun.", "# /m/MEMORY.md\n\n- [tests](t.md)"]);
+  expect(parsed.parts.slice(3)).toEqual(parsed.instructions);
 });
 
 test("the instruction text trims the file content under the path header", () => {
