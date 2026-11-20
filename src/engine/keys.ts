@@ -35,15 +35,9 @@ const ENGINE = defineGroup("ENGINE", {
   DELIVERY_BATCH_CHARS: { kind: "number", fallback: 60000 },
   DELIVERY_QUEUE_EVENTS: { kind: "number", fallback: 400 },
   DELIVERY_WAKE_DELAY_MS: { kind: "number", fallback: 200 },
-  AUTO_COMPACT_TOKENS: { kind: "number", fallback: 750000 },
   COMPACT_MAX_TOKENS: { kind: "number", fallback: 16000 },
-  COMPACT_PROMPT: {
-    kind: "string",
-    fallback:
-      "Summarize the conversation so far for continuing the work in a fresh context. Keep the operator's goals " +
-      "and instructions, decisions made, files read or changed with their paths, commands run and their results, " +
-      "open problems and the exact next step. Write it as plain prose and lists, without inventing anything.",
-  },
+  // Pusta wartość oznacza treść główną promptu streszczenia z pierwowzoru.
+  COMPACT_PROMPT: { kind: "string", fallback: "" },
 });
 
 interface EngineKeys {
@@ -61,7 +55,6 @@ interface EngineKeys {
   deliveryBatchChars: number;
   deliveryQueueEvents: number;
   deliveryWakeDelayMs: number;
-  autoCompactTokens: number;
   compactMaxTokens: number;
   compactPrompt: string;
 }
@@ -83,7 +76,6 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     deliveryBatchChars: Math.max(1000, values.DELIVERY_BATCH_CHARS),
     deliveryQueueEvents: Math.max(1, values.DELIVERY_QUEUE_EVENTS),
     deliveryWakeDelayMs: Math.max(0, values.DELIVERY_WAKE_DELAY_MS),
-    autoCompactTokens: values.AUTO_COMPACT_TOKENS,
     compactMaxTokens: values.COMPACT_MAX_TOKENS,
     compactPrompt: values.COMPACT_PROMPT,
   };

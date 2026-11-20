@@ -280,6 +280,8 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
     DANACO_AUTH_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"),
     DANACO_MEMORY_DIR: memoryDir,
+    // Wyciąg pamięci po turze dokłada żądania w tle; włączają go jawnie testy pamięci automatycznej.
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
     ...options.env,
   };
   const hookCalls: HookCall[] = [];

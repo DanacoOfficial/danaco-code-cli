@@ -64,10 +64,10 @@ async function slashText(target: PipelineSession, line: string): Promise<string>
   return outcome?.kind === "text" ? outcome.text : JSON.stringify(outcome);
 }
 
-/** Sesja ze skryptem, w którym `memoryDir` jest znany po starcie, dla odpowiedzi wyciągu z zapisem. */
+/** Sesja z wyciągiem pamięci po turze i skryptem, w którym `memoryDir` jest znany po starcie. */
 async function start(script: (request: RecordedRequest, memoryDir: string) => ReturnType<Script>, options: PipelineOptions = {}): Promise<PipelineSession> {
   let memoryDir = "";
-  const started = await startPipelineSession((request) => script(request, memoryDir), options);
+  const started = await startPipelineSession((request) => script(request, memoryDir), { ...options, env: { DANACO_MEMORY_EXTRACT_ENABLED: "true", ...options.env } });
   memoryDir = started.memoryDir;
   return started;
 }
