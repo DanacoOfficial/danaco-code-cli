@@ -21,6 +21,9 @@ import type { OutputStyle } from "./styles.ts";
 /** Warstwa ustawień, z której pochodzi plik stylu. */
 type OutputStyleLayerSource = "user" | "project" | "policy";
 
+/**
+ * Wynik odczytu stylu wyjścia: styl oraz lista ostrzeżeń zgłoszonych podczas odczytu.
+ */
 interface ParsedOutputStyle {
   readonly style: OutputStyle;
   readonly warnings: readonly string[];

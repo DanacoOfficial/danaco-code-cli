@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Rejestr wbudowanych narzędzi i kontekst wywołania.
+/**
+ * Moduł: tools/registry — rejestr narzędzi wbudowanych i kontekst wywołania.
+ *
+ * Odpowiedzialność: moduł tworzy rejestr wbudowanych narzędzi oraz kontekst wywołania narzędzia,
+ * uzupełniając brakujące elementy konfiguracji i zegara wartościami domyślnymi.
+ *
+ * Zależności: moduł korzysta z funkcji współdzielonych, z konfiguracji i widoków Code CLI oraz z
+ * kontraktu narzędzia.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { err, ok, systemClock } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
@@ -106,6 +114,13 @@ interface ToolContextOptions {
   permission?: ToolContext["permission"];
 }
 
+/**
+ * Tworzy kontekst wywołania narzędzia z opcji; brakująca konfiguracja jest rozwiązywana ze zmiennych
+ * środowiskowych, a brakujący zegar zastępowany zegarem systemowym.
+ *
+ * @param options Opcje kontekstu: środowisko, katalog roboczy, sygnał przerwania, sesja oraz opcjonalne elementy.
+ * @returns Kontekst wywołania narzędzia.
+ */
 function createToolContext(options: ToolContextOptions): ToolContext {
   return {
     config: options.config ?? resolveConfig(options.env),
@@ -144,3 +159,9 @@ async function runBuiltinTool(
 
 export { builtinToolDefinitions, createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool, sessionPortTools };
 export type { SessionToolPorts, ToolContextOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

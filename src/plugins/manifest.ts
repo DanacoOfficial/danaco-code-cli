@@ -71,9 +71,13 @@ interface ReadManifest {
   manifestPath: string;
 }
 
-// Nazwa pliku manifestu pluginu.
+/**
+ * Nazwa pliku manifestu pluginu.
+ */
 const MANIFEST_FILE = "plugin.json";
-// Nazwy katalogów, w których moduł poszukuje manifestu pluginu, w kolejności preferencji.
+/**
+ * Nazwy katalogów, w których wyszukiwany jest manifest pluginu, w kolejności preferencji.
+ */
 const MANIFEST_DIR_NAMES = [".danaco-plugin", ".claude-plugin"];
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 

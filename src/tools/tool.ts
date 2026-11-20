@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Kontrakt narzędzia wbudowanego: definicja, wynik (model widoku), kontekst, walidacja, rejestr.
+/**
+ * Moduł: tools/tool — kontrakt narzędzia wbudowanego.
+ *
+ * Odpowiedzialność: moduł definiuje kontrakt narzędzia wbudowanego: definicję, wynik w postaci
+ * modelu widoku, kontekst wywołania, walidację wejścia oraz rejestr narzędzi.
+ *
+ * Zależności: moduł korzysta z funkcji współdzielonych, z konfiguracji i widoków Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -69,7 +76,11 @@ interface PermissionRequest {
   remote?: { kind: "ssh" | "cloud"; host: string; cwd: string; underlying: SideEffects };
 }
 
+<<<<<<< Updated upstream
 /** Rozstrzygnięcie kontroli uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
+=======
+/** Rozstrzygnięcie bramy uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
+>>>>>>> Stashed changes
 interface PermissionDecision {
   behavior: "allow" | "ask" | "deny";
   reason?: string;
@@ -196,6 +207,12 @@ interface WireTool {
   input_schema: JsonSchemaObject;
 }
 
+/**
+ * Przekształca definicję narzędzia na postać przesyłaną w żądaniu API.
+ *
+ * @param tool Definicja narzędzia.
+ * @returns Definicja w polu `tools` żądania: nazwa, opis i schemat wejścia.
+ */
 function toolToWire(tool: ToolDefinition): WireTool {
   return { name: tool.name, description: tool.description, input_schema: tool.inputSchema };
 }
@@ -262,3 +279,9 @@ export type {
   ToolResult,
   WireTool,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
