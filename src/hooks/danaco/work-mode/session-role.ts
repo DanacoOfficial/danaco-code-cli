@@ -218,7 +218,7 @@ class SessionRole {
     return kinds.includes("*") || kinds.includes(kind);
   }
 
-  /** Sesja nadrzędna forka z historii transkryptu; pusty napis, gdy to nie fork. */
+  /** Rodzic forka z `forkedFrom` albo obcego `sessionId`; pusty napis, gdy to nie fork. */
   forkParent(transcriptPath: string, sessionId: string): string {
     if (!transcriptPath || !sessionId) return "";
     let lines: string[];
@@ -230,16 +230,18 @@ class SessionRole {
     }
     for (const line of lines) {
       if (!line.includes('"sessionId"')) continue;
-      let id: unknown;
+      let ids: unknown[];
       try {
         const entry = parsePythonJson(line);
         if (!isPyDict(entry)) continue;
-        id = entry["sessionId"];
+        const source = entry["forkedFrom"];
+        ids = [isPyDict(source) ? source["sessionId"] : undefined, entry["sessionId"]];
       } catch (failure) {
         if ((failure as Error).name === "JSONDecodeError") continue;
         throw failure;
       }
-      if (typeof id === "string" && id !== sessionId && SESSION_ID.test(id)) return id;
+      const parent = ids.find((id): id is string => typeof id === "string" && id !== sessionId && SESSION_ID.test(id));
+      if (parent !== undefined) return parent;
     }
     return "";
   }

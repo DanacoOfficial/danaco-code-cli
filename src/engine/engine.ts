@@ -190,10 +190,12 @@ interface Engine {
   cache(): CacheInspection;
   /** Stan wznowienia sesji; `undefined` dla sesji nowej. */
   readonly restored: RestoredSession | undefined;
-  /** Kontynuacja tury przerwanej końcem poprzedniego procesu, raz; tekst Operatora dołącza do tej samej tury. */
-  continueInterrupted(events: LoopEvents, signal: AbortSignal, text?: string): Promise<LoopResult | undefined>;
+  /** Tura kontynuacji tury przerwanej końcem poprzedniego procesu bez wiadomości Operatora; bez kontynuacji `undefined`. */
+  continueInterrupted(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   rewind: Rewinder;
   record(entry: SessionRecord): void;
+  /** Sposób otwarcia nowej sesji poleceniem `/clear` z tą sesją jako rodzicem. */
+  clearLaunch(): SessionLaunch;
 }
 
 function clip(text: string, max: number): string {
@@ -460,8 +462,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const persist = (): void => store.sync(history, turnRecords);
   // Wznowienie: wyniki zastępcze, wycofanie zgód zakończonego procesu i treść tury kontynuacji.
   const forked = options.launch?.kind === "resume" && options.launch.fork;
-  const resumeOptions = { now: Date.now(), maxAgeMs: keys.resumeInterruptedTurnMaxAgeMs, prompt: keys.resumePrompt };
-  const resumed = restored === undefined ? undefined : resumeConversation(resumeInput(store.id, restored, forked), resumeOptions, { history, record: (entry) => store.record(entry) });
+  const autoResume = keys.resumeInterruptedTurn || (options.launch?.kind === "resume" && options.launch.replyOnResume === true);
+  const resumeOptions = { now: Date.now(), maxAgeMs: keys.resumeInterruptedTurnMaxAgeMs, prompt: keys.resumePrompt, autoResume };
+  const resumed = restored === undefined ? undefined : resumeConversation(resumeInput(restored, forked), resumeOptions, { history, record: (entry) => store.record(entry) });
   if (resumed !== undefined) persist();
   // Zdarzenia dziennika z wejść bez numeracji (pamięć); numer i znaczniki czasu nadaje dziennik.
   const appendInputs = (events: readonly EventInput[]): void => {
@@ -696,7 +699,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
     maxAgeMs: keys.rewindRequestMaxAgeMs,
   });
-  let continuation = resumed?.continuation;
+  driver.carry(resumed?.continuation);
   return {
     get model() {
       return model;
@@ -747,11 +750,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       }
     },
     restored: resumed?.restored,
-    continueInterrupted(events, signal, text) {
-      const content = continuation;
-      continuation = undefined;
-      return content === undefined ? Promise.resolve(undefined) : driver.continueTurn(content, text, events, signal);
-    },
+    continueInterrupted: (events, signal) => driver.continueTurn(events, signal),
+    clearLaunch: () => ({ kind: "new", persist: store.persist, clearOf: store.kernel }),
     rewind: ports.rewind,
     record: (entry) => store.record(entry),
     resume: (events, signal) => driver.resume(events, signal),

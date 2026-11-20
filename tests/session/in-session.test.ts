@@ -16,19 +16,20 @@ import type { ConversationControl } from "../../src/engine/conversation.ts";
 import { branchTitle, chooseResume } from "../../src/session/switch.ts";
 import type { SessionDirectory, SessionListing } from "../../src/session/switch.ts";
 import type { MessageParam } from "../../src/sdk/types.ts";
-import { messageTexts, openSandbox, readJsonl, runCli, runService, runTerminal, screen, sessionIds, textReply, transcriptFile, userRow } from "./cli-runner.ts";
+import { messageTexts, openSandbox, originKind, readJsonl, runCli, runService, runTerminal, screen, sessionIds, textReply, transcriptFile, userRow } from "./cli-runner.ts";
 import type { SessionSandbox } from "./cli-runner.ts";
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 
-const SESSION = "11111111-2222-4333-8444-555555555555";
-const prompt: ResumeEntry = { type: "user", origin: "operator", sessionId: SESSION, message: { content: "run the tool" } };
-const call: ResumeEntry = { type: "assistant", sessionId: SESSION, message: { content: [{ type: "tool_use", id: "toolu_1", name: "Read", input: {} }] } };
-const results: ResumeEntry = { type: "user", sessionId: SESSION, message: { content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "ok" }] } };
-const reply: ResumeEntry = { type: "assistant", sessionId: SESSION, message: { content: [{ type: "text", text: "done" }] } };
+const SOURCE = "11111111-2222-4333-8444-555555555555";
+const prompt: ResumeEntry = { type: "user", origin: { kind: "human" }, message: { content: "run the tool" } };
+const call: ResumeEntry = { type: "assistant", message: { content: [{ type: "tool_use", id: "toolu_1", name: "Read", input: {} }] } };
+const copiedCall: ResumeEntry = { ...call, forkedFrom: { sessionId: SOURCE, messageUuid: "m-1" } };
+const results: ResumeEntry = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "ok" }] } };
+const reply: ResumeEntry = { type: "assistant", message: { content: [{ type: "text", text: "done" }] } };
 const ended: ResumeEntry = { type: "system", subtype: "turn_duration" };
-const options = { now: 10_000_000, maxAgeMs: 0, prompt: "Continue from where you left off." };
+const options = { now: 10_000_000, maxAgeMs: 0, prompt: "Continue from where you left off.", autoResume: false };
 
 describe("interrupted turn", () => {
   test("the tail of the chain is classified as in the original", () => {
@@ -37,12 +38,13 @@ describe("interrupted turn", () => {
     expect(classifyTail([prompt])).toEqual({ interruption: "interrupted_prompt" });
     expect(classifyTail([prompt, call])).toEqual({ interruption: "interrupted_turn", tail: "unresolved_call" });
     expect(classifyTail([prompt, call, results])).toEqual({ interruption: "interrupted_turn", tail: "tool_result" });
-    expect(classifyTail([prompt, reply, ended, { type: "user", origin: "delivery", message: { content: "event" } }])).toEqual({ interruption: "interrupted_turn", tail: "task_notification" });
+    expect(classifyTail([prompt, reply, ended, { type: "user", origin: { kind: "task-notification" }, message: { content: "event" } }])).toEqual({ interruption: "interrupted_turn", tail: "task_notification" });
+    expect(classifyTail([prompt, call, results, { type: "user", origin: { kind: "auto-continuation" }, message: { content: "go on" } }])).toEqual({ interruption: "interrupted_turn" });
     expect(classifyTail([{ type: "user", isCompactSummary: true, message: { content: "summary" } }])).toEqual({ interruption: "none", tail: "compact_summary" });
   });
 
   test("an unresolved call gets the interrupted result and the turn continues with the resume prompt", () => {
-    const plan = planResume({ sessionId: SESSION, entries: [prompt, call], pending: [], lastActivity: options.now - 120_000, forked: false }, options);
+    const plan = planResume({ entries: [prompt, call], pending: [], lastActivity: options.now - 120_000, forked: false }, options);
     expect(plan.state).toEqual({ interruption: "interrupted_turn", tail: "unresolved_call", stale: false, ageMinutes: 2, continued: true });
     expect(plan.placeholders).toEqual([{ type: "tool_result", tool_use_id: "toolu_1", content: CALL_INTERRUPTED, is_error: true }]);
     expect(plan.continuation).toEqual([{ type: "text", text: options.prompt }]);
@@ -53,19 +55,21 @@ describe("interrupted turn", () => {
 
   test("an approval left unanswered is withdrawn and a forked copy reports a call recorded by its source", () => {
     const pending = [{ requestId: "req-1", toolUseId: "toolu_1", tool: "Bash" }];
-    const asked = planResume({ sessionId: SESSION, entries: [prompt, call], pending, lastActivity: options.now, forked: false }, options);
+    const asked = planResume({ entries: [prompt, call], pending, lastActivity: options.now, forked: false }, options);
     expect(asked.placeholders[0]?.content).toBe(APPROVAL_EXPIRED);
     expect(asked.withdrawn).toEqual(pending);
-    const copy = planResume({ sessionId: "99999999-2222-4333-8444-555555555555", entries: [prompt, call], pending: [], lastActivity: options.now, forked: true }, options);
+    const copy = planResume({ entries: [prompt, copiedCall], pending: [], lastActivity: options.now, forked: true }, options);
     expect(copy.placeholders[0]?.content).toBe(NOT_IN_COPY);
+    const own = planResume({ entries: [prompt, call], pending: [], lastActivity: options.now, forked: true }, options);
+    expect(own.placeholders[0]?.content).toBe(CALL_INTERRUPTED);
   });
 
   test("a turn older than the age limit is stale and is not continued, an interrupted prompt is resubmitted", () => {
-    const stale = planResume({ sessionId: SESSION, entries: [prompt, call], pending: [], lastActivity: options.now - 5_000, forked: false }, { ...options, maxAgeMs: 1 });
+    const stale = planResume({ entries: [prompt, call], pending: [], lastActivity: options.now - 5_000, forked: false }, { ...options, maxAgeMs: 1 });
     expect(stale.state).toMatchObject({ stale: true, continued: false });
     expect(stale.continuation).toBeUndefined();
     expect(stale.placeholders).toHaveLength(1);
-    const resubmit = planResume({ sessionId: SESSION, entries: [prompt], pending: [], lastActivity: options.now, forked: false }, options);
+    const resubmit = planResume({ entries: [prompt], pending: [], lastActivity: options.now, forked: false }, options);
     expect(resubmit.continuation).toEqual([]);
     expect(resubmit.state.continued).toBe(true);
   });
@@ -74,15 +78,17 @@ describe("interrupted turn", () => {
     const history: MessageParam[] = [{ role: "user", content: "run the tool" }, { role: "assistant", content: [{ type: "tool_use", id: "toolu_1", name: "Read", input: {} }] }];
     const recorded: unknown[] = [];
     const pending = [{ requestId: "req-1", toolUseId: "toolu_1", tool: "Bash" }];
-    const input = { sessionId: SESSION, entries: [prompt, call], pending, lastActivity: options.now, forked: false, title: "t", permissionMode: "plan" };
+    const input = { entries: [prompt, call], pending, lastActivity: options.now, forked: false, title: "t", permissionMode: "plan" };
     const resumed = resumeConversation(input, options, { history, record: (entry) => void recorded.push(entry) });
     expect(recorded).toEqual([
       { type: "permission-request", requestId: "req-1", toolUseId: "toolu_1", tool: "Bash", state: "withdrawn" },
       { type: "system", subtype: "session_resumed", interruption: "interrupted_turn", tail: "unresolved_call", stale: false, ageMinutes: 0, continued: true },
     ]);
     expect(history).toHaveLength(3);
-    expect(resumed.restored).toMatchObject({ planMode: true, title: "t", withdrawn: pending });
+    expect(resumed.restored).toMatchObject({ planMode: true, title: "t", withdrawn: pending, autoResume: false });
     expect(resumeConversation({ ...input, forked: true }, options, { history: [], record: () => {} }).restored.planMode).toBe(false);
+    expect(resumeConversation(input, { ...options, autoResume: true }, { history: [], record: () => {} }).restored.autoResume).toBe(true);
+    expect(resumeConversation({ ...input, entries: [prompt, reply] }, { ...options, autoResume: true }, { history: [], record: () => {} }).restored.autoResume).toBe(false);
   });
 
   test("the model of a resumed session comes from the flag, then the configured variable, then the transcript", () => {
@@ -181,17 +187,17 @@ describe("rewind", () => {
       if (input["plan_id"] === undefined) return { ok: true, text: "", data: { plan_id: "plan-1", steps: [{ path: "/w/a.txt" }, { path: "/w/b.txt" }] } };
       return { ok: false, text: "", data: { operations: [], remaining: 2 } };
     };
-    expect(await rewinder(failing).rewind.files("m2", false)).toEqual({ canRewind: false, filesChanged: [], error: "No files were restored: 2 files failed" });
+    expect(await rewinder(failing).rewind.files("m2", false)).toEqual({ canRewind: false, filesChanged: [], error: "No files were restored: 2 files failed (backup missing, or the file could not be updated)" });
   });
 
   test("a target is found by the turn of a client row or by an entry of the chain, with the assistant entry before it", () => {
     const entries = [
       { type: "system", uuid: "e0" },
-      { type: "user", uuid: "e1", turn: 1, origin: "operator", message: { content: "first" } },
+      { type: "user", uuid: "e1", turn: 1, origin: { kind: "human" }, message: { content: "first" } },
       { type: "assistant", uuid: "e2", message: { content: [{ type: "tool_use", id: "t" }] } },
       { type: "user", uuid: "e3", message: { content: [{ type: "tool_result", tool_use_id: "t" }] } },
       { type: "assistant", uuid: "e4", message: { content: "done" } },
-      { type: "user", uuid: "e5", turn: 2, origin: "operator", message: { content: "second" } },
+      { type: "user", uuid: "e5", turn: 2, origin: { kind: "human" }, message: { content: "second" } },
     ];
     const turns = [
       { number: 1, message: "first" },
@@ -272,7 +278,7 @@ describe("session commands in the other mode", () => {
       const source = sessionIds(sandbox)[0] ?? "";
       const run = await runTerminal(sandbox, ["--resume", source], ["/fork", "after the fork", "/exit"]);
       const forked = sessionIds(sandbox).find((id) => id !== source) ?? "";
-      const prompts = (id: string) => readJsonl(transcriptFile(sandbox, id)).filter((row) => row["type"] === "user" && row["origin"] === "operator");
+      const prompts = (id: string) => readJsonl(transcriptFile(sandbox, id)).filter((row) => row["type"] === "user" && originKind(row) === "human");
 
       expect(run.code).toBe(0);
       expect(screen(run.stdout)).toContain("Forked conversation into session " + forked + ". Resume it with: /resume " + forked);
@@ -330,7 +336,7 @@ describe("session commands in the other mode", () => {
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       const base = { sessionId: id, timestamp: new Date().toISOString(), cwd: sandbox.cwd, version: "1.1.0", isSidechain: false };
       const start = { ...base, type: "system", subtype: "session_start", uuid: "e0", parentUuid: null, isMeta: true, transition: "new", model: "danaco-haiku-4-5" };
-      const prompt = { ...base, type: "user", uuid: "e1", parentUuid: "e0", turn: 1, origin: "operator", message: { role: "user", content: "run the tool" } };
+      const prompt = { ...base, type: "user", uuid: "e1", parentUuid: "e0", turn: 1, origin: { kind: "human" }, message: { role: "user", content: "run the tool" } };
       const usage = { input_tokens: 1, output_tokens: 1 };
       const call = { ...base, type: "assistant", uuid: "e2", parentUuid: "e1", message: { id: "m0", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id: "toolu_lost", name: "Read", input: {} }], stop_reason: "tool_use", stop_sequence: null, usage } };
       writeFileSync(join(dir, "transcript.jsonl"), [start, prompt, call].map((row) => JSON.stringify(row) + "\n").join(""), { mode: 0o600 });

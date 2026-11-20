@@ -12,10 +12,11 @@ import { AppendOnlyJournal } from "../core/journal.ts";
 import { EventBus } from "../core/event-bus.ts";
 import { VirtualClock } from "../core/clock.ts";
 import { resolveCoreConfig } from "../core/keys.ts";
+import { ContentStore } from "../core/content-store.ts";
 import { SessionKernel } from "../core/session-kernel.ts";
-import { historyStore, openTurnOf, sessionIdentityStore } from "../core/history.ts";
+import { forkOf, historyStore, openTurnOf, sessionIdentityStore } from "../core/history.ts";
 import type { HistoryCommand, HistoryState, SessionIdentityCommand, SessionIdentityState } from "../core/history.ts";
-import type { ImagePort } from "./types.ts";
+import type { BlobRewrite, ImagePort } from "./types.ts";
 
 function sessionBus(journal: AppendOnlyJournal, env: EnvSource): EventBus {
   const config = resolveCoreConfig(env);
@@ -80,17 +81,46 @@ function resumedKernel(sessionId: string, journal: AppendOnlyJournal, env: EnvSo
   return kernel;
 }
 
-/** Sesja docelowa rozwidlenia: przez port obrazów albo z identyfikacją rodzica. */
-async function forkedKernel(parentId: string, parentJournal: AppendOnlyJournal, sessionId: string, journal: AppendOnlyJournal, env: EnvSource, cwd: string, images?: ImagePort): Promise<SessionKernel> {
+interface ForkTarget {
+  sessionId: string;
+  journal: AppendOnlyJournal;
+  transition: "fork" | "branch";
+}
+
+function forkedIdentity(parent: SessionKernel, sessionId: string): BlobRewrite {
+  const forked = forkOf(parent.state<SessionIdentityState>(sessionIdentityStore.id), sessionId);
+  return (blobs) => ({ ...blobs, [sessionIdentityStore.id]: sessionIdentityStore.snapshot(forked) });
+}
+
+async function forkBase(parentId: string, parentJournal: AppendOnlyJournal, target: ForkTarget, env: EnvSource, cwd: string, images?: ImagePort): Promise<SessionKernel> {
   if (images === undefined) {
-    const kernel = createKernel(sessionId, sessionBus(journal, env), env);
+    const kernel = createKernel(target.sessionId, sessionBus(target.journal, env), env);
     identify(kernel, cwd, parentId);
     return kernel;
   }
   await parentJournal.load();
   const parent = createKernel(parentId, sessionBus(new AppendOnlyJournal(), env), env);
   rebuild(parent, parentJournal, images);
-  return images.fork(parent, sessionId, sessionBus(journal, env));
+  return images.derive(parent, target.sessionId, sessionBus(target.journal, env), forkedIdentity(parent, target.sessionId));
+}
+
+/** Sesja docelowa rozwidlenia przez port obrazów albo z identyfikacją rodzica; przejście `fork` albo `branch` trafia do dziennika. */
+async function forkedKernel(parentId: string, parentJournal: AppendOnlyJournal, target: ForkTarget, env: EnvSource, cwd: string, images?: ImagePort): Promise<SessionKernel> {
+  const kernel = await forkBase(parentId, parentJournal, target, env, cwd, images);
+  identity(kernel, { type: "session.transition", payload: { kind: target.transition, nextId: target.sessionId } });
+  return kernel;
+}
+
+/**
+ * Sesja po `/clear`: tożsamość bieżącej sesji przechodzi przejściem `clear` na nowy identyfikator z
+ * bieżącą sesją jako rodzicem, a historia tur zaczyna się od nowa.
+ */
+function clearedKernel(parent: SessionKernel, sessionId: string, journal: AppendOnlyJournal, env: EnvSource, images?: ImagePort): SessionKernel {
+  const bus = sessionBus(journal, env);
+  const rewrite: BlobRewrite = (blobs) => ({ ...blobs, [historyStore.id]: historyStore.snapshot(historyStore.init(parent.config)) });
+  const kernel = images === undefined ? parent.fork(sessionId, bus, new ContentStore(parent.config.contentHash), { rewrite }).kernel : images.derive(parent, sessionId, bus, rewrite);
+  identity(kernel, { type: "session.transition", payload: { kind: "clear", nextId: sessionId, setCurrentAsParent: true } });
+  return kernel;
 }
 
 /** Odcięcie `removed` ostatnich tur: rozwidlenie historii na ostatniej zachowanej turze i cofnięcie każdej odciętej. */
@@ -143,4 +173,4 @@ class SessionLedger {
   }
 }
 
-export { SessionLedger, forkedKernel, newSessionKernel, restoreTurns, resumedKernel, undoTurns };
+export { SessionLedger, clearedKernel, forkedKernel, newSessionKernel, restoreTurns, resumedKernel, undoTurns };

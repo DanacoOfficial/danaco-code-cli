@@ -12,22 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { LOCK_FILE } from "../../src/session/lock.ts";
-import {
-  CLI,
-  messageTexts,
-  openSandbox,
-  readJsonl,
-  runCli,
-  runService,
-  runTerminal,
-  screen,
-  sessionDir,
-  sessionIds,
-  textReply,
-  toolReply,
-  transcriptFile,
-  userRow,
-} from "./cli-runner.ts";
+import { CLI, messageTexts, openSandbox, originKind, readJsonl, runCli, runService, runTerminal, screen, sessionDir, sessionIds, textReply, toolReply, transcriptFile, userRow } from "./cli-runner.ts";
 import type { Reply, Row, SessionSandbox } from "./cli-runner.ts";
 
 const NOTES = "notes.txt";
@@ -91,7 +76,7 @@ function bytesOf(id: string): string {
 
 /** `uuid` wpisu łańcucha bieżącej rozmowy: wiadomość Operatora o treści `text` albo ostatni wpis `assistant` przed nią. */
 function promptEntry(id: string, text: string): Row {
-  const row = transcriptOf(id).findLast((entry) => entry["origin"] === "operator" && (entry["message"] as Row)["content"] === text);
+  const row = transcriptOf(id).findLast((entry) => originKind(entry) === "human" && (entry["message"] as Row)["content"] === text);
   if (row === undefined) throw new Error("No prompt: " + text);
   return row;
 }
@@ -137,9 +122,16 @@ test("a terminal session continues an interrupted turn with its model, rewinds c
   expect(killed).not.toBe(0);
   expect(notes()).toBe("version 3\n");
   expect(bodyEndingWith("user: write version 2")["model"]).toBe(SONNET);
-  expect(afterKill.findLast((row) => typeof row["uuid"] === "string")).toMatchObject({ type: "assistant", message: { stop_reason: "tool_use" } });
+  const killedCall = afterKill.findLast((row) => row["type"] === "assistant");
+  expect(killedCall).toMatchObject({ message: { stop_reason: "tool_use" } });
+  expect(afterKill.findLast((row) => typeof row["uuid"] === "string")).toMatchObject({
+    type: "user",
+    parentUuid: killedCall?.["uuid"],
+    sourceToolAssistantUUID: killedCall?.["uuid"],
+    message: { content: [{ type: "tool_result" }] },
+  });
 
-  const terminal = await runTerminal(sandbox, ["--continue"], ["/rewind 2", "y", "\u0015after the rewind", "/exit"]);
+  const terminal = await runTerminal(sandbox, ["--continue", "--reply-on-resume"], ["/rewind 2", "y", "\u0015after the rewind", "/exit"]);
   const text = screen(terminal.stdout);
   const continued = bodyEndingWith("user: tool_result | " + CONTINUE);
   const rewound = messageTexts(bodyEndingWith("user: after the rewind"));
@@ -147,10 +139,10 @@ test("a terminal session continues an interrupted turn with its model, rewinds c
   expect(terminal.code).toBe(0);
   expect(text).toContain("Session " + main);
   expect(continued["model"]).toBe(SONNET);
-  expect(JSON.stringify(continued["messages"])).toContain(INTERRUPTED);
+  expect(JSON.stringify(continued["messages"])).not.toContain(INTERRUPTED);
   expect(transcriptOf(main).filter((row) => row["subtype"] === "session_resumed").map((row) => row["interruption"])).toEqual(["none", "none", "interrupted_turn"]);
-  expect(transcriptOf(main).findLast((row) => row["subtype"] === "session_resumed")).toMatchObject({ tail: "unresolved_call", stale: false, continued: true });
-  expect(transcriptOf(main).find((row) => row["origin"] === "continuation")).toMatchObject({ isMeta: true, message: { content: [{ type: "text", text: CONTINUE }] } });
+  expect(transcriptOf(main).findLast((row) => row["subtype"] === "session_resumed")).toMatchObject({ tail: "tool_result", stale: false, continued: true });
+  expect(transcriptOf(main).find((row) => originKind(row) === "auto-continuation")).toMatchObject({ isMeta: true, message: { content: [{ type: "text", text: CONTINUE }] } });
   expect(text).toContain("Rewind to turn 2? [y/N]");
   expect(text).toContain("> write version 2");
   expect(notes()).toBe("version 1\n");
@@ -246,7 +238,7 @@ test("a service session migrates history.json, continues its interrupted turn, r
     userRow("/branch Service branch"),
     userRow("in the branch"),
   ];
-  const run = await runService(sandbox, ["--resume", legacyId], rows);
+  const run = await runService(sandbox, ["--resume", legacyId, "--reply-on-resume"], rows);
   const response = (id: string): Row | undefined => (run.rows.find((row) => row["type"] === "control_response" && (row["response"] as Row)["request_id"] === id)?.["response"] as Row | undefined);
   const inits = [...new Set(run.rows.filter((row) => row["type"] === "system" && row["subtype"] === "init").map((row) => row["session_id"]))];
   const continued = bodyEndingWith("user: tool_result | " + CONTINUE);
@@ -255,9 +247,9 @@ test("a service session migrates history.json, continues its interrupted turn, r
   const [forkedId = "", background = ""] = forkedIds;
   const branchId = /You are now in the new branch \(session (\S+)\)/.exec(outputs.join("\n"))?.[1] ?? "";
   const migrated = transcriptOf(legacyId);
-  // Proces w tle kończy turę wpisem `turn_duration` sesji rozwidlonej i zamyka sesję usunięciem blokady.
+  // Proces w tle kończy turę własnym wpisem `turn_duration` (bez `forkedFrom` kopii) i zamyka sesję usunięciem blokady.
   const answered = (): boolean =>
-    transcriptOf(background).some((row) => row["subtype"] === "turn_duration" && row["sessionId"] === background) && !existsSync(join(sessionDir(sandbox, background), LOCK_FILE));
+    transcriptOf(background).some((row) => row["subtype"] === "turn_duration" && row["forkedFrom"] === undefined) && !existsSync(join(sessionDir(sandbox, background), LOCK_FILE));
   for (let waited = 0; !answered() && waited < 30_000; waited += 100) await Bun.sleep(100);
 
   expect(run.code).toBe(0);
@@ -266,7 +258,7 @@ test("a service session migrates history.json, continues its interrupted turn, r
   expect(continued["model"]).toBe(SONNET);
   expect(messageTexts(continued).slice(0, 4)).toEqual(["user: old question", "assistant: old answer", "user: read the notes", "assistant: tool_use:Read"]);
   expect(JSON.stringify(continued["messages"])).toContain(INTERRUPTED);
-  expect(migrated.find((row) => row["origin"] === "continuation")).toMatchObject({ isMeta: true });
+  expect(migrated.find((row) => originKind(row) === "auto-continuation")).toMatchObject({ isMeta: true });
   expect(response("files-preview")).toMatchObject({ subtype: "success", response: { canRewind: true, filesChanged: [join(sandbox.cwd, NOTES)] } });
   expect(response("files")).toMatchObject({ subtype: "success", response: { canRewind: true } });
   expect(notes()).toBe("original\n");

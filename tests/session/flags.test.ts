@@ -59,7 +59,7 @@ function rows(id: string, conversation: Conversation): Row[] {
   const start = { type: "system", subtype: "session_start", uuid: `${id.slice(0, 8)}-1111-4111-8111-000000000000`, parentUuid: null, sessionId: id, timestamp: conversation.at, cwd: conversation.cwd, sessionKind: conversation.kind ?? "interactive" };
   const title = conversation.title === undefined ? [] : [{ type: "custom-title", customTitle: conversation.title, sessionId: id, timestamp: conversation.at }];
   if (conversation.prompt === null) return [start, ...title];
-  const prompt = { type: "user", uuid: `${id.slice(0, 8)}-2222-4222-8222-000000000000`, parentUuid: start.uuid, sessionId: id, timestamp: conversation.at, origin: "operator", turn: 1, message: { role: "user", content: conversation.prompt ?? "question  of\nthe session" } };
+  const prompt = { type: "user", uuid: `${id.slice(0, 8)}-2222-4222-8222-000000000000`, parentUuid: start.uuid, sessionId: id, timestamp: conversation.at, origin: { kind: "human" }, turn: 1, message: { role: "user", content: conversation.prompt ?? "question  of\nthe session" } };
   return [start, ...title, prompt];
 }
 
@@ -203,6 +203,19 @@ describe("resolving session flags", () => {
       launch: { kind: "resume", target: { sessionId: ID_A }, fork: false, persist: true },
     });
     expect(plan(at, true)).toEqual({ kind: "open", launch: { kind: "resume", target: { sessionId: ID_A }, fork: false, persist: true } });
+  });
+
+  test("--reply-on-resume asks for the continuation turn of an interrupted turn right after the resume", () => {
+    writeSession(ID_A, { cwd: work, at: "2026-11-20T01:00:00.000Z" });
+
+    expect(plan(["--resume", ID_A, "--reply-on-resume", "-p", "x"])).toEqual({
+      kind: "open",
+      launch: { kind: "resume", target: { sessionId: ID_A }, fork: false, persist: true, replyOnResume: true },
+    });
+    expect(plan(["--resume", ID_A, "--reply-on-resume"], true)).toEqual({
+      kind: "open",
+      launch: { kind: "resume", target: { sessionId: ID_A }, fork: false, persist: true, replyOnResume: true },
+    });
   });
 });
 

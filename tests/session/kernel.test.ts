@@ -11,7 +11,7 @@ import { AppendOnlyJournal } from "../../src/core/journal.ts";
 import { openTurnOf } from "../../src/core/history.ts";
 import type { HistoryState, SessionIdentityView } from "../../src/core/history.ts";
 import type { SessionKernel } from "../../src/core/session-kernel.ts";
-import { SessionLedger, forkedKernel, newSessionKernel, restoreTurns, undoTurns } from "../../src/session/kernel.ts";
+import { SessionLedger, clearedKernel, forkedKernel, newSessionKernel, restoreTurns, undoTurns } from "../../src/session/kernel.ts";
 
 function historyOf(kernel: SessionKernel): HistoryState {
   return kernel.state<HistoryState>("history");
@@ -88,12 +88,28 @@ test("restoring a branch drops the turns after it and appends the branch turns m
   expect(turnIds(kernel)).toEqual(["turn-1", "branch-2"]);
 });
 
-test("a fork without session images gets its own identity with the parent session and the working directory", async () => {
+test("a fork without session images gets its own identity with the parent session and records the fork transition", async () => {
   const parentJournal = new AppendOnlyJournal();
-  const child = await forkedKernel("session-parent", parentJournal, "session-child", new AppendOnlyJournal(), {}, "/work");
+  const child = await forkedKernel("session-parent", parentJournal, { sessionId: "session-child", journal: new AppendOnlyJournal(), transition: "branch" }, {}, "/work");
   const view = child.view<SessionIdentityView>("session");
   expect(view.id).toBe("session-child");
   expect(view.parentId).toBe("session-parent");
   expect(view.project?.cwd).toBe("/work");
+  expect(view.lastTransition).toMatchObject({ kind: "branch", toId: "session-child" });
   expect(historyOf(child).turns).toEqual([]);
+});
+
+test("a session after /clear takes over the identity with the cleared session as parent and starts an empty turn history", () => {
+  const { kernel } = sessionWith(["turn-1", "turn-2"]);
+  const journal = new AppendOnlyJournal();
+  const cleared = clearedKernel(kernel, "session-next", journal, {});
+  const view = cleared.view<SessionIdentityView>("session");
+  expect(view.id).toBe("session-next");
+  expect(view.parentId).toBe("session-test");
+  expect(view.project?.cwd).toBe("/work");
+  expect(view.lastTransition).toMatchObject({ kind: "clear", fromId: "session-test", toId: "session-next" });
+  expect(view.earlierSessionIds).toContain("session-test");
+  expect(historyOf(cleared).turns).toEqual([]);
+  expect(turnIds(kernel)).toEqual(["turn-1", "turn-2"]);
+  expect(journal.replay().some((event) => event.type === "session.transitioned")).toBe(true);
 });

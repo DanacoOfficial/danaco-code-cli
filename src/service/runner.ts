@@ -99,6 +99,8 @@ interface ServiceEngine {
   continueInterrupted?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   rewind?: Rewinder;
   record?(entry: SessionRecord): void;
+  /** Sposób otwarcia nowej sesji poleceniem `/clear` z tą sesją jako rodzicem. */
+  clearLaunch?(): SessionLaunch;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -410,10 +412,10 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   /** Przejście do innej sesji: nowy obiekt sesji, zamknięcie poprzedniego i wiersz init z nowym identyfikatorem. */
-  const openSession = async (target: { sessionId: string; title?: string }): Promise<string | undefined> => {
+  const openSession = async (target: { launch: SessionLaunch; title?: string }): Promise<string | undefined> => {
     let next: ServiceEngine;
     try {
-      next = await options.createEngine({ permission: gate, emit: emitView }, { kind: "resume", target: { sessionId: target.sessionId }, fork: false, persist: true });
+      next = await options.createEngine({ permission: gate, emit: emitView }, target.launch);
     } catch (failure) {
       return failure instanceof Error ? failure.message : `${failure}`;
     }
@@ -427,6 +429,14 @@ async function runService(options: ServiceOptions): Promise<number> {
     writeInit();
     restoreSession();
     return undefined;
+  };
+
+  /** `/clear` otwiera nową sesję z bieżącą jako rodzicem, polecenia sesji wznowienie wskazanej sesji. */
+  const openTarget = (effect: CommandEffect | undefined, session: SwitchOutcome | undefined): Promise<string | undefined> => {
+    if (effect?.kind === "clear" && engine.clearLaunch !== undefined) return openSession({ launch: engine.clearLaunch() });
+    if (session?.open === undefined) return Promise.resolve(undefined);
+    const title = session.open.title === undefined ? {} : { title: session.open.title };
+    return openSession({ launch: { kind: "resume", target: { sessionId: session.open.sessionId }, fork: false, persist: true }, ...title });
   };
 
   const sessionResult = (failed: string | undefined): void => {
@@ -457,7 +467,7 @@ async function runService(options: ServiceOptions): Promise<number> {
       return false;
     }
     const session = await runSessionEffect(outcome.effect);
-    const opened = session?.open === undefined ? undefined : await openSession(session.open);
+    const opened = await openTarget(outcome.effect, session);
     const panel = runPanelEffect(outcome.effect, turn.row);
     const view = panel?.view ?? outcome.view;
     writer.write({
@@ -637,7 +647,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     stopDeliveries?.();
     stopOperatorEvents?.();
   }
-  /** Wznowiona sesja: pytania o zgodę do wycofania po najbliższym wierszu init i tura kontynuacji przed nowym wejściem. */
+  /** Wznowiona sesja: pytania o zgodę do wycofania po najbliższym wierszu init; tura kontynuacji przed nowym wejściem tylko na żądanie. */
   function restoreSession(): void {
     const restored = engine.restored;
     if (restored?.planMode === true && options.permissionMode === "default") permissions.setMode("plan");
@@ -645,7 +655,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     engine.record?.({ type: "permission-mode", permissionMode: permissions.mode() });
     if (restored === undefined) return;
     withdrawn = restored.withdrawn.map((item) => item.requestId);
-    if (restored.state.continued) schedule({ uuid: options.newUuid(), text: "", row: syntheticRow(), continuation: true });
+    if (restored.autoResume) schedule({ uuid: options.newUuid(), text: "", row: syntheticRow(), continuation: true });
   }
   subscribeEngine();
   restoreSession();

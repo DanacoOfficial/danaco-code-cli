@@ -93,6 +93,7 @@ class TurnDriver {
   #chain: Promise<unknown> = Promise.resolve();
   readonly #interrupts = new Set<AbortController>();
   #runs = 0;
+  #carried: ContentBlockParam[] | undefined;
 
   constructor(host: TurnHost) {
     this.#host = host;
@@ -118,10 +119,18 @@ class TurnDriver {
     return this.#host.history.length;
   }
 
+  /**
+   * Treść kontynuacji tury przerwanej końcem procesu czeka na pierwszą turę: wiadomość Operatora, turę ze
+   * zdarzeń albo `continueTurn`; dołącza do ostatniej wiadomości `user`, a tura zachowuje numer.
+   */
+  carry(content: ContentBlockParam[] | undefined): void {
+    this.#carried = content;
+  }
+
   /** Tura z wiadomości Operatora; domyślnie po niej biegną tury ze zdarzeń zadań w tle aż do ich wyczerpania. */
   send(text: string, events: LoopEvents, signal: AbortSignal, options: SendOptions = {}): Promise<LoopResult> {
     return this.#exclusive(signal, async (linked) => {
-      const first = await this.#operatorTurn(text, events, linked);
+      const first = this.#carried === undefined ? await this.#operatorTurn(text, events, linked) : await this.#continued(text, events, linked);
       if (options.follow === false || first.end !== "completed" || first.turns === 0) return first;
       return this.#follow(first, events, linked);
     });
@@ -132,20 +141,9 @@ class TurnDriver {
     return this.#exclusive(signal, (linked) => this.#deliveryTurn(events, linked));
   }
 
-  /**
-   * Dalszy ciąg tury przerwanej końcem procesu: treść dołącza do ostatniej wiadomości `user` bez hooka
-   * wiadomości, a tura zachowuje numer. Tekst Operatora przechodzi przez hook jak wpisana wiadomość.
-   */
-  continueTurn(content: ContentBlockParam[], text: string | undefined, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
-    return this.#exclusive(signal, async (linked) => {
-      const prompt = text === undefined ? undefined : await this.#host.prompt(text, linked);
-      if (prompt?.blocked === true) {
-        this.#host.blocked(prompt.reason);
-        return NOTHING;
-      }
-      const added = prompt === undefined ? content : [...content, ...blocks(prompt.content)];
-      return this.#run({ origin: "delivery", text: text ?? "", content: added, operator: text === undefined ? [] : [text], continuation: content.length }, events, linked);
-    });
+  /** Tura kontynuacji bez wiadomości Operatora; bez czekającej kontynuacji `undefined`. */
+  continueTurn(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
+    return this.#exclusive(signal, async (linked) => (this.#carried === undefined ? undefined : this.#continued(undefined, events, linked)));
   }
 
   /** Tury ze zdarzeń aż do chwili, w której nic nie działa w tle i skrzynka jest pusta. */
@@ -212,8 +210,24 @@ class TurnDriver {
     return this.#run({ origin: "operator", text, content: prompt.content, operator: [text] }, events, signal);
   }
 
+  /** Kontynuacja bez hooka wiadomości; tekst Operatora przechodzi przez hook jak wpisana wiadomość. */
+  async #continued(text: string | undefined, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
+    const content = this.#carried ?? [];
+    this.#carried = undefined;
+    if (text !== undefined) this.#host.inbox.release();
+    const prompt = text === undefined ? undefined : await this.#host.prompt(text, signal);
+    if (prompt?.blocked === true) {
+      this.#carried = content;
+      this.#host.blocked(prompt.reason);
+      return NOTHING;
+    }
+    const added = prompt === undefined ? content : [...content, ...blocks(prompt.content)];
+    return this.#run({ origin: "delivery", text: text ?? "", content: added, operator: text === undefined ? [] : [text], continuation: content.length }, events, signal);
+  }
+
   /** Wiadomość Operatora ze skrzynki przechodzi przez hook jak wpisana; same zdarzenia narzędzi jako powiadomienie. */
   async #deliveryTurn(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
+    if (this.#carried !== undefined && this.#host.inbox.wakeful) return this.#continued(undefined, events, signal);
     const batch = this.#host.inbox.take();
     if (batch === undefined) return undefined;
     const operator = batch.operator.join("\n\n");

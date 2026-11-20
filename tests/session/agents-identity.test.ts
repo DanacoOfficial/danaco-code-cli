@@ -24,6 +24,7 @@ import { SessionKernel } from "../../src/core/session-kernel.ts";
 import { historyStore, sessionIdentityStore } from "../../src/core/history.ts";
 import type { HistoryState, SessionIdentityState } from "../../src/core/history.ts";
 import { IMAGE_EVENT, IMAGES_DIRECTORY, SessionImages } from "../../src/session/images.ts";
+import { forkedKernel } from "../../src/session/kernel.ts";
 import { LOCK_FILE, SessionLock, lockHolder, lockRefusal } from "../../src/session/lock.ts";
 import { AgentRun } from "../../src/tools/agents/runner.ts";
 import { AgentStore, readAgentsSettings } from "../../src/tools/agents/index.ts";
@@ -172,15 +173,11 @@ describe("session kernel identity", () => {
 
     const newId = randomUUID();
     const images = new SessionImages(root, config);
-    const parentJournal = journalOf(sourceId);
-    await parentJournal.load();
-    const parent = kernelOf(sourceId, parentJournal, config);
-    const sourceImage = images.latest(sourceId);
-    expect(sourceImage?.sessionId).toBe(sourceId);
-    if (sourceImage !== undefined) parent.restore(sourceImage, images.store);
-    parent.replay(parentJournal.replay((sourceImage?.seq ?? 0) + 1));
+    expect(images.latest(sourceId)?.sessionId).toBe(sourceId);
     const targetJournal = journalOf(newId);
-    const child = images.fork(parent, newId, new EventBus(targetJournal, new VirtualClock("wall", systemClock), "block", 100));
+    const target = { sessionId: newId, journal: targetJournal, transition: "fork" as const };
+    const child = await forkedKernel(sourceId, journalOf(sourceId), target, { DANACO_SNAPSHOT_EVERY_N_TURNS: "1" }, "/w", images);
+    expect(identityOf(child).transitions.map((transition) => [transition.kind, transition.fromId, transition.toId])).toEqual([["fork", newId, newId]]);
     turn(child, "turn-c");
     await targetJournal.flush();
     await images.flush();

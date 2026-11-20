@@ -16,9 +16,9 @@ type TailKind = "reply" | "unresolved_call" | "tool_result" | "task_notification
 interface ResumeEntry {
   type: string;
   subtype?: string;
-  sessionId?: string;
-  origin?: string;
+  origin?: { kind?: string };
   isCompactSummary?: boolean;
+  forkedFrom?: unknown;
   message?: { content?: unknown };
 }
 
@@ -31,7 +31,6 @@ interface ResumeState {
 }
 
 interface ResumeInput {
-  sessionId: string;
   entries: readonly ResumeEntry[];
   pending: readonly PendingPermission[];
   /** Znacznik czasu ostatniego wpisu rozmowy w ms; `0`, gdy nieznany. */
@@ -43,6 +42,8 @@ interface ResumeOptions {
   now: number;
   maxAgeMs: number;
   prompt: string;
+  /** Zmienna `DANACO_ENGINE_RESUME_INTERRUPTED_TURN` albo flaga `--reply-on-resume`. */
+  autoResume: boolean;
 }
 
 type PermissionEntry = { type: "permission-request"; state: PermissionState } & PendingPermission;
@@ -54,6 +55,8 @@ interface RestoredSession {
   title: string;
   /** Ostatni zapisany tryb uprawnień to `plan`, a sesja nie jest rozwidleniem; host przywraca tryb bez flagi trybu. */
   planMode: boolean;
+  /** Host uruchamia turę kontynuacji od razu; bez tego kontynuacja dołącza do pierwszej tury. */
+  autoResume: boolean;
 }
 
 interface ResumePlan {
@@ -81,14 +84,14 @@ function isConversation(entry: ResumeEntry): boolean {
   return entry.type === "user" || entry.type === "assistant";
 }
 
-/** Wywołania ostatniego wpisu `assistant` łańcucha bez wyniku w późniejszych wpisach. */
-function unresolvedCalls(entries: readonly ResumeEntry[]): { id: string; sessionId: string | undefined }[] {
+/** Wywołania ostatniego wpisu `assistant` łańcucha bez wyniku w późniejszych wpisach; `copied` dla kopii z rozwidlenia. */
+function unresolvedCalls(entries: readonly ResumeEntry[]): { id: string; copied: boolean }[] {
   const index = entries.findLastIndex((entry) => entry.type === "assistant");
   if (index === -1) return [];
   const answered = new Set(entries.slice(index + 1).flatMap((entry) => blocksOf(entry).filter((block) => block["type"] === "tool_result").map((block) => String(block["tool_use_id"]))));
   const assistant = entries[index];
   const calls = blocksOf(assistant ?? { type: "assistant" }).filter((block) => block["type"] === "tool_use" && !answered.has(String(block["id"])));
-  return calls.map((block) => ({ id: String(block["id"]), sessionId: assistant?.sessionId }));
+  return calls.map((block) => ({ id: String(block["id"]), copied: assistant?.forkedFrom !== undefined }));
 }
 
 interface TailClass {
@@ -99,8 +102,8 @@ interface TailClass {
 function userTail(entry: ResumeEntry): TailClass {
   if (entry.isCompactSummary === true) return { interruption: "none", tail: "compact_summary" };
   if (blocksOf(entry).some((block) => block["type"] === "tool_result")) return { interruption: "interrupted_turn", tail: "tool_result" };
-  if (entry.origin === "delivery") return { interruption: "interrupted_turn", tail: "task_notification" };
-  return { interruption: entry.origin === "continuation" ? "interrupted_turn" : "interrupted_prompt" };
+  if (entry.origin?.kind === "task-notification") return { interruption: "interrupted_turn", tail: "task_notification" };
+  return { interruption: entry.origin?.kind === "auto-continuation" ? "interrupted_turn" : "interrupted_prompt" };
 }
 
 /** Klasa ogona łańcucha: wpis `turn_duration` po ostatnim wpisie rozmowy oznacza turę zakończoną. */
@@ -114,9 +117,9 @@ function classifyTail(entries: readonly ResumeEntry[]): TailClass {
   return { interruption: "interrupted_turn", tail: "unresolved_call" };
 }
 
-function placeholderText(call: { id: string; sessionId: string | undefined }, input: ResumeInput, asked: ReadonlySet<string>): string {
+function placeholderText(call: { id: string; copied: boolean }, input: ResumeInput, asked: ReadonlySet<string>): string {
   if (asked.has(call.id)) return APPROVAL_EXPIRED;
-  return input.forked && call.sessionId !== undefined && call.sessionId !== input.sessionId ? NOT_IN_COPY : CALL_INTERRUPTED;
+  return input.forked && call.copied ? NOT_IN_COPY : CALL_INTERRUPTED;
 }
 
 /** Wiek ogona ponad limit; nieznany znacznik czasu przy ustawionym limicie też oznacza turę nieaktualną. */
@@ -193,12 +196,13 @@ function resumeConversation(
   for (const pending of plan.withdrawn) host.record(permissionEntry(pending, "withdrawn"));
   host.record(sessionResumedEntry(plan.state));
   const planMode = input.permissionMode === "plan" && !input.forked;
-  return { restored: { state: plan.state, withdrawn: plan.withdrawn, title: input.title, planMode }, continuation: plan.continuation };
+  const autoResume = options.autoResume && plan.continuation !== undefined;
+  return { restored: { state: plan.state, withdrawn: plan.withdrawn, title: input.title, planMode, autoResume }, continuation: plan.continuation };
 }
 
 /** Dane wznowienia z wczytanego transkryptu; `forked` dla sesji otwartej rozwidleniem. */
-function resumeInput(sessionId: string, loaded: LoadedTranscript, forked: boolean): ResumeInput & { title: string; permissionMode: string | undefined } {
-  return { sessionId, entries: loaded.entries, pending: loaded.pendingPermissions, lastActivity: loaded.lastActivity, forked, title: loaded.title, permissionMode: loaded.permissionMode };
+function resumeInput(loaded: LoadedTranscript, forked: boolean): ResumeInput & { title: string; permissionMode: string | undefined } {
+  return { entries: loaded.entries, pending: loaded.pendingPermissions, lastActivity: loaded.lastActivity, forked, title: loaded.title, permissionMode: loaded.permissionMode };
 }
 
 /** Model sesji: flaga `--model`, zmienna `DANACO_ENGINE_MODEL` w środowisku albo ustawieniach, wpis `model` transkryptu, wartość domyślna. */

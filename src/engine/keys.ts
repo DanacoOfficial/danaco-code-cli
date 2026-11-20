@@ -28,6 +28,7 @@ const ENGINE = defineGroup("ENGINE", {
   SESSIONS_ROOT: { kind: "optional" },
   TRANSCRIPT_FILE: { kind: "string", fallback: "transcript.jsonl" },
   RESUME_PROMPT: { kind: "string", fallback: "Continue from where you left off." },
+  RESUME_INTERRUPTED_TURN: { kind: "boolean", fallback: false },
   // Wartość ujemna albo nieliczbowa daje limit godzinny, dlatego zmienna jest czytana jako tekst.
   RESUME_INTERRUPTED_TURN_MAX_AGE_MS: { kind: "string", fallback: "0" },
   REWIND_REQUEST_MAX_AGE_MS: { kind: "number", fallback: 1800000 },
@@ -59,6 +60,7 @@ interface EngineKeys {
   sessionsRoot: string | undefined;
   transcriptFile: string;
   resumePrompt: string;
+  resumeInterruptedTurn: boolean;
   resumeInterruptedTurnMaxAgeMs: number;
   rewindRequestMaxAgeMs: number;
   journalFile: string;
@@ -98,6 +100,7 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     sessionsRoot: values.SESSIONS_ROOT,
     transcriptFile: transcriptFileName(values.TRANSCRIPT_FILE),
     resumePrompt: values.RESUME_PROMPT,
+    resumeInterruptedTurn: values.RESUME_INTERRUPTED_TURN,
     resumeInterruptedTurnMaxAgeMs: interruptedTurnMaxAge(values.RESUME_INTERRUPTED_TURN_MAX_AGE_MS),
     rewindRequestMaxAgeMs: Math.max(0, Math.trunc(values.REWIND_REQUEST_MAX_AGE_MS)),
     journalFile: values.JOURNAL_FILE,

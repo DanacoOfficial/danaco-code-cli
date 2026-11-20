@@ -22,13 +22,14 @@ interface SlashRegistry {
   parse(input: string): { command: Command; args: string } | undefined;
 }
 
-/** `switch` przechodzi do innej sesji; `prefill` wypełnia wiersz wejścia treścią odciętej tury. */
+/** `switch` przechodzi do innej sesji, `clear` do nowej sesji po `/clear`; `prefill` wypełnia wiersz wejścia treścią odciętej tury. */
 type SlashOutcome =
   | { kind: "none" }
   | { kind: "text"; text: string }
   | { kind: "prompt"; text: string }
   | { kind: "quit" }
   | { kind: "switch"; sessionId: string; text: string; title?: string }
+  | { kind: "clear"; text: string }
   | { kind: "prefill"; text: string; prefill: string };
 
 interface SlashEngine
@@ -149,6 +150,7 @@ async function applyEffect(host: SlashHost, effect: CommandEffect | undefined): 
   const permitted = applyPermissionEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
+  if (effect.kind === "clear") return { kind: "clear", text: "" };
   const panel = workPanelAction(effect);
   if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
   if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
@@ -176,9 +178,9 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
   if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
   const effect = await applyEffect(host, result.effect);
   if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
-  const shown = effect?.kind === "text" || effect?.kind === "switch" || effect?.kind === "prefill" ? effect.text : "";
+  const shown = effect?.kind === "text" || effect?.kind === "switch" || effect?.kind === "clear" || effect?.kind === "prefill" ? effect.text : "";
   const text = [result.text, shown].filter((part) => part !== "").join("\n");
-  if (effect?.kind === "switch" || effect?.kind === "prefill") return { ...effect, text };
+  if (effect?.kind === "switch" || effect?.kind === "clear" || effect?.kind === "prefill") return { ...effect, text };
   return text === "" ? { kind: "none" } : { kind: "text", text };
 }
 

@@ -19,7 +19,7 @@ import type { HistoryState, SessionIdentityState } from "../../src/core/history.
 import { openSessionStore } from "../../src/session/store.ts";
 import { loadEntries, readTranscriptFile } from "../../src/session/transcript-reader.ts";
 import type { SessionLaunch } from "../../src/session/types.ts";
-import { messageTexts, openSandbox, readJsonl, runCli, sessionIds, textReply, transcriptFile } from "./cli-runner.ts";
+import { messageTexts, openSandbox, originKind, readJsonl, runCli, sessionIds, textReply, transcriptFile } from "./cli-runner.ts";
 import type { Row, SessionSandbox } from "./cli-runner.ts";
 
 let sandbox: SessionSandbox;
@@ -79,7 +79,7 @@ test("the session kernel identifies a new session, records its turns in events.j
   await talk(first, "first question");
   await talk(await engineFor(resumeOf(id)), "second question");
   const events = eventsOf(id);
-  const prompts = readJsonl(transcriptFile(sandbox, id)).filter((row) => row["origin"] === "operator");
+  const prompts = readJsonl(transcriptFile(sandbox, id)).filter((row) => originKind(row) === "human");
   const store = await openSessionStore(readEngineKeys(sandbox.env), resumeOf(id), { env: sandbox.env, cwd: sandbox.cwd, model: "m" });
   const identity = store.kernel.state<SessionIdentityState>("session");
   const history = store.kernel.state<HistoryState>("history");
@@ -157,7 +157,9 @@ test("the uuid chain stays whole after a compaction and after a fork, and the fo
   expect(sessionIds(sandbox)).toEqual([parentId, forkId].sort());
   expect(rows[0]).toMatchObject({ subtype: "session_start", transition: "fork", sessionId: forkId, parentSessionId: parentId, parentLeafUuid: parentLoaded.leafUuid });
   expect(copies.length).toBeGreaterThan(0);
-  for (const row of copies) expect(row).toMatchObject({ sessionId: parentId, forkedFrom: { sessionId: parentId, messageUuid: row["uuid"] } });
+  for (const row of copies) expect(row).toMatchObject({ sessionId: forkId, forkedFrom: { sessionId: parentId, messageUuid: row["uuid"] } });
+  expect(copies.some((row) => row["subtype"] === "session_start" || row["sessionKind"] !== undefined)).toBe(false);
+  expect(copies[0]?.["parentUuid"]).toBe(rows[0]?.["uuid"] as string);
   for (const row of rows) if (typeof row["uuid"] === "string" && row["parentUuid"] !== null) expect(uuids.has(String(row["parentUuid"]))).toBe(true);
   expect(rows.some((row) => row["subtype"] === "compact_boundary" && row["parentUuid"] === null)).toBe(true);
   expect(loaded.turns.map((turn) => [turn.number, turn.index])).toEqual([[1, null], [2, 1]]);
@@ -184,7 +186,7 @@ test("restoring a branch moves the leaf with a last-prompt row of reason restore
   const turnIds = store.kernel.state<HistoryState>("history").turns.map((turn) => turn.turnId);
   await store.close();
   const rows = readJsonl(transcriptFile(sandbox, id));
-  const prompts = (text: string): Row[] => rows.filter((row) => row["origin"] === "operator" && (row["message"] as Row)["content"] === text);
+  const prompts = (text: string): Row[] => rows.filter((row) => originKind(row) === "human" && (row["message"] as Row)["content"] === text);
 
   expect(restored?.restored).toBe(true);
   expect(afterRestore.slice(written)).toEqual([expect.objectContaining({ type: "last-prompt", leafUuid: cut?.branch, reason: "restore", lastPrompt: "three" })]);
@@ -209,7 +211,7 @@ test("a process killed during a turn leaves a transcript that is resumed with th
     const run = await runCli(local, ["--resume", id, "-p", "third question"]);
 
     expect(killed.code).not.toBe(0);
-    expect(rows.at(-1)).toMatchObject({ type: "user", turn: 2, origin: "operator" });
+    expect(rows.at(-1)).toMatchObject({ type: "user", turn: 2, origin: { kind: "human" } });
     expect(run.code).toBe(0);
     expect(messageTexts(local.gateway.bodies.at(-1) ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question | third question"]);
   } finally {

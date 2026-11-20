@@ -13,20 +13,8 @@ import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, V
 import { HEALTH_OK, violations } from "./store.ts";
 import { CoreError } from "./errors.ts";
 
-/** Rodzaje przejść między sesjami zgodne z pierwowzorem. */
-const TRANSITION_KINDS = [
-  "clear",
-  "fork",
-  "branch",
-  "background",
-  "cloud",
-  "teleport",
-  "teammate",
-  "launch",
-  "resume",
-  "import",
-  "compact",
-] as const;
+/** Rodzaje przejść między sesjami pierwowzoru występujące w Code CLI: `/clear`, rozwidlenie, gałąź i wznowienie. */
+const TRANSITION_KINDS = ["clear", "fork", "branch", "resume"] as const;
 
 type TransitionKind = (typeof TRANSITION_KINDS)[number];
 
@@ -80,29 +68,23 @@ interface SessionIdentityState {
   readonly rootId: string;
   readonly kind: "root" | "fork";
   readonly project: Project | null;
-  readonly isolationRoot: string | undefined;
   readonly earlierSessionIds: readonly string[];
-  readonly handOnDisabled: boolean;
   readonly transitions: readonly Transition[];
 }
 
 type SessionIdentityEvent =
   | (StoreEvent<{ id: string; parentId: string | undefined }> & { type: "session.identified" })
   | (StoreEvent<{ project: Project | null }> & { type: "session.project.changed" })
-  | (StoreEvent<{ isolationRoot: string | undefined }> & { type: "session.isolation.changed" })
   | (StoreEvent<{ kind: TransitionKind; fromId: string; toId: string; earlierIdsLimit: number; setCurrentAsParent: boolean }> & {
       type: "session.transitioned";
-    })
-  | (StoreEvent<{ disabled: boolean }> & { type: "session.hand_on.changed" });
+    });
 
 type SessionIdentityCommand =
   | (StoreCommand<{ id: string; parentId?: string }> & { type: "session.identify" })
   | (StoreCommand<ProjectPatch> & { type: "session.setProject" })
-  | (StoreCommand<{ isolationRoot: string | undefined }> & { type: "session.setIsolationRoot" })
   | (StoreCommand<{ kind: TransitionKind; nextId?: string; earlierIdsLimit?: number; setCurrentAsParent?: boolean }> & {
       type: "session.transition";
-    })
-  | (StoreCommand<{ disabled: boolean }> & { type: "session.setHandOnDisabled" });
+    });
 
 interface SessionIdentityView extends ViewModel {
   readonly kind: "session";
@@ -115,9 +97,8 @@ interface SessionIdentityView extends ViewModel {
   readonly lastTransition: Transition | undefined;
 }
 
-/** Przy wyłączonym przekazywaniu lista jest pusta. */
 function handedOnSessionIds(state: SessionIdentityState): readonly string[] {
-  return state.handOnDisabled ? [] : [...state.earlierSessionIds, state.id];
+  return [...state.earlierSessionIds, state.id];
 }
 
 function forkOf(state: SessionIdentityState, id: string = newId(SESSION_ID_PREFIX)): SessionIdentityState {
@@ -127,9 +108,7 @@ function forkOf(state: SessionIdentityState, id: string = newId(SESSION_ID_PREFI
     rootId: state.rootId,
     kind: "fork",
     project: state.project,
-    isolationRoot: state.isolationRoot,
     earlierSessionIds: [],
-    handOnDisabled: false,
     transitions: [],
   };
 }
@@ -161,9 +140,7 @@ const sessionIdentityStore: StateStore<
       rootId: id,
       kind: "root",
       project: null,
-      isolationRoot: undefined,
       earlierSessionIds: [],
-      handOnDisabled: false,
       transitions: [],
     };
   },
@@ -176,10 +153,6 @@ const sessionIdentityStore: StateStore<
       }
       case "session.project.changed":
         return { ...state, project: (event.payload as { project: Project | null }).project };
-      case "session.isolation.changed":
-        return { ...state, isolationRoot: (event.payload as { isolationRoot: string | undefined }).isolationRoot };
-      case "session.hand_on.changed":
-        return { ...state, handOnDisabled: (event.payload as { disabled: boolean }).disabled };
       case "session.transitioned": {
         const payload = event.payload as { kind: TransitionKind; fromId: string; toId: string; earlierIdsLimit: number; setCurrentAsParent?: boolean };
         const transition: Transition = { kind: payload.kind, fromId: payload.fromId, toId: payload.toId, at: event.wallTs };
@@ -197,7 +170,6 @@ const sessionIdentityStore: StateStore<
           parentId,
           rootId: state.kind === "root" && changesId ? payload.toId : state.rootId,
           earlierSessionIds: earlier,
-          handOnDisabled: changesId ? false : state.handOnDisabled,
           transitions: [...state.transitions, transition],
         };
       }
@@ -219,17 +191,13 @@ const sessionIdentityStore: StateStore<
           return err(failure instanceof Error ? failure : new NoProjectDirectoryError());
         }
       }
-      case "session.setIsolationRoot":
-        return ok([{ type: "session.isolation.changed", payload: { isolationRoot: command.payload.isolationRoot } }]);
-      case "session.setHandOnDisabled":
-        return ok([{ type: "session.hand_on.changed", payload: { disabled: command.payload.disabled } }]);
       case "session.transition": {
         const { kind, nextId } = command.payload;
         if (!isTransitionKind(kind)) return err(new Error(`unknown transition kind: ${String(kind)}`));
         const limit = command.payload.earlierIdsLimit ?? DEFAULT_EARLIER_IDS_LIMIT;
         if (!Number.isInteger(limit) || limit < 0) return err(new Error("earlierIdsLimit must be a non-negative integer"));
         if (nextId === "") return err(new Error("nextId must not be empty"));
-        if ((kind === "resume" || kind === "import") && nextId === undefined) return err(new Error(`${kind} requires nextId`));
+        if (kind === "resume" && nextId === undefined) return err(new Error("resume requires nextId"));
         const toId = kind === "clear" || kind === "fork" ? (nextId ?? newId(SESSION_ID_PREFIX)) : (nextId ?? state.id);
         return ok([{ type: "session.transitioned", payload: { kind, fromId: state.id, toId, earlierIdsLimit: limit, setCurrentAsParent: command.payload.setCurrentAsParent === true } }]);
       }

@@ -157,7 +157,7 @@ function failedRestore(applied: NativeOutcome, files: readonly string[]): string
   const operations = Array.isArray(applied.data["operations"]) ? applied.data["operations"].length : 0;
   if (applied.ok || operations > 0) return undefined;
   const failed = typeof applied.data["remaining"] === "number" && applied.data["remaining"] > 0 ? applied.data["remaining"] : files.length;
-  return "No files were restored: " + String(failed) + (failed === 1 ? " file" : " files") + " failed";
+  return "No files were restored: " + String(failed) + (failed === 1 ? " file" : " files") + " failed (backup missing, or the file could not be updated)";
 }
 
 /** Pliki do stanu sprzed tury: punkt z podglądu SessionRewind, plan i wykonanie SessionCheckpoint. */
@@ -248,8 +248,12 @@ interface TargetEntry {
   type: string;
   uuid: string;
   turn?: number;
-  origin?: string;
+  origin?: { kind?: string };
   message?: { content?: unknown };
+}
+
+function fromOperator(entry: TargetEntry | undefined): boolean {
+  return entry?.type === "user" && entry.origin?.kind === "human";
 }
 
 function hasToolResults(entry: TargetEntry): boolean {
@@ -267,9 +271,9 @@ function precedingAssistant(entries: readonly TargetEntry[], entry: TargetEntry 
  * wskazuje wiadomość Operatora albo wpis z wynikami narzędzi.
  */
 function rewindTarget(entries: readonly TargetEntry[], turns: readonly { number: number; message: string }[], uuid: string, rowTurn: number | undefined): RewindTarget | undefined {
-  const entry = rowTurn === undefined ? entries.find((item) => item.uuid === uuid) : entries.find((item) => item.type === "user" && item.turn === rowTurn && item.origin === "operator");
+  const entry = rowTurn === undefined ? entries.find((item) => item.uuid === uuid) : entries.find((item) => item.turn === rowTurn && fromOperator(item));
   if (rowTurn === undefined && entry !== undefined && entry.type === "user" && hasToolResults(entry)) return { kind: "tool_result" };
-  const turn = rowTurn ?? (entry?.type === "user" && entry.origin === "operator" ? entry.turn : undefined);
+  const turn = rowTurn ?? (fromOperator(entry) ? entry?.turn : undefined);
   const record = turns.find((item) => item.number === turn);
   if (turn === undefined || record === undefined) return undefined;
   return { kind: "prompt", turn, text: record.message, precedingAssistantUuid: precedingAssistant(entries, entry) };

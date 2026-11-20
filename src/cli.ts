@@ -213,15 +213,14 @@ async function printMode(engine: Engine, text: string, tty: boolean): Promise<nu
   const controller = new AbortController();
   process.once("SIGINT", () => controller.abort());
   const events = terminalEvents((chunk) => process.stdout.write(chunk), tty);
-  const continued = engine.restored?.state.continued === true ? await engine.continueInterrupted(events, controller.signal, text) : undefined;
-  const result = continued ?? (await engine.send(text, events, controller.signal));
+  const result = await engine.send(text, events, controller.signal);
   process.stdout.write("\n");
   process.stderr.write(summary(result) + "\n");
   return result.end === "completed" ? 0 : 1;
 }
 
-/** Otwiera wskazaną sesję w miejsce bieżącej i zwraca jej obiekt. */
-type SessionOpener = (sessionId: string) => Promise<Engine>;
+/** Otwiera sesję w miejsce bieżącej i zwraca jej obiekt. */
+type SessionOpener = (launch: SessionLaunch) => Promise<Engine>;
 
 /**
  * Po otwarciu sesji: tryb planu wznowionej sesji wraca bez flagi `--permission-mode`, tryb trafia do
@@ -240,9 +239,9 @@ function sessionLine(engine: Engine): void {
 }
 
 /**
- * Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. Tura kończy się raportem
- * agenta bez oczekiwania na zadania w tle; ich zdarzenia zaczynają turę same, także przy znaku zachęty.
- * Przerwana tura wznowionej sesji biegnie dalej po banerze; `/resume` i `/branch` wymieniają sesję.
+ * Sesja interaktywna do `/exit` albo końca wejścia; zdarzenia zadań w tle zaczynają turę same. Przerwana
+ * tura wznowionej sesji biegnie po banerze tylko na żądanie (`--reply-on-resume`,
+ * `DANACO_ENGINE_RESUME_INTERRUPTED_TURN`); `/resume`, `/branch` i `/clear` wymieniają sesję.
  */
 async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>, open: SessionOpener): Promise<number> {
   const color = palette(true);
@@ -269,15 +268,15 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     }
   };
   const continueInterrupted = async (): Promise<void> => {
-    if (engine.restored?.state.continued === true) await turn((signal) => engine.continueInterrupted(events, signal));
+    if (engine.restored?.autoResume === true) await turn((signal) => engine.continueInterrupted(events, signal));
   };
-  const switchTo = async (outcome: Extract<SlashOutcome, { kind: "switch" }>): Promise<void> => {
-    const next = await open(outcome.sessionId).catch((failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))));
+  const switchTo = async (launch: SessionLaunch, text: string, title?: string): Promise<void> => {
+    const next = await open(launch).catch((failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))));
     if (next instanceof Error) return void process.stdout.write(`${color.red}${next.message}${color.reset}\n`);
     engine = next;
     host.engine = next;
-    if (outcome.title !== undefined) next.record({ type: "custom-title", customTitle: outcome.title, source: "branch" });
-    process.stdout.write(`${outcome.text}\n`);
+    if (title !== undefined) next.record({ type: "custom-title", customTitle: title, source: "branch" });
+    process.stdout.write(`${text}\n`);
     sessionLine(next);
     await continueInterrupted();
   };
@@ -297,13 +296,14 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     wakes = true;
     const line = await terminalLine(asked.text.trim(), host, login);
     if (line.kind === "quit") return 0;
-    if (line.kind === "switch") await switchTo(line);
+    if (line.kind === "switch") await switchTo({ kind: "resume", target: { sessionId: line.sessionId }, fork: false, persist: true }, line.text, line.title);
+    if (line.kind === "clear") await switchTo(engine.clearLaunch(), line.text);
     if (line.kind === "prefill") typed = line.prefill;
     if (line.kind === "message") await turn((signal) => engine.send(line.text, events, signal, { follow: false }));
   }
 }
 
-type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "prefill" }>;
+type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "clear" | "prefill" }>;
 
 /** Wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
 async function terminalLine(text: string, host: SlashHost, login: (name: string) => Promise<string>): Promise<TerminalLine> {
@@ -317,7 +317,7 @@ async function terminalLine(text: string, host: SlashHost, login: (name: string)
   const slash = await runSlash(host, text).catch((failure: unknown) => ({ kind: "text" as const, text: failure instanceof Error ? failure.message : String(failure) }));
   if (slash === undefined) return { kind: "message", text };
   if (slash.kind === "prompt") return { kind: "message", text: slash.text };
-  if (slash.kind === "quit" || slash.kind === "switch") return slash;
+  if (slash.kind === "quit" || slash.kind === "switch" || slash.kind === "clear") return slash;
   if (slash.kind === "text" || slash.kind === "prefill") process.stdout.write(`${slash.text}\n`);
   return slash.kind === "prefill" ? slash : { kind: "skip" };
 }
@@ -528,12 +528,12 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then((answer) => answer.trim().toLowerCase().startsWith("y"));
       const sessions = createSessionSwitcher(effectiveEnv, cwd);
       const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm, sessions };
-      const open: SessionOpener = async (sessionId) => {
+      const open: SessionOpener = async (next) => {
         const previous = booted;
         booted = await bootSession({
           ...options,
           ...(args.model === undefined ? {} : { model: args.model }),
-          launch: { kind: "resume", target: { sessionId }, fork: false, persist: true },
+          launch: next,
           entrypoint: "terminal",
           onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
         });
