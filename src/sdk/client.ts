@@ -117,6 +117,8 @@ interface ClientOptions {
   defaultHeaders?: Record<string, string | null>;
   parentSession?: string;
   app?: AppHeaderContext;
+  /** Prawda (domyślnie), gdy żądania idą przez bramę; fałsz wskazuje połączenie wprost bez bramy. */
+  viaGateway?: boolean;
 }
 
 /** Klient potoku: transport, zasób wiadomości, dziennik i migawka tożsamości. */
@@ -149,6 +151,7 @@ async function createClient(options: ClientOptions): Promise<Client> {
     keys: options.keys,
     auth: authSourceFor(options.auth),
     baseUrl,
+    ...(options.viaGateway !== undefined && { viaGateway: options.viaGateway }),
     ...(options.fetch && { fetch: options.fetch }),
     clock: options.clock ?? systemClock,
     logger,

@@ -28,6 +28,7 @@ export * from "./pool.ts";
 export * from "./remote-gateway.ts";
 export * from "./request-info.ts";
 export * from "./rotation.ts";
+export * from "./user-session.ts";
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

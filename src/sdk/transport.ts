@@ -12,7 +12,7 @@
 // Zależności: sektor współdzielony, moduł nagłówków, hierarchia błędów, normalizacja błędów oraz
 //   reguły ponawiania.
 
-import { sleep, systemClock } from "../shared/index.ts";
+import { DanacoError, sleep, systemClock } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
 import { buildHeaders, headersToObject, platformHeaders } from "./headers.ts";
 import type { AuthPath, HeaderEntries, RuntimeInfo } from "./headers.ts";
@@ -72,7 +72,10 @@ interface RequestOptions {
 interface TransportOptions {
   keys: SectorKeys;
   auth: AuthSource;
+  /** Adres bazowy; bez niego transport użyje adresu API, a w jego braku adresu bramy. */
   baseUrl?: string;
+  /** Prawda (domyślnie), gdy żądania idą przez bramę; fałsz wskazuje połączenie wprost. */
+  viaGateway?: boolean;
   fetch?: FetchFunction;
   clock?: Clock;
   logger?: Logger;
@@ -166,6 +169,7 @@ class Transport {
   readonly #keys: SectorKeys;
   readonly #auth: AuthSource;
   readonly #baseUrl: string;
+  readonly #viaGateway: boolean;
   readonly #fetch: FetchFunction;
   readonly #clock: Clock;
   readonly #logger: Logger;
@@ -177,7 +181,11 @@ class Transport {
   constructor(options: TransportOptions) {
     this.#keys = options.keys;
     this.#auth = options.auth;
-    this.#baseUrl = options.baseUrl ?? options.keys.apiUrl ?? options.keys.gatewayUrl;
+    const base = options.baseUrl ?? options.keys.apiUrl ?? options.keys.gatewayUrl;
+    // Brak adresu bazowego jest błędem konfiguracji z instrukcją; transport nie wywodzi adresu z niczego innego.
+    if (!base) throw new DanacoError("MISSING_BASE_URL", "No API base URL is configured: set DANACO_AUTH_API_URL or DANACO_API_GATEWAY_URL.");
+    this.#baseUrl = base;
+    this.#viaGateway = options.viaGateway ?? true;
     this.#fetch = options.fetch ?? ((url, init) => fetch(url, init));
     this.#clock = options.clock ?? systemClock;
     this.#logger = options.logger ?? noopLogger;
@@ -186,6 +194,19 @@ class Transport {
     this.#defaultHeaders = options.defaultHeaders ?? {};
     const runtime = options.runtime ?? { platform: globalThis.process?.platform ?? "", arch: globalThis.process?.arch ?? "", version: globalThis.process?.version ?? "" };
     this.#platform = platformHeaders(runtime, options.keys.packageVersion);
+  }
+
+  /** Adres bazowy żądań, rozstrzygnięty przy tworzeniu transportu. */
+  get baseUrl(): string {
+    return this.#baseUrl;
+  }
+
+  /**
+   * Prawda, gdy żądania idą przez bramę: nazwa modelu zostaje wtedy aliasem klienta, a przedrostek
+   * dostawcy ustala brama. Fałsz oznacza połączenie wprost, w którym przedrostek ustawia klient.
+   */
+  get viaGateway(): boolean {
+    return this.#viaGateway;
   }
 
   /** Domyślny limit czasu żądania w milisekundach, z ustawień sektora. */
@@ -319,7 +340,7 @@ class Transport {
    */
   async #buildRequest(options: RequestOptions, flags: AuthFlags, retryCount: number): Promise<{ url: string; init: RequestInit; headers: Record<string, string> }> {
     const auth = await this.#auth.path();
-    if (this.#auth.usesTokenCache && auth.kind === "token") flags.usedTokenCache = true;
+    if (this.#auth.usesTokenCache && (auth.kind === "token" || auth.kind === "danacoUser")) flags.usedTokenCache = true;
     const requestBetas = (options.betas ?? this.#keys.apiBetas).filter((beta) => beta.length > 0);
     const contract = resolveWireContract({
       pathKind: pathKindForAuthKind(auth.kind),

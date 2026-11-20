@@ -15,7 +15,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
-import { err, ok, writeFileAtomicSync } from "../shared/index.ts";
+import { DanacoError, err, ok, writeFileAtomicSync } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { readProgramsMcp } from "./mcp-keys.ts";
@@ -154,7 +154,8 @@ function fileApprovalStore(path: string): ApprovalStore {
       writeFileAtomicSync(path, JSON.stringify(data, null, 2), { mode: 0o600 });
       return ok(undefined);
     } catch (error) {
-      return err(error instanceof Error ? error.message : String(error));
+      const reason = error instanceof Error ? error.message : String(error);
+      return err(`cannot write the approval store ${path}: ${reason}; set DANACO_PROGRAMS_APPROVALS_STORE to a writable file path`);
     }
   };
   return new BaseApprovalStore(loadApprovalData(path), persist);
@@ -179,9 +180,17 @@ function expandHome(path: string, home: string): string {
  * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest ścieżka magazynu.
  * @param home Ścieżka katalogu domowego używana do rozwinięcia przedrostka; domyślnie katalog domowy konta.
  * @returns Bezwzględna ścieżka pliku magazynu decyzji zatwierdzenia.
+ * @throws DanacoError o kodzie PROGRAMS_HOME_UNAVAILABLE, gdy ścieżka zaczyna się od tyldy, a katalog
+ *   domowy jest niedostępny; komunikat wskazuje zmienną, w której podaje się ścieżkę bezwzględną.
  */
 function approvalStorePath(env: EnvSource, home: string = homedir()): string {
-  return expandHome(readProgramsMcp(env).APPROVALS_STORE, home);
+  const configured = readProgramsMcp(env).APPROVALS_STORE;
+  if ((configured === "~" || configured.startsWith("~/")) && home === "")
+    throw new DanacoError(
+      "PROGRAMS_HOME_UNAVAILABLE",
+      "The home directory is unavailable, so the approval store path cannot be expanded: set DANACO_PROGRAMS_APPROVALS_STORE to an absolute file path.",
+    );
+  return expandHome(configured, home);
 }
 
 /**

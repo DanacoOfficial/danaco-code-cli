@@ -66,6 +66,14 @@ const AUTH_PATHS = defineGroup("AUTH", {
   REFRESH_MARGIN_SECONDS: { kind: "number", fallback: 300 },
 });
 
+/**
+ * Grupa USER: poświadczenie użytkownika Danaco wobec bramy. Jest odrębne od poświadczeń dostawcy
+ * (grupa AUTH) i służy wyłącznie do uwierzytelnienia Code CLI w bramie zdalnej.
+ */
+const USER_AUTH = defineGroup("USER", {
+  TOKEN: { kind: "optional" },
+});
+
 /** Grupa ACCOUNT: katalog konfiguracji konta, baza ścieżki magazynu poświadczeń. */
 const ACCOUNT = defineGroup("ACCOUNT", {
   CONFIG_DIR: { kind: "optional" },
@@ -131,6 +139,8 @@ interface SectorKeys {
   apiUrl: string | undefined;
   token: string | undefined;
   tokenFd: string | undefined;
+  /** Token użytkownika Danaco wobec bramy zdalnej (DANACO_USER_TOKEN); odrębny od poświadczeń dostawcy. */
+  userToken: string | undefined;
   credentialsPath: string | undefined;
   accountConfigDir: string | undefined;
   refreshMarginSeconds: number;
@@ -168,6 +178,7 @@ function readSectorKeys(env: EnvSource): SectorKeys {
   const gateway = readGroup(GATEWAY_CLIENT, env);
   const auth = readGroup(AUTH_PATHS, env);
   const account = readGroup(ACCOUNT, env);
+  const user = readGroup(USER_AUTH, env);
   const oauth = readGroup(OAUTH, env);
   return {
     apiVersion: config.apiVersion,
@@ -211,6 +222,7 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     apiUrl: auth.API_URL,
     token: auth.TOKEN,
     tokenFd: auth.TOKEN_FD,
+    userToken: user.TOKEN?.trim() || undefined,
     credentialsPath: auth.CREDENTIALS_PATH,
     accountConfigDir: account.CONFIG_DIR,
     refreshMarginSeconds: auth.REFRESH_MARGIN_SECONDS,
@@ -239,7 +251,7 @@ function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPr
 }
 
 export type { SectorKeys };
-export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };
+export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, USER_AUTH, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

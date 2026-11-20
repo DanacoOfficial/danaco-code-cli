@@ -218,7 +218,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Brama API",
     program: "danaco-api-gateway",
     description:
-      "Adres nasłuchu bramy API. Dopuszczalny jest wyłącznie adres pętli zwrotnej 127.0.0.1 albo ::1. Zmienna jest jedynym źródłem adresu bramy: launcher, program uruchamiający agentów w tle i przełącznik obejścia wyznaczają na jej podstawie wartość DANACO_AUTH_API_URL w postaci http://<adres>:<port>.",
+      "Adres nasłuchu bramy API po stronie serwera. Dopuszczalny jest wyłącznie adres pętli zwrotnej 127.0.0.1 albo ::1. Dla klientów lokalnych zmienna wraz z PORT jest źródłem adresu bramy: launcher, program uruchamiający agentów w tle i przełącznik obejścia wyznaczają na jej podstawie wartość DANACO_AUTH_API_URL w postaci http://<adres>:<port>. Adres bramy zdalnej po stronie klienta wskazuje odrębna zmienna DANACO_API_GATEWAY_URL, która ma pierwszeństwo przed parą ADDRESS i PORT.",
     effect:
       "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Brak wartości uniemożliwia start bramy.",
     execution: "restart:danaco-api-gateway.service",
@@ -508,7 +508,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Brama API",
     program: "danaco-api-gateway",
     description:
-      "Port nasłuchu bramy API zarejestrowany w pliku services/ports.tsv. Zmienna jest jedynym miejscem wartości portu bramy w konfiguracji, a klienci wyznaczają adres na podstawie zmiennych ADDRESS i PORT.",
+      "Port nasłuchu bramy API po stronie serwera zarejestrowany w pliku services/ports.tsv. Zmienna jest jedynym miejscem wartości portu bramy w konfiguracji, a klienci lokalni wyznaczają adres na podstawie zmiennych ADDRESS i PORT. Klienci zdalni nie korzystają z tej pary: ich adres bramy podaje DANACO_API_GATEWAY_URL, a nasłuch serwera dla klientów zdalnych wyznaczają zmienne REMOTE_ADDRESS i REMOTE_PORT.",
     effect:
       "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Brak wartości uniemożliwia start bramy.",
     execution: "restart:danaco-api-gateway.service",
@@ -696,6 +696,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     effect:
       "Zmiana obowiązuje po ponownym uruchomieniu bramy API. Inny katalog wymaga zmiany ustawienia RuntimeDirectory= jednostki.",
     execution: "restart:danaco-api-gateway.service",
+  },
+  {
+    name: "DANACO_API_GATEWAY_SCHEME",
+    kind: "string",
+    fallback: "https",
+    tab: "Code CLI / Brama API",
+    program: "danaco-code-cli",
+    description:
+      "Schemat dopisywany do adresu z DANACO_API_GATEWAY_URL, gdy adres nie zawiera schematu. Wartość nie zmienia adresów podanych ze schematem i nie dotyczy nasłuchu serwera bramy.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
   },
   {
     name: "DANACO_API_GATEWAY_SESSION_CREDENTIAL_PREFIX",
@@ -925,6 +937,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [10, 7200],
   },
   {
+    name: "DANACO_API_GATEWAY_URL",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Brama API",
+    program: "danaco-code-cli",
+    description:
+      "Pełny adres bramy API po stronie klienta w postaci schemat://host[:port][/ścieżka]. Zmienna jest adresem, pod którym Code CLI łączy się z bramą, i nie ma związku z nasłuchem serwera bramy, który wyznaczają ADDRESS, PORT oraz zmienne REMOTE_*. Ustawiony adres razem z poświadczeniem użytkownika Danaco (DANACO_USER_TOKEN albo magazyn poświadczeń) włącza tryb zdalny: Code CLI nie tworzy wtedy lokalnej puli kont dostawcy, a do bramy wysyła wyłącznie nagłówek Authorization w postaci Bearer. Adres bez schematu dostaje schemat z DANACO_API_GATEWAY_SCHEME. Brak wartości oznacza adres złożony z ADDRESS i PORT.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość pusta albo niepoprawna kończy odczyt konfiguracji błędem GATEWAY_URL_EMPTY albo GATEWAY_URL_INVALID.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_APP_COPY_PASSES",
     kind: "number",
     fallback: 5,
@@ -1007,7 +1031,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Adres bazowy API, do którego Code CLI wysyła żądania z kluczem albo tokenem. Brak wartości oznacza adres bramy z konfiguracji Code CLI. Adres jest jednym z dwóch dopuszczalnych sposobów połączenia: klucz API albo adres z tokenem.",
+      "Adres bazowy API, do którego Code CLI wysyła żądania z kluczem albo tokenem. Brak wartości oznacza adres bramy z konfiguracji Code CLI (DANACO_API_GATEWAY_URL albo para ADDRESS i PORT). Adres jest jednym z dwóch dopuszczalnych sposobów połączenia: klucz API albo adres z tokenem.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -3044,7 +3068,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Adres bazowy serwera logowania OAuth, z którego Code CLI wyprowadza adresy autoryzacji, wymiany tokenów, unieważnienia i przekierowania ręcznego. Brak wartości oznacza adres bramy. Gdy DANACO_OAUTH_ALLOWED_HOSTS nie jest pusta, adres musi się na niej znajdować.",
+      "Adres bazowy serwera logowania OAuth, z którego Code CLI wyprowadza adresy autoryzacji, wymiany tokenów, unieważnienia i przekierowania ręcznego. Brak wartości oznacza adres bramy z konfiguracji Code CLI (DANACO_API_GATEWAY_URL albo para ADDRESS i PORT). Gdy DANACO_OAUTH_ALLOWED_HOSTS nie jest pusta, adres musi się na niej znajdować.",
     effect:
       "Zmiana obowiązuje od następnego logowania i odświeżenia tokenu. Adres spoza listy dozwolonej kończy odczyt błędem OAUTH_BASE_URL_NOT_APPROVED.",
     execution: "brak",
@@ -8454,6 +8478,19 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Włącza usługę danaco-too.service (Danaco Too to projekt w budowie, nie świadczona usługa) przy wdrożeniu konfiguracji na danaco-server.",
     effect:
       "Przy wartości false danaco-config-deploy nie tworzy dowiązania danaco-too.service w katalogu multi-user.target.wants, a istniejące dowiązanie usuwa i zatrzymuje jednostkę przy następnym wdrożeniu. Wartość true przywraca dowiązanie. Pozostałe jednostki projektu nie zależą od tej zmiennej.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_USER_TOKEN",
+    kind: "string",
+    fallback: "",
+    sensitive: true,
+    tab: "Code CLI / Uwierzytelnianie",
+    program: "danaco-code-cli",
+    description:
+      "Token użytkownika Danaco, którym Code CLI uwierzytelnia się wobec zdalnej bramy API. Token jest odrębnym poświadczeniem względem kluczy i tokenów dostawcy modelu: nie trafia do rejestru kont i jest wysyłany do bramy wyłącznie w nagłówku Authorization w postaci Bearer. Tryb zdalny bramy wymaga także DANACO_API_GATEWAY_URL; bez tokenu poświadczenie pochodzi z magazynu poświadczeń, o ile znany jest DANACO_OAUTH_CLIENT_ID.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Token ze środowiska nie jest odświeżany.",
     execution: "brak",
   },
   {

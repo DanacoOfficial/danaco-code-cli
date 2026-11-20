@@ -3,11 +3,14 @@
 // Moduł: gateway/remote-gateway (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł udostępnia tryb zdalny bramy dla Code CLI. W trybie zdalnym żądania
 //   klienta interfejsu API są kierowane do bramy wskazanej zmienną DANACO_API_GATEWAY_URL i są
-//   uwierzytelniane wyłącznie poświadczeniem użytkownika Danaco, bez tworzenia lokalnej puli kont,
-//   rotacji kont, licznika zużycia i dzienników żądań. Moduł rozstrzyga także, który z trybów
-//   (zdalny albo lokalny) obowiązuje dla danej konfiguracji, i buduje odpowiednie złożenie bramy.
-// Zależności: sektor konfiguracji (grupa API_GATEWAY), sektor uwierzytelniania (typ poświadczenia),
-//   typy sektora SDK oraz moduły rejestru kont i złożenia lokalnej bramy sektora bramy.
+//   uwierzytelniane wyłącznie poświadczeniem użytkownika Danaco (odrębny typ względem poświadczeń
+//   dostawcy), wysyłanym jako nagłówek Authorization typu Bearer. Tryb zdalny nie tworzy lokalnej
+//   puli kont, rotacji kont, licznika zużycia ani dzienników żądań, a poświadczenie użytkownika nie
+//   trafia do rejestru kont. Moduł rozstrzyga także, który z trybów (zdalny albo lokalny) obowiązuje
+//   dla danej konfiguracji, i buduje odpowiednie złożenie bramy; tryb lokalny pozostaje bez zmian.
+// Zależności: sektor konfiguracji (grupa API_GATEWAY), sektor uwierzytelniania (poświadczenie
+//   użytkownika Danaco), typy sektora SDK oraz moduły sesji użytkownika i złożenia lokalnej bramy
+//   sektora bramy.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
@@ -16,15 +19,16 @@
 import { homedir } from "node:os";
 import { API_GATEWAY, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
-import type { ResolvedAuth } from "../auth/sources.ts";
-import type { SectorKeys } from "../sdk/keys.ts";
+import { resolveUserCredential } from "../auth/user-credential.ts";
+import type { DanacoUserCredential } from "../auth/user-credential.ts";
 import type { FetchFunction } from "../sdk/middleware.ts";
 import { DanacoError } from "../shared/index.ts";
 import type { AccountLimitsState } from "./account-limits.ts";
-import { ENVIRONMENT_ACCOUNT, accountsDirectory, credentialFromAuth } from "./account-setup.ts";
-import { AccountRegistry, MemoryStateStore } from "./accounts.ts";
+import { accountsDirectory } from "./account-setup.ts";
+import type { AccountRegistry } from "./accounts.ts";
 import { EGRESS, createEngineGateway } from "./engine-gateway.ts";
 import { readGatewayKeys } from "./keys.ts";
+import { UserSessionRegistry } from "./user-session.ts";
 import type { UsageLedger } from "./ledger.ts";
 import type { ClientLimits } from "./limits.ts";
 import type { LimitsLog, RequestLog } from "./log.ts";
@@ -39,16 +43,17 @@ type GatewayMode = "remote" | "local";
 
 /**
  * Złożenie bramy w trybie zdalnym. Pole `mode` ma stałą wartość `remote`, pole `url` zawiera adres
- * zdalnej bramy, pole `registry` rejestr kont z jednym kontem tymczasowym utworzonym z
- * poświadczenia użytkownika, a pole `limits` informuje, że lokalny pomiar limitów nie działa, więc
- * korzystanie z przekroczenia limitu nie jest nigdy stwierdzane lokalnie, a pole `directory` wskazuje
- * katalog kont użytkownika, w którym tryb zdalny niczego nie tworzy. Pole `fetch` jest funkcją
- * sieciową klienta interfejsu API, a metoda `close` zwalnia zasoby i w trybie zdalnym nie ma
- * żadnego skutku.
+ * zdalnej bramy, pole `credential` poświadczenie użytkownika Danaco, a pole `registry` sesję
+ * użytkownika w kształcie rejestru kont, w której nie ma żadnego konta ani poświadczenia dostawcy.
+ * Pole `limits` informuje, że lokalny pomiar limitów nie działa, więc korzystanie z przekroczenia
+ * limitu nie jest nigdy stwierdzane lokalnie, a pole `directory` wskazuje katalog kont użytkownika,
+ * w którym tryb zdalny niczego nie tworzy. Pole `fetch` jest funkcją sieciową klienta interfejsu API,
+ * a metoda `close` zwalnia zasoby i w trybie zdalnym nie ma żadnego skutku.
  */
 interface RemoteGateway {
   readonly mode: "remote";
   readonly url: string;
+  readonly credential: DanacoUserCredential;
   readonly directory: string;
   readonly registry: AccountRegistry;
   readonly limits: { usingOverage(account: string): boolean };
@@ -64,39 +69,40 @@ type GatewayHandle = EngineGateway | RemoteGateway;
 /**
  * Rozstrzyga tryb pracy bramy. Tryb zdalny obowiązuje wyłącznie wtedy, gdy skonfigurowano adres
  * zdalnej bramy zmienną DANACO_API_GATEWAY_URL oraz rozstrzygnięto poświadczenie użytkownika
- * Danaco; w pozostałych przypadkach obowiązuje tryb lokalny.
+ * Danaco; w pozostałych przypadkach obowiązuje tryb lokalny. Poświadczenia dostawcy modelu nie
+ * wybierają trybu zdalnego.
  *
  * @param env Źródło zmiennych środowiskowych.
- * @param auth Rozstrzygnięte poświadczenie użytkownika albo wartość null, gdy go nie ustalono.
+ * @param credential Poświadczenie użytkownika Danaco albo wartość null, gdy go nie ustalono.
  * @returns Tryb pracy bramy.
  */
-function gatewayMode(env: EnvSource, auth: ResolvedAuth | null): GatewayMode {
+function gatewayMode(env: EnvSource, credential: DanacoUserCredential | null): GatewayMode {
+  return gatewayConfigured(env) && credential !== null ? "remote" : "local";
+}
+
+/** Zwraca prawdę, gdy zmienna DANACO_API_GATEWAY_URL ma niepustą wartość. */
+function gatewayConfigured(env: EnvSource): boolean {
   const configured = readGroup(API_GATEWAY, env).URL;
-  return configured !== undefined && configured.trim() !== "" && auth !== null ? "remote" : "local";
+  return configured !== undefined && configured.trim() !== "";
 }
 
 /**
- * Buduje złożenie bramy w trybie zdalnym. Rejestr kont jest utrzymywany wyłącznie w pamięci i
- * zawiera jedno konto tymczasowe z poświadczenia użytkownika, a funkcja sieciowa przekazuje
- * żądania bezpośrednio do zdalnej bramy, z uwzględnieniem opcjonalnego serwera proxy ruchu
- * wychodzącego.
+ * Buduje złożenie bramy w trybie zdalnym. Sesja użytkownika nie przechowuje żadnego konta, a
+ * poświadczenie użytkownika Danaco nie trafia do rejestru kont. Funkcja sieciowa przekazuje żądania
+ * bezpośrednio do zdalnej bramy, z uwzględnieniem opcjonalnego serwera proxy ruchu wychodzącego.
  *
  * @param options Parametry złożenia: środowisko, klucze sektora, poświadczenie użytkownika oraz
  *   opcjonalna funkcja sieciowa zastępująca domyślną.
  * @returns Złożenie bramy w trybie zdalnym.
  */
-async function createRemoteGateway(options: EngineGatewayOptions & { auth: ResolvedAuth }): Promise<RemoteGateway> {
-  const registry = new AccountRegistry({
-    store: new MemoryStateStore(),
-    createCredential: () => undefined,
-  });
-  await registry.load();
-  registry.attachTransient({ name: ENVIRONMENT_ACCOUNT, kind: options.auth.kind === "token" ? "token" : "apiKey", label: "environment" }, credentialFromAuth(options.auth));
+function createRemoteGateway(options: EngineGatewayOptions & { credential: DanacoUserCredential }): RemoteGateway {
+  const registry = new UserSessionRegistry(options.credential);
   const proxy = readGroup(EGRESS, options.env).EGRESS_PROXY_URL;
   const base: FetchFunction = options.fetch ?? ((url, init) => fetch(url, init));
   return {
     mode: "remote",
     url: options.keys.gatewayUrl,
+    credential: options.credential,
     directory: accountsDirectory(options.env, options.home ?? homedir()),
     registry,
     limits: { usingOverage: () => false },
@@ -107,14 +113,19 @@ async function createRemoteGateway(options: EngineGatewayOptions & { auth: Resol
 
 /**
  * Buduje złożenie bramy właściwe dla konfiguracji: zdalne, gdy skonfigurowano adres zdalnej bramy
- * i poświadczenie użytkownika Danaco, w przeciwnym razie lokalne z wbudowaną pulą kont i rotacją.
+ * i poświadczenie użytkownika Danaco, w przeciwnym razie lokalne z wbudowaną pulą kont i rotacją
+ * (zachowanie bez zmian). Poświadczenie użytkownika jest wyszukiwane tylko przy skonfigurowanym adresie
+ * zdalnej bramy, więc tryb lokalny nie zależy od jego źródeł.
  *
  * @param options Parametry złożenia bramy.
  * @returns Złożenie bramy w trybie zdalnym albo lokalnym.
  */
 async function createGateway(options: EngineGatewayOptions): Promise<GatewayHandle> {
-  if (options.auth !== null && gatewayMode(options.env, options.auth) === "remote") {
-    return createRemoteGateway({ ...options, auth: options.auth });
+  if (gatewayConfigured(options.env)) {
+    const credential = resolveUserCredential(options.keys, { home: () => options.home ?? homedir(), env: options.env });
+    if (credential !== null && gatewayMode(options.env, credential) === "remote") {
+      return createRemoteGateway({ ...options, credential });
+    }
   }
   return createEngineGateway(options);
 }
