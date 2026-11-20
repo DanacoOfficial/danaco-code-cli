@@ -56,7 +56,9 @@ interface ExecutorPort {
   submit(tool: string, input: Record<string, unknown>): { accepted: boolean; id: string | null; text: string };
 }
 
+/** Nazwa usługi programu agentów wyszukiwanej w kontekście narzędzia. */
 const AGENTS_SERVICE = "agents";
+/** Nazwa usługi wykonawcy zadań wyszukiwanej w kontekście narzędzia. */
 const EXECUTOR_SERVICE = "executor";
 
 /**
@@ -69,6 +71,7 @@ function isFinished(snapshot: AgentSnapshot): boolean {
   return snapshot.state !== "running";
 }
 
+/** Opcje oczekiwania na zakończenie agenta: sygnał przerwania, zegar, czas na zatrzymanie i powód zatrzymania. */
 interface FinishOptions {
   signal: AbortSignal;
   clock: Clock;
@@ -126,10 +129,23 @@ function scopesOverlap(left: string, right: string): boolean {
   return first === second || first.startsWith(second + "/") || second.startsWith(first + "/");
 }
 
+/**
+ * Formatuje kwotę w dolarach z dwoma miejscami po przecinku.
+ *
+ * @param amount Kwota.
+ * @returns Tekst w postaci „12.50 USD”.
+ */
 function usd(amount: number): string {
   return amount.toFixed(2) + " USD";
 }
 
+/**
+ * Zwraca pierwszy niepusty wiersz tekstu po obcięciu białych znaków i ograniczeniu długości.
+ *
+ * @param text Tekst wejściowy.
+ * @param limit Największa liczba znaków wyniku.
+ * @returns Pierwszy niepusty wiersz albo pusty tekst, gdy takiego wiersza brak.
+ */
 function firstLine(text: string, limit: number): string {
   const line = text.split("\n").find((item) => item.trim() !== "") ?? "";
   return line.trim().slice(0, limit);

@@ -104,6 +104,9 @@ const STOP_DESCRIPTION =
   "NIE należy zatrzymywać agenta, aby odczytać wynik; wynik nadchodzi sam, a ponowny odczyt daje AgentResult.\n\n" +
   "Przykład: number 3.";
 
+/**
+ * Definicja narzędzia AgentStop, które zatrzymuje agenta w tle.
+ */
 const agentStop = defineTool<StopInput>({
   name: "AgentStop",
   title: "Zatrzymanie agenta w tle",

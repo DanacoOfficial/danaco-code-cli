@@ -22,7 +22,9 @@ const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
 /** Pojedyncza waga ustalenia przeglądu. */
 type Severity = (typeof SEVERITIES)[number];
 
+/** Wagi punktów listy kontrolnej przeglądu używane przy wyznaczaniu oceny. */
 const ITEM_WEIGHTS: Readonly<Record<ChecklistItem, number>> = { correctness: 3, security: 3, coverage: 2, naming: 1, documentation: 1 };
+/** Polskie etykiety wag ustaleń przeglądu. */
 const SEVERITY_LABELS: Readonly<Record<Severity, string>> = { critical: "krytyczna", high: "wysoka", medium: "średnia", low: "niska", info: "informacja" };
 
 const ITEM_SCOPE: Readonly<Record<ChecklistItem, string>> = {
@@ -68,6 +70,7 @@ const FINDINGS_SCHEMA: JsonSchemaObject = {
   additionalProperties: false,
 };
 
+/** Dane zadania recenzenta: punkt listy kontrolnej, katalog, ścieżka materiału i pozostałe dane. */
 interface TaskInput {
   item: ChecklistItem;
   directory: string;

@@ -47,6 +47,7 @@ interface Workspace {
 
 type Input = Record<string, unknown>;
 
+/** Specyfikacje narzędzi udostępnianych agentowi debugowania. */
 const TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: "SearchFile",
@@ -344,6 +345,7 @@ async function searchContentTool(ws: Workspace, input: Input): Promise<string> {
   return clean(ws, "trafień " + total + (total > found.length ? " (pokazano " + found.length + ")" : "") + "\n" + found.join("\n"));
 }
 
+/** Odwzorowanie nazw dozwolonych narzędzi na funkcje je wykonujące. */
 const RUNNERS: Readonly<Record<AllowedTool, (ws: Workspace, input: Input) => string | Promise<string>>> = {
   SearchFile: searchFileTool,
   SearchContent: searchContentTool,

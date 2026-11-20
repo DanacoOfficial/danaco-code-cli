@@ -133,6 +133,12 @@ function readVerdict(text: string): boolean | null {
   return last === "TAK" || last === "APPROVE";
 }
 
+/**
+ * Wydobywa z treści zadania identyfikatory węzłów wskazane znacznikami zastępczymi.
+ *
+ * @param task Treść zadania.
+ * @returns Tablica identyfikatorów węzłów.
+ */
 function placeholders(task: string): string[] {
   return [...task.matchAll(PLACEHOLDER_PATTERN)].map((match) => match[2]).filter((id): id is string => id !== undefined);
 }

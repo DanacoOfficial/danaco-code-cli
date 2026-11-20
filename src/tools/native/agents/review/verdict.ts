@@ -79,6 +79,12 @@ const DECISION_LABELS: Readonly<Record<Decision, string>> = {
   approve: "APPROVE", approve_with_comments: "APPROVE_WITH_COMMENTS", request_changes: "REQUEST_CHANGES", reject: "REJECT", incomplete: "INCOMPLETE",
 };
 
+/**
+ * Zwraca pozycję wagi ustalenia w uporządkowanym wykazie wag.
+ *
+ * @param severity Waga ustalenia.
+ * @returns Pozycja wagi w wykazie.
+ */
 function rank(severity: Severity): number {
   return SEVERITIES.indexOf(severity);
 }
@@ -117,6 +123,7 @@ function normalizedFinding(raw: Record<string, unknown>): Finding {
   };
 }
 
+/** Surowy raport recenzenta: punkt listy kontrolnej, recenzent i niezwalidowany wynik. */
 interface RawReport {
   item: ChecklistItem;
   reviewer: string;
@@ -184,6 +191,12 @@ function absorb(target: MergedFinding, finding: Finding, item: ChecklistItem): v
   if (target.line === 0) target.line = finding.line;
 }
 
+/**
+ * Łączy ustalenia z raportów recenzentów w ustalenia scalone.
+ *
+ * @param reports Raporty recenzentów.
+ * @returns Tablica ustaleń scalonych.
+ */
 function mergeFindings(reports: readonly ReviewerReport[]): MergedFinding[] {
   const merged: MergedFinding[] = [];
   for (const report of reports) {

@@ -91,6 +91,9 @@ const RESULT_DESCRIPTION =
   "NIE należy odpytywać cyklicznie; koniec tury jest doręczany sam. NIE należy używać do wykazu agentów; służy do tego AgentList.\n\n" +
   "Przykład: number 3, section „questions”.";
 
+/**
+ * Definicja narzędzia AgentResult, które zwraca wynik agenta w tle.
+ */
 const agentResult = defineTool<ResultInput>({
   name: "AgentResult",
   title: "Wynik agenta w tle",

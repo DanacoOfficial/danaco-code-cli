@@ -103,6 +103,9 @@ const LIST_DESCRIPTION =
   "NIE należy używać do wyniku jednego agenta; służy do tego AgentResult. NIE należy odpytywać cyklicznie; koniec tury agenta jest doręczany sam.\n\n" +
   "Przykład: state „working”.";
 
+/**
+ * Definicja narzędzia AgentList, które wypisuje agentów w tle uruchomionych w sesji.
+ */
 const agentList = defineTool<ListInput>({
   name: "AgentList",
   title: "Wykaz agentów w tle",

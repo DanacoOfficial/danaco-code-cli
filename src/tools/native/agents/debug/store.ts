@@ -25,6 +25,13 @@ const RUN_PATTERN = /^run-([0-9]+)$/;
 /** Przebiegi pracujące w tym procesie; klucz łączy katalog sesji z identyfikatorem przebiegu. */
 const LIVE = new Map<string, DebugSession>();
 
+/**
+ * Buduje klucz aktywnego przebiegu z katalogu sesji i identyfikatora przebiegu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param id Identyfikator przebiegu.
+ * @returns Klucz aktywnego przebiegu.
+ */
 function liveKey(context: ToolContext, id: string): string {
   return context.session.dir + "\0" + id;
 }
@@ -59,23 +66,49 @@ function allocateRun(context: ToolContext): string {
   }
 }
 
+/**
+ * Wyznacza katalog danych przebiegu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param id Identyfikator przebiegu.
+ * @returns Ścieżka katalogu przebiegu.
+ */
 function runDirectory(context: ToolContext, id: string): string {
   return join(baseDirectory(context), id);
 }
 
+/**
+ * Zapisuje wartość jako plik JSON w katalogu przebiegu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param id Identyfikator przebiegu.
+ * @param name Nazwa pliku.
+ * @param value Wartość do zapisania.
+ * @returns Wynik zapisu zwrócony przez sesję.
+ */
 function writeState(context: ToolContext, id: string, name: string, value: unknown): string {
   return context.session.write([PROGRAM, DIRECTORY, id, name].join("/"), JSON.stringify(value, null, 1) + "\n");
 }
 
+/**
+ * Odczytuje plik JSON z katalogu przebiegu.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param id Identyfikator przebiegu.
+ * @param name Nazwa pliku.
+ * @returns Odczytana wartość albo `null`, gdy plik nie istnieje.
+ */
 function readState<T>(context: ToolContext, id: string, name: string): T | null {
   const path = join(runDirectory(context, id), name);
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : null;
 }
 
+/** Zapisuje rekord przebiegu w pliku record.json katalogu przebiegu. */
 function saveRecord(context: ToolContext, record: RunRecord): void {
   writeState(context, record.id, "record.json", record);
 }
 
+/** Zwraca rekordy wszystkich przebiegów zapisanych w sesji. */
 function listRecords(context: ToolContext): RunRecord[] {
   return runNumbers(context)
     .map((number) => readState<RunRecord>(context, "run-" + number, "record.json"))
@@ -97,6 +130,7 @@ function loadRecord(context: ToolContext, id: unknown): RunRecord {
   return record;
 }
 
+/** Dopisuje wpis do zapisu przebiegu rozmowy agenta debugowania w pliku transcript.jsonl. */
 function appendTranscript(context: ToolContext, id: string, entry: unknown): void {
   appendFileSync(join(runDirectory(context, id), "transcript.jsonl"), JSON.stringify(entry) + "\n");
 }

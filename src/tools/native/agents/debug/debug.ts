@@ -229,6 +229,9 @@ async function runList(_input: Input, context: ToolContext): Promise<ToolResult>
   return { text: records.length === 0 ? "brak przebiegów" : records.map(listLine).join("\n"), data: { runs: records } };
 }
 
+/**
+ * Definicja narzędzia agenta debugowania w pracy ciągłej, który czyta wszystkie wiersze wszystkich plików zakresu jednego repozytorium i nie kończy pracy przed pełnym pokryciem. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym jest zapis rekordów przebiegu w katalogu sesji.
+ */
 const agentDebug = defineCommandTool({
   name: TOOL_NAME,
   description: "Agent debugowania w pracy ciągłej: czyta wszystkie wiersze wszystkich plików zakresu jednego repozytorium i nie kończy pracy przed pełnym pokryciem. Wynik końcowy zostanie doręczony samoczynnie.",

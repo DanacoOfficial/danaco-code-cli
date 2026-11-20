@@ -55,11 +55,25 @@ function renderWorkflow(record: WorkflowRecord, interrupted: boolean): string {
   return lines.join("\n");
 }
 
+/**
+ * Składa wiersz wykazu przepływów: identyfikator, stan, liczby agentów, koszt i nazwę; przepływ przerwany oznaczany jest słowem interrupted.
+ *
+ * @param record Rekord przepływu.
+ * @param interrupted Znacznik przepływu przerwanego.
+ * @returns Wiersz wykazu.
+ */
 function listLine(record: WorkflowRecord, interrupted: boolean): string {
   const name = record.name === "" ? "" : " " + JSON.stringify(record.name);
   return record.id + " " + (interrupted ? "interrupted" : record.state) + " " + agentCounts(record) + " " + money(record) + name;
 }
 
+/**
+ * Składa opis węzła przepływu: wiersz węzła, liczbę tur i ścieżkę pełnego wyniku.
+ *
+ * @param record Rekord przepływu.
+ * @param node Rekord węzła.
+ * @returns Opis węzła.
+ */
 function renderNode(record: WorkflowRecord, node: NodeRecord): string {
   const lines = [record.id + "/" + nodeLine({ ...node, depth: 0 })];
   if (node.turns > 0) lines.push("tury: " + node.turns);

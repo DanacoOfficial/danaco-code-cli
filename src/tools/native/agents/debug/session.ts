@@ -25,6 +25,12 @@ const UNREAD_LISTED = 30;
 const FINDINGS_ATTEMPTS = 3;
 const NAME_SHOWN = 60;
 
+/**
+ * Składa wiersz pokrycia: udział procentowy oraz liczby odczytanych i wszystkich wierszy i plików.
+ *
+ * @param totals Sumy pokrycia przebiegu.
+ * @returns Wiersz pokrycia.
+ */
 function coverageLine(totals: CoverageTotals): string {
   return "pokrycie " + percent(totals) + "% (wierszy " + totals.linesRead + " z " + totals.lines + ", plików " + totals.filesRead + " z " + totals.files + ")";
 }
