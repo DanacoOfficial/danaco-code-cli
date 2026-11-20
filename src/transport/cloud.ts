@@ -29,6 +29,8 @@ import {
   parseSessionResult,
 } from "./cloud-protocol.ts";
 import { baseUrlFor } from "../sdk/gateway.ts";
+import { generateError } from "../sdk/errors.ts";
+import type { ApiError } from "../sdk/errors.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveUserCredential } from "../auth/user-credential.ts";
 import type {
@@ -87,6 +89,7 @@ const CLIENT_TIMEOUT_GRACE_MS = 2000;
 
 const CLIENT_NAME = "danaco-code";
 const SHELL_PROGRAM = "sh";
+const ACCOUNT_REFUSAL_STATUSES: ReadonlySet<number> = new Set([401, 402, 403]);
 const ABORTED_CODE = "ERR_TRANSPORT_CLOUD_ABORTED";
 
 /**
@@ -224,11 +227,31 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
   }
 
   /**
+   * Zamienia odmowę bramy dotyczącą konta (401, 402, 403) na jawny błąd tej samej hierarchii, której
+   * używa ścieżka sesji użytkownika w sektorze SDK: 401 oznacza klucz nieznany albo unieważniony
+   * (AuthenticationError), 402 wyczerpany limit konta (ApiError ze statusem 402), a 403 zablokowane
+   * konto albo brak uprawnienia (PermissionDeniedError). Powód podany przez bramę trafia do komunikatu
+   * po zamaskowaniu klucza. Odmowa nie jest ponawiana.
+   */
+  async #accountRefusal(response: Response): Promise<ApiError> {
+    const text = this.#mask(await response.text().catch(() => ""));
+    let body: unknown = text === "" ? undefined : text;
+    try {
+      if (text !== "") body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+    return generateError(response.status, body, response.headers);
+  }
+
+  /**
    * Wykonuje jedną wymianę protokołu: wysyła żądanie, odbiera strumień ramek i zwraca ramkę końcową.
    * Ramki wyjścia są przekazywane do odbiorcy na bieżąco.
    *
    * @throws ExchangeAborted, gdy wymianę przerwano sygnałem.
-   * @throws TransportError, gdy brama jest nieosiągalna, odrzuca uwierzytelnienie albo odpowiada
+   * @throws AuthenticationError, ApiError ze statusem 402 albo PermissionDeniedError, gdy brama odmawia
+   *   dostępu konta odpowiedzią 401, 402 albo 403.
+   * @throws TransportError, gdy brama jest nieosiągalna, odpowiada innym statusem błędu albo odpowiada
    *   niezgodnie z protokołem.
    */
   async #exchange(request: CloudRequest, handlers: ExchangeHandlers = {}): Promise<CloudEndFrame> {
@@ -254,9 +277,7 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
       if (signal?.aborted === true) throw new ExchangeAborted();
       throw new TransportError("ERR_TRANSPORT_CLOUD_CONNECT", this.#mask("połączenie z bramą Danaco nie powiodło się: " + String(cause)), { cause });
     }
-    if (response.status === 401 || response.status === 403) {
-      throw new TransportError("ERR_TRANSPORT_CLOUD_AUTH", "brama Danaco odrzuciła uwierzytelnienie (status " + response.status + ")");
-    }
+    if (ACCOUNT_REFUSAL_STATUSES.has(response.status)) throw await this.#accountRefusal(response);
     if (!response.ok) {
       const body = await response.text().catch(() => "");
       throw new TransportError(

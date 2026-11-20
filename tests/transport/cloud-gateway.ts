@@ -36,12 +36,15 @@ interface RecordedRequest {
  * Pole `rejectPutWith` zawiera komunikat, którym mock odrzuca zapis pliku, albo wartość `undefined`.
  * Pole `truncateExec` powoduje zakończenie strumienia exec bez ramki końcowej.
  * Pole `execOverride` pozwala podmienić wynik exec dla wskazanego programu na ramki zadane przez test.
+ * Pole `accountRefusal` powoduje odpowiedź odmowną ze wskazanym statusem i powodem w treści JSON; powód
+ * zawiera klucz dostępu, aby test mógł sprawdzić jego maskowanie.
  */
 interface GatewayOptions {
   bundledPath?: string | null;
   rejectPutWith?: string;
   truncateExec?: boolean;
   execOverride?: (argv: string[]) => unknown[] | undefined;
+  accountRefusal?: { status: number; message: string };
 }
 
 /**
@@ -153,6 +156,11 @@ function startGateway(options: GatewayOptions = {}): GatewayHandle {
       if (authorization !== "Bearer " + GATEWAY_TOKEN) return new Response("brak uprawnień", { status: 401 });
       const body = (await request.json()) as Record<string, unknown>;
       requests.push({ headers: request.headers, body });
+      if (options.accountRefusal !== undefined)
+        return Response.json(
+          { type: "error", message: options.accountRefusal.message + " (klucz " + GATEWAY_TOKEN + ")" },
+          { status: options.accountRefusal.status },
+        );
       switch (body["op"]) {
         case "sesja":
           return streamOf([
