@@ -16,7 +16,7 @@
 
 import { readFileSync, statSync } from "node:fs";
 import { dirname, extname } from "node:path";
-import { defineTool } from "../core/index.ts";
+import { authorizeRemoteRead, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { enclosingElement, languageOf, lineStarts, outline, regionAt, scanRegions } from "../safety/index.ts";
 import { CURSOR_PROPERTY, SHARED_PROPERTIES, charLimit, commonDirectory, finishResult, flagOf, integerOf, invalid, isRemote, listOf, pageOf, pageOffset, plural, textOf } from "./common.ts";
@@ -328,6 +328,7 @@ function rgMode(input: Input, shaping: Shaping, patterns: readonly string[]): Rg
  * @returns Obietnica rozwiązywana wynikiem narzędzia z trafieniami w wybranym trybie.
  */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
+  await authorizeRemoteRead(context, input);
   const settings = readFilesSettings(context.env);
   const patterns = patternsOf(input);
   const paths = searchPaths(input, context);

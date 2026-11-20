@@ -56,6 +56,8 @@ interface TargetInfo {
   name: string;
   kind: "local" | "ssh" | "cloud";
   host: string;
+  /** Katalog roboczy narzędzi na celu z konfiguracji albo `~` (katalog domowy); pusty dla celu lokalnego. */
+  cwd: string;
   via: string[];
 }
 
@@ -195,11 +197,11 @@ class TargetSelection {
   }
 
   #info(name: string): TargetInfo {
-    if (name === LOCAL_NAME) return { name, kind: "local", host: "", via: [] };
-    if (name === CLOUD_NAME && this.#cloud !== undefined) return { name, kind: "cloud", host: hostOf(this.#cloud), via: [] };
+    if (name === LOCAL_NAME) return { name, kind: "local", host: "", cwd: "", via: [] };
+    if (name === CLOUD_NAME && this.#cloud !== undefined) return { name, kind: "cloud", host: hostOf(this.#cloud), cwd: "~", via: [] };
     const target = this.#targets.get(name);
-    if (target === undefined) return { name: LOCAL_NAME, kind: "local", host: "", via: [] };
-    return { name, kind: "ssh", host: hostOf(target.descriptor), via: target.via };
+    if (target === undefined) return { name: LOCAL_NAME, kind: "local", host: "", cwd: "", via: [] };
+    return { name, kind: "ssh", host: hostOf(target.descriptor), cwd: target.descriptor.remoteCwd ?? "~", via: target.via };
   }
 
   #build(name: string): ExecutionTransport {

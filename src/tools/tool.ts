@@ -65,9 +65,11 @@ interface PermissionRequest {
   sideEffects: SideEffects;
   input: Record<string, unknown>;
   target?: string;
+  /** Cel zdalny działania (rodzaj, host, katalog na hoście, pierwotny rodzaj skutku); ustawiany po klasyfikacji działania jako sieciowego. */
+  remote?: { kind: "ssh" | "cloud"; host: string; cwd: string; underlying: SideEffects };
 }
 
-/** Decyzja bramki uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
+/** Rozstrzygnięcie kontroli uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
 interface PermissionDecision {
   behavior: "allow" | "ask" | "deny";
   reason?: string;
