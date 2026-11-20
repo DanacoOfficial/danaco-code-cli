@@ -25,7 +25,7 @@ interface TurnRecord {
   index: number | null;
 }
 
-/** `final` oznacza raport końcowy bez zadań w tle i bez zdarzeń czekających na wejście do rozmowy. */
+/** `final` oznacza turę zakończoną raportem końcowym modelu; zadania w tle i zdarzenia czekające nie mają na niego wpływu. */
 interface FinishedTurn {
   id: string;
   number: number;
@@ -328,8 +328,7 @@ class TurnDriver {
     record.endedAt = host.now();
     const report = result.end === "completed" && result.last !== undefined ? replyText(result.last) : "";
     const background = host.background();
-    const final = result.end === "completed" && background === 0 && !host.inbox.wakeful;
-    const turn: FinishedTurn = { id: "turn-" + String(record.startedAt) + "-" + String(this.#runs), number: record.number, origin, result, report, background, final };
+    const turn: FinishedTurn = { id: "turn-" + String(record.startedAt) + "-" + String(this.#runs), number: record.number, origin, result, report, background, final: result.end === "completed" };
     host.signals.emit({ type: "turn_end", turn: record.number, at: host.now(), origin, end: result.end, report, steps: result.turns, background });
     return turn;
   }

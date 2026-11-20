@@ -823,8 +823,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     model: { stream: (params, abort) => client.messages.stream(params, { signal: abort }), sessionModel: () => model, maxTokens: () => keys.maxTokens },
     native: () => native.attach().native,
     sideEffects: (tool) => registry.get(tool)?.sideEffects,
-    release: (turnId) => native.release(turnId, native.background() === 0 && !inbox.wakeful),
-    now: () => Date.now(),
+    release: () => native.queueChanged(),
   });
   // Wznowienie otwiera narzędzia sesji od razu: zadania utracone i odtworzone wybudzają agenta bez wiadomości Operatora.
   if (restored !== undefined) native.attach();

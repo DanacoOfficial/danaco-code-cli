@@ -31,8 +31,7 @@ function linkOptions(created: Bench, session: OperatorSession, released: string[
     model: { stream: () => ({}) as MessageStreamResult, sessionModel: () => "test-model", maxTokens: () => 100 },
     native: () => created.link.attach().native,
     sideEffects: () => "read",
-    release: async (turnId) => void released.push(turnId),
-    now: () => 1000,
+    release: async () => void released.push("release"),
   };
 }
 
@@ -89,7 +88,7 @@ test("a notification and a reminder count as service text of the conversation", 
   expect(mainConversation(history).map((entry) => entry.role)).toEqual(["system", "system", "operator"]);
 });
 
-test("the Operator session receives the signals of the loop and a queue change while idle releases the queue at once", async () => {
+test("the Operator session receives the signals of the loop and a queue change while idle releases the queue at once, also with work in the background", async () => {
   const created = createBench({ model: () => say("done") });
   benches.push(created);
   const session = new OperatorSession({ dir: created.dir });
@@ -102,10 +101,10 @@ test("the Operator session receives the signals of the loop and a queue change w
   options.signals.emit({ type: "turn_start", turn: 1, at: 1, origin: "operator", text: "hello" });
   session.operatorEvent(queued);
   expect(released).toEqual([]);
-  options.signals.emit({ type: "turn_end", turn: 1, at: 2, origin: "operator", end: "completed", report: "done", steps: 1, background: 0 });
+  options.signals.emit({ type: "turn_end", turn: 1, at: 2, origin: "operator", end: "completed", report: "done", steps: 1, background: 2 });
   session.operatorEvent(queued);
   await until(() => released.length === 1);
-  expect(released).toEqual(["idle-1000-1"]);
+  expect(released).toEqual(["release"]);
   expect(kinds).toEqual(["turn_start", "turn_end"]);
   disconnect();
   options.signals.emit({ type: "turn_start", turn: 2, at: 3, origin: "operator", text: "again" });

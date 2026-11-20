@@ -12,6 +12,7 @@ import type { Delivered } from "../tools/bridge/contract.ts";
 import { adaptDefinition, adaptResult } from "../tools/bridge/prototype-fields.ts";
 import type { FetchExtractor, ResultAdaptation } from "../tools/bridge/prototype-fields.ts";
 import type { DeliveryEvent } from "../tools/native/core/index.ts";
+import { RELEASE_COMMAND, promptQuery } from "../tools/native/prompt-query/index.ts";
 import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
 import type { FinishedTurn } from "./turns.ts";
@@ -40,9 +41,10 @@ interface NativeLink {
   definitions(): string[];
   /** Zwraca narzędzia z definicją sprzed kompakcji. */
   compacted(redeliver: readonly string[]): string[];
+  /** Wydaje pozycję kolejki Operatora po turze z raportem końcowym, także przy pracy w tle. */
   turnEnded(turn: FinishedTurn): Promise<void>;
-  /** Kolejka wiadomości Operatora wydaje pozycję wyłącznie przy `final` równym `true`. */
-  release(turnId: string, final: boolean): Promise<void>;
+  /** Przy bezczynnym modelu wydaje pozycję w ramach ostatniej tury z raportem, o ile ta niczego nie wydała. */
+  queueChanged(): Promise<void>;
   /** Kończy sesje narzędzi każdego katalogu połączenia, także sesję katalogu bieżącego otwartą poza nim. */
   close(reason?: string): Promise<void>;
 }
@@ -51,12 +53,17 @@ type DeliveryWatcher = (delivered: Delivered, inContext: boolean) => void;
 
 const ACTIVE = new Set(["queued", "running"]);
 
+function queueRelease(event: DeliveryEvent): boolean {
+  return event.tool === promptQuery.name && event.command === RELEASE_COMMAND;
+}
+
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
   /** Katalog porzucony po zmianie katalogu sesji hookiem zostaje tu do zamknięcia, bo jego asystenci dalej oceniają. */
   const dirs = new Set<string>();
   let closed = false;
   let reviewing = 0;
+  let heldReleases = 0;
   const watchers = new Set<DeliveryWatcher>();
   let order: Promise<void> = Promise.resolve();
   const adapted = async (delivered: Delivered, adaptation: ResultAdaptation | undefined): Promise<Delivered> => {
@@ -71,14 +78,19 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     const adaptation = delivered.event.type === "result" ? session?.adaptation(delivered.event.id) : undefined;
     const review = delivered.event.type === "result" ? options.review : undefined;
     if (adaptation === undefined && review === undefined && reviewing === 0) return options.inbox.accept(delivered);
+    const held = queueRelease(delivered.event) ? 1 : 0;
     reviewing += 1;
+    heldReleases += held;
     order = order
       .then(async () => {
         const final = await adapted(delivered, adaptation);
         const notes = review === undefined ? [] : await review(final).catch(() => []);
         options.inbox.accept(notes.length === 0 ? final : { event: final.event, text: [final.text, ...notes].join("\n\n") });
       })
-      .finally(() => void (reviewing -= 1));
+      .finally(() => {
+        reviewing -= 1;
+        heldReleases -= held;
+      });
   };
   const attach = (): NativeSession => {
     if (closed) throw new DanacoError("ERR_ENGINE_SESSION", "The session is closed.");
@@ -104,9 +116,17 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     attached = { session, detach };
     return session;
   };
-  const release = async (turnId: string, final: boolean): Promise<void> => {
-    await attach().native.promptRelease.turnEnded({ turn_id: turnId, final_report: final });
+  /** Ponowny sygnał tej samej tury rdzeń kończy powodem `turn_used`, więc tura wyda najwyżej jedną pozycję. */
+  let reported: string | undefined;
+  let releasing: Promise<unknown> = Promise.resolve();
+  // Wydania idą po kolei; wcześniejsza pozycja czeka w skrzynce albo w łańcuchu `order` za oceną hooków.
+  const serial = (run: () => Promise<unknown>): Promise<void> => {
+    const next = releasing.then(run);
+    releasing = next.catch(() => undefined);
+    return next.then(() => undefined);
   };
+  const waiting = (): boolean => heldReleases > 0 || options.inbox.contains(queueRelease);
+  const release = (turnId: string, final: boolean): Promise<unknown> => attach().native.promptRelease.turnEnded({ turn_id: turnId, final_report: final });
   return {
     attach,
     watch(listener) {
@@ -131,8 +151,13 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     compacted(redeliver) {
       return attached?.session.native.executor.compacted(redeliver) ?? [];
     },
-    turnEnded: (turn) => release(turn.id, turn.final),
-    release,
+    // Pozycja wydana wcześniej i wciąż czekająca zaczyna następną turę; druga trafiłaby do modelu razem z nią.
+    turnEnded: (turn) =>
+      serial(async () => {
+        reported = turn.final && !waiting() ? turn.id : undefined;
+        await release(turn.id, reported !== undefined);
+      }),
+    queueChanged: () => serial(async () => (reported === undefined || waiting() ? undefined : release(reported, true))),
     async close(reason) {
       closed = true;
       dirs.add(options.context().session.dir);
