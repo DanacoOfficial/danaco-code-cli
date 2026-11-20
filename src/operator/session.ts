@@ -73,6 +73,7 @@ class OperatorSession {
   readonly #replyWaiters = new Set<(text: string) => void>();
   readonly #attachments = new Set<string>();
   #connections: Connections = {};
+  #closed = false;
   #lastReply: string | null = null;
   /** Tura zakończona raportem, po której nie zaczęła się następna. */
   #idle = false;
@@ -83,7 +84,14 @@ class OperatorSession {
   }
 
   connect(connections: Connections): void {
+    if (this.#closed) return;
     this.#connections = { ...this.#connections, ...connections };
+  }
+
+  /** Odłącza pętlę, model i narzędzia natywne: ocena, interwencja ani doręczenie po zamknięciu nie otwiera sesji narzędzi ponownie. */
+  close(): void {
+    this.#closed = true;
+    this.#connections = {};
   }
 
   subscribe(listener: OperatorListener): () => void {
@@ -280,6 +288,7 @@ class OperatorSessions {
   }
 
   close(dir: string): void {
+    this.#sessions.get(dir)?.close();
     this.#sessions.delete(dir);
   }
 }
