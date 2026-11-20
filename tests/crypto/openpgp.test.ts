@@ -1,0 +1,50 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { expect, test } from "bun:test";
+import type { CommandRunner } from "../../src/crypto/command.ts";
+import { openpgpAvailable, parseStatus, verifyOpenpgp } from "../../src/crypto/openpgp.ts";
+
+test("parseStatus: rozpoznaje VALIDSIG, GOODSIG, BADSIG i brak", () => {
+  expect(parseStatus("[GNUPG:] VALIDSIG FFEE 2026")).toEqual({ valid: true, keyId: "FFEE" });
+  expect(parseStatus("[GNUPG:] GOODSIG 1234 osoba")).toEqual({ valid: true, keyId: "1234" });
+  expect(parseStatus("[GNUPG:] BADSIG 9999 osoba")).toEqual({ valid: false, keyId: "9999" });
+  expect(parseStatus("bez statusu")).toEqual({ valid: false, keyId: undefined });
+});
+
+test("openpgpAvailable: brak binarki zwraca false", async () => {
+  const runner: CommandRunner = async () => {
+    throw new Error("spawn gpg ENOENT");
+  };
+  expect(await openpgpAvailable("gpg", runner)).toBe(false);
+});
+
+test("verifyOpenpgp: niedostępne gpg zgłasza brak bez weryfikacji", async () => {
+  const runner: CommandRunner = async () => {
+    throw new Error("ENOENT");
+  };
+  const result = await verifyOpenpgp({ data: "x", signature: "y", publicKeys: [], runner });
+  expect(result).toMatchObject({ available: false, valid: false });
+});
+
+test("verifyOpenpgp: poprawny status gpg daje podpis ważny", async () => {
+  const runner: CommandRunner = async ({ argv }) => {
+    if (argv.includes("--version")) return { exitCode: 0, stdout: "gpg 2.4", stderr: "" };
+    if (argv.includes("--verify")) return { exitCode: 0, stdout: "[GNUPG:] VALIDSIG AABBCC 2026", stderr: "" };
+    return { exitCode: 0, stdout: "", stderr: "" };
+  };
+  const result = await verifyOpenpgp({ data: "dane", signature: "sig", publicKeys: ["klucz"], runner });
+  expect(result).toMatchObject({ available: true, valid: true, keyId: "AABBCC" });
+});
+
+test("verifyOpenpgp: błędny podpis daje wynik nieważny", async () => {
+  const runner: CommandRunner = async ({ argv }) => {
+    if (argv.includes("--version")) return { exitCode: 0, stdout: "gpg 2.4", stderr: "" };
+    if (argv.includes("--verify")) return { exitCode: 1, stdout: "[GNUPG:] BADSIG 00 osoba", stderr: "" };
+    return { exitCode: 0, stdout: "", stderr: "" };
+  };
+  const result = await verifyOpenpgp({ data: "dane", signature: "sig", publicKeys: ["klucz"], runner });
+  expect(result.valid).toBe(false);
+});
