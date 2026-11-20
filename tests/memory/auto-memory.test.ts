@@ -81,11 +81,14 @@ function reply(content: Message["content"], stop: Message["stop_reason"]): Messa
 }
 
 /** Port wyciągu: odpowiedzi kolejno z listy; `gate` wstrzymuje pierwszą odpowiedź. */
-function port(replies: Message[], seen: MessageCreateParams[], gate: Promise<void> = Promise.resolve()) {
+function port(replies: Message[], seen: MessageCreateParams[], gate: Promise<void> = Promise.resolve(), hints: string[] = []) {
   let index = 0;
   return {
     request: () => ({ model: "m", maxTokens: 100, system: "system", tools: [] }),
-    prepare: (params: MessageCreateParams) => params,
+    prepare: (params: MessageCreateParams, hint: { querySource: string }) => {
+      hints.push(hint.querySource);
+      return params;
+    },
     send: (params: MessageCreateParams, signal: AbortSignal): MessageStreamResult => {
       seen.push(structuredClone(params));
       const answer = replies[index++] ?? reply([{ type: "text", text: "Nothing to save." }], "end_turn");
@@ -101,9 +104,10 @@ function port(replies: Message[], seen: MessageCreateParams[], gate: Promise<voi
   };
 }
 
-async function openMemory(root: string, replies: Message[], seen: MessageCreateParams[], gate?: Promise<void>, drainMs = "60000"): Promise<{ memory: AutoMemory; notices: string[]; journal: AppendOnlyJournal; reloads: string[] }> {
+async function openMemory(root: string, replies: Message[], seen: MessageCreateParams[], gate?: Promise<void>, drainMs = "60000"): Promise<{ memory: AutoMemory; notices: string[]; journal: AppendOnlyJournal; reloads: string[]; hints: string[] }> {
   const notices: string[] = [];
   const reloads: string[] = [];
+  const hints: string[] = [];
   const journal = new AppendOnlyJournal();
   const memory = await openAutoMemory({
     env: { DANACO_MEMORY_DIR: join(root, "memory"), DANACO_MEMORY_EXTRACT_DRAIN_MS: drainMs },
@@ -111,11 +115,11 @@ async function openMemory(root: string, replies: Message[], seen: MessageCreateP
     home: join(root, "home"),
     sessionId: "s1",
     journal,
-    model: port(replies, seen, gate),
+    model: port(replies, seen, gate, hints),
     notify: (text) => void notices.push(text),
     reload: async (reason) => void reloads.push(reason),
   });
-  return { memory, notices, journal, reloads };
+  return { memory, notices, journal, reloads, hints };
 }
 
 const HISTORY = [
@@ -135,9 +139,10 @@ test("extraction tools read and write only inside the memory directories and the
       { type: "tool_use" as const, id: "t4", name: "Read", input: { file_path: join(memoryDir, "project_release.md") } },
       { type: "tool_use" as const, id: "t5", name: "Edit", input: { file_path: join(memoryDir, "project_release.md"), old_string: "Friday", new_string: "Thursday" } },
     ];
-    const { memory, notices, journal } = await openMemory(root, [reply(calls, "tool_use")], seen);
+    const { memory, notices, journal, hints } = await openMemory(root, [reply(calls, "tool_use")], seen);
     memory.afterTurn(HISTORY);
     await memory.idle();
+    expect(hints).toEqual(["extract_memories", "extract_memories"]);
     const results = seen[1]!.messages.at(-1)!.content as { content: string; is_error?: boolean }[];
     expect(results.map((result) => result.is_error === true)).toEqual([true, true, false, false, false]);
     expect(results[0]!.content).toStartWith("Only Read of files inside the memory directory");
@@ -175,6 +180,30 @@ test("closing the session waits for a running extraction and aborts it after the
     await stuck.memory.close();
     expect(stuck.memory.extracting()).toBe(false);
     expect(stuck.journal.replay().filter((event) => event.type.startsWith("memory.auto.extract"))).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the prose gate counts operator words outside context blocks and moves the cursor past skipped turns", async () => {
+  const root = mkdtempSync(join(tmpdir(), "danaco-auto-memory-"));
+  try {
+    const seen: MessageCreateParams[] = [];
+    const { memory, journal } = await openMemory(root, [], seen);
+    const short = [
+      { role: "user" as const, content: "<system-reminder>\nA long reminder with many words in it.\n</system-reminder>\nok thanks" },
+      { role: "assistant" as const, content: "Done." },
+    ];
+    memory.afterTurn(short);
+    await memory.idle();
+    expect(seen).toHaveLength(0);
+    expect(journal.replay().filter((event) => event.type === "memory.auto.skipped").map((event) => event.payload)).toEqual([{ reason: "no_prose", messageCount: 2 }]);
+    memory.afterTurn([...short, ...HISTORY]);
+    await memory.idle();
+    expect(seen).toHaveLength(1);
+    const prompt = seen[0]!.messages.at(-1)!.content;
+    expect(typeof prompt === "string" ? prompt : JSON.stringify(prompt)).toContain("Analyze the most recent ~2 messages above");
+    await memory.close();
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
