@@ -138,7 +138,15 @@ async function storeAccessKey(key: string, keys: Pick<SectorKeys, "accountConfig
 }
 
 export type { DanacoUserCredential, UserCredentialDeps, UserCredentialSource };
-export { resolveUserCredential, credentialFromKey, validateAccessKey, storeAccessKey, accessKeyStorePath, MAX_ACCESS_KEY_LENGTH };
+export {
+  resolveUserCredential,
+  credentialFromKey,
+  validateAccessKey,
+  storeAccessKey,
+  accessKeyStorePath,
+  openAccessKeyStore,
+  MAX_ACCESS_KEY_LENGTH,
+};
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

@@ -23,6 +23,7 @@ export * from "./token-provider.ts";
 export * from "./gateway-session.ts";
 export * from "./sources.ts";
 export * from "./user-credential.ts";
+export * from "./access-key-command.ts";
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
