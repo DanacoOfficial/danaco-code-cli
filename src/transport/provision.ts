@@ -18,14 +18,16 @@ import { readFile } from "node:fs/promises";
 import { posix } from "node:path";
 import { Buffer } from "node:buffer";
 import { quotePosix } from "./ssh.ts";
+import { providesBundledCodeCli } from "./transport.ts";
 import type { ExecutionTransport } from "./transport.ts";
 import type { ProvisionSettings } from "../config/targets.ts";
 
 /**
  * Stan rozstrzygnięcia prowisjonowania. Wartość `present` oznacza, że Code CLI był już obecny na celu;
- * wartość `provisioned` oznacza, że program został dostarczony i zweryfikowany w trakcie wywołania.
+ * wartość `provisioned` oznacza, że program został dostarczony i zweryfikowany w trakcie wywołania;
+ * wartość `bundled` oznacza, że cel dostarcza program we własnym zakresie, więc dostarczanie pominięto.
  */
-type ProvisionStatus = "present" | "provisioned";
+type ProvisionStatus = "present" | "provisioned" | "bundled";
 
 /**
  * Wynik prowisjonowania celu wykonania.
@@ -107,8 +109,10 @@ async function missingPrograms(transport: ExecutionTransport, programs: string[]
 /**
  * Zapewnia obecność Code CLI na celu wykonania.
  *
- * Procedura najpierw sprawdza, czy program odpowiada na odczyt wersji pod docelową ścieżką; obecny
- * program kończy pracę bez zmian. W przeciwnym razie, gdy prowisjonowanie jest włączone i wskazano
+ * Gdy cel dostarcza Code CLI we własnym zakresie (na przykład środowisko chmurowe z wbudowanym
+ * programem), procedura pomija dostarczanie, weryfikuje odczyt wersji pod ścieżką wskazaną przez cel i
+ * zwraca stan `bundled`. W przeciwnym razie procedura sprawdza, czy program odpowiada na odczyt wersji
+ * pod docelową ścieżką; obecny program kończy pracę bez zmian. Gdy programu brakuje, gdy prowisjonowanie jest włączone i wskazano
  * lokalne źródło programu, procedura tworzy katalog instalacji, przenosi program zakodowany w Base64,
  * nadaje prawo wykonania i weryfikuje działanie przez ponowny odczyt wersji.
  *
@@ -118,7 +122,8 @@ async function missingPrograms(transport: ExecutionTransport, programs: string[]
  * @param deps Zależności testowe; pominięcie powoduje użycie operacji domyślnych.
  * @returns Wynik prowisjonowania ze stanem, ścieżką programu, wersją i listą brakujących programów.
  * @throws ProvisionError, gdy program jest nieobecny, a prowisjonowanie wyłączono, gdy brak źródła
- *   programu, gdy przeniesienie programu nie powiedzie się lub gdy weryfikacja działania zawiedzie.
+ *   programu, gdy przeniesienie programu nie powiedzie się, gdy weryfikacja działania zawiedzie lub gdy
+ *   cel deklaruje wbudowany program, który nie odpowiada na odczyt wersji.
  */
 async function ensureEngine(
   transport: ExecutionTransport,
@@ -128,6 +133,21 @@ async function ensureEngine(
   const versionArgs = deps.versionArgs ?? [...DEFAULT_VERSION_ARGS];
   const readLocalBinary = deps.readLocalBinary ?? defaultReadLocalBinary;
   const binaryPath = posix.join(settings.installDir, settings.binaryName);
+
+  if (providesBundledCodeCli(transport)) {
+    const bundledPath = await transport.bundledCodeCliPath();
+    if (bundledPath !== undefined) {
+      const bundledVersion = await probeVersion(transport, bundledPath, versionArgs);
+      if (bundledVersion === undefined)
+        throw new ProvisionError("ERR_PROVISION_BUNDLED_UNAVAILABLE", "cel deklaruje wbudowany Code CLI, który nie odpowiada na odczyt wersji");
+      return {
+        status: "bundled",
+        binaryPath: bundledPath,
+        version: bundledVersion,
+        missingPrograms: await missingPrograms(transport, settings.programs),
+      };
+    }
+  }
 
   const existing = await probeVersion(transport, binaryPath, versionArgs);
   if (existing !== undefined)

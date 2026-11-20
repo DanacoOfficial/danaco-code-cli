@@ -187,6 +187,30 @@ interface ExecutionTransport {
 }
 
 /**
+ * Zdolność transportu, którego cel dostarcza Code CLI we własnym zakresie, na przykład środowisko
+ * chmurowe z wbudowanym programem. Prowisjonowanie korzysta z niej, aby pominąć dostarczanie programu.
+ */
+interface BundledCodeCliSource {
+  /**
+   * Zwraca ścieżkę programu Code CLI wbudowanego w cel wykonania.
+   *
+   * @returns Ścieżka programu na celu albo wartość `undefined`, gdy cel nie dostarcza programu.
+   * @throws TransportError, gdy ustalenie nie powiedzie się z powodu błędu połączenia z celem.
+   */
+  bundledCodeCliPath(): Promise<string | undefined>;
+}
+
+/**
+ * Rozpoznaje, czy transport potrafi wskazać wbudowany w cel program Code CLI.
+ *
+ * @param transport Transport wykonania do sprawdzenia.
+ * @returns Wartość prawdziwa, gdy transport udostępnia ustalenie ścieżki wbudowanego programu.
+ */
+function providesBundledCodeCli(transport: ExecutionTransport): transport is ExecutionTransport & BundledCodeCliSource {
+  return typeof (transport as Partial<BundledCodeCliSource>).bundledCodeCliPath === "function";
+}
+
+/**
  * Błąd warstwy wykonania pracy. Pole `code` zawiera stabilny identyfikator przyczyny błędu.
  */
 class TransportError extends Error {
@@ -221,7 +245,7 @@ function isTransportError(value: unknown): value is TransportError {
   return value instanceof TransportError;
 }
 
-export { TransportError, TargetUnavailableError, isTransportError };
+export { TransportError, TargetUnavailableError, isTransportError, providesBundledCodeCli };
 export type {
   TransportKind,
   OutputStream,
@@ -232,6 +256,7 @@ export type {
   MkdirOptions,
   TransportFs,
   ExecutionTransport,
+  BundledCodeCliSource,
 };
 
 // -----------------------------------------------------------------------------
