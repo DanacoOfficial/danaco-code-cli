@@ -49,12 +49,18 @@ interface ParseLimits {
   closeLookback: number;
 }
 
+/** Znaczniki HTML bez zawartości i bez znacznika zamykającego. */
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+/** Znaczniki HTML, których zawartość jest pomijana przy wydobywaniu treści. */
 const SKIP_TAGS = new Set(["script", "style", "noscript", "template", "svg", "iframe", "object", "canvas", "select", "datalist", "math", "audio", "video"]);
+/** Znaczniki nagłówków od h1 do h6. */
 const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+/** Znaczniki blokowe, przy których tekst jest rozdzielany podziałem wiersza. */
 const BLOCK_TAGS = new Set(["address", "article", "aside", "body", "details", "dd", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "main", "nav", "p", "section", "summary", "center", "caption", "thead", "tbody", "tfoot", "tr", "legend", "hgroup", "menu", "dir"]);
 const CLOSES_P = new Set(["address", "article", "aside", "blockquote", "details", "div", "dl", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"]);
+/** Znaczniki śródwierszowe, których zawartość pozostaje w bieżącym wierszu. */
 const INLINE_TAGS = new Set(["a", "span", "b", "i", "em", "strong", "code", "small", "sub", "sup", "abbr", "time", "mark", "u", "s", "del", "ins", "label"]);
+/** Znaczniki HTML, których zawartość nie jest uwzględniana w tekście strony. */
 const IGNORED_TAGS = new Set(["input", "button", "textarea", "option", "optgroup", "head", "script", "style"]);
 const RAW_TEXT_TAGS = new Set(["script", "style"]);
 
@@ -88,6 +94,12 @@ const ENTITIES: Record<string, string> = Object.fromEntries([
  */
 const ENTITY = /&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);?/g;
 
+/**
+ * Zamienia encje HTML, nazwane i liczbowe, na odpowiadające im znaki.
+ *
+ * @param text Tekst zawierający encje.
+ * @returns Tekst z rozwiniętymi encjami.
+ */
 function decodeEntities(text: string): string {
   if (!text.includes("&")) return text;
   return text.replace(ENTITY, (whole, body: string) => {

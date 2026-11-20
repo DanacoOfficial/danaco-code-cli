@@ -27,6 +27,12 @@ const ENDING_MAX = 4;
 const LONG_SHARED_MIN = 6;
 const LONG_ENDING_MAX = 5;
 
+/**
+ * Dzieli tekst na słowa i sprowadza je do postaci porównawczej: małe litery, bez znaków diakrytycznych.
+ *
+ * @param text Tekst do podziału.
+ * @returns Tablica słów w postaci porównawczej.
+ */
 function terms(text: string): string[] {
   return (text.match(WORD) ?? []).map((word) => word.toLowerCase().normalize("NFKD").replace(DIACRITICS, "").replace(/ł/g, "l"));
 }

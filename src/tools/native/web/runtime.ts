@@ -30,6 +30,12 @@ const AREA = "web";
 /** Parametry adresów służące wyłącznie śledzeniu; usuwane z adresów wyników. */
 const TRACKING = /^(utm_[a-z_]+|fbclid|gclid|dclid|msclkid|yclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|srsltid|ref_src|ref_url)$/i;
 
+/**
+ * Składa limity analizy dokumentu i wydobywania treści z ustawień narzędzi sieciowych.
+ *
+ * @param settings Ustawienia narzędzi sieciowych.
+ * @returns Limity analizy i wydobywania treści.
+ */
 function renderLimits(settings: WebSettings): RenderLimits {
   return {
     parse: { maxDepth: settings.HTML_MAX_DEPTH, maxNodes: settings.HTML_MAX_NODES, alternatesMax: settings.META_ALTERNATES_MAX, closeLookback: settings.HTML_CLOSE_LOOKBACK },
@@ -57,6 +63,13 @@ function resultLimit(args: Record<string, unknown>, context: ToolContext): numbe
   return Math.min(Math.trunc(own), context.settings.resultLimitMax);
 }
 
+/**
+ * Oblicza znacznik wersji treści jako początek skrótu SHA-256.
+ *
+ * @param text Treść, której wersję oznaczono.
+ * @param length Żądana długość znacznika, ograniczona do zakresu od 4 do 64 znaków.
+ * @returns Znacznik zapisany szesnastkowo.
+ */
 function etagOf(text: string, length: number): string {
   return createHash("sha256").update(text, "utf-8").digest("hex").slice(0, Math.max(4, Math.min(64, length)));
 }
@@ -91,10 +104,12 @@ function shortAddress(address: string): string {
   return address.replace(/^https:\/\//i, "").replace(/\/$/, "");
 }
 
+/** Przekształca błąd warstwy sieciowej w błąd narzędzia z zachowaniem kodu, komunikatu i wskazówki. */
 function toToolError(error: WebError): ToolError {
   return new ToolError(error.code, error.message, error.hint);
 }
 
+/** Przekształca błąd warstwy sieciowej w błąd narzędzia; każdą inną wartość zwraca bez zmian. */
 function asToolError(failure: unknown): unknown {
   return failure instanceof WebError ? toToolError(failure) : failure;
 }
@@ -133,6 +148,13 @@ interface Shape {
   fields: string[];
 }
 
+/**
+ * Ustala kształt wyniku na podstawie argumentów wywołania: poziom szczegółowości, format JSON i listę pól.
+ *
+ * @param args Argumenty wywołania narzędzia.
+ * @returns Kształt wyniku.
+ * @throws ToolError z kodem invalid_argument, gdy pole fields nie jest listą nazw pól.
+ */
 function resultShape(args: Args): Shape {
   const raw = args["fields"] ?? [];
   if (!Array.isArray(raw) || !raw.every((item) => typeof item === "string" && item.trim())) throw new ToolError("invalid_argument", "Pole fields musi być listą nazw pól.");

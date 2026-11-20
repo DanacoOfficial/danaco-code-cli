@@ -31,6 +31,7 @@ interface MainThresholds {
   linkWeight: number;
 }
 
+/** Pamięć podręczna długości tekstu poddrzew: dla każdego węzła para złożona z długości tekstu i długości tekstu w odnośnikach. */
 type TextMemo = Map<HtmlNode, [number, number]>;
 
 /** Zwraca (długość tekstu, długość tekstu w odnośnikach) poddrzewa; wyniki trafiają do `memo`. */
@@ -106,6 +107,14 @@ function removeBoilerplate(root: HtmlNode, boilerplate: boolean, boilerShare: nu
   clean(root);
 }
 
+/**
+ * Zbiera potomków węzła spełniających warunek, przeszukując poddrzewo w głąb.
+ *
+ * @param node Korzeń przeszukiwanego poddrzewa.
+ * @param predicate Warunek wyboru węzła.
+ * @param out Tablica wyników uzupełniana w trakcie przeszukiwania.
+ * @returns Tablica węzłów spełniających warunek, w kolejności przeszukiwania.
+ */
 function findAll(node: HtmlNode, predicate: (candidate: HtmlNode) => boolean, out: HtmlNode[] = []): HtmlNode[] {
   for (const child of node.children) {
     if (typeof child === "string") continue;

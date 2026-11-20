@@ -15,6 +15,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, openSync, closeSync, writeSync, renameSync, unlinkSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+/** Metadane wpisu pamięci podręcznej: chwila pobrania, czas ważności, status, przyczyna, adres, nagłówki odpowiedzi i znacznik wersji treści. */
 interface CacheMeta {
   fetched_at: number;
   ttl: number;
@@ -40,6 +41,13 @@ function quietly(action: () => void): void {
   }
 }
 
+/**
+ * Zapisuje plik z uprawnieniami dostępu ograniczonymi do konta pliku: dane trafiają do pliku tymczasowego, który następnie otrzymuje docelową nazwę.
+ *
+ * @param path Docelowa ścieżka pliku.
+ * @param data Bajty do zapisania.
+ * @throws Błąd systemu plików, gdy zapis lub zmiana nazwy się nie powiedzie; plik tymczasowy jest wówczas usuwany.
+ */
 function writePrivate(path: string, data: Uint8Array): void {
   const temp = path + "." + randomBytes(3).toString("hex") + ".tmp";
   const fd = openSync(temp, "wx", 0o600);

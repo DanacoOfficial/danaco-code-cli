@@ -83,6 +83,13 @@ interface Rendered {
   full: string;
 }
 
+/**
+ * Tworzy wynik renderowania z wartościami domyślnymi dla pól, których nie podano.
+ *
+ * @param text Treść wyniku.
+ * @param extra Pola zastępujące wartości domyślne.
+ * @returns Kompletny wynik renderowania.
+ */
 function rendered(text: string, extra: Partial<Rendered> = {}): Rendered {
   return { text, title: "", kind: "", charset: "", matches: 0, outlined: false, full: "", ...extra };
 }
