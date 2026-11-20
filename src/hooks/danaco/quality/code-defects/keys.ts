@@ -34,7 +34,7 @@ const CODE_DEFECTS = defineGroup("CODE_DEFECTS", {
   },
   EXEMPT_PATHS: { kind: "list", fallback: [] },
   /** Przedrostki repozytoriów ze standardem Danaco Code (komentarz w logice, długość wiersza). */
-  STANDARD_REPOS: { kind: "list", fallback: ["/danaco-nexus/danaco-projects/danaco-code/"] },
+  STANDARD_REPOS: { kind: "list", fallback: [] },
   CLI_OUTPUT_FILES: { kind: "list", fallback: ["cli.ts"] },
   GENERIC_NAMES: {
     kind: "list",

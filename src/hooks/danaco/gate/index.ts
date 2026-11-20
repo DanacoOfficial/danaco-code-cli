@@ -2,7 +2,7 @@
 // Danaco Code
 // Version: 1.1.0
 
-export { NEXUS_DIRECTORY, programsDirectory, programsHook } from "./programs-hook.ts";
+export { nexusDirectory, programsDirectory, programsHook } from "./programs-hook.ts";
 export type { GateDeps } from "./programs-hook.ts";
 export { patternsDirectory, requiredReviewHook } from "./required-review.ts";
 export type { ReviewDeps } from "./required-review.ts";

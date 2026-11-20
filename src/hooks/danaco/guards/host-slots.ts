@@ -15,6 +15,8 @@
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
+import { join } from "node:path";
+import { cacheHome } from "../../../config/platform.ts";
 import { guardsEnforced, isServerProfile } from "../../../config/profile.ts";
 
 /**
@@ -33,6 +35,7 @@ const SERVER_PROFILE_DEFAULTS = {
   nexusRoot: "/danaco-nexus",
   serverRoot: "/danaco-server",
   nexusName: "danaco-nexus",
+  serverName: "danaco-server",
 } as const;
 
 /** Prefiks ostrzeżenia guardu, który zastępuje odmowę poza profilem `server`. */
@@ -58,6 +61,20 @@ function nexusName(env: EnvSource = process.env): string {
   return resolved(readGroup(HOST, env).NEXUS_NAME, SERVER_PROFILE_DEFAULTS.nexusName, env);
 }
 
+/**
+ * Katalog główny danych serwera o podanej nazwie: slot dla nazw serwerów znanych, a dla pozostałych
+ * (lub przy pustym slocie) katalog o nazwie serwera tuż pod katalogiem głównym systemu.
+ */
+function serverRootOf(name: string, env: EnvSource = process.env): string {
+  const slot =
+    name === SERVER_PROFILE_DEFAULTS.nexusName
+      ? nexusRoot(env)
+      : name === SERVER_PROFILE_DEFAULTS.serverName
+        ? serverRoot(env)
+        : "";
+  return slot || `/${name}`;
+}
+
 /** Katalogi główne danych, które są ustawione, w kolejności: pierwszy serwer, drugi serwer. */
 function hostRoots(env: EnvSource = process.env): string[] {
   return [nexusRoot(env), serverRoot(env)].filter((root) => root !== "");
@@ -70,6 +87,15 @@ function hostRoots(env: EnvSource = process.env): string[] {
 function hostPath(which: "nexus" | "server", relative: string, env: EnvSource = process.env): string {
   const root = which === "nexus" ? nexusRoot(env) : serverRoot(env);
   return root === "" ? "" : `${root}/${relative.replace(/^\/+/, "")}`;
+}
+
+/**
+ * Katalog danych podręcznych: `danaco-cache/<ścieżka>` pod katalogiem głównym drugiego serwera,
+ * a bez tego slotu odpowiednik w katalogu podręcznym produktu (`cacheHome`).
+ */
+function serverCachePath(relative: string, env: EnvSource = process.env): string {
+  const slot = hostPath("server", `danaco-cache/${relative}`, env);
+  return slot !== "" ? slot : join(cacheHome({ env }), relative);
 }
 
 /** Czy guardy zakładające infrastrukturę serwera wymuszają odmowy (inaczej ostrzegają). */
@@ -90,7 +116,9 @@ export {
   serverRoot,
   nexusName,
   hostRoots,
+  serverRootOf,
   hostPath,
+  serverCachePath,
   infraEnforced,
   degradedDecision,
 };

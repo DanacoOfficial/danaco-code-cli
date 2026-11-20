@@ -11,6 +11,7 @@ import { closeSync, mkdirSync, openSync, renameSync, writeSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import type { EnvSource } from "../../../config/index.ts";
 import { flockFileLock } from "../../../shared/file-lock.ts";
+import { hostPath } from "../guards/host-slots.ts";
 import { answered, failed, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import type { HookMessages, HookOutput } from "../messages.ts";
@@ -46,8 +47,13 @@ import {
 } from "./python.ts";
 import { shlexSplit } from "./shlex.ts";
 
-/** Katalog programów na danaco-nexus. */
-const NEXUS_DIRECTORY = "/danaco-nexus/danaco-programs/catalog";
+/** Położenie katalogu programów względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
+const NEXUS_RELATIVE_DIRECTORY = "danaco-programs/catalog";
+
+/** Katalog programów na serwerze; pusty ciąg oznacza brak infrastruktury serwera. */
+function nexusDirectory(env: EnvSource = process.env): string {
+  return hostPath("nexus", NEXUS_RELATIVE_DIRECTORY, env);
+}
 
 /** Podkatalog stanu przeczytanych opisów w katalogu stanu hooków. */
 const PROGRAMS_STATE_NAME = "przeczytane-opisy";
@@ -141,13 +147,14 @@ interface GateDeps {
 }
 
 /**
- * Katalog programów: jawna wartość `DANACO_CATALOG`, na danaco-nexus katalog z dysku, w
- * pozostałych przypadkach kopia w pamięci podręcznej konta
+ * Katalog programów: jawna wartość `DANACO_CATALOG`, istniejący katalog serwera ze slotu
+ * `DANACO_HOST_NEXUS_ROOT`, w pozostałych przypadkach kopia w pamięci podręcznej konta
  * (`$XDG_CACHE_HOME/danaco-programs/katalog`).
  */
-function programsDirectory(explicit: string | undefined, xdgCacheHome: string | undefined, home: string): string {
+function programsDirectory(explicit: string | undefined, xdgCacheHome: string | undefined, home: string, env: EnvSource = process.env): string {
   if (explicit) return explicit;
-  if (isDirectory(NEXUS_DIRECTORY)) return NEXUS_DIRECTORY;
+  const server = nexusDirectory(env);
+  if (server !== "" && isDirectory(server)) return server;
   return joinPaths(xdgCacheHome || joinPaths(home, ".cache"), "danaco-programs", "katalog");
 }
 
@@ -495,7 +502,7 @@ function machineEntries(text: string, data: Record<string, unknown>): [PySet, bo
   return [zones, notLiteral];
 }
 
-/** Polecenie z rzeczywistą ścieżką katalogu stanu hooków albo zapis pliku w tym katalogu. */
+/** Polecenie z rzeczywistą ścieżką katalogu stanu hooków albo zapis pliku w katalogu stanu. */
 function reachesProgramsState(deps: GateDeps, tool: string, input: unknown, text: string): boolean {
   const directory = hooksStateDirectory(deps.env, deps.configurationDirectory);
   const last = tool.includes("__") ? tool.slice(tool.lastIndexOf("__") + 2) : tool;
@@ -737,7 +744,7 @@ function programsHook(mode: string, event: unknown, deps: GateDeps): HookRun {
 }
 
 export {
-  NEXUS_DIRECTORY,
+  nexusDirectory,
   PROGRAMS_STATE_NAME,
   WRAPPERS,
   ASSIGNMENT,

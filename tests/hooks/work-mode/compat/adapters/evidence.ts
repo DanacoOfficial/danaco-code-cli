@@ -40,7 +40,7 @@ function build(env: Record<string, string>): EvidenceDeps {
   return {
     messages,
     route: (key, params, group) => routeNotice({ messages, modernize: (text) => text }, key, params ?? {}, group),
-    env, codeDirectory: CODE, scriptsDirectory: SCRIPTS, nodeName: NODE_NAME, account: () => ACCOUNT, clock: systemClock,
+    env: { DANACO_PROFILE: "server", ...env }, codeDirectory: CODE, scriptsDirectory: SCRIPTS, nodeName: NODE_NAME, account: () => ACCOUNT, clock: systemClock,
     gatewayRun: gatewayRun as never,
   };
 }

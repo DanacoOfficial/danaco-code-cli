@@ -25,6 +25,7 @@ import { PythonFloat, parsePythonJson, pyNumber, pythonDumps, pythonDumpsIndente
 import type { PyDict, PyValue } from "./python-value.ts";
 import { FloatConversionError, floatOf, route as routeMessage } from "./rules-deps.ts";
 import type { RulesDeps } from "./rules-deps.ts";
+import { SERVER_PROFILE_DEFAULTS, hostPath, nexusRoot, serverRootOf } from "../guards/host-slots.ts";
 import { withoutHeredoc } from "../guards/secrets-guard.ts";
 import { commandShell } from "./rules-shell.ts";
 import { assignments, commands as parseCommands, expandTarget, gitSubcommand, name as programName, redirects } from "./rules-parse.ts";
@@ -89,9 +90,13 @@ const UNBLOCKABLE = {
   texts: ["/auth", "127.0.0.1:9180", "hook-rules.json", "hook-rules.needs.json", "hook-rules/"],
 } as const;
 
-const SERVER_RULES_DIR = "/danaco-server/danaco-config/danaco-server-config/hooks/work-mode";
+const SERVER_RULES_RELATIVE_DIR = "danaco-config/danaco-server-config/hooks/work-mode";
 const protectedEvent = (tool: string, input: PyDict): PyDict => ({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: input });
-const EVENTS_PROTECTED: readonly PyDict[] = [
+/** Zdarzenia chronione; ścieżki serwera pochodzą ze slotu `DANACO_HOST_SERVER_ROOT` (bez niego ze stałej nazwy serwera). */
+function eventsProtected(env: EnvSource): readonly PyDict[] {
+  const root = serverRootOf(SERVER_PROFILE_DEFAULTS.serverName, env);
+  const rulesDirectory = `${root}/${SERVER_RULES_RELATIVE_DIR}`;
+  return [
   protectedEvent("Bash", { command: "danaco-diagnostic-release status" }),
   protectedEvent("Bash", { command: "danaco-diagnostic-zainstaluj --pomoc" }),
   protectedEvent("Bash", { command: "danaco-config-deploy --check" }),
@@ -99,12 +104,13 @@ const EVENTS_PROTECTED: readonly PyDict[] = [
   protectedEvent("Bash", { command: "danaco-zarzadzane-wdroz --proba" }),
   protectedEvent("Bash", { command: "danaco-haslo sprawdz" }),
   protectedEvent("Bash", { command: "systemctl status danaco-diagnostic" }),
-  protectedEvent("Edit", { file_path: `${SERVER_RULES_DIR}/hook-rules.json` }),
-  protectedEvent("Write", { file_path: `${SERVER_RULES_DIR}/hook-rules.needs.json` }),
-  protectedEvent("Write", { file_path: "/danaco-server/danaco-cache/system/hook-rules/kill-switch.json" }),
-  protectedEvent("Bash", { command: "cat /danaco-server/danaco-cache/system/hook-rules/counters.json" }),
+  protectedEvent("Edit", { file_path: `${rulesDirectory}/hook-rules.json` }),
+  protectedEvent("Write", { file_path: `${rulesDirectory}/hook-rules.needs.json` }),
+  protectedEvent("Write", { file_path: `${root}/danaco-cache/system/hook-rules/kill-switch.json` }),
+  protectedEvent("Bash", { command: `cat ${root}/danaco-cache/system/hook-rules/counters.json` }),
   { hook_event_name: "UserPromptSubmit", prompt: "/auth" },
-];
+  ];
+}
 
 /**
  * Wzór bez rozróżniania wielkości liter zapisany klasami znaków, bo wzorzec ma jeden fragment
@@ -219,8 +225,10 @@ function fromIso(text: V): number | null {
 function serverName(deps: HookRulesDeps): string {
   const explicit = readGroup(HOOK_RULES, deps.rules.env).SERVER;
   if (explicit) return explicit;
-  if (deps.rules.hostname.includes("nexus") || deps.scriptsDirectory.startsWith("/danaco-nexus/")) return "danaco-nexus";
-  return "danaco-server";
+  const nexus = nexusRoot(deps.rules.env);
+  const onNexus = nexus !== "" && deps.scriptsDirectory.startsWith(nexus + "/");
+  if (deps.rules.hostname.includes("nexus") || onNexus) return SERVER_PROFILE_DEFAULTS.nexusName;
+  return SERVER_PROFILE_DEFAULTS.serverName;
 }
 
 function stateDirectory(deps: HookRulesDeps): string {
@@ -402,12 +410,13 @@ function regexProblem(deps: HookRulesDeps, text: V): string | null {
 
 function programsManifest(deps: HookRulesDeps): Set<string> {
   const result = new Set<string>();
+  const binDirectory = hostPath("nexus", "danaco-services/danaco-code-cli/bin", deps.rules.env);
   try {
     const text = readFileSync(joinPath(rootRepository(deps), "danaco-server-config/deploy/manifest.tsv"), "utf8");
     for (const line of text.split(/(?<=\n)/)) {
       const columns = line.replace(/\n$/, "").split("\t");
       const target = columns[2];
-      if (columns.length >= 3 && target !== undefined && (target.startsWith("/usr/local/sbin/") || target.startsWith("/danaco-nexus/danaco-services/danaco-code-cli/bin/"))) result.add(target);
+      if (columns.length >= 3 && target !== undefined && (target.startsWith("/usr/local/sbin/") || (binDirectory !== "" && target.startsWith(binDirectory + "/")))) result.add(target);
     }
   } catch (failure) {
     if (!(failure instanceof Error && typeof (failure as NodeJS.ErrnoException).code === "string")) throw failure;
@@ -525,6 +534,7 @@ interface ValidationResult {
 function validate(deps: HookRulesDeps, document: V): ValidationResult {
   const errors: PyDict[] = [];
   const warnings: string[] = [];
+  const EVENTS_PROTECTED = eventsProtected(deps.rules.env);
   const schema = loadSchema(deps);
   for (const error of validateSchema(deps, document, schema, schema)) errors.push({ rule: null, path: error.path, message: error.message });
   if (errors.length === 0 && Buffer.byteLength(pythonDumpsIndented(document, 2, false), "utf8") > MAX_SIZE_B) {
@@ -955,7 +965,7 @@ function noticeText(text: string): string {
 }
 
 export {
-  HOOK_RULES, FORMAT, MAX_RULES, MAX_SIZE_B, MAX_CONTEXT, MAX_LOG_B, MAX_OUTPUT_RUN, TIME_MARGIN_S, MAX_LOCKS_STOP, EVENTS_PROTECTED, UNBLOCKABLE, SET_INPUT_ALLOWED,
+  HOOK_RULES, FORMAT, MAX_RULES, MAX_SIZE_B, MAX_CONTEXT, MAX_LOG_B, MAX_OUTPUT_RUN, TIME_MARGIN_S, MAX_LOCKS_STOP, eventsProtected, UNBLOCKABLE, SET_INPUT_ALLOWED,
   POWER, ExceededTime, ErrorDocument, RuleValueError, Facts, route, isoTimestamp, nowSeconds, nowIso, fromIso, serverName, stateDirectory, accountName, modesDirectory,
   rootRepository, rulesFile, budgetSeconds, hide, eventNames, allowedActions, hookLimit, loadSchema, validateSchema, validate, registrations, programsManifest,
   evaluatePattern, evaluateConditions, evaluateScope, matchRule, matchesAttempt, protectedReason, renderLabel, noticeText, fullMatch, search, dictOf, listOf, getKey, isStr,

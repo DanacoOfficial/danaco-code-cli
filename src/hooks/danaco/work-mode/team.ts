@@ -23,6 +23,7 @@ import type { MessageValues } from "../python-format.ts";
 import { joinPath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 import { pyRepr, pyStr, pyTypeName } from "../gate/python.ts";
+import { serverCachePath } from "../guards/host-slots.ts";
 import { PythonTypeError, PythonValueError, pythonErrorText } from "../guards/python-os.ts";
 import { exportFileName, validate as validateDecisions, writeAtomically } from "./decisions.ts";
 import type { DecisionDeps } from "./decisions.ts";
@@ -72,7 +73,7 @@ const VERSION = 1;
 const REFRESH_INTERVAL_SECONDS = 10;
 const BUDGET_DEFAULT = 30.0;
 const BUDGET_MAX = 1000.0;
-const DEFAULT_EXPORT_DIRECTORY = "/danaco-server/danaco-cache/system/work-orders";
+const EXPORT_RELATIVE_DIRECTORY = "system/work-orders";
 const FROM_DEBUGGER = "Danaco Agent (debuger)";
 const STATES: Readonly<Record<string, string>> = { uruchamianie: "starting", pracuje: "working", gotowy: "ready", zakonczony: "done", blad: "error", zatrzymany: "stopped" };
 const NAMES_STATES: Readonly<Record<string, string>> = { starting: "uruchamianie", working: "pracuje", ready: "gotowy", done: "zakończony", error: "błąd", stopped: "zatrzymany" };
@@ -359,7 +360,7 @@ function exportDocument(deps: TeamDeps, doc: PyDict, profile = ""): PyDict {
 }
 
 function exportDirectory(deps: TeamDeps): string {
-  return deps.env["DANACO_WORK_ORDERS_DIR"] ?? DEFAULT_EXPORT_DIRECTORY;
+  return deps.env["DANACO_WORK_ORDERS_DIR"] ?? serverCachePath(EXPORT_RELATIVE_DIRECTORY, deps.env);
 }
 
 /**

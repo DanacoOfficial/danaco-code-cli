@@ -69,18 +69,72 @@ function forcedPluginStyles(registry: OutputStyleRegistry): OutputStyle[] {
 }
 
 /**
- * Wyznacza aktywny styl wyjścia na podstawie rejestru oraz nazwy wybranej przez użytkownika.
- * Pierwszeństwo ma styl wymuszony przez plugin; w razie jego braku stosowana jest definicja powiązana
- * z nazwą wybraną, a gdy nazwa nie występuje w rejestrze, zwracany jest styl domyślny.
+ * Wynik rozstrzygnięcia nazwy stylu wyjścia. Wariant resolved zawiera aktywny styl (null oznacza styl
+ * domyślny) oraz kanoniczną nazwę wpisu rejestru, a wariant unknown zawiera czytelny komunikat o błędzie
+ * wraz z listą nazw dostępnych w rejestrze.
+ */
+type OutputStyleResolution =
+  | { readonly kind: "resolved"; readonly name: string; readonly style: OutputStyle | null }
+  | { readonly kind: "unknown"; readonly requested: string; readonly message: string };
+
+/**
+ * Wyszukuje w rejestrze kanoniczną nazwę wpisu odpowiadającą nazwie żądanej, bez rozróżniania wielkości
+ * liter. Dokładne dopasowanie ma pierwszeństwo, co zachowuje rozróżnialność stylów własnych różniących
+ * się wyłącznie wielkością liter. Przed porównaniem usuwane są białe znaki z obu końców nazwy.
+ *
+ * @param registry Rejestr stylów wyjścia przeszukiwany pod kątem nazwy.
+ * @param requestedName Nazwa stylu podana przez użytkownika w dowolnej wielkości liter.
+ * @returns Kanoniczna nazwa wpisu rejestru, albo undefined, gdy brak dopasowania lub dopasowanie jest
+ *          niejednoznaczne.
+ */
+function findStyleName(registry: OutputStyleRegistry, requestedName: string): string | undefined {
+  const requested = requestedName.trim();
+  if (registry.has(requested)) return requested;
+  const folded = requested.toLowerCase();
+  const matches: string[] = [];
+  for (const name of registry.keys()) {
+    if (name.toLowerCase() === folded) matches.push(name);
+  }
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/**
+ * Rozstrzyga nazwę stylu wyjścia na podstawie rejestru, rozpoznając nazwy bez względu na wielkość liter.
+ * Pierwszeństwo ma styl wymuszony przez plugin. Nazwa spoza rejestru albo niejednoznaczna daje wynik
+ * unknown z komunikatem zawierającym żądaną nazwę oraz dostępne nazwy; nie następuje przejście do stylu
+ * domyślnego.
+ *
+ * @param registry Rejestr stylów wyjścia, z którego rozstrzygana jest nazwa.
+ * @param selectedName Nazwa stylu wybranego przez użytkownika, w dowolnej wielkości liter.
+ * @returns Wynik rozstrzygnięcia: styl wraz z nazwą kanoniczną albo komunikat o nieznanej nazwie.
+ */
+function resolveOutputStyle(registry: OutputStyleRegistry, selectedName: string): OutputStyleResolution {
+  const first = forcedPluginStyles(registry)[0];
+  if (first !== undefined) return { kind: "resolved", name: first.name, style: first };
+  const canonical = findStyleName(registry, selectedName);
+  if (canonical === undefined) {
+    return {
+      kind: "unknown",
+      requested: selectedName,
+      message: `Unknown output style "${selectedName}". Available styles: ${[...registry.keys()].join(", ")}.`,
+    };
+  }
+  return { kind: "resolved", name: canonical, style: registry.get(canonical) ?? null };
+}
+
+/**
+ * Wyznacza aktywny styl wyjścia na podstawie rejestru oraz nazwy wybranej przez użytkownika, z
+ * rozpoznawaniem nazwy bez względu na wielkość liter. Pierwszeństwo ma styl wymuszony przez plugin.
+ * Gdy nazwa nie występuje w rejestrze, funkcja zwraca wartość null; wywołujący, który ma przekazać
+ * użytkownikowi przyczynę, korzysta z funkcji resolveOutputStyle.
  *
  * @param registry Rejestr stylów wyjścia, z którego wybierany jest styl aktywny.
- * @param selectedName Nazwa stylu wybranego przez użytkownika.
- * @returns Definicja aktywnego stylu albo wartość null oznaczająca styl domyślny.
+ * @param selectedName Nazwa stylu wybranego przez użytkownika, w dowolnej wielkości liter.
+ * @returns Definicja aktywnego stylu albo wartość null oznaczająca styl domyślny lub nieznaną nazwę.
  */
 function selectOutputStyle(registry: OutputStyleRegistry, selectedName: string): OutputStyle | null {
-  const forced = forcedPluginStyles(registry);
-  if (forced.length > 0) return forced[0] ?? null;
-  return registry.has(selectedName) ? registry.get(selectedName) ?? null : null;
+  const resolution = resolveOutputStyle(registry, selectedName);
+  return resolution.kind === "resolved" ? resolution.style : null;
 }
 
 /**
@@ -139,13 +193,14 @@ export {
   buildOutputStyleRegistry,
   forcedPluginStyles,
   selectOutputStyle,
+  resolveOutputStyle,
   shouldKeepCodingInstructions,
   outputStylePrompt,
   outputStyleTurnReminder,
   outputStyleWaitingTurnReminder,
   outputStyleFacts,
 };
-export type { OutputStyleLayers, OutputStyleFacts };
+export type { OutputStyleLayers, OutputStyleFacts, OutputStyleResolution };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
