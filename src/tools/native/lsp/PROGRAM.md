@@ -9,7 +9,7 @@
 | **Obszar sesji** | `$DANACO_SESSION/native/lsp/index/` (indeks symboli każdego przeszukanego korzenia) |
 | **Interfejs dla innych programów** | `native/lsp/api.ts` — `LspApi` pod nazwą usługi `lsp` (`references`, `rename`, `diagnostics`, `definitions`, `shutdown`) oraz `languageService(api)`: interfejs `LanguageService` dla `CodeRename` |
 | **Procesy usługowe** | serwery języka przez `context.processes` rdzenia: `lsp-<program>-<skrót korzenia>`, stan i wyjście błędów w `$DANACO_SESSION/native/services/` |
-| **Podkatalogi programu** | `native/lsp/code` (`CodeRename`, `CodeProfile`) — manifest szczegółowy i plik licencji w tym katalogu |
+| **Podkatalogi programu** | `native/lsp/code` (`CodeRename`, `CodeProfile`) — manifest szczegółowy i plik licencji w katalogu podprogramu |
 
 ## Narzędzia
 
@@ -57,8 +57,8 @@ Parametr wyboru: `operation` (wyjątek zgodności z MCP; bez polecenia domyślne
 | Element MCP | Stan natywny |
 |---|---|
 | `timeout_s` jako czas czekania agenta | limit pracy serwera języka wewnątrz zadania w tle; po limicie wynik z analizy lokalnej |
-| `save_to` | brak odpowiednika: pełny wynik jest zawsze w `$DANACO_SESSION/native/results/work-N.txt`, a zapis poza katalogiem sesji jest zabroniony (W5) |
-| `format` `markdown`, `compact` | brak odpowiednika: zostają `text` i `json` (decyzja wspólna, `native/docs/parity.md` 1.2); zwięzłość daje `verbosity=quiet` i `fields` |
+| `save_to` | brak odpowiednika: pełny wynik jest zawsze w `$DANACO_SESSION/native/results/work-N.txt`, a zapis poza katalogiem sesji jest zabroniony |
+| `format` `markdown`, `compact` | brak odpowiednika: zostają `text` i `json` (zasada wspólna dla narzędzi natywnych, `native/docs/parity.md` 1.2); zwięzłość daje `verbosity=quiet` i `fields` |
 | `column` domyślnie 1 | domyślnie pierwszy identyfikator wiersza; pozycja 1 wskazywała zwykle wcięcie albo słowo kluczowe |
 | `query` wymagany w `SearchCode` | wymagany `query` albo `queries`; brak obu daje `ERR invalid_argument` |
 | `language` z 7 wartościami | 12 wartości: dodane `java`, `csharp`, `php`, `kotlin`, `swift` (analiza lokalna) |
@@ -70,7 +70,7 @@ Pozostałe parametry i zachowania MCP narzędzi `Lsp` i `SearchCode` (`operation
 
 ## Pomiar względem MCP
 
-`bun bench/run.ts --only lsp-symbols,lsp-definition,search-code --repeat 15` (mediany, dwa przebiegi, 2026-11-19):
+`bun bench/run.ts --only lsp-symbols,lsp-definition,search-code --repeat 15` (mediany, dwa przebiegi):
 
 | Scenariusz | MCP ms | Natywne ms | Przyspieszenie | MCP znaki | Natywne znaki |
 |---|---|---|---|---|---|

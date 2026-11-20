@@ -51,6 +51,7 @@ interface ReferencesResult {
   positions: Position[];
 }
 
+/** Żądanie diagnostyki pliku: ścieżka pliku, opcjonalna treść do sprawdzenia zamiast treści z dysku, opcjonalny katalog główny projektu i limit czasu pracy serwera języka. */
 interface DiagnosticsRequest {
   file: string;
   /** Treść do sprawdzenia zamiast treści z dysku (kontrola przed zapisem). */

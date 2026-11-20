@@ -35,6 +35,7 @@ interface Diagnostic {
   source: string;
 }
 
+/** Diagnostyka jednego pliku: ścieżka, źródło wyniku oraz lista ustaleń. */
 interface FileDiagnostics {
   path: string;
   /** Źródło wyniku: nazwa serwera języka albo `syntax` (kontrola składni warstwy bezpieczeństwa). */
@@ -42,6 +43,7 @@ interface FileDiagnostics {
   items: Diagnostic[];
 }
 
+/** Wagi ustaleń diagnostyki w kolejności od najwyższej do najniższej. */
 const SEVERITIES: readonly Severity[] = ["error", "warning", "info", "hint"];
 const SEVERITY_MARKS: Readonly<Record<Severity, string>> = { error: "E", warning: "W", info: "I", hint: "H" };
 const SEVERITY_LABELS: Readonly<Record<Severity, string>> = { error: "błędy", warning: "ostrzeżenia", info: "informacje", hint: "wskazówki" };
