@@ -1706,13 +1706,49 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS",
+    kind: "number",
+    fallback: 0,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Największy wiek w milisekundach ostatniego wpisu rozmowy, przy którym Code CLI kontynuuje przy wznowieniu turę przerwaną końcem procesu. Wartość 0 oznacza brak limitu. Wartość ujemna albo nieliczbowa daje limit 3600000 ms. Tura starsza niż limit nie jest kontynuowana, a wywołania narzędzi bez wyniku dostają wyniki zastępcze.",
+    effect:
+      "Zmiana obowiązuje od następnego wznowienia sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_ENGINE_RESUME_PROMPT",
+    kind: "string",
+    fallback: "Continue from where you left off.",
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Treść wiadomości kontynuacji, którą Code CLI dokłada na końcu historii przy wznowieniu sesji z turą przerwaną końcem procesu. Wiadomość trafia do transkryptu jako wpis user z polem isMeta i źródłem continuation. Pusta wartość oznacza użycie wartości domyślnej.",
+    effect:
+      "Zmiana obowiązuje od następnego wznowienia sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_ENGINE_REWIND_REQUEST_MAX_AGE_MS",
+    kind: "number",
+    fallback: 1800000,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy czas w milisekundach od odczytu żądania rewind_conversation trybu usługi do jego wykonania. Żądanie przechowane dłużej, na przykład za trwającą turą, jest odrzucane z powodem expired. Wartość 0 wyłącza limit; wartość ujemna jest traktowana jak 0.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_ENGINE_SESSIONS_ROOT",
     kind: "string",
     fallback: null,
     tab: "Code CLI / Sesje",
     program: "danaco-code-cli",
     description:
-      "Katalog nadrzędny katalogów sesji. Silnik tworzy w nim podkatalog o nazwie równej identyfikatorowi sesji, a przy wznawianiu sesji szuka w nim podkatalogu wznawianej sesji. Zmienna nie ma wartości domyślnej; gdy jest pusta, używany jest katalog .danaco/sessions w katalogu domowym użytkownika.",
+      "Katalog nadrzędny katalogów sesji z prawami 0700. Code CLI tworzy w nim podkatalog o nazwie równej identyfikatorowi sesji, a przy wznawianiu sesji szuka w nim podkatalogu wznawianej sesji. Zmienna nie ma wartości domyślnej; gdy jest pusta, używany jest katalog .danaco/sessions w katalogu domowym użytkownika.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Sesje zapisane w poprzednim katalogu nie są przenoszone i nie można ich wznowić po zmianie katalogu.",
     execution: "brak",
@@ -1724,7 +1760,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Sesje",
     program: "danaco-code-cli",
     description:
-      "Katalog, w którym silnik zapisuje dane nowej sesji, w tym historię rozmowy. Silnik tworzy go wraz z katalogami nadrzędnymi z prawami 0700. Zmienna nie ma wartości domyślnej; gdy jest pusta, katalog sesji powstaje w katalogu określonym zmienną DANACO_ENGINE_SESSIONS_ROOT pod nazwą będącą identyfikatorem sesji. Przy wznawianiu sesji zmienna jest pomijana, a katalog wynika z identyfikatora wznawianej sesji. Katalog wskazany przez hooki sesji (zmienna DANACO_SESSION) zastępuje katalog sesji po przyjęciu pierwszej wiadomości.",
+      "Katalog, w którym Code CLI zapisuje dane nowej sesji, w tym transkrypt i dziennik zdarzeń. Code CLI tworzy go wraz z katalogami nadrzędnymi z prawami 0700 oraz dowiązanie symboliczne do niego w katalogu określonym zmienną DANACO_ENGINE_SESSIONS_ROOT pod nazwą będącą identyfikatorem sesji. Zmienna nie ma wartości domyślnej; gdy jest pusta, katalog sesji powstaje w katalogu określonym zmienną DANACO_ENGINE_SESSIONS_ROOT. Przy wznawianiu i rozwidleniu sesji zmienna jest pomijana. Katalog wskazany przez hooki sesji (zmienna DANACO_SESSION) zastępuje po przyjęciu pierwszej wiadomości katalog roboczy narzędzi; transkrypt i dziennik zdarzeń zostają w katalogu sesji.",
     effect:
       "Zmiana obowiązuje od następnej nowej sesji.",
     execution: "brak",
@@ -1756,13 +1792,13 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_ENGINE_TRANSCRIPT_FILE",
     kind: "string",
-    fallback: "history.json",
+    fallback: "transcript.jsonl",
     tab: "Code CLI / Sesje",
     program: "danaco-code-cli",
     description:
-      "Nazwa pliku w katalogu sesji, w którym silnik zapisuje historię rozmowy. Plik jest zastępowany w całości po każdej wiadomości operatora, ma prawa 0600 i służy do wznowienia sesji. Pusta wartość oznacza użycie wartości domyślnej.",
+      "Nazwa pliku transkryptu w katalogu sesji: wiersze JSON dopisywane na końcu pliku z prawami 0600, po jednym wpisie rozmowy albo metadanych w wierszu, połączone polami uuid i parentUuid. Wartość bez rozszerzenia .jsonl albo ze znakiem / oznacza użycie wartości domyślnej. Sesja bez transkryptu z zapisem history.json w wersji 1 dostaje transkrypt przy pierwszym wznowieniu; plik history.json pozostaje bez zmian.",
     effect:
-      "Zmiana obowiązuje od następnej sesji. Wznowienie sesji z plikiem o innej nazwie niż zapisana kończy się błędem ERR_ENGINE_RESUME, ponieważ silnik nie odnajduje historii.",
+      "Zmiana obowiązuje od następnej sesji. Wznowienie sesji szuka pliku o tej nazwie, a bez niego pliku history.json; brak obu kończy się błędem No conversation found with session ID.",
     execution: "brak",
   },
   {

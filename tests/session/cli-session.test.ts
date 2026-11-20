@@ -8,8 +8,26 @@
 // Pozycje `test.todo` to kryteria odbioru zakresów wdrożenia; zakres zamienia swoje pozycje w testy.
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { messageTexts, openSandbox, runCli, runService, runTerminal, screen, sessionIds, userRow } from "./cli-runner.ts";
-import type { SessionSandbox } from "./cli-runner.ts";
+import { closeSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync, writeSync } from "node:fs";
+import { join } from "node:path";
+import { eventLines, eventText } from "../../src/hooks/danaco/control-base.ts";
+import {
+  fileMode,
+  messageTexts,
+  openSandbox,
+  readJsonl,
+  runCli,
+  runService,
+  runTerminal,
+  screen,
+  sessionDir,
+  sessionIds,
+  textReply,
+  toolReply,
+  transcriptFile,
+  userRow,
+} from "./cli-runner.ts";
+import type { Row, SessionSandbox } from "./cli-runner.ts";
 
 let sandbox: SessionSandbox;
 
@@ -63,16 +81,133 @@ describe("session runner", () => {
   }, 60_000);
 });
 
+/** Rodzaj wpisu rozmowy: typ, a dla wpisów `system` typ i podtyp. */
+function kindOf(row: Row): string {
+  return row["type"] === "system" ? "system:" + String(row["subtype"]) : String(row["type"]);
+}
+
+function conversationRows(rows: readonly Row[]): Row[] {
+  return rows.filter((row) => typeof row["uuid"] === "string");
+}
+
 describe("transcript", () => {
-  test.todo("every conversation message is appended to transcript.jsonl with uuid, parentUuid, sessionId, timestamp and cwd");
-  test.todo("the transcript and the events journal of a session are created with mode 0600 in a directory with mode 0700");
-  test.todo("a turn appends its rows without rewriting earlier lines, so a line masked in place stays masked");
-  test.todo("an automatic compaction appends a compact_boundary row with a null parent and a summary row chained to it");
+  test("every conversation message is appended to transcript.jsonl with uuid, parentUuid, sessionId, timestamp and cwd", async () => {
+    const local = openSandbox((_body, index) => (index === 1 ? toolReply("call-1", "MissingTool", { value: 1 }) : textReply("reply " + String(index))));
+    try {
+      const run = await runCli(local, ["-p", "run the tool"]);
+      const id = sessionIds(local)[0] ?? "";
+      const rows = conversationRows(readJsonl(transcriptFile(local, id)));
+
+      expect(run.code).toBe(0);
+      expect(rows.map(kindOf)).toEqual(["system:session_start", "user", "assistant", "user", "assistant", "system:turn_duration"]);
+      rows.forEach((row, index) => {
+        expect(row["parentUuid"]).toBe(index === 0 ? null : (rows[index - 1]?.["uuid"] as string));
+        expect(row["sessionId"]).toBe(id);
+        expect(row["cwd"]).toBe(realpathSync(local.cwd));
+        expect(String(row["timestamp"])).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      });
+      expect(rows[1]).toMatchObject({ turn: 1, origin: "operator", message: { role: "user", content: "run the tool" } });
+      expect(rows[2]).toMatchObject({ message: { id: "msg-1", type: "message", stop_reason: "tool_use" } });
+      expect(String(rows[2]?.["requestId"])).not.toBe("");
+      expect(rows[3]?.["sourceToolAssistantUUID"]).toBe(rows[2]?.["uuid"] as string);
+      expect(rows[5]).toMatchObject({ turn: 1, end: "completed", messageCount: 4 });
+    } finally {
+      local.close();
+    }
+  }, 60_000);
+
+  test("the transcript and the events journal of a session are created with mode 0600 in a directory with mode 0700", async () => {
+    const run = await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+
+    expect(run.code).toBe(0);
+    expect(fileMode(transcriptFile(sandbox, id))).toBe(0o600);
+    expect(fileMode(join(sessionDir(sandbox, id), "events.jsonl"))).toBe(0o600);
+    expect(fileMode(sessionDir(sandbox, id))).toBe(0o700);
+  }, 60_000);
+
+  test("a turn appends its rows without rewriting earlier lines, so a line masked in place stays masked", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    const path = transcriptFile(sandbox, id);
+    const lines = readFileSync(path, "utf8").split("\n");
+    const masked = "*".repeat((lines[1] ?? "").length);
+    const descriptor = openSync(path, "r+");
+    writeSync(descriptor, masked, (lines[0] ?? "").length + 1);
+    closeSync(descriptor);
+    const before = readFileSync(path, "utf8");
+    const run = await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const after = readFileSync(path, "utf8");
+
+    expect(run.code).toBe(0);
+    expect(after.startsWith(before)).toBe(true);
+    expect(after.split("\n")[1]).toBe(masked);
+    expect(after.slice(before.length)).toContain('"second question"');
+    expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question"]);
+  }, 60_000);
+
+  test("an automatic compaction appends a compact_boundary row with a null parent and a summary row chained to it", async () => {
+    await runCli(sandbox, ["-p", "first question"], { env: { DANACO_ENGINE_AUTO_COMPACT_TOKENS: "1" } });
+    const id = sessionIds(sandbox)[0] ?? "";
+    const rows = conversationRows(readJsonl(transcriptFile(sandbox, id)));
+    const reply = rows.find((row) => row["type"] === "assistant");
+    const boundary = rows.find((row) => row["subtype"] === "compact_boundary");
+    const summary = rows.find((row) => row["isCompactSummary"] === true);
+    const run = await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const resumed = messageTexts(sandbox.gateway.bodies.at(-1) ?? {});
+
+    expect(boundary).toMatchObject({ parentUuid: null, logicalParentUuid: reply?.["uuid"], compactMetadata: { trigger: "auto", messagesSummarized: 2 } });
+    expect(summary?.["parentUuid"]).toBe(boundary?.["uuid"] as string);
+    expect(run.code).toBe(0);
+    expect(resumed).toHaveLength(2);
+    expect(resumed[0]).toStartWith("user: Summary of the earlier conversation:");
+    expect(resumed[1]).toBe("user: second question");
+  }, 60_000);
+
   test.todo("a session title from /rename or from a hook is appended as a custom-title row and read back on resume");
-  test.todo("the start of an Operator turn appends a file-history-snapshot row referring to the SessionCheckpoint point before the turn");
-  test.todo("a session saved in history.json is migrated into transcript.jsonl on its first resume and continues with the same messages");
+
+  test("the start of an Operator turn appends a file-history-snapshot row referring to the SessionCheckpoint point before the turn", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const rows = readJsonl(transcriptFile(sandbox, id));
+    const snapshots = rows.filter((row) => row["type"] === "file-history-snapshot");
+    const prompts = rows.filter((row) => row["type"] === "user" && row["origin"] === "operator");
+
+    expect(snapshots.map((row) => (row["snapshot"] as Row)["checkpointTurn"])).toEqual([0, 1]);
+    expect(snapshots.map((row) => (row["snapshot"] as Row)["tool"])).toEqual(["SessionCheckpoint", "SessionCheckpoint"]);
+    expect(snapshots.map((row) => row["messageId"])).toEqual(prompts.map((row) => row["uuid"]));
+    for (const snapshot of snapshots) expect(rows[rows.indexOf(snapshot) + 1]?.["uuid"]).toBe(snapshot["messageId"] as string);
+  }, 60_000);
+
+  test("a session saved in history.json is migrated into transcript.jsonl on its first resume and continues with the same messages", async () => {
+    const id = "641d546c-f7d9-4991-8d67-c6c6348f9cd2";
+    const dir = sessionDir(sandbox, id);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const messages = [{ role: "user", content: "old question" }, { role: "assistant", content: [{ type: "text", text: "old answer" }] }];
+    const turns = [{ number: 1, message: "old question", startedAt: 1, endedAt: 2, index: 0 }];
+    const legacy = JSON.stringify({ version: 1, sessionId: id, model: "danaco-haiku-4-5", cwd: sandbox.cwd, savedAt: "2026-11-19T10:00:00.000Z", messages, turns }) + "\n";
+    writeFileSync(join(dir, "history.json"), legacy, { mode: 0o600 });
+    const run = await runCli(sandbox, ["--resume", id, "-p", "new question"]);
+    const rows = readJsonl(transcriptFile(sandbox, id));
+
+    expect(run.code).toBe(0);
+    expect(messageTexts(sandbox.gateway.bodies[0] ?? {})).toEqual(["user: old question", "assistant: old answer", "user: new question"]);
+    expect(readFileSync(join(dir, "history.json"), "utf8")).toBe(legacy);
+    expect(rows[0]).toMatchObject({ type: "system", subtype: "session_start", transition: "migrated", source: "history.json", timestamp: "2026-11-19T10:00:00.000Z" });
+    expect(rows.filter((row) => row["origin"] === "operator").map((row) => row["turn"])).toEqual([1, 2]);
+    expect(fileMode(transcriptFile(sandbox, id))).toBe(0o600);
+  }, 60_000);
+
   test.todo("--no-session-persistence in print mode leaves no session directory and is refused outside print mode");
-  test.todo("hooks receive transcript_path of transcript.jsonl and read the last assistant text from it");
+
+  test("hooks receive transcript_path of transcript.jsonl and read the last assistant text from it", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    const event = { transcript_path: transcriptFile(sandbox, id) };
+
+    expect(eventText(event, eventLines(event))).toBe("reply 1");
+  }, 60_000);
 });
 
 describe("flags", () => {
