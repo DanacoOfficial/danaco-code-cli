@@ -1,0 +1,36 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy eksportera JSONL: brak katalogu eksportu wyłącza zapis, a wskazany katalog kieruje rekordy do
+// osobnych plików przez wstrzyknięte dopisywanie.
+
+import { expect, test } from "bun:test";
+import { jsonlExporter } from "../../src/telemetry/jsonl-exporter.ts";
+import { resolveTelemetryConfig } from "../../src/telemetry/keys.ts";
+import { makeLogRecord } from "../../src/telemetry/log.ts";
+
+function appendSpy(): { calls: Array<[string, string]>; append: (path: string, line: string) => void } {
+  const calls: Array<[string, string]> = [];
+  return { calls, append: (path, line) => void calls.push([path, line]) };
+}
+
+test("empty export dir writes nothing", () => {
+  const spy = appendSpy();
+  const exporter = jsonlExporter(resolveTelemetryConfig({}), { append: spy.append });
+  exporter.exportLogs([makeLogRecord({ severity: "info", body: "x" })]);
+  expect(spy.calls).toHaveLength(0);
+});
+
+test("configured dir routes records to per-signal files", () => {
+  const spy = appendSpy();
+  const config = resolveTelemetryConfig({ DANACO_TELEMETRY_EXPORT_DIR: "/var/telemetry" });
+  const exporter = jsonlExporter(config, { append: spy.append });
+  exporter.exportLogs([makeLogRecord({ severity: "info", body: "hello", timeUnixMs: 1 })]);
+  exporter.exportMetrics([{ kind: "sum", name: "c", labels: {}, value: 1, monotonic: true }]);
+  expect(spy.calls[0]?.[0]).toBe("/var/telemetry/logs.jsonl");
+  expect(spy.calls[0]?.[1].endsWith("\n")).toBe(true);
+  expect(spy.calls[1]?.[0]).toBe("/var/telemetry/metrics.jsonl");
+  expect(JSON.parse(spy.calls[0]?.[1] ?? "{}").body).toBe("hello");
+});
