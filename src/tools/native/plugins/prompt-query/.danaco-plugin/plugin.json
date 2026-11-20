@@ -1,0 +1,13 @@
+{
+  "name": "prompt-query",
+  "version": "1.1.0",
+  "description": "Kolejka wiadomości Operatora wydawanych agentowi pojedynczo po każdej turze zakończonej raportem końcowym. Kolejkę prowadzi wyłącznie Operator; agent odczytuje jedynie liczbę pozycji oczekujących i stan wydawania.",
+  "displayName": "Kolejka wiadomości Operatora",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "PromptQuery"
+  ],
+  "skills": "tools"
+}

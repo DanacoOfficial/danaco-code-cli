@@ -9,8 +9,7 @@ się zamyka: błąd rozbioru polecenia, nieustalona ścieżka, usterka ustawień
 kończą się pytaniem albo odmową, nigdy zgodą. Odmowa z reguły ma pierwszeństwo przed każdą zgodą.
 
 Kod: `/danaco-nexus/danaco-projects/danaco-code/src/permissions`, testy:
-`/danaco-nexus/danaco-projects/danaco-code/tests/permissions`. Ustalenia projektowe i ich uzasadnienie:
-`/danaco-nexus/danaco-projects/danaco-code/docs/permissions-rebuild-contract.md`.
+`/danaco-nexus/danaco-projects/danaco-code/tests/permissions`.
 
 ## Interfejs
 

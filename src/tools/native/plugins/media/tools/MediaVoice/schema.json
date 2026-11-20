@@ -1,0 +1,138 @@
+{
+  "tool": "MediaVoice",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "listen",
+          "speak",
+          "talk",
+          "stop",
+          "status",
+          "voices"
+        ],
+        "description": "Polecenie: listen (dyktowanie: rozpoznaje wypowiedź ze strumienia albo z pliku i przekazuje ją jako treść wiadomości Operatora); speak (odczytuje głosem wskazany tekst albo ostatnią odpowiedź agenta; zapisuje nagranie i wysyła strumień klientowi Operatora); talk (rozmowa głosowa: wypowiedź Operatora trafia do agenta, a odpowiedź agenta jest odczytywana; mowa w czasie odczytu przerywa odczyt); stop (zatrzymuje czynne sesje głosowe i przerywa odczyt); status (stan sesji głosowych i dostępność funkcji rozpoznawania oraz syntezy); voices (wykaz głosów syntezy). Domyślnie status."
+      },
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku dźwiękowego z wypowiedzią. Domyślnie brak (wtedy wymagany jest stream)."
+      },
+      "stream": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+        "description": "Identyfikator strumienia dźwięku z mikrofonu klienta. Domyślnie brak (wtedy wymagany jest file_path)."
+      },
+      "target": {
+        "type": "string",
+        "enum": [
+          "input",
+          "send"
+        ],
+        "description": "Przeznaczenie treści: input wstawia ją w pole czatu, send wysyła jako wiadomość Operatora. Domyślnie input."
+      },
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Tekst do odczytu. Domyślnie brak (odczyt ostatniej odpowiedzi agenta)."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "text",
+          "last_reply"
+        ],
+        "description": "Źródło treści: text albo last_reply (ostatnia odpowiedź agenta). Domyślnie text, a bez parametru text last_reply."
+      },
+      "voice": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,32}$",
+        "description": "Identyfikator głosu z polecenia voices. Domyślnie głos ustawiony przez Operatora (gosia)."
+      },
+      "rate": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 2,
+        "description": "Tempo mowy; 1 to tempo naturalne głosu. Domyślnie 1."
+      },
+      "playback": {
+        "type": "boolean",
+        "description": "Wysyła dźwięk klientowi do odtworzenia; wymaga roli Operatora. Domyślnie true."
+      },
+      "silence_ms": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 10000,
+        "description": "Długość ciszy kończącej wypowiedź w milisekundach. Domyślnie wartość ustawiona przez Operatora (800)."
+      },
+      "session_id": {
+        "type": "string",
+        "pattern": "^voice-[0-9]+$",
+        "description": "Identyfikator sesji głosowej. Domyślnie wszystkie czynne sesje."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "status",
+    "entries": {
+      "listen": {
+        "description": "dyktowanie: rozpoznaje wypowiedź ze strumienia albo z pliku i przekazuje ją jako treść wiadomości Operatora",
+        "required": [],
+        "parameters": [
+          "file_path",
+          "stream",
+          "target"
+        ]
+      },
+      "speak": {
+        "description": "odczytuje głosem wskazany tekst albo ostatnią odpowiedź agenta; zapisuje nagranie i wysyła strumień klientowi Operatora",
+        "required": [],
+        "parameters": [
+          "text",
+          "source",
+          "voice",
+          "rate",
+          "playback"
+        ]
+      },
+      "talk": {
+        "description": "rozmowa głosowa: wypowiedź Operatora trafia do agenta, a odpowiedź agenta jest odczytywana; mowa w czasie odczytu przerywa odczyt",
+        "required": [],
+        "parameters": [
+          "file_path",
+          "stream",
+          "voice",
+          "rate",
+          "silence_ms"
+        ]
+      },
+      "stop": {
+        "description": "zatrzymuje czynne sesje głosowe i przerywa odczyt",
+        "required": [],
+        "parameters": [
+          "session_id"
+        ]
+      },
+      "status": {
+        "description": "stan sesji głosowych i dostępność funkcji rozpoznawania oraz syntezy",
+        "required": [],
+        "parameters": []
+      },
+      "voices": {
+        "description": "wykaz głosów syntezy",
+        "required": [],
+        "parameters": []
+      }
+    }
+  }
+}

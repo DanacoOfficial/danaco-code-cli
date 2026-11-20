@@ -1,12 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy pętli rozmowy: tury, wywołania narzędzi, limit tur, pauza tury i kompaktacja historii.
+// Testy pętli rozmowy: tury, wywołania narzędzi, limit tur, pauza tury, kompaktacja historii ze
+// wskazówkami planu cache i jedno ponowienie po odmowie.
 
 import { expect, test } from "bun:test";
 import { runLoop } from "../../src/engine/index.ts";
-import type { LoopOptions, ToolCall } from "../../src/engine/index.ts";
+import type { CompactionOutcome, LoopOptions, PrepareRequest, RequestRecovery, SentRequest, ToolCall } from "../../src/engine/index.ts";
 import type { MessageStreamResult } from "../../src/sdk/messages.ts";
 import type { ContentBlock, Message, MessageCreateParams, StopReason } from "../../src/sdk/types.ts";
 
@@ -180,4 +182,67 @@ test("no compaction happens below the threshold or when it is switched off", asy
   const off: MessageCreateParams[] = [];
   await runLoop(options([heavy([{ type: "text", text: "a" }], "end_turn", 9000)], off, { compaction: { thresholdTokens: 0, maxTokens: 50, prompt: "s" } }));
   expect(off.length).toBe(1);
+});
+
+test("the compaction request shares the turn prefix and asks the cache plan to skip its own write", async () => {
+  const seen: MessageCreateParams[] = [];
+  const hints: PrepareRequest[] = [];
+  const outcomes: CompactionOutcome[] = [];
+  const sent: SentRequest[] = [];
+  const replies = [heavy([{ type: "text", text: "a" }], "end_turn", 900), message([{ type: "text", text: "the summary text" }], "end_turn")];
+  const opts = options(replies, seen, {
+    compaction: { thresholdTokens: 500, maxTokens: 50, prompt: "summarize please" },
+    prepare: (params, request) => {
+      hints.push(request);
+      return params;
+    },
+    events: { compaction: (outcome) => outcomes.push(outcome), request: (request) => sent.push(request) },
+  });
+  await runLoop(opts);
+  expect(hints).toEqual([{}, { querySource: "compact", skipCacheWrite: true }]);
+  expect(seen[1]?.tools).toEqual(seen[0]?.tools);
+  expect(seen[1]?.system).toBe(seen[0]?.system);
+  expect(outcomes).toEqual([{ mode: "shared" }]);
+  expect(sent.map((request) => [request.requestId, request.request])).toEqual([
+    ["request-1", {}],
+    ["request-2", { querySource: "compact", skipCacheWrite: true }],
+  ]);
+});
+
+test("a recovery step gives exactly one retry with its request and passes the api_system consent and scope refusal to the plan", async () => {
+  const seen: MessageCreateParams[] = [];
+  const hints: PrepareRequest[] = [];
+  let calls = 0;
+  const reply = scripted([message([{ type: "text", text: "done" }], "end_turn")], seen);
+  const recovery: RequestRecovery = {
+    canMarkApiSystem: () => false,
+    scopeRefused: () => true,
+    recover: (_error, params) => (calls === 1 ? { ...params, betas: ["retry"] } : undefined),
+  };
+  const opts = options([], seen, {
+    send: (params, signal) => {
+      calls++;
+      if (calls === 1) throw new Error("rejected");
+      return reply(params, signal);
+    },
+    prepare: (params, request) => {
+      hints.push(request);
+      return params;
+    },
+    recovery,
+  });
+  const result = await runLoop(opts);
+  expect(result.end).toBe("completed");
+  expect(seen.map((params) => params.betas)).toEqual([["retry"]]);
+  expect(hints).toEqual([{ canMarkApiSystem: false, scopeRefused: true }]);
+  let attempts = 0;
+  const failing = options([], [], {
+    send: () => {
+      attempts++;
+      throw new Error("rejected again");
+    },
+    recovery: { ...recovery, recover: (_error, params) => params },
+  });
+  await expect(runLoop(failing)).rejects.toThrow("rejected again");
+  expect(attempts).toBe(2);
 });

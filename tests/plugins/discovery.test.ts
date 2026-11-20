@@ -5,7 +5,7 @@
 
 import { expect, test } from "bun:test";
 import { homedir } from "node:os";
-import { buildSources, discoverCandidates, expandHome } from "../../src/plugins/discovery.ts";
+import { BUILTIN_PLUGINS_DIRECTORY, buildSources, discoverCandidates, expandHome } from "../../src/plugins/discovery.ts";
 import type { PluginFs } from "../../src/plugins/manifest.ts";
 
 function memFs(files: Record<string, string>): PluginFs {
@@ -46,6 +46,26 @@ test("buildSources splits explicit dirs from containers", () => {
   expect(sources.pluginDirs).toEqual(["/p", "/c"]);
   expect(sources.containerDirs).toEqual(["/cache", "/mk"]);
   expect(buildSources({}).containerDirs).toEqual([]);
+});
+
+test("buildSources adds the container of built-in tool plugins unless the list is given", () => {
+  expect(buildSources({}).builtinDirs).toEqual([BUILTIN_PLUGINS_DIRECTORY]);
+  expect(BUILTIN_PLUGINS_DIRECTORY.endsWith("/src/tools/native/plugins")).toBe(true);
+  expect(buildSources({ builtinDirs: [] }).builtinDirs).toEqual([]);
+});
+
+test("discoverCandidates lists built-in plugins first with their own origin", () => {
+  const fs = memFs({
+    "/builtin/files/.danaco-plugin/plugin.json": "{}",
+    "/explicit/.danaco-plugin/plugin.json": "{}",
+    "/cache/one/plugin.json": "{}",
+  });
+  const candidates = discoverCandidates({ pluginDirs: ["/explicit"], containerDirs: ["/cache"], builtinDirs: ["/builtin", "/gone"] }, fs);
+  expect(candidates.map((candidate) => [candidate.dir, candidate.origin])).toEqual([
+    ["/builtin/files", "builtin"],
+    ["/explicit", "dir"],
+    ["/cache/one", "container"],
+  ]);
 });
 
 test("discoverCandidates finds plugin dirs and container children", () => {

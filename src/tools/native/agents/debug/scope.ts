@@ -1,0 +1,96 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { ToolError } from "../../core/index.ts";
+import type { ToolContext } from "../../core/index.ts";
+import { decodeText, isBinary, sha256, splitLines } from "../../safety/index.ts";
+import { Boundary } from "./boundary.ts";
+import { Ledger } from "./ledger.ts";
+import type { SkippedFiles } from "./types.ts";
+
+const GIT_ENV = { LC_ALL: "C", GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" };
+const GIT_TIMEOUT_MS = 120_000;
+const GIT_CAPTURE_CHARS = 50_000_000;
+
+interface LoadedText {
+  text: string;
+  lines: string[];
+  hash: string;
+  size: number;
+  mtimeMs: number;
+}
+
+type Loaded = { kind: "text"; file: LoadedText } | { kind: "missing" | "binary" | "link" };
+
+/** Odczyt pliku tekstowego; dowiązanie, katalog, brak pliku i treść binarna nie są tekstem. */
+function loadFile(path: string, followLinks: boolean): Loaded {
+  if (!existsSync(path)) return { kind: "missing" };
+  if (!followLinks && lstatSync(path).isSymbolicLink()) return { kind: "link" };
+  const stat = statSync(path);
+  if (!stat.isFile()) return { kind: "missing" };
+  const data = new Uint8Array(readFileSync(path));
+  const text = isBinary(data) ? null : decodeText(data);
+  if (text === null) return { kind: "binary" };
+  return { kind: "text", file: { text, lines: splitLines(text), hash: sha256(data), size: stat.size, mtimeMs: stat.mtimeMs } };
+}
+
+interface Scope {
+  boundary: Boundary;
+  /** Wszystkie pliki śledzone repozytorium (ścieżki względne), także spoza zakresu odczytu. */
+  tracked: string[];
+  ledger: Ledger;
+  skipped: SkippedFiles;
+}
+
+async function git(context: ToolContext, directory: string, args: readonly string[]): Promise<{ code: number; stdout: string }> {
+  const outcome = await context.spawn({ argv: ["git", "-C", directory, ...args], env: GIT_ENV, timeoutMs: GIT_TIMEOUT_MS, captureChars: GIT_CAPTURE_CHARS });
+  const stdout = outcome.stdoutChars > outcome.stdout.length ? readFileSync(outcome.stdoutPath, "utf8") : outcome.stdout;
+  return { code: outcome.exitCode ?? -1, stdout };
+}
+
+/** Katalog główny repozytorium; wskazany katalog musi nim być. */
+async function repositoryRoot(context: ToolContext, input: string): Promise<string> {
+  const directory = context.guard.check("read", input, context.cwd);
+  if (!existsSync(directory) || !statSync(directory).isDirectory()) throw new ToolError("not_found", "Brak katalogu repozytorium: " + input + ".");
+  const top = await git(context, directory, ["rev-parse", "--show-toplevel"]);
+  if (top.code !== 0) throw new ToolError("not_repository", "Katalog nie jest repozytorium git: " + input + ".");
+  const root = realpathSync(top.stdout.trim());
+  if (root !== realpathSync(directory)) throw new ToolError("not_repository", "Katalog nie jest katalogiem głównym repozytorium: " + input + ".", "Katalog główny: " + root + ".");
+  return root;
+}
+
+function matcher(boundary: Boundary, patterns: readonly string[]): (path: string) => boolean {
+  if (patterns.length === 0) return () => true;
+  const globs = patterns.map((pattern) => new Bun.Glob(boundary.pattern(pattern, "Wzorzec zakresu")));
+  return (path) => globs.some((glob) => glob.match(path));
+}
+
+/** Ustala zakres: pliki tekstowe śledzone przez git, zawężone wzorcami, bez chronionych, binarnych i dowiązań. */
+async function establishScope(context: ToolContext, root: string, patterns: readonly string[]): Promise<Scope> {
+  const boundary = new Boundary(root);
+  const matches = matcher(boundary, patterns);
+  const listed = await git(context, root, ["ls-files", "-z", "--cached"]);
+  if (listed.code !== 0) throw new ToolError("git_failed", "Nie udało się odczytać wykazu plików śledzonych.");
+  const tracked = [...new Set(listed.stdout.split("\0").filter((item) => item !== ""))].sort();
+  const ledger = new Ledger();
+  const skipped: SkippedFiles = { binary: 0, protected: 0, missing: 0, links: 0 };
+  for (const path of tracked.filter(matches)) {
+    const absolute = boundary.absolute(path);
+    if (context.guard.isProtected(absolute)) {
+      skipped.protected += 1;
+      continue;
+    }
+    const loaded = loadFile(absolute, false);
+    if (loaded.kind === "text") ledger.add({ path, scope: true, lines: loaded.file.lines.length, hash: loaded.file.hash, size: loaded.file.size, mtimeMs: loaded.file.mtimeMs, ranges: [], partial: null, note: "" }, loaded.file.lines);
+    else if (loaded.kind === "binary") skipped.binary += 1;
+    else if (loaded.kind === "link") skipped.links += 1;
+    else skipped.missing += 1;
+  }
+  if (ledger.entries.size === 0) throw new ToolError("empty_scope", "Zakres nie zawiera żadnego pliku tekstowego śledzonego przez git.", patterns.length === 0 ? "" : "Wzorce: " + patterns.join(", ") + ".");
+  return { boundary, tracked, ledger, skipped };
+}
+
+export { establishScope, repositoryRoot, loadFile };
+export type { Scope, LoadedText, Loaded };

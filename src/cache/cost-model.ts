@@ -1,10 +1,11 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Koszt tokenów cache według mnożników odczytu oraz zapisu (5 minut i 1 godzina).
+// Koszt cache.
 
-import type { Ttl } from "./keys.ts";
+import type { CacheKeys, Ttl } from "./keys.ts";
 
 interface CostMultipliers {
   read: number;
@@ -13,28 +14,24 @@ interface CostMultipliers {
 }
 
 interface CostModel {
-  readCost(tokens: number): number;
   writeCost(tokens: number, ttl: Ttl): number;
   savingPerRead(tokens: number): number;
-  multipliers(): CostMultipliers;
 }
 
 function createCostModel(multipliers: CostMultipliers): CostModel {
   return {
-    readCost(tokens) {
-      return tokens * multipliers.read;
-    },
     writeCost(tokens, ttl) {
       return tokens * (ttl === "1h" ? multipliers.write1h : multipliers.write5m);
     },
     savingPerRead(tokens) {
       return tokens * (1 - multipliers.read);
     },
-    multipliers() {
-      return { ...multipliers };
-    },
   };
 }
 
-export { createCostModel };
+function costModelFor(keys: CacheKeys): CostModel {
+  return createCostModel({ read: keys.readMultiplier, write5m: keys.write5mMultiplier, write1h: keys.write1hMultiplier });
+}
+
+export { costModelFor, createCostModel };
 export type { CostModel, CostMultipliers };

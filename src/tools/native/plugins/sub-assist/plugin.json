@@ -1,0 +1,295 @@
+{
+  "name": "sub-assist",
+  "title": "Asystenci boczni",
+  "version": "1.1.0",
+  "kind": "program",
+  "family": null,
+  "programs": [
+    "sub-assist"
+  ],
+  "description": "Trzy okna boczne asystentów Operatora: asystent promptu redaguje treść Operatora w prompt i wysyła go po zatwierdzeniu, koordynator nadzoruje proces pracy agenta głównego, a weryfikator ocenia jej wynik. Wszystkie polecenia wymagają roli Operatora; agent główny nie steruje asystentami i nie czyta ich stanu.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "SubcorAssist",
+      "short": "Okno boczne koordynatora Operatora: nadzoruje proces pracy agenta głównego (zakres, procedurę, decyzje Operatora), prowadzi rejestr ustaleń sesji i przy naruszeniu koryguje, zatrzymuje albo cofa agenta bądź eskaluje sprawę do Operatora. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać ani czytać jego stanu. Wynik pracy ocenia SubverAssist.",
+      "program": "sub-assist",
+      "path": "tools/SubcorAssist",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "status",
+        "open",
+        "close",
+        "mode",
+        "trigger",
+        "assess",
+        "tell",
+        "approve",
+        "dismiss",
+        "interventions",
+        "ledger",
+        "ledger_add",
+        "ledger_edit",
+        "ledger_confirm",
+        "ledger_revoke",
+        "events",
+        "process",
+        "review"
+      ]
+    },
+    {
+      "name": "SubpromAssist",
+      "short": "Okno boczne asystenta promptu Operatora: redaguje treść Operatora w propozycję promptu zadaniowego, a po zatwierdzeniu wysyła ją do kolejki PromptQuery albo od razu do agenta głównego. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać i otrzymuje wyłącznie zatwierdzoną treść jako wiadomość Operatora.",
+      "program": "sub-assist",
+      "path": "tools/SubpromAssist",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "status",
+        "open",
+        "close",
+        "compose",
+        "revise",
+        "edit",
+        "approve",
+        "reject",
+        "answer",
+        "list",
+        "show",
+        "events"
+      ]
+    },
+    {
+      "name": "SubverAssist",
+      "short": "Okno boczne weryfikatora Operatora: po zakończonej turze agenta głównego ocenia wynik, czyli pokrycie twierdzeń dowodami, testy i zgodność raportu końcowego ze stanem faktycznym, zapisuje kartę dowodową tury i przy rozbieżności interweniuje. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać ani czytać jego stanu. Proces pracy nadzoruje SubcorAssist.",
+      "program": "sub-assist",
+      "path": "tools/SubverAssist",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "status",
+        "open",
+        "close",
+        "mode",
+        "trigger",
+        "assess",
+        "tell",
+        "approve",
+        "dismiss",
+        "interventions",
+        "ledger",
+        "ledger_add",
+        "ledger_edit",
+        "ledger_confirm",
+        "ledger_revoke",
+        "events",
+        "verdicts",
+        "evidence",
+        "recheck"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "subcor-assist",
+      "tool": "SubcorAssist",
+      "path": "tools/SubcorAssist/SKILL.md",
+      "description": "Okno boczne asystenta koordynatora Operatora: nadzór nad procesem pracy agenta głównego (zakres, procedura, decyzje Operatora, kolejność kroków), rejestr ustaleń sesji z regułami, interwencje (zatrzymanie, cofnięcie, korekta, eskalacja), przełączniki trybu, samodzielności i sposobu uruchamiania ocen. Używaj, gdy Operator mówi „pilnuj, żeby nie wychodził poza zakres”, „zapisz to ustalenie”, „zatrzymaj agenta i każ mu wrócić do zadania”, „przełącz koordynatora na zgodę”, „pokaż interwencje”, „co obowiązuje w tej sesji”."
+    },
+    {
+      "name": "subprom-assist",
+      "tool": "SubpromAssist",
+      "path": "tools/SubpromAssist/SKILL.md",
+      "description": "Okno boczne asystenta promptu Operatora: wierna redakcja treści Operatora w propozycję promptu zadaniowego, pytania asystenta, wersje propozycji oraz zatwierdzenie z wysyłką do kolejki albo od razu do agenta głównego. Używaj, gdy Operator mówi „zredaguj mi z tego prompt”, „popraw propozycję”, „zatwierdź i wyślij do kolejki”, „wyślij od razu do agenta”, „odrzuć propozycję”, oraz przy budowie okna bocznego i obsłudze jego przycisków."
+    },
+    {
+      "name": "subver-assist",
+      "tool": "SubverAssist",
+      "path": "tools/SubverAssist/SKILL.md",
+      "description": "Okno boczne asystenta weryfikatora Operatora: ocena wyniku zakończonej tury agenta głównego (dowody twierdzeń, uruchomienia testów, zgodność raportu końcowego ze stanem faktycznym), karta dowodowa tury, wykaz werdyktów, żądanie ponownej weryfikacji, interwencje i przełączniki trybu. Używaj, gdy Operator mówi „sprawdź, czy testy naprawdę przeszły”, „pokaż kartę dowodową tury”, „każ mu zweryfikować wynik jeszcze raz”, „pokaż werdykty”, „przełącz weryfikatora na ocenę okresową”."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_CLI_ARGS",
+      "default": "-p --output-format stream-json --verbose --include-partial-messages --no-session-persistence",
+      "description": "argumenty Code CLI (flagi zastrzeżone są usuwane)",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_CLI_COMMAND",
+      "default": "danaco-code",
+      "description": "polecenie Code CLI klienta `cliModel`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_CLI_QUEUE_COMMAND",
+      "default": "brak",
+      "description": "zewnętrzne polecenie kolejki dla polecenia konsolowego; bez niego zatwierdzona propozycja trafia do kolejki sesji narzędziem `PromptQuery` z rolą Operatora",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_CONTENT_MAX",
+      "default": "100000",
+      "description": "najwyższa długość treści Operatora (asystent promptu)",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_ASSESS_TIME_S",
+      "default": "600",
+      "description": "limit czasu jednej oceny zleconej przez sterownik",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_BATCH_CHARS",
+      "default": "120000",
+      "description": "budżet znaków tekstów zdarzeń w jednym zleceniu oceny",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_EVENT_CHARS",
+      "default": "2000",
+      "description": "limit znaków tekstu jednego zdarzenia",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_HISTORY_KEEP",
+      "default": "200",
+      "description": "liczba interwencji, ocen i wiadomości w stanie okna",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_QUEUE_EVENTS",
+      "default": "200",
+      "description": "limit zdarzeń w kolejce przed streszczaniem odczytów",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_REPORTED_KEEP",
+      "default": "2000",
+      "description": "limit pamięci zgłoszonych naruszeń reguł; najstarsze wpisy są usuwane",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_RETRY_DELAY_MS",
+      "default": "30000",
+      "description": "odstęp przed jednym ponowieniem oceny nieudanej, odmierzany zegarem rdzenia",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_GUARD_TURNS_KEEP",
+      "default": "20",
+      "description": "liczba tur trzymanych poza czuwaniem",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_INSTRUCTIONS_CHARS",
+      "default": "60000",
+      "description": "budżet instrukcji projektu",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_LIST_LIMIT",
+      "default": "50",
+      "description": "liczba pozycji wykazów i modelu widoku",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_LOCK_STALE_MS",
+      "default": "30000",
+      "description": "wiek, po którym blokada jest uznawana za porzuconą",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_LOCK_TIMEOUT_MS",
+      "default": "5000",
+      "description": "najdłuższy czas asynchronicznego ponawiania zmiany stanu odrzuconej blokadą",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_MAIN_CONTEXT_CHARS",
+      "default": "240000",
+      "description": "budżet kontekstu sesji głównej",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_PROPOSALS_MAX",
+      "default": "500",
+      "description": "limit propozycji w sesji (asystent promptu)",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SIDE_CHARS",
+      "default": "120000",
+      "description": "budżet rozmowy bocznej",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBCOR_AUTONOMY",
+      "default": "auto",
+      "description": "samodzielność interwencji koordynatora: `auto` albo `consent`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBCOR_EVERY_MIN",
+      "default": "10",
+      "description": "odstęp oceny okresowej koordynatora w minutach (1–1440)",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBCOR_MODE",
+      "default": "watch",
+      "description": "tryb koordynatora: `watch` albo `on_demand`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBCOR_TRIGGER",
+      "default": "parallel",
+      "description": "sposób uruchamiania ocen koordynatora: `parallel` albo `periodic`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBVER_AUTONOMY",
+      "default": "auto",
+      "description": "samodzielność interwencji weryfikatora: `auto` albo `consent`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBVER_EVERY_MIN",
+      "default": "10",
+      "description": "odstęp oceny okresowej weryfikatora w minutach (1–1440)",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBVER_MODE",
+      "default": "watch",
+      "description": "tryb weryfikatora: `watch` albo `on_demand`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_SUBVER_TRIGGER",
+      "default": "turn_end",
+      "description": "sposób uruchamiania ocen weryfikatora: `turn_end` albo `periodic`",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_TOOL_RESULT_CHARS",
+      "default": "8000",
+      "description": "limit znaków wyniku narzędzia w żądaniu",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_TOOL_ROUNDS",
+      "default": "8",
+      "description": "limit rund narzędzi w jednej turze albo ocenie",
+      "source": "sub-assist/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SUB_ASSIST_TURN_TIME_S",
+      "default": "300",
+      "description": "limit czasu jednego żądania klienta `cliModel`",
+      "source": "sub-assist/README.md"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "name": "safety",
+  "title": "Cofanie zmian",
+  "version": "1.1.0",
+  "kind": "program",
+  "family": null,
+  "programs": [
+    "safety"
+  ],
+  "description": "Cofanie operacji zmieniających pliki wykonanych w sesji narzędziami zapisu, edycji i usuwania oraz poleceniami terminala: ostatniej, wskazanej albo wszystkich zmian jednego pliku, z wykazem operacji i różnicą treści. Cofnięcie wielu plików i cofnięcie utworzenia pliku ma podgląd przed wykonaniem, a każde cofnięcie samo daje się cofnąć.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "Undo",
+      "short": "Cofa operacje zmieniające pliki wykonane w sesji: ostatnią, wskazaną albo wszystkie zmiany jednego pliku od podanego momentu; podaje też wykaz operacji i różnicę treści każdej z nich. Użyj po błędnym zapisie, edycji albo usunięciu wykonanym narzędziami sesji; pozycje kosza przywraca także Delete, a stan całej tury albo rewizji repozytorium przywracają SessionRewind i GitCheckpoint.",
+      "program": "safety",
+      "path": "tools/Undo",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "last",
+        "operation",
+        "file",
+        "list",
+        "show"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "undo",
+      "tool": "Undo",
+      "path": "tools/Undo/SKILL.md",
+      "description": "Cofanie operacji zmieniających pliki wykonanych w sesji: ostatniej, wskazanej identyfikatorem albo wszystkich zmian jednego pliku od podanego momentu, z wykazem operacji, różnicą treści, podglądem i ochroną przed nadpisaniem późniejszych zmian. Używaj, gdy pada „cofnij ostatnią zmianę”, „przywróć poprzednią wersję pliku”, „wycofaj tę edycję”, „co zmieniałem w tej sesji”, „pokaż różnicę operacji”, „przywróć usunięty plik”."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_SAFETY_OBSERVE_MAX_BYTES",
+      "default": "67108864",
+      "description": "najwyższy łączny rozmiar migawek obserwacji w bajtach",
+      "source": "safety/PROGRAM.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SAFETY_OBSERVE_MAX_FILES",
+      "default": "2000",
+      "description": "najwyższa liczba plików w migawce obserwacji polecenia",
+      "source": "safety/PROGRAM.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SAFETY_OVERWRITE_MAX_FILES",
+      "default": "20",
+      "description": "najwyższa liczba istniejących plików nadpisywanych albo usuwanych poleceniem terminala bez podglądu w dwóch krokach",
+      "source": "safety/PROGRAM.md"
+    },
+    {
+      "name": "DANACO_TOOLS_SAFETY_PLAN_TTL_S",
+      "default": "900",
+      "description": "ważność planu dwukrokowego w sekundach",
+      "source": "safety/PROGRAM.md"
+    }
+  ]
+}

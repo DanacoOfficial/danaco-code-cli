@@ -1,0 +1,137 @@
+{
+  "tool": "Delete",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "apply",
+          "restore",
+          "list"
+        ],
+        "description": "Polecenie: plan (podgląd usunięcia z identyfikatorem planu; niczego nie usuwa); apply (wykonuje plan: przenosi pozycje do kosza sesji jedną operacją); restore (przywraca z kosza sesji pozycje operacji usunięcia, wszystkie albo wskazane); list (wykaz kosza sesji od najnowszej operacji). Domyślnie plan."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Ścieżki plików i katalogów; w poleceniu plan także wzorce nazw (*, **, ?, {a,b}) względem katalogu roboczego, w poleceniu restore pozycje do przywrócenia. Domyślnie brak (plan: wymagany; restore: wszystkie pozycje operacji)."
+      },
+      "recursive": {
+        "type": "boolean",
+        "description": "Zezwala na usunięcie katalogu niepustego razem z zawartością. Domyślnie false."
+      },
+      "on_missing": {
+        "type": "string",
+        "enum": [
+          "error",
+          "skip"
+        ],
+        "description": "Zachowanie przy nieistniejącej ścieżce: error albo skip. Domyślnie error."
+      },
+      "root": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog przeszukiwany w kontroli pozostawionych odwołań. Domyślnie korzeń repozytorium git pierwszej ścieżki albo katalog roboczy."
+      },
+      "check_references": {
+        "type": "boolean",
+        "description": "Wyszukuje odwołania do usuwanych pozycji pozostające w innych plikach. Domyślnie true."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu. Domyślnie brak (wymagany)."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 500,
+        "description": "Pliki z pozostawionymi odwołaniami potwierdzone jako zamierzone; nazwy podaje alarm. Domyślnie brak."
+      },
+      "operation_id": {
+        "type": "string",
+        "pattern": "^op-[0-9]+$",
+        "description": "Identyfikator operacji usunięcia z wyniku albo z wykazu kosza (op-N). Domyślnie brak (wymagany)."
+      },
+      "force": {
+        "type": "boolean",
+        "description": "Przywraca mimo konfliktu z pozycją utworzoną później pod tą samą ścieżką; pozycja bieżąca trafia do migawki. Domyślnie false."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500,
+        "description": "Najwyższa liczba pozycji w wykazie. Domyślnie 20."
+      },
+      "restored": {
+        "type": "boolean",
+        "description": "Dołącza pozycje już przywrócone. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "plan",
+    "entries": {
+      "plan": {
+        "description": "podgląd usunięcia z identyfikatorem planu; niczego nie usuwa",
+        "required": [
+          "paths"
+        ],
+        "parameters": [
+          "paths",
+          "recursive",
+          "on_missing",
+          "root",
+          "check_references"
+        ]
+      },
+      "apply": {
+        "description": "wykonuje plan: przenosi pozycje do kosza sesji jedną operacją",
+        "required": [
+          "plan_id"
+        ],
+        "parameters": [
+          "plan_id",
+          "intended"
+        ]
+      },
+      "restore": {
+        "description": "przywraca z kosza sesji pozycje operacji usunięcia, wszystkie albo wskazane",
+        "required": [
+          "operation_id"
+        ],
+        "parameters": [
+          "operation_id",
+          "paths",
+          "force"
+        ]
+      },
+      "list": {
+        "description": "wykaz kosza sesji od najnowszej operacji",
+        "required": [],
+        "parameters": [
+          "limit",
+          "restored"
+        ]
+      }
+    }
+  }
+}

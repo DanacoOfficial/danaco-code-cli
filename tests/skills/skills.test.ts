@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -39,6 +40,23 @@ test("skills are loaded from every directory and the earlier directory wins a re
     ["plain", "", []],
     ["review", "Przegląd: zmiany", ["Read", "Grep"]],
   ]);
+});
+
+test("a directory that holds SKILL.md itself is loaded as one skill and its tool comes from the metadata", () => {
+  const plugin = join(workspace, "plugin", "tools");
+  skill(plugin, "Stat", "---\nname: stat\ndescription: Metadane ścieżek.\nmetadata:\n  tool: Stat\n  plugin: files\n---\n# Stat\n");
+  const skills = loadSkills([join(plugin, "Stat"), join(workspace, "general")]);
+  expect(skills.map((item) => [item.name, item.tool, item.directory])).toEqual([
+    ["stat", "Stat", join(plugin, "Stat")],
+    ["coding", undefined, join(workspace, "general", "coding")],
+    ["plain", undefined, join(workspace, "general", "plain")],
+    ["review", undefined, join(workspace, "general", "review")],
+  ]);
+  const tool = skillTool(skills);
+  expect(tool.description).not.toContain("- stat:");
+  expect(tool.description).toContain("- review: Przegląd: zmiany");
+  expect(tool.description).toEndWith("each arrives with the tool definition on the first call of that tool.");
+  expect(skillTool(skills.filter((item) => item.tool === undefined)).description).toEndWith("- review: Przegląd: zmiany");
 });
 
 test("a directory without read permission is skipped and the remaining directories are still loaded", () => {

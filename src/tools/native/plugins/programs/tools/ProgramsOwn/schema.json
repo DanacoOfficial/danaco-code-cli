@@ -1,0 +1,26 @@
+{
+  "tool": "ProgramsOwn",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "description": "Słowa kluczowe zawężające wykaz do programów tej kategorii. Domyślnie brak."
+      },
+      "subcategory": {
+        "type": "string",
+        "maxLength": 120,
+        "description": "Klucz podkategorii z wykazu kategorii; zwraca jej programy; pomijany, gdy podano query, i odrzucany w kategorii bez podziału. Domyślnie brak; kategoria z podziałem zwraca wtedy wykaz podkategorii."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

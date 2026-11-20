@@ -1,0 +1,20 @@
+{
+  "name": "ProgramsData",
+  "plugin": "programs",
+  "short": "Wykaz programów do danych: przetwarzanie tekstu w potokach, JSON, YAML i CSV, PostgreSQL z kopiami i diagnostyką, pozostałe bazy i wyszukiwarki, analiza i raporty, dane geograficzne oraz pobieranie danych ze stron. Użyj, gdy zadanie dotyczy zapytania, konwersji albo analizy danych; wdrożenie i utrzymanie usług jest w ProgramsDevops.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsDevops",
+    "ProgramsDocuments"
+  ]
+}

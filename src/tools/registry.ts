@@ -14,17 +14,12 @@ import { ToolError, ToolRegistry } from "./tool.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "./tool.ts";
 import { defaultGateHost } from "../permissions/context.ts";
 import { needsGateBeforeRun, permissionFromEnv } from "./permission-adapter.ts";
-import { agentsToolsFromEnv, extraAgentsTools } from "./agents/index.ts";
-import { createCronTools } from "./cron/tools.ts";
-import { FILES_TOOLS } from "./files/index.ts";
-import { GIT_TOOLS } from "./git/index.ts";
-import { createLspTools } from "./lsp/index.ts";
+import { extraAgentsTools } from "./agents/index.ts";
+import { nativeSessions } from "./bridge/session.ts";
+import type { NativeSessions } from "./bridge/session.ts";
+import { nativeToolDefinitions } from "./bridge/tools.ts";
+import { nativeWakeupResolver } from "./schedule/native-wakeup.ts";
 import { createScheduleWakeupTool } from "./schedule/schedule-wakeup.ts";
-import { SESSION_TOOLS } from "./session/index.ts";
-import { createShellTools } from "./shell/index.ts";
-import { TASK_STOP, TASKS_TOOLS } from "./tasks/index.ts";
-import { visibleVmTools } from "./vm/index.ts";
-import { webTools } from "./web/index.ts";
 import { workflowTool } from "./workflow/workflow-tool.ts";
 import { metaTools } from "./meta/index.ts";
 import { interactionTools } from "./interaction/index.ts";
@@ -35,26 +30,15 @@ import { reviewTools } from "./review/index.ts";
 import { mcpTools } from "./mcp/index.ts";
 
 /**
- * Definicje wszystkich wbudowanych narzędzi ze środowiska env. Grupy z portem wstrzykiwanym
+ * Narzędzia i prymitywy Code CLI pozostające obok narzędzi natywnych. Grupy z portem wstrzykiwanym
  * (meta, interakcja, plan, worktree, pamięć, przegląd, zasoby MCP) wchodzą z wartościami domyślnymi
- * i degradują się bezpiecznie; integrator zasila realne zależności po stronie engine/usługi.
+ * i degradują się bezpiecznie; realne zależności zasila sesja Code CLI.
  */
-function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
+function remainingToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
   return [
-    ...FILES_TOOLS,
-    ...createShellTools(env),
-    ...agentsToolsFromEnv(env),
     ...extraAgentsTools(env),
-    ...TASKS_TOOLS,
-    TASK_STOP,
     workflowTool,
-    createScheduleWakeupTool(),
-    ...webTools(),
-    ...GIT_TOOLS,
-    ...createLspTools(),
-    ...SESSION_TOOLS,
-    ...createCronTools(env),
-    ...visibleVmTools(env),
+    createScheduleWakeupTool(nativeWakeupResolver(sessions)),
     ...metaTools(),
     ...interactionTools(),
     ...planTools(),
@@ -65,10 +49,15 @@ function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
   ];
 }
 
+/** Definicje wszystkich wbudowanych narzędzi: natywne przez adapter kontraktu oraz pozostające. */
+function builtinToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
+  return [...nativeToolDefinitions(env, sessions), ...remainingToolDefinitions(env, sessions)];
+}
+
 /** Rejestr wszystkich wbudowanych narzędzi; pierwszy błąd przerywa budowę. */
-function createBuiltinRegistry(env: EnvSource): Result<ToolRegistry, ToolError> {
+function createBuiltinRegistry(env: EnvSource, sessions: NativeSessions = nativeSessions): Result<ToolRegistry, ToolError> {
   const registry = new ToolRegistry();
-  for (const tool of builtinToolDefinitions(env)) {
+  for (const tool of builtinToolDefinitions(env, sessions)) {
     const registered = registry.register(tool);
     if (!registered.ok) return err(registered.error);
   }
@@ -123,5 +112,5 @@ async function runBuiltinTool(
   return registry.call(name, input, context);
 }
 
-export { builtinToolDefinitions, createBuiltinRegistry, createToolContext, runBuiltinTool };
+export { builtinToolDefinitions, createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool };
 export type { ToolContextOptions };

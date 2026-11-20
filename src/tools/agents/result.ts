@@ -2,18 +2,17 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Narzędzie AgentResult: stan i wynik agenta sesji z oczekiwaniem na koniec tury (postęp przez
+// Wynik agenta w tle (AgentResult dla numerów sub-N): stan i wynik agenta sesji z oczekiwaniem na koniec tury (postęp przez
 // `emit`), wynik skrócony albo pełny, dane strukturalne i odnośniki do pliku wyniku, stanu i
 // katalogu agenta.
 
 import { sleep } from "../../shared/index.ts";
-import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
+import type { ToolContext, ToolResult } from "../tool.ts";
 import { agentDescription, resultClock } from "./describe.ts";
-import { NUMBER_PROPERTY, agentNumber, booleanArgument, flatSchema, numberArgument, runtimeOf } from "./common.ts";
+import { agentNumber, booleanArgument, numberArgument, runtimeOf } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
 import { WORKING_STATES, duration, truncate } from "./store.ts";
 import type { AgentRecord, AgentState } from "./store.ts";
-import type { AgentsSettings } from "./config.ts";
 import { URIS, directoryLink, resultView, waitProgress } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
@@ -113,22 +112,5 @@ async function runResultTool(input: Record<string, unknown>, context: ToolContex
   return { view: resultView(outcome.record, runtime.settings, context.clock.now(), outcome.data.resultPath), data: outcome.data, text: outcome.text };
 }
 
-/** Definicja `AgentResult`. */
-function agentResultTool(settings: AgentsSettings): ToolDefinition {
-  return {
-    name: "AgentResult",
-    title: "Background agent result",
-    description: "Returns the state and result of a background agent of this session; the result is truncated to " + String(settings.RESULT_MAX_LINES) + " lines and " + String(settings.RESULT_MAX_CHARS) + " characters, the full one is in a file.\n\n# Instructions\n- Use it after the event \"[danaco-agent] #N\" or before a decision that depends on the agent result.\n- `wait_s` waits for the end of the current agent turn, at most " + String(settings.WAIT_MAX_S) + " s (a larger value is shortened to " + String(settings.WAIT_MAX_S) + " s).\n- `full` equal to true returns the result up to the tool result limit; the whole is in the file from the `resultPath` field.\n\nDo NOT poll in a loop; the event about the end of the turn arrives by itself. Do NOT use it for the agent list; `AgentList` serves that.\n\nExamples: number 3; number 3, wait_s 3.",
-    inputSchema: flatSchema({
-      number: NUMBER_PROPERTY,
-      wait_s: { type: "integer", minimum: 0, maximum: settings.WAIT_MAX_S, default: 0, description: "Longest wait for the end of the current agent turn (s), at most " + String(settings.WAIT_MAX_S) + ". Default: 0." },
-      full: { type: "boolean", default: false, description: "Returns the result up to the tool result limit instead of the truncated one. Default: false." },
-    }, ["number"]),
-    sideEffects: "read",
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    run: runResultTool,
-  };
-}
-
-export { agentResultTool, progressMessage, resultData, resultLinks, runResult, runResultTool, waitForTurn };
+export { progressMessage, resultData, resultLinks, runResult, runResultTool, waitForTurn };
 export type { AgentResultData, ResultOutcome };

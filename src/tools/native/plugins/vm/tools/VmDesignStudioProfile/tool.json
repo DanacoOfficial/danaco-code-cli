@@ -1,0 +1,18 @@
+{
+  "name": "VmDesignStudioProfile",
+  "plugin": "vm",
+  "short": "Zmienia narzędzie główne działającego sandboxa projektowego na inny profil tego samego rodzaju i potwierdza gotowość sesji; pliki w katalogu pracy zostają. Użyj, gdy projekt wymaga innego narzędzia bez utraty pracy; profil innego rodzaju albo inny projekt wymaga nowego VmDesignStudioStart.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioStart",
+    "VmDesignStudioStatus",
+    "VmDesignStudioInfo",
+    "VmDesignStudioInput"
+  ]
+}

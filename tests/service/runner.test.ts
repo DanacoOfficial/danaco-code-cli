@@ -17,6 +17,8 @@ import type { LoopResult } from "../../src/engine/loop.ts";
 import type { Message } from "../../src/sdk/types.ts";
 import { systemClock } from "../../src/shared/index.ts";
 import { ToolRegistry } from "../../src/tools/tool.ts";
+import { toDelivered } from "../../src/tools/bridge/contract.ts";
+import type { Delivered } from "../../src/tools/bridge/contract.ts";
 import { createCommandRegistry } from "../../src/commands/index.ts";
 
 type Row = Record<string, unknown>;
@@ -600,6 +602,112 @@ test("a message with priority now interrupts the turn and runs before waiting on
   input.close();
   await done;
   expect(seen).toEqual(["long", "urgent", "later"]);
+});
+
+/** Sesja z portem wybudzeń: `arrive` zgłasza zdarzenie doręczenia zadania w tle. */
+function wakingEngine(closed: string[], follow: unknown[]) {
+  let pending = false;
+  let background = 1;
+  const listeners = new Set<() => void>();
+  const engine: ServiceEngine = {
+    model: "s1",
+    session: { id: "session-1", dir: "/tmp" },
+    toolNames: [],
+    send: (text, events, signal, options) => {
+      follow.push(options?.follow);
+      return replyOk(text, events, signal, {} as EngineHooks);
+    },
+    resume: async (events) => {
+      if (!pending) return undefined;
+      pending = false;
+      background = 0;
+      const reply = message("woken by a result");
+      events.message?.(reply, "req_2");
+      return { end: "completed", turns: 1, last: reply };
+    },
+    wake: {
+      pending: () => pending,
+      background: () => background,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+      next: async () => pending,
+    },
+    close: async (reason) => void closed.push(reason ?? ""),
+  };
+  const arrive = (): void => {
+    pending = true;
+    for (const listener of [...listeners]) listener();
+  };
+  return { engine, arrive };
+}
+
+test("a delivery event of background work starts a turn of its own while the session is idle", async () => {
+  const closed: string[] = [];
+  const follow: unknown[] = [];
+  const { engine, arrive } = wakingEngine(closed, follow);
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  input.push(user("start"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(rows.filter((row) => row.type === "result")).toHaveLength(1);
+  arrive();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(rows.filter((row) => row.type === "result").map((row) => row.result)).toEqual(["echo: start", "woken by a result"]);
+  input.close();
+  expect(await done).toBe(0);
+  expect(follow).toEqual([false]);
+  expect(closed).toEqual(["service ended"]);
+});
+
+test("a delivery event that arrived during a turn starts the next turn right after it and before the session ends", async () => {
+  const closed: string[] = [];
+  const { engine, arrive } = wakingEngine(closed, []);
+  const send = engine.send;
+  engine.send = (text, events, signal, options) => {
+    arrive();
+    return send(text, events, signal, options);
+  };
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  input.push(user("start"));
+  input.close();
+  expect(await done).toBe(0);
+  expect(rows.filter((row) => row.type === "result").map((row) => row.result)).toEqual(["echo: start", "woken by a result"]);
+  expect(closed).toEqual(["service ended"]);
+});
+
+test("a delivery event is written as a tool_delivery row also when no turn is running", async () => {
+  const { engine } = wakingEngine([], []);
+  let deliver: (delivered: Delivered, inContext: boolean) => void = () => {};
+  let detached = false;
+  engine.onDelivery = (listener) => {
+    deliver = listener;
+    return () => void (detached = true);
+  };
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  deliver(toDelivered({ type: "result", id: "work-7", tool: "Bash", command: null, at: 5, text: "body", state: "done", isError: false, chars: 4, omitted: 0, resultPath: "/session/native/results/work-7.txt", durationMs: 3 }), true);
+  input.close();
+  expect(await done).toBe(0);
+  const row = rows.find((candidate) => candidate.subtype === "tool_delivery") as Row;
+  expect(row).toMatchObject({ type: "system", work_id: "work-7", tool: "Bash", event: "result", state: "done", is_error: false, in_context: true, session_id: "session-1" });
+  expect(detached).toBe(true);
+});
+
+test("an escalation for the Operator is written as a tool_delivery row outside the agent context", async () => {
+  const { engine } = wakingEngine([], []);
+  let deliver: (delivered: Delivered, inContext: boolean) => void = () => {};
+  engine.onDelivery = (listener) => {
+    deliver = listener;
+    return () => {};
+  };
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  deliver(toDelivered({ type: "escalation", id: "escalation-1", tool: "SubverAssist", command: null, at: 5, text: "naruszenie pieczęci", role: "operator", topic: "integrity", chars: 19 }), false);
+  input.close();
+  expect(await done).toBe(0);
+  const row = rows.find((candidate) => candidate.subtype === "tool_delivery") as Row;
+  expect(row).toMatchObject({ work_id: "escalation-1", event: "escalation", view_kind: "escalation", in_context: false });
 });
 
 test("a local slash command answers without a model turn and applies its effect", async () => {

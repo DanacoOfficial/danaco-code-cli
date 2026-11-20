@@ -5,7 +5,7 @@
 // Testy rozmieszczania znaczników w transkrypcie: wybór indeksów, treść użytkownika i asystenta, delta narzędzi.
 
 import { expect, test } from "bun:test";
-import { EMPTY_TEXT_PLACEHOLDER, applyAssistantMarker, applyUserMarker, isStampableBlock, selectMarkerIndices, toolDeltaBlocks, trimTrailingEmptyText } from "../../src/cache/placement.ts";
+import { EMPTY_TEXT_PLACEHOLDER, applyAssistantMarker, applyUserMarker, isStampableBlock, selectMarkerIndices, trimTrailingEmptyText } from "../../src/cache/placement.ts";
 import type { PlacementInput, TranscriptEntry } from "../../src/cache/placement.ts";
 
 const user = (text: string, extra: Partial<TranscriptEntry> = {}): TranscriptEntry => ({ type: "user", message: { content: text }, ...extra });
@@ -80,9 +80,3 @@ test("placement: assistant content is marked only when its last block is stampab
   expect(isStampableBlock({ type: "redacted_thinking", data: "d" }, true)).toBe(false);
 });
 
-test("placement: tool delta blocks keep the order text, removals, additions and mark the last element", () => {
-  const blocks = toolDeltaBlocks("txt", ["Add"], ["Rm"], { type: "ephemeral" });
-  expect(blocks.map((b) => b.type)).toEqual(["text", "tool_removal", "tool_addition"]);
-  expect("cache_control" in blocks[2]!).toBe(true);
-  expect(toolDeltaBlocks("txt", ["Add"], [], undefined, true).map((b) => b.type)).toEqual(["tool_addition", "text"]);
-});

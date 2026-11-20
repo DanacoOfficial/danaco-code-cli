@@ -1,0 +1,122 @@
+{
+  "tool": "Undo",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "last",
+          "operation",
+          "file",
+          "list",
+          "show"
+        ],
+        "description": "Polecenie: last (cofa ostatnią operację sesji (operacje cofające są pomijane)); operation (cofa operację o podanym identyfikatorze, także operację cofającą (ponowienie)); file (cofa wszystkie zmiany jednego pliku od wskazanego momentu); list (wykaz operacji od najnowszej); show (szczegóły operacji z różnicą treści). Domyślnie last."
+      },
+      "force": {
+        "type": "boolean",
+        "description": "Cofa mimo konfliktu z późniejszą zmianą pliku; bieżąca treść trafia do migawki i daje się przywrócić. Domyślnie false."
+      },
+      "dry_run": {
+        "type": "boolean",
+        "description": "Zwraca podgląd z identyfikatorem planu bez zmiany plików. Domyślnie false."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje cofnięcie opisane planem. Domyślnie brak."
+      },
+      "operation_id": {
+        "type": "string",
+        "pattern": "^op-[0-9]+$",
+        "description": "Identyfikator operacji z wykazu (op-N). Domyślnie brak (wymagany)."
+      },
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pliku. Domyślnie brak."
+      },
+      "since": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Początek zakresu: identyfikator operacji (op-N) albo czas ISO 8601. Domyślnie początek sesji."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500,
+        "description": "Najwyższa liczba operacji w wykazie. Domyślnie 20."
+      },
+      "deleted": {
+        "type": "boolean",
+        "description": "Zawęża wykaz do operacji z usunięciami (zawartość kosza sesji). Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "last",
+    "entries": {
+      "last": {
+        "description": "cofa ostatnią operację sesji (operacje cofające są pomijane)",
+        "required": [],
+        "parameters": [
+          "force",
+          "dry_run",
+          "plan_id"
+        ]
+      },
+      "operation": {
+        "description": "cofa operację o podanym identyfikatorze, także operację cofającą (ponowienie)",
+        "required": [
+          "operation_id"
+        ],
+        "parameters": [
+          "force",
+          "dry_run",
+          "plan_id",
+          "operation_id"
+        ]
+      },
+      "file": {
+        "description": "cofa wszystkie zmiany jednego pliku od wskazanego momentu",
+        "required": [
+          "file_path"
+        ],
+        "parameters": [
+          "force",
+          "dry_run",
+          "plan_id",
+          "file_path",
+          "since"
+        ]
+      },
+      "list": {
+        "description": "wykaz operacji od najnowszej",
+        "required": [],
+        "parameters": [
+          "file_path",
+          "limit",
+          "deleted"
+        ]
+      },
+      "show": {
+        "description": "szczegóły operacji z różnicą treści",
+        "required": [
+          "operation_id"
+        ],
+        "parameters": [
+          "operation_id"
+        ]
+      }
+    }
+  }
+}

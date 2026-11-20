@@ -1,0 +1,19 @@
+{
+  "name": "SearchCode",
+  "plugin": "search",
+  "short": "Wyszukuje definicje symboli kodu po nazwie albo jej fragmencie: funkcje, klasy, metody, typy, zmienne i stałe, i zwraca rodzaj, nazwę oraz plik z numerem wiersza, na żądanie z sygnaturą i liczbą odwołań. Użyj, gdy pytanie brzmi „gdzie jest zdefiniowane”; każde wystąpienie tekstu znajduje SearchContent, pliki po nazwie SearchFile, a odwołania i typy z serwera języka podaje Lsp.",
+  "program": {
+    "key": "lsp",
+    "directory": "lsp"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchContent",
+    "SearchFile",
+    "Lsp",
+    "Read",
+    "CodeRename"
+  ]
+}

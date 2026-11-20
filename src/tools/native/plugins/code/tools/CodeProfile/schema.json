@@ -1,0 +1,83 @@
+{
+  "tool": "CodeProfile",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "show",
+          "refresh"
+        ],
+        "description": "Polecenie: show (profil z pamięci podręcznej sesji, a gdy jej brak albo jest nieaktualna — odczyt bieżący); refresh (odczytuje profil od nowa z pominięciem pamięci podręcznej). Domyślnie show."
+      },
+      "root": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu nad katalogiem roboczym."
+      },
+      "sections": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "languages",
+            "modules",
+            "entry_points",
+            "commands",
+            "instructions",
+            "hotspots"
+          ]
+        },
+        "minItems": 1,
+        "maxItems": 6,
+        "description": "Sekcje wyniku: languages, modules, entry_points, commands, instructions, hotspots. Domyślnie wszystkie."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Najwyższa liczba pozycji w każdej sekcji. Domyślnie 6."
+      },
+      "days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3650,
+        "description": "Okres historii zmian dla ognisk zmian w dniach. Domyślnie 90."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "show",
+    "entries": {
+      "show": {
+        "description": "profil z pamięci podręcznej sesji, a gdy jej brak albo jest nieaktualna — odczyt bieżący",
+        "required": [],
+        "parameters": [
+          "root",
+          "sections",
+          "limit",
+          "days"
+        ]
+      },
+      "refresh": {
+        "description": "odczytuje profil od nowa z pominięciem pamięci podręcznej",
+        "required": [],
+        "parameters": [
+          "root",
+          "sections",
+          "limit",
+          "days"
+        ]
+      }
+    }
+  }
+}

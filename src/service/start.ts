@@ -34,6 +34,8 @@ import { runService } from "./runner.ts";
 import { serveOverSocket } from "./serve.ts";
 import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts";
 import type { AccountsPort } from "./accounts.ts";
+import { operatorHost } from "../operator/host.ts";
+import type { OperatorHost } from "../operator/host.ts";
 
 /**
  * Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz kontrola ustawień.
@@ -172,6 +174,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   // tworzona raz na proces usługi.
   const oauth = createOAuthLoginFlow(options.env, readSectorKeys(options.env));
   let agents: AgentsPort | undefined;
+  let operator: OperatorHost | undefined;
   const build = (
     loopInput: ServiceOptions["input"],
     loopWrite: (text: string) => void,
@@ -211,6 +214,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
         permission,
         emit: hooks.emit,
         allowNoAuth: true,
+        querySource: "sdk",
         ...(options.onClassifierPort ? { onClassifierPort: options.onClassifierPort } : {}),
       };
       const base = danaco ? { ...shared, hooks: danaco } : shared;
@@ -225,9 +229,13 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const agentRegistry = (engine as { agents?: AgentRegistry }).agents;
       const limit = readServiceConfig(options.env).AGENT_RUN_LIMIT;
       if (agentRegistry) agents = watchAgents(agentRegistry, Date.now, limit);
+      // Żądania sterujące klienta są atestowanym kanałem Operatora tej sesji.
+      operator = operatorHost({ env: options.env, cwd: options.cwd, session: engine.session, permission, emit: hooks.emit }, "service-control");
+      operator.session.connect({ voiceClient: true });
       return Object.assign(engine, { accountControl });
     },
     ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
+    operator: () => operator,
     agents: {
       list: () => agents?.list() ?? [],
       runs: (id) => agents?.runs(id),

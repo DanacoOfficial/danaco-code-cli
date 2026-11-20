@@ -1,0 +1,117 @@
+{
+  "tool": "CronDelete",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "delete",
+          "pause",
+          "resume"
+        ],
+        "description": "Polecenie: delete (usuwa zadania do kosza sesji; kolejne terminy nie są uruchamiane); pause (wstrzymuje zadania aktywne bez usuwania; terminy z czasu wstrzymania przepadają); resume (wznawia zadania wstrzymane; następny termin liczony od chwili wznowienia). Domyślnie delete."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet (identyfikator i stan), normal albo verbose (z akcją i limitami). Domyślnie normal."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól wyniku do zwrócenia w postaci pole=wartość, na przykład id, name, state, schedule, next_run, last_run, last_exit; nieznana nazwa jest odrzucana z wykazem dostępnych pól. Domyślnie wiersz zwięzły."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^cron-[0-9]+$",
+        "description": "Identyfikator zadania (cron-N). Domyślnie brak."
+      },
+      "ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^cron-[0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 1000,
+        "description": "Identyfikatory wielu zadań; usunięcie więcej niż jednego wymaga podglądu i plan_id. Domyślnie brak."
+      },
+      "all": {
+        "type": "boolean",
+        "description": "Obejmuje wszystkie zadania sesji; usunięcie wymaga podglądu i plan_id. Domyślnie false."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu usunięcia wielu zadań; wykonuje plan. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "delete",
+    "entries": {
+      "delete": {
+        "description": "usuwa zadania do kosza sesji; kolejne terminy nie są uruchamiane",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "fields",
+          "format",
+          "id",
+          "ids",
+          "all",
+          "plan_id"
+        ]
+      },
+      "pause": {
+        "description": "wstrzymuje zadania aktywne bez usuwania; terminy z czasu wstrzymania przepadają",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "fields",
+          "format",
+          "id",
+          "ids",
+          "all"
+        ]
+      },
+      "resume": {
+        "description": "wznawia zadania wstrzymane; następny termin liczony od chwili wznowienia",
+        "required": [],
+        "parameters": [
+          "verbosity",
+          "fields",
+          "format",
+          "id",
+          "ids",
+          "all"
+        ]
+      }
+    }
+  }
+}

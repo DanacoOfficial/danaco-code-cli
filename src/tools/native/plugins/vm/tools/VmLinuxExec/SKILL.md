@@ -1,0 +1,118 @@
+---
+name: vm-linux-exec
+description: "Wykonanie polecenia bash albo serii poleceń w działającej maszynie Linux (Debian 13) z wierszem stanu, kodem wyjścia i końcem wyjścia. Używaj, gdy pada „uruchom to na maszynie Linux”, „zbuduj na Linux”, „zainstaluj w maszynie”, „puść testy w czystym systemie”, „sprawdź, czy działa na Debian 13”, po uruchomieniu sesji narzędziem VmLinuxStart."
+license: "Plik LICENSE pluginu vm"
+metadata:
+  tool: VmLinuxExec
+  plugin: vm
+  version: "1.1.0"
+---
+
+# VmLinuxExec — polecenia bash w maszynie Linux
+
+## Do czego służy
+
+`VmLinuxExec` wykonuje w maszynie `linux` (Debian 13) jedno polecenie bash albo serię do 20 poleceń, w katalogu pracy `/home/danaco/praca`. Wynik to wiersz stanu `OK 0 <czas>`, `EXIT <kod> <czas>` albo `TIMEOUT 124 <czas>` i wyjście polecenia: najpierw standardowe, potem błędów. W serii każde polecenie ma własny blok z etykietą `[n/N]`, a pierwszy błąd przerywa serię.
+
+## Kiedy używać, a kiedy innego narzędzia
+
+| Zadanie | Narzędzie |
+|---|---|
+| budowa, instalacja, test albo diagnoza w maszynie Linux | `VmLinuxExec` |
+| kilka kroków po kolei z przerwaniem po błędzie | `VmLinuxExec` z `commands` |
+| polecenie na serwerze, bez maszyny | `Bash` |
+| wysłanie plików do maszyny | `VmLinuxUpload` |
+| pobranie wyników z maszyny | `VmLinuxGet` |
+| uruchomienie maszyny przed pierwszym poleceniem | `VmLinuxStart` |
+| odczyt skilla maszyny wymagany przed pierwszym poleceniem | `VmLinuxInfo` |
+
+## Polecenia i parametry
+
+Narzędzie nie ma poleceń; wywołanie opisują parametry.
+
+| Parametr | Typ | Wymagany | Opis i wartość domyślna |
+|---|---|---|---|
+| `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
+| `command` | string | nie | Jedno polecenie bash (do 20 000 znaków) wykonywane w katalogu pracy `/home/danaco/praca`; wyklucza `commands`. Domyślnie brak. |
+| `commands` | array<string> | nie | Od 1 do 20 poleceń wykonywanych kolejno, każde osobnym uruchomieniem; pierwszy błąd przerywa serię; wyklucza `command`. Domyślnie brak. |
+| `timeout_s` | integer | nie | Limit czasu jednego polecenia w sekundach, 1–7200. Domyślnie 1800. |
+| `cwd` | string | nie | Katalog polecenia względem katalogu pracy maszyny, bez `..` i bez ścieżki bezwzględnej; ustawiany przez `cd --` przed każdym poleceniem. Domyślnie katalog pracy. |
+| `env` | object | nie | Zmienne środowiska `{nazwa: wartość}`; nazwa z liter, cyfr i `_`, nie od cyfry, wartość tekstowa. Domyślnie brak. |
+| `stdin` | string | nie | Tekst przekazany na standardowe wejście każdego polecenia, do 1 000 000 znaków; nie może zawierać wiersza `DANACO_STDIN_END`. Domyślnie brak. |
+| `output` | `auto`, `head`, `tail`, `stderr`, `errors`, `none` | nie | Część wyjścia w wyniku: `auto` i `tail` zachowują koniec, `head` początek, `stderr` sam strumień błędów, `errors` wiersze zawierające `error`, `błąd`, `blad`, `fail`, `exception`, `traceback`, `fatal` albo `denied`, `none` sam wiersz stanu. Domyślnie `auto`. |
+| `output_filter` | string | nie | Wyrażenie regularne (do 500 znaków); wynik zawiera tylko pasujące wiersze. Pomijane przy `output: "errors"`. Domyślnie brak. |
+| `quiet_on_success` | boolean | nie | Przy kodzie wyjścia 0 zwraca sam wiersz stanu. Domyślnie `false`. |
+| `progress_regex` | string | nie | Wyrażenie regularne z grupą 1 liczbową (do 200 znaków); trafienie w wierszu wyjścia standardowego (nie błędów) daje wpis `postęp N%` w zdarzeniach stanu. Domyślnie brak. |
+| `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Wymagane jest dokładnie jedno z pól `command` i `commands`. Pola `cwd`, `env`, `stdin`, `timeout_s` i ustawienia wyjścia dotyczą każdego polecenia serii.
+
+## Przykłady
+
+Jedno polecenie; wyjście błędów stoi po wyjściu standardowym:
+
+```json
+{ "command": "bun install" }
+```
+
+```text
+OK 0 3.1 s
+ok
+uwaga: brak pliku blokady
+```
+
+Seria przerwana na drugim poleceniu:
+
+```json
+{ "commands": ["bun install", "bun test", "bun run build"], "cwd": "src" }
+```
+
+```text
+[1/3] OK 0 3.1 s
+ok
+uwaga: brak pliku blokady
+[2/3] EXIT 1 4.2 s
+FAIL src/main.test.ts
+1 fail
+pominięto 1 kolejnych poleceń
+```
+
+Polecenie czekające jest odrzucane przed uruchomieniem:
+
+```json
+{ "command": "sleep 60" }
+```
+
+```text
+ERR waiting_command: Polecenie czekające (sleep) jest odrzucane. Wynik każdego zadania w tle jest doręczany samoczynnie; nie odpytuj i nie wstrzymuj pracy.
+```
+
+## Zasady działania
+
+- Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Wynik przychodzi po zakończeniu polecenia albo serii; długie polecenie nie blokuje pracy, a jego postęp podaje `progress_regex`.
+- Wymagana jest działająca sesja (`VmLinuxStart`) i odczyt skilla maszyny (`VmLinuxInfo`).
+- Polecenia czekające są odrzucane przed uruchomieniem: `sleep`, `wait`, `watch`, `tail -f`, `read -t`, `inotifywait` oraz pętle odpytujące.
+- Narzędzie nie ma podglądu ani cofania: skutków polecenia w maszynie nie przywraca `Undo`. Maszyna jest odizolowana i znika po `VmLinuxStop`.
+- Każde wykonane polecenie przesuwa termin samoczynnego zatrzymania sesji uruchomionej z `ttl_min`.
+
+## Pułapki i typowe błędy
+
+- `ERR skill_required: Skill maszyny maszyna-linux nie został odczytany w tej sesji. Najpierw wywołaj VmLinuxInfo.` — wykonaj `VmLinuxInfo` i ponów.
+- `ERR waiting_command: Polecenie czekające (…) jest odrzucane.` — usuń czekanie; wynik przyjdzie sam.
+- `ERR invalid_argument: Podaj dokładnie jedno z pól: command albo commands.` — podano oba pola albo żadne.
+- `ERR invalid_argument: Pole cwd musi być ścieżką względną wobec katalogu pracy maszyny, bez „..”.`
+- `ERR invalid_argument: timeout_s: najwyżej 7200` — dłuższą pracę podziel na etapy.
+- `TIMEOUT 124 <czas>` — polecenie przekroczyło `timeout_s`; wynik jest oznaczony jako błąd.
+- Polecenia serii i kolejne wywołania nie dzielą stanu: zmiana katalogu ani zmienna ustawiona w jednym poleceniu nie obowiązuje w następnym. Użyj `cwd` i `env` albo połącz kroki w jednym poleceniu.
+- Polecenia wykonuje bash w maszynie, a nie na serwerze: ścieżki serwera nie istnieją w maszynie, pliki trzeba najpierw wysłać.
+- `output: "errors"` przy braku pasujących wierszy zwraca sam wiersz stanu; pełne wyjście nie jest wtedy zapisywane, więc ponów bez tego trybu.
+
+## Narzędzia powiązane
+
+- `VmLinuxInfo` — odczyt skilla maszyny wymagany przed pierwszym poleceniem; podaje limit czasu polecenia w puli.
+- `VmLinuxUpload` — wysyła katalog z serwera do katalogu pracy, w którym działają polecenia.
+- `VmLinuxGet` — pobiera pliki wytworzone przez polecenia.
+- `VmLinuxStart` — uruchamia sesję, w której działają polecenia.
+- `Bash` — wykonuje polecenia na serwerze; `VmLinuxExec` wykonuje je w odizolowanej maszynie.

@@ -1,0 +1,18 @@
+{
+  "name": "SearchPrograms",
+  "plugin": "search",
+  "short": "Wyszukuje programy i skille katalogu programów według słów kluczowych zadania po polsku albo angielsku i zwraca nazwy z kategorią oraz jednowierszowym przeznaczeniem. Użyj, gdy zadanie wymaga programu spoza narzędzi sesji, a jego nazwa nie jest znana; pełny wykaz kategorii zwraca ProgramsCatalog, kartę programu ProgramsDescribe, a uruchomienie wykonuje ProgramsRun.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "SearchWeb"
+  ]
+}

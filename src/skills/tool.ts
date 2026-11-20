@@ -38,14 +38,17 @@ function skillsListing(skills: readonly Skill[]): string {
   return skills.map((skill) => `- ${skill.name}: ${skill.description}`).join("\n");
 }
 
-/** Buduje narzędzie Skill; opis wymienia tylko umiejętności, które model może wywołać. */
+const TOOL_SKILLS_NOTE = "\n\nSkills of the built-in tools are not listed here: each arrives with the tool definition on the first call of that tool.";
+
+/** Buduje narzędzie Skill; opis wymienia umiejętności wywoływalne przez model, bez skilli narzędzi wbudowanych. */
 function skillTool(skills: readonly Skill[], options: SkillToolOptions = {}): ToolDefinition {
   const overrides = options.overrides;
   const byName = new Map(skills.map((skill) => [skill.name, skill]));
-  const listed = skills.filter((skill) => resolveInvocation(skill, overrideFor(skill.name, overrides)).listed);
+  const listed = skills.filter((skill) => skill.tool === undefined && resolveInvocation(skill, overrideFor(skill.name, overrides)).listed);
+  const note = skills.some((skill) => skill.tool !== undefined) ? TOOL_SKILLS_NOTE : "";
   return {
     name: "Skill",
-    description: "Loads a skill: its instructions enter the conversation for the task at hand.\n\nAvailable skills:\n" + skillsListing(listed),
+    description: "Loads a skill: its instructions enter the conversation for the task at hand.\n\nAvailable skills:\n" + skillsListing(listed) + note,
     inputSchema: {
       type: "object",
       properties: {

@@ -1,0 +1,234 @@
+{
+  "tool": "GitBranch",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "list",
+          "create",
+          "switch",
+          "delete",
+          "rename",
+          "worktree_add",
+          "worktree_list",
+          "trash_list",
+          "trash_purge"
+        ],
+        "description": "Polecenie: list (wykaz gałęzi lokalnych); create (tworzy gałąź z rewizji start_point); switch (przełącza na istniejącą gałąź lokalną); delete (usuwa gałąź lokalną: z name podgląd, z plan_id wykonanie); rename (zmienia nazwę gałęzi lokalnej); worktree_add (dodaje drzewo robocze dla gałęzi (nowej albo istniejącej)); worktree_list (wykaz drzew roboczych); trash_list (wykaz kosza odwołań: kopie usuniętych gałęzi i wpisów schowka); trash_purge (usuwa pozycje kosza odwołań: bez plan_id podgląd, z plan_id wykonanie). Domyślnie list."
+      },
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Nazwa gałęzi. Domyślnie brak."
+      },
+      "start_point": {
+        "type": "string",
+        "description": "Rewizja początkowa nowej gałęzi. Domyślnie HEAD."
+      },
+      "switch": {
+        "type": "boolean",
+        "description": "Przełącza na nową gałąź od razu. Domyślnie false."
+      },
+      "checkpoint": {
+        "type": "boolean",
+        "description": "Tworzy punkt kontrolny niezapisanych zmian przed przełączeniem. Domyślnie false."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 500,
+        "description": "Elementy z alarmu potwierdzone jako zamierzone. Domyślnie brak."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje zaplanowaną operację. Domyślnie brak (podgląd)."
+      },
+      "new_name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Nowa nazwa gałęzi. Domyślnie brak (wymagany)."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog nowego drzewa roboczego. Domyślnie brak (wymagany)."
+      },
+      "names": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Nazwy pozycji kosza do usunięcia. Domyślnie wszystkie."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "list": {
+        "description": "wykaz gałęzi lokalnych",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields"
+        ]
+      },
+      "create": {
+        "description": "tworzy gałąź z rewizji start_point",
+        "required": [
+          "name"
+        ],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "name",
+          "start_point",
+          "switch"
+        ]
+      },
+      "switch": {
+        "description": "przełącza na istniejącą gałąź lokalną",
+        "required": [
+          "name"
+        ],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "name",
+          "checkpoint",
+          "intended"
+        ]
+      },
+      "delete": {
+        "description": "usuwa gałąź lokalną: z name podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "name",
+          "plan_id",
+          "intended"
+        ]
+      },
+      "rename": {
+        "description": "zmienia nazwę gałęzi lokalnej",
+        "required": [
+          "name",
+          "new_name"
+        ],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "name",
+          "new_name"
+        ]
+      },
+      "worktree_add": {
+        "description": "dodaje drzewo robocze dla gałęzi (nowej albo istniejącej)",
+        "required": [
+          "name",
+          "path"
+        ],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "name",
+          "start_point",
+          "path"
+        ]
+      },
+      "worktree_list": {
+        "description": "wykaz drzew roboczych",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields"
+        ]
+      },
+      "trash_list": {
+        "description": "wykaz kosza odwołań: kopie usuniętych gałęzi i wpisów schowka",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields"
+        ]
+      },
+      "trash_purge": {
+        "description": "usuwa pozycje kosza odwołań: bez plan_id podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "names",
+          "plan_id"
+        ]
+      }
+    }
+  }
+}

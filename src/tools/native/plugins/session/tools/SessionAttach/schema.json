@@ -1,0 +1,149 @@
+{
+  "tool": "SessionAttach",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "add",
+          "list",
+          "show",
+          "remove",
+          "export"
+        ],
+        "description": "Polecenie: add (przyjmuje pliki od Operatora (ścieżki, treść wklejona, strumienie okna)); list (wykaz załączników z typem, rozmiarem i znacznikami); show (opis załącznika i ścieżka treści); remove (usuwa załączniki do kosza sesji w dwóch krokach: podgląd, potem plan_id); export (kopiuje załącznik do repozytorium przestrzeni roboczej w dwóch krokach: podgląd, potem plan_id). Domyślnie list."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Ścieżki plików do przyjęcia. Domyślnie brak."
+      },
+      "stream_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Identyfikatory strumieni danych okna rozmowy. Domyślnie brak."
+      },
+      "content_base64": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000000,
+        "pattern": "^[A-Za-z0-9+/=\\s]+$",
+        "description": "Treść jednego pliku wklejonego w oknie, zakodowana base64. Domyślnie brak."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Nazwa pliku dla content_base64. Domyślnie wklejony."
+      },
+      "note": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Notatka Operatora dołączana do zdarzenia. Domyślnie brak."
+      },
+      "include_removed": {
+        "type": "boolean",
+        "description": "Pokazuje także załączniki w koszu sesji. Domyślnie false."
+      },
+      "attachment_id": {
+        "type": "string",
+        "pattern": "^att-[0-9]+$",
+        "description": "Identyfikator załącznika (att-N). Domyślnie brak (wymagany)."
+      },
+      "attachment_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^att-[0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Identyfikatory załączników do usunięcia. Domyślnie brak (wymagany w podglądzie)."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; podanie wykonuje operację. Domyślnie brak (podgląd)."
+      },
+      "target": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Cel w zapisie alias:ścieżka albo ścieżka w przestrzeni roboczej; katalog dostaje nazwę załącznika. Domyślnie brak (wymagany w podglądzie)."
+      },
+      "overwrite": {
+        "type": "boolean",
+        "description": "Zezwala na nadpisanie istniejącego pliku docelowego. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "add": {
+        "description": "przyjmuje pliki od Operatora (ścieżki, treść wklejona, strumienie okna)",
+        "required": [],
+        "parameters": [
+          "paths",
+          "stream_ids",
+          "content_base64",
+          "name",
+          "note"
+        ]
+      },
+      "list": {
+        "description": "wykaz załączników z typem, rozmiarem i znacznikami",
+        "required": [],
+        "parameters": [
+          "include_removed"
+        ]
+      },
+      "show": {
+        "description": "opis załącznika i ścieżka treści",
+        "required": [
+          "attachment_id"
+        ],
+        "parameters": [
+          "attachment_id"
+        ]
+      },
+      "remove": {
+        "description": "usuwa załączniki do kosza sesji w dwóch krokach: podgląd, potem plan_id",
+        "required": [],
+        "parameters": [
+          "attachment_ids",
+          "plan_id"
+        ]
+      },
+      "export": {
+        "description": "kopiuje załącznik do repozytorium przestrzeni roboczej w dwóch krokach: podgląd, potem plan_id",
+        "required": [],
+        "parameters": [
+          "attachment_id",
+          "target",
+          "overwrite",
+          "plan_id"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "tool": "ProgramsCatalog",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "category": {
+        "type": "string",
+        "maxLength": 60,
+        "description": "Kategoria do otwarcia; bez niej wynikiem jest wykaz kategorii. Domyślnie brak."
+      },
+      "subcategory": {
+        "type": "string",
+        "maxLength": 120,
+        "description": "Klucz podkategorii z wykazu kategorii; zwraca jej programy; wymaga pola category, a kategoria bez podziału nie przyjmuje tego pola. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

@@ -1,0 +1,305 @@
+{
+  "tool": "SubcorAssist",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "status",
+          "open",
+          "close",
+          "mode",
+          "trigger",
+          "assess",
+          "tell",
+          "approve",
+          "dismiss",
+          "interventions",
+          "ledger",
+          "ledger_add",
+          "ledger_edit",
+          "ledger_confirm",
+          "ledger_revoke",
+          "events",
+          "process",
+          "review"
+        ],
+        "description": "Polecenie: status (stan okna, trybu, sterownika, interwencji i ocen); open (otwiera okno boczne); close (zamyka okno boczne; nadzór i stan pozostają); mode (przełącznik trybu i samodzielności interwencji; działa od razu, bez restartu); trigger (przełącznik sposobu uruchamiania ocen i odstępu oceny okresowej; działa od razu, bez restartu); assess (ocena pracy agenta głównego (proces: zgodność z procedurą, zakresem i decyzjami Operatora) i ewentualne interwencje); tell (wiadomość Operatora natychmiast do agenta głównego, opcjonalnie z zatrzymaniem tury); approve (przycisk Wykonaj: zgoda Operatora na interwencję oczekującą); dismiss (przycisk Odrzuć: zamyka interwencję oczekującą bez wykonania); interventions (wykaz interwencji i ścieżka dziennika interwencji); ledger (wykaz rejestru ustaleń sesji); ledger_add (Operator dodaje pozycję rejestru ustaleń); ledger_edit (Operator poprawia pozycję rejestru ustaleń); ledger_confirm (Operator potwierdza pozycję oznaczoną jako niejednoznaczna); ledger_revoke (Operator uchyla pozycję rejestru ustaleń); events (zdarzenia okna bocznego); process (stan nadzorowanego procesu: zakres, procedura, decyzje, pozycje do potwierdzenia, sprzeczności rejestru i naruszenia); review (przegląd rozmowy Operatora z agentem głównym i uzupełnienie rejestru ustaleń o brakujące pozycje). Domyślnie status."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "watch",
+          "on_demand"
+        ],
+        "description": "Tryb: watch (czuwanie, asystent reaguje sam) albo on_demand (wyłącznie na żądanie Operatora). Domyślnie bez zmiany."
+      },
+      "autonomy": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "consent"
+        ],
+        "description": "Samodzielność interwencji: auto (samodzielnie) albo consent (za zgodą Operatora). Domyślnie bez zmiany."
+      },
+      "trigger": {
+        "type": "string",
+        "enum": [
+          "parallel",
+          "periodic"
+        ],
+        "description": "Sposób uruchamiania ocen modelu: parallel albo periodic (periodic: co every_min minut z harmonogramu). Domyślnie bez zmiany."
+      },
+      "every_min": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1440,
+        "description": "Odstęp oceny okresowej w minutach. Domyślnie bez zmiany."
+      },
+      "question": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Pytanie albo polecenie Operatora do asystenta. Domyślnie ocena bez pytania."
+      },
+      "ticket": {
+        "type": "string",
+        "pattern": "^ticket-[0-9]+$",
+        "description": "Bilet oceny zleconej przez sterownik zdarzeń. Domyślnie ocena na żądanie Operatora."
+      },
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Treść Operatora: wiadomość dla agenta głównego (tell) albo brzmienie pozycji rejestru. Domyślnie brak."
+      },
+      "agreement_id": {
+        "type": "string",
+        "pattern": "^agreement-[0-9]+$",
+        "description": "Identyfikator pozycji rejestru ustaleń; wymagany w poleceniach ledger_edit, ledger_confirm i ledger_revoke, w poleceniu tell opcjonalny (pozycja, której dotyczy korekta). Domyślnie brak."
+      },
+      "stop": {
+        "type": "boolean",
+        "description": "Wartość true zatrzymuje bieżącą turę i zadania w tle. Domyślnie false."
+      },
+      "intervention_id": {
+        "type": "string",
+        "pattern": "^intervention-[0-9]+$",
+        "description": "Identyfikator interwencji. Domyślnie brak (wymagany)."
+      },
+      "reason": {
+        "type": "string",
+        "description": "Powód decyzji Operatora. Domyślnie brak."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "open",
+          "active",
+          "pending",
+          "revoked",
+          "all"
+        ],
+        "description": "Zakres wykazu rejestru. Domyślnie open (pozycje obowiązujące i do potwierdzenia)."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "decision",
+          "scope",
+          "prohibition",
+          "obligation",
+          "procedure",
+          "acceptance"
+        ],
+        "description": "Rodzaj pozycji: decision, scope, prohibition, obligation, procedure albo acceptance. Domyślnie brak."
+      },
+      "rule": {
+        "type": "object",
+        "description": "Reguła deterministyczna pozycji: write_scope (allow), forbid (tools, pattern) albo require_before (step, before, per). Domyślnie brak reguły."
+      },
+      "reaction": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "rollback",
+            "correction",
+            "escalation"
+          ]
+        },
+        "description": "Interwencje po naruszeniu reguły: stop, rollback, correction, escalation. Domyślnie stop i correction."
+      },
+      "rollback": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "Kroki cofnięcia dla reakcji rollback: obiekty z polami tool (Undo albo GitCheckpoint) i input. Domyślnie brak."
+      },
+      "after": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Numer zdarzenia, po którym zaczyna się wykaz. Domyślnie 0."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "status",
+    "entries": {
+      "status": {
+        "description": "stan okna, trybu, sterownika, interwencji i ocen",
+        "required": [],
+        "parameters": []
+      },
+      "open": {
+        "description": "otwiera okno boczne",
+        "required": [],
+        "parameters": []
+      },
+      "close": {
+        "description": "zamyka okno boczne; nadzór i stan pozostają",
+        "required": [],
+        "parameters": []
+      },
+      "mode": {
+        "description": "przełącznik trybu i samodzielności interwencji; działa od razu, bez restartu",
+        "required": [],
+        "parameters": [
+          "mode",
+          "autonomy"
+        ]
+      },
+      "trigger": {
+        "description": "przełącznik sposobu uruchamiania ocen i odstępu oceny okresowej; działa od razu, bez restartu",
+        "required": [],
+        "parameters": [
+          "trigger",
+          "every_min"
+        ]
+      },
+      "assess": {
+        "description": "ocena pracy agenta głównego (proces: zgodność z procedurą, zakresem i decyzjami Operatora) i ewentualne interwencje",
+        "required": [],
+        "parameters": [
+          "question",
+          "ticket"
+        ]
+      },
+      "tell": {
+        "description": "wiadomość Operatora natychmiast do agenta głównego, opcjonalnie z zatrzymaniem tury",
+        "required": [
+          "content"
+        ],
+        "parameters": [
+          "content",
+          "agreement_id",
+          "stop"
+        ]
+      },
+      "approve": {
+        "description": "przycisk Wykonaj: zgoda Operatora na interwencję oczekującą",
+        "required": [
+          "intervention_id"
+        ],
+        "parameters": [
+          "intervention_id"
+        ]
+      },
+      "dismiss": {
+        "description": "przycisk Odrzuć: zamyka interwencję oczekującą bez wykonania",
+        "required": [
+          "intervention_id"
+        ],
+        "parameters": [
+          "intervention_id",
+          "reason"
+        ]
+      },
+      "interventions": {
+        "description": "wykaz interwencji i ścieżka dziennika interwencji",
+        "required": [],
+        "parameters": []
+      },
+      "ledger": {
+        "description": "wykaz rejestru ustaleń sesji",
+        "required": [],
+        "parameters": [
+          "scope"
+        ]
+      },
+      "ledger_add": {
+        "description": "Operator dodaje pozycję rejestru ustaleń",
+        "required": [
+          "kind",
+          "content"
+        ],
+        "parameters": [
+          "kind",
+          "content",
+          "rule",
+          "reaction",
+          "rollback"
+        ]
+      },
+      "ledger_edit": {
+        "description": "Operator poprawia pozycję rejestru ustaleń",
+        "required": [
+          "agreement_id"
+        ],
+        "parameters": [
+          "agreement_id",
+          "kind",
+          "content",
+          "rule",
+          "reaction",
+          "rollback"
+        ]
+      },
+      "ledger_confirm": {
+        "description": "Operator potwierdza pozycję oznaczoną jako niejednoznaczna",
+        "required": [
+          "agreement_id"
+        ],
+        "parameters": [
+          "agreement_id"
+        ]
+      },
+      "ledger_revoke": {
+        "description": "Operator uchyla pozycję rejestru ustaleń",
+        "required": [
+          "agreement_id"
+        ],
+        "parameters": [
+          "agreement_id",
+          "reason"
+        ]
+      },
+      "events": {
+        "description": "zdarzenia okna bocznego",
+        "required": [],
+        "parameters": [
+          "after"
+        ]
+      },
+      "process": {
+        "description": "stan nadzorowanego procesu: zakres, procedura, decyzje, pozycje do potwierdzenia, sprzeczności rejestru i naruszenia",
+        "required": [],
+        "parameters": []
+      },
+      "review": {
+        "description": "przegląd rozmowy Operatora z agentem głównym i uzupełnienie rejestru ustaleń o brakujące pozycje",
+        "required": [],
+        "parameters": []
+      }
+    }
+  }
+}

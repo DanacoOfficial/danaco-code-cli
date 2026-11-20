@@ -6,7 +6,6 @@
 // Port operacji sesji (A2). Fasada nad magazynami tożsamości i historii (`history.ts`), obrazami
 // sesji (`snapshot.ts`) oraz jądrem (`session-kernel.ts`): granice tury, cofnięcie rozmowy (rewind),
 // rozwidlenie sesji (fork) i przywrócenie przerwanej tury przy wznowieniu (snapshot/restore).
-// Kontrakt: /danaco-nexus/danaco-projects/danaco-code/docs/pipeline-wiring-contract.md
 
 import { systemClock } from "../shared/index.ts";
 import {

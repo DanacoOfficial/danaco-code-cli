@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { DanacoError, newId, writeFileAtomicSync } from "../shared/index.ts";
 import type { MessageParam } from "../sdk/types.ts";
 import type { RichTranscriptExtras, TranscriptEntryMeta } from "./pipeline-ports.ts";
+import type { TurnRecord } from "./turns.ts";
 
 // Wersja 2 dodaje pola bogatego transkryptu; wersja 1 jest nadal odczytywana (migracja wstecz).
 const TRANSCRIPT_VERSION = 2;
@@ -29,6 +30,8 @@ interface Transcript extends RichTranscriptExtras {
   cwd: string;
   savedAt: string;
   messages: MessageParam[];
+  /** Tury rozmowy; brak pola w zapisie sprzed jego wprowadzenia. */
+  turns?: TurnRecord[];
 }
 
 interface TranscriptChainSeed {
@@ -149,6 +152,7 @@ function loadTranscript(path: string): Transcript {
     ...(title !== undefined ? { title } : {}),
     ...(boundaries ? { compactBoundaries: boundaries } : {}),
     ...(identity ? { identity } : {}),
+    ...(Array.isArray(transcript.turns) ? { turns: transcript.turns } : {}),
   };
 }
 

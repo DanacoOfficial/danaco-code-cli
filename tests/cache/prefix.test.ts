@@ -11,7 +11,7 @@ import type { Block } from "../../src/cache/block.ts";
 const hasher = createHasher("sha256");
 
 function block(id: string, text: string, tokens: number): Block {
-  return { id, kind: "turn", text, tokens, hash: blockHash(hasher, "turn", text), segment: "T2", pinned: false, age: 0 };
+  return { id, kind: "turn", tokens, hash: blockHash(hasher, "turn", text), segment: "T2", pinned: false, age: 0 };
 }
 
 test("prefix: block hash is deterministic and depends on kind", () => {

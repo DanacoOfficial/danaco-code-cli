@@ -1,0 +1,215 @@
+{
+  "tool": "SearchFile",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "description": "Wzorzec glob: *, ** (podkatalogi), ?, [abc], {a,b}. Domyślnie brak (wymagany, gdy patterns i query są pominięte)."
+      },
+      "patterns": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "maxItems": 10,
+        "description": "Kilka wzorców glob w jednym wywołaniu; wynik pogrupowany według wzorca. Domyślnie brak."
+      },
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Fragment nazwy do dopasowania rozmytego; zostawia wpisy pasujące i włącza sort=rank. Domyślnie brak."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog startowy wyszukiwania. Domyślnie katalog roboczy."
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "mtime",
+          "name",
+          "size",
+          "rank"
+        ],
+        "description": "Klucz sortowania: mtime, name, size albo rank (trafność względem query). Domyślnie mtime; rank, gdy podano query."
+      },
+      "order": {
+        "type": "string",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "description": "Kierunek sortowania: asc albo desc. Domyślnie desc dla mtime, size i rank, asc dla name."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najwyższa liczba wpisów na stronie; 0 oznacza brak limitu. Domyślnie 1000."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Liczba pominiętych wpisów. Domyślnie 0."
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]+$",
+        "description": "Wartość cursor z pierwszego wiersza poprzedniego wyniku; zwraca kolejną stronę. Domyślnie brak."
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "f",
+          "d",
+          "l"
+        ],
+        "description": "Typ wpisu: f (plik), d (katalog) albo l (dowiązanie). Domyślnie f."
+      },
+      "max_depth": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Największa głębokość podkatalogów; 0 oznacza brak limitu. Domyślnie 0."
+      },
+      "newer_than": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Tylko wpisy nowsze niż: data ISO, czas względny (2h, 7d) albo ścieżka pliku wzorcowego. Domyślnie brak."
+      },
+      "older_than": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Tylko wpisy starsze niż: data ISO, czas względny (2h, 7d) albo ścieżka pliku wzorcowego. Domyślnie brak."
+      },
+      "include_hidden": {
+        "type": "boolean",
+        "description": "Uwzględnia wpisy ukryte (nazwa z kropką). Domyślnie false."
+      },
+      "respect_gitignore": {
+        "type": "boolean",
+        "description": "Pomija pliki ignorowane przez git (tylko type f, w repozytorium git). Domyślnie true."
+      },
+      "exclude": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 50,
+        "description": "Wzorce wykluczeń w składni gitignore (wzorzec z ! przywraca wpis; rozstrzyga ostatni pasujący); najwyżej 50. Domyślnie brak."
+      },
+      "exclude_preset": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "vcs",
+            "deps",
+            "build",
+            "cache",
+            "none"
+          ]
+        },
+        "maxItems": 5,
+        "description": "Zestawy wykluczeń: vcs, deps, build, cache albo none. Domyślnie vcs."
+      },
+      "count_only": {
+        "type": "boolean",
+        "description": "Zwraca samą liczbę wpisów. Domyślnie false."
+      },
+      "group_by": {
+        "type": "string",
+        "enum": [
+          "dir",
+          "ext",
+          "none"
+        ],
+        "description": "Liczniki zamiast listy: dir albo ext; none zwraca listę. Domyślnie brak."
+      },
+      "group_depth": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20,
+        "description": "Głębokość grupowania katalogów. Domyślnie 1."
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "size",
+            "mtime",
+            "mode",
+            "type",
+            "lines"
+          ]
+        },
+        "maxItems": 5,
+        "description": "Kolumny po ścieżce, rozdzielone tabulatorem: size, mtime, mode, type, lines. Domyślnie same ścieżki."
+      },
+      "path_style": {
+        "type": "string",
+        "enum": [
+          "absolute",
+          "relative",
+          "factored"
+        ],
+        "description": "Ścieżki: absolute, relative (wobec katalogu startowego) albo factored (wspólny katalog raz w pierwszym wierszu). Domyślnie factored."
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "list",
+          "tree",
+          "sizes"
+        ],
+        "description": "Widok: list, tree (drzewo z licznikami) albo sizes (katalogi z sumą rozmiarów i liczbą plików do głębokości group_depth, od największych). Domyślnie list."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól wyniku w postaci json; reszta jest pomijana. Domyślnie wszystkie."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 64,
+        "description": "Etag poprzedniego wyniku; zgodny daje potwierdzenie bez treści. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

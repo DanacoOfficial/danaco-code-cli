@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Narzędzie AgentStart: waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność
+// Uruchomienie agenta w tle (launcher narzędzia Agent): waliduje parametry uruchomienia, limity sesji i serwera oraz rozłączność
 // zakresów zapisu, tworzy wpis agenta z zadaniem w skrzynce i startuje proces w tle. Tryb FOLLOW
 // czeka w jednym wywołaniu na koniec tury.
 
@@ -12,10 +12,11 @@ import { isAbsolute, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { newId, sleep } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
+import { AGENT_TTL_VARIABLE } from "../../cache/keys.ts";
 import { ToolError } from "../tool.ts";
-import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
+import type { ToolContext, ToolResult } from "../tool.ts";
 import { agentDescription, MAIN_AGENT } from "./describe.ts";
-import { booleanArgument, choiceArgument, flatSchema, numberArgument, requirePermission, runtimeOf, textArgument } from "./common.ts";
+import { booleanArgument, choiceArgument, numberArgument, requirePermission, runtimeOf, textArgument } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
 import { launchRunner } from "./runner.ts";
 import { WORKING_STATES, countRunningOnServer, isoNow, makeDir, truncate } from "./store.ts";
@@ -94,6 +95,13 @@ interface StartParameters {
   budgetUsd: number;
   writeScope: string[];
   worktree: boolean;
+  cacheTtl?: string;
+}
+
+/** TTL cache z definicji agenta zastępuje wartość odziedziczoną po procesie wywołującym. */
+function withAgentTtl(env: EnvSource, cacheTtl: string | undefined): EnvSource {
+  const { [AGENT_TTL_VARIABLE]: _inherited, ...rest } = env;
+  return cacheTtl === undefined ? rest : { ...rest, [AGENT_TTL_VARIABLE]: cacheTtl };
 }
 
 /** Waliduje pola wejścia `AgentStart` i uzupełnia wartości domyślne z ustawień. */
@@ -156,7 +164,7 @@ function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: numb
   store.save(record);
   try {
     store.appendMessage(number, MAIN_AGENT, parameters.task, nowMs);
-    const pid = launchRunner(store.agentDir(number), env);
+    const pid = launchRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl));
     const current = store.peek(number) ?? record;
     store.save({ ...current, runnerPid: current.runnerPid ?? pid });
   } catch (failure) {
@@ -212,44 +220,5 @@ async function runStart(input: Record<string, unknown>, context: ToolContext): P
   return { view: agentView(record, settings, nowMs), data: { agent: record, links: startLinks(store, record.number) }, text };
 }
 
-/** Opis `AgentStart` dla modelu z pułapem łącznym z ustawień. */
-function startDescription(settings: AgentsSettings): string {
-  return "Starts a background agent as a separate Danaco Code CLI process on the account of this session; the agent does not see the conversation; returns the agent number.\n\n" +
-    "# Instructions\n" +
-    "- task must be self-sufficient: goal, scope, prohibitions, absolute paths and the expected result.\n" +
-    "- The tool serves independent, parallel or long work whose result is not needed in the current step.\n" +
-    "- The result contains the agent number, type, model, working directory and write scope. After the turn ends the system event \"[danaco-agent] #N\" arrives; `AgentResult` returns the result.\n" +
-    "- Types: ogolny (reading, changes, shell), rozpoznanie (reading without changes), wykonawca (a separated part of the task carried to the end), weryfikator (checking a result without changes), orkiestrator (leads subagents and workflows in its own session); any other enum value creates a plan without file changes.\n" +
-    "- `role` sets the defaults of the role; `write_scope` lists the only directories the agent writes to, disjoint from the scopes of working agents; `worktree` gives a separate git tree on a separate branch.\n\n" +
-    "Do NOT use it for a short read or a single command; `Read` and `Bash` serve that. Do NOT use it for work that needs the conversation context. A background agent does not start further agents; at most " + String(settings.TOTAL_LIMIT) + " background agents work on the server in total.\n\n" +
-    "Example: task \"Check the tests in /path/project; do not change files; write the result to /path/report.md\", type \"rozpoznanie\".";
-}
-
-/** Definicja `AgentStart` ze schematem budowanym z ustawień (typy, modele, limity). */
-function agentStartTool(settings: AgentsSettings): ToolDefinition {
-  return {
-    name: "AgentStart",
-    title: "Start background agent",
-    description: startDescription(settings),
-    inputSchema: flatSchema({
-      task: { type: "string", minLength: settings.TASK_MIN_CHARS, maxLength: settings.TASK_MAX_CHARS, description: "Full task: goal, scope, prohibitions, absolute paths and the expected result. Default: none (required)." },
-      description: { type: "string", maxLength: settings.DESCRIPTION_MAX_CHARS, description: "Short description of the goal for the agent list. Default: the beginning of task." },
-      type: { type: "string", enum: [...settings.TYPES].sort(), description: "Agent type and its permissions. Default: the type of the role, without a role the default type of the account." },
-      notify: { type: "string", enum: [...NOTIFY_VALUES], description: "Log notification to the client after the agent state changes: finish (finish, error, stop), error (error only) or none. Default: the configured notification mode (finish)." },
-      role: { type: "string", enum: [...ROLES], description: "Role that sets the defaults of the remaining fields. Default: no role." },
-      model: { type: "string", maxLength: settings.MODEL_MAX_CHARS, description: "Agent model: short name or full identifier from the account list (" + (settings.MODELS.join(", ") || "account list") + "). Default: the model of the role, account or type." },
-      effort: { type: "string", enum: [...EFFORTS], description: "Model effort: low, medium, high, xhigh or max. Default: the value of the role or account." },
-      directory: { type: "string", maxLength: settings.DIRECTORY_MAX_CHARS, description: "Working directory of the agent as an absolute path. Default: the working directory of this session." },
-      max_turns: { type: "integer", minimum: 0, maximum: settings.MAX_TURNS, default: 0, description: "Turn limit of the agent. Default: 0 (the value of the role, without a role no limit)." },
-      budget_usd: { type: "number", minimum: 0, maximum: settings.MAX_BUDGET_USD, default: 0, description: "Budget in USD including resumptions; the agent is stopped once it is exceeded. Default: 0 (the value of the role)." },
-      write_scope: { type: "array", items: { type: "string", minLength: 1 }, description: "The only directories the agent writes to, disjoint from the scopes of working agents (at most " + String(settings.MAX_SCOPE_DIRS) + "). Default: the scope of the role or account." },
-      worktree: { type: "boolean", description: "Assigns the agent its own working tree on a separate branch. Default: the value of the role (executor and debugger: true)." },
-    }, ["task"]),
-    sideEffects: "exec",
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-    run: runStart,
-  };
-}
-
-export { EFFORTS, NOTIFY_VALUES, ROLES, agentStartTool, expandHome, launch, normalizeScope, overlap, readParameters, runStart, scopeCollision };
+export { EFFORTS, NOTIFY_VALUES, ROLES, expandHome, launch, normalizeScope, overlap, readParameters, runStart, scopeCollision, withAgentTtl };
 export type { StartParameters };

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,7 +6,7 @@
 // Pomiar zużycia limitów kont z nagłówków odpowiedzi dostawcy. Wynik służy
 // do równoważenia wyboru konta i do pola zużycia okien na ekranie kont.
 
-import { ACCOUNT_WINDOWS, RATELIMIT_PREFIX, modelScopedRejection, ratelimitWindows, usageConfirmed } from "./exclusion.ts";
+import { ACCOUNT_WINDOWS, RATELIMIT_PREFIX, modelScopedRejection, ratelimitWindows, usageConfirmed, usingOverage } from "./exclusion.ts";
 import type { LowerHeaders } from "./exclusion.ts";
 
 type AccountState = "ok" | "limited" | "replace" | "denied" | "error";
@@ -40,6 +41,7 @@ interface AccountEntry {
   reset?: number | null;
   source?: string;
   model_limits?: Record<string, ModelLimit>;
+  overage?: boolean;
 }
 
 function fraction(headers: LowerHeaders, name: string): number | null {
@@ -85,6 +87,7 @@ function evaluateResponse(
     reset_7d: epoch(headers, "7d-reset"),
     claim: headers[RATELIMIT_PREFIX + "representative-claim"] ?? null,
     windows,
+    ...(usingOverage(headers) && { overage: true }),
   });
   const rejected = Object.values(windows).filter((window) => window.status === "rejected");
   const overall = (headers[RATELIMIT_PREFIX + "status"] ?? "").toLowerCase() === "rejected";
@@ -173,6 +176,11 @@ class AccountLimitsState {
     } else if (Object.keys(limits).length > 0) entry.model_limits = limits;
     this.#accounts.set(account, entry);
     return entry;
+  }
+
+  /** Stan overage z ostatniej zapisanej odpowiedzi konta. */
+  usingOverage(account: string): boolean {
+    return this.#accounts.get(account)?.overage === true;
   }
 
   forget(account: string): void {

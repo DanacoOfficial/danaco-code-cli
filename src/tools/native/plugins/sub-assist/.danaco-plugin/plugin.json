@@ -1,0 +1,15 @@
+{
+  "name": "sub-assist",
+  "version": "1.1.0",
+  "description": "Trzy okna boczne asystentów Operatora: asystent promptu redaguje treść Operatora w prompt i wysyła go po zatwierdzeniu, koordynator nadzoruje proces pracy agenta głównego, a weryfikator ocenia jej wynik. Wszystkie polecenia wymagają roli Operatora; agent główny nie steruje asystentami i nie czyta ich stanu.",
+  "displayName": "Asystenci boczni",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "SubcorAssist",
+    "SubpromAssist",
+    "SubverAssist"
+  ],
+  "skills": "tools"
+}

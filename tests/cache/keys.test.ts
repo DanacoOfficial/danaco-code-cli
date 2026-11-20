@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,7 +6,7 @@
 // Testy kluczy sektora cache: wartości domyślne i nadpisania.
 
 import { expect, test } from "bun:test";
-import { groupNames } from "../../src/config/index.ts";
+import { findEntry, groupNames } from "../../src/config/index.ts";
 import { CACHE_POLICY, resolveCacheKeys } from "../../src/cache/keys.ts";
 
 test("keys: defaults when environment is empty", () => {
@@ -34,6 +35,17 @@ test("keys: invalid enum values fall back to defaults", () => {
   expect(keys.ttlLong).toBe("1h");
   expect(keys.policy).toBe("balanced");
   expect(keys.hash).toBe("sha256");
+});
+
+test("keys: request pipeline ttl inputs are parsed and every variable has a registry entry", () => {
+  expect(resolveCacheKeys({})).toMatchObject({ agentTtl: undefined, querySource: undefined, subagentEvict: false, ttlMessages: undefined, forkPin: false });
+  expect(resolveCacheKeys({ DANACO_CACHE_FORK_PIN: "1" }).forkPin).toBe(true);
+  const keys = resolveCacheKeys({ DANACO_CACHE_AGENT_TTL: "1h", DANACO_CACHE_QUERY_SOURCE: "sdk", DANACO_CACHE_SUBAGENT_EVICT: "1", DANACO_CACHE_TTL_MESSAGES: "1h" });
+  expect(keys).toMatchObject({ agentTtl: "1h", querySource: "sdk", subagentEvict: true, ttlMessages: undefined });
+  expect(resolveCacheKeys({ DANACO_CACHE_TTL_MESSAGES: "5m" }).ttlMessages).toBe("5m");
+  for (const name of ["AGENT_TTL", "QUERY_SOURCE", "SUBAGENT_EVICT", "FORK_PIN", "TTL_MESSAGES", "TTL_MAIN", "TTL_SUBAGENT", "TTL_FORCE_5M", "ENABLE_1H", "ONE_HOUR_SOURCES", "DISABLED_MODEL_FAMILIES"])
+    expect(findEntry("DANACO_CACHE_" + name)?.tab).toBe("Code CLI / Cache promptów");
+  expect(findEntry("DANACO_CACHE_TTL_MESSAGES")?.allowed).toEqual(["5m"]);
 });
 
 test("keys: group exposes head variable and short member names", () => {

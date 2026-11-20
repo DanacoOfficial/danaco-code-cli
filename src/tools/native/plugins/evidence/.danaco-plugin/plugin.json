@@ -1,0 +1,14 @@
+{
+  "name": "evidence",
+  "version": "1.1.0",
+  "description": "Dowody wykonania pracy: zapis twierdzenia z poleceniem kontrolnym wykonanym przez narzędzie oraz ocena aktualności dowodów i kryteriów ukończenia zadania względem bieżącego kodu. EvidenceRecord zapisuje i odwołuje dowody, EvidenceVerify sprawdza je po zmianach kodu.",
+  "displayName": "Dowody wykonania",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "EvidenceRecord",
+    "EvidenceVerify"
+  ],
+  "skills": "tools"
+}

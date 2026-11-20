@@ -1,0 +1,163 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import type { EnvSource } from "../core/index.ts";
+
+type Status = "pending" | "in_progress" | "completed" | "blocked" | "cancelled";
+type Priority = "low" | "normal" | "high" | "urgent";
+
+/** Kryterium ukończenia sprawdzalne poleceniem z oczekiwanym kodem wyjścia. */
+interface CommandCriterion {
+  command: string;
+  expect_exit: number;
+}
+
+/** Kryterium ukończenia sprawdzalne nazwanym dowodem programu `verify`. */
+interface EvidenceCriterion {
+  evidence: string;
+}
+
+type DoneWhen = string | CommandCriterion | EvidenceCriterion;
+
+/** Budżet zadania przekazywany agentowi wykonującemu. */
+interface Budget {
+  tokens?: number;
+  minutes?: number;
+  cost?: number;
+}
+
+/** Wpis historii zadania: rewizja, czas, zmienione pola (para sprzed i po) oraz komentarz. */
+interface HistoryEntry {
+  rev: number;
+  at: number;
+  changes: Record<string, [unknown, unknown]>;
+  comment?: string;
+}
+
+interface TaskRecord {
+  id: string;
+  subject: string;
+  description: string;
+  status: Status;
+  priority: Priority;
+  tags: string[];
+  blockedBy: string[];
+  created: number;
+  updated: number;
+  /** Rewizja zadania; rośnie o jeden przy każdej zmianie. */
+  rev: number;
+  /** Rewizja magazynu z chwili ostatniej zmiany zadania. */
+  grev: number;
+  history: HistoryEntry[];
+  activeForm?: string;
+  assignee?: string;
+  metadata?: Record<string, unknown>;
+  done_when?: DoneWhen;
+  due?: string;
+  estimate_min?: number;
+  parent_id?: string;
+  progress?: number;
+  write_scope?: string[];
+  budget?: Budget;
+  work_ids?: string[];
+  done_summary?: string;
+  closed_at?: number;
+}
+
+/** Zadanie w koszu sesji z powiązaniami zdjętymi przy usunięciu. */
+interface TrashEntry {
+  task: TaskRecord;
+  deletedAt: number;
+  /** Zadania, które czekały na usunięte zadanie. */
+  dependents: string[];
+  /** Zadania podrzędne usuniętego zadania. */
+  children: string[];
+  plan: string;
+}
+
+type TaskMap = Record<string, TaskRecord>;
+
+interface StoreState {
+  version: 1;
+  rev: number;
+  next: number;
+  tasks: TaskMap;
+  trash: TrashEntry[];
+}
+
+interface TasksSettings {
+  max: number;
+  historyKeep: number;
+  listDoneDays: number;
+  autoUnblock: boolean;
+  boardSync: boolean;
+  dedupe: boolean;
+  progressBar: boolean;
+  requireEvidence: boolean;
+  readyLimit: number;
+  trashKeep: number;
+  lockWaitMs: number;
+}
+
+const STATUSES: readonly Status[] = ["pending", "in_progress", "completed", "blocked", "cancelled"];
+const PRIORITIES: readonly Priority[] = ["low", "normal", "high", "urgent"];
+const RESOLVED: readonly Status[] = ["completed", "cancelled"];
+const OPEN: readonly Status[] = ["pending", "in_progress", "blocked"];
+const BOARD_ORDER: readonly Status[] = ["in_progress", "pending", "blocked", "completed", "cancelled"];
+const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+const STATUS_MARK: Record<Status, string> = { pending: "○", in_progress: "▶", completed: "✓", blocked: "■", cancelled: "✗" };
+const AREA = "tasks";
+const TOOL_UPDATE = "TaskUpdate";
+const ENV_PREFIX = "DANACO_TOOLS_TASKS_";
+const METADATA_MAX_CHARS = 8192;
+
+function envInteger(env: EnvSource, name: string, fallback: number, minimum: number): number {
+  const value = Number(env[ENV_PREFIX + name]);
+  return Number.isInteger(value) && value >= minimum ? value : fallback;
+}
+
+function envFlag(env: EnvSource, name: string, fallback: boolean): boolean {
+  const value = (env[ENV_PREFIX + name] ?? "").trim().toLowerCase();
+  if (value === "") return fallback;
+  return !["0", "false", "no", "off", "nie"].includes(value);
+}
+
+/** Ustawienia Operatora programu `tasks` ze zmiennych `DANACO_TOOLS_TASKS_*`. */
+function readTasksSettings(env: EnvSource): TasksSettings {
+  return {
+    max: envInteger(env, "MAX", 500, 1),
+    historyKeep: envInteger(env, "HISTORY_KEEP", 50, 1),
+    listDoneDays: envInteger(env, "LIST_DONE_DAYS", 7, 0),
+    autoUnblock: envFlag(env, "AUTO_UNBLOCK", true),
+    boardSync: envFlag(env, "BOARD_SYNC", true),
+    dedupe: envFlag(env, "DEDUPE", false),
+    progressBar: envFlag(env, "PROGRESS_BAR", false),
+    requireEvidence: envFlag(env, "REQUIRE_EVIDENCE", true),
+    readyLimit: envInteger(env, "READY_LIMIT", 10, 1),
+    trashKeep: envInteger(env, "TRASH_KEEP", 200, 1),
+    lockWaitMs: envInteger(env, "LOCK_WAIT_MS", 250, 0),
+  };
+}
+
+function isResolved(status: Status): boolean {
+  return RESOLVED.includes(status);
+}
+
+/** Numer zadania bez znaku `#` i odstępów. */
+function cleanId(value: unknown): string {
+  return String(value).trim().replace(/^#/, "");
+}
+
+/** Numery zadań posortowane rosnąco liczbowo. */
+function sortIds(ids: Iterable<string>): string[] {
+  return [...ids].sort((left, right) => Number(left) - Number(right));
+}
+
+/** Zapis numerów w wyniku: `#3 #4`. */
+function hashed(ids: Iterable<string>): string {
+  return [...ids].map((id) => "#" + id).join(" ");
+}
+
+export { STATUSES, PRIORITIES, RESOLVED, OPEN, BOARD_ORDER, PRIORITY_RANK, STATUS_MARK, AREA, TOOL_UPDATE, METADATA_MAX_CHARS, readTasksSettings, isResolved, cleanId, sortIds, hashed };
+export type { Status, Priority, CommandCriterion, EvidenceCriterion, DoneWhen, Budget, HistoryEntry, TaskRecord, TrashEntry, TaskMap, StoreState, TasksSettings };

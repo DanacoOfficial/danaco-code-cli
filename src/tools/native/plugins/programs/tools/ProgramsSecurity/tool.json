@@ -1,0 +1,21 @@
+{
+  "name": "ProgramsSecurity",
+  "plugin": "programs",
+  "short": "Wykaz programów do bezpieczeństwa: analiza kodu, sekretów i zależności, audyt infrastruktury, stron i ruchu sieciowego, szyfrowanie i podpisy oraz analiza plików binarnych bez uruchamiania. Użyj, gdy trzeba wykryć podatność, wyciek sekretu albo błąd konfiguracji lub zaszyfrować plik; zwykłe lintery jakości kodu są w ProgramsCode.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsCode",
+    "ProgramsTests",
+    "ProgramsDiagnostics"
+  ]
+}

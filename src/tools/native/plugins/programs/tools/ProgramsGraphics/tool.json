@@ -1,0 +1,20 @@
+{
+  "name": "ProgramsGraphics",
+  "plugin": "programs",
+  "short": "Wykaz programów do grafiki: diagramy z tekstu, edytory wektorowe i rastrowe, skład do druku, wektoryzacja bitmap, tworzenie i użycie krojów pisma, kolor, kontrast i profile ICC, ikony, favicony, kody QR i kreskowe oraz zdjęcia stockowe. Użyj, gdy powstaje albo zmienia się projekt graficzny; obróbka i optymalizacja zdjęć są w ProgramsImages.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsImages",
+    "Programs3d"
+  ]
+}

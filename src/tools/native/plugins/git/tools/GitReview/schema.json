@@ -1,0 +1,100 @@
+{
+  "tool": "GitReview",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium."
+      },
+      "scope": {
+        "type": "string",
+        "enum": [
+          "all",
+          "staged",
+          "working"
+        ],
+        "description": "Zakres zmian: all (HEAD do stanu roboczego z plikami nieśledzonymi), staged (indeks) albo working (zmiany nieindeksowane). Domyślnie all."
+      },
+      "base": {
+        "type": "string",
+        "description": "Rewizja wyjściowa; kontrola różnicy rewizji zamiast zmian roboczych. Domyślnie brak."
+      },
+      "target": {
+        "type": "string",
+        "description": "Rewizja docelowa (wymaga base). Domyślnie brak."
+      },
+      "message": {
+        "type": "string",
+        "description": "Komunikat planowanej rewizji do sprawdzenia formatu. Domyślnie brak."
+      },
+      "write_scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 50,
+        "description": "Katalogi i pliki dozwolonego zakresu zapisu; plik spoza zakresu blokuje. Domyślnie zakres z ustawień Operatora (bez ustawienia brak kontroli)."
+      },
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "secrets",
+            "scope",
+            "tests",
+            "message",
+            "style"
+          ]
+        },
+        "maxItems": 5,
+        "description": "Wykonywane kontrole. Domyślnie wszystkie."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

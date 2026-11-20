@@ -1,0 +1,20 @@
+{
+  "name": "ProgramsOwn",
+  "plugin": "programs",
+  "short": "Wykaz programów własnych oraz polskich interfejsów urzędowych i publicznych: odpis z KRS, wykaz podatników VAT, e-faktury KSeF, kursy walut NBP, wyszukiwanie ikon i zasobów serwera oraz kontrola opisów katalogu programów. Użyj, gdy zadanie wymaga danych z polskiego rejestru urzędowego albo zasobu własnego serwera.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsGraphics",
+    "ProgramsData"
+  ]
+}

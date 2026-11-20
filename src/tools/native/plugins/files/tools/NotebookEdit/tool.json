@@ -1,0 +1,85 @@
+{
+  "name": "NotebookEdit",
+  "plugin": "files",
+  "short": "Czyta i zmienia notatnik Jupyter na poziomie komórek: zarys i źródła komórek, zamiana treści, wstawienie, usunięcie, przeniesienie, kopia, czyszczenie wyjść, eksport do skryptu albo Markdown. Użyj do każdej zmiany pliku .ipynb zamiast Edit i Write, ponieważ komórki nietknięte wracają do pliku znak w znak; usunięcia i zmiany wielu komórek mają podgląd przed zapisem, a operacje cofa Undo.",
+  "program": {
+    "key": "files",
+    "directory": "files/write"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "read",
+      "description": "odczyt: zarys komórek albo pełne źródło wskazanych",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "replace",
+      "description": "zmiana źródła komórki albo zamiana tekstu find w źródłach",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "insert",
+      "description": "nowa komórka po cell_id albo na pozycji index",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "delete",
+      "description": "usunięcie komórek, zwraca plan_id",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "move",
+      "description": "przeniesienie komórki na new_index",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "copy",
+      "description": "kopia komórki po oryginale albo na new_index",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "clear_outputs",
+      "description": "czyszczenie wyjść komórki; bez wskazania komórki wszystkich, wtedy zwraca plan_id",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "normalize",
+      "description": "nadanie brakujących identyfikatorów i pól nbformat 4",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "export",
+      "description": "eksport do skryptu py albo md w katalogu sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "ops",
+      "description": "lista operacji w jednym zapisie, zwraca plan_id",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "apply",
+      "description": "wykonanie planu z podglądu",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "Read",
+    "Edit",
+    "Write",
+    "Undo"
+  ]
+}

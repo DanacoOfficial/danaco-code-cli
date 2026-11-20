@@ -1,0 +1,117 @@
+{
+  "tool": "AgentWait",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "register",
+          "status",
+          "list",
+          "cancel"
+        ],
+        "description": "Polecenie: register (rejestruje barierę i kończy wywołanie); status (zwraca bieżący stan bariery i agentów); list (wykaz barier sesji); cancel (anuluje barierę bez zdarzenia). Domyślnie register."
+      },
+      "agents": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minItems": 1,
+        "maxItems": 64,
+        "description": "Numery agentów objętych barierą. Domyślnie wszyscy działający agenci sesji."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "all",
+          "any",
+          "count"
+        ],
+        "description": "Warunek: all (wszyscy zakończyli), any (dowolny zakończył), count (zakończyło co najmniej count agentów). Domyślnie all."
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 64,
+        "description": "Wymagana liczba zakończonych agentów dla mode=count. Domyślnie brak (wymagany dla count)."
+      },
+      "success_only": {
+        "type": "boolean",
+        "description": "Liczy wyłącznie agentów zakończonych powodzeniem; warunek niemożliwy do spełnienia zamyka barierę stanem unreachable. Domyślnie false."
+      },
+      "deadline_s": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Termin w sekundach, po którym bariera zamyka się stanem expired z bieżącym stanem agentów. Domyślnie brak (limit Operatora, o ile ustawiony)."
+      },
+      "label": {
+        "type": "string",
+        "maxLength": 80,
+        "description": "Etykieta bariery widoczna w zdarzeniu i wykazie. Domyślnie brak."
+      },
+      "barrier_id": {
+        "type": "string",
+        "pattern": "^wait-[0-9]+$",
+        "description": "Identyfikator bariery z wyniku rejestracji albo wykazu. Domyślnie brak (wymagany)."
+      },
+      "all": {
+        "type": "boolean",
+        "description": "Obejmuje także bariery rozstrzygnięte i anulowane. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "register",
+    "entries": {
+      "register": {
+        "description": "rejestruje barierę i kończy wywołanie",
+        "required": [],
+        "parameters": [
+          "agents",
+          "mode",
+          "count",
+          "success_only",
+          "deadline_s",
+          "label"
+        ]
+      },
+      "status": {
+        "description": "zwraca bieżący stan bariery i agentów",
+        "required": [
+          "barrier_id"
+        ],
+        "parameters": [
+          "barrier_id"
+        ]
+      },
+      "list": {
+        "description": "wykaz barier sesji",
+        "required": [],
+        "parameters": [
+          "all"
+        ]
+      },
+      "cancel": {
+        "description": "anuluje barierę bez zdarzenia",
+        "required": [
+          "barrier_id"
+        ],
+        "parameters": [
+          "barrier_id"
+        ]
+      }
+    }
+  }
+}

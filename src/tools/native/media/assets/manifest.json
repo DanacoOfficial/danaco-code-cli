@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "ocr-pol",
+      "group": "ocr",
+      "file": "ocr/pol.traineddata",
+      "bytes": 4765518,
+      "sha256": "c4476cdbc0e33d898d32345122b7be1cbf85ace15f920f06c7714756e1ef79b2",
+      "source": "/usr/share/tesseract-ocr/5/tessdata/pol.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ocr-eng",
+      "group": "ocr",
+      "file": "ocr/eng.traineddata",
+      "bytes": 4113088,
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "source": "/usr/share/tesseract-ocr/5/tessdata/eng.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "ocr-osd",
+      "group": "ocr",
+      "file": "ocr/osd.traineddata",
+      "bytes": 10562727,
+      "sha256": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff",
+      "source": "/usr/share/tesseract-ocr/5/tessdata/osd.traineddata",
+      "license": "Apache-2.0",
+      "build": "link"
+    },
+    {
+      "id": "speech-encoder",
+      "group": "speech",
+      "file": "speech/encoder.int8.onnx",
+      "bytes": 652184281,
+      "sha256": "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247",
+      "source": "/danaco-nexus/danaco-programs/models/mowa/parakeet-tdt-0.6b-v3-int8/encoder.int8.onnx",
+      "license": "CC-BY-4.0",
+      "build": "link"
+    },
+    {
+      "id": "speech-decoder",
+      "group": "speech",
+      "file": "speech/decoder.int8.onnx",
+      "bytes": 11845275,
+      "sha256": "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e",
+      "source": "/danaco-nexus/danaco-programs/models/mowa/parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
+      "license": "CC-BY-4.0",
+      "build": "link"
+    },
+    {
+      "id": "speech-joiner",
+      "group": "speech",
+      "file": "speech/joiner.int8.onnx",
+      "bytes": 6355277,
+      "sha256": "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3",
+      "source": "/danaco-nexus/danaco-programs/models/mowa/parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
+      "license": "CC-BY-4.0",
+      "build": "link"
+    },
+    {
+      "id": "speech-tokens",
+      "group": "speech",
+      "file": "speech/tokens.txt",
+      "bytes": 93939,
+      "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+      "source": "/danaco-nexus/danaco-programs/models/mowa/parakeet-tdt-0.6b-v3-int8/tokens.txt",
+      "license": "CC-BY-4.0",
+      "build": "link"
+    },
+    {
+      "id": "voice-gosia-model",
+      "group": "voice",
+      "file": "voice/gosia.onnx",
+      "bytes": 63201421,
+      "sha256": "6e02e04a26ff2a96fe5780dad58df0d5249177ba96a6bbe1fe2ba5a6714d17e4",
+      "source": "/danaco-nexus/danaco-programs/models/piper/pl_PL-gosia-medium.onnx",
+      "license": "licencja głosu Piper (rhasspy/piper-voices)",
+      "build": "voice_model"
+    },
+    {
+      "id": "voice-gosia-tokens",
+      "group": "voice",
+      "file": "voice/gosia.tokens.txt",
+      "bytes": 907,
+      "sha256": "16e03145b20bb927ff14f996c753dda5e17479d002332e2ffacfdaf5d8e6e655",
+      "source": "/danaco-nexus/danaco-programs/models/piper/pl_PL-gosia-medium.onnx.json",
+      "license": "licencja głosu Piper (rhasspy/piper-voices)",
+      "build": "voice_tokens"
+    },
+    {
+      "id": "voice-darkman-model",
+      "group": "voice",
+      "file": "voice/darkman.onnx",
+      "bytes": 63201421,
+      "sha256": "fe8df9888ce02d985472355b3cad5fa2267c8bffa7c09438029bb16d07060adc",
+      "source": "/danaco-nexus/danaco-programs/models/piper/pl_PL-darkman-medium.onnx",
+      "license": "licencja głosu Piper (rhasspy/piper-voices)",
+      "build": "voice_model"
+    },
+    {
+      "id": "voice-darkman-tokens",
+      "group": "voice",
+      "file": "voice/darkman.tokens.txt",
+      "bytes": 907,
+      "sha256": "16e03145b20bb927ff14f996c753dda5e17479d002332e2ffacfdaf5d8e6e655",
+      "source": "/danaco-nexus/danaco-programs/models/piper/pl_PL-darkman-medium.onnx.json",
+      "license": "licencja głosu Piper (rhasspy/piper-voices)",
+      "build": "voice_tokens"
+    },
+    {
+      "id": "voice-mc_speech-model",
+      "group": "voice",
+      "file": "voice/mc_speech.onnx",
+      "bytes": 63201421,
+      "sha256": "64beff4c49496734822f4429c4fd8be90e752a08196de6fc4cda6af8ce851cbd",
+      "source": "/danaco-nexus/danaco-programs/models/piper/pl_PL-mc_speech-medium.onnx",
+      "license": "licencja głosu Piper (rhasspy/piper-voices)",
+      "build": "voice_model"
+    },
+    {
+      "id": "voice-mc_speech-tokens",
+      "group": "voice",
+      "file": "voice/mc_speech.tokens.txt",
+      "bytes": 940,
+      "sha256": "fbd092a77764d1f3c9523dd59741b6a71863ee3408505d4bc188f3b169d8e9cb",
+      "source": "/danaco-nexus/danaco-programs/models/piper/pl_PL-mc_speech-medium.onnx.json",
+      "license": "licencja głosu Piper (rhasspy/piper-voices)",
+      "build": "voice_tokens"
+    }
+  ],
+  "voices": [
+    {
+      "id": "gosia",
+      "label": "Gosia (głos żeński)",
+      "language": "pl",
+      "model": "voice-gosia-model",
+      "tokens": "voice-gosia-tokens",
+      "sampleRate": 22050,
+      "noiseScale": 0.667,
+      "noiseW": 0.8,
+      "lengthScale": 1
+    },
+    {
+      "id": "darkman",
+      "label": "Darkman (głos męski)",
+      "language": "pl",
+      "model": "voice-darkman-model",
+      "tokens": "voice-darkman-tokens",
+      "sampleRate": 22050,
+      "noiseScale": 0.667,
+      "noiseW": 0.8,
+      "lengthScale": 1
+    },
+    {
+      "id": "mc_speech",
+      "label": "MC Speech (głos męski)",
+      "language": "pl",
+      "model": "voice-mc_speech-model",
+      "tokens": "voice-mc_speech-tokens",
+      "sampleRate": 22050,
+      "noiseScale": 0.667,
+      "noiseW": 0.8,
+      "lengthScale": 1
+    }
+  ]
+}

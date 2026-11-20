@@ -1,0 +1,19 @@
+{
+  "name": "VmDesignStudioRender",
+  "plugin": "vm",
+  "short": "Zleca render finalny pliku albo katalogu z katalogu pracy sandboxa projektowego poza gniazdem oraz wypisuje, anuluje i odbiera zlecone rendery. Użyj do wyniku końcowego sceny, animacji albo filmu, który ma powstać także po zatrzymaniu sandboxa; podgląd roboczy dają VmDesignStudioSheet i VmDesignStudioPreview.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioSheet",
+    "VmDesignStudioPreview",
+    "VmDesignStudioGet",
+    "VmDesignStudioExec",
+    "VmDesignStudioStop"
+  ]
+}

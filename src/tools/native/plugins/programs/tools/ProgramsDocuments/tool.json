@@ -1,0 +1,20 @@
+{
+  "name": "ProgramsDocuments",
+  "plugin": "programs",
+  "short": "Wykaz programów do dokumentów i języka polskiego: obróbka i podpis PDF, rozpoznawanie tekstu ze skanów, skład w Typst i LaTeX, konwersja dokumentów biurowych, e-booki i XML, teksty marketingowe, korekta, tłumaczenie i analiza polszczyzny. Użyj, gdy zadanie dotyczy dokumentu albo tekstu; grafika do publikacji jest w ProgramsGraphics.",
+  "program": {
+    "key": "programs",
+    "directory": "programs"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "SearchPrograms",
+    "ProgramsCatalog",
+    "ProgramsDescribe",
+    "ProgramsRun",
+    "ProgramsGraphics",
+    "ProgramsAi"
+  ]
+}

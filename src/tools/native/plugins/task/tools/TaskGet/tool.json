@@ -1,0 +1,19 @@
+{
+  "name": "TaskGet",
+  "plugin": "task",
+  "short": "Zwraca kartę jednego albo wielu zadań listy sesji: status, przypisanie, postęp, zależności, kryterium ukończenia, podsumowanie i historię zmian, a na żądanie także dowody i stan powiązanych zadań w tle. Użyj, gdy potrzebne są szczegóły wskazanego zadania albo jego rewizja przed zmianą. Do przeglądu wielu zadań i wyboru następnego służy TaskList.",
+  "program": {
+    "key": "tasks",
+    "directory": "tasks"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "TaskList",
+    "TaskUpdate",
+    "TaskCreate",
+    "EvidenceVerify",
+    "Work"
+  ]
+}

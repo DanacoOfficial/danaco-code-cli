@@ -246,6 +246,26 @@ interface ToolViewRow {
   session_id: string;
 }
 
+/** Zdarzenie doręczenia narzędzia natywnego dla Operatora: zadanie `work-N`, rodzaj zdarzenia i widoku oraz model widoku. */
+interface ToolDeliveryRow {
+  type: "system";
+  subtype: "tool_delivery";
+  work_id: string;
+  tool: string;
+  command: string | null;
+  event: "result" | "timer" | "status" | "notice" | "operator" | "definition" | "escalation" | "assistant";
+  view_kind: string;
+  state?: string;
+  is_error?: boolean;
+  result_path?: string;
+  /** `false`: zdarzenie zadania Operatora albo okna asystenta, które nie wchodzi do kontekstu agenta. */
+  in_context: boolean;
+  at: number;
+  view: ViewModel;
+  uuid: string;
+  session_id: string;
+}
+
 interface ToolUseSummaryRow {
   type: "tool_use_summary";
   summary: string;
@@ -280,6 +300,7 @@ interface SystemRow {
 type OutputRow =
   | InitRow
   | ToolViewRow
+  | ToolDeliveryRow
   | ToolUseSummaryRow
   | CompactBoundaryRow
   | SystemRow
@@ -500,6 +521,8 @@ type PermissionResult =
     };
 
 export { PERMISSION_MODES, RESULT_SUBTYPES, TERMINAL_REASONS };
+// Kontrakt okien Operatora (żądania `operator_*` i wiersz `operator_event`) opisuje moduł `./operator.ts`.
+export type { OperatorEventRow, OperatorRequest } from "./operator.ts";
 export type {
   PermissionMode,
   ResultSubtype,
@@ -529,6 +552,7 @@ export type {
   AssistantRow,
   UserOutputRow,
   ToolViewRow,
+  ToolDeliveryRow,
   ToolUseSummaryRow,
   CompactMetadata,
   CompactBoundaryRow,

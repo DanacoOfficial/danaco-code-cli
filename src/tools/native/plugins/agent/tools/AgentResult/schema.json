@@ -1,0 +1,44 @@
+{
+  "tool": "AgentResult",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "number": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer agenta w tej sesji z wyniku uruchomienia albo wykazu. Domyślnie brak (wymagany, gdy pominięto pozostałe wskazania agenta)."
+      },
+      "work_id": {
+        "type": "string",
+        "pattern": "^work-[0-9]+$",
+        "description": "Identyfikator zadania w tle z potwierdzenia AgentStart albo AgentSend; wskazuje agenta, gdy jego numer nie jest jeszcze znany. Domyślnie brak."
+      },
+      "full": {
+        "type": "boolean",
+        "description": "Zwraca cały tekst wyniku zamiast raportu zwięzłego. Domyślnie false."
+      },
+      "section": {
+        "type": "string",
+        "enum": [
+          "summary",
+          "changes",
+          "tests",
+          "questions",
+          "log"
+        ],
+        "description": "Część wyniku do odczytu: summary, changes, tests, questions albo log. Domyślnie brak (raport zwięzły)."
+      },
+      "diff": {
+        "type": "boolean",
+        "description": "Dodaje zestawienie zmian w katalogu agenta względem rewizji wyjściowej. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}
