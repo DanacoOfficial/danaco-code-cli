@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,6 +9,7 @@
 
 import { SESSION_CRON, isSettled, outcomeOf } from "./job-state.ts";
 import type { JobState } from "./job-state.ts";
+import { RESUME_SESSION_LIVE_ELSEWHERE, SESSION_LIVE_ELSEWHERE_DETAIL } from "./daemon-protocol.ts";
 import type { Dispatch } from "./daemon-protocol.ts";
 import { hasInFlightWork } from "./worker-phase.ts";
 
@@ -36,6 +38,14 @@ interface ResumePlan {
   sessionId: string;
   transcriptPath: string | undefined;
   respawnFlags: readonly string[];
+  /** Proces trzymający blokadę `session.lock` sesji z transkryptem, gdy żyje. */
+  holderPid?: number;
+}
+
+interface ResumeConflict {
+  errorCode: typeof RESUME_SESSION_LIVE_ELSEWHERE;
+  error: string;
+  holderPid: number;
 }
 
 /** Kolejna próba z zapisanym transkryptem wznawia rozmowę, a bez transkryptu zaczyna ją od nowa. */
@@ -55,6 +65,16 @@ function buildWorkerArgs(dispatch: Dispatch, plan: ResumePlan): string[] {
     return [...fork, "--resume", target, ...stripPlacementFlags(launch.flagArgs)];
   }
   return stripPlacementFlags(launch.args);
+}
+
+/**
+ * Ponowne uruchomienie wznawiające transkrypt sesji otwartej w żywym procesie jest odmawiane, bo
+ * Code CLI nie wznawia sesji z cudzą blokadą; kolejność warunków jest zgodna z pierwowzorem.
+ */
+function resumeConflict(dispatch: Dispatch, plan: ResumePlan): ResumeConflict | undefined {
+  if (dispatch.launch.mode === "exec" || plan.attempt <= 1 || !plan.hasMessages) return undefined;
+  if (plan.holderPid === undefined) return undefined;
+  return { errorCode: RESUME_SESSION_LIVE_ELSEWHERE, error: SESSION_LIVE_ELSEWHERE_DETAIL, holderPid: plan.holderPid };
 }
 
 /** Pierwsza próba opiera się na deklaracji zlecenia, a kolejne na obecności flagi wznowienia. */
@@ -320,6 +340,7 @@ export {
   TERMINAL_UNAVAILABLE_DETAIL,
   stripPlacementFlags,
   buildWorkerArgs,
+  resumeConflict,
   bootsViaResume,
   declaredResume,
   cappedDispatch,
@@ -334,6 +355,7 @@ export {
 };
 export type {
   ResumePlan,
+  ResumeConflict,
   SpawnFailure,
   SpawnFailureAction,
   RestartNeed,
