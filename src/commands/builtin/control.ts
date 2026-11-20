@@ -60,14 +60,11 @@ const permissions: Command = {
 
 const resume: Command = {
   name: "resume",
-  aliases: [],
-  description: "Wznawia zapisaną sesję o podanym identyfikatorze.",
-  argumentHint: "<identyfikator sesji>",
+  aliases: ["continue"],
+  description: "Wznawia zapisaną sesję o podanym identyfikatorze albo tytule; bez argumentu pokazuje najnowsze sesje katalogu roboczego.",
+  argumentHint: "[identyfikator albo tytuł sesji]",
   kind: "local",
-  run: (args) => {
-    if (args === "") return { text: "Podaj identyfikator sesji do wznowienia." };
-    return { text: "Wznawianie sesji " + args + ".", effect: { kind: "resume", sessionId: args } };
-  },
+  run: (args) => ({ text: "", effect: args === "" ? { kind: "resume" } : { kind: "resume", sessionId: args } }),
 };
 
 const config: Command = {
