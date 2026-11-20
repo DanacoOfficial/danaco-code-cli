@@ -19,7 +19,9 @@ import { normalizeUsage } from "../../cache/usage.ts";
 const FILE_NAME = "usage-ledger.json";
 const VERSION = 1;
 const RETENTION_DAYS = 400;
+/** Nazwy pól zużycia tokenów rozliczanych w księdze. */
 const USAGE_FIELDS = ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"] as const;
+/** Nazwy liczników księgi: liczba żądań, liczba żądań o modelu nieznanym oraz pola zużycia. */
 const COUNTERS = ["requests", "unknown_requests", ...USAGE_FIELDS] as const;
 const UNKNOWN_MODEL = "-";
 
