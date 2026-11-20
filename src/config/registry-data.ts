@@ -37,6 +37,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_ACCOUNTS_FILE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Plik z listami kont guardów (konta zawsze odblokowane, dostęp do komputera, grupy tożsamości, konto wymiany hasła). Bez wartości plik leży w katalogu konfiguracji guardów: w profilu server pod katalogiem konfiguracji serwera, w profilu standalone w podkatalogu guards katalogu konfiguracji produktu. Brak pliku oznacza puste listy.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia guarda. Brak pliku nie powoduje błędu: listy są puste.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_ACCOUNT_CONFIG_DIR",
     kind: "string",
     fallback: "memory",
@@ -1283,6 +1295,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CACHE_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog podręczny Code CLI użyty dosłownie. Bez wartości katalog wynika z systemu: w systemie Windows podkatalog danaco-code w katalogu LOCALAPPDATA, w systemie macOS podkatalog danaco-code w katalogu Library/Caches, w pozostałych systemach podkatalog danaco-code w katalogu XDG_CACHE_HOME albo .cache w katalogu domowym.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Dane zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CACHE_SIMULATE_PROXY",
     kind: "boolean",
     fallback: false,
@@ -1395,6 +1419,30 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
     range: [60, 86400],
+  },
+  {
+    name: "DANACO_CATALOG_HOST",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Maszyny wirtualne",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa hosta, z którego pula lokalna maszyn wirtualnych odświeża kopię katalogu wzorców. Bez wartości używana jest zmienna DANACO_NEXUS_HOST, a gdy i jej brak, kopia nie jest odświeżana, bo katalog jest czytany lokalnie.",
+    effect:
+      "Zmiana obowiązuje od następnego odczytu katalogu wzorców.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CODE_CLI_BIN",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka programu Code CLI uruchamianego przez weryfikację dowodów trybu pracy. Bez wartości używana jest ścieżka slotu serwera w profilu server albo bieżący program wykonywalny.",
+    effect:
+      "Zmiana obowiązuje od następnego odczytu konfiguracji dowodów.",
+    execution: "brak",
   },
   {
     name: "DANACO_CODE_CLI_TELEMETRY",
@@ -1744,6 +1792,30 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
     range: [1, 90],
+  },
+  {
+    name: "DANACO_COMPUTER_NODES_FILE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Plik rejestru urządzeń Danaco Official poszerzający wartości wbudowane guarda dostępu do komputera. Bez wartości plik wynika ze slotu serwera w profilu server albo leży w katalogu konfiguracji produktu. Brak pliku oznacza użycie wyłącznie wartości wbudowanych.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia guarda. Brak pliku nie powoduje błędu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONFIG_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog konfiguracji Code CLI użyty dosłownie. Bez wartości katalog wynika z systemu: w systemie Windows podkatalog danaco-code w katalogu APPDATA, w systemie macOS podkatalog danaco-code w katalogu Library/Application Support, w pozostałych systemach podkatalog danaco-code w katalogu XDG_CONFIG_HOME albo .config w katalogu domowym.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Pliki zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
   },
   {
     name: "DANACO_CONTEXT_AUTO_COMPACT_ENABLED",
@@ -2346,6 +2418,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_DATA_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog danych Code CLI użyty dosłownie. Bez wartości katalog wynika z systemu: w systemie Windows podkatalog danaco-code w katalogu APPDATA, w systemie macOS podkatalog danaco-code w katalogu Library/Application Support, w pozostałych systemach podkatalog danaco-code w katalogu XDG_DATA_HOME albo .local/share w katalogu domowym.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Dane zapisane w poprzednim katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_DELIVERY_DIRS",
     kind: "list",
     fallback: [],
@@ -2594,6 +2678,19 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_GUARDS_MODE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Tryb guardów zakładających infrastrukturę serwera: enforce odrzuca wywołanie, warn zamienia odmowę na ostrzeżenie. Bez wartości w profilu server obowiązuje enforce, a w profilu standalone warn.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia guarda.",
+    execution: "brak",
+    allowed: ["enforce", "warn"],
+  },
+  {
     name: "DANACO_HISTORY_LIMIT",
     kind: "number",
     fallback: 200,
@@ -2628,6 +2725,66 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Określa skutek przekroczenia limitu czasu przez handler hooka. Przy wartości prawdziwej przekroczenie limitu kończy łańcuch handlerów odmową z komunikatem o przekroczonym limicie. Przy wartości fałszywej handler, który przekroczył limit, jest pomijany, a łańcuch przechodzi do następnego handlera.",
     effect:
       "Zmiana obowiązuje od następnego zdarzenia hooka.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_HOST_NEXUS_NAME",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa pierwszego serwera we wspólnym haśle guarda hasła. Bez wartości w profilu server obowiązuje nazwa historyczna serwera, a w profilu standalone nazwa jest pusta, więc guard nie zakłada serwera.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia guarda hasła.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_HOST_NEXUS_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog główny danych pierwszego serwera: pod nim leżą konfiguracja, katalog programów, usługi i dane podręczne. Bez wartości w profilu server obowiązuje wartość historyczna, a w profilu standalone slot jest pusty i guardy nie zakładają infrastruktury serwera.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia hooka.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_HOST_SERVER_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog główny danych drugiego serwera. Bez wartości w profilu server obowiązuje wartość historyczna, a w profilu standalone slot jest pusty.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia hooka.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_INFRA_MARKER",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku lub katalogu, którego istnienie potwierdza infrastrukturę Danaco przy automatycznym wyborze profilu. Bez wartości infrastruktura nie jest wykrywana i profil automatyczny to standalone.",
+    effect:
+      "Zmiana obowiązuje od następnego rozstrzygnięcia profilu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_KNOWN_SERVERS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Lista nazw serwerów Danaco rozdzielona przecinkami. Profil server wybierany automatycznie wymaga, aby nazwa hosta należała do listy i istniała infrastruktura wskazana przez DANACO_INFRA_MARKER. Lista określa też serwery obsługiwane przez launcher.",
+    effect:
+      "Zmiana obowiązuje od następnego rozstrzygnięcia profilu.",
     execution: "brak",
   },
   {
@@ -3150,6 +3307,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Limit czasu kontroli stanu Nexusa poleceniem nexus.cli doctor podczas testu wersji.",
     effect:
       "Zmiana obowiązuje od następnego testu wersji na serwerze testowym.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_NEXUS_HOST",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa hosta serwera programów. Tryb zdalny narzędzi programów (ssh i rsync) wymaga ustawionego hosta; bez wartości programy działają lokalnie, a katalog programów jest opcjonalny.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia programów.",
     execution: "brak",
   },
   {
@@ -3943,6 +4112,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_PRODUCTION_PATHS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Lista wzorców ścieżek wdrożeniowych rozdzielona przecinkami, chronionych przy wyłączonej blokadzie produkcji. Bez wartości w profilu server obowiązują wzorce katalogów projektów serwerów i ścieżki systemowe, a w profilu standalone lista jest pusta.",
+    effect:
+      "Zmiana obowiązuje od następnej oceny reguł trybu pracy.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PRODUCT_CONTACT",
     kind: "string",
     fallback: "support@danaco-group.pl",
@@ -3955,6 +4136,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_PRODUCT_DIRECTORY",
+    kind: "string",
+    fallback: "danaco-code",
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Nazwa podkatalogu produktu dodawanego do katalogów użytkownika (danych, konfiguracji, podręcznego i stanu), o ile nie użyto jawnych korzeni DANACO_DATA_ROOT, DANACO_CONFIG_ROOT, DANACO_CACHE_ROOT i DANACO_STATE_ROOT.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Dane zapisane pod poprzednią nazwą nie są przenoszone.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PRODUCT_NAME",
     kind: "string",
     fallback: "Danaco Code CLI",
@@ -3964,6 +4157,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Nazwa produktu wyświetlana przez opcję `--version` w terminalu.",
     effect:
       "Zmiana obowiązuje od następnego wywołania.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROFILE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Profil uruchomienia: server zakłada infrastrukturę serwera Danaco (guardy wymuszają odmowy), standalone działa bez niej (guardy ostrzegają). Bez wartości profil wybierany jest automatycznie: server tylko wtedy, gdy nazwa hosta należy do DANACO_KNOWN_SERVERS i istnieje infrastruktura wskazana przez DANACO_INFRA_MARKER. Inna wartość jest ignorowana i oznacza nazwę profilu sesji.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia Code CLI i hooków.",
     execution: "brak",
   },
   {
@@ -4206,6 +4411,30 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Adres proxy łączników MCP. W bieżącym kodzie żaden moduł nie odczytuje tej wartości; adres transportu proxy pochodzi z pola url wpisu serwera typu proxy.",
     effect:
       "Zmiana nie ma obecnie skutku w działaniu kodu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_RESULTS_DIR",
+    kind: "string",
+    fallback: "program-results",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Katalog domyślny wyników uruchomień narzędzia uruchamiającego programy, bezwzględny albo względny wobec katalogu roboczego. Wyniki każdego uruchomienia trafiają do podkatalogu o nazwie uruchomienia, o ile wywołanie nie wskazuje własnego katalogu wyników.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PROGRAMS_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Korzeń katalogu programów: podkatalog catalog z indeksem i kartami, bin z programami, assets z zasobami oraz agents z serwerami MCP. Bez wartości w profilu server korzeniem jest katalog programów serwera ze slotu, a w profilu standalone podkatalog programs katalogu danych produktu. Brak katalogu jest stanem dopuszczalnym: katalog programów jest opcjonalny.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia i hooka.",
     execution: "brak",
   },
   {
@@ -4492,6 +4721,30 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Liczba kolejno odczytanych wierszy wejścia, po której czytnik trybu usługi oddaje sterowanie pętli zdarzeń, aby inne zadania mogły być obsłużone w trakcie czytania długiej serii wierszy. Oddanie sterowania następuje, gdy przekroczony zostanie ten próg albo próg z DANACO_SERVICE_READ_BURST_CHARS.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość 0 lub mniejsza powoduje oddawanie sterowania przed każdym kolejnym wierszem. Wartość niebędąca liczbą skończoną zostaje zastąpiona wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SESSIONS_CACHE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Katalog podręczny kont, w którym hooki trybu pracy szukają katalogów sesji. Bez wartości, gdy nie ustawiono DANACO_SESSIONS_ROOT, w profilu server jest to katalog kont w przestrzeni danych podręcznych serwera, a w profilu standalone podkatalog accounts katalogu podręcznego produktu.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia hooka.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SESSIONS_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Katalog główny sesji. Bez wartości w profilu server jest to katalog sesji kont serwera, a w profilu standalone podkatalog sessions katalogu danych produktu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji i następnego uruchomienia hooka.",
     execution: "brak",
   },
   {
@@ -4792,6 +5045,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Pomija zapis obrazu jądra sesji Code CLI, gdy żaden magazyn stanu nie zmienił się od poprzedniego obrazu tej sesji. Wartość false zapisuje każdy obraz okresowy i obraz przy zamknięciu sesji.",
     effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_STATE_ROOT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Miejsca dla ścieżek",
+    program: "danaco-code-cli",
+    description:
+      "Katalog stanu Code CLI użyty dosłownie. Bez wartości katalog wynika z systemu: w systemie Windows podkatalog danaco-code w katalogu LOCALAPPDATA, w systemie macOS podkatalog danaco-code w katalogu Library/Application Support, w pozostałych systemach podkatalog danaco-code w katalogu XDG_STATE_HOME albo .local/state w katalogu domowym.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Stan zapisany w poprzednim katalogu nie jest przenoszony.",
     execution: "brak",
   },
   {
@@ -8959,6 +9224,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_TRASH_RM_PATHS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Lista pełnych ścieżek opakowań usuwających pliki do kosza, rozdzielona przecinkami. Guard usuwania uznaje wywołanie takiego opakowania za bezpieczne także pod sudo. Do listy dołączane są ścieżki ze slotów serwera, o ile są ustawione; w profilu standalone lista jest domyślnie pusta.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia guarda usuwania.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_TRIGGER_LISTEN_ADDRESS",
     kind: "string",
     fallback: "127.0.0.1",
@@ -9044,6 +9321,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Zewnętrzny adres bazowy ogłaszany nadawcom webhooków, na przykład adres serwera pośredniczącego. Pusta wartość oznacza adres wyprowadzony z adresu i portu nasłuchu.",
     effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRUSTED_BIN_DIRS",
+    kind: "list",
+    fallback: ["/usr/local/sbin", "/usr/local/bin"],
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Lista katalogów programów zaufanych, rozdzielona przecinkami. Programy z tych katalogów oraz z katalogów ze slotów serwera nie są traktowane jako skrypty napisane przez model.",
+    effect:
+      "Zmiana obowiązuje od następnej oceny reguł trybu pracy.",
     execution: "brak",
   },
   {
@@ -9220,6 +9509,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_WORK_DECISIONS_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Katalog rejestru decyzji trybu pracy. Bez wartości w profilu server jest to katalog w danych podręcznych drugiego serwera, a w profilu standalone podkatalog work-decisions katalogu danych produktu.",
+    effect:
+      "Zmiana obowiązuje od następnego zapisu decyzji. Decyzje z poprzedniego katalogu nie są przenoszone.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_WORK_DEFAULT_LOCKS",
     kind: "string",
     fallback: null,
@@ -9292,6 +9593,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_WORK_ORDERS_DIR",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Katalog eksportu zleceń zespołu trybu pracy. Bez wartości w profilu server jest to katalog w danych podręcznych drugiego serwera, a w profilu standalone podkatalog work-orders katalogu danych produktu.",
+    effect:
+      "Zmiana obowiązuje od następnego eksportu zlecenia. Wyeksportowane zlecenia nie są przenoszone.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_WORK_RESUME",
     kind: "string",
     fallback: null,
@@ -9301,6 +9614,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Czas w sekundach bez zmian w transkrypcie po przerwaniu pracy, po którym obserwator wznawia pracę klienta. Brak wartości oznacza 5 sekund. Wartość 0 wyłącza wznawianie.",
     effect:
       "Zmiana obowiązuje od następnego uruchomienia obserwatora. Wartość niebędąca liczbą jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_WORK_RULES_FILE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Tryb pracy",
+    program: "danaco-code-cli",
+    description:
+      "Plik reguł pracy podawany w komunikacie odmowy powtórki testu. Bez wartości plik wynika z katalogu konfiguracji serwera w profilu server albo z katalogu konfiguracji produktu w profilu standalone.",
+    effect:
+      "Zmiana obowiązuje od następnej odmowy powtórki testu.",
     execution: "brak",
   },
   {

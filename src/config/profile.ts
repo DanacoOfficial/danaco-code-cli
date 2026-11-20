@@ -81,11 +81,24 @@ function isStandalone(input: ProfileInput = {}): boolean {
   return profileMode(input) === "standalone";
 }
 
+/**
+ * Nazwa serwera bieżącego hosta w profilu `server`: krótka nazwa hosta, gdy należy do znanych
+ * serwerów, inaczej pierwszy znany serwer. Poza profilem `server` albo bez znanych serwerów
+ * wynikiem jest wartość `undefined`.
+ */
+function profileServer(input: ProfileInput = {}): string | undefined {
+  const env = input.env ?? process.env;
+  if (!isServerProfile(input)) return undefined;
+  const known = envList(env, KNOWN_SERVERS_VARIABLE, []);
+  const host = resolveHostname(input, env).split(".")[0] ?? "";
+  return known.includes(host) ? host : known[0];
+}
+
 function guardsEnforced(input: ProfileInput = {}): boolean {
   const env = input.env ?? process.env;
   const profile = resolveProfile(input);
   return envBoolean(env, GUARDS_STRICT_VARIABLE, profile.guardsMode === "enforce");
 }
 
-export { resolveProfile, profileMode, isServerProfile, isStandalone, hasDanacoInfra, guardsEnforced };
+export { resolveProfile, profileMode, isServerProfile, isStandalone, hasDanacoInfra, guardsEnforced, profileServer };
 export type { Profile, ProfileInput, ProfileMode, GuardsMode };
