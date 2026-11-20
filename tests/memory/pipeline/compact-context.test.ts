@@ -14,7 +14,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBuiltinRegistry } from "../../../src/commands/index.ts";
 import { createEngine } from "../../../src/engine/index.ts";
-import { saveTranscript, transcriptPath } from "../../../src/engine/transcript.ts";
 import { runSlash } from "../../../src/launcher/slash.ts";
 import type { SlashHost } from "../../../src/launcher/slash.ts";
 import type { MessageParam } from "../../../src/sdk/types.ts";
@@ -358,7 +357,8 @@ async function startResumed(script: Script, env: Record<string, string>): Promis
   for (const path of [cwd, join(root, "home"), dir]) mkdirSync(path, { recursive: true });
   const model = env["DANACO_ENGINE_MODEL"] ?? "stub";
   const turns = [{ number: 1, message: "przeczytaj pliki", startedAt: Date.now() - 7300000, endedAt: Date.now() - 7200000, index: 0 }];
-  saveTranscript(transcriptPath(dir, "history.json"), { sessionId: id, model, cwd, savedAt: new Date().toISOString(), messages: readHistory(), turns });
+  const saved = { version: 1, sessionId: id, model, cwd, savedAt: new Date().toISOString(), messages: readHistory(), turns };
+  writeFileSync(join(dir, "history.json"), JSON.stringify(saved) + "\n", { mode: 0o600 });
   const gateway = startGatewayStub(script);
   const hookCalls: HookCall[] = [];
   const engineEnv = { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: join(root, "home"), DANACO_AUTH_API_KEY: "test-key", DANACO_AUTH_API_URL: gateway.url, DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"), ...env };
