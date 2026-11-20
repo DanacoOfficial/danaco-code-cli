@@ -24,6 +24,8 @@ import type { OperationOf } from "../requests.ts";
 import { imageTag, ensureImage } from "./studio-image.ts";
 import { removeContainer as removeLocalContainer, shortHash, slug } from "./containers.ts";
 import { filled, settingsOf } from "./settings.ts";
+import { snapshotFields, snapshotOperation, snapshotRepository } from "./snapshot.ts";
+import type { ContainerBackend } from "./snapshot.ts";
 import { checked, discard, ensureDirectory, mountSpec, processText, readJson, runtime, StudioError, userArguments, writeJson, writeText } from "./studio-host.ts";
 import type { StudioRun } from "./studio-host.ts";
 import { dimensions, kindOfProfile, pairs, STUDIO, studioKinds, toolCommand, words } from "./studio-settings.ts";
@@ -552,6 +554,34 @@ async function stopSession(run: StudioRun): Promise<Record<string, unknown>> {
 }
 
 /**
+ * Wykonuje działanie na migawkach kontenera sesji sandboxa: tworzenie, listę, przywrócenie albo usunięcie. Migawka
+ * jest obrazem kontenera; przywrócenie odtwarza kontener sesji z tego obrazu, a następnie odczytuje porty hosta na nowo.
+ *
+ * @param run Kontekst wykonania operacji.
+ * @returns Pola odpowiedzi operacji migawki.
+ * @throws StudioError, gdy brak działającej sesji, a StackError, gdy działanie na migawkach się nie powiedzie.
+ */
+async function snapshotSession(run: StudioRun): Promise<Record<string, unknown>> {
+  const operation = run.local.call.request.operation as OperationOf<"snapshot">;
+  const session = await activeSession(run);
+  const kind = requireKind(run, session.record.profil);
+  const backend: ContainerBackend = {
+    strategy: "container",
+    container: session.record.kontener,
+    repository: snapshotRepository(run.local, session.record.kontener),
+    recreate: (reference) => sessionRunArgs(run, session, kind, reference),
+    ready: async () => {
+      await checked(run, ["exec", session.record.kontener, run.settings.PROGRAM_PATH, "gotowosc", String(run.settings.START_S)], "odtworzenie sandboxa", { timeoutS: run.settings.START_S + run.settings.RUNTIME_TIMEOUT_S });
+      if (published(run)) {
+        session.record.porty = { vnc: await hostPort(run, session.record.kontener, run.settings.VNC_PORT), podglad: await hostPort(run, session.record.kontener, run.settings.PREVIEW_PORT) };
+        saveSession(session);
+      }
+    },
+  };
+  return snapshotFields(await snapshotOperation(run.local, backend, operation.action, operation.name));
+}
+
+/**
  * Składa adres podglądu sesji albo ciąg pusty, gdy sesja nie publikuje portów.
  *
  * @param run Kontekst wykonania operacji.
@@ -595,7 +625,7 @@ function statusKinds(run: StudioRun, sessions: readonly Session[]): StudioKind[]
 
 export {
   brokerProfile, poolName, loadSessions, saveSession, touch, containerStates, requireKind, locateSession, activeSession, describeSession, kindState,
-  startSession, stopSession, previewAddress, previewDescription, statusKinds, removeContainer, sessionKey, containerName, published,
+  startSession, stopSession, snapshotSession, previewAddress, previewDescription, statusKinds, removeContainer, sessionKey, containerName, published,
 };
 export type { Session, SessionRecord, Ports };
 

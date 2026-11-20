@@ -45,6 +45,9 @@ type RenderRequest =
   | { mode: "cancel"; id: string }
   | { mode: "fetch"; id: string; targetDir: string };
 
+/** Działanie na migawce maszyny: utworzenie, lista, przywrócenie albo usunięcie (tylko forma lokalna). */
+type SnapshotAction = "create" | "list" | "restore" | "delete";
+
 /** Pola `sourceDir`, `targetDir`, `targetFile` i `project` to ścieżki hosta Code CLI, pozostałe ścieżki leżą w maszynie. */
 type VmOperation =
   | { op: "pools" }
@@ -64,7 +67,8 @@ type VmOperation =
   | { op: "render"; render: RenderRequest }
   | { op: "sheet"; targetFile: string; file: string }
   | { op: "preview" }
-  | { op: "profile"; next: string };
+  | { op: "profile"; next: string }
+  | { op: "snapshot"; action: SnapshotAction; name: string };
 
 /** Nazwa operacji maszyny, czyli wartość pola `op` operacji. */
 type OperationName = VmOperation["op"];
@@ -80,7 +84,7 @@ interface VmRequest {
   operation: VmOperation;
 }
 
-export type { PointerAction, TouchAction, RenderOptions, RenderRequest, VmOperation, OperationName, OperationOf, VmRequest };
+export type { SnapshotAction, PointerAction, TouchAction, RenderOptions, RenderRequest, VmOperation, OperationName, OperationOf, VmRequest };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

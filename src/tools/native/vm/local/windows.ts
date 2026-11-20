@@ -29,6 +29,8 @@ import { argumentsOf, readLocalSettings, settingsOf, signalOf, transferLimits } 
 import { windowsArguments } from "./acceleration.ts";
 import { powershellQuote, sshAnswers, sshRun } from "./access.ts";
 import type { SshTarget } from "./access.ts";
+import { refreshSessionPorts, snapshotOperation, snapshotVmResult } from "./snapshot.ts";
+import type { Qcow2Backend } from "./snapshot.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 import { actionsProblem, readVncSettings, vncInput, vncScreenshot } from "./vnc.ts";
 import type { VncCapture, VncReplay, VncTarget } from "./vnc.ts";
@@ -452,6 +454,29 @@ async function windowsPointer(local: LocalContext, windows: WindowsSettings, vnc
 }
 
 /**
+ * Wykonuje działanie na migawkach dysku qcow2 maszyny Windows: tworzenie, listę, przywrócenie albo usunięcie. Po
+ * zmianie maszyna jest uruchamiana ponownie, a jej porty hosta i gotowość (SSH oraz pulpit) są ustalane na nowo.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param windows Konfiguracja stosu Windows.
+ * @param operation Operacja migawki.
+ * @returns Wynik działania na migawkach.
+ */
+async function windowsSnapshot(local: LocalContext, windows: WindowsSettings, operation: OperationOf<"snapshot">): Promise<VmResult> {
+  const active = activeSession(local);
+  const storage = storageOf(active.place.dir);
+  const backend: Qcow2Backend = {
+    strategy: "qcow2",
+    container: active.place.name,
+    disk: windows.STORAGE_MOUNT + "/" + windows.DISK_FILE,
+    img: (args) =>
+      runHelper(local, { image: windows.IMAGE, entrypoint: windows.QEMU_IMG_PROGRAM, args, mounts: [[windowsTemplateDir(local), windows.TEMPLATE_MOUNT, true], [storage, windows.STORAGE_MOUNT, false]], what: "qemu-img " + (args[0] ?? "") }),
+    ready: async () => void (await windowsReady(local, windows, active.place, await refreshSessionPorts(local, active))),
+  };
+  return snapshotVmResult(await snapshotOperation(local, backend, operation.action, operation.name));
+}
+
+/**
  * Kieruje żądaną operację puli Windows do właściwej procedury obsługi.
  *
  * @param local Kontekst puli lokalnej.
@@ -480,6 +505,8 @@ async function windowsOperation(local: LocalContext, windows: WindowsSettings, v
       return windowsScreenshot(local, windows, vnc, operation);
     case "pointer":
       return windowsPointer(local, windows, vnc, operation);
+    case "snapshot":
+      return windowsSnapshot(local, windows, operation);
     default:
       throw new StackError("pula windows nie ma operacji " + operation.op);
   }

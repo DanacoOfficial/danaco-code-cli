@@ -32,6 +32,8 @@ import { hostIdentity, outcomeText, StackError } from "./runtime.ts";
 import { argumentsOf, filled, MEGABYTE, readLocalSettings, settingsOf, transferLimits } from "./settings.ts";
 import { copyFile, sshAnswers, sshRun, unixQuote } from "./access.ts";
 import type { SshTarget } from "./access.ts";
+import { refreshSessionPorts, snapshotOperation, snapshotVmResult } from "./snapshot.ts";
+import type { Qcow2Backend } from "./snapshot.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 
 /**
@@ -296,6 +298,28 @@ async function linuxDownload(local: LocalContext, linux: LinuxSettings, operatio
 }
 
 /**
+ * Wykonuje działanie na migawkach dysku qcow2 maszyny Linux: tworzenie, listę, przywrócenie albo usunięcie. Po
+ * zmianie maszyna jest uruchamiana ponownie, a jej porty hosta i gotowość są ustalane na nowo.
+ *
+ * @param local Kontekst puli lokalnej.
+ * @param linux Konfiguracja stosu Linux.
+ * @param operation Operacja migawki.
+ * @returns Wynik działania na migawkach.
+ */
+async function linuxSnapshot(local: LocalContext, linux: LinuxSettings, operation: OperationOf<"snapshot">): Promise<VmResult> {
+  const active = activeSession(local);
+  const template = templateDir(local);
+  const backend: Qcow2Backend = {
+    strategy: "qcow2",
+    container: active.place.name,
+    disk: linux.SESSION_MOUNT + "/" + linux.DISK_FILE,
+    img: (args) => qemuImg(local, linux, [[template, linux.TEMPLATE_MOUNT, true], [active.place.dir, linux.SESSION_MOUNT, false]], args),
+    ready: async () => void (await linuxReady(local, linux, active.place, await refreshSessionPorts(local, active))),
+  };
+  return snapshotVmResult(await snapshotOperation(local, backend, operation.action, operation.name));
+}
+
+/**
  * Kieruje żądaną operację puli Linux do właściwej procedury: stanu, startu, zatrzymania, polecenia, przesłania albo pobrania.
  *
  * @param local Kontekst puli lokalnej.
@@ -319,6 +343,8 @@ async function linuxOperation(local: LocalContext, linux: LinuxSettings): Promis
       return linuxUpload(local, linux, operation);
     case "download":
       return linuxDownload(local, linux, operation);
+    case "snapshot":
+      return linuxSnapshot(local, linux, operation);
     default:
       throw new StackError("pula linux to maszyna bez ekranu i bez operacji " + operation.op + " — wyniki sprawdzaj poleceniem albo pobierz");
   }

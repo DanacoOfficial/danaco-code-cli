@@ -300,6 +300,9 @@ const HANDLERS: { [N in OperationName]: Handler<N> } = {
   sheet: sheetOperation,
   preview: (link, request) => simple(link, request, "podglad"),
   profile: profileOperation,
+  snapshot: () => {
+    throw refusal("migawki maszyn są dostępne tylko w formie lokalnej; usługa chmurowa nie udostępnia operacji migawki");
+  },
 };
 
 /**

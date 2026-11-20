@@ -24,7 +24,7 @@ import { checked, interpreter, openRun, remainingMs, runtime, StudioError, Studi
 import type { StudioRun } from "./studio-host.ts";
 import { listRenders, refreshRenders, renderLoad, renderOperation } from "./studio-render.ts";
 import {
-  activeSession, brokerProfile, containerStates, kindState, loadSessions, previewDescription, requireKind, saveSession, startSession, statusKinds, stopSession, poolName,
+  activeSession, brokerProfile, containerStates, kindState, loadSessions, previewDescription, requireKind, saveSession, snapshotSession, startSession, statusKinds, stopSession, poolName,
 } from "./studio-session.ts";
 import type { Session } from "./studio-session.ts";
 import { readStudioSettings, studioKinds, words } from "./studio-settings.ts";
@@ -256,6 +256,8 @@ async function perform(run: StudioRun, screen: StudioScreen): Promise<Outcome> {
       return profileOutcome(run, await activeSession(run));
     case "sheet":
       return json(await buildSheet(run, await activeSession(run)));
+    case "snapshot":
+      return json(await snapshotSession(run));
     default:
       throw new StudioError("operacja " + operation.op + " nie należy do środowiska design-studio");
   }
