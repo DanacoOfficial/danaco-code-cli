@@ -54,7 +54,7 @@ Narzędzie nie ma poleceń. Wywołanie podaje `file_path` z treścią albo list�
 
 ## Zabezpieczenia zapisu
 
-1. **Odczyt przed zmianą.** Nadpisanie istniejącego pliku wymaga odczytu `Read` w tej sesji (wystarcza `header_only`) albo zgodnego `expect_sha256`. Plik zmieniony po odczycie daje `ERR stale`. Wymóg obejmuje także `dry_run`. Plik utworzony albo zapisany w tej sesji przez `Write` nie wymaga ponownego odczytu.
+1. **Odczyt przed zmianą.** Nadpisanie istniejącego pliku wymaga odczytu `Read` w bieżącej sesji (wystarcza `header_only`) albo zgodnego `expect_sha256`. Plik zmieniony po odczycie daje `ERR stale`. Wymóg obejmuje także `dry_run`. Plik utworzony albo zapisany w bieżącej sesji przez `Write` nie wymaga ponownego odczytu.
 2. **Adresowanie strukturalne.** `target` ogranicza zapis do jednego elementu: narzędzie samo wyznacza jego granice, więc treść poza elementem nie może zostać naruszona. Komentarz kończący wiersz klucza YAML i TOML zostaje.
 3. **Alarm ingerencji.** Nadpisanie porównuje elementy pliku (funkcje, klasy, metody, klucze, sekcje). Elementy zmienione są celem zapisu; każdy element, który znika, wstrzymuje zapis blokiem `!!! ALARM: ZMIANA WYKRACZA POZA WSKAZANY CEL — ZAPIS WSTRZYMANY !!!` z wykazem `- function average (w. 9–12): usunięty`. Plik pozostaje nietknięty. Alarm zgłasza też `(struktura pliku)`, gdy plik po zmianie przestaje się parsować, i `(utrata treści)`, gdy elementy pozostające z nazwy tracą znaczną część wierszy.
 4. **Potwierdzanie elementów.** Ostatni wiersz alarmu podaje gotową wartość: `powtórz wywołanie z intended=["average","Report"]`. Powtórz to samo wywołanie z `intended` wyłącznie wtedy, gdy każdy wymieniony element ma rzeczywiście zniknąć. Alarm może wystąpić ponownie z nową pozycją; kolejne wywołanie podaje wszystkie potwierdzone pozycje naraz.
@@ -147,7 +147,7 @@ WYCOFANO op-4: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Nadpisanie istniejącego pliku wymaga wcześniejszego odczytu `Read` w tej sesji albo zgodnego `expect_sha256`.
+- Nadpisanie istniejącego pliku wymaga wcześniejszego odczytu `Read` w bieżącej sesji albo zgodnego `expect_sha256`.
 - Alarm przed zapisem: gdy z pliku zniknęłyby funkcje, klucze albo sekcje, wynik zaczyna blok `!!! ALARM`, a plik pozostaje nietknięty. Zapis następuje dopiero po powtórzeniu wywołania z `intended` z ostatniego wiersza alarmu. Potwierdzaj wyłącznie elementy, które mają zniknąć; w innym razie popraw treść.
 - Samoczynne wycofanie: nowy błąd składni albo diagnostyki po zapisie daje `WYCOFANO op-N` i przywraca treść sprzed zmiany. Popraw treść i zapisz ponownie.
 - Podgląd bez zapisu daje `dry_run: true`. Każdą operację `op-N` cofa `Undo`; plik utworzony trafia wtedy do kosza sesji.
@@ -155,7 +155,7 @@ WYCOFANO op-4: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany
 
 ## Pułapki i typowe błędy
 
-- `ERR not_read: Plik nie został odczytany w tej sesji: … Odczytaj plik narzędziem Read albo podaj expect_sha256.` — dotyczy także `dry_run`.
+- `ERR not_read: Plik nie został odczytany …: … Odczytaj plik narzędziem Read albo podaj expect_sha256.` — dotyczy także `dry_run`.
 - `ERR stale: Plik ma sha256 f01bc111fdce, oczekiwano 00000000` — plik zmienił się; odczytaj aktualną treść.
 - `ERR exists: Plik już istnieje` — `mode: "create"` nie nadpisuje; użyj `overwrite` albo `Edit`.
 - `ERR not_found: Brak katalogu nadrzędnego: … Podaj mkdir_parents=true.` Ten sam kod zwraca `target` na pliku nieistniejącym: `Zapis strukturalny wymaga istniejącego pliku: …`.

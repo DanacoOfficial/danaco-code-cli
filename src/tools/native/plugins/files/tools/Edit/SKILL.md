@@ -87,7 +87,7 @@ Przyjmuje parametry zmiany polecenia `edit` (bez `dry_run`, `diff`, `context_lin
 
 ## Zabezpieczenia zmiany
 
-1. **Odczyt przed zmianą.** Każdy zmieniany plik wymaga odczytu `Read` w tej sesji albo zgodnego skrótu (`expect_sha256`, w planie także `known`). Brak odczytu daje `ERR not_read`, plik zmieniony po odczycie `ERR stale`.
+1. **Odczyt przed zmianą.** Każdy zmieniany plik wymaga odczytu `Read` w bieżącej sesji albo zgodnego skrótu (`expect_sha256`, w planie także `known`). Brak odczytu daje `ERR not_read`, plik zmieniony po odczycie `ERR stale`.
 2. **Adresowanie strukturalne.** `target` wskazuje element po nazwie zamiast po tekście. Granice elementu wyznacza narzędzie: element kodu obejmuje przylegające powyżej komentarze i dekoratory, klucz JSON, YAML albo TOML samą wartość, sekcja Markdown nagłówek z treścią sekcji. Zmiana z `target` nie może dotknąć niczego poza elementem bez alarmu.
 3. **Dopasowanie odporne.** `old_string` nie musi zgadzać się co do wcięć, spacji końcowych, białych znaków wewnątrz wiersza ani końców wierszy. Narzędzie stosuje najściślejszy tryb, który daje trafienie, i dopisuje notę `dopasowanie: pominięto różnice białych znaków`. Tekst zastępczy dostaje wcięcie i końce wierszy pliku, także przy `target` bez `old_string` (symbol i wielowierszowa wartość klucza JSON); plik bez końcowego znaku nowego wiersza pozostaje bez niego. Odmowa następuje wyłącznie przy braku trafienia (`ERR no_match` z najbliższym fragmentem) albo niejednoznaczności (`ERR ambiguous_match` z wierszami i nazwami obejmujących elementów).
 4. **Zamiana świadoma składni.** `replace_all` nazwy w pliku kodu zmienia wyłącznie całe identyfikatory w kodzie; wystąpienia w komentarzach i napisach są pomijane i policzone w wyniku (`pominięto wystąpienia: 2 w komentarzach i napisach`). Zamiana jednym krokiem bez `target`, która obejmuje więcej niż 3 elementy, wymaga potwierdzenia elementów w `intended` albo planu.
@@ -239,7 +239,7 @@ plan-2: plików 1, zmian 1 (+0 -5); nic nie zapisano — wykonanie: action=apply
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Zmieniany plik wymaga odczytu `Read` w tej sesji albo zgodnego `expect_sha256`.
+- Zmieniany plik wymaga odczytu `Read` w bieżącej sesji albo zgodnego `expect_sha256`.
 - Dopasowanie `old_string` pomija różnice wcięć i białych znaków; styl pliku zostaje zachowany.
 - Alarm przed zapisem: zmiana naruszająca element inny niż cel daje blok `!!! ALARM` i nie zmienia pliku. Zapis następuje po powtórzeniu wywołania z `intended` z ostatniego wiersza alarmu; potwierdzaj wyłącznie elementy, które mają być zmienione, w innym razie zawęź zmianę przez `target`.
 - Dwa kroki: zmiana wielu plików i usunięcie elementu wymagają `action: "plan"`, a potem `action: "apply"` z `plan_id`.
