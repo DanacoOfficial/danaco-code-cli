@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Sesja Code CLI (src/session) — transkrypt, wznowienie i polecenia sesji
+Odpowiedzialność: Dokument opisuje moduł sesji Code CLI: zapis transkryptu, wznowienie sesji, katalog sesji oraz polecenia sesji.
+Zależności:       Moduł src/session oraz moduły src/launcher i src/commands.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Sesja Code CLI (`src/session`) — transkrypt, wznowienie i polecenia sesji
 
 Podsystem sesji zapisuje rozmowę w katalogu sesji, wznawia ją, rozwidla, czyści i przewija w trybie
@@ -233,3 +241,9 @@ process <pid>.` (kod 1), a ponowne uruchomienie procesu roboczego zwraca
 | `tests/core/journal.test.ts` | wiersz urwany i prawa 0600 dziennika |
 | `tests/engine/native-link.test.ts` | sesja narzędzi po zamknięciu i zamknięcie sesji narzędzi wszystkich katalogów połączenia; wydanie kolejki Operatora po turze z raportem i po zmianie kolejki |
 | `tests/session/*.test.ts` | procesy `bun src/cli.ts` na zaślepce bramy: wznowienie, kontynuacja, rozwidlenie, `/clear`, przewijanie, blokada, agenci |
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
