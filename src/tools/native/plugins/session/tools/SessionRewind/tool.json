@@ -1,7 +1,7 @@
 {
   "name": "SessionRewind",
   "plugin": "session",
-  "short": "Cofa turę rozmowy i wykonuje ją ponownie: przywraca pliki do punktu kontrolnego sprzed tury, obcina rozmowę i przekazuje wiadomość ze wskazówką albo z nową treścią, a stan sprzed cofnięcia zachowuje jako próbę do porównania i przyjęcia. Narzędzie uruchamia wyłącznie Operator; agent nie cofa własnych tur, a same pliki przywraca narzędziem SessionCheckpoint albo Undo.",
+  "short": "Cofa turę rozmowy i wykonuje ją ponownie: przywraca pliki do punktu kontrolnego sprzed tury, obcina rozmowę i przekazuje wiadomość ze wskazówką albo nową treścią, a stan sprzed cofnięcia zachowuje jako próbę do porównania i przyjęcia. Uruchamia je wyłącznie Operator; agent nie cofa własnych tur, a pliki przywraca SessionCheckpoint albo Undo.",
   "program": {
     "key": "session",
     "directory": "session/rewind"

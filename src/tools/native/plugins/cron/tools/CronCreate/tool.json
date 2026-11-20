@@ -1,7 +1,7 @@
 {
   "name": "CronCreate",
   "plugin": "cron",
-  "short": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie wykonywane według wyrażenia cron, co stały interwał albo jednorazowo o wskazanej porze, z wynikiem każdego uruchomienia doręczanym zdarzeniem; potrafi też uruchomić istniejące zadanie od razu. Użyj zamiast czekania i pętli odpytującej, gdy coś ma się stać później albo cyklicznie. Zadanie nie uruchamia agentów, a polecenie wykonywane teraz zleca Bash.",
+  "short": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie według wyrażenia cron, interwału albo jednorazowo o wskazanej porze, z wynikiem uruchomień w zdarzeniach; uruchamia też zadanie od razu. Użyj zamiast czekania i pętli odpytującej, gdy coś ma się stać później albo cyklicznie. Nie uruchamia agentów, a polecenie na teraz wykonuje Bash.",
   "program": {
     "key": "cron",
     "directory": "cron"

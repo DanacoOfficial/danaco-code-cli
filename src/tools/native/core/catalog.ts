@@ -20,8 +20,10 @@ const TOOL_FILE = "tool.json";
 const SCHEMA_FILE = "schema.json";
 const SKILL_FILE = "SKILL.md";
 
-/** Najdłuższy opis krótki narzędzia w wykazie startowym. */
+/** Najdłuższy opis krótki narzędzia w wykazie startowym (limit twardy, także dla opisu zastępczego z kodu). */
 const SHORT_LIMIT = 500;
+/** Cel Operatora dla opisu krótkiego z `tool.json`; dłuższy opis jest naruszeniem kontroli pluginów także poza trybem ścisłym. */
+const SHORT_TARGET = 350;
 /** Znacznik nieuzupełnionej treści szkieletu. */
 const SKELETON_MARKER = "SZKIELET";
 /** Pole wywołania, które zwraca definicję narzędzia bez jego wykonania. */
@@ -380,6 +382,7 @@ export {
   SCHEMA_FILE,
   SKILL_FILE,
   SHORT_LIMIT,
+  SHORT_TARGET,
   SKELETON_MARKER,
   DEFINITION_PARAMETER,
   SKILL_SECTIONS,

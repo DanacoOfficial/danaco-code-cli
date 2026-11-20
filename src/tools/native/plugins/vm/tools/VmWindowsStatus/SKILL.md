@@ -45,6 +45,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 ### Forma lokalna (`local`)
 
 - Sesje z etykiet kontenerów `<DANACO_VM_LOCAL_LABEL_PREFIX>.environment=windows` (`<program> ps` i `inspect`): widać maszyny wszystkich sesji Code CLI tego konta na hoście. Gniazda `DANACO_VM_LOCAL_SLOTS` (domyślnie 2), kolejka zawsze 0; `wolne miejsce` dotyczy systemu plików katalogu stanu.
+- Gotowa sesja, której kontener przestał działać (zatrzymany albo usunięty poza Code CLI), a katalog sesji został, traci gniazdo: stan kontenera potwierdza `<program> inspect`, sesja wypada z wykazu, a wynik dostaje wiersz `gniazdo <n> zwolnione: maszyna sesji <vm_session> nie działa (kontener zatrzymany); katalog sesji zostaje do Stop albo ponownego Start tej sesji`. Wynik z takim wierszem nie jest skracany przez `unchanged_since`.
 - Limit operacji 60 s (`DANACO_TOOLS_VM_STATUS_TIMEOUT_S`); błąd środowiska kontenerów daje kod 1 (`DANACO_VM_LOCAL_ERROR_CODE`).
 - Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 2 wątki procesora, 4096 MB pamięci, 64 GB wolnego miejsca katalogu stanu, programy `ssh` i `ssh-keygen`; host bez nich zgłasza powody i wskazuje formę `cloud`.
 

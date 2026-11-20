@@ -1,7 +1,7 @@
 {
   "name": "ProgramsCatalog",
   "plugin": "programs",
-  "short": "Przegląda katalog programów zainstalowanych na serwerze programów: zwraca wykaz kategorii z liczbą programów, podkategorie wskazanej kategorii albo programy podkategorii, po jednym wierszu z opisem. Użyj, gdy nie wiadomo, w jakiej dziedzinie szukać, oraz przed uznaniem, że programu do zadania nie ma. Program według opisu zadania znajduje SearchPrograms.",
+  "short": "Przegląda katalog programów zainstalowanych na serwerze programów: zwraca kategorie z liczbą programów, podkategorie wskazanej kategorii albo programy podkategorii, po jednym wierszu z opisem. Użyj, gdy nie wiadomo, w jakiej dziedzinie szukać, i przed uznaniem, że programu do zadania nie ma; program według opisu zadania znajduje SearchPrograms.",
   "program": {
     "key": "programs",
     "directory": "programs"

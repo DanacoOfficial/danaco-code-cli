@@ -59,6 +59,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 - Polecenie: skrypt PowerShell `-EncodedCommand` przez SSH w `C:\praca` (kod programu przez `exit $LASTEXITCODE`, szerokość wierszy 4096); `desktop=true` uruchamia program z oknem zadaniem harmonogramu w sesji pulpitu i zwraca plik dziennika `.srodowisko\okno-<id>.log`. Po limicie czasu procesy uruchomione z katalogu pracy są kończone. Polecenie ma od 1 do 16000 znaków.
 - Wyjście jest zbierane z procesu SSH albo środowiska kontenerów; limit operacji to `timeout_s` plus 60 s (`DANACO_TOOLS_VM_CLIENT_MARGIN_S`).
+- Sesja, której gniazdo zwolnił stan albo start po utracie kontenera, daje błąd `maszyna sesji <vm_session> nie działa (<powód>), gniazdo zwolnione — zakończ sesję (Stop) albo zacznij od nowa (Start)`.
 - Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 2 wątki procesora, 4096 MB pamięci, 64 GB wolnego miejsca katalogu stanu, programy `ssh` i `ssh-keygen`; host bez nich zgłasza powody i wskazuje formę `cloud`.
 
 ### Forma chmury (`cloud`)

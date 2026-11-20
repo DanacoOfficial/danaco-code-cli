@@ -1,7 +1,7 @@
 {
   "name": "AgentReview",
   "plugin": "agent",
-  "short": "Zleca niezależny przegląd zmiany panelowi agentów tylko do odczytu, osobno dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji, i zwraca jeden werdykt z oceną 0–100 oraz ważonymi ustaleniami. Przedmiotem jest drzewo robocze, rewizja, zmiany przygotowane do rewizji, wskazane pliki albo worktree agenta. Użyj przed rewizją lub przed AgentMerge, a szybką samokontrolę różnic bez agentów wykonuje GitReview.",
+  "short": "Zleca niezależny przegląd panelowi agentów tylko do odczytu, osobno dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji; zwraca werdykt z oceną 0–100 i ważonymi ustaleniami. Ocenia drzewo robocze, rewizję, indeks, pliki albo worktree agenta. Użyj przed rewizją lub AgentMerge; samokontrolę bez agentów daje GitReview.",
   "program": {
     "key": "agents",
     "directory": "agents/review"

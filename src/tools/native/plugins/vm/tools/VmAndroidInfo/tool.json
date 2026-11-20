@@ -1,7 +1,7 @@
 {
   "name": "VmAndroidInfo",
   "plugin": "vm",
-  "short": "Zwraca skrócony opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Użyj raz na początku pracy z emulatorem, bo bez tego odczytu start sesji i polecenia w urządzeniu są odrzucane; bieżącą zajętość gniazd pokazuje VmAndroidStatus.",
+  "short": "Zwraca opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Użyj raz przed pracą z emulatorem, bo bez tego odczytu start i polecenia są odrzucane; zajętość gniazd pokazuje VmAndroidStatus.",
   "program": {
     "key": "vm",
     "directory": "vm"

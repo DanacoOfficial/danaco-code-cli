@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "AgentDebug",
-      "short": "Uruchamia agenta debugowania, który musi odczytać każdy wiersz każdego pliku zakresu jednego repozytorium, zanim zakończy pracę, szuka przyczyny błędu, może poprawiać odczytany kod i zwraca ustalenia z dowodami oraz edycje możliwe do cofnięcia. Użyj przy błędzie o nieznanej przyczynie, gdy wymagany jest pełny przegląd kodu z mierzonym pokryciem. Zadanie naprawcze o znanym miejscu zleca AgentStart.",
+      "short": "Uruchamia agenta debugowania, który szuka przyczyny błędu, musi odczytać każdy wiersz plików zakresu jednego repozytorium, może poprawiać odczytany kod i zwraca ustalenia z dowodami oraz edycje do cofnięcia. Użyj przy błędzie o nieznanej przyczynie, gdy trzeba przejrzeć cały kod z mierzonym pokryciem; poprawkę w znanym miejscu zleca AgentStart.",
       "program": "agents",
       "path": "tools/AgentDebug",
       "side_effects": "write",
@@ -52,7 +52,7 @@
     },
     {
       "name": "AgentMerge",
-      "short": "Przenosi zmiany z worktree agenta do drzewa głównego w dwóch krokach: podgląd z kontrolą zakresu zapisu i konfliktów tworzy plan, a wykonanie planu zapisuje pliki jedną operacją cofaną przez Undo, bez rewizji scalającej. Użyj po zakończeniu agenta pracującego w osobnym worktree, najlepiej po AgentReview. Agent bez worktree zapisuje od razu w drzewie głównym i scalenia nie wymaga.",
+      "short": "Przenosi zmiany z worktree agenta do drzewa głównego w dwóch krokach: podgląd z kontrolą zakresu zapisu i konfliktów tworzy plan, a wykonanie zapisuje pliki jedną operacją cofaną przez Undo, bez rewizji scalającej. Użyj po zakończeniu agenta w osobnym worktree, najlepiej po AgentReview; agent bez worktree zapisuje od razu w drzewie głównym.",
       "program": "agents",
       "path": "tools/AgentMerge",
       "side_effects": "write",
@@ -65,7 +65,7 @@
     },
     {
       "name": "AgentResult",
-      "short": "Odczytuje ponownie stan i wynik jednego agenta w tle: raport zwięzły, wybraną część, pełny tekst, ostatnie kroki albo zestawienie zmian w jego katalogu. Użyj, gdy raport tury wymaga uzupełnienia albo trzeba sprawdzić, co robi pracujący agent. Wynik tury przychodzi sam, więc narzędzie nie służy do odpytywania, a wykaz wszystkich agentów daje AgentList.",
+      "short": "Odczytuje ponownie stan i wynik jednego agenta w tle: raport zwięzły, wybraną część, pełny tekst, ostatnie kroki albo zestawienie zmian w jego katalogu. Użyj, gdy raport tury wymaga uzupełnienia albo trzeba sprawdzić, co robi pracujący agent. Wynik tury przychodzi sam, więc narzędzie nie służy do odpytywania; wykaz agentów daje AgentList.",
       "program": "agents",
       "path": "tools/AgentResult",
       "side_effects": "read",
@@ -74,7 +74,7 @@
     },
     {
       "name": "AgentReview",
-      "short": "Zleca niezależny przegląd zmiany panelowi agentów tylko do odczytu, osobno dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji, i zwraca jeden werdykt z oceną 0–100 oraz ważonymi ustaleniami. Przedmiotem jest drzewo robocze, rewizja, zmiany przygotowane do rewizji, wskazane pliki albo worktree agenta. Użyj przed rewizją lub przed AgentMerge, a szybką samokontrolę różnic bez agentów wykonuje GitReview.",
+      "short": "Zleca niezależny przegląd panelowi agentów tylko do odczytu, osobno dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji; zwraca werdykt z oceną 0–100 i ważonymi ustaleniami. Ocenia drzewo robocze, rewizję, indeks, pliki albo worktree agenta. Użyj przed rewizją lub AgentMerge; samokontrolę bez agentów daje GitReview.",
       "program": "agents",
       "path": "tools/AgentReview",
       "side_effects": "exec",
@@ -88,7 +88,7 @@
     },
     {
       "name": "AgentSend",
-      "short": "Przesyła wiadomość agentowi w tle i doręcza jego odpowiedź jako wynik: wznawia agenta zakończonego albo zatrzymanego z zachowaniem kontekstu, a pracującemu przekazuje korektę po bieżącej turze lub natychmiast z przerwaniem kroku. Użyj do decyzji, o którą agent pyta, korekty zadania albo kolejnego etapu tej samej pracy. Nową, niezależną pracę uruchamia AgentStart.",
+      "short": "Przesyła wiadomość agentowi w tle i doręcza jego odpowiedź: wznawia agenta zakończonego albo zatrzymanego z zachowaniem kontekstu, a pracującemu przekazuje korektę po bieżącej turze lub od razu z przerwaniem kroku. Użyj do decyzji, o którą agent pyta, korekty zadania albo kolejnego etapu tej samej pracy; nową pracę uruchamia AgentStart.",
       "program": "agents",
       "path": "tools/AgentSend",
       "side_effects": "exec",
@@ -97,7 +97,7 @@
     },
     {
       "name": "AgentStart",
-      "short": "Uruchamia agenta w tle jako osobny proces Code CLI, który nie widzi rozmowy, i po zakończeniu jego tury doręcza raport: stan, podsumowanie, zmiany, testy, pytania i koszt. Użyj do samodzielnej, dłuższej albo równoległej pracy, którą da się opisać w całości w zadaniu. Kilku agentów zależnych od siebie prowadzi AgentWorkflow, a krótki odczyt albo jedno polecenie wykonuj bezpośrednio.",
+      "short": "Uruchamia agenta w tle jako osobny proces Code CLI, który nie widzi rozmowy, i po jego turze doręcza raport: stan, podsumowanie, zmiany, testy, pytania i koszt. Użyj do samodzielnej, dłuższej albo równoległej pracy opisanej w całości w zadaniu. Zależnych od siebie agentów prowadzi AgentWorkflow, a krótki odczyt albo jedno polecenie wykonuj sam.",
       "program": "agents",
       "path": "tools/AgentStart",
       "side_effects": "exec",
@@ -115,7 +115,7 @@
     },
     {
       "name": "AgentWait",
-      "short": "Rejestruje barierę na zbiorze agentów w tle i kończy się od razu, a po spełnieniu warunku (wszyscy, dowolny albo N z M zakończonych) lub po upływie terminu doręcza jedno zdarzenie ze stanem agentów. Użyj, gdy dalsza praca ma ruszyć dopiero po wynikach kilku agentów uruchomionych osobno. Agentów jednego drzewa rozlicza AgentWorkflow, a bieżący stan bez bariery podaje AgentList.",
+      "short": "Rejestruje barierę na zbiorze agentów w tle i kończy się od razu; po spełnieniu warunku (wszyscy, dowolny albo N z M zakończonych) lub upływie terminu doręcza jedno zdarzenie ze stanem agentów. Użyj, gdy dalsza praca czeka na wyniki kilku agentów uruchomionych osobno; agentów jednego drzewa rozlicza AgentWorkflow, a stan bez bariery AgentList.",
       "program": "agents",
       "path": "tools/AgentWait",
       "side_effects": "read",
@@ -129,7 +129,7 @@
     },
     {
       "name": "AgentWorkflow",
-      "short": "Uruchamia drzewo agentów w tle jednym wywołaniem: wachlarz równoległy, potok kroków z przekazaniem wyniku i panel sędziów z kworum, ze wspólnym budżetem, planem bez uruchamiania, wznowieniem i zatrzymaniem. Zwraca jedno rozliczenie wszystkich węzłów po zakończeniu całości. Użyj zamiast serii AgentStart, gdy agenci zależą od siebie albo mają dzielić limit równoległości i budżet.",
+      "short": "Uruchamia drzewo agentów w tle jednym wywołaniem: wachlarz równoległy, potok z przekazaniem wyniku i panel sędziów z kworum, ze wspólnym budżetem, planem bez uruchamiania, wznowieniem i zatrzymaniem; na końcu zwraca rozliczenie wszystkich węzłów. Użyj zamiast serii AgentStart, gdy agenci zależą od siebie albo dzielą limit równoległości i budżet.",
       "program": "agents",
       "path": "tools/AgentWorkflow",
       "side_effects": "exec",

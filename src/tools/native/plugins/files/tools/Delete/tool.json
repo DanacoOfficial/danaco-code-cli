@@ -1,7 +1,7 @@
 {
   "name": "Delete",
   "plugin": "files",
-  "short": "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: podgląd z wykazem pozycji i odwołań pozostających w innych plikach, potem wykonanie; pokazuje też zawartość kosza i przywraca z niego pozycje. Użyj zamiast polecenia rm w terminalu, gdy plik albo katalog ma zniknąć z możliwością przywrócenia; fragment treści pliku usuwa Edit, a zmianę treści cofa Undo.",
+  "short": "Usuwa pliki i katalogi do kosza sesji w dwóch krokach: podgląd z wykazem pozycji i odwołań pozostających w innych plikach, potem wykonanie; pokazuje też kosz i przywraca z niego pozycje. Użyj zamiast rm w terminalu, gdy plik albo katalog ma zniknąć z możliwością przywrócenia; fragment treści pliku usuwa Edit, a zmianę treści cofa Undo.",
   "program": {
     "key": "files",
     "directory": "files/delete"

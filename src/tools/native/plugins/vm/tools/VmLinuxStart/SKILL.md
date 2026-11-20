@@ -53,6 +53,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 - Pierwszy start (i start po zmianie klucza SSH hosta) buduje wzorzec: plik sum i obraz Debiana 13 spod `https://cloud.debian.org/images/cloud/trixie/latest/` po zgodzie kontroli uprawnień, cloud-init z pakietami, do 1800 s; minuty budowy trafiają do zdarzeń stanu. Sesja: warstwa qcow2 nad wzorcem, kontener z QEMU/KVM, gotowość po odpowiedzi SSH do 180 s; przydział 75 % wątków (2–16 vCPU) i 50 % pamięci (2048–16384 MB).
 - Brak wolnego gniazda daje od razu błąd `brak wolnego gniazda puli linux na tym hoście (zajęte N/N: <sesje>)`; forma lokalna tego środowiska nie ma kolejki. Ponowny start działającej sesji zwraca `juz_trwala` bez ponownego startu.
+- Gniazdo gotowej sesji, której kontener przestał działać, a katalog sesji został, start zwalnia przed wyborem gniazda (stan kontenera z `<program> inspect`) i dopisuje wiersz `gniazdo <n> zwolnione: maszyna sesji <vm_session> nie działa (<powód>); katalog sesji zostaje do Stop albo ponownego Start tej sesji`; start sesji utraconej usuwa jej kontener i katalog i zaczyna od wzorca.
 - Nieudany albo przerwany start usuwa kontener i pliki sesji; wpis rejestru sesji powstaje wyłącznie po udanym starcie. Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 2 wątki procesora, 2048 MB pamięci, 20 GB wolnego miejsca katalogu stanu, programy `ssh` i `ssh-keygen`; host bez nich zgłasza powody i wskazuje formę `cloud`.
 
 ### Forma chmury (`cloud`)

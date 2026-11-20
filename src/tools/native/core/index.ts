@@ -37,7 +37,7 @@ export { DEFERRED_DIRECTORY, DeferredManager } from "./deferred.ts";
 export { FAMILIES, BARE, PROGRAMS, ANNOUNCED_PROGRAMS, FORBIDDEN_WORDS, PARAMETER_EXCEPTIONS, NamingError, family, nameProblems, programProblems, toolProblems, checkNames, requireNames } from "./naming.ts";
 export { ToolRegistry, validateCall, withLimit } from "./registry.ts";
 export type { WireTool, ValidatedCall } from "./registry.ts";
-export { DEFINITION_PARAMETER, SHORT_LIMIT, SKILL_SECTIONS, ESSENTIAL_SECTIONS, ToolCatalog, pluginOf, skillName, schemaDocument, parseSkill, essentialSkill } from "./catalog.ts";
+export { DEFINITION_PARAMETER, SHORT_LIMIT, SHORT_TARGET, SKILL_SECTIONS, ESSENTIAL_SECTIONS, ToolCatalog, pluginOf, skillName, schemaDocument, parseSkill, essentialSkill } from "./catalog.ts";
 export type { PluginManifest, ToolManifest, SchemaDocument, SkillDocument, StartCatalog, CatalogPlugin, CatalogTool, LoadedDefinition, CatalogMeasure } from "./catalog.ts";
 export { CATALOG_AREA, DefinitionLoader } from "./definitions.ts";
 export { SEAL_AREA, SealAuthority, sealAuthority, sealedFile, forgetSeal } from "./seal.ts";

@@ -124,8 +124,9 @@ async function toolStatus(call: Call): Promise<ToolResult> {
   const json = result.code === 0 ? parseJson(result.stdout) : undefined;
   if (!isRecord(json)) return operationOutcome(result);
   const view = statusView(call, json);
-  if (textOf(call.input, "unchanged_since") === view.etag) return { text: "bez zmian [etag " + view.etag + "]", data: { etag: view.etag, unchanged: true } };
-  return { text: view.text, data: { etag: view.etag, pool: call.pool, vm_session: call.vmSession, form: call.form, response: json } };
+  const warnings = cleanOutput(result.stderr);
+  if (warnings === "" && textOf(call.input, "unchanged_since") === view.etag) return { text: "bez zmian [etag " + view.etag + "]", data: { etag: view.etag, unchanged: true } };
+  return { text: view.text + (warnings === "" ? "" : "\n" + warnings), data: { etag: view.etag, pool: call.pool, vm_session: call.vmSession, form: call.form, response: json } };
 }
 
 /**

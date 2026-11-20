@@ -312,7 +312,7 @@ Wymagania i zasoby stosu `windows`:
 | wolne miejsce katalogu stanu | co najmniej 64 GB | `DANACO_VM_LOCAL_WINDOWS_MIN_DISK_GB` |
 | programy hosta | `ssh`, `ssh-keygen` | `DANACO_VM_LOCAL_SSH_PROGRAM`, `DANACO_VM_LOCAL_SSH_KEYGEN_PROGRAM` |
 | przydział maszyny | 75 % wątków (2–16 vCPU), 50 % pamięci (4096–32768 MB), balon pamięci do 4096 MB | `DANACO_VM_LOCAL_CPU_SHARE_PCT`, `DANACO_VM_LOCAL_MEMORY_SHARE_PCT`, `DANACO_VM_LOCAL_WINDOWS_MAX_CPUS`, `DANACO_VM_LOCAL_WINDOWS_MAX_MEMORY_MB`, `DANACO_VM_LOCAL_WINDOWS_BALLOON_MIN_MB` |
-| gniazda | 2 działające sesje środowiska na hoście (0 działa jak 1), bez kolejki | `DANACO_VM_LOCAL_SLOTS` |
+| gniazda | 2 działające sesje środowiska na hoście (0 działa jak 1), bez kolejki; gniazdo sesji utraconej (kontener nie działa, katalog sesji został) zwalniają stan puli i start | `DANACO_VM_LOCAL_SLOTS` |
 
 ### 3.2 Rdzeń formy lokalnej
 
@@ -325,6 +325,7 @@ Wymagania i zasoby stosu `windows`:
 | dostęp do KVM | `--device <DANACO_VM_LOCAL_KVM_DEVICE>` z `DANACO_VM_LOCAL_DOCKER_KVM_ARGS` (`--group-add {kvm_gid}`) albo `DANACO_VM_LOCAL_PODMAN_KVM_ARGS` (`--group-add keep-groups`) |
 | przydział zasobów | vCPU: `DANACO_VM_LOCAL_CPU_SHARE_PCT` % wątków hosta (domyślnie 75), pamięć: `DANACO_VM_LOCAL_MEMORY_SHARE_PCT` % pamięci hosta (domyślnie 50), oba w granicach `MIN_*` i `MAX_*` stosu; odpowiedź startu podaje pole `przydzial` |
 | sesja trwająca | start sesji, której kontener działa i jest gotowy, zwraca `juz_trwala: true` bez ponownego startu; kontener zatrzymany albo niegotowy jest usuwany i sesja startuje od nowa |
+| sesja utracona | linux i windows: gotowa sesja, której kontener przestał działać (zatrzymany albo usunięty poza Code CLI), choć katalog sesji został, traci gniazdo przy najbliższym `Vm<Pula>Status`, `Vm<Pula>Start` dowolnej sesji albo `VmCatalog` z `occupancy=true`: stan kontenera potwierdza `<program> inspect`, rezerwacja `<katalog stanu>/<środowisko>/slots/<n>` znika, `session.json` dostaje `ready: false` i powód `lost`, sesja wypada z `sesje`, a wynik `Status` i `Start` ma wiersz `gniazdo <n> zwolnione: maszyna sesji <vm_session> nie działa (<powód>); katalog sesji zostaje do Stop albo ponownego Start tej sesji` (powód: `kontener zatrzymany` albo `kontener usunięty`); operacje tej sesji kończą się błędem `maszyna sesji <vm_session> nie działa (<powód>), gniazdo zwolnione — zakończ sesję (Stop) albo zacznij od nowa (Start)`, a jej `Stop` albo `Start` usuwa kontener i katalog sesji |
 | stan puli | `Vm<Pula>Status` i `VmCatalog` z `occupancy=true` czytają sesje z etykiet kontenerów (`<program> ps`, `<program> inspect`) i widzą maszyny wszystkich sesji Code CLI tego konta na hoście; `wolne_gb` dotyczy systemu plików katalogu stanu |
 | obrazy i sieć | brakujący obraz kontenera jest pobierany (`pull`, limit `DANACO_VM_LOCAL_PULL_TIMEOUT_S`) albo budowany (android: obraz bazowy, SDK i bundletool; design-studio: obraz bazowy, pakiety systemu i npm) po zgodzie kontroli uprawnień (`sideEffects: network`, cel: nazwa obrazu albo źródła budowy); odmowa kończy start błędem bez pobrania i budowy |
 | limit operacji | po `timeoutS` żądania (zmienne `DANACO_TOOLS_VM_*_TIMEOUT_S`) operacja jest przerywana, wynik ma `timedOut: true` i kod `DANACO_TOOLS_VM_TIMEOUT_CODE` (domyślnie 124); nieudany albo przerwany start usuwa kontener i pliki sesji |
@@ -399,6 +400,7 @@ Ekran VNC (port 5900 kontenera) i podgląd noVNC (port 8006) obrazu dockur są p
 | `<katalog stanu>/windows/template/` | konto Code CLI | 0700 | katalog | `data.qcow2`, pliki stanu dockur, `WZORZEC.json` |
 | `<katalog stanu>/windows/template-build/` | konto Code CLI | 0700 | katalog | instalacja wzorca, zarazem blokada przed drugą budową |
 | `<katalog stanu>/windows/sessions/<nazwa kontenera>/` | konto Code CLI | 0700 | katalog | `storage/` (warstwa `data.qcow2` i pliki stanu), `shared/` (wymiana), `session.json`, `known_hosts` |
+| `<katalog stanu>/windows/slots/<n>/` | konto Code CLI | 0700 | katalog | rezerwacja gniazda `n` (utworzenie katalogu jest atomowe), plik `sesja` z nazwą kontenera sesji |
 | `<katalog stanu>/windows/` | konto Code CLI | 0700 | katalog | katalog stanu środowiska; system plików tego katalogu wyznacza `disk_free_gb` i `wolne_gb` |
 
 Format rejestru sesji `sessions.json`: obiekt JSON; klucz `<pula>/<vm_session>`, wartość z polami `form` (`local` albo `cloud`), `pool`, `vmSession`, `profile` (pusty poza `design-studio`), `startedAt` (ms od 1970-01-01 UTC). Przykład:
@@ -407,7 +409,7 @@ Format rejestru sesji `sessions.json`: obiekt JSON; klucz `<pula>/<vm_session>`,
 {"windows/abcd1234":{"form":"local","pool":"windows","vmSession":"abcd1234","profile":"","startedAt":1795132800000}}
 ```
 
-Format `session.json` sesji formy lokalnej: obiekt JSON z polami nazwy kontenera, gniazda, portów hosta (`ports`: port kontenera → port hosta) i czasów startu (ms). Format `WZORZEC.json`: obiekt JSON opisu wzorca (data budowy, system, wersje, ustawienia, odcisk klucza SSH hosta dla `linux` i `windows`).
+Format `session.json` sesji formy lokalnej: obiekt JSON z polami nazwy kontenera, gniazda, portów hosta (`ports`: port kontenera → port hosta) i czasów startu (ms); w sesji linux i windows także `session` (`vm_session`), `ready` (start zakończony) i `lost` (powód zwolnienia gniazda sesji utraconej, brak pola w sesji działającej). Format `WZORZEC.json`: obiekt JSON opisu wzorca (data budowy, system, wersje, ustawienia, odcisk klucza SSH hosta dla `linux` i `windows`).
 
 ## 5. Polecenia
 

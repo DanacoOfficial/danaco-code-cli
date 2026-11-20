@@ -1,7 +1,7 @@
 {
   "name": "SessionAudit",
   "plugin": "session",
-  "short": "Sprawdza dziennik audytu sesji: spójność łańcucha skrótów i zgodność z kotwicą końca dziennika, a ponadto zwraca wyciąg wpisów, odmowy pogrupowane według narzędzia i kodu, anomalie z wagą oraz liczniki zdarzeń. Użyj, aby ustalić, co zostało odrzucone albo czy dziennik jest nienaruszony; zwięzły dziennik wywołań zwraca Report, a ocenę planowanego wywołania SessionPolicy.",
+  "short": "Sprawdza dziennik audytu sesji: spójność łańcucha skrótów i zgodność z kotwicą końca dziennika, a także zwraca wyciąg wpisów, odmowy według narzędzia i kodu, anomalie z wagą oraz liczniki zdarzeń. Użyj, aby ustalić, co odrzucono albo czy dziennik jest nienaruszony; zwięzły dziennik wywołań zwraca Report, a ocenę planowanego wywołania SessionPolicy.",
   "program": {
     "key": "session",
     "directory": "session/operator"

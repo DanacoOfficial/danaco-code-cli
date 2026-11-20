@@ -7,7 +7,7 @@ import { userInfo } from "node:os";
 import { join } from "node:path";
 import type { SpawnOutcome } from "../../core/index.ts";
 import type { VmResult } from "../backend.ts";
-import { containerName, identityOf, labelArguments, labelMap, labelOf, listContainers, publishArguments, publishedPort, removeContainer } from "./containers.ts";
+import { containerName, containerRunning, identityOf, labelArguments, labelMap, labelOf, listContainers, publishArguments, publishedPort, removeContainer } from "./containers.ts";
 import type { ContainerRecord, Identity } from "./containers.ts";
 import { diskSpace } from "./host.ts";
 import { hostIdentity, runChecked, StackError } from "./runtime.ts";
@@ -41,14 +41,16 @@ interface HelperRun {
   signal?: AbortSignal;
 }
 
-/** Stan sesji maszyny zapisany w jej katalogu: gniazdo, porty hosta, czasy i gotowość. */
+/** Stan sesji maszyny zapisany w jej katalogu: gniazdo, porty hosta, czasy i gotowość; `lost` to powód zwolnienia gniazda sesji, której kontener przestał działać. */
 interface SessionFile {
   name: string;
+  session?: string;
   slot: number;
   ports: Record<string, number>;
   startedAt: number;
   seenAt: number;
   ready: boolean;
+  lost?: string;
 }
 
 interface SessionPlace {
@@ -190,7 +192,7 @@ function reserve(directory: string, name: string): boolean {
 
 /**
  * Najniższe wolne gniazdo `1..SLOTS` zajęte atomowo, także gdy kilka startów biegnie równolegle; `null`, gdy wolnego nie ma.
- * Rezerwacja sesji bez działającego kontenera i bez katalogu sesji (start przerwany, sesja usunięta) jest zwalniana.
+ * Rezerwacja sesji bez działającego kontenera i bez katalogu sesji (start przerwany, sesja usunięta) albo sesji utraconej jest zwalniana.
  */
 function claimSlot(local: LocalContext, records: readonly ContainerRecord[], place: SessionPlace): number | null {
   const root = join(local.stateDir, SLOTS_DIRECTORY);
@@ -202,12 +204,52 @@ function claimSlot(local: LocalContext, records: readonly ContainerRecord[], pla
     const directory = join(root, String(slot));
     if (reserve(directory, place.name)) return slot;
     const holder = slotHolder(directory);
-    const abandoned = holder !== "" && !running.some((record) => record.name === holder) && !existsSync(join(local.stateDir, SESSIONS_DIRECTORY, holder));
+    const holderDir = join(local.stateDir, SESSIONS_DIRECTORY, holder);
+    const abandoned = holder !== "" && !running.some((record) => record.name === holder) && (!existsSync(holderDir) || readSessionFile(holderDir)?.lost !== undefined);
     if (holder !== place.name && !abandoned) continue;
     rmSync(directory, { recursive: true, force: true });
     if (reserve(directory, place.name)) return slot;
   }
   return null;
+}
+
+/** Powód utraty maszyny gotowej sesji: kontener nie działa według wykazu i świeżego `inspect`; pusty, gdy kontener działa. */
+async function lostReason(local: LocalContext, records: readonly ContainerRecord[], name: string): Promise<string> {
+  if (records.some((record) => record.name === name && record.running) || (await containerRunning(local, name))) return "";
+  return records.some((record) => record.name === name) ? "kontener zatrzymany" : "kontener usunięty";
+}
+
+/** Zapis sesji utraconej; katalog usunięty w międzyczasie przez Stop albo Start tej sesji daje `false`. */
+function markLost(dir: string, file: SessionFile): boolean {
+  try {
+    writeSessionFile(dir, file);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === "ENOENT") return false;
+    throw error;
+  }
+}
+
+/**
+ * Zwalnia gniazda gotowych sesji, których kontener przestał działać, choć katalog sesji został; bez tego gniazdo czekałoby
+ * na Stop albo ponowny Start tej sesji. Sesja dostaje w `session.json` powód (`lost`). Zwraca komunikaty zwolnień.
+ */
+async function releaseLostSlots(local: LocalContext, records: readonly ContainerRecord[]): Promise<string[]> {
+  const root = join(local.stateDir, SLOTS_DIRECTORY);
+  const notes: string[] = [];
+  for (const slot of existsSync(root) ? readdirSync(root).sort((left, right) => Number(left) - Number(right)) : []) {
+    const holder = slotHolder(join(root, slot));
+    const dir = join(local.stateDir, SESSIONS_DIRECTORY, holder);
+    const file = holder === "" ? undefined : readSessionFile(dir);
+    if (file?.ready !== true) continue;
+    const reason = await lostReason(local, records, holder);
+    // Podczas sprawdzania kontenera inny proces mógł zwolnić gniazdo albo uruchomić tę sesję od nowa; wtedy zapis zostaje.
+    const unchanged = slotHolder(join(root, slot)) === holder && readSessionFile(dir)?.startedAt === file.startedAt;
+    if (reason === "" || !unchanged || !markLost(dir, { ...file, ready: false, lost: reason })) continue;
+    rmSync(join(root, slot), { recursive: true, force: true });
+    notes.push("gniazdo " + slot + " zwolnione: maszyna sesji " + (file.session ?? holder) + " nie działa (" + reason + "); katalog sesji zostaje do Stop albo ponownego Start tej sesji");
+  }
+  return notes;
 }
 
 function releaseSlots(local: LocalContext, name: string): void {
@@ -277,9 +319,17 @@ function sessionDescription(local: LocalContext, record: ContainerRecord): Recor
   };
 }
 
-/** Opis puli jak odpowiedź `stan` maszyn Danaco: gniazda, sesje z etykiet kontenerów, miejsce w katalogu stanu. */
+/** Sesja utracona (gniazdo zwolnione albo kontener gotowej sesji nie działa) nie zajmuje gniazda puli. */
+function isLost(local: LocalContext, record: ContainerRecord): boolean {
+  const file = readSessionFile(join(local.stateDir, SESSIONS_DIRECTORY, record.name));
+  return file?.lost !== undefined || (!record.running && file?.ready === true);
+}
+
+/** Opis puli jak odpowiedź `stan` maszyn Danaco: gniazda, sesje z etykiet kontenerów bez sesji utraconych, miejsce w katalogu stanu. */
 function poolDescription(local: LocalContext, pool: string, records: readonly ContainerRecord[], extra: Record<string, unknown> = {}): Record<string, unknown> {
-  const sessions = sessionRecords(local, records).sort((left, right) => slotOf(local, left) - slotOf(local, right));
+  const sessions = sessionRecords(local, records)
+    .filter((record) => !isLost(local, record))
+    .sort((left, right) => slotOf(local, left) - slotOf(local, right));
   const described = sessions.map((record) => sessionDescription(local, record));
   const space = diskSpace(local.stateDir);
   return {
@@ -296,6 +346,15 @@ function poolDescription(local: LocalContext, pool: string, records: readonly Co
     maszyny: Object.fromEntries(sessions.map((record) => [String(slotOf(local, record)), record.running ? "działa" : "zatrzymana"])),
     ...extra,
   };
+}
+
+/** Wynik `status` (stan puli) albo `pools` (`{<pula>: stan}`) po zwolnieniu gniazd sesji utraconych; komunikaty zwolnień w `stderr`. */
+async function poolResult(local: LocalContext, extra: Record<string, unknown>): Promise<VmResult> {
+  const pool = local.call.request.environment;
+  const records = await listContainers(local, pool);
+  const notes = await releaseLostSlots(local, records);
+  const state = poolDescription(local, pool, records, extra);
+  return { ...jsonResult(local.call.request.operation.op === "pools" ? { [pool]: state } : state), stderr: notes.join("\n") };
 }
 
 /** Usuwa katalog; pliki zapisane w kontenerze przez inne konto usuwa jednorazowy kontener z `PURGE_COMMAND`. */
@@ -323,6 +382,7 @@ async function reclaimDirectory(local: LocalContext, dir: string, image: string)
 function activeSession(local: LocalContext): ActiveSession {
   const place = placeOf(local);
   const file = readSessionFile(place.dir);
+  if (file?.lost !== undefined) throw new StackError("maszyna sesji " + place.identity.vmSession + " nie działa (" + file.lost + "), gniazdo zwolnione — zakończ sesję (Stop) albo zacznij od nowa (Start)");
   if (file === undefined || !file.ready) throw new StackError("brak Twojej sesji w strefie " + local.call.request.environment + " — zacznij od operacji start");
   file.seenAt = now(local);
   writeSessionFile(place.dir, file);
@@ -351,6 +411,7 @@ async function startMachine(local: LocalContext, plan: StartPlan): Promise<VmRes
   const own = records.find((record) => record.name === place.name);
   if (own?.running === true && readSessionFile(place.dir)?.ready === true) return jsonResult({ sesja: sessionDescription(local, own), juz_trwala: true });
   if (own !== undefined || existsSync(place.dir)) await discard(local, place, plan.image);
+  const notes = await releaseLostSlots(local, records);
   mkdirSync(place.dir, { recursive: true, mode: STATE_MODE });
   const slot = claimSlot(local, records, place);
   if (slot === null) {
@@ -368,11 +429,11 @@ async function startMachine(local: LocalContext, plan: StartPlan): Promise<VmRes
     await runChecked(local.runtime, settings, "start maszyny", ["run", "-d", "--name", place.name, ...labelArguments(labels), ...publishArguments(settings, plan.ports), ...plan.runArguments(place)]);
     const ports: Record<string, number> = {};
     for (const port of plan.resolve) ports[port] = await publishedPort(local, place.name, port);
-    const file: SessionFile = { name: place.name, slot, ports, startedAt, seenAt: startedAt, ready: false };
+    const file: SessionFile = { name: place.name, session: place.identity.vmSession, slot, ports, startedAt, seenAt: startedAt, ready: false };
     writeSessionFile(place.dir, file);
     const fields = await plan.ready(place, file);
     writeSessionFile(place.dir, { ...file, ready: true, seenAt: now(local) });
-    return jsonResult({ sesja: sessionDescription(local, { name: place.name, labels, running: true, startedAt }), ...fields });
+    return { ...jsonResult({ sesja: sessionDescription(local, { name: place.name, labels, running: true, startedAt }), ...fields }), stderr: notes.join("\n") };
   } catch (error) {
     await discard(local, place, plan.image).catch(() => undefined);
     throw error;
@@ -392,7 +453,7 @@ async function stopMachine(local: LocalContext, image: string): Promise<VmResult
 }
 
 export {
-  SESSIONS_DIRECTORY, SESSION_FILE, TEMPLATE_META, readTemplateMeta, runHelper, reclaimDirectory, jsonResult, placeOf, readSessionFile, writeSessionFile, pause, waitUntil, sessionRecords, claimSlot, lockTemplate, sessionDescription, poolDescription,
-  purgeDirectory, activeSession, sessionPort, startMachine, stopMachine,
+  SESSIONS_DIRECTORY, SESSION_FILE, TEMPLATE_META, readTemplateMeta, runHelper, reclaimDirectory, jsonResult, placeOf, readSessionFile, writeSessionFile, pause, waitUntil, sessionRecords, claimSlot, releaseLostSlots, lockTemplate, sessionDescription, poolDescription,
+  poolResult, purgeDirectory, activeSession, sessionPort, startMachine, stopMachine,
 };
 export type { TemplateMeta, HelperRun, SessionFile, SessionPlace, ActiveSession, StartPlan, WaitOptions };

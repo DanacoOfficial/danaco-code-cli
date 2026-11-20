@@ -1,7 +1,7 @@
 {
   "name": "AgentResult",
   "plugin": "agent",
-  "short": "Odczytuje ponownie stan i wynik jednego agenta w tle: raport zwięzły, wybraną część, pełny tekst, ostatnie kroki albo zestawienie zmian w jego katalogu. Użyj, gdy raport tury wymaga uzupełnienia albo trzeba sprawdzić, co robi pracujący agent. Wynik tury przychodzi sam, więc narzędzie nie służy do odpytywania, a wykaz wszystkich agentów daje AgentList.",
+  "short": "Odczytuje ponownie stan i wynik jednego agenta w tle: raport zwięzły, wybraną część, pełny tekst, ostatnie kroki albo zestawienie zmian w jego katalogu. Użyj, gdy raport tury wymaga uzupełnienia albo trzeba sprawdzić, co robi pracujący agent. Wynik tury przychodzi sam, więc narzędzie nie służy do odpytywania; wykaz agentów daje AgentList.",
   "program": {
     "key": "agents",
     "directory": "agents"

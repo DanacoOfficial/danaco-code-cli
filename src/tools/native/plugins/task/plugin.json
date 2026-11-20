@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "TaskCreate",
-      "short": "Tworzy zadanie albo atomowy wsad zadań na liście zadań sesji, z priorytetem, tagami, terminem, zależnościami, kryterium ukończenia oraz zakresem zapisu i budżetem dla wykonawcy; zwraca numery nowych zadań. Użyj na początku pracy złożonej z kilku etapów, aby rozpisać plan widoczny dla Operatora. Istniejące zadania zmienia TaskUpdate, a czynności o wyznaczonej porze zleca CronCreate.",
+      "short": "Tworzy zadanie albo atomowy wsad zadań na liście sesji, z priorytetem, tagami, terminem, zależnościami, kryterium ukończenia, zakresem zapisu i budżetem wykonawcy; zwraca numery zadań. Użyj na początku pracy wieloetapowej, aby rozpisać plan widoczny dla Operatora; zadania zmienia TaskUpdate, a czynności o wyznaczonej porze zleca CronCreate.",
       "program": "tasks",
       "path": "tools/TaskCreate",
       "side_effects": "write",
@@ -21,7 +21,7 @@
     },
     {
       "name": "TaskDispatch",
-      "short": "Przekazuje gotowe zadania listy sesji agentom w tle: sprawdza zakres zapisu i budżet każdego zadania, odracza kolidujące, uruchamia po jednym agencie na zadanie i po końcu tur rozlicza statusy; najpierw pokazuje plan bez skutków. Użyj, gdy lista ma kilka niezależnych zadań do równoległego wykonania. Pojedynczego agenta do dowolnej pracy uruchamia AgentStart.",
+      "short": "Przekazuje gotowe zadania listy sesji agentom w tle: sprawdza zakres zapisu i budżet każdego zadania, odracza kolidujące, uruchamia po jednym agencie na zadanie i po turach rozlicza statusy; najpierw pokazuje plan bez skutków. Użyj, gdy lista ma kilka niezależnych zadań do równoległego wykonania; jednego agenta uruchamia AgentStart.",
       "program": "tasks",
       "path": "tools/TaskDispatch",
       "side_effects": "exec",
@@ -46,7 +46,7 @@
     },
     {
       "name": "TaskList",
-      "short": "Zwraca przegląd listy zadań sesji: liczniki statusów, postęp i zadania gotowe do podjęcia, a w innych widokach wykaz z filtrami, tablicę, drzewo, oś terminów, kosz, jedno zadanie do podjęcia teraz albo ścieżkę krytyczną. Użyj na początku tury i po zamknięciu etapu, aby ustalić, co robić dalej. Pełną kartę zadania podaje TaskGet, a procesy działające w tle pokazuje Work.",
+      "short": "Zwraca przegląd listy zadań sesji: liczniki statusów, postęp i zadania gotowe do podjęcia, a w innych widokach wykaz z filtrami, tablicę, drzewo, oś terminów, kosz, zadanie do podjęcia teraz albo ścieżkę krytyczną. Użyj na początku tury i po zamknięciu etapu, aby ustalić dalszą pracę; kartę zadania podaje TaskGet, a procesy w tle pokazuje Work.",
       "program": "tasks",
       "path": "tools/TaskList",
       "side_effects": "read",
@@ -55,7 +55,7 @@
     },
     {
       "name": "TaskUpdate",
-      "short": "Zmienia istniejące zadania listy sesji: status, pola, tagi, zależności, postęp i przypisanie, także wiele różnych zmian w jednej transakcji; zwraca przejście statusu i zadania odblokowane. Usuwa zadania w dwóch krokach z alarmem o zadaniach tracących zależność i koszem sesji oraz przywraca je z kosza. Użyj przy rozpoczęciu i zakończeniu każdego etapu planu; nowe zadania tworzy TaskCreate.",
+      "short": "Zmienia zadania listy sesji: status, pola, tagi, zależności, postęp i przypisanie, także wiele zmian w jednej transakcji; zwraca przejście statusu i zadania odblokowane. Usuwa zadania w dwóch krokach z alarmem o utracie zależności i koszem sesji oraz przywraca je z kosza. Użyj na początku i końcu etapu planu; nowe zadania tworzy TaskCreate.",
       "program": "tasks",
       "path": "tools/TaskUpdate",
       "side_effects": "write",

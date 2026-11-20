@@ -29,7 +29,7 @@
     },
     {
       "name": "SessionAttach",
-      "short": "Prowadzi załączniki sesji, czyli pliki dowolnego formatu przekazane przez Operatora w oknie rozmowy: zwraca wykaz i opis każdego pliku (typ rozpoznany z treści, rozmiar, zarys, znaczniki, ścieżka) oraz kopiuje załącznik do przestrzeni roboczej. Użyj, gdy Operator załączył plik; przyjmowanie i usuwanie należy do Operatora, a treść czyta Read albo MediaRead.",
+      "short": "Prowadzi załączniki sesji, czyli pliki dowolnego formatu przekazane przez Operatora w oknie rozmowy: zwraca wykaz i opis pliku (typ rozpoznany z treści, rozmiar, zarys, znaczniki, ścieżka) i kopiuje załącznik do przestrzeni roboczej. Użyj, gdy Operator załączył plik; przyjmowanie i usuwanie należy do Operatora, a treść czyta Read albo MediaRead.",
       "program": "session",
       "path": "tools/SessionAttach",
       "side_effects": "write",
@@ -44,7 +44,7 @@
     },
     {
       "name": "SessionAudit",
-      "short": "Sprawdza dziennik audytu sesji: spójność łańcucha skrótów i zgodność z kotwicą końca dziennika, a ponadto zwraca wyciąg wpisów, odmowy pogrupowane według narzędzia i kodu, anomalie z wagą oraz liczniki zdarzeń. Użyj, aby ustalić, co zostało odrzucone albo czy dziennik jest nienaruszony; zwięzły dziennik wywołań zwraca Report, a ocenę planowanego wywołania SessionPolicy.",
+      "short": "Sprawdza dziennik audytu sesji: spójność łańcucha skrótów i zgodność z kotwicą końca dziennika, a także zwraca wyciąg wpisów, odmowy według narzędzia i kodu, anomalie z wagą oraz liczniki zdarzeń. Użyj, aby ustalić, co odrzucono albo czy dziennik jest nienaruszony; zwięzły dziennik wywołań zwraca Report, a ocenę planowanego wywołania SessionPolicy.",
       "program": "session",
       "path": "tools/SessionAudit",
       "side_effects": "read",
@@ -61,7 +61,7 @@
     },
     {
       "name": "SessionCheckpoint",
-      "short": "Zapisuje stan plików przestrzeni roboczej jako punkt kontrolny sesji, bez udziału git i razem z plikami nieśledzonymi, po każdej turze i na żądanie; porównuje punkty ze stanem bieżącym i przywraca całość albo wybrane pliki w dwóch krokach. Użyj przed ryzykowną zmianą wielu plików i do powrotu do wcześniejszego stanu; jedną operację cofa Undo, a punkt w repozytorium tworzy GitCheckpoint.",
+      "short": "Zapisuje stan plików przestrzeni roboczej jako punkt kontrolny, bez git i z plikami nieśledzonymi, po każdej turze i na żądanie; porównuje punkty ze stanem bieżącym i przywraca całość albo wybrane pliki w dwóch krokach. Użyj przed ryzykowną zmianą wielu plików i do jej wycofania; jedną operację cofa Undo, a punkt w repozytorium GitCheckpoint.",
       "program": "session",
       "path": "tools/SessionCheckpoint",
       "side_effects": "write",
@@ -95,7 +95,7 @@
     },
     {
       "name": "SessionPolicy",
-      "short": "Ocenia planowane wywołanie narzędzia, plan wielu wywołań albo same ścieżki bez ich wykonania i zwraca werdykt allow, ask albo deny z warstwą, która go wydała: rejestr narzędzi, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenia czekające i zmieniające pliki, hooki, uprawnienia. Użyj przed ryzykownym albo kosztownym wywołaniem; odmowy, które już zaszły, pokazuje SessionAudit.",
+      "short": "Ocenia planowane wywołanie, plan wywołań albo ścieżki bez wykonania i zwraca werdykt allow, ask albo deny z warstwą decyzji: rejestr narzędzi, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenia czekające i zmieniające pliki, hooki, uprawnienia. Użyj przed ryzykownym albo kosztownym wywołaniem; zaszłe odmowy pokazuje SessionAudit.",
       "program": "session",
       "path": "tools/SessionPolicy",
       "side_effects": "read",
@@ -109,7 +109,7 @@
     },
     {
       "name": "SessionRewind",
-      "short": "Cofa turę rozmowy i wykonuje ją ponownie: przywraca pliki do punktu kontrolnego sprzed tury, obcina rozmowę i przekazuje wiadomość ze wskazówką albo z nową treścią, a stan sprzed cofnięcia zachowuje jako próbę do porównania i przyjęcia. Narzędzie uruchamia wyłącznie Operator; agent nie cofa własnych tur, a same pliki przywraca narzędziem SessionCheckpoint albo Undo.",
+      "short": "Cofa turę rozmowy i wykonuje ją ponownie: przywraca pliki do punktu kontrolnego sprzed tury, obcina rozmowę i przekazuje wiadomość ze wskazówką albo nową treścią, a stan sprzed cofnięcia zachowuje jako próbę do porównania i przyjęcia. Uruchamia je wyłącznie Operator; agent nie cofa własnych tur, a pliki przywraca SessionCheckpoint albo Undo.",
       "program": "session",
       "path": "tools/SessionRewind",
       "side_effects": "write",
@@ -125,7 +125,7 @@
     },
     {
       "name": "SessionWorkspace",
-      "short": "Prowadzi przestrzeń roboczą sesji złożoną z kilku repozytoriów albo katalogów: zwraca korzenie z aliasem, trybem i zakresem zapisu, stan i zmiany wszystkich repozytoriów naraz, ścieżkę adresu alias:ścieżka, trafienia wyszukiwania we wszystkich korzeniach i tworzy wspólny punkt kontrolny. Użyj przy pracy na więcej niż jednym repozytorium i gdy zapis został odrzucony; skład i tryby zmienia wyłącznie Operator.",
+      "short": "Prowadzi przestrzeń roboczą sesji z kilku repozytoriów albo katalogów: zwraca korzenie z aliasem, trybem i zakresem zapisu, stan repozytoriów, ścieżkę adresu alias:ścieżka i trafienia we wszystkich korzeniach oraz tworzy wspólny punkt kontrolny. Użyj przy pracy na kilku repozytoriach i po odrzuconym zapisie; skład i tryby zmienia Operator.",
       "program": "session",
       "path": "tools/SessionWorkspace",
       "side_effects": "read",
@@ -144,7 +144,7 @@
     },
     {
       "name": "Status",
-      "short": "Zwraca pulpit bieżącej sesji: pozycje wymagające uwagi, liczniki zadań, zadań w tle, timerów i agentów, ostatnie zdarzenia dziennika, zmiany plików możliwe do cofnięcia, budżet i katalog wyników. Użyj, aby sprawdzić, co trwa i co wymaga reakcji, albo czy stan zmienił się od poprzedniego odczytu; raport z wykonanej pracy składa Report, a wyjście jednego zadania w tle zwraca Work.",
+      "short": "Zwraca pulpit bieżącej sesji: pozycje wymagające uwagi, liczniki zadań, zadań w tle, timerów i agentów, ostatnie zdarzenia dziennika, zmiany plików do cofnięcia, budżet i katalog wyników. Użyj, aby sprawdzić, co trwa i wymaga reakcji albo co zmieniło się od poprzedniego odczytu; raport pracy składa Report, a wyjście zadania w tle zwraca Work.",
       "program": "session",
       "path": "tools/Status",
       "side_effects": "read",

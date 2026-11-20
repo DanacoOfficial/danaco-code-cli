@@ -1,7 +1,7 @@
 {
   "name": "AgentMerge",
   "plugin": "agent",
-  "short": "Przenosi zmiany z worktree agenta do drzewa głównego w dwóch krokach: podgląd z kontrolą zakresu zapisu i konfliktów tworzy plan, a wykonanie planu zapisuje pliki jedną operacją cofaną przez Undo, bez rewizji scalającej. Użyj po zakończeniu agenta pracującego w osobnym worktree, najlepiej po AgentReview. Agent bez worktree zapisuje od razu w drzewie głównym i scalenia nie wymaga.",
+  "short": "Przenosi zmiany z worktree agenta do drzewa głównego w dwóch krokach: podgląd z kontrolą zakresu zapisu i konfliktów tworzy plan, a wykonanie zapisuje pliki jedną operacją cofaną przez Undo, bez rewizji scalającej. Użyj po zakończeniu agenta w osobnym worktree, najlepiej po AgentReview; agent bez worktree zapisuje od razu w drzewie głównym.",
   "program": {
     "key": "agents",
     "directory": "agents/review"

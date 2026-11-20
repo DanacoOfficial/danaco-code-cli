@@ -1,7 +1,7 @@
 {
   "name": "VmLinuxInfo",
   "plugin": "vm",
-  "short": "Zwraca skrócony opis maszyny Linux (Debian 13): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmLinuxStatus.",
+  "short": "Zwraca opis maszyny Linux (Debian 13): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym startem i poleceniem, bo bez tego odczytu oba są odrzucane; zajętość gniazd pokazuje VmLinuxStatus.",
   "program": {
     "key": "vm",
     "directory": "vm"

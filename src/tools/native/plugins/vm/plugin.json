@@ -30,7 +30,7 @@
     },
     {
       "name": "VmAndroidInfo",
-      "short": "Zwraca skrócony opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Użyj raz na początku pracy z emulatorem, bo bez tego odczytu start sesji i polecenia w urządzeniu są odrzucane; bieżącą zajętość gniazd pokazuje VmAndroidStatus.",
+      "short": "Zwraca opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Użyj raz przed pracą z emulatorem, bo bez tego odczytu start i polecenia są odrzucane; zajętość gniazd pokazuje VmAndroidStatus.",
       "program": "vm",
       "path": "tools/VmAndroidInfo",
       "side_effects": "read",
@@ -102,7 +102,7 @@
     },
     {
       "name": "VmAndroidStop",
-      "short": "Kończy sesję emulatora Android w dwóch krokach: pierwsze wywołanie zwraca plan zatrzymania, drugie z identyfikatorem planu zatrzymuje urządzenie i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu testów, aby zwolnić gniazdo; urządzenie i wszystkie jego dane znikają, więc wyniki pobierz wcześniej narzędziem VmAndroidGet albo w tym samym wywołaniu.",
+      "short": "Kończy sesję emulatora Android w dwóch krokach: pierwsze wywołanie zwraca plan zatrzymania, drugie z identyfikatorem planu zatrzymuje urządzenie i może wcześniej pobrać wskazane pliki. Użyj po zakończeniu testów, aby zwolnić gniazdo; urządzenie i jego dane znikają, więc wyniki pobierz wcześniej narzędziem VmAndroidGet albo w tym samym wywołaniu.",
       "program": "vm",
       "path": "tools/VmAndroidStop",
       "side_effects": "exec",
@@ -138,7 +138,7 @@
     },
     {
       "name": "VmDesignStudioExec",
-      "short": "Wykonuje polecenie bash albo serię poleceń w katalogu pracy sandboxa projektowego i zwraca wiersz stanu z kodem wyjścia i czasem oraz koniec wyjścia. Użyj do budowy, konwersji i skryptów w sandboxie; pliki przesyłają VmDesignStudioUpload i VmDesignStudioGet, ekran obsługuje VmDesignStudioInput, a render finalny zleca VmDesignStudioRender. Wymaga wcześniejszego VmDesignStudioInfo.",
+      "short": "Wykonuje polecenie bash albo serię poleceń w katalogu pracy sandboxa projektowego i zwraca kod wyjścia, czas i koniec wyjścia. Użyj do budowy, konwersji i skryptów; pliki przesyłają VmDesignStudioUpload i VmDesignStudioGet, ekran obsługuje VmDesignStudioInput, a render finalny VmDesignStudioRender. Wymaga wcześniejszego VmDesignStudioInfo.",
       "program": "vm",
       "path": "tools/VmDesignStudioExec",
       "side_effects": "exec",
@@ -147,7 +147,7 @@
     },
     {
       "name": "VmDesignStudioGet",
-      "short": "Pobiera pliki z katalogu pracy sandboxa projektowego do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sandboxa, aby zachować wyniki pracy; istniejący plik o innej treści wstrzymuje zapis alarmem do ponowienia z jawną zgodą na nadpisanie, które cofa Undo, a wynik renderu finalnego odbiera VmDesignStudioRender.",
+      "short": "Pobiera pliki z katalogu pracy sandboxa projektowego do katalogu na serwerze i podaje każdy plik z rozmiarem i skrótem treści. Użyj przed zatrzymaniem sandboxa, aby zachować wyniki; plik o innej treści wstrzymuje zapis alarmem do ponowienia ze zgodą na nadpisanie, które cofa Undo, a wynik renderu finalnego odbiera VmDesignStudioRender.",
       "program": "vm",
       "path": "tools/VmDesignStudioGet",
       "side_effects": "write",
@@ -156,7 +156,7 @@
     },
     {
       "name": "VmDesignStudioInfo",
-      "short": "Zwraca skrócony opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form zapisuje w plikach sesji. Użyj raz na początku pracy nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start sandboxa i polecenia w nim są odrzucane; zajętość gniazd pokazuje VmDesignStudioStatus.",
+      "short": "Zwraca opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy, stan obu form), a skill maszyny i dokumentację dla formy z pola form zapisuje w plikach sesji. Użyj raz przed pracą nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start i polecenia są odrzucane; gniazda pokazuje VmDesignStudioStatus.",
       "program": "vm",
       "path": "tools/VmDesignStudioInfo",
       "side_effects": "read",
@@ -273,7 +273,7 @@
     },
     {
       "name": "VmLinuxInfo",
-      "short": "Zwraca skrócony opis maszyny Linux (Debian 13): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmLinuxStatus.",
+      "short": "Zwraca opis maszyny Linux (Debian 13): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym startem i poleceniem, bo bez tego odczytu oba są odrzucane; zajętość gniazd pokazuje VmLinuxStatus.",
       "program": "vm",
       "path": "tools/VmLinuxInfo",
       "side_effects": "read",
@@ -336,7 +336,7 @@
     },
     {
       "name": "VmWindowsInfo",
-      "short": "Zwraca skrócony opis maszyny Windows (Windows 11): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmWindowsStatus.",
+      "short": "Zwraca opis maszyny Windows 11: zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym startem i poleceniem, bo bez tego odczytu oba są odrzucane; zajętość gniazd pokazuje VmWindowsStatus.",
       "program": "vm",
       "path": "tools/VmWindowsInfo",
       "side_effects": "read",

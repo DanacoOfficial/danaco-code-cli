@@ -1,7 +1,7 @@
 {
   "name": "Read",
   "plugin": "files",
-  "short": "Czyta treść pliku tekstowego, obrazu, PDF albo notatnika i zwraca ją z numerami wierszy oraz skrótem sha256; zakres wskazują wiersze, symbol kodu, sekcja Markdown, klucz konfiguracji albo komórka, także dla wielu plików naraz. Użyj, gdy potrzebna jest treść znanego pliku i przed każdą jego zmianą; plik o nieznanej ścieżce znajdzie SearchFile, miejsce w treści SearchContent, a same metadane poda Stat.",
+  "short": "Czyta plik tekstowy, obraz, PDF albo notatnik i zwraca treść z numerami wierszy i skrótem sha256; zakres wskazują wiersze, symbol kodu, sekcja Markdown, klucz konfiguracji albo komórka, także w wielu plikach. Użyj do odczytu znanego pliku i przed jego zmianą; nieznaną ścieżkę znajdzie SearchFile, miejsce w treści SearchContent, a metadane Stat.",
   "program": {
     "key": "files",
     "directory": "files"

@@ -31,7 +31,7 @@
     },
     {
       "name": "GitCheckpoint",
-      "short": "Zapisuje stan plików roboczych i indeksu jako punkt kontrolny poza gałęziami i historią, a potem pozwala go wypisać, porównać z bieżącym stanem, przywrócić w dwóch krokach albo usunąć. Użyj przed ryzykowną zmianą wielu plików, aby móc przywrócić ten stan (rollback) bez tworzenia rewizji; pojedynczą operację cofa Undo, a trwały zapis pracy daje GitCommit.",
+      "short": "Zapisuje stan plików roboczych i indeksu jako punkt kontrolny poza gałęziami i historią, a potem wypisuje go, porównuje z bieżącym stanem, przywraca w dwóch krokach albo usuwa. Użyj przed ryzykowną zmianą wielu plików, aby móc wrócić do tego stanu bez tworzenia rewizji; pojedynczą operację cofa Undo, a trwały zapis pracy daje GitCommit.",
       "program": "git",
       "path": "tools/GitCheckpoint",
       "side_effects": "write",
@@ -46,7 +46,7 @@
     },
     {
       "name": "GitCommit",
-      "short": "Tworzy rewizję z jawnie wskazanych plików albo, w dwóch krokach, ze wszystkich zmian, z komunikatem Conventional Commits, podpisem i stopką autorstwa; przed zapisem sam sprawdza zmiany i wstrzymuje rewizję alarmem przy sekrecie, pliku poza zakresem zapisu albo znaczniku konfliktu. Użyj po zakończeniu spójnej zmiany na gałęzi roboczej; niczego nie wysyła do repozytorium zdalnego, a poprawić pozwala wyłącznie ostatnią rewizję utworzoną w tej sesji.",
+      "short": "Tworzy rewizję ze wskazanych plików albo dwuetapowo ze wszystkich zmian, z komunikatem Conventional Commits, podpisem i stopką autorstwa; alarm wstrzymuje ją przy sekrecie, pliku poza zakresem zapisu albo znaczniku konfliktu. Użyj po spójnej zmianie na gałęzi roboczej; nie wysyła do repozytorium zdalnego, a poprawia tylko ostatnią rewizję sesji.",
       "program": "git",
       "path": "tools/GitCommit",
       "side_effects": "write",
@@ -55,7 +55,7 @@
     },
     {
       "name": "GitDiff",
-      "short": "Pokazuje treść zmian roboczych, zaindeksowanych albo różnicę między rewizjami w zwięzłej postaci: wiersz sumy, zestawienie plików i fragmenty; potrafi zawęzić wynik do jednej funkcji, porównać słowa i zwinąć bloki przeniesione. Użyj, aby przeczytać własne zmiany przed rewizją albo porównać gałęzie; zmiany jednej rewizji pokazuje GitShow, a ich ocenę daje GitReview.",
+      "short": "Pokazuje zmiany robocze, zaindeksowane albo różnicę między rewizjami w zwięzłej postaci: wiersz sumy, zestawienie plików i fragmenty; zawęża wynik do jednej funkcji, porównuje słowa i zwija bloki przeniesione. Użyj, aby przeczytać własne zmiany przed rewizją albo porównać gałęzie; jedną rewizję pokazuje GitShow, a ocenę zmian daje GitReview.",
       "program": "git",
       "path": "tools/GitDiff",
       "side_effects": "read",
@@ -64,7 +64,7 @@
     },
     {
       "name": "GitLog",
-      "short": "Zwraca historię rewizji po jednym wierszu na rewizję, z filtrami zakresu, ścieżek, autora, dat, komunikatu i treści zmian, ze śledzeniem zmian nazwy pliku, historią jednej funkcji oraz licznikami według typu, autora albo dnia. Użyj, aby znaleźć rewizję, która coś wprowadziła, albo poznać konwencję komunikatów; treść znalezionej rewizji pokazuje GitShow.",
+      "short": "Zwraca historię rewizji po jednym wierszu na rewizję, z filtrami zakresu, ścieżek, autora, dat, komunikatu i treści zmian, śledzeniem zmian nazwy pliku, historią jednej funkcji i licznikami według typu, autora albo dnia. Użyj, aby znaleźć rewizję, która coś wprowadziła, albo poznać konwencję komunikatów; treść rewizji pokazuje GitShow.",
       "program": "git",
       "path": "tools/GitLog",
       "side_effects": "read",
@@ -73,7 +73,7 @@
     },
     {
       "name": "GitReview",
-      "short": "Sprawdza zmiany przed rewizją i zwraca werdykt BLOKADA, UWAGI albo CZYSTO z listą znalezisk: sekrety i pliki z poświadczeniami, pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawioną diagnostykę, brak zmian w testach i format komunikatu. Użyj po zakończeniu zmian, zanim wywołasz GitCommit; narzędzie niczego nie zmienia, a samą treść zmian pokazuje GitDiff.",
+      "short": "Sprawdza zmiany przed rewizją i zwraca werdykt BLOKADA, UWAGI albo CZYSTO ze znaleziskami: sekrety i pliki z poświadczeniami, pliki poza zakresem zapisu, znaczniki konfliktu, końcowe białe znaki, pozostawiona diagnostyka, brak zmian w testach i format komunikatu. Użyj przed GitCommit; niczego nie zmienia, a treść zmian pokazuje GitDiff.",
       "program": "git",
       "path": "tools/GitReview",
       "side_effects": "read",
@@ -91,7 +91,7 @@
     },
     {
       "name": "GitStage",
-      "short": "Pracuje na indeksie i zmianach roboczych: wypisuje fragmenty zmian z identyfikatorami, dodaje do indeksu i zdejmuje z niego ścieżki, fragmenty albo pojedyncze wiersze, odkłada zmiany do schowka i je przywraca oraz odrzuca zmiany robocze w dwóch krokach z punktem kontrolnym. Użyj, aby rozdzielić zmiany, odłożyć je na później albo wycofać wybrany fragment; rewizję tworzy GitCommit.",
+      "short": "Pracuje na indeksie i zmianach roboczych: wypisuje fragmenty zmian z identyfikatorami, dodaje do indeksu i zdejmuje z niego ścieżki, fragmenty albo wiersze, odkłada zmiany do schowka i przywraca je oraz odrzuca zmiany robocze w dwóch krokach z punktem kontrolnym. Użyj, aby rozdzielić, odłożyć albo wycofać wybrane zmiany; rewizję tworzy GitCommit.",
       "program": "git",
       "path": "tools/GitStage",
       "side_effects": "write",
@@ -109,7 +109,7 @@
     },
     {
       "name": "GitStatus",
-      "short": "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, pogrupowane według katalogu; obsługuje kilka repozytoriów i drzew roboczych naraz. Użyj na początku pracy i przed rewizją, aby ustalić, co jest zmienione; treść zmian pokazuje GitDiff, a historię GitLog.",
+      "short": "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie według katalogu, także dla kilku repozytoriów i drzew roboczych. Użyj na początku pracy i przed rewizją, aby ustalić, co zmieniono; treść zmian pokazuje GitDiff, a historię GitLog.",
       "program": "git",
       "path": "tools/GitStatus",
       "side_effects": "read",

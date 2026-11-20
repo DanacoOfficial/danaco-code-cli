@@ -8,8 +8,8 @@ import { dirname, join } from "node:path";
 import type { VmResult } from "../backend.ts";
 import { copyTree } from "../archive.ts";
 import type { OperationOf, PointerAction } from "../requests.ts";
-import { containerRunning, listContainers } from "./containers.ts";
-import { activeSession, jsonResult, poolDescription, purgeDirectory, runHelper, sessionPort, startMachine, stopMachine, waitUntil } from "./machine.ts";
+import { containerRunning } from "./containers.ts";
+import { activeSession, jsonResult, poolResult, purgeDirectory, runHelper, sessionPort, startMachine, stopMachine, waitUntil } from "./machine.ts";
 import type { ActiveSession, SessionFile, SessionPlace } from "./machine.ts";
 import { outcomeText, StackError } from "./runtime.ts";
 import { argumentsOf, readLocalSettings, settingsOf, signalOf, transferLimits } from "./settings.ts";
@@ -294,17 +294,12 @@ async function windowsPointer(local: LocalContext, windows: WindowsSettings, vnc
   return jsonResult({ akcji: actions.length });
 }
 
-async function windowsPool(local: LocalContext, windows: WindowsSettings): Promise<Record<string, unknown>> {
-  return poolDescription(local, "windows", await listContainers(local, "windows"), { wzorzec: windowsTemplateState(local, windows) });
-}
-
 async function windowsOperation(local: LocalContext, windows: WindowsSettings, vnc: VncClient): Promise<VmResult> {
   const operation = local.call.request.operation;
   switch (operation.op) {
     case "pools":
-      return jsonResult({ windows: await windowsPool(local, windows) });
     case "status":
-      return jsonResult(await windowsPool(local, windows));
+      return poolResult(local, { wzorzec: windowsTemplateState(local, windows) });
     case "start":
       return windowsStart(local, windows);
     case "stop":

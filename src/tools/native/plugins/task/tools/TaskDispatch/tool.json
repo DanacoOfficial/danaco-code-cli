@@ -1,7 +1,7 @@
 {
   "name": "TaskDispatch",
   "plugin": "task",
-  "short": "Przekazuje gotowe zadania listy sesji agentom w tle: sprawdza zakres zapisu i budżet każdego zadania, odracza kolidujące, uruchamia po jednym agencie na zadanie i po końcu tur rozlicza statusy; najpierw pokazuje plan bez skutków. Użyj, gdy lista ma kilka niezależnych zadań do równoległego wykonania. Pojedynczego agenta do dowolnej pracy uruchamia AgentStart.",
+  "short": "Przekazuje gotowe zadania listy sesji agentom w tle: sprawdza zakres zapisu i budżet każdego zadania, odracza kolidujące, uruchamia po jednym agencie na zadanie i po turach rozlicza statusy; najpierw pokazuje plan bez skutków. Użyj, gdy lista ma kilka niezależnych zadań do równoległego wykonania; jednego agenta uruchamia AgentStart.",
   "program": {
     "key": "tasks",
     "directory": "tasks/dispatch"

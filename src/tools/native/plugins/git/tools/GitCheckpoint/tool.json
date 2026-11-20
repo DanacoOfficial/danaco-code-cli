@@ -1,7 +1,7 @@
 {
   "name": "GitCheckpoint",
   "plugin": "git",
-  "short": "Zapisuje stan plików roboczych i indeksu jako punkt kontrolny poza gałęziami i historią, a potem pozwala go wypisać, porównać z bieżącym stanem, przywrócić w dwóch krokach albo usunąć. Użyj przed ryzykowną zmianą wielu plików, aby móc przywrócić ten stan (rollback) bez tworzenia rewizji; pojedynczą operację cofa Undo, a trwały zapis pracy daje GitCommit.",
+  "short": "Zapisuje stan plików roboczych i indeksu jako punkt kontrolny poza gałęziami i historią, a potem wypisuje go, porównuje z bieżącym stanem, przywraca w dwóch krokach albo usuwa. Użyj przed ryzykowną zmianą wielu plików, aby móc wrócić do tego stanu bez tworzenia rewizji; pojedynczą operację cofa Undo, a trwały zapis pracy daje GitCommit.",
   "program": {
     "key": "git",
     "directory": "git"

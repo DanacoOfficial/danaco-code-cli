@@ -1,7 +1,7 @@
 {
   "name": "SearchContent",
   "plugin": "search",
-  "short": "Przeszukuje treść plików wyrażeniem regularnym albo tekstem dosłownym i zwraca pliki z trafieniami, wiersze z kontekstem albo liczniki; potrafi ograniczyć trafienia do kodu, komentarzy albo napisów i podać obejmującą funkcję. Użyj, gdy szukasz miejsc wystąpienia tekstu w wielu plikach; pliki po nazwie znajduje SearchFile, definicję symbolu SearchCode, a treść znanego pliku czyta Read.",
+  "short": "Przeszukuje treść plików wyrażeniem regularnym albo tekstem dosłownym i zwraca pliki z trafieniami, wiersze z kontekstem albo liczniki; zawęża trafienia do kodu, komentarzy albo napisów i podaje obejmującą funkcję. Użyj do szukania tekstu w wielu plikach; pliki po nazwie znajduje SearchFile, a definicję symbolu SearchCode.",
   "program": {
     "key": "files",
     "directory": "files"

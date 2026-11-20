@@ -1,7 +1,7 @@
 {
   "name": "SearchFile",
   "plugin": "search",
-  "short": "Wyszukuje pliki i katalogi po nazwie: wzorcem glob albo zapytaniem rozmytym, z filtrem czasu i typu, i zwraca listę ścieżek, drzewo, liczniki albo rozmiary katalogów. Użyj, gdy nie znasz ścieżki pliku albo chcesz poznać układ katalogu; treść plików przeszukuje SearchContent, definicje funkcji i klas znajduje SearchCode, a metadane znanych ścieżek podaje Stat.",
+  "short": "Wyszukuje pliki i katalogi po nazwie, wzorcem glob albo zapytaniem rozmytym, z filtrem czasu i typu, i zwraca ścieżki, drzewo, liczniki albo rozmiary katalogów. Użyj, gdy nie znasz ścieżki pliku albo chcesz poznać układ katalogu; treść plików przeszukuje SearchContent, definicje funkcji i klas SearchCode, a metadane znanych ścieżek podaje Stat.",
   "program": {
     "key": "files",
     "directory": "files"

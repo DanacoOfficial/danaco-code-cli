@@ -1,7 +1,7 @@
 {
   "name": "SessionAttach",
   "plugin": "session",
-  "short": "Prowadzi załączniki sesji, czyli pliki dowolnego formatu przekazane przez Operatora w oknie rozmowy: zwraca wykaz i opis każdego pliku (typ rozpoznany z treści, rozmiar, zarys, znaczniki, ścieżka) oraz kopiuje załącznik do przestrzeni roboczej. Użyj, gdy Operator załączył plik; przyjmowanie i usuwanie należy do Operatora, a treść czyta Read albo MediaRead.",
+  "short": "Prowadzi załączniki sesji, czyli pliki dowolnego formatu przekazane przez Operatora w oknie rozmowy: zwraca wykaz i opis pliku (typ rozpoznany z treści, rozmiar, zarys, znaczniki, ścieżka) i kopiuje załącznik do przestrzeni roboczej. Użyj, gdy Operator załączył plik; przyjmowanie i usuwanie należy do Operatora, a treść czyta Read albo MediaRead.",
   "program": {
     "key": "session",
     "directory": "session/attach"

@@ -1,7 +1,7 @@
 {
   "name": "PowerShell",
   "plugin": "terminal",
-  "short": "Wykonuje polecenie PowerShell na hoście sesji jako zadanie w tle, w trwałym procesie, który zachowuje zmienne, funkcje, środowisko i obiekty między wywołaniami; zwraca wiersz stanu z liczbą błędów oraz skrócone wyjście. Użyj do cmdletów, skryptów ps1 i potoków obiektów, a do zwykłych poleceń systemowych wybierz Bash. Polecenia czekające, interaktywne oraz usuwające i masowo zmieniające pliki odrzuca; PowerShell w systemie Windows wykonuje VmWindowsExec.",
+  "short": "Wykonuje polecenie PowerShell w tle, w trwałym procesie hosta sesji zachowującym zmienne, funkcje, środowisko i obiekty; zwraca liczbę błędów i wyjście. Użyj do cmdletów, skryptów ps1 i potoków obiektów; zwykłe polecenia wykonuje Bash, a Windows VmWindowsExec. Odrzuca polecenia czekające, interaktywne, usuwające i masowo zmieniające pliki.",
   "program": {
     "key": "terminal",
     "directory": "terminal"

@@ -1,7 +1,7 @@
 {
   "name": "GitStatus",
   "plugin": "git",
-  "short": "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie, pogrupowane według katalogu; obsługuje kilka repozytoriów i drzew roboczych naraz. Użyj na początku pracy i przed rewizją, aby ustalić, co jest zmienione; treść zmian pokazuje GitDiff, a historię GitLog.",
+  "short": "Zwraca stan repozytorium git: gałąź, śledzenie zdalne, operację w toku, znacznik gałęzi chronionej oraz pliki w indeksie, zmienione, nieśledzone i w konflikcie według katalogu, także dla kilku repozytoriów i drzew roboczych. Użyj na początku pracy i przed rewizją, aby ustalić, co zmieniono; treść zmian pokazuje GitDiff, a historię GitLog.",
   "program": {
     "key": "git",
     "directory": "git"

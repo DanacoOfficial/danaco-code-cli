@@ -1,7 +1,7 @@
 {
   "name": "Edit",
   "plugin": "files",
-  "short": "Zmienia fragment istniejącego pliku: zamienia tekst dopasowany odpornie na różnice wcięć, zastępuje zakres wierszy, wstawia tekst przy kotwicy albo zmienia wskazaną funkcję, klucz lub sekcję; zmianę wielu plików i usunięcie elementu prowadzi w dwóch krokach z podglądem. Użyj do każdej poprawki w istniejącym pliku; całą treść zapisuje Write, komórki notatnika NotebookEdit, a zmianę nazwy symbolu z odwołaniami CodeRename.",
+  "short": "Zmienia fragment istniejącego pliku: zamienia tekst dopasowany odpornie na różnice wcięć, zastępuje zakres wierszy, wstawia przy kotwicy albo zmienia funkcję, klucz lub sekcję; zmiana wielu plików i usunięcie elementu mają podgląd. Użyj do poprawek w pliku; całość zapisuje Write, notatnik NotebookEdit, a nazwę symbolu z odwołaniami CodeRename.",
   "program": {
     "key": "files",
     "directory": "files/write"

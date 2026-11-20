@@ -1,7 +1,7 @@
 {
   "name": "ProgramsRun",
   "plugin": "programs",
-  "short": "Wykonuje polecenie bash z programami katalogu na serwerze programów: udostępnia poleceniu pliki wejściowe, a pliki, które polecenie utworzy, przenosi do katalogu wyników i zwraca kod wyjścia, czas, wykaz plików oraz wyjście. Użyj do pracy programem katalogu na plikach, także długiej i ciężkiej (render, kodowanie, OCR, modele), również z innego serwera. Zwykłe polecenia systemu sesji i git wykonuje Bash.",
+  "short": "Wykonuje polecenie bash z programami katalogu na serwerze programów: udostępnia pliki wejściowe, nowe pliki przenosi do katalogu wyników i zwraca kod wyjścia, czas, wykaz plików i wyjście. Użyj do pracy programem katalogu na plikach, także ciężkiej (render, kodowanie, OCR, modele) i z innego serwera; polecenia systemu sesji i git wykonuje Bash.",
   "program": {
     "key": "programs",
     "directory": "programs"

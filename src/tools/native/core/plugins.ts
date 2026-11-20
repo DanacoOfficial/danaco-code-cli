@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { DEFINITION_PARAMETER, ESSENTIAL_SECTIONS, PLUGINS_DIRECTORY, PLUGIN_FILE, PLUGIN_SOURCE_FILE, SCHEMA_FILE, SHORT_LIMIT, SKELETON_MARKER, SKILL_FILE, SKILL_SECTIONS, TOOLS_DIRECTORY, TOOL_FILE } from "./catalog.ts";
+import { DEFINITION_PARAMETER, ESSENTIAL_SECTIONS, PLUGINS_DIRECTORY, PLUGIN_FILE, PLUGIN_SOURCE_FILE, SCHEMA_FILE, SHORT_LIMIT, SHORT_TARGET, SKELETON_MARKER, SKILL_FILE, SKILL_SECTIONS, TOOLS_DIRECTORY, TOOL_FILE } from "./catalog.ts";
 import { essentialSkill, parseSkill, pluginOf, readJson, schemaDocument, sentenceCount, serialize, skillName } from "./catalog.ts";
 import type { PluginManifest, PluginVariable, SkillDocument, ToolManifest } from "./catalog.ts";
 import { licenseText } from "./checks.ts";
@@ -70,6 +70,8 @@ interface BuiltPlugin {
 interface PluginReport {
   /** Rozjazd z kodem i układem katalogów; naprawia go generator. */
   structure: string[];
+  /** Opisy krótkie dłuższe niż cel `SHORT_TARGET`; naruszenie także poza trybem ścisłym. */
+  limits: string[];
   /** Braki treści pisanej ręcznie: opisy krótkie, skille, pola opisowe pluginu. */
   content: string[];
   plugins: Array<{ name: string; tools: number }>;
@@ -436,18 +438,22 @@ function wordProblems(subject: string, raw: string): string[] {
   return BANNED_WORD.test(text) ? [...found, subject + ": tekst zawiera zakazane słowo (silnik)"] : found;
 }
 
-/** Braki opisu krótkiego: niepusty, do 500 znaków, jedno–trzy zdania, bez słów zakazanych. */
+/** Braki opisu krótkiego: niepusty, jedno–trzy zdania, bez słów zakazanych; długość sprawdza `shortLengthProblems`. */
 function shortProblems(subject: string, short: string): string[] {
   const text = short.trim();
   if (text === "") return [subject + ": pusty opis krótki (pole short)"];
   const found = wordProblems(subject, text);
   if (text.includes(SKELETON_MARKER)) found.push(subject + ": opis krótki zawiera znacznik szkieletu");
-  if (text.length > SHORT_LIMIT) found.push(subject + ": opis krótki ma " + text.length + " znaków, limit " + SHORT_LIMIT);
   if (text.length < SHORT_MINIMUM) found.push(subject + ": opis krótki krótszy niż " + SHORT_MINIMUM + " znaków nie mówi, co narzędzie robi i kiedy go użyć");
   if (/\n/.test(text)) found.push(subject + ": opis krótki musi być jednym wierszem");
   const count = sentenceCount(text);
   if (count > 3 || !/[.!?]$/.test(text)) found.push(subject + ": opis krótki musi mieć jedno–trzy zdania zakończone kropką (jest " + count + ")");
   return found;
+}
+
+function shortLengthProblems(subject: string, short: string): string[] {
+  const length = short.trim().length;
+  return length > SHORT_TARGET ? [subject + ": opis krótki ma " + length + " znaków, cel " + SHORT_TARGET + ", limit twardy " + SHORT_LIMIT] : [];
 }
 
 function toolFileProblems(built: BuiltTool, subject: string, names: ReadonlySet<string>): string[] {
@@ -577,16 +583,21 @@ function contentProblems(builds: readonly BuiltPlugin[], names: ReadonlySet<stri
   return problems;
 }
 
-/** Kontrola pluginów: rozjazd z kodem (`structure`) i braki treści pisanej ręcznie (`content`). */
+function limitProblems(builds: readonly BuiltPlugin[]): string[] {
+  return builds.flatMap((built) => built.tools.flatMap((tool) => shortLengthProblems(built.plan.name + "/" + TOOLS_DIRECTORY + "/" + tool.manifest.name + "/" + TOOL_FILE, tool.manifest.short)));
+}
+
+/** Kontrola pluginów: rozjazd z kodem (`structure`), przekroczony cel długości opisu krótkiego (`limits`) i braki treści pisanej ręcznie (`content`). */
 function checkPlugins(root: string, located: readonly LocatedTool[]): PluginReport {
   const builds = buildAll(root, located);
   const names = new Set(located.map((item) => item.tool.name));
   return {
     structure: structureProblems(root, located, builds),
+    limits: limitProblems(builds),
     content: contentProblems(builds, names),
     plugins: builds.map((built) => ({ name: built.plan.name, tools: built.tools.length })),
   };
 }
 
-export { PLUGIN_SEEDS, planPlugins, toolManifest, skillSkeleton, readmeVariables, pluginVariables, pluginReadme, buildAll, generatePlugins, checkPlugins, shortProblems, licenseReference };
+export { PLUGIN_SEEDS, planPlugins, toolManifest, skillSkeleton, readmeVariables, pluginVariables, pluginReadme, buildAll, generatePlugins, checkPlugins, shortProblems, shortLengthProblems, licenseReference };
 export type { PluginSource, PluginPlan, BuiltPlugin, BuiltTool, PluginReport };

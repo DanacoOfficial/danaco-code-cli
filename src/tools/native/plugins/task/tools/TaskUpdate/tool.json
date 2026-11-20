@@ -1,7 +1,7 @@
 {
   "name": "TaskUpdate",
   "plugin": "task",
-  "short": "Zmienia istniejące zadania listy sesji: status, pola, tagi, zależności, postęp i przypisanie, także wiele różnych zmian w jednej transakcji; zwraca przejście statusu i zadania odblokowane. Usuwa zadania w dwóch krokach z alarmem o zadaniach tracących zależność i koszem sesji oraz przywraca je z kosza. Użyj przy rozpoczęciu i zakończeniu każdego etapu planu; nowe zadania tworzy TaskCreate.",
+  "short": "Zmienia zadania listy sesji: status, pola, tagi, zależności, postęp i przypisanie, także wiele zmian w jednej transakcji; zwraca przejście statusu i zadania odblokowane. Usuwa zadania w dwóch krokach z alarmem o utracie zależności i koszem sesji oraz przywraca je z kosza. Użyj na początku i końcu etapu planu; nowe zadania tworzy TaskCreate.",
   "program": {
     "key": "tasks",
     "directory": "tasks"
