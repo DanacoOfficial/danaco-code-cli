@@ -10,6 +10,9 @@ import { createCommandRegistry } from "../../src/commands/index.ts";
 import type { Command, CommandResult } from "../../src/commands/index.ts";
 import { runSlash, snapshot } from "../../src/launcher/slash.ts";
 import type { SlashHost } from "../../src/launcher/slash.ts";
+import { contextReport, modelWindowInfo, resolveCoreConfig } from "../../src/core/index.ts";
+
+const REPORT = { ...contextReport({ usedTokens: 50000, model: modelWindowInfo(200000, 64000, "danaco-main", {}), setting: undefined, compactEnabled: true }, resolveCoreConfig({})), model: "danaco-main", compactEnabled: true };
 
 function command(name: string, result: CommandResult, kind: Command["kind"] = "local"): Command {
   return { name, aliases: [], description: name, argumentHint: "", kind, run: () => result };
@@ -26,6 +29,7 @@ function host(models: string[] = []): SlashHost {
     command("refresh-plugins", { text: "", effect: { kind: "reload", target: "plugins" } }),
     command("refresh-skills", { text: "", effect: { kind: "reload", target: "skills" } }),
     command("refresh-unknown", { text: "", effect: { kind: "reload", target: "other" } }),
+    command("window", { text: "", effect: { kind: "setAutoCompact", tokens: 150000 } }),
   ]);
   return {
     engine: {
@@ -46,6 +50,8 @@ function host(models: string[] = []): SlashHost {
       setModel: (next: string) => models.push(next),
       reloadPlugins: () => "Reloaded 2 plugin(s); 0 failed.",
       reloadSkills: () => "Reloaded 3 skill(s).",
+      context: () => REPORT,
+      setAutoCompact: (tokens: number) => "Auto-compact window set to " + String(tokens) + " tokens.",
     } as unknown as SlashHost["engine"],
     registry,
     version: "1.1.0",
@@ -152,4 +158,11 @@ test("the snapshot lists the commands, tools and every MCP server of the session
     { name: "broken", status: "failed" },
   ]);
   expect(context.sessionId).toBe("s-1");
+});
+
+test("the snapshot carries the context report of the session and the auto-compact effect reaches the session", async () => {
+  const context = snapshot(host());
+  expect([context.contextTokens, context.contextLimit]).toEqual([50000, 200000]);
+  expect(context.context).toEqual({ autoCompactWindow: 200000, source: "auto", threshold: 167000, autoCompactEnabled: true, level: "ok", indicator: undefined, notice: undefined });
+  expect(await runSlash(host(), "/window")).toEqual({ kind: "text", text: "Auto-compact window set to 150000 tokens." });
 });
