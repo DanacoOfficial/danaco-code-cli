@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: przyjmowanie treści załączników Code CLI.
+// Odpowiedzialność: moduł zbiera treść z jednego lub wielu źródeł, sprawdza ją, zapisuje w magazynie załączników
+// oraz publikuje zdarzenia o wyniku przyjęcia.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów common, contract, inspect i store
+// programu załączników oraz z modułów node:fs i node:path.
 
 import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
@@ -29,6 +36,7 @@ interface Incoming {
   load(): Promise<Loaded>;
 }
 
+/** Wynik przyjęcia jednego pliku: zapisany, duplikat albo inne rozstrzygnięcie. */
 type Outcome =
   | { kind: "stored"; record: AttachRecord }
   | { kind: "duplicate"; record: AttachRecord; name: string }
@@ -108,10 +116,17 @@ function collect(intake: Intake, input: Record<string, unknown>): Incoming[] {
   return incoming;
 }
 
+/** Publikuje zdarzenie w oknie rozmowy, o ile okno jest podłączone. */
 function publish(intake: Intake, event: AttachEvent): void {
   intake.window?.publish(event);
 }
 
+/**
+ * Wyznacza etykiety cech załącznika, na przykład znacznik archiwum.
+ *
+ * @param record Opis załącznika.
+ * @returns Tablica etykiet.
+ */
 function flagsOf(record: AttachRecord): string[] {
   const flags: string[] = [];
   if (record.archive) flags.push("archiwum");
@@ -165,6 +180,15 @@ async function accept(intake: Intake, item: Incoming): Promise<Outcome> {
   }
 }
 
+/**
+ * Otwiera przyjęcie załączników: zbiera istniejące załączniki, limity, notatkę oraz opcjonalne usługi okna rozmowy i mediów.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param store Magazyn załączników.
+ * @param limits Limity programu załączników.
+ * @param note Notatka dołączana do przyjmowanych plików.
+ * @returns Stan przyjęcia.
+ */
 function openIntake(context: ToolContext, store: AttachStore, limits: AttachLimits, note: string): Intake {
   const present = store.records().filter((record) => store.present(record));
   return { context, store, limits, present, note, window: optionalService<AttachWindow>(context, "attach_window"), media: optionalService<MediaAdvisor>(context, "media") };
@@ -172,3 +196,9 @@ function openIntake(context: ToolContext, store: AttachStore, limits: AttachLimi
 
 export { openIntake, collect, accept, publish, flagsOf };
 export type { Intake, Incoming, Outcome };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

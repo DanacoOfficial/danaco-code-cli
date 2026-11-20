@@ -66,7 +66,7 @@ Polecenia `show`, `stats`, `config` i `activity` mają znacznik `control` rdzeni
 |---|---|---|
 | wartość `jobs` parametru `sections` | `work` | zarządzona zmiana nazwy |
 | `save_to` | brak | pełny wynik i raport zawsze w katalogu sesji |
-| `format`: `markdown`, `compact` | `text`, `json` | decyzja mapy zgodności |
+| `format`: `markdown`, `compact` | `text`, `json` | zasada mapy zgodności |
 | `cursor` polecenia `render` | brak | pełna treść raportu jest w pliku |
 | `activity_lines` domyślnie 10 | domyślnie 3 (ustawienie Operatora) | pulpit w 1000 znaków |
 | stany `statuses`: `unchanged`, `limit`, `exited` | przyjmowane; `limit` oznacza wynik ucięty, `exited` kod wyjścia różny od zera z rekordu zadania rdzenia (`WorkRecord.exitCode`; dla zadań innej sesji, których rejestr nie zna: błąd wykonania), `unchanged` nie występuje; nowe `rejected`, `lost` | źródłem jest dziennik audytu i rejestr zadań rdzenia |

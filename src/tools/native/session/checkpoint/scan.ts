@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: skanowanie korzeni przestrzeni roboczej dla punktów kontrolnych Code CLI.
+// Odpowiedzialność: moduł przeszukuje korzenie przestrzeni roboczej i wyznacza stan plików: skróty treści, prawa
+// i rozmiary, z pamięcią skrótów pozwalającą pominąć ponowny odczyt niezmienionych plików.
+// Zależności: moduł korzysta z modułu bezpieczeństwa oraz z modułów node:fs i node:path.
 
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
 import type { Stats } from "node:fs";
@@ -19,6 +25,7 @@ interface Entry {
   target?: string;
 }
 
+/** Liczniki wpisów pominiętych przy skanowaniu: chronionych, ponad limit rozmiaru i pozostałych. */
 interface Skipped {
   protected: number;
   large: number;
@@ -27,6 +34,7 @@ interface Skipped {
   excluded?: number;
 }
 
+/** Wynik skanowania korzeni: pliki ze stanem oraz liczniki pominiętych wpisów. */
 interface Scan {
   files: Map<string, Entry>;
   skipped: Skipped;
@@ -50,6 +58,7 @@ interface BlobSink {
   put(hash: string, data: Uint8Array): void;
 }
 
+/** Opcje skanowania: wykluczone nazwy, katalogi pomijane w całości i pozostałe parametry. */
 interface ScanOptions {
   exclude: ReadonlySet<string>;
   /** Katalogi pomijane w całości (katalog sesji leżący w korzeniu). */
@@ -65,6 +74,12 @@ interface ScanOptions {
 const REPOSITORY_SEGMENT = ".git";
 const PERMISSION_BITS = 0o7777;
 
+/**
+ * Odczytuje atrybuty wpisu systemu plików bez podążania za dowiązaniami symbolicznymi.
+ *
+ * @param path Ścieżka wpisu.
+ * @returns Atrybuty wpisu albo `null`, gdy wpis nie istnieje lub nie można go odczytać.
+ */
 function entryStat(path: string): Stats | null {
   try {
     return lstatSync(path);
@@ -73,6 +88,13 @@ function entryStat(path: string): Stats | null {
   }
 }
 
+/**
+ * Porównuje dwa wpisy skanowania pod względem rodzaju, skrótu treści i praw.
+ *
+ * @param left Pierwszy wpis albo brak wpisu.
+ * @param right Drugi wpis albo brak wpisu.
+ * @returns `true`, gdy wpisy są równoważne albo oba są nieobecne.
+ */
 function sameEntry(left: Entry | null | undefined, right: Entry | null | undefined): boolean {
   if (left === null || left === undefined || right === null || right === undefined) return (left ?? null) === (right ?? null);
   return left.kind === right.kind && left.hash === right.hash && left.mode === right.mode;
@@ -148,9 +170,22 @@ function scanRoots(roots: readonly string[], options: ScanOptions): Scan {
   return scan;
 }
 
+/**
+ * Wyznacza korzeń zawierający wskazaną ścieżkę.
+ *
+ * @param path Ścieżka bezwzględna.
+ * @param roots Korzenie przestrzeni roboczej.
+ * @returns Korzeń zawierający ścieżkę albo `null`, gdy żaden jej nie zawiera.
+ */
 function rootOf(path: string, roots: readonly string[]): string | null {
   return roots.find((root) => path.startsWith(root + sep)) ?? null;
 }
 
 export { scanRoots, sameEntry, entryStat, rootOf };
 export type { Entry, Scan, Skipped, StatRow, BlobSink, ScanOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,17 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: stan trwały przestrzeni roboczej Code CLI.
+// Odpowiedzialność: moduł odczytuje i zapisuje stan trwały korzeni przestrzeni roboczej oraz definiuje wzorzec aliasów
+// korzeni i odczyt ustawień liczbowych.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu node:fs.
 
 import { existsSync, readFileSync } from "node:fs";
 import type { EnvSource, SessionAccess } from "../../core/index.ts";
 
+/** Tryb korzenia przestrzeni roboczej: zapis albo wyłącznie odczyt. */
 type RootMode = "write" | "read";
 
 /** Korzeń przestrzeni roboczej: repozytorium albo katalog pod aliasem. */
@@ -19,15 +26,20 @@ interface WorkspaceRoot {
   added_at: string;
 }
 
+/** Stan trwały przestrzeni roboczej: korzeń główny oraz lista korzeni. */
 interface WorkspaceState {
   primary: string | null;
   roots: WorkspaceRoot[];
 }
 
+/** Nazwa narzędzia przestrzeni roboczej. */
 const TOOL = "SessionWorkspace";
+/** Nazwa obszaru magazynu sesji, w którym przechowywane są dane przestrzeni roboczej. */
 const AREA = "session/workspace";
 const STATE_FILE = AREA + "/state.json";
+/** Przedrostek zmiennych środowiska konfigurujących przestrzeń roboczą. */
 const ENV_PREFIX = "DANACO_TOOLS_SESSION_WORKSPACE_";
+/** Wzorzec dopuszczalnego aliasu korzenia przestrzeni roboczej. */
 const ALIAS_PATTERN = "^[a-z0-9][a-z0-9_-]{0,31}$";
 
 function isRoot(value: unknown): value is WorkspaceRoot {
@@ -49,10 +61,24 @@ function loadState(session: SessionAccess): WorkspaceState {
   }
 }
 
+/**
+ * Zapisuje stan trwały przestrzeni roboczej w katalogu sesji.
+ *
+ * @param session Dostęp do katalogu sesji.
+ * @param state Stan przestrzeni roboczej.
+ */
 function saveState(session: SessionAccess, state: WorkspaceState): void {
   session.write(STATE_FILE, JSON.stringify(state, null, 1));
 }
 
+/**
+ * Odczytuje ustawienie liczbowe ze zmiennej środowiska.
+ *
+ * @param env Mapa zmiennych środowiska.
+ * @param name Nazwa ustawienia bez przedrostka.
+ * @param fallback Wartość zastępcza.
+ * @returns Liczba całkowita nie mniejsza od 1 albo wartość zastępcza.
+ */
 function settingNumber(env: EnvSource, name: string, fallback: number): number {
   const value = Number((env[ENV_PREFIX + name] ?? "").trim() || Number.NaN);
   return Number.isInteger(value) && value >= 1 ? value : fallback;
@@ -60,3 +86,9 @@ function settingNumber(env: EnvSource, name: string, fallback: number): number {
 
 export { TOOL, AREA, ENV_PREFIX, ALIAS_PATTERN, loadState, saveState, settingNumber };
 export type { RootMode, WorkspaceRoot, WorkspaceState };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

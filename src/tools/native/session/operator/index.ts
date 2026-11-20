@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: punkt zbiorczy narzędzi Operatora programu sesji Code CLI.
+// Odpowiedzialność: moduł zestawia definicje narzędzi SessionCost, SessionAudit i SessionPolicy w tablicę oraz ponownie
+// eksportuje funkcje i typy kosztów, kontroli łańcucha audytu i przewidywania decyzji uprawnień.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów audit, chain, cost, ledger, policy i usage programu sesji.
 
 import type { ToolDefinition } from "../../core/index.ts";
 import { sessionAudit } from "./audit.ts";
@@ -19,3 +25,9 @@ export { inspectChain, extractDenials, findAnomalies } from "./chain.ts";
 export type { Anchor, Anomaly, AuditEntry, ChainReport, Denial } from "./chain.ts";
 export { predict } from "./policy.ts";
 export type { ToolCatalog, HookPreview, HookFinding, PermissionPreview, PlannedCall, Prediction, Verdict } from "./policy.ts";
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

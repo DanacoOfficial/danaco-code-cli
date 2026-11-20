@@ -1,12 +1,19 @@
 #!/usr/bin/env bun
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: polecenie wiersza poleceń narzędzia SessionAttach Code CLI.
+// Odpowiedzialność: moduł zamienia argumenty wiersza poleceń na wejście narzędzia SessionAttach, uruchamia je
+// i zwraca kod zakończenia, a wejście i wyjście polecenia pozostają wymienne.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu attach programu załączników.
 
 import { Executor, ToolRegistry, launchedByTool } from "../../core/index.ts";
 import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent } from "../../core/index.ts";
 import { sessionAttach } from "./attach.ts";
 
+/** Treść pomocy polecenia: składnia oraz opis poleceń i opcji. */
 const USAGE = [
   "Użycie: bun native/session/attach/cli.ts [--session KATALOG] <polecenie> [argumenty]",
   "",
@@ -39,6 +46,12 @@ interface Parsed {
 const VALUE_OPTIONS: readonly string[] = ["--session", "--note", "--plan"];
 const FLAG_OPTIONS: readonly string[] = ["--all", "--help"];
 
+/**
+ * Rozbiera argumenty wiersza poleceń na opcje oraz polecenie z jego argumentami.
+ *
+ * @param argv Argumenty wiersza poleceń.
+ * @returns Wynik rozbioru zawierający opcje, polecenie i pozostałe argumenty.
+ */
 function parse(argv: readonly string[]): Parsed {
   const options = new Map<string, string>();
   const rest: string[] = [];
@@ -131,3 +144,9 @@ if (import.meta.main) process.exit(await main(process.argv.slice(2), processIo()
 
 export { USAGE, main, parse, inputOf };
 export type { CliIo };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn załączników Code CLI.
+// Odpowiedzialność: moduł zapisuje i odczytuje trwałe opisy załączników w obszarze sesji.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułów common i detect programu załączników oraz z modułów
+// node:fs i node:path.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,6 +44,7 @@ function numberOf(id: string): number {
   return Number(ID_PATTERN.exec(id)?.[1] ?? 0);
 }
 
+/** Magazyn trwałych opisów załączników w obszarze sesji: zapisuje je, odczytuje i sprawdza obecność plików załączników. */
 class AttachStore {
   readonly #session: SessionAccess;
 
@@ -114,3 +121,9 @@ class AttachStore {
 
 export { AttachStore };
 export type { AttachRecord };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

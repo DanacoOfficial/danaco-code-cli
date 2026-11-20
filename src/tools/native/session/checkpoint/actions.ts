@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: akcje punktów kontrolnych Code CLI.
+// Odpowiedzialność: moduł tworzy punkty kontrolne, przygotowuje podgląd przywrócenia, wykonuje przywrócenie oraz
+// formatuje wiersze, czasy, rozmiary i alarmy opisujące punkty i ich stan.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów compare, restore, settings
+// i store programu punktów kontrolnych.
 
 import type { ToolContext } from "../../core/index.ts";
 import { ALARM_MARK, openSafety } from "../../safety/index.ts";
@@ -22,6 +29,7 @@ interface RestorePreview {
   outside: Outside;
 }
 
+/** Wynik przywrócenia: wynik wykonania, punkt stanu sprzed przywrócenia oraz liczby plików nieodtwarzalnych i zmienionych poza narzędziami. */
 interface RestoreResult {
   outcome: RestoreOutcome;
   /** Punkt stanu sprzed przywrócenia; przywrócenie do niego cofa operację. */
@@ -48,18 +56,37 @@ function directoriesText(plan: DirectoryPlan): string {
   return plan.create.length + plan.remove.length === 0 ? "" : ", puste katalogi: utworzone " + String(plan.create.length) + ", usunięte " + String(plan.remove.length);
 }
 
+/** Polskie etykiety rodzajów punktów kontrolnych. */
 const KIND_LABELS: Record<PointKind, string> = { base: "początkowy", auto: "auto", manual: "ręczny", safety: "bezpieczeństwa", attempt: "próba" };
 
+/**
+ * Formatuje liczbę bajtów w postaci czytelnej, z jednostką B, kB albo większą.
+ *
+ * @param bytes Liczba bajtów.
+ * @returns Rozmiar w postaci tekstu.
+ */
 function formatSize(bytes: number): string {
   if (bytes < 1024) return String(bytes) + " B";
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " kB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
+/**
+ * Zapisuje chwilę w formacie daty i godziny z dokładnością do minut, w czasie UTC.
+ *
+ * @param at Chwila w milisekundach od początku epoki.
+ * @returns Data i godzina w postaci tekstu.
+ */
 function formatTime(at: number): string {
   return new Date(at).toISOString().slice(0, 16).replace("T", " ");
 }
 
+/**
+ * Składa wiersz opisu punktu kontrolnego: identyfikator, tura, rodzaj, czas i liczba zmienionych plików.
+ *
+ * @param point Punkt kontrolny.
+ * @returns Wiersz opisu.
+ */
 function pointLine(point: Point): string {
   const files = Object.keys(point.changes).length;
   const head = point.id + " tura " + String(point.turn) + " " + KIND_LABELS[point.kind] + " " + formatTime(point.at);
@@ -79,6 +106,15 @@ function capturePoint(context: ToolContext, store: CheckpointStore, meta: { kind
   return outcome;
 }
 
+/**
+ * Przygotowuje podgląd przywrócenia punktu bez zmiany plików.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param store Magazyn punktów kontrolnych.
+ * @param point Punkt, do którego stanu ma nastąpić przywrócenie.
+ * @param filter Ścieżki ograniczające zakres przywrócenia; pusta lista oznacza cały zakres.
+ * @returns Podgląd przywrócenia.
+ */
 function previewRestore(context: ToolContext, store: CheckpointStore, point: Point, filter: readonly string[]): RestorePreview {
   const plan = restoreSteps(store, point, filter);
   const external = externalPaths(openSafety(context).changes, plan.steps.map((step) => step.path), point.at);
@@ -86,6 +122,12 @@ function previewRestore(context: ToolContext, store: CheckpointStore, point: Poi
   return { point, plan, external, directories: planDirectories(store, point, filter, outside.empty), outside };
 }
 
+/**
+ * Składa wiersze alarmu o plikach zmienionych po punkcie poza narzędziami sesji, które przywrócenie by nadpisało.
+ *
+ * @param preview Podgląd przywrócenia.
+ * @returns Tablica wierszy alarmu; pusta, gdy takich plików nie ma.
+ */
 function alarmLine(preview: RestorePreview): string[] {
   if (preview.external.length === 0) return [];
   return [ALARM_MARK + ": plików zmienionych po punkcie poza narzędziami sesji: " + String(preview.external.length) + " — cofnięcie nadpisze te zmiany; wykonanie wymaga confirm_external=true !!!"];
@@ -101,6 +143,12 @@ function previewLines(preview: RestorePreview): string[] {
   return [...(outside === "" ? [] : [outside]), ...blocked, ...steps, ...directories];
 }
 
+/**
+ * Składa podsumowanie podglądu przywrócenia: liczby kroków według rodzaju, katalogów i plików nieodtwarzalnych.
+ *
+ * @param preview Podgląd przywrócenia.
+ * @returns Podsumowanie w postaci tekstu.
+ */
 function previewSummary(preview: RestorePreview): string {
   const blocked = preview.plan.blocked.length;
   return countsText(countSteps(preview.plan.steps)) + directoriesText(preview.directories) + (blocked > 0 ? ", nieodtwarzalne " + String(blocked) : "");
@@ -123,6 +171,12 @@ function executeRestore(context: ToolContext, store: CheckpointStore, point: Poi
   return { outcome, guard: saved, remaining, blocked: plan.blocked.length, directories, outside };
 }
 
+/**
+ * Składa opis wykonanego przywrócenia.
+ *
+ * @param result Wynik przywrócenia.
+ * @returns Opis w postaci tekstu.
+ */
 function restoredText(result: RestoreResult): string {
   const blocked = result.blocked > 0 ? ", nieodtwarzalne " + String(result.blocked) : "";
   const outside = outsideText(result.outside);
@@ -132,3 +186,9 @@ function restoredText(result: RestoreResult): string {
 
 export { KIND_LABELS, formatSize, formatTime, pointLine, currentTurn, capturePoint, previewRestore, alarmLine, previewLines, previewSummary, executeRestore, restoredText };
 export type { RestorePreview, RestoreResult };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

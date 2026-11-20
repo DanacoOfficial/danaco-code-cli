@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: ustawienia punktów kontrolnych Code CLI.
+// Odpowiedzialność: moduł definiuje tryby punktów kontrolnych, odczytuje ustawienia z konfiguracji produktu i z pliku
+// trwałego, zapisuje ustawienia trwałe oraz wyznacza korzenie przestrzeni roboczej.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów node:fs i node:path.
 
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, resolve, sep } from "node:path";
@@ -9,11 +15,15 @@ import type { EnvSource, ToolContext } from "../../core/index.ts";
 
 /** Obszar programu i podkatalog magazynu: `$DANACO_SESSION/native/session/checkpoint`. */
 const AREA = "session";
+/** Nazwa podkatalogu magazynu punktów kontrolnych w obszarze programu. */
 const DIRECTORY = "checkpoint";
+/** Przedrostek zmiennych środowiska konfigurujących punkty kontrolne. */
 const ENV_PREFIX = "DANACO_TOOLS_SESSION_CHECKPOINT_";
 const SETTINGS_FILE = AREA + "/" + DIRECTORY + "/settings.json";
+/** Dopuszczalne tryby punktów kontrolnych: po każdej turze, tylko ręcznie albo wyłączone. */
 const MODES = ["turn", "manual", "off"] as const;
 const DEFAULT_EXCLUDE = ["node_modules", ".venv", "venv", "__pycache__", ".cache", "dist", "build", "target", ".next"];
+/** Liczba bajtów w mebibajcie. */
 const MEBIBYTE = 1024 * 1024;
 
 /** Tryb punktów: po każdej turze, tylko ręcznie, wyłączone. */
@@ -22,6 +32,7 @@ type Mode = (typeof MODES)[number];
 /** Część kontekstu wywołania potrzebna magazynowi punktów. */
 type CheckpointHost = Pick<ToolContext, "env" | "clock" | "session" | "guard">;
 
+/** Ustawienia punktów kontrolnych: tryb, najwyższa liczba punktów i pozostałe limity. */
 interface CheckpointSettings {
   mode: Mode;
   maxPoints: number;
@@ -43,6 +54,12 @@ interface WorkspaceRoots {
   roots(): readonly { path: string; writable: boolean }[];
 }
 
+/**
+ * Rozstrzyga, czy wartość jest dopuszczalnym trybem punktów kontrolnych.
+ *
+ * @param value Sprawdzana wartość.
+ * @returns `true`, gdy wartość jest trybem punktów kontrolnych.
+ */
 function isMode(value: unknown): value is Mode {
   return typeof value === "string" && (MODES as readonly string[]).includes(value);
 }
@@ -53,6 +70,12 @@ function numberSetting(env: EnvSource, name: string, fallback: number, minimum: 
   return raw !== "" && Number.isFinite(value) && value >= minimum ? value : fallback;
 }
 
+/**
+ * Odczytuje ustawienia trwałe z pliku w obszarze sesji.
+ *
+ * @param host Gospodarz udostępniający dostęp do katalogu sesji.
+ * @returns Ustawienia trwałe; puste, gdy pliku nie ma albo nie można go odczytać.
+ */
 function readStored(host: Pick<CheckpointHost, "session">): StoredSettings {
   const path = host.session.path(AREA, DIRECTORY, "settings.json");
   if (!existsSync(path)) return {};
@@ -116,3 +139,9 @@ function workspaceRoots(context: Pick<ToolContext, "env" | "cwd" | "service">): 
 
 export { AREA, DIRECTORY, ENV_PREFIX, MODES, MEBIBYTE, isMode, readSettings, readStored, writeStored, workspaceRoots };
 export type { Mode, CheckpointHost, CheckpointSettings, StoredSettings, WorkspaceRoots };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

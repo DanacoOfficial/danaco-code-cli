@@ -1,12 +1,20 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: odczyt zawartości archiwów ZIP i TAR przyjmowanych załączników Code CLI.
+// Odpowiedzialność: moduł czyta katalog centralny archiwum ZIP bez dekompresji oraz nagłówki archiwum TAR bez
+// wypakowania treści i zwraca wykaz wpisów archiwum.
+// Zależności: moduł nie korzysta z innych modułów produktu.
 
+/** Wpis archiwum: nazwa, rozmiar i pozostałe dane wpisu. */
 interface ArchiveEntry {
   name: string;
   size: number;
 }
 
+/** Wykaz zawartości archiwum: wpisy oraz liczba pozycji zadeklarowana w archiwum. */
 interface ArchiveListing {
   entries: ArchiveEntry[];
   /** Liczba pozycji zadeklarowana w archiwum; może przekraczać długość `entries`. */
@@ -86,3 +94,9 @@ function listArchive(format: string, bytes: Uint8Array): ArchiveListing | null {
 
 export { listArchive, listZip, listTar };
 export type { ArchiveEntry, ArchiveListing };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

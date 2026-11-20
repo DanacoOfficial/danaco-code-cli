@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie SessionCost Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie, które zestawia koszt sesji, limity i prognozę, oraz udostępnia innym
+// programom stan budżetu sesji.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów common, ledger i usage programu sesji.
 
 import { defineCommandTool, isoStamp } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
@@ -253,6 +259,9 @@ async function sessionBudget(context: ToolContext): Promise<SessionBudget> {
   return { spentUsd: session.spentUsd, limitUsd: session.limitUsd, remainingUsd: session.remainingUsd, state: session.state };
 }
 
+/**
+ * Definicja narzędzia SessionCost, które zestawia koszt sesji według modeli, agentów i narzędzi, ocenia limity kosztów i podaje prognozę. Narzędzie jest tylko do odczytu; błędy argumentów są zgłaszane jako `ToolError`.
+ */
 const sessionCost = defineCommandTool({
   name: "SessionCost",
   title: "Koszt sesji",
@@ -292,3 +301,9 @@ const sessionCost = defineCommandTool({
 
 export { sessionCost, sessionBudget };
 export type { SessionBudget };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

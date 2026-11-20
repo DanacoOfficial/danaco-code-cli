@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: sprawdzanie treści załączników Code CLI.
+// Odpowiedzialność: moduł opisuje zawartość załącznika zależnie od jego rodzaju: plik tekstowy (liczba wierszy,
+// sekrety, zarys i początek), archiwum (wykaz wpisów) oraz media (wskazanie narzędzia odczytu); treść z sekretem
+// nie jest cytowana.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów archive, common i detect
+// programu załączników.
 
 import { MASK_LABELS, maskResult } from "../../core/index.ts";
 import type { CoreSettings } from "../../core/index.ts";
@@ -16,6 +24,7 @@ interface MediaAdvisor {
   hint(file: { path: string; category: Category; format: string; mime: string; size: number }): string | null;
 }
 
+/** Wynik sprawdzenia załącznika: rozpoznany typ, znacznik archiwum i opis zawartości. */
 interface Inspection {
   detected: Detected;
   archive: boolean;
@@ -24,6 +33,7 @@ interface Inspection {
   summary: string[];
 }
 
+/** Żądanie sprawdzenia załącznika: nazwa i bajty pliku oraz pozostałe parametry. */
 interface InspectRequest {
   name: string;
   bytes: Uint8Array;
@@ -98,9 +108,22 @@ function inspect(request: InspectRequest): Inspection {
   return { detected, archive, executable, secrets, summary };
 }
 
+/**
+ * Składa etykietę typu załącznika z nazwy kategorii i formatu.
+ *
+ * @param category Kategoria pliku.
+ * @param format Krótka nazwa formatu.
+ * @returns Etykieta typu.
+ */
 function typeLabel(category: Category, format: string): string {
   return CATEGORY_LABELS[category] + " " + format;
 }
 
 export { inspect, typeLabel };
 export type { Inspection, InspectRequest, MediaAdvisor };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

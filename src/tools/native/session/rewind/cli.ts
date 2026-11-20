@@ -1,13 +1,20 @@
 #!/usr/bin/env bun
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: polecenie wiersza poleceń narzędzia SessionRewind Code CLI.
+// Odpowiedzialność: moduł zamienia argumenty wiersza poleceń na wejście narzędzia cofania rozmowy, uruchamia je
+// i zwraca kod zakończenia: 0 po powodzeniu, 1 po błędzie polecenia, 2 po błędnym użyciu.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów checkpoint i rewind programu sesji.
 
 import { Executor, ToolError, ToolRegistry, errorText, launchedByTool } from "../../core/index.ts";
 import type { Clock, DeliveryChannel, EnvSource, ResultEvent } from "../../core/index.ts";
 import { tools as checkpointTools } from "../checkpoint/index.ts";
 import { tools as rewindTools } from "./index.ts";
 
+/** Treść pomocy polecenia: składnia oraz opis poleceń i parametrów. */
 const USAGE = [
   "Użycie: bun native/session/rewind/cli.ts [--session KATALOG] checkpoint|rewind POLECENIE [parametr=wartość ...]",
   "",
@@ -55,6 +62,12 @@ function parseValue(raw: string): unknown {
   }
 }
 
+/**
+ * Rozbiera argumenty wiersza poleceń na katalog sesji, narzędzie i dane wejściowe.
+ *
+ * @param argv Argumenty wiersza poleceń.
+ * @returns Wynik rozbioru.
+ */
 function parse(argv: readonly string[]): Parsed {
   const parsed: Parsed = { session: null, tool: "", input: {}, help: false };
   const rest: string[] = [];
@@ -139,3 +152,9 @@ if (import.meta.main) process.exit(await main(process.argv.slice(2), processIo()
 
 export { USAGE, main, parse };
 export type { CliIo };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,10 +1,17 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: rozpoznawanie typu plików załączników Code CLI.
+// Odpowiedzialność: moduł ustala format, typ MIME i kategorię pliku na podstawie sygnatur zawartości oraz dekoduje
+// treść tekstową i rozpoznaje podtypy archiwów ZIP.
+// Zależności: moduł nie korzysta z innych modułów produktu.
 
 /** Kategoria pliku ustalona z zawartości. */
 type Category = "text" | "image" | "audio" | "video" | "document" | "archive" | "executable" | "font" | "data" | "binary";
 
+/** Wynik rozpoznania pliku: kategoria, krótka nazwa formatu i pozostałe dane. */
 interface Detected {
   category: Category;
   /** Krótka nazwa formatu, na przykład `png`, `zip`, `elf`, `plain`. */
@@ -173,3 +180,9 @@ function refineZip(names: readonly string[]): Detected | null {
 
 export { detect, decode, refineZip };
 export type { Category, Detected };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

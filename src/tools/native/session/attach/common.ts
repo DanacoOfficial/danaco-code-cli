@@ -1,16 +1,26 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wspólne elementy programu załączników Code CLI.
+// Odpowiedzialność: moduł udostępnia nazwę narzędzia, obszar magazynu sesji, odczyt limitów ustawianych przez Operatora,
+// formatowanie rozmiarów, bezpieczne nazwy plików oraz pobieranie opcjonalnych usług innych programów.
+// Zależności: moduł korzysta z rdzenia narzędzi.
 
 import { ToolError } from "../../core/index.ts";
 import type { EnvSource, ToolContext } from "../../core/index.ts";
 
 /** Obszar w katalogu sesji; limity ustawia wyłącznie Operator. */
 const TOOL = "SessionAttach";
+/** Nazwa obszaru magazynu sesji, w którym przechowywane są dane programu załączników. */
 const AREA = "session/attach";
+/** Przedrostek zmiennych środowiska konfigurujących limity programu załączników. */
 const ENV_PREFIX = "DANACO_TOOLS_SESSION_ATTACH_";
+/** Liczba bajtów w mebibajcie. */
 const MEBIBYTE = 1024 * 1024;
 
+/** Limity programu załączników ustawiane wyłącznie przez Operatora: największy rozmiar, liczba plików i pozostałe limity. */
 interface AttachLimits {
   maxBytes: number;
   maxFiles: number;
@@ -25,6 +35,12 @@ function settingNumber(env: EnvSource, name: string, fallback: number): number {
   return Number.isInteger(value) && value >= 1 ? value : fallback;
 }
 
+/**
+ * Odczytuje limity programu załączników ze zmiennych środowiska, stosując wartości domyślne.
+ *
+ * @param env Mapa zmiennych środowiska.
+ * @returns Limity programu załączników.
+ */
 function readLimits(env: EnvSource): AttachLimits {
   return {
     maxBytes: settingNumber(env, "MAX_BYTES", 64 * MEBIBYTE),
@@ -34,6 +50,12 @@ function readLimits(env: EnvSource): AttachLimits {
   };
 }
 
+/**
+ * Formatuje liczbę bajtów w postaci czytelnej, z jednostką B, KB albo większą.
+ *
+ * @param bytes Liczba bajtów.
+ * @returns Rozmiar w postaci tekstu.
+ */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return String(bytes) + " B";
   if (bytes < MEBIBYTE) return (bytes / 1024).toFixed(1) + " KB";
@@ -41,6 +63,12 @@ function formatBytes(bytes: number): string {
   return (bytes / (1024 * MEBIBYTE)).toFixed(2) + " GB";
 }
 
+/**
+ * Wybiera elementy tekstowe z wartości będącej tablicą.
+ *
+ * @param value Dowolna wartość.
+ * @returns Tablica tekstów; pusta, gdy wartość nie jest tablicą.
+ */
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
@@ -64,3 +92,9 @@ function safeName(raw: string): string {
 
 export { TOOL, AREA, ENV_PREFIX, MEBIBYTE, readLimits, formatBytes, strings, optionalService, safeName };
 export type { AttachLimits };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
