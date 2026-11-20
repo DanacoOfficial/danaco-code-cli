@@ -7,7 +7,7 @@
 // modelu panelu.
 
 import { keyValue, table, viewModel } from "./builders.ts";
-import type { KeyValueEntry, TableCell, ViewModel, ViewNode } from "./view-model.ts";
+import type { KeyValueEntry, TableCell, TableColumn, ViewModel, ViewNode } from "./view-model.ts";
 import type { CacheInspection } from "../cache/inspection.ts";
 import type { CachePanelView } from "../cache/view-model.ts";
 import type { CacheStatus } from "../cache/status.ts";
@@ -15,6 +15,16 @@ import type { CacheStatus } from "../cache/status.ts";
 type CacheStatusRow = { type: "system"; subtype: "cache_status"; status_line: string; cache: CacheStatus; view: ViewModel; uuid: string; session_id: string };
 
 const CACHE_PANEL_ID = "prompt-cache";
+
+const SIMULATION_COLUMNS: TableColumn[] = [
+  { key: "plan", label: "Plan" },
+  { key: "breakpoints", label: "Znaczniki", align: "right" },
+  { key: "gain", label: "Zysk", align: "right" },
+  { key: "delta", label: "Różnica", align: "right" },
+  { key: "ttls", label: "TTL" },
+];
+
+const NO_PREVIOUS_REQUEST = "brak poprzedniego żądania do porównania";
 
 function percent(ratio: number | null): string {
   return ratio === null ? "—" : String(Math.round(ratio * 100)) + "%";
@@ -69,7 +79,7 @@ function markerRows(panel: CachePanelView): TableCell[][] {
 
 function invalidationEntries(panel: CachePanelView): KeyValueEntry[] {
   const found = panel.invalidation;
-  if (found === undefined) return [{ key: "Unieważnienie", value: "brak poprzedniego żądania do porównania" }];
+  if (found === undefined) return [{ key: "Unieważnienie", value: NO_PREVIOUS_REQUEST }];
   return [
     { key: "Powód", value: found.reason, ...(found.lostTokens > 0 ? { severity: "warning" as const } : {}) },
     { key: "Pierwszy zmieniony blok", value: found.changedBlockId ?? "—" },
@@ -106,16 +116,7 @@ function cachePanelModel(panel: CachePanelView, now: number): ViewModel {
     },
     { ...keyValue(invalidationEntries(panel)), title: "Unieważnienie" },
     {
-      ...table(
-        [
-          { key: "plan", label: "Plan" },
-          { key: "breakpoints", label: "Znaczniki", align: "right" },
-          { key: "gain", label: "Zysk", align: "right" },
-          { key: "delta", label: "Różnica", align: "right" },
-          { key: "ttls", label: "TTL" },
-        ],
-        simulationRows(panel),
-      ),
+      ...table(SIMULATION_COLUMNS, simulationRows(panel)),
       title: "Symulacja polityk (" + forecastLine(panel) + ")",
     },
   ];
@@ -139,9 +140,11 @@ function sectionLines(panel: CachePanelView, section: CacheSection, now: number)
       ...markerRows(panel).map((row) => "  " + row.map(cellText).filter((cell) => cell !== "").join(" · ")),
       "Segmenty: " + panel.bars.map((bar) => bar.segment + " " + String(bar.tokens) + " tok. (" + percent(bar.share) + ", znaczniki " + String(bar.breakpoints) + ")").join(" · "),
     ];
-  if (section === "invalidation") return ["Unieważnienie: " + invalidationEntries(panel).map((entry) => entry.key + " " + entry.value).join(", ")];
+  if (section === "invalidation")
+    return ["Unieważnienie: " + (panel.invalidation === undefined ? NO_PREVIOUS_REQUEST : invalidationEntries(panel).map((entry) => entry.key + ": " + entry.value).join(", "))];
   return [
     "Symulacja polityk (" + forecastLine(panel) + "):",
+    "  " + SIMULATION_COLUMNS.map((column) => column.label).join(" | "),
     ...simulationRows(panel).map((row) => "  " + row.map(cellText).join(" | ")),
     ...(panel.simulation?.baseline.reasons ?? []).map((reason) => "  plan bazowy allocatora: " + reason),
   ];

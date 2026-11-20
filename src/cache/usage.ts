@@ -3,9 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Jedyna normalizacja obiektu usage w Code CLI (brakujące i wadliwe pola jako zero), podział
-// zapisu cache na koszyki 5m i 1h oraz scalanie klatek strumienia. Z niej korzystają dziennik
-// sesji, księga bramy i akumulator strumienia sdk.
+// Jedyna normalizacja usage w Code CLI: brakujące pola jako zero, koszyki zapisu 5m i 1h, scalanie
+// klatek strumienia; korzystają z niej dziennik, brama, sdk, cennik i wynik trybu usługi.
 
 import type { Usage } from "../sdk/types.ts";
 
@@ -94,9 +93,5 @@ function mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage {
   return next;
 }
 
-function reportsCache(usage: Usage): boolean {
-  return (usage.cache_read_input_tokens ?? 0) + creationTotal(usage) > 0;
-}
-
-export { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, reportsCache, settledUsage };
+export { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, settledUsage };
 export type { NormalizedUsage };

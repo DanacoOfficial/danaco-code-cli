@@ -3,9 +3,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test całościowy potoku cache: rozmowa Code CLI z narzędziem, wznowieniem z punktem rozwidlenia,
-// kompakcją i odmową 400 na zaślepce bramy, która liczy cache z oznaczonych prefiksów jak API.
-// Sprawdza TTL i nagłówki, znaczniki, bloki systemu z granicą, ponowienie, usage, księgę i panel.
+// Test całościowy potoku cache: rozmowa Code CLI z narzędziem, wznowieniem, kompakcją i odmową 400
+// bety zasięgu na zaślepce bramy, która liczy cache z oznaczonych prefiksów jak API. Sprawdza TTL i
+// nagłówki, znaczniki (bez znacznika narzędzi i bez przypięcia rozwidlenia), bloki systemu z granicą,
+// ponowienie, usage, księgę i panel.
 
 import { afterEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
@@ -25,7 +26,7 @@ const BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
 const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
 const INSTRUCTIONS = "Zasady projektu: odpowiadaj krótko.";
 const REFUSED = "odmowa 400";
-const REJECTION = "messages.1.content.0.cache_control: Extra inputs are not permitted";
+const REJECTION = "Unexpected value(s) `" + SCOPE_BETA + "` for the `anthropic-beta` header. Please consult our documentation.";
 const ENV = { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "", DANACO_ENGINE_AUTO_COMPACT_TOKENS: "60000", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
 
 /** Odpowiedź zaślepki: indeks żądania i usage z emulatora; odmowa 400 nie ma usage. */
@@ -50,7 +51,7 @@ function lastText(request: RecordedRequest): string {
   return (content as Row[]).map((block) => (typeof block["text"] === "string" ? block["text"] : "")).join("");
 }
 
-/** Narzędzie Read w pierwszej turze, streszczenie dla kompaktacji i jedna odmowa 400 wiadomości „odmowa 400”. */
+/** Narzędzie Read w pierwszej turze, streszczenie dla kompaktacji i jedna odmowa 400 bety zasięgu wiadomości „odmowa 400”. */
 function conversation(emulator: CacheEmulator, answers: Answer[], dir: () => string): (request: RecordedRequest) => StubReply {
   let refused = false;
   return (request) => {
@@ -87,23 +88,25 @@ function written(usage: StubUsage | undefined): number {
   return (usage?.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0);
 }
 
-/** Kształt drutu: znaczniki, TTL, zasięg, nagłówki bet i bloki systemu z granicą, wspólne dla każdego żądania. */
-function expectWire(request: RecordedRequest, dir: string, staticText: string): void {
+/** Kształt drutu: znaczniki, TTL, zasięg, nagłówki bet i bloki systemu z granicą; zasięg znika po odmowie bety. */
+function expectWire(request: RecordedRequest, dir: string, staticText: string, scoped: boolean): void {
   const markers = cacheMarkers(request.body);
   const ttls = markers.map((marker) => marker.control["ttl"]);
   expect(markers.length).toBeLessThanOrEqual(4);
+  expect(markersAt(request, "tools")).toEqual([]);
   for (const marker of markers) expect(Object.keys(marker.control).filter((key) => key !== "type" && key !== "ttl" && key !== "scope")).toEqual([]);
   expect(new Set(ttls).size).toBe(1);
-  expect(markers.filter((marker) => marker.control["scope"] !== undefined).map((marker) => [marker.where, marker.index, marker.control["scope"]])).toEqual([["system", 1, "global"]]);
+  expect(ttls).not.toContain("5m");
+  expect(markers.filter((marker) => marker.control["scope"] !== undefined).map((marker) => [marker.where, marker.index, marker.control["scope"]])).toEqual(scoped ? [["system", 1, "global"]] : []);
   expect(betasOf(request).filter((beta) => beta === ONE_HOUR_BETA)).toHaveLength(ttls[0] === "1h" ? 1 : 0);
-  expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(1);
+  expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(scoped ? 1 : 0);
   expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
   const system = request.body["system"] as Row[];
   expect(system).toHaveLength(4);
   expect(system[0]!["cache_control"]).toBeUndefined();
   expect(system[1]!["text"]).toBe(staticText);
   expect(system[2]!["text"] as string).toStartWith("Working directory: " + dir);
-  expect(system[2]!["cache_control"]).toEqual({ type: "ephemeral", ttl: ttls[0] });
+  expect(system[2]!["cache_control"]).toEqual(ttls[0] === undefined ? { type: "ephemeral" } : { type: "ephemeral", ttl: ttls[0] });
   expect(system[3]!["text"] as string).toStartWith("Project instructions:");
   expect(system[3]!["text"] as string).toContain(INSTRUCTIONS);
   expect(system[3]!["cache_control"]).toBeUndefined();
@@ -123,7 +126,7 @@ function lineValue(text: string, key: string): string | undefined {
     ?.slice(key.length + 2);
 }
 
-test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją i odmową 400 na zaślepce bramy", async () => {
+test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 bety zasięgu na zaślepce bramy", async () => {
   const emulator = new CacheEmulator();
   const answers: Answer[] = [];
   let dir = "";
@@ -134,7 +137,6 @@ test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją
   const signal = new AbortController().signal;
   expect((await session.engine.send("narzędzie: przeczytaj DANACO.md", {}, signal)).end).toBe("completed");
   expect((await session.engine.send("druga wiadomość", {}, signal)).end).toBe("completed");
-  const forkPoint = lengthOf(session.gateway.requests.at(-1)!, "messages");
   await session.engine.close("restart");
   resumed = await resumePipelineSession(session);
   expect((await resumed.send("trzecia " + "t".repeat(240000), {}, signal)).end).toBe("completed");
@@ -157,21 +159,17 @@ test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją
 
   // TTL, nagłówki i bloki systemu: blok stały z zasięgiem global ma te same bajty w każdym żądaniu.
   const staticText = (requests[0]!.body["system"] as Row[])[1]!["text"] as string;
-  for (const request of requests) expectWire(request, dir, staticText);
-  for (const request of requests) expect(cacheMarkers(request.body)[0]!.control["ttl"]).toBe(request === compaction ? "5m" : "1h");
+  for (const request of requests) expectWire(request, dir, staticText, request !== retried);
+  for (const request of requests) expect(cacheMarkers(request.body)[0]!.control["ttl"]).toBe(request === compaction ? undefined : "1h");
   const planned = payloads("cache.planned");
   expect(planned.filter((payload) => payload["querySource"] === "repl_main_thread").every((payload) => payload["reason"] === "subscriber" && payload["systemTtl"] === "1h")).toBe(true);
   expect(planned.filter((payload) => payload["querySource"] === "compact")).toEqual([expect.objectContaining({ systemTtl: "5m", reason: "default", subscriber: true })]);
 
-  // Rozmieszczenie: znacznik końca na ostatniej wiadomości, przypięcie rozwidlenia po wznowieniu,
-  // cofnięty znacznik kompaktacji i limit czterech znaczników (bez znacznika narzędzi przy dwóch w wiadomościach).
-  for (const request of [...before, fourth!, refused!]) {
-    expect(markersAt(request, "messages")).toEqual([lengthOf(request, "messages") - 1]);
-    expect(markersAt(request, "tools")).toEqual([lengthOf(request, "tools") - 1]);
-  }
-  expect(markersAt(third!, "messages")).toEqual([forkPoint, lengthOf(third!, "messages") - 1]);
-  expect(markersAt(third!, "tools")).toEqual([]);
-  expect(markersAt(compaction!, "messages")).toEqual([forkPoint, lengthOf(compaction!, "messages") - 2]);
+  // Rozmieszczenie: znacznik końca na ostatniej wiadomości także po wznowieniu (bez przypięcia
+  // rozwidlenia przy domyślnych flagach pierwowzoru) i cofnięty znacznik kompaktacji.
+  for (const request of [...before, third!, fourth!, refused!, retried!]) expect(markersAt(request, "messages")).toEqual([lengthOf(request, "messages") - 1]);
+  expect(markersAt(compaction!, "messages")).toEqual([lengthOf(compaction!, "messages") - 2]);
+  expect(lengthOf(third!, "tools")).toBeGreaterThan(0);
 
   // Kompakcja: prefiks wspólny z turą (system, narzędzia, wiadomości) czyta cache tury.
   expect(stripped(compaction!.body["system"])).toBe(stripped(third!.body["system"]));
@@ -184,10 +182,9 @@ test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją
   expect(compactionUsage.cache_read_input_tokens! / (compactionUsage.input_tokens + compactionUsage.cache_read_input_tokens! + written(compactionUsage))).toBeGreaterThan(0.95);
   expect(payloads("cache.compact")).toEqual([{ mode: "shared" }]);
 
-  // Odmowa 400: jedno ponowienie z tą samą treścią bez znacznika końca promptu.
-  expect(markersAt(retried!, "messages")).toEqual([]);
+  // Odmowa 400 bety zasięgu: jedno ponowienie z tą samą treścią bez scope i bez bety, znacznik końca zostaje.
   expect(stripped(retried!.body)).toBe(stripped(refused!.body));
-  expect(payloads("cache.degraded").map((payload) => payload["action"])).toEqual(["retry:prompt-end-mark", "retry-succeeded"]);
+  expect(payloads("cache.degraded").map((payload) => payload["action"])).toEqual(["retry:beta-rejected:prompt_caching_scope"]);
 
   // Usage: klatki scalone maksimum, zapis policzony z koszyków TTL, jedna normalizacja w dzienniku.
   const answered = answers.filter((answer) => answer.usage !== undefined);
@@ -212,7 +209,8 @@ test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją
   expect(lanes.find(([index]) => index === compaction!.index)?.[1]).toBe("compact");
   expect(outcomeOf(fourth!)).toBe("expected");
   expect(settled.find((payload) => payload["lane"] === "compact")!["tail"]).toMatchObject({ reason: "fork_tail_skip_cache_write" });
-  expect(settled.at(-1)).toMatchObject({ lane: "main", outcome: "miss", tail: { reason: "no_message_markers" } });
+  expect(settled.at(-1)).toMatchObject({ lane: "main", outcome: "hit" });
+  expect(settled.map((payload) => (payload["tail"] as Row)["reason"])).not.toContain("no_message_markers");
 
   // Panel /cache: liczby z dziennika, wynik ostatniego żądania z księgi i znaczniki ostatniego żądania.
   const outcome = await runSlash({ engine: resumed, registry: createBuiltinRegistry(), version: "1.1.0", cwd: dir }, "/cache");
@@ -226,7 +224,7 @@ test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją
   expect(lineValue(text, "Zapis")).toBe(String(writes) + " (1h: " + String(writes1h) + ")");
   expect(lineValue(text, "Wynik ostatniego żądania")).toBe(String(main.at(-1)!["outcome"]));
   expect(lineValue(text, "Wybór TTL")).toBe("1h (subscriber, repl_main_thread)");
-  expect(lineValue(text, "Degradacja")).toBe("retry-succeeded → spent");
+  expect(lineValue(text, "Degradacja")).toBe("retry:beta-rejected:prompt_caching_scope → scopeRefused");
   expect(lineValue(text, "Kompaktacja")).toBe("shared");
   const last = cacheMarkers(retried!.body);
   expect(text).toContain("Znaczniki ostatniego żądania (" + String(last.length) + "):");

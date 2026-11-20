@@ -47,25 +47,25 @@ function goldenJournal(): EnvelopedEvent[] {
     journalEvent(4, "usage.settled", { requestId: "req-2", usage: { input_tokens: 40, output_tokens: 5, cache_read_input_tokens: 200, cache_creation_input_tokens: 2900 } }),
     journalEvent(5, "cache.settled", settled("req-2", miss.outcome, second, { causes: ["system_prompt_changed"], systemCharDelta: 120 })),
     journalEvent(6, "cache.settled", { ...settled("req-x", "hit", first), lane: "agent:1" }),
-    journalEvent(7, "cache.degraded", { requestId: "req-2", action: "retry:prompt-end-mark", state: "retrying" }),
+    journalEvent(7, "cache.degraded", { requestId: "req-2", action: "retry:beta-rejected:prompt_caching_scope", state: { apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: true } }),
     journalEvent(8, "cache.coverage", { verdict: { kind: "counted", consecutive: 1 } }),
   ];
 }
 
-/** Żądanie z narzędziami, blokiem statycznym ze znacznikiem global i blokiem instrukcji projektu. */
+/** Żądanie w kształcie drutu: narzędzia bez znacznika, blok statyczny global 1h, wiadomość 5m bez pola ttl i instrukcje projektu. */
 function goldenRequest(project: string, extra: MessageCreateParams["messages"] = []): MessageCreateParams {
   return {
     model: "m",
     max_tokens: 100,
     tools: [
       { name: "Read", input_schema: { type: "object" } },
-      { name: "Bash", input_schema: { type: "object" }, cache_control: { type: "ephemeral", ttl: "5m" } },
+      { name: "Bash", input_schema: { type: "object" } },
     ],
     system: [
       { type: "text", text: "base prompt ".repeat(400), cache_control: { type: "ephemeral", ttl: "1h", scope: "global" } },
       { type: "text", text: "Project instructions:\n\n" + project },
     ],
-    messages: [{ role: "user", content: [{ type: "text", text: "pierwsza", cache_control: { type: "ephemeral", ttl: "5m" } }] }, ...extra],
+    messages: [{ role: "user", content: [{ type: "text", text: "pierwsza", cache_control: { type: "ephemeral" } }] }, ...extra],
   };
 }
 

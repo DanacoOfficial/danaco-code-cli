@@ -89,12 +89,12 @@ import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { composeSystemPrompt } from "../cache/system-blocks.ts";
-import { pinForkPoint } from "../cache/request-hook.ts";
 import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
 import { createCacheSession } from "../cache/session-ledger.ts";
+import { BASELINE_FILE } from "../cache/baseline.ts";
 import { settledUsage } from "../cache/usage.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
@@ -125,6 +125,8 @@ interface EngineOptions {
   // Identyfikator sesji do wznowienia; historia rozmowy jest wtedy wczytywana z katalogu sesji.
   resume?: string;
   group?: string;
+  // Źródło zapytania wątku głównego w łańcuchu TTL cache; tryb usługi podaje `sdk`.
+  querySource?: string;
   // Odbiera port modelu klasyfikatora uprawnień, gdy klient API sesji jest gotowy.
   onClassifierPort?(port: ClassifierModelPort): void;
 }
@@ -350,6 +352,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     accounts: gateway,
     group,
     resumed: options.resume !== undefined,
+    ...(options.querySource !== undefined ? { mainSource: options.querySource } : {}),
     journal: () => ({ journal, sessionId: session.id }),
     selectMarkers: cachePlanner.select,
   });
@@ -376,7 +379,6 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
   const turnRecords: TurnRecord[] = restored?.turns ? [...restored.turns] : [];
-  if (restored !== undefined) pinForkPoint(history);
   options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
   // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
@@ -409,7 +411,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   const recordUsage = (message: Message, requestId: string): void =>
     record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
-  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay(), planner: cachePlanner.name });
+  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay(), planner: cachePlanner.name, baseline: () => join(session.dir, BASELINE_FILE) });
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);

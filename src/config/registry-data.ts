@@ -1158,6 +1158,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CACHE_FORK_PIN",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik drugiego znacznika cache w wiadomościach wątku: znacznik stoi na przedostatniej wiadomości, która może go nieść, obok znacznika ostatniej wiadomości. Odpowiada fladze pierwowzoru tengu_basalt_spur o wartości domyślnej false. Domyślnie wznowiona sesja, sesja rozwidlona i kolejne tury mają wyłącznie znacznik ostatniej wiadomości. Znacznik na poziomie żądania (evict_on_complete) i drugi znacznik przy rozbieżności historii mają pierwszeństwo przed przypięciem.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CACHE_MAX_BREAKPOINTS",
     kind: "number",
     fallback: 4,
@@ -1188,7 +1200,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Cache promptów",
     program: "danaco-code-cli",
     description:
-      "Planista znaczników cache na wiadomościach. Wartość prototype stosuje reguły rozmieszczenia zgodne z pierwowzorem: znacznik na ostatniej wiadomości, która może go nieść, drugi znacznik przy rozbieżności historii i przypięcie punktu rozwidlenia. Wartość allocator wybiera pozycje w tym samym budżecie znaczników modelem kosztu i stabilności segmentów, z prognozą odstępów między żądaniami. Znaczniki promptu systemowego i narzędzi, czas życia i bety nie zależą od planisty. Panel /cache pokazuje aktywnego planistę i symulację polityk allocatora obok planu z ostatniego żądania.",
+      "Planista znaczników cache na wiadomościach. Wartość prototype stosuje reguły rozmieszczenia zgodne z pierwowzorem: znacznik na ostatniej wiadomości, która może go nieść, drugi znacznik przy rozbieżności historii i przypięcie punktu rozwidlenia przy włączonej zmiennej DANACO_CACHE_FORK_PIN. Wartość allocator wybiera pozycje w tym samym budżecie znaczników modelem kosztu i stabilności segmentów, z prognozą odstępów między żądaniami. Znaczniki promptu systemowego, czas życia i bety nie zależą od planisty; definicje narzędzi nie dostają znacznika, jak w pierwowzorze. Panel /cache pokazuje aktywnego planistę i symulację polityk allocatora obok planu z ostatniego żądania.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nieznana jest traktowana jak prototype.",
     execution: "brak",

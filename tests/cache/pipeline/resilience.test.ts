@@ -3,11 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test potoku cache, grupa C: degradacja po odmowie 400 (znacznik końca promptu i beta zasięgu),
-// normalizacja usage w dzienniku i księdze bramy, księga cache z diagnozą chybień, kompakcja ze
-// wspólnym prefiksem i detektor pokrycia.
+// Test potoku cache, grupa C: odmowa 400 dotycząca cache_control w wątku głównym (bez degradacji, jak
+// w pierwowzorze) i odmowa bety zasięgu, normalizacja usage w dzienniku, księdze bramy i wyniku trybu
+// usługi, księga cache z diagnozą chybień także po wznowieniu, kompakcja ze wspólnym prefiksem i
+// detektor pokrycia.
 
 import { afterEach, expect, test } from "bun:test";
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
 import { canonicalJson } from "../../../src/cache/miss-diagnosis.ts";
 import { SCOPE_BETA } from "../../../src/cache/request-hook.ts";
 import type { Engine } from "../../../src/engine/index.ts";
@@ -84,35 +87,18 @@ function scopes(request: RecordedRequest): unknown[] {
   return cacheMarkers(request.body).flatMap((marker) => (marker.control["scope"] === undefined ? [] : [marker.control["scope"]]));
 }
 
-test("C resilience: 400 dotyczący cache_control daje jedno ponowienie bez znacznika końca promptu, a stan degradacji zostaje w sesji", async () => {
+test("C resilience: 400 dotyczący cache_control w wątku głównym nie daje ponowienia ani degradacji, a kolejne żądanie ma znacznik końca promptu", async () => {
   session = await start((request) => (request.index === 1 ? { kind: "error", status: 400, message: CACHE_REJECTION } : undefined));
-  expect(await send("pierwsza wiadomość")).toBe("completed");
-  const [rejected, retried] = session.gateway.requests;
-  expect(session.gateway.requests).toHaveLength(2);
-  expect(messageMarkers(rejected!)).toEqual([0]);
-  expect(messageMarkers(retried!)).toEqual([]);
-  expect(cacheMarkers(retried!.body).filter((marker) => marker.where === "tools")).toHaveLength(1);
+  await expect(session.engine.send("pierwsza wiadomość", {}, new AbortController().signal)).rejects.toThrow(/400/);
+  expect(session.gateway.requests).toHaveLength(1);
+  expect(messageMarkers(session.gateway.requests[0]!)).toEqual([0]);
   expect(await send("druga wiadomość")).toBe("completed");
-  expect(messageMarkers(session.gateway.requests[2]!)).toEqual([]);
-  const degraded = payloads("cache.degraded");
-  expect(degraded.map((event) => event["action"])).toEqual(["retry:prompt-end-mark", "retry-succeeded"]);
-  expect(degraded[0]!["kind"]).toBe("cache_control_field");
-  expect(degraded[0]!["requestId"]).toBe("req-1");
-  expect((degraded[1]!["state"] as Row)["endMark"]).toBe("spent");
-  expect(payloads("cache.settled").map((event) => (event["tail"] as Row)["reason"])).toEqual(["no_message_markers", "no_message_markers"]);
-});
-
-test("C resilience: drugi 400 w ponowieniu kończy turę błędem, a kolejne żądania sesji nie niosą znacznika końca promptu", async () => {
-  session = await start((request) => (request.index <= 2 ? { kind: "error", status: 400, message: CACHE_REJECTION } : undefined));
-  await expect(session.engine.send("wiadomość", {}, new AbortController().signal)).rejects.toThrow(/400/);
-  expect(session.gateway.requests).toHaveLength(2);
-  expect(messageMarkers(session.gateway.requests[1]!)).toEqual([]);
-  expect(await send("następna wiadomość")).toBe("completed");
-  expect(session.gateway.requests).toHaveLength(3);
-  expect(messageMarkers(session.gateway.requests[2]!)).toEqual([]);
-  const degraded = payloads("cache.degraded");
-  expect(degraded.map((event) => event["action"])).toEqual(["retry:prompt-end-mark", "end-mark-spent"]);
-  expect((degraded[1]!["state"] as Row)["endMark"]).toBe("spent");
+  expect(await send("trzecia wiadomość")).toBe("completed");
+  const [, second, third] = session.gateway.requests;
+  expect(messageMarkers(second!)).toEqual([(second!.body["messages"] as unknown[]).length - 1]);
+  expect(messageMarkers(third!)).toEqual([(third!.body["messages"] as unknown[]).length - 1]);
+  expect(payloads("cache.degraded")).toEqual([]);
+  expect(payloads("cache.settled").map((event) => (event["tail"] as Row)["reason"])).not.toContain("no_message_markers");
 });
 
 test("C resilience: 400 bez cache_control nie daje ponowienia, a znacznik końca promptu zostaje", async () => {
@@ -125,9 +111,13 @@ test("C resilience: 400 bez cache_control nie daje ponowienia, a znacznik końca
   expect(messageMarkers(session.gateway.requests[1]!).length).toBe(1);
 });
 
-test("C resilience: wznowiona sesja odtwarza z dziennika wyczerpaną degradację znacznika końca promptu", async () => {
+test("C resilience: po 400 dotyczącym cache_control wznowiona sesja ma znacznik końca promptu, a dawny zapis endMark w dzienniku jest pomijany", async () => {
   session = await start((request) => (request.index === 1 ? { kind: "error", status: 400, message: CACHE_REJECTION } : undefined));
-  expect(await send("pierwsza wiadomość")).toBe("completed");
+  await expect(session.engine.send("pierwsza wiadomość", {}, new AbortController().signal)).rejects.toThrow(/400/);
+  expect(await send("druga wiadomość")).toBe("completed");
+  const journal = join(session.engine.session.dir, "events.jsonl");
+  const legacy = { seq: 9000, logicalTs: 1, wallTs: 1, sessionId: session.engine.session.id, type: "cache.degraded", actor: "system", payload: { requestId: "req-old", action: "retry-succeeded", state: { endMark: "spent", apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: false } } };
+  appendFileSync(journal, JSON.stringify(legacy) + "\n");
   const resumed = await resume();
   try {
     expect((await resumed.send("po wznowieniu", {}, new AbortController().signal)).end).toBe("completed");
@@ -136,7 +126,7 @@ test("C resilience: wznowiona sesja odtwarza z dziennika wyczerpaną degradację
   }
   const after = session.gateway.requests.at(-1)!;
   expect(session.gateway.requests).toHaveLength(3);
-  expect(messageMarkers(after)).not.toContain((after.body["messages"] as unknown[]).length - 1);
+  expect(messageMarkers(after)).toEqual([(after.body["messages"] as unknown[]).length - 1]);
 });
 
 test("C resilience: odmowa 400 bety zasięgu daje jedno ponowienie bez scope i bez bety, a odmowa obowiązuje do końca rozmowy, także po wznowieniu", async () => {
@@ -163,7 +153,7 @@ test("C resilience: odmowa 400 bety zasięgu daje jedno ponowienie bez scope i b
   }
   const degraded = payloads("cache.degraded");
   expect(degraded.map((event) => event["action"])).toEqual(["retry:beta-rejected:prompt_caching_scope"]);
-  expect(degraded[0]!).toMatchObject({ requestId: "req-1", state: { endMark: "idle", scopeRefused: true } });
+  expect(degraded[0]!).toEqual({ requestId: "req-1", action: "retry:beta-rejected:prompt_caching_scope", state: { apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: true } });
 });
 
 test("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy", async () => {

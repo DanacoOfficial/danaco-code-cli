@@ -33,7 +33,8 @@ test("zaślepka rejestruje żądanie sesji ze znacznikami cache, betami i zapise
   expect(markers.length).toBeGreaterThan(0);
   expect(markers.length).toBeLessThanOrEqual(4);
   expect(markers.every((marker) => marker.control["type"] === "ephemeral")).toBe(true);
-  expect(markers.filter((marker) => marker.where === "tools").map((marker) => marker.index)).toEqual([(request.body["tools"] as unknown[]).length - 1]);
+  expect((request.body["tools"] as unknown[]).length).toBeGreaterThan(0);
+  expect(markers.filter((marker) => marker.where === "tools")).toEqual([]);
   expect(markers.some((marker) => marker.where === "messages")).toBe(true);
   expect(Array.isArray(betasOf(request))).toBe(true);
   const settled = session.journal().filter((event) => event["type"] === "usage.settled");

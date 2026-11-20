@@ -14,6 +14,7 @@ import type { OpenStream } from "./evict.ts";
 import { applyRequestPlan } from "./request-hook.ts";
 import type { RequestHookOptions } from "./request-hook.ts";
 import { resolveMessagesTtl } from "./ttl-policy.ts";
+import { wireTtl } from "./system-blocks.ts";
 import type { TtlContext } from "./ttl-policy.ts";
 import { createTtlSource, isSubagent } from "./ttl-source.ts";
 import type { TtlSourceOptions } from "./ttl-source.ts";
@@ -77,7 +78,7 @@ function createCacheRequestContext(options: CacheRequestOptions): CacheRequestCo
         ...(options.selectMarkers !== undefined ? { selectMarkers: options.selectMarkers } : {}),
       };
       const { params: planned, plan } = applyRequestPlan(params, source.keys, hookOptions);
-      const next = evict.apply(planned, resolveMessagesTtl(source.keys, plan.systemTtl.ttl, true), caching);
+      const next = evict.apply(planned, wireTtl(resolveMessagesTtl(source.keys, plan.systemTtl.ttl, true)), caching);
       record(plannedPayload(ttl, plan, next));
       return next;
     },

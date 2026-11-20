@@ -6,7 +6,7 @@
 // Testy podziału promptu systemowego na bloki z zasięgiem.
 
 import { expect, test } from "bun:test";
-import { composeSystemPrompt, parseSystemPrompt, splitSystemBlocks, systemBlocksToParams } from "../../src/cache/system-blocks.ts";
+import { cacheControlFor, composeSystemPrompt, parseSystemPrompt, splitSystemBlocks, systemBlocksToParams, wireTtl } from "../../src/cache/system-blocks.ts";
 
 const options = {
   boundaryMarker: "__BOUNDARY__",
@@ -36,9 +36,11 @@ test("system-blocks: without the marker everything collapses to one org block an
   expect(split.blocks.map((b) => [b.kind, b.cacheScope])).toEqual([["project", "org"], ["plain", "org"]]);
 });
 
-test("system-blocks: skipping the global cache for the system prompt yields org scopes only", () => {
-  const split = splitSystemBlocks(["a", "__BOUNDARY__", "b"], { ...options, skipGlobalCacheForSystemPrompt: true });
-  expect(split.blocks.every((b) => b.cacheScope !== "global")).toBe(true);
+test("system-blocks: the boundary marker keeps the global scope for static blocks, without it the blocks are org", () => {
+  const marked = splitSystemBlocks(["a", "__BOUNDARY__", "b"], options);
+  expect(marked.blocks.map((b) => [b.text, b.cacheScope])).toEqual([["a", "global"], ["b", "org"]]);
+  const plain = splitSystemBlocks(["a", "b"], options);
+  expect(plain.blocks.map((b) => [b.text, b.cacheScope])).toEqual([["a\n\nb", "org"]]);
 });
 
 test("system-blocks: without the global strategy no block carries a scope and the outcomes block requires billing and project", () => {
@@ -65,7 +67,7 @@ test("system-blocks: the marker counts only on a line of its own and a prompt wi
 test("system-blocks: instruction blocks close the list without a scope in every strategy", () => {
   const parts = ["static", "__BOUNDARY__", "dyn", "Project instructions:\n\nX"];
   const instructionBlocks = new Set(["Project instructions:\n\nX"]);
-  for (const variant of [{}, { skipGlobalCacheForSystemPrompt: true }, { globalStrategy: false }]) {
+  for (const variant of [{}, { globalStrategy: false }]) {
     const blocks = splitSystemBlocks(parts, { ...options, instructionBlocks, ...variant }).blocks;
     expect(blocks.at(-1)).toEqual({ text: "Project instructions:\n\nX", cacheScope: null, kind: "instructions" });
     expect(blocks.filter((block) => block.kind === "instructions")).toHaveLength(1);
@@ -81,4 +83,13 @@ test("system-blocks: parameters carry cache_control only for scoped blocks and d
   expect(JSON.stringify(params[1]?.cache_control)).toBe(JSON.stringify({ type: "ephemeral", ttl: "1h", scope: "global" }));
   expect(JSON.stringify(systemBlocksToParams(blocks, { caching: true, ttl: "1h", scopeRefused: true })[1]?.cache_control)).toBe(JSON.stringify({ type: "ephemeral", ttl: "1h" }));
   expect(systemBlocksToParams(blocks, { caching: false }).every((p) => p.cache_control === undefined)).toBe(true);
+});
+
+test("system-blocks: ttl 5m is not sent on the wire, as Ste of the prototype adds ttl only for 1h", () => {
+  const blocks = splitSystemBlocks(["s", "__BOUNDARY__", "d"], options).blocks;
+  const params = systemBlocksToParams(blocks, { caching: true, ttl: "5m" });
+  expect(params.map((p) => p.cache_control)).toEqual([{ type: "ephemeral", scope: "global" }, { type: "ephemeral" }]);
+  expect(cacheControlFor("org", "1h", false)).toEqual({ type: "ephemeral", ttl: "1h" });
+  expect(cacheControlFor("global", undefined, true)).toEqual({ type: "ephemeral" });
+  expect([wireTtl("5m"), wireTtl("1h"), wireTtl(undefined)]).toEqual([undefined, "1h", undefined]);
 });

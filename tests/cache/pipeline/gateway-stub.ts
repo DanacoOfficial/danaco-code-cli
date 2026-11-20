@@ -248,8 +248,9 @@ interface PipelineSession {
 /**
  * Sesja Code CLI złożona przez `createEngine` z kontem API wskazującym zaślepkę bramy; katalog kont leży
  * w katalogu sesji, a `prepare` przygotowuje ten katalog (na przykład `DANACO.md`) przed startem sesji.
+ * `querySource` podaje źródło wątku głównego jak tryb usługi (`sdk`).
  */
-async function startPipelineSession(script: Script, env: Record<string, string> = {}, prepare?: (dir: string) => void): Promise<PipelineSession> {
+async function startPipelineSession(script: Script, env: Record<string, string> = {}, prepare?: (dir: string) => void, querySource?: string): Promise<PipelineSession> {
   const dir = mkdtempSync(join(tmpdir(), "danaco-cache-pipeline-"));
   prepare?.(dir);
   const gateway = startGatewayStub(script);
@@ -262,7 +263,7 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
     DANACO_AUTH_ACCOUNTS_DIR: join(dir, "accounts"),
   };
   const merged = { ...base, ...env };
-  const engine = await createEngine({ env: merged, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const engine = await createEngine({ env: merged, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), ...(querySource !== undefined ? { querySource } : {}) });
   const journal = (): Row[] =>
     readFileSync(join(engine.session.dir, "events.jsonl"), "utf8")
       .trim()

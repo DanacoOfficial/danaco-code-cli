@@ -8,8 +8,6 @@
 import type { MessageCreateParams, MessageParam, TextBlockParam } from "../sdk/types.ts";
 import { IDENTITY_SET } from "../sdk/auth-contract.ts";
 import type { CacheKeys } from "./keys.ts";
-import { canMarkTool } from "./tool-markers.ts";
-import type { MarkableTool } from "./tool-markers.ts";
 import type { Placement, PlacementInput, TranscriptEntry } from "./placement.ts";
 import type { TtlContext } from "./ttl-policy.ts";
 import { parseSystemPrompt } from "./system-blocks.ts";
@@ -22,7 +20,6 @@ interface RequestHookOptions {
   ttl?: Partial<TtlContext>;
   scopeRefused?: boolean;
   skipCacheWrite?: boolean;
-  estimate?: (text: string) => number;
   canMarkApiSystem?: boolean;
   requestLevelMarker?: boolean;
   selectMarkers?: (input: PlacementInput) => Placement;
@@ -38,23 +35,8 @@ interface SystemInput {
   instructionBlocks: Set<string>;
 }
 
-const MCP_TOOL_PREFIX = "mcp__";
-
 /** Beta wymagana przez znacznik o zasięgu global (pierwowzór: Q1e). */
 const SCOPE_BETA = "prompt-caching-scope-2026-01-05";
-
-/** Tożsamość obiektu wiadomości pełni rolę uuid punktu rozwidlenia z pierwowzoru. */
-const forkPoints = new WeakSet<MessageParam>();
-
-/** Ostatnia wiadomość odziedziczonej historii staje się punktem rozwidlenia. */
-function pinForkPoint(history: readonly MessageParam[]): void {
-  const last = history.at(-1);
-  if (last !== undefined) forkPoints.add(last);
-}
-
-function forkPointOf(messages: readonly MessageParam[]): number {
-  return messages.findLastIndex((message) => forkPoints.has(message));
-}
 
 function systemInput(system: MessageCreateParams["system"], boundaryMarker: string): SystemInput {
   if (system === undefined) return { parts: [], instructionBlocks: new Set() };
@@ -63,29 +45,26 @@ function systemInput(system: MessageCreateParams["system"], boundaryMarker: stri
   return { parts: parsed.parts, instructionBlocks: new Set(parsed.instructions === undefined ? [] : [parsed.instructions]) };
 }
 
-/** Narzędzia MCP poprzedzają system w prefiksie, więc wyłączają zasięg global (pierwowzór). */
-function hasAccountTools(tools: readonly MarkableTool[]): boolean {
-  return tools.some((tool) => tool.name.startsWith(MCP_TOOL_PREFIX) && canMarkTool(tool));
-}
-
+/** Wiadomość roli `system` jest wpisem api_system pierwowzoru. */
 function toEntries(messages: readonly MessageParam[]): TranscriptEntry[] {
-  return messages.map((message, index) => ({ type: message.role, uuid: String(index), message: { content: message.content } }));
+  return messages.map((message, index) => ({ type: (message.role as string) === "system" ? "api_system" : message.role, uuid: String(index), message: { content: message.content } }));
 }
 
-/** Pozostałe pola żądania zostają bez zmian. */
+/**
+ * Pozostałe pola żądania zostają bez zmian. Przypięcie punktu rozwidlenia odpowiada fladze
+ * `tengu_basalt_spur` pierwowzoru (domyślnie wyłączonej); betę zasięgu pierwowzór dokłada przy
+ * strategii globalnej bez względu na narzędzia MCP, a pomija ją po odmowie.
+ */
 function applyRequestPlan(
   params: MessageCreateParams,
   keys: CacheKeys,
   options: RequestHookOptions = {},
 ): RequestHookResult {
-  const tools = (params.tools ?? []) as MarkableTool[];
   const system = systemInput(params.system, keys.boundaryMarker);
-  const forkIndex = forkPointOf(params.messages);
   const apiSystemAllowed = options.canMarkApiSystem !== false;
   const plan = planRequest(
     {
       systemParts: system.parts,
-      tools,
       entries: toEntries(params.messages),
       ttl: {
         querySource: options.querySource ?? "sdk",
@@ -93,39 +72,30 @@ function applyRequestPlan(
         usingOverage: false,
         ...options.ttl,
       },
-      system: { projectBlocks: IDENTITY_SET, instructionBlocks: system.instructionBlocks, globalStrategy: true, skipGlobalCacheForSystemPrompt: hasAccountTools(tools) },
+      system: { projectBlocks: IDENTITY_SET, instructionBlocks: system.instructionBlocks, globalStrategy: true },
       placement: {
         cachingEnabled: true,
         skipCacheWrite: options.skipCacheWrite ?? false,
         canMarkApiSystem: apiSystemAllowed && !keys.simulateProxy,
-        forkCachePin: forkIndex >= 0,
+        forkCachePin: keys.forkPin,
         requestLevelMarker: options.requestLevelMarker === true,
         forkPinStepBack: false,
-        ...(forkIndex >= 0 ? { forkPointUuid: String(forkIndex) } : {}),
-      },
-      tailTerms: {
-        proxyDemoted: !apiSystemAllowed,
-        experimentalBetasDisabled: false,
-        simulateProxyUsage: keys.simulateProxy,
-        skipMessageCacheMarkers: false,
       },
       ...(options.scopeRefused !== undefined ? { scopeRefused: options.scopeRefused } : {}),
       ...(options.selectMarkers !== undefined ? { selectMarkers: options.selectMarkers } : {}),
-      estimate: options.estimate ?? ((text) => Math.ceil(text.length / keys.charsPerToken)),
     },
     keys,
   );
-  const scoped = plan.system.some((block) => block.cache_control?.scope === "global");
+  const scoped = plan.caching && options.scopeRefused !== true;
   const betas = [...new Set([...(params.betas ?? []), ...plan.requiredBetas, ...(scoped ? [SCOPE_BETA] : [])])];
   const next: MessageCreateParams = {
     ...params,
     system: plan.system,
     messages: plan.messages,
-    ...(params.tools !== undefined ? { tools: plan.tools as MessageCreateParams["tools"] & object } : {}),
     ...(betas.length > 0 ? { betas } : {}),
   };
   return { params: next, plan };
 }
 
-export { SCOPE_BETA, applyRequestPlan, pinForkPoint };
+export { SCOPE_BETA, applyRequestPlan };
 export type { RequestHookOptions, RequestHookResult };

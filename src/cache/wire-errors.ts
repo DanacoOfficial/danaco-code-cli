@@ -3,14 +3,12 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Błędy odpowiedzi 400 i 413 związane ze znacznikami cache oraz maszyna degradacji z pierwowzoru:
-// jedno ponowienie bez znacznika końca promptu i trwałe zdjęcie znacznika z ogona api_system.
+// Błędy odpowiedzi 400 i 413 związane ze znacznikami cache oraz stan degradacji z pierwowzoru:
+// trwałe zdjęcie znacznika z ogona api_system i odmowa bety zasięgu.
 
 type WireErrorKind = "cache_control_field" | "mid_conv_system" | "prompt_too_long";
 
-/**
- * Komunikat dotyczy odrzuconego pola cache_control, a nie TTL, bloku systemu ani pustego tekstu.
- */
+/** Odrzucone pole cache_control, a nie TTL, blok systemu ani pusty tekst. */
 function isCacheControlFieldError(message: string): boolean {
   if (!message.includes("cache_control")) return false;
   if (message.includes("empty text block")) return false;
@@ -54,28 +52,20 @@ function classifyWireError(status: number, message: string): WireErrorKind | und
   return undefined;
 }
 
-type EndMarkState = "idle" | "retrying" | "spent";
+type DegradationAction = "retry:api-system-cache-demote" | undefined;
 
-type DegradationAction = "retry:prompt-end-mark" | "retry:api-system-cache-demote" | undefined;
-
-/** Zapis stanu maszyny w dzienniku sesji; wznowienie odtwarza z niego stan. */
+/** Stan zapisywany w dzienniku sesji i odtwarzany po wznowieniu. */
 interface DegradationState {
-  endMark: EndMarkState;
   apiSystemDemoted: boolean;
   apiSystemUnsupported: boolean;
   scopeRefused: boolean;
 }
 
-/** Drugi taki błąd wyczerpuje maszynę, a odmowa proxy zdejmuje znacznik z ogona na stałe. */
+/** Odmowa proxy zdejmuje znacznik z ogona api_system na stałe (pierwowzór: `i2r`, `M6s`). */
 class MarkerDegradation {
-  #endMark: EndMarkState = "idle";
   #apiSystemDemoted = false;
   #apiSystemUnsupported = false;
   #scopeRefused = false;
-
-  get endMarkState(): EndMarkState {
-    return this.#endMark;
-  }
 
   get apiSystemDemoted(): boolean {
     return this.#apiSystemDemoted;
@@ -85,30 +75,15 @@ class MarkerDegradation {
     return this.#apiSystemUnsupported;
   }
 
-  /** Odmowa bety zasięgu obowiązuje do końca rozmowy, jak w pierwowzorze. */
   get scopeRefused(): boolean {
     return this.#scopeRefused;
   }
 
-  onError(status: number, message: string, placement: { systemMarkedBeforeLast: boolean; apiSystemTailMarked: boolean; hasSecondMarker: boolean }): DegradationAction {
-    const names = status === 400 && message.includes("cache_control");
-    if (this.#endMark === "retrying") {
-      if (names) this.#endMark = "spent";
-      return undefined;
-    }
-    if (this.#endMark === "idle" && placement.systemMarkedBeforeLast && names) {
-      this.#endMark = "retrying";
-      return "retry:prompt-end-mark";
-    }
-    if (placement.apiSystemTailMarked && !placement.hasSecondMarker && !this.#apiSystemDemoted && names) {
-      this.#apiSystemDemoted = true;
-      return "retry:api-system-cache-demote";
-    }
-    return undefined;
-  }
-
-  onRetrySucceeded(): void {
-    if (this.#endMark === "retrying") this.#endMark = "spent";
+  /** Pierwowzór: `ym && !Bh && !i2r && Fat(eo)`; `Bh` wymaga źródła resume_cache_warm. */
+  onError(status: number, message: string, placement: { apiSystemMarked: boolean }): DegradationAction {
+    if (!placement.apiSystemMarked || this.#apiSystemDemoted || classifyWireError(status, message) !== "cache_control_field") return undefined;
+    this.#apiSystemDemoted = true;
+    return "retry:api-system-cache-demote";
   }
 
   markApiSystemUnsupported(): void {
@@ -124,17 +99,15 @@ class MarkerDegradation {
   }
 
   state(): DegradationState {
-    return { endMark: this.#endMark, apiSystemDemoted: this.#apiSystemDemoted, apiSystemUnsupported: this.#apiSystemUnsupported, scopeRefused: this.#scopeRefused };
+    return { apiSystemDemoted: this.#apiSystemDemoted, apiSystemUnsupported: this.#apiSystemUnsupported, scopeRefused: this.#scopeRefused };
   }
 
-  /** Ponowienie przerwane końcem procesu liczy się jak wyczerpane. */
-  restore(state: DegradationState): void {
-    this.#endMark = state.endMark === "idle" ? "idle" : "spent";
-    this.#apiSystemDemoted = state.apiSystemDemoted;
-    this.#apiSystemUnsupported = state.apiSystemUnsupported;
+  restore(state: Partial<DegradationState>): void {
+    this.#apiSystemDemoted = state.apiSystemDemoted === true;
+    this.#apiSystemUnsupported = state.apiSystemUnsupported === true;
     this.#scopeRefused = state.scopeRefused === true;
   }
 }
 
 export { MarkerDegradation, classifyWireError, isBetaRefusal, isCacheControlFieldError, isMidConversationSystemError, isPromptTooLong };
-export type { DegradationAction, DegradationState, EndMarkState, WireErrorKind };
+export type { DegradationAction, DegradationState, WireErrorKind };

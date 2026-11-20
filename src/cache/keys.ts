@@ -32,6 +32,7 @@ const CACHE_POLICY = defineGroup("CACHE", {
   AGENT_TTL: { kind: "optional" },
   QUERY_SOURCE: { kind: "optional" },
   SUBAGENT_EVICT: { kind: "boolean", fallback: false },
+  FORK_PIN: { kind: "boolean", fallback: false },
   ENABLE_1H: { kind: "boolean", fallback: false },
   ONE_HOUR_SOURCES: { kind: "list", fallback: ["repl_main_thread*", "sdk", "auto_mode", "memdir_relevance"] },
   WHITESPACE_UNSTAMPABLE: { kind: "boolean", fallback: true },
@@ -76,6 +77,8 @@ interface CacheKeys {
   agentTtl: Ttl | undefined;
   querySource: string | undefined;
   subagentEvict: boolean;
+  /** Przypięcie punktu rozwidlenia w żądaniach wątku (pierwowzór: flaga `tengu_basalt_spur`, domyślnie wyłączona). */
+  forkPin: boolean;
   enable1h: boolean;
   oneHourSources: string[];
   whitespaceUnstampable: boolean;
@@ -143,6 +146,7 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
     agentTtl: asOptionalTtl(policy.AGENT_TTL),
     querySource: policy.QUERY_SOURCE,
     subagentEvict: policy.SUBAGENT_EVICT,
+    forkPin: policy.FORK_PIN,
     enable1h: policy.ENABLE_1H,
     oneHourSources: policy.ONE_HOUR_SOURCES,
     whitespaceUnstampable: policy.WHITESPACE_UNSTAMPABLE,

@@ -40,7 +40,6 @@ test("request-snapshot: blocks follow the cache prefix order and markers point a
     ["messages[0]", "T2"],
   ]);
   expect(snapshot.markers).toEqual([
-    { where: "tools", index: 1, block: 0, ttl: "5m" },
     { where: "system", index: 0, block: 1, ttl: "1h", scope: "global" },
     { where: "messages", index: 0, block: 3, ttl: "5m" },
   ]);
@@ -50,7 +49,7 @@ test("request-snapshot: blocks follow the cache prefix order and markers point a
 test("request-snapshot: moving a marker does not change block hashes", () => {
   const marked = snapshotRequest(request("v1"), allocator.prepare, 0);
   const plain = request("v1");
-  plain.tools = plain.tools!.map(({ cache_control: _, ...tool }) => tool);
+  plain.messages = [{ role: "user", content: [{ type: "text", text: "pierwsza" }] }];
   expect(snapshotRequest(plain, allocator.prepare, 0).blocks.map((block) => block.hash)).toEqual(marked.blocks.map((block) => block.hash));
 });
 
@@ -81,9 +80,9 @@ test("inspection: the panel lists the request markers and simulates the policies
   expect(inspection.status.planner).toBe("prototype");
   const panel = inspection.panel();
   expect(panel.invalidation?.reason).toBe("appended");
-  expect(panel.markers.map((marker) => marker.blockId)).toEqual(["tools", "system[0]", "messages[0]"]);
+  expect(panel.markers.map((marker) => marker.blockId)).toEqual(["system[0]", "messages[0]"]);
   expect(panel.simulation?.rows.map((row) => row.label)).toEqual(["żądanie (prototype)", "economical", "balanced", "aggressive"]);
-  expect(panel.simulation?.rows[0]?.breakpoints).toBe(3);
+  expect(panel.simulation?.rows[0]?.breakpoints).toBe(2);
   expect(panel.forecast.samples).toBe(2);
 });
 

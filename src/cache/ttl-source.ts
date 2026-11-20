@@ -27,12 +27,14 @@ interface AccountSource {
   limits: { usingOverage(account: string): boolean };
 }
 
+/** `mainSource`: źródło wątku głównego, w trybie usługi `sdk`. */
 interface TtlSourceOptions {
   env: EnvSource;
   cwd: string;
   keys: CacheKeys;
   accounts: AccountSource;
   group: string;
+  mainSource?: string;
   read?: FileReader;
 }
 
@@ -61,9 +63,9 @@ function isSubagent(env: EnvSource): boolean {
 }
 
 /** Podagent ma źródło `agent:<numer>`; nadpisanie z konfiguracji ma pierwszeństwo. */
-function querySourceFor(env: EnvSource, keys: CacheKeys): string {
+function querySourceFor(env: EnvSource, keys: CacheKeys, mainSource: string = MAIN_THREAD_SOURCE): string {
   if (keys.querySource !== undefined) return keys.querySource;
-  return isSubagent(env) ? "agent:" + String(env[AGENT_NUMBER]) : MAIN_THREAD_SOURCE;
+  return isSubagent(env) ? "agent:" + String(env[AGENT_NUMBER]) : mainSource;
 }
 
 /** Środowisko sesji zawiera warstwę plików ustawień, więc wartość równa wpisowi pliku jest ustawieniem. */
@@ -92,7 +94,7 @@ function createTtlSource(options: TtlSourceOptions): TtlSource {
     ttlMain: environmentTtl(options.env, layer, TTL_MAIN),
     ttlSubagent: environmentTtl(options.env, layer, TTL_SUBAGENT),
   };
-  const querySource = querySourceFor(options.env, options.keys);
+  const querySource = querySourceFor(options.env, options.keys, options.mainSource);
   const fixed = { ...settingFields(layer), ...(keys.agentTtl !== undefined && { agentFrontmatterTtl: keys.agentTtl }) };
   return {
     querySource,

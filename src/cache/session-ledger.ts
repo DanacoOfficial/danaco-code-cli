@@ -8,6 +8,8 @@
 
 import type { MessageCreateParams, MessageParam, Usage } from "../sdk/types.ts";
 import type { CacheKeys, Ttl } from "./keys.ts";
+import { readBaseline, writeBaseline } from "./baseline.ts";
+import type { LaneState } from "./baseline.ts";
 import { assessCoverage } from "./coverage.ts";
 import type { CoverageState, CoverageVerdict } from "./coverage.ts";
 import { cacheBroke, compareFingerprints, diagnoseMiss, fingerprint } from "./miss-diagnosis.ts";
@@ -46,19 +48,14 @@ interface WireMarker {
   scope?: string;
 }
 
-interface LaneState {
-  print: RequestFingerprint;
-  read: number;
-  at: number;
-  ttl: Ttl;
-}
-
+/** `baseline` wskazuje plik odcisków torów w katalogu sesji; bez niego odcisk żyje w pamięci procesu. */
 interface CacheSessionOptions {
   keys: CacheKeys;
   sink: CacheEventSink;
   history?: readonly { type: string; payload: unknown }[];
   now?: () => number;
   planner?: string;
+  baseline?: () => string;
 }
 
 const PROTOTYPE_PLANNER = "prototype";
@@ -129,7 +126,8 @@ class CacheSession {
   readonly #planner: string;
   readonly #hasher: Hasher;
   readonly #coverage = new Map<string, CoverageState>();
-  readonly #previous = new Map<string, LaneState>();
+  readonly #previous: Map<string, LaneState>;
+  readonly #baseline: (() => string) | undefined;
 
   constructor(options: CacheSessionOptions) {
     this.#keys = options.keys;
@@ -137,6 +135,8 @@ class CacheSession {
     this.#now = options.now ?? (() => Date.now());
     this.#planner = options.planner ?? PROTOTYPE_PLANNER;
     this.#hasher = createHasher(options.keys.hash);
+    this.#baseline = options.baseline;
+    this.#previous = options.baseline === undefined ? new Map() : readBaseline(options.baseline());
     this.ledger = createPromptCacheLedger(options.keys);
     replayLedger(this.ledger, options.history ?? [], this.#now());
     const restored = lastDegradation(options.history ?? []);
@@ -156,6 +156,7 @@ class CacheSession {
     const record = this.ledger.record(lane, { at, ttl: sampleTtl(raw, markers), inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens, cacheCreationTokens: usage.cacheCreationTokens });
     if (lane !== MAIN_LANE && usage.cacheReadTokens > 0) this.ledger.touch(MAIN_LANE, at);
     this.#previous.set(lane, { print, read: usage.cacheReadTokens, at, ttl: record.ttl });
+    this.#saveBaseline();
     const coverage = this.#assessCoverage(sent, lane, markers);
     const tail = this.#tail(sent, markers);
     this.#sink(
@@ -182,7 +183,12 @@ class CacheSession {
   compacted(note: CompactionNote): void {
     this.ledger.expectDrop(MAIN_LANE, this.#now());
     this.#previous.delete(MAIN_LANE);
+    this.#saveBaseline();
     this.#sink("cache.compact", { mode: note.mode, ...(note.reason !== undefined ? { reason: note.reason } : {}) });
+  }
+
+  #saveBaseline(): void {
+    if (this.#baseline !== undefined) writeBaseline(this.#baseline(), this.#previous);
   }
 
   #fingerprint(params: MessageCreateParams): RequestFingerprint {
@@ -204,18 +210,17 @@ class CacheSession {
     return verdict;
   }
 
-  /** Znacznik końca promptu zdjęty przez degradację oznacza ogon bez znaczników wiadomości. */
+  /** Ogon po ostatnim znaczniku wiadomości wysłanym na drut. */
   #tail(sent: SettledRequest, markers: readonly WireMarker[]): TailAudit {
     const state = this.recovery.state;
-    const suppressed = state.endMark !== "idle";
     const lastMarked = markers.filter((marker) => marker.where === "messages").at(-1)?.index ?? -1;
     return auditTail({
       entries: entriesOf(sent.params.messages),
       firstTailIndex: lastMarked + 1,
-      cachingOn: markers.length > 0 && !suppressed,
+      cachingOn: markers.length > 0,
       skipCacheWrite: sent.request.skipCacheWrite === true,
       canMarkApiSystem: this.recovery.canMarkApiSystem(),
-      terms: { proxyDemoted: state.apiSystemDemoted, experimentalBetasDisabled: false, simulateProxyUsage: this.#keys.simulateProxy, skipMessageCacheMarkers: suppressed },
+      terms: { proxyDemoted: state.apiSystemDemoted, experimentalBetasDisabled: false, simulateProxyUsage: this.#keys.simulateProxy, skipMessageCacheMarkers: false },
       whitespaceUnstampable: this.#keys.whitespaceUnstampable,
       oversizedTokens: this.#keys.tailOversizedTokens,
       estimate: (text) => Math.ceil(text.length / this.#keys.charsPerToken),

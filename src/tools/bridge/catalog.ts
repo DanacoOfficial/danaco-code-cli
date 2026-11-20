@@ -5,12 +5,9 @@
 //
 // Wykaz startowy narzędzi natywnych dla konfiguracji systemowej sesji, definicje narzędzi wysyłane modelowi bez opisów i schematów oraz pomiar rozmiaru wykazu wobec pełnych definicji.
 
-import type { PromptSection } from "../../core/prompt-assembly.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { DEFINITION_PARAMETER } from "../native/core/index.ts";
 import { offeredNativeTools, operatorCommands } from "./tools.ts";
-
-const SECTION_NAME = "native-tools";
 
 interface StartTool {
   name: string;
@@ -97,11 +94,6 @@ function withStartCatalog(system: string, catalog: StartCatalog): string {
   return catalog.tools === 0 ? system : system + "\n\n" + catalog.text;
 }
 
-/** Sekcja stabilna magazynu składania promptu: wykaz leży przed markerem części dynamicznej. */
-function catalogSection(catalog: StartCatalog, estimate: (text: string) => number): { name: string; section: PromptSection } {
-  return { name: SECTION_NAME, section: { text: catalog.text, tokens: estimate(catalog.text), segment: "T0", stable: true } };
-}
-
 function pointer(plugin: string): string {
   return "Wykaz narzędzi wbudowanych, plugin " + plugin + ".";
 }
@@ -147,5 +139,5 @@ function measureStart(env: EnvSource, wire: readonly WireShape[]): StartMeasure 
   };
 }
 
-export { SECTION_NAME, catalogSection, catalogWire, measureStart, startCatalog, withStartCatalog };
+export { catalogWire, measureStart, startCatalog, withStartCatalog };
 export type { StartCatalog, StartMeasure, StartPlugin, StartTool };

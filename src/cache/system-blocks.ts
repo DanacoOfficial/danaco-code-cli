@@ -26,7 +26,6 @@ interface SystemSplitOptions {
   instructionBlocks?: ReadonlySet<string>;
   outcomesBlock?: string;
   globalStrategy: boolean;
-  skipGlobalCacheForSystemPrompt?: boolean;
   staticSeparator?: string;
 }
 
@@ -94,7 +93,8 @@ function splitStatic(text: string, separator: string | undefined): string[] {
 
 /**
  * Bez strategii globalnej bloki nie mają zasięgu. Bez markera blok projektu i reszta mają zasięg
- * org. Z markerem część dynamiczna traci zasięg, gdy bloków global jest więcej niż jeden.
+ * org; wariant narzędziowy pierwowzoru (`TOs`, narzędzia MCP) ma ten sam kształt i działa tylko bez
+ * markera. Z markerem część dynamiczna traci zasięg, gdy bloków global jest więcej niż jeden.
  */
 function scopedBlocks(parts: readonly (string | undefined)[], options: SystemSplitOptions): SystemSplit {
   const boundary = parts.findIndex((part) => part === options.boundaryMarker);
@@ -120,7 +120,7 @@ function scopedBlocks(parts: readonly (string | undefined)[], options: SystemSpl
     if (rest) blocks.push({ text: rest, cacheScope: null, kind: "plain" });
     return { blocks, boundaryFound: boundary !== -1 };
   }
-  if (options.skipGlobalCacheForSystemPrompt === true || boundary === -1) {
+  if (boundary === -1) {
     if (billing) blocks.push({ text: billing, cacheScope: null, kind: "billing" });
     if (project) blocks.push({ text: project, cacheScope: "org", kind: "project" });
     if (outcomes && billing && project) blocks.push({ text: outcomes, cacheScope: null, kind: "outcomes" });
@@ -147,10 +147,16 @@ function splitSystemBlocks(parts: readonly (string | undefined)[], options: Syst
   return split;
 }
 
-/** Pole scope występuje tylko dla zasięgu global i gdy nie odmówiono zasięgu. */
+/** Pierwowzór przekazuje TTL na drut wyłącznie przy 1h (`vP`, `Iv`); 5m jest wartością domyślną API. */
+function wireTtl(ttl: Ttl | undefined): "1h" | undefined {
+  return ttl === "1h" ? "1h" : undefined;
+}
+
+/** Pole scope występuje tylko dla zasięgu global i gdy nie odmówiono zasięgu (pierwowzór: `Ste`). */
 function cacheControlFor(scope: CacheScope, ttl: Ttl | undefined, scopeRefused: boolean): CacheControl {
   const control: CacheControl = { type: "ephemeral" };
-  if (ttl !== undefined) control.ttl = ttl;
+  const onWire = wireTtl(ttl);
+  if (onWire !== undefined) control.ttl = onWire;
   if (scope === "global" && !scopeRefused) return { ...control, scope: "global" };
   return control;
 }
@@ -163,5 +169,5 @@ function systemBlocksToParams(blocks: readonly SystemBlock[], options: { caching
   });
 }
 
-export { INSTRUCTIONS_HEADER, cacheControlFor, composeSystemPrompt, parseSystemPrompt, splitStatic, splitSystemBlocks, systemBlocksToParams };
+export { INSTRUCTIONS_HEADER, cacheControlFor, composeSystemPrompt, parseSystemPrompt, splitStatic, splitSystemBlocks, systemBlocksToParams, wireTtl };
 export type { CacheScope, ParsedSystemPrompt, SystemBlock, SystemPromptParts, SystemSplit, SystemSplitOptions };

@@ -79,6 +79,12 @@ function textOf(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
+/** Stan degradacji jako lista włączonych flag, na przykład `scopeRefused`. */
+function stateFlags(state: Row | undefined): string {
+  const flags = Object.entries(state ?? {}).flatMap(([name, value]) => (value === true ? [name] : []));
+  return flags.length === 0 ? "brak" : flags.join(", ");
+}
+
 function countOf(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
@@ -110,7 +116,7 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
     acc.compact = { mode: textOf(payload["mode"]) ?? "shared", reason: textOf(payload["reason"]) };
   },
   "cache.degraded": (acc, payload) => {
-    acc.degraded = { action: textOf(payload["action"]) ?? "", state: textOf(payload["state"]) ?? textOf(rowOf(payload["state"])?.["endMark"]) ?? "" };
+    acc.degraded = { action: textOf(payload["action"]) ?? "", state: stateFlags(rowOf(payload["state"])) };
   },
   "cache.coverage": (acc, payload) => {
     acc.coverage = textOf(payload["verdict"]) ?? textOf(rowOf(payload["verdict"])?.["kind"]);
