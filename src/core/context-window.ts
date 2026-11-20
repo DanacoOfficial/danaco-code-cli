@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -12,7 +13,7 @@ import type { EnvelopedEvent } from "./event.ts";
 import type { ContentBlob, HealthReport, StateStore, StoreCommand, StoreEvent, ViewModel } from "./store.ts";
 import { HEALTH_OK, violations } from "./store.ts";
 import { compactThreshold, precomputeThreshold, resolveAutoCompactWindow, thresholdOptions, windowVariableNotice } from "./autocompact.ts";
-import type { ContextLevelReport, ModelWindowInfo, WindowResolution, WindowSetting } from "./autocompact.ts";
+import type { ContextLevelReport, ModelWindowInfo, WindowResolution, WindowSetting, WindowSource } from "./autocompact.ts";
 
 type WindowInputs = Partial<Omit<ModelWindowInfo, "contextWindow" | "maxOutputTokens" | "settingsKey">> & { readonly settings?: WindowSetting };
 
@@ -79,6 +80,54 @@ function levelFor(usedTokens: number, thresholds: Thresholds): LevelReport {
   if (thresholds.enabled && usedTokens >= thresholds.compactAt) return { level: "compact", pctLeft };
   if (usedTokens >= thresholds.warnAt) return { level: "warn", pctLeft };
   return { level: "ok" };
+}
+
+/** Zajętość sesji wobec okna modelu i progu autokompakcji dla `/context`, wskaźnika i protokołu usługi. */
+interface ContextReport {
+  readonly usedTokens: number;
+  readonly contextWindow: number;
+  readonly autoCompactWindow: number;
+  readonly source: WindowSource;
+  readonly thresholds: Thresholds;
+  readonly level: LevelReport;
+  readonly indicator: string | undefined;
+  readonly notice: string | undefined;
+}
+
+interface ContextReportInput {
+  readonly usedTokens: number;
+  readonly model: ModelWindowInfo;
+  readonly setting: WindowSetting;
+  /** Odpowiednik `DISABLE_COMPACT`: wyłącza autokompakcję i polecenie `/compact`. */
+  readonly compactEnabled: boolean;
+}
+
+/**
+ * Tekst wskaźnika pierwowzoru (`jJ`): przy włączonej autokompakcji procent do progu albo, przy oknie
+ * źródła `auto`, procent zajętego okna efektywnego; przy wyłączonej — ostrzeżenie z podpowiedzią `/compact`.
+ */
+function contextIndicator(report: Pick<ContextReport, "usedTokens" | "source" | "thresholds" | "level">, compactEnabled: boolean): string | undefined {
+  const level = report.level;
+  if (level.level === "ok") return undefined;
+  if (!report.thresholds.enabled) return compactEnabled ? `Context low (${level.pctLeft}% remaining) · Run /compact to compact & continue` : `Context low (${level.pctLeft}% remaining)`;
+  if (report.source !== "auto") return `${level.pctLeft}% until auto-compact`;
+  const effective = report.thresholds.effective;
+  const left = Math.max(0, Math.round(((effective - report.usedTokens) / effective) * 100));
+  return `${100 - left}% context used`;
+}
+
+function contextReport(input: ContextReportInput, config: CoreConfig): ContextReport {
+  const active: CoreConfig = { ...config, autoCompactEnabled: config.autoCompactEnabled && input.compactEnabled };
+  const resolution = resolveAutoCompactWindow(input.model, active.autoCompactEnabled ? input.setting : undefined, active);
+  const thresholds = thresholdsFor(resolution.window, input.model.maxOutputTokens, active, input.model.contextWindow);
+  const base = { usedTokens: input.usedTokens, source: resolution.source, thresholds, level: levelFor(input.usedTokens, thresholds) };
+  return {
+    ...base,
+    contextWindow: input.model.contextWindow,
+    autoCompactWindow: resolution.window,
+    indicator: contextIndicator(base, input.compactEnabled),
+    notice: windowVariableNotice(config.autoCompactWindow, config) ?? undefined,
+  };
 }
 
 interface ApiUsageTokens {
@@ -314,5 +363,5 @@ const contextWindowStore: StateStore<ContextState, ContextEvent, ContextCommand,
   },
 };
 
-export { contextWindowStore, modelWindowInfo, windowOf, thresholdsFor, levelFor, usedTokensOf, usagePercent, blockTokens, SEGMENTS };
-export type { WindowInputs, ContextLevel, Thresholds, LevelReport, ApiUsageTokens, Segment, BlockKind, ContextBlock, ContextState, ContextEvent, ContextCommand, ContextView };
+export { contextWindowStore, modelWindowInfo, windowOf, thresholdsFor, levelFor, contextIndicator, contextReport, usedTokensOf, usagePercent, blockTokens, SEGMENTS };
+export type { WindowInputs, ContextLevel, Thresholds, LevelReport, ContextReport, ContextReportInput, ApiUsageTokens, Segment, BlockKind, ContextBlock, ContextState, ContextEvent, ContextCommand, ContextView };

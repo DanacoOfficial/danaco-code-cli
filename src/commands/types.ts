@@ -15,7 +15,7 @@ type CommandKind = "local" | "prompt";
 type CommandEffect =
   | { kind: "none" }
   | { kind: "clear" }
-  | { kind: "compact" }
+  | { kind: "compact"; instructions: string }
   | { kind: "quit" }
   | { kind: "setModel"; model: string }
   | { kind: "setPermissionMode"; mode: string }
@@ -73,6 +73,17 @@ interface CommandContext {
   turns: number;
   contextTokens: number;
   contextLimit: number;
+  context?: ContextSnapshot;
+}
+
+interface ContextSnapshot {
+  autoCompactWindow: number;
+  source: string;
+  threshold: number;
+  autoCompactEnabled: boolean;
+  level: "ok" | "warn" | "compact" | "blocked";
+  indicator: string | undefined;
+  notice: string | undefined;
 }
 
 interface Command {
@@ -84,4 +95,4 @@ interface Command {
   run(args: string, context: CommandContext): CommandResult | Promise<CommandResult>;
 }
 
-export type { CommandKind, CommandEffect, CommandResult, CommandContext, Command };
+export type { CommandKind, CommandEffect, CommandResult, CommandContext, ContextSnapshot, Command };

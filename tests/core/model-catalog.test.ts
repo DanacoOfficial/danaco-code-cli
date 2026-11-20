@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -9,7 +10,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { ModelCatalog, catalogDefaults } from "../../src/core/model-catalog.ts";
+import { ModelCatalog, catalogDefaults, familyLimits, loadModelCatalog } from "../../src/core/model-catalog.ts";
 import type { ModelRecord } from "../../src/core/model-catalog.ts";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
 
@@ -53,7 +54,7 @@ test("the context window honours the 1m opt-in, the clamp flag and a forced over
   expect(catalog.contextWindowOf("claude-opus-4-8", { optIn1m: true })).toBe(1000000);
   expect(catalog.contextWindowOf("clamped")).toBe(200000);
   expect(catalog.contextWindowOf("clamped", { forcedWindow: 150000 })).toBe(150000);
-  expect(catalog.contextWindowOf("unknown-model")).toBe(1000000);
+  expect(catalog.contextWindowOf("unknown-model")).toBe(200000);
   expect(catalog.contextWindowOf("unknown-model", { disable1m: true })).toBe(200000);
 });
 
@@ -88,6 +89,38 @@ test("load reads a catalog file, treats an empty path as an empty catalog and re
   const empty = await ModelCatalog.load("", defaults);
   expect(empty.ok && empty.value.size).toBe(0);
   expect((await ModelCatalog.load(join(dir, "none.json"), defaults)).ok).toBe(false);
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("model families of Code CLI without a catalog record take the window and output limits of the original model table", () => {
+  const catalog = new ModelCatalog([], defaults);
+  const limits = (model: string) => ({ window: catalog.contextWindowOf(model), output: catalog.maxOutputOf(model) });
+  expect(limits("danaco-haiku-4-5")).toEqual({ window: 200000, output: { default: 64000, upper: 64000 } });
+  expect(limits("claude-haiku-4-5-20251001")).toEqual({ window: 200000, output: { default: 64000, upper: 64000 } });
+  expect(limits("claude-sonnet-4-5")).toEqual({ window: 200000, output: { default: 32000, upper: 128000 } });
+  expect(limits("claude-sonnet-4-6")).toEqual({ window: 1000000, output: { default: 128000, upper: 128000 } });
+  expect(limits("claude-opus-4-1")).toEqual({ window: 200000, output: { default: 32000, upper: 32000 } });
+  expect(limits("claude-opus-4-8")).toEqual({ window: 1000000, output: { default: 128000, upper: 128000 } });
+  expect(limits("danaco-fable-5-2")).toEqual({ window: 1000000, output: { default: 128000, upper: 128000 } });
+  expect(limits("model-without-family")).toEqual({ window: 200000, output: { default: 32000, upper: 128000 } });
+  expect(catalog.contextWindowOf("claude-opus-4-8", { disable1m: true })).toBe(200000);
+  expect(familyLimits("claude-opus-4-10")).toBeUndefined();
+  expect(new ModelCatalog([opus], defaults).contextWindowOf("claude-opus-4-8")).toBe(200000);
+});
+
+test("loadModelCatalog reads the catalog path of the environment and falls back to an empty catalog with the error", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "danaco-models-"));
+  const path = join(dir, "models.json");
+  await writeFile(path, JSON.stringify([opus]), "utf8");
+  const loaded = await loadModelCatalog({ DANACO_MODEL_CATALOG_PATH: path });
+  expect(loaded.catalog.size).toBe(1);
+  expect(loaded.error).toBeUndefined();
+  const empty = await loadModelCatalog({});
+  expect(empty.catalog.size).toBe(0);
+  expect(empty.catalog.contextWindowOf("danaco-haiku-4-5")).toBe(200000);
+  const missing = await loadModelCatalog({ DANACO_MODEL_CATALOG_PATH: join(dir, "none.json") });
+  expect(missing.catalog.size).toBe(0);
+  expect(missing.error?.message).toContain("cannot read");
   await rm(dir, { recursive: true, force: true });
 });
 

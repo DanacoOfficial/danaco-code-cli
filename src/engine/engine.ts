@@ -45,6 +45,7 @@ import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
+import { createContextManagement } from "./context-management.ts";
 import { DeliveryInbox } from "./deliveries.ts";
 import { createHostWorks, fixedInput, withoutFixed } from "./host-work.ts";
 import type { HostOutcome, HostWorks } from "./host-work.ts";
@@ -162,6 +163,25 @@ function prepareSession(keys: EngineKeys, resume: string | undefined): { id: str
   const dir = resume === undefined && keys.sessionDir !== undefined ? keys.sessionDir : join(root, id);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   return { id, dir };
+}
+
+/** Narzędzia natywne wywołane w wiadomościach, w kolejności pierwszego wywołania. */
+function nativeToolsIn(messages: readonly MessageParam[], registry: ToolRegistry): string[] {
+  const names = new Set<string>();
+  for (const message of messages) {
+    if (message.role !== "assistant" || typeof message.content === "string") continue;
+    for (const block of message.content) {
+      const tool = block.type === "tool_use" ? registry.get(block.name) : undefined;
+      if (tool !== undefined && isNativeTool(tool)) names.add(tool.name);
+    }
+  }
+  return [...names];
+}
+
+/** Koniec ostatniej zakończonej tury wczytanej sesji; brak tur daje `undefined`. */
+function lastTurnEnd(turns: readonly TurnRecord[]): number | undefined {
+  const ends = turns.flatMap((turn) => (turn.endedAt === null ? [] : [turn.endedAt]));
+  return ends.length === 0 ? undefined : Math.max(...ends);
 }
 
 function clip(text: string, max: number): string {
@@ -447,8 +467,30 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
+  const recordEvent = (type: string, payload: Record<string, unknown>): void => {
+    const now = Date.now();
+    journal.append({ seq: journal.lastSeq + 1, logicalTs: now, wallTs: now, sessionId: session.id, type, actor: "system", payload });
+  };
+  const contextManagement = createContextManagement({
+    env: options.env,
+    history,
+    now: () => Date.now(),
+    directory: () => session.dir,
+    record: recordEvent,
+    notify,
+    lastReplyAt: lastTurnEnd(turnRecords),
+  });
+  // Jedyna reakcja po kompakcji: definicje narzędzi natywnych użytych w zachowanych wiadomościach
+  // wracają od razu, pozostałe są odnotowane jako zdjęte, a stan czyszczenia wyników wygasa.
+  const afterCompaction = (kept: readonly MessageParam[]): void => {
+    const redeliver = nativeToolsIn(kept, registry);
+    const dropped = native.compacted(redeliver).filter((name) => !redeliver.includes(name));
+    if (dropped.length > 0) recordEvent("context.tools_dropped_at_compaction", { dropped: dropped.length, tools: dropped });
+    contextManagement.compacted();
+  };
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
+    contextManagement.beforeRequest(model);
     return runLoop({
       model,
       maxTokens: keys.maxTokens,
@@ -456,9 +498,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
-      send: (params, abort) => client.messages.stream(params, { signal: abort }),
+      send: (params, abort) => contextManagement.send(params, (next) => client.messages.stream(next, { signal: abort })),
       execute,
-      prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+      prepare: (params) => contextManagement.decorate(applyRequestPlan(params, cacheKeys).params),
       compaction: {
         thresholdTokens: keys.autoCompactTokens,
         maxTokens: keys.compactMaxTokens,
@@ -503,7 +545,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await journal.flush();
     },
     background: () => native.background(),
-    compacted: () => native.compacted(),
+    compacted: () => afterCompaction([]),
   });
   // Sesja Operatora dostaje sygnały tur, wejście wiadomości, model sesji i wydawanie kolejki poza końcem tury.
   const operatorDirectory = session.dir;
