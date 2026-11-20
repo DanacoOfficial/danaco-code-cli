@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// AgentList i AgentResult obejmują agentów magazynu Code CLI (numery `sub-N`).
+/**
+ * Moduł: tools/bindings/agents/listing — wykaz agentów magazynu Code CLI.
+ *
+ * Odpowiedzialność: moduł uzupełnia wyniki narzędzi AgentList i AgentResult o agentów magazynu Code
+ * CLI identyfikowanych numerami z przedrostkiem `sub-`.
+ *
+ * Zależności: moduł korzysta z konfiguracji Code CLI, z modułów agentów (środowisko uruchomieniowe,
+ * program uruchamiający, wynik) oraz z modułu `children`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource } from "../../../config/index.ts";
 import { runtimeOf } from "../../agents/common.ts";
@@ -17,6 +25,14 @@ const LIST_TOOL = "AgentList";
 const RESULT_TOOL = "AgentResult";
 const CHILD_NUMBER = new RegExp("^" + LABEL + "([1-9][0-9]*)$");
 
+/**
+ * Buduje sekcję tekstową z wykazem dzieci narzędzia Agent i członków zespołu.
+ *
+ * @param env Źródło zmiennych środowiskowych z konfiguracją agentów.
+ * @param sessionId Identyfikator sesji, której dzieci są wykazywane.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Sekcja tekstowa albo napis pusty, gdy sesja nie ma dzieci.
+ */
 function childrenSection(env: EnvSource, sessionId: string, nowMs: number): string {
   const entries = childEntries(env, sessionId, nowMs);
   if (entries.length === 0) return "";
@@ -24,6 +40,16 @@ function childrenSection(env: EnvSource, sessionId: string, nowMs: number): stri
   return ["Agenci narzędzia Agent i zespołu (wynik: AgentResult z numerem sub-N):", ...lines].join("\n");
 }
 
+/**
+ * Uzupełnia wynik narzędzia AgentList o sekcję z dziećmi narzędzia Agent. Zdarzenia inne niż
+ * poprawny wynik tego narzędzia są zwracane bez zmian.
+ *
+ * @param event Zdarzenie doręczenia.
+ * @param env Źródło zmiennych środowiskowych z konfiguracją agentów.
+ * @param sessionId Identyfikator sesji.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Zdarzenie z dołączoną sekcją albo zdarzenie wejściowe.
+ */
 function withChildAgents(event: DeliveryEvent, env: EnvSource, sessionId: string, nowMs: number): DeliveryEvent {
   if (event.type !== "result" || event.tool !== LIST_TOOL || event.isError) return event;
   const section = childrenSection(env, sessionId, nowMs);
@@ -56,3 +82,9 @@ async function followChild(number: number, context: ToolContext): Promise<ToolRe
 }
 
 export { LABEL as CHILD_LABEL, childResult, childrenSection, followChild, isChildCall, withChildAgents };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

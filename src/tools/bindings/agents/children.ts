@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Odczyt dzieci narzędzia `Agent` i członków zespołu z magazynu Code CLI dla pulpitu Status i rozliczenia SessionCost.
+/**
+ * Moduł: tools/bindings/agents/children — dzieci narzędzia Agent.
+ *
+ * Odpowiedzialność: moduł odczytuje dzieci narzędzia `Agent` i członków zespołu z magazynu Code CLI
+ * na potrzeby pulpitu Status i rozliczenia kosztów narzędzia SessionCost.
+ *
+ * Zależności: moduł korzysta z konfiguracji Code CLI, z magazynu agentów oraz z typu kosztu agenta
+ * modułu `usage`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource } from "../../../config/index.ts";
 import { readAgentsSettings } from "../../agents/config.ts";
@@ -11,6 +19,9 @@ import { AgentStore, WORKING_STATES, secondsOf, systemAccount } from "../../agen
 import type { AgentRecord } from "../../agents/store.ts";
 import type { AgentCost } from "./usage.ts";
 
+/**
+ * Pozycja dziecka narzędzia Agent: numer, stan, rodzaj, model i zadanie.
+ */
 interface ChildEntry {
   number: string;
   state: string;
@@ -19,6 +30,9 @@ interface ChildEntry {
   task: string;
 }
 
+/**
+ * Przedrostek etykiety dziecka narzędzia Agent w zestawieniach kosztów i wykazach.
+ */
 const LABEL = "sub-";
 const MS_PER_SECOND = 1000;
 
@@ -42,6 +56,14 @@ function childEntries(env: EnvSource, sessionId: string, nowMs: number): ChildEn
   }));
 }
 
+/**
+ * Wylicza koszty dzieci narzędzia Agent bieżącej sesji.
+ *
+ * @param env Źródło zmiennych środowiskowych z konfiguracją agentów.
+ * @param sessionId Identyfikator sesji, której dzieci są odczytywane.
+ * @param nowMs Bieżący czas w milisekundach.
+ * @returns Lista kosztów z etykietą, modelem, kwotą w dolarach i czasem zdarzenia.
+ */
 function childCosts(env: EnvSource, sessionId: string, nowMs: number): AgentCost[] {
   return records(env, sessionId, nowMs).map((record) => ({
     label: LABEL + String(record.number),
@@ -51,9 +73,21 @@ function childCosts(env: EnvSource, sessionId: string, nowMs: number): AgentCost
   }));
 }
 
+/**
+ * Wyznacza znacznik wersji zestawu dzieci, zmieniający się wraz z numerem lub stanem dowolnego dziecka.
+ *
+ * @param entries Pozycje dzieci narzędzia Agent.
+ * @returns Napis złożony z par numer i stan, rozdzielonych przecinkami.
+ */
 function childRevision(entries: readonly ChildEntry[]): string {
   return entries.map((entry) => entry.number + ":" + entry.state).join(",");
 }
 
 export { LABEL, childCosts, childEntries, childRevision };
 export type { ChildEntry };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

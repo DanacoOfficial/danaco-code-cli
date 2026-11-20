@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Połączenie obszaru „permissions”: bramka uprawnień, podgląd decyzji, strażnica sekretów i zakres zapisu.
+/**
+ * Moduł: tools/bindings/permissions — połączenie obszaru „permissions”.
+ *
+ * Odpowiedzialność: moduł łączy narzędzia natywne z sektorem uprawnień: kontrola uprawnień, podgląd
+ * decyzji, ochrona sekretów i zakres zapisu.
+ *
+ * Zależności: moduł korzysta z modułów sektora uprawnień (zgody, kontekst bramy, ścieżki chronione)
+ * oraz z typu połączenia z modułu `index`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { ConsentLedger, inWorkScope } from "../../permissions/consent.ts";
 import type { ConsentEntry, WorkScope } from "../../permissions/consent.ts";
@@ -120,6 +128,15 @@ function options(context: BindingContext): BindingOptions {
   };
 }
 
+/**
+ * Połączenie obszaru „permissions”, które dostarcza narzędziom natywnym opcje kontroli uprawnień.
+ */
 const permissionsBinding: NativeBinding = { name: "permissions", options };
 
 export { pendingConsents, permissionsBinding };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

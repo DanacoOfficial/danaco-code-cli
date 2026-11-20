@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Kontrakt i złożenie połączeń narzędzi natywnych z modułami Code CLI.
+/**
+ * Moduł: tools/bindings — kontrakt i złożenie połączeń narzędzi natywnych.
+ *
+ * Odpowiedzialność: moduł definiuje kontrakt połączeń narzędzi natywnych z modułami Code CLI oraz
+ * składa połączenia w jeden zestaw interfejsów i opcji, zgłaszając błąd, gdy ten sam interfejs lub
+ * ta sama opcja ma więcej niż jedno źródło.
+ *
+ * Zależności: moduł korzysta z konfiguracji i widoków Code CLI, z opcji narzędzi natywnych oraz z
+ * modułów poszczególnych połączeń.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { EnvSource } from "../../config/index.ts";
 import type { ViewModel } from "../../view/index.ts";
@@ -16,6 +25,10 @@ import { operatorBinding } from "./operator.ts";
 import { permissionsBinding } from "./permissions.ts";
 import { viewBinding } from "./view.ts";
 
+/**
+ * Kontekst przekazywany połączeniom: konfiguracja środowiska, katalog roboczy, identyfikator i katalog
+ * sesji, funkcja uprawnień narzędzia oraz funkcja emisji widoków.
+ */
 interface BindingContext {
   env: EnvSource;
   cwd: string;
@@ -24,19 +37,33 @@ interface BindingContext {
   emit(view: ViewModel): void;
 }
 
+/**
+ * Opcje narzędzi natywnych, które mogą być dostarczone przez połączenie; pola wyznaczane
+ * przez host są pomijane.
+ */
 type BindingOptions = Partial<Omit<NativeOptions, "env" | "cwd" | "channel" | "services" | "origin">>;
 
+/**
+ * Połączenie narzędzi natywnych z modułem Code CLI: nazwa oraz opcjonalne funkcje dostarczające
+ * interfejsy i opcje.
+ */
 interface NativeBinding {
   name: string;
   services?(context: BindingContext): Record<string, unknown>;
   options?(context: BindingContext): BindingOptions;
 }
 
+/**
+ * Wynik złożenia połączeń: wspólny zbiór interfejsów oraz wspólny zbiór opcji.
+ */
 interface ComposedBindings {
   services: Record<string, unknown>;
   options: BindingOptions;
 }
 
+/**
+ * Uporządkowany wykaz wszystkich połączeń narzędzi natywnych z modułami Code CLI.
+ */
 const BINDINGS: readonly NativeBinding[] = [loopBinding, catalogBinding, permissionsBinding, operatorBinding, agentsBinding, viewBinding];
 
 function claim(providers: Map<string, string>, kind: string, key: string, binding: string): void {
@@ -65,3 +92,9 @@ function composeBindings(context: BindingContext, bindings: readonly NativeBindi
 
 export { BINDINGS, composeBindings };
 export type { BindingContext, BindingOptions, ComposedBindings, NativeBinding };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

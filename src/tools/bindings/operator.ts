@@ -1,8 +1,16 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Połączenie obszaru „operator”: rola Operatora, kolejka promptów, okna asystentów, punkty kontrolne, załączniki i głos.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: tools/bindings/operator — połączenie obszaru „operator”.
+ *
+ * Odpowiedzialność: moduł łączy narzędzia natywne z sesją Operatora: rola Operatora, kolejka
+ * promptów, okna asystentów, punkty kontrolne, załączniki i głos.
+ *
+ * Zależności: moduł korzysta z sesji sektora Operatora oraz z typu połączenia z modułu `index`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { operatorSessions } from "../../operator/session.ts";
 import type { NativeBinding } from "./index.ts";
@@ -14,3 +22,9 @@ const operatorBinding: NativeBinding = {
 };
 
 export { operatorBinding };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

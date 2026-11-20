@@ -1,8 +1,18 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Połączenie obszaru „loop”: pętla agenta, kanał doręczeń, sygnał końca tury, sterowanie rozmową i zamknięcie sesji narzędzi.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+/**
+ * Moduł: tools/bindings/loop — połączenie obszaru „loop”.
+ *
+ * Odpowiedzialność: moduł łączy narzędzia natywne z pętlą agenta: kanał doręczeń, sygnał końca tury,
+ * sterowanie rozmową i zamknięcie sesji narzędzi. Połączenie dotyczy wyłącznie sesji prowadzonej
+ * przez pętlę agenta.
+ *
+ * Zależności: moduł korzysta z rozmowy i sygnałów pętli Code CLI oraz z typu połączenia z modułu
+ * `index`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { conversationFor } from "../../engine/conversation.ts";
 import { findLoopSignals } from "../../engine/signals.ts";
@@ -23,3 +33,9 @@ const loopBinding: NativeBinding = {
 };
 
 export { loopBinding };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
