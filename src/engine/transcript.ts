@@ -8,12 +8,12 @@
 
 import { randomUUID } from "node:crypto";
 import { DanacoError } from "../shared/index.ts";
-import type { Message, MessageParam, ToolResultBlockParam } from "../sdk/types.ts";
+import type { ContentBlockParam, Message, MessageParam, ToolResultBlockParam } from "../sdk/types.ts";
 import { toParam, toolResult } from "./loop.ts";
 import type { ToolCall, ToolOutcome } from "./loop.ts";
 import type { TurnRecord } from "./turns.ts";
 import type { TurnEndSignal, TurnStartSignal } from "./signals.ts";
-import { blockCount, contentBlocks, contentText } from "../session/entries.ts";
+import { blockCount, chainItems, contentBlocks, contentText } from "../session/entries.ts";
 import type { TranscriptChain } from "../session/entries.ts";
 import type { SessionLedger } from "../session/kernel.ts";
 import type { CutReason, LoadedTranscript, MessageAnchor, UserEntry } from "../session/types.ts";
@@ -44,18 +44,19 @@ class TranscriptRecorder {
   #results: ToolResultBlockParam[] = [];
   #deliveryStart: MessageParam | undefined;
   #openTurn: string | undefined;
+  /** Liczba bloków kontynuacji tury przerwanej czekających na zapis; `undefined` poza turą kontynuacji. */
+  #continuation: number | undefined;
 
   constructor(chain: TranscriptChain, ledger: SessionLedger, restored?: LoadedTranscript) {
     this.#chain = chain;
     this.#ledger = ledger;
-    restored?.messages.forEach((message, index) => {
-      const anchor = restored.anchors[index];
-      if (anchor !== undefined) this.#tracked.set(message, { ...anchor });
-    });
-    restored?.turns.forEach((turn, index) => {
-      const id = restored.turnIds[index];
-      if (id !== undefined) this.#turnIds.set(turn.number, id);
-    });
+    if (restored !== undefined) this.#adopt(restored, restored.messages);
+  }
+
+  /** Liść przechodzi na gałąź `restored`; wiadomości `messages` historii odpowiadają jej wiadomościom w tej samej kolejności. */
+  restore(restored: LoadedTranscript, messages: readonly MessageParam[]): void {
+    this.#chain.switchTo(chainItems(restored), "restore");
+    this.#adopt(restored, messages);
   }
 
   sync(history: MessageParam[], turns: readonly TurnRecord[]): void {
@@ -73,7 +74,9 @@ class TranscriptRecorder {
 
   turnStarted(signal: TurnStartSignal, history: MessageParam[], turns: readonly TurnRecord[]): void {
     this.#deliveryStart = signal.origin === "delivery" ? history.at(-1) : undefined;
+    this.#continuation = signal.continuation;
     this.sync(history, turns);
+    this.#continuation = undefined;
     this.#openTurn = this.#turnIds.get(signal.turn);
     if (this.#openTurn !== undefined) this.#ledger.begin(this.#openTurn);
   }
@@ -141,9 +144,16 @@ class TranscriptRecorder {
     if (anchor === undefined || message.role !== "user") return;
     const blocks = contentBlocks(message.content);
     if (blocks.length <= anchor.blocks) return;
-    const added = { role: "user" as const, content: blocks.slice(anchor.blocks) };
-    anchor.last = this.#chain.append({ type: "user", message: added, origin: "delivery" }, "extension").uuid;
+    const added = blocks.slice(anchor.blocks);
+    const continued = added.slice(0, this.#continuation ?? 0);
+    if (continued.length > 0) anchor.last = this.#appendExtension(continued, { origin: "continuation", isMeta: true });
+    if (added.length > continued.length) anchor.last = this.#appendExtension(added.slice(continued.length), this.#continuation === undefined ? { origin: "delivery" } : {});
     anchor.blocks = blocks.length;
+  }
+
+  /** Wpis `user` z blokami dodanymi do zapisanej wiadomości; tekst Operatora dołączony do kontynuacji nie ma źródła. */
+  #appendExtension(content: ContentBlockParam[], source: Pick<UserEntry, "origin" | "isMeta">): string {
+    return this.#chain.append({ type: "user", message: { role: "user", content }, ...source }, "extension").uuid;
   }
 
   #write(message: MessageParam, index: number): void {
@@ -189,6 +199,17 @@ class TranscriptRecorder {
       this.#chain.append({ type: "user", message: { role: "user", content: this.#results }, sourceToolAssistantUUID: last.uuid }, "message");
     }
     this.#results = [];
+  }
+
+  #adopt(restored: LoadedTranscript, messages: readonly MessageParam[]): void {
+    messages.forEach((message, index) => {
+      const anchor = restored.anchors[index];
+      if (anchor !== undefined) this.#tracked.set(message, { ...anchor });
+    });
+    restored.turns.forEach((turn, index) => {
+      const id = restored.turnIds[index];
+      if (id !== undefined) this.#turnIds.set(turn.number, id);
+    });
   }
 
   #track(message: MessageParam, uuid: string): void {

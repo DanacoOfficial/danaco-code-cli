@@ -93,6 +93,23 @@ async function forkedKernel(parentId: string, parentJournal: AppendOnlyJournal, 
   return images.fork(parent, sessionId, sessionBus(journal, env));
 }
 
+/** Odcięcie `removed` ostatnich tur: rozwidlenie historii na ostatniej zachowanej turze i cofnięcie każdej odciętej. */
+function undoTurns(kernel: SessionKernel, removed: number): void {
+  const state = kernel.state<HistoryState>("history");
+  const kept = state.turns[state.turns.length - removed - 1];
+  const dispatch = (command: HistoryCommand): void => void kernel.dispatch("history", command);
+  if (kept !== undefined) dispatch({ type: "history.forkAt", payload: { turnId: kept.turnId }, actor: "operator" });
+  for (let count = 0; count < removed; count++) dispatch({ type: "history.undo", payload: null, actor: "operator" });
+}
+
+/** Przywrócenie gałęzi rozmowy: tury spoza gałęzi na końcu historii są cofane, a brakujące tury gałęzi dopisywane. */
+function restoreTurns(kernel: SessionKernel, turnIds: readonly string[]): void {
+  const kept = new Set(turnIds);
+  const turns = kernel.state<HistoryState>("history").turns;
+  undoTurns(kernel, turns.length - 1 - turns.findLastIndex((turn) => kept.has(turn.turnId)));
+  reconcile(kernel, turnIds);
+}
+
 /** Zdarzenia tur `history.*` jądra sesji z identyfikatorem tury równym `uuid` wiadomości rozpoczynającej turę. */
 class SessionLedger {
   readonly kernel: SessionKernel;
@@ -126,4 +143,4 @@ class SessionLedger {
   }
 }
 
-export { SessionLedger, forkedKernel, newSessionKernel, resumedKernel };
+export { SessionLedger, forkedKernel, newSessionKernel, restoreTurns, resumedKernel, undoTurns };

@@ -11,21 +11,25 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { EnvSource } from "../config/index.ts";
+import type { MessageParam } from "../sdk/types.ts";
 import { DanacoError } from "../shared/index.ts";
 import { AppendOnlyJournal, openJournal } from "../core/journal.ts";
+import { resolveCoreConfig } from "../core/keys.ts";
 import type { JournalBackend } from "../core/keys.ts";
 import type { SessionKernel } from "../core/session-kernel.ts";
 import { detectSessionKind } from "../agents/sessions.ts";
 import type { EngineKeys } from "../engine/keys.ts";
 import { TranscriptRecorder } from "../engine/transcript.ts";
-import { TranscriptChain, conversationEntry, itemOf } from "./entries.ts";
-import type { ChainItem, ConversationFields, EntryContext } from "./entries.ts";
+import { TranscriptChain, chainItems, conversationEntry } from "./entries.ts";
+import type { ConversationFields, EntryContext } from "./entries.ts";
 import { TranscriptFile, createTranscriptFile, discardSink } from "./transcript-writer.ts";
 import type { EntrySink } from "./transcript-writer.ts";
 import { lineageTo, loadEntries, readTranscriptFile, resumeLeaf, sessionStartOf } from "./transcript-reader.ts";
 import type { ParsedTranscript } from "./transcript-reader.ts";
 import { LEGACY_FILE, migratedEntries, readLegacyHistory } from "./migrate.ts";
-import { SessionLedger, forkedKernel, newSessionKernel, resumedKernel } from "./kernel.ts";
+import { SessionLedger, forkedKernel, newSessionKernel, restoreTurns, resumedKernel } from "./kernel.ts";
+import { SessionImages } from "./images.ts";
+import { SessionLock } from "./lock.ts";
 import type {
   ImagePort,
   LoadedTranscript,
@@ -34,6 +38,7 @@ import type {
   SessionLaunch,
   SessionStartFields,
   SessionStore,
+  SessionTransition,
   TranscriptEntry,
 } from "./types.ts";
 
@@ -46,6 +51,9 @@ interface SessionStoreOptions {
   /** Model zapisany we wpisie `session_start`. */
   model: string;
   entrypoint?: SessionEntrypoint;
+  /** Przejście we wpisie `session_start` sesji rozwidlonej; domyślnie `fork`. */
+  transition?: Extract<SessionTransition, "fork" | "branch">;
+  /** Obrazy jądra sesji; używane wyłącznie przez sesję z zapisem na dysk. */
   images?: ImagePort;
   lock?: LockPort;
 }
@@ -81,6 +89,11 @@ interface Opened {
 
 function sessionsRoot(keys: EngineKeys): string {
   return keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
+}
+
+/** Porty sesji z zapisem na dysk: obrazy jądra sesji w `$ROOT/<id>/images` i blokada `session.lock`. */
+function diskPorts(keys: EngineKeys, env: EnvSource): { images: ImagePort; lock: LockPort } {
+  return { images: new SessionImages(sessionsRoot(keys), resolveCoreConfig(env)), lock: new SessionLock() };
 }
 
 function notFound(target: string): DanacoError {
@@ -126,11 +139,6 @@ function sessionStart(options: SessionStoreOptions, fields: Partial<SessionStart
     ...(parent === undefined || parent === "" ? {} : { parentSessionId: parent }),
     ...fields,
   };
-}
-
-function chainItems(restored: LoadedTranscript): ChainItem[] {
-  const firsts = new Set(restored.anchors.map((anchor) => anchor.first));
-  return restored.entries.map((entry) => itemOf(entry, entry.type === "system" ? "system" : firsts.has(entry.uuid) ? "message" : "extension"));
 }
 
 /** Obszar narzędzi sesji bez zapisu: katalog tymczasowy usuwany przy zamknięciu. */
@@ -181,8 +189,7 @@ function readOrMigrate(located: Located, write: boolean, cwd: string): ParsedTra
   return { entries, skippedLines: 0 };
 }
 
-function readSource(keys: EngineKeys, launch: ResumeLaunch, cwd: string): Source & { leaf: string | undefined } {
-  const located = locate(keys, launch.target);
+function readSource(located: Located, launch: ResumeLaunch, cwd: string): Source & { leaf: string | undefined } {
   const parsed = readOrMigrate(located, launch.persist && !launch.fork, cwd);
   const leaf = launch.resumeAt === undefined ? undefined : resumeLeaf(parsed, located.transcriptPath, launch.resumeAt, launch.dropsTurn);
   const restored = loadEntries(parsed, located.transcriptPath, leaf);
@@ -192,7 +199,8 @@ function readSource(keys: EngineKeys, launch: ResumeLaunch, cwd: string): Source
 
 /** Kopia łańcucha z polami źródłowymi i polem `forkedFrom`, poprzedzona wpisem `session_start` rozwidlenia. */
 function forkEntries(source: Source, context: EntryContext, options: SessionStoreOptions): TranscriptEntry[] {
-  const start = sessionStart(options, { transition: "fork", model: source.restored.model ?? options.model, parentSessionId: source.id, parentLeafUuid: source.restored.leafUuid });
+  const transition = options.transition ?? "fork";
+  const start = sessionStart(options, { transition, model: source.restored.model ?? options.model, parentSessionId: source.id, parentLeafUuid: source.restored.leafUuid });
   const copies = lineageTo(source.parsed, source.path, source.restored.leafUuid).map((entry) => ({ ...entry, forkedFrom: { sessionId: entry.sessionId, messageUuid: entry.uuid } }));
   const model = source.restored.model === undefined ? [] : [{ type: "model" as const, model: source.restored.model, sessionId: context.sessionId, timestamp: new Date(context.now()).toISOString() }];
   return [conversationEntry(context, start, null), ...copies, ...model];
@@ -216,11 +224,24 @@ async function openFork(keys: EngineKeys, launch: ResumeLaunch, options: Session
   return { id, dir, transcriptPath, persist: true, restored, journal, kernel, chain };
 }
 
+/** Sesja wznawiana z zapisem jest blokowana przed migracją `history.json`; plik wskazany ścieżką po odczycie identyfikatora. */
+function readLocked(located: Located, launch: ResumeLaunch, options: SessionStoreOptions): Source & { leaf: string | undefined } {
+  const holds = launch.persist && !launch.fork;
+  if (holds && located.id !== undefined) options.lock?.acquire(located.dir, located.id);
+  try {
+    const source = readSource(located, launch, options.cwd);
+    if (holds && located.id === undefined) options.lock?.acquire(source.dir, source.id);
+    return source;
+  } catch (failure) {
+    if (holds) options.lock?.release();
+    throw failure;
+  }
+}
+
 async function openResumed(keys: EngineKeys, launch: ResumeLaunch, options: SessionStoreOptions): Promise<Opened> {
-  const source = readSource(keys, launch, options.cwd);
+  const source = readLocked(locate(keys, launch.target), launch, options);
   if (launch.fork) return openFork(keys, launch, options, source);
   if (!launch.persist) return volatileSession(source.id, options, source.restored);
-  options.lock?.acquire(source.dir, source.id);
   const journal = await fileJournal(keys, source.dir);
   const kernel = resumedKernel(source.id, journal, options.env, options.cwd, source.restored.turnIds, options.images);
   const sink: EntrySink = new TranscriptFile(source.path);
@@ -229,8 +250,17 @@ async function openResumed(keys: EngineKeys, launch: ResumeLaunch, options: Sess
   return { id: source.id, dir: source.dir, transcriptPath: source.path, persist: true, restored: source.restored, journal, kernel, chain };
 }
 
+/** Przestawienie liścia na gałąź zapisaną w pliku transkryptu razem z historią tur jądra sesji. */
+function restoreLeaf(opened: Opened, recorder: TranscriptRecorder, leafUuid: string, messages: readonly MessageParam[]): void {
+  if (!opened.persist) return;
+  const restored = loadEntries(readTranscriptFile(opened.transcriptPath), opened.transcriptPath, leafUuid);
+  recorder.restore(restored, messages);
+  restoreTurns(opened.kernel, restored.turnIds);
+}
+
 function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
-  const recorder = new TranscriptRecorder(opened.chain, new SessionLedger(opened.kernel, options.images), opened.restored);
+  const images = opened.persist ? options.images : undefined;
+  const recorder = new TranscriptRecorder(opened.chain, new SessionLedger(opened.kernel, images), opened.restored);
   const listeners: Array<() => void> = [];
   const { chain } = opened;
   return {
@@ -245,6 +275,7 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
     sync: (history, turns) => recorder.sync(history, turns),
     compacted: (preTokens) => recorder.compacted(preTokens),
     cut: (leafUuid, reason) => recorder.cut(leafUuid, reason),
+    restore: (leafUuid, messages) => restoreLeaf(opened, recorder, leafUuid, messages),
     follow(signals, history, turns) {
       listeners.push(signals.on("turn_start", (signal) => recorder.turnStarted(signal, history, turns)));
       listeners.push(signals.on("turn_end", (signal) => recorder.turnEnded(signal, history, turns)));
@@ -270,6 +301,7 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
     },
     async close() {
       for (const release of listeners.splice(0)) release();
+      images?.seal(opened.kernel);
       await opened.journal.flush();
       options.lock?.release();
       opened.cleanup?.();
@@ -286,5 +318,5 @@ async function openSessionStore(keys: EngineKeys, launch: SessionLaunch, options
   return storeOf(opened, options);
 }
 
-export { openSessionStore, sessionsRoot };
+export { diskPorts, openSessionStore, sessionsRoot };
 export type { SessionStoreOptions };

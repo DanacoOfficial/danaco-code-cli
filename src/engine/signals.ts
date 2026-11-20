@@ -19,6 +19,7 @@ interface TurnStartSignal extends SignalBase {
   type: "turn_start";
   origin: TurnOrigin;
   text: string;
+  continuation?: number;
 }
 
 interface OperatorMessageSignal extends SignalBase {

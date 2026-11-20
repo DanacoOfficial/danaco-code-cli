@@ -28,12 +28,15 @@ interface ConversationControl {
   restore(branch: string): Promise<{ restored: boolean; branch: string | null }>;
 }
 
-/** `leaf` podaje liść łańcucha przed odcięciem albo `null` bez zapisu rozmowy; `cut` zapisuje odcięcie. */
+/**
+ * `leaf` podaje liść łańcucha przed odcięciem albo `null` bez zapisu rozmowy; `cut` zapisuje odcięcie, a
+ * `restore` przestawia liść na gałąź, której wiadomości `messages` wróciły do historii.
+ */
 interface ConversationLedger {
   leaf(): string | null;
   cut(cut: ConversationCut): void;
   chain(leaf: string): { messages: MessageParam[]; turns: TurnRecord[] } | undefined;
-  restore(leaf: string): void;
+  restore(leaf: string, messages: readonly MessageParam[]): void;
 }
 
 interface ConversationOptions {
@@ -70,9 +73,9 @@ function restoreLeaf(options: ConversationOptions, leaf: string): { restored: bo
   const chain = options.ledger.chain(leaf);
   if (chain === undefined) return { restored: false, branch: null };
   const replaced = options.ledger.leaf();
-  options.ledger.cut(options.driver.cut(0));
+  options.driver.cut(0);
   options.driver.graft({ index: 0, messages: chain.messages, turns: chain.turns });
-  options.ledger.restore(leaf);
+  options.ledger.restore(leaf, chain.messages);
   return { restored: true, branch: replaced };
 }
 
