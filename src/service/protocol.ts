@@ -342,6 +342,8 @@ type OutputRow =
   | InitRow
   | ToolViewRow
   | ToolDeliveryRow
+  | LifecycleEventRow
+  | RemoteTriggerRow
   | ToolUseSummaryRow
   | CompactBoundaryRow
   | SystemRow
@@ -559,12 +561,53 @@ interface HookCallbackOutbound {
   tool_use_id?: string;
 }
 
+/**
+ * Żądanie dostarczenia pliku użytkownikowi kierowane do klienta. Zawartość jest przekazywana w kodowaniu
+ * Base64; odpowiedź klienta zawiera pole `location` z miejscem zapisu pliku po stronie użytkownika.
+ */
+interface UserDeliveryRequest {
+  subtype: "user_delivery";
+  tool_use_id: string;
+  name: string;
+  size: number;
+  content_base64: string;
+  description?: string;
+}
+
 /** Suma typów treści żądań sterujących kierowanych z usługi do klienta. */
 type OutboundRequestBody =
   | CanUseToolRequest
   | HookCallbackOutbound
   | McpMessageRequest
-  | ElicitationRequest;
+  | ElicitationRequest
+  | UserDeliveryRequest;
+
+/** Zdarzenie cyklu życia rozmowy przekazywane klientowi wierszem systemowym `conversation_lifecycle`. */
+type LifecycleEventName = "goal_proposed" | "wrap_up" | "conversation_end";
+
+/** Wiersz zdarzenia cyklu życia rozmowy: propozycja celu, podsumowanie pracy albo zakończenie rozmowy. */
+interface LifecycleEventRow {
+  type: "system";
+  subtype: "conversation_lifecycle";
+  event: LifecycleEventName;
+  tool_use_id: string;
+  payload: Record<string, unknown>;
+  uuid: string;
+  session_id: string;
+}
+
+/** Wiersz zgłoszenia wyzwalacza zdalnego przyjętego przez odbiornik webhooków i zakolejkowanego jako tura. */
+interface RemoteTriggerRow {
+  type: "system";
+  subtype: "remote_trigger";
+  trigger_id: string;
+  trigger_name: string;
+  payload_bytes: number;
+  source?: string;
+  received_at: number;
+  uuid: string;
+  session_id: string;
+}
 
 /** Wynik prośby o dane użytkownika: przyjęcie z treścią, odrzucenie albo anulowanie. */
 type ElicitationResult =
@@ -653,6 +696,10 @@ export type {
   HookCallbackOutbound,
   ElicitationRequest,
   ElicitationResult,
+  UserDeliveryRequest,
+  LifecycleEventName,
+  LifecycleEventRow,
+  RemoteTriggerRow,
   OutboundRequestBody,
   DecisionClassification,
   PermissionResult,

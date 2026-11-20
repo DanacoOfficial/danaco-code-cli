@@ -28,7 +28,8 @@ import { createCacheRequestContext, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { catalogWindowInfo, contextReport, loadModelCatalog, resolveCoreConfig } from "../core/index.ts";
 import type { ContextReport, WindowSetting } from "../core/index.ts";
-import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
+import { createBuiltinRegistry, createToolContext, runBuiltinTool, sessionPortTools } from "../tools/registry.ts";
+import type { SessionToolPorts } from "../tools/registry.ts";
 import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
 import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
 import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
@@ -175,6 +176,10 @@ interface EngineOptions {
   ask?: AskHandler;
   // Tryb planu w stanie uprawnień sesji dla EnterPlanMode i ExitPlanMode; bez portu narzędzia nie są oferowane.
   plan?: PlanController;
+  // Porty dostarczania do użytkownika, cyklu życia rozmowy i wyzwalaczy zdalnych; bez portu obowiązuje wariant rejestru wbudowanego.
+  delivery?: SessionToolPorts["delivery"];
+  lifecycle?: SessionToolPorts["lifecycle"];
+  trigger?: SessionToolPorts["trigger"];
   // Dostawca telemetrii sesji; bez niego powstaje ze zmiennych DANACO_TELEMETRY_*, a przy ich braku jest pusty.
   telemetry?: TelemetryProvider;
   // Zależności kroku provisioningu przy starcie; bez nich krok używa zależności produkcyjnych.
@@ -536,6 +541,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     ...(options.ask === undefined ? [] : interactionTools({ ask: options.ask })),
     ...(options.plan === undefined ? [] : planTools({ controller: options.plan })),
+    ...(options.delivery === undefined && options.lifecycle === undefined && options.trigger === undefined
+      ? []
+      : sessionPortTools(options.env, {
+          ...(options.delivery === undefined ? {} : { delivery: options.delivery }),
+          ...(options.lifecycle === undefined ? {} : { lifecycle: options.lifecycle }),
+          ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
+        })),
   ];
   for (const tool of sessionTools) {
     registry.unregister(tool.name);
@@ -1011,6 +1023,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       compactor.close();
       operatorSessions.close(operatorDirectory);
       hostWorks.close();
+      await options.trigger?.stop();
       await native.close(reason);
       releaseLoopSignals(session.id);
       releaseConversation(session.id);

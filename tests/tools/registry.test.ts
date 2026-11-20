@@ -20,18 +20,25 @@ const IMPORT_RECORD = join(import.meta.dir, "..", "..", "src", "tools", "native"
 const REMAINING = [
   "Agent",
   "AgentControl",
+  "EndConversation",
   "ListMcpResources",
+  "ProposeGoal",
   "ReadMcpResource",
   "ReadMcpResourceDir",
+  "RemoteTrigger",
   "ReportFindings",
   "ScheduleWakeup",
+  "SendFile",
   "SendMessage",
+  "SendUserFile",
+  "SendUserMessage",
   "SubagentHandback",
   "TeamCreate",
   "TeamStatus",
   "TeamTeardown",
   "ToolSearch",
   "Workflow",
+  "WrapUp",
 ];
 const SHORT_LIMIT = 500;
 /** Narzędzia sterowane wyłącznie przez Operatora: znacznik `operator` wykazu przeniesienia oraz okna Operatora. */

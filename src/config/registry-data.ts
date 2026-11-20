@@ -2310,6 +2310,62 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_DELIVERY_DIRS",
+    kind: "list",
+    fallback: [],
+    tab: "Code CLI / Dostarczanie do użytkownika",
+    program: "danaco-code-cli",
+    description:
+      "Katalogi, z których narzędzia SendFile i SendUserFile mogą dostarczać pliki użytkownikowi; ścieżki rozdziela przecinek. Pusta wartość oznacza wyłącznie katalog roboczy sesji. Plik spoza wymienionych katalogów jest odrzucany.",
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_DELIVERY_MAX_BYTES",
+    kind: "number",
+    fallback: 26214400,
+    tab: "Code CLI / Dostarczanie do użytkownika",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar pliku dostarczanego użytkownikowi w bajtach. Większy plik jest odrzucany. Wartość niedodatnia jest zastępowana wartością domyślną, czyli 25 MiB.",
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_DELIVERY_MAX_MESSAGE_CHARS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Dostarczanie do użytkownika",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków wiadomości przekazywanej użytkownikowi narzędziem SendUserMessage. Dłuższa wiadomość jest odrzucana jako błędny argument. Wartość niedodatnia jest zastępowana wartością domyślną.",
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_DELIVERY_MODE",
+    kind: "string",
+    fallback: "local",
+    tab: "Code CLI / Dostarczanie do użytkownika",
+    program: "danaco-code-cli",
+    description:
+      "Tryb dostarczania plików użytkownikowi: local składa kopię w katalogu wyjściowym, remote przekazuje zawartość klientowi sesji żądaniem user_delivery. W sesji usługi tryb nieustawiony kieruje plik najpierw do klienta, a przy jego niepowodzeniu do katalogu wyjściowego; wartość local pomija klienta.",
+    allowed: ["local", "remote"],
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_DELIVERY_OUTBOX",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Dostarczanie do użytkownika",
+    program: "danaco-code-cli",
+    description:
+      "Katalog wyjściowy transportu lokalnego, w którym lądują pliki dostarczane użytkownikowi. Pusta wartość oznacza podkatalog outbox katalogu sesji. Istniejące pliki nie są nadpisywane, a kolizja nazw skutkuje nadaniem numeru.",
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_DOWNLOAD_TIMEOUT_SECONDS",
     kind: "number",
     fallback: 120,
@@ -2536,6 +2592,29 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Określa skutek przekroczenia limitu czasu przez handler hooka. Przy wartości prawdziwej przekroczenie limitu kończy łańcuch handlerów odmową z komunikatem o przekroczonym limicie. Przy wartości fałszywej handler, który przekroczył limit, jest pomijany, a łańcuch przechodzi do następnego handlera.",
     effect:
       "Zmiana obowiązuje od następnego zdarzenia hooka.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_LIFECYCLE_END_ENABLE",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Cykl życia rozmowy",
+    program: "danaco-code-cli",
+    description:
+      "Zezwala narzędziu EndConversation na zakończenie rozmowy. Po wyłączeniu narzędzie odrzuca wywołanie błędem disabled, a sesja trwa dalej.",
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_LIFECYCLE_TEXT_LIMIT",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Cykl życia rozmowy",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków pojedynczego pola tekstowego narzędzi ProposeGoal, WrapUp i EndConversation, na przykład celu, uzasadnienia, podsumowania albo wiadomości końcowej. Wartość spoza zakresu od 1 do 20000 jest zastępowana wartością domyślną.",
+    range: [1, 20000],
+    effect: "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
   },
   {
@@ -8478,6 +8557,94 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Włącza usługę danaco-too.service (Danaco Too to projekt w budowie, nie świadczona usługa) przy wdrożeniu konfiguracji na danaco-server.",
     effect:
       "Przy wartości false danaco-config-deploy nie tworzy dowiązania danaco-too.service w katalogu multi-user.target.wants, a istniejące dowiązanie usuwa i zatrzymuje jednostkę przy następnym wdrożeniu. Wartość true przywraca dowiązanie. Pozostałe jednostki projektu nie zależą od tej zmiennej.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_LISTEN_ADDRESS",
+    kind: "string",
+    fallback: "127.0.0.1",
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Adres interfejsu, na którym odbiornik webhooków wyzwalaczy zdalnych przyjmuje zgłoszenia. Odbiornik jest uruchamiany przy utworzeniu pierwszego wyzwalacza w sesji usługi. Wartość inna niż adres pętli zwrotnej udostępnia odbiornik w sieci.",
+    effect: "Zmiana obowiązuje od następnego uruchomienia odbiornika, czyli od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_LISTEN_PATH",
+    kind: "string",
+    fallback: "/hooks",
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka bazowa adresów webhooków wyzwalaczy zdalnych. Adres wyzwalacza ma postać ścieżki bazowej, ukośnika i identyfikatora wyzwalacza.",
+    effect: "Zmiana obowiązuje od następnego uruchomienia odbiornika, czyli od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_LISTEN_PORT",
+    kind: "number",
+    fallback: 18490,
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Port TCP odbiornika webhooków wyzwalaczy zdalnych. Wartość zero oznacza port przydzielony przez system operacyjny. Zajęty port kończy utworzenie wyzwalacza błędem listener_unavailable.",
+    effect: "Zmiana obowiązuje od następnego uruchomienia odbiornika, czyli od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_LOG_LIMIT",
+    kind: "number",
+    fallback: 200,
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba wpisów dziennika uruchomień przechowywanych dla jednego wyzwalacza zdalnego. Najstarsze wpisy są usuwane po przekroczeniu limitu.",
+    effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_MAX_TRIGGERS",
+    kind: "number",
+    fallback: 64,
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba jednocześnie istniejących wyzwalaczy zdalnych w sesji. Utworzenie kolejnego wyzwalacza po osiągnięciu limitu kończy się błędem limit_reached.",
+    effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_PAYLOAD_MAX",
+    kind: "number",
+    fallback: 65536,
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Największy rozmiar ładunku jednego zgłoszenia webhooka w bajtach. Większe zgłoszenie jest odrzucane i zapisywane w dzienniku uruchomień wyzwalacza.",
+    effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_PROMPT_MAX",
+    kind: "number",
+    fallback: 4000,
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków polecenia przypisanego wyzwalaczowi zdalnemu. Dłuższe polecenie jest odrzucane jako błędny argument narzędzia RemoteTrigger.",
+    effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TRIGGER_PUBLIC_URL",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Zewnętrzny adres bazowy ogłaszany nadawcom webhooków, na przykład adres serwera pośredniczącego. Pusta wartość oznacza adres wyprowadzony z adresu i portu nasłuchu.",
+    effect: "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
   },
   {

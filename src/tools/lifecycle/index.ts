@@ -55,7 +55,7 @@ export { lifecycleTools, registerLifecycle };
 export { PROPOSE_GOAL, PROPOSE_GOAL_DESCRIPTION, PROPOSE_GOAL_SCHEMA, createProposeGoalTool } from "./propose-goal.ts";
 export { WRAP_UP, WRAP_UP_DESCRIPTION, WRAP_UP_SCHEMA, createWrapUpTool } from "./wrap-up.ts";
 export { END_CONVERSATION, END_CONVERSATION_DESCRIPTION, END_CONVERSATION_SCHEMA, END_REASONS, createEndConversationTool } from "./end-conversation.ts";
-export { DEFAULT_TEXT_LIMIT, LIFECYCLE_TEXT_LIMIT_ENV, MAX_LIST_ITEMS, MAX_TEXT_LIMIT, resolveTextLimit } from "./common.ts";
+export { DEFAULT_TEXT_LIMIT, LIFECYCLE_END_ENABLE_ENV, LIFECYCLE_TEXT_LIMIT_ENV, MAX_LIST_ITEMS, MAX_TEXT_LIMIT, resolveEndEnabled, resolveTextLimit } from "./common.ts";
 export type { GoalProposal, GoalSink, ProposeGoalDeps } from "./propose-goal.ts";
 export type { WrapUpDeps, WrapUpReport, WrapUpSink } from "./wrap-up.ts";
 export type { ConversationEnd, EndConversationDeps, EndReason, EndSink } from "./end-conversation.ts";
