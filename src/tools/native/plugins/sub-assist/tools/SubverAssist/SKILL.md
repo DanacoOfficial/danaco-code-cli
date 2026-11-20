@@ -158,7 +158,7 @@ Karta tury, której jeszcze nie oceniono:
 ```
 
 ```text
-ERR not_found: Tura 3 nie ma karty dowodowej. Kartę zapisuje ocena zakończona werdyktem; wykaz ocen podaje polecenie verdicts.
+ERR not_found: Tura … nie ma karty dowodowej. Kartę zapisuje ocena zakończona werdyktem; wykaz ocen podaje polecenie verdicts.
 ```
 
 ## Obsługa przez Operatora
@@ -211,7 +211,7 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 ## Dalsze komunikaty i uwagi
 
 - Wiersz `ostatnia ocena` polecenia `status` i wykazy podają wynik słowem („zgodne”, „naruszenie”, „niejasne”), np. `ostatnia ocena: assessment-1 [zgodne] brak naruszeń ustaleń`; kodów `ok`, `violation`, `unclear`, `failed` używa parametr `outcome` polecenia `verdicts`.
-- `ERR not_found: Tura 3 nie ma karty dowodowej.` — tura bez oceny zakończonej werdyktem.
+- `ERR not_found: Tura … nie ma karty dowodowej.` — tura bez oceny zakończonej werdyktem.
 
 ## Narzędzia powiązane
 

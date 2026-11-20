@@ -1,6 +1,6 @@
 ---
 name: subcor-assist
-description: "Okno boczne asystenta koordynatora Operatora: nadzór nad procesem pracy agenta głównego (zakres, procedura, decyzje Operatora, kolejność kroków), rejestr ustaleń sesji z regułami, interwencje (zatrzymanie, cofnięcie, korekta, eskalacja), przełączniki trybu, samodzielności i sposobu uruchamiania ocen. Używaj, gdy Operator mówi „pilnuj, żeby nie wychodził poza zakres”, „zapisz to ustalenie”, „zatrzymaj agenta i każ mu wrócić do zadania”, „przełącz koordynatora na zgodę”, „pokaż interwencje”, „co obowiązuje w tej sesji”."
+description: "Okno boczne asystenta koordynatora Operatora: nadzór nad procesem pracy agenta głównego (zakres, procedura, decyzje Operatora, kolejność kroków), rejestr ustaleń sesji z regułami, interwencje (zatrzymanie, cofnięcie, korekta, eskalacja), przełączniki trybu, samodzielności i sposobu uruchamiania ocen. Używaj, gdy Operator mówi „pilnuj, żeby nie wychodził poza zakres”, „zapisz to ustalenie”, „zatrzymaj agenta i każ mu wrócić do zadania”, „przełącz koordynatora na zgodę”, „pokaż interwencje”, „co obowiązuje w bieżącej sesji”."
 license: "Plik LICENSE pluginu sub-assist"
 metadata:
   tool: SubcorAssist
@@ -66,7 +66,7 @@ Polecenie wybiera parametr `action` (domyślnie `status`). Wspólny parametr `ma
 | `intervention_id` | string `intervention-N` | Interwencja czekająca na decyzję. |
 | `reason` | string | Powód decyzji Operatora. Domyślnie brak. |
 | `scope` | `open`, `active`, `pending`, `revoked`, `all` | Zakres wykazu rejestru. Domyślnie `open` (obowiązujące i do potwierdzenia). |
-| `kind` | `decision`, `scope`, `prohibition`, `obligation`, `procedure`, `acceptance` | Rodzaj pozycji: decyzja, zakres, zakaz, nakaz, procedura, kryterium odbioru. |
+| `kind` | `decision`, `scope`, `prohibition`, `obligation`, `procedure`, `acceptance` | Rodzaj pozycji: rozstrzygnięcie, zakres, zakaz, nakaz, procedura, kryterium odbioru. |
 | `rule` | object | Reguła deterministyczna pozycji (niżej). Domyślnie brak reguły. |
 | `reaction` | array: `stop`, `rollback`, `correction`, `escalation` | Interwencje po naruszeniu reguły. Domyślnie `stop` i `correction`. |
 | `rollback` | array<object> | Kroki cofnięcia dla reakcji `rollback`: obiekty `{ "tool": "Undo" albo "GitCheckpoint", "input": {…} }`. Bez kroków reakcja staje się eskalacją. |
