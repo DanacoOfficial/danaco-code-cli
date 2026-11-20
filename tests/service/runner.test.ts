@@ -604,90 +604,6 @@ test("a message with priority now interrupts the turn and runs before waiting on
   expect(seen).toEqual(["long", "urgent", "later"]);
 });
 
-test("a local slash command answers without a model turn and applies its effect", async () => {
-  const models: string[] = [];
-  const turns: string[] = [];
-  const behavior: Behavior = async (text, events, signal, hooks) => {
-    turns.push(text);
-    return replyOk(text, events, signal, hooks);
-  };
-  const commands = createCommandRegistry([
-    {
-      name: "model",
-      aliases: [],
-      description: "",
-      argumentHint: "",
-      kind: "local",
-      run: (args) => ({ text: `model set to ${args}`, effect: { kind: "setModel", model: args } }),
-    },
-    {
-      name: "review",
-      aliases: [],
-      description: "",
-      argumentHint: "",
-      kind: "prompt",
-      run: (args) => ({ text: `Review ${args}` }),
-    },
-  ]);
-  const { input, rows, done } = harness(behavior, {
-    commands,
-    createEngine: async () => ({
-      model: "s1",
-      session: { id: "session-1", dir: "/tmp" },
-      toolNames: [],
-      send: (text, events, signal) => behavior(text, events, signal, {} as EngineHooks),
-      setModel: (model) => models.push(model),
-    }),
-  });
-  input.push(user("/model s2"));
-  input.push(user("/review src"));
-  input.push(user("/unknown thing"));
-  input.close();
-  await done;
-  const output = rows.find((row) => row.subtype === "local_command_output") as Row;
-  expect(output.content).toBe("model set to s2");
-  expect(models).toEqual(["s2"]);
-  expect(turns).toEqual(["Review src", "/unknown thing"]);
-});
-
-test("a /STOP message interrupts the running turn and passes its text to the model", async () => {
-  const seen: string[] = [];
-  const behavior: Behavior = (text, events, signal) => {
-    seen.push(text);
-    if (text !== "long") return replyOk(text, events, signal, {} as EngineHooks);
-    return new Promise((resolve) =>
-      signal.addEventListener("abort", () =>
-        resolve({ end: "aborted", turns: 0, last: undefined }),
-      ),
-    );
-  };
-  const { input, done } = harness(behavior);
-  input.push(user("long"));
-  await new Promise((resolve) => setTimeout(resolve, 5));
-  input.push(user("/STOP check the build"));
-  input.close();
-  await done;
-  expect(seen).toEqual(["long", "check the build"]);
-});
-
-test("a tool call emits a summary row and compaction emits a boundary row", async () => {
-  const behavior: Behavior = async (text, events, signal, hooks) => {
-    events.toolStart?.({ id: "tu1", name: "Bash", input: { command: "ls -la" } });
-    events.toolEnd?.({ id: "tu1", name: "Bash", input: {} }, { content: "ok", isError: false });
-    events.compacted?.(900000);
-    return replyOk(text, events, signal, hooks);
-  };
-  const { input, rows, done } = harness(behavior);
-  input.push(user("go"));
-  input.close();
-  await done;
-  const summary = rows.find((row) => row.type === "tool_use_summary") as Row;
-  expect(summary.summary).toBe("Bash(ls -la)");
-  expect(summary.preceding_tool_use_ids).toEqual(["tu1"]);
-  const boundary = rows.find((row) => row.subtype === "compact_boundary") as Row;
-  expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000 });
-});
-
 /** Sesja z portem wybudzeń: `arrive` zgłasza zdarzenie doręczenia zadania w tle. */
 function wakingEngine(closed: string[], follow: unknown[]) {
   let pending = false;
@@ -776,4 +692,88 @@ test("a delivery event is written as a tool_delivery row also when no turn is ru
   const row = rows.find((candidate) => candidate.subtype === "tool_delivery") as Row;
   expect(row).toMatchObject({ type: "system", work_id: "work-7", tool: "Bash", event: "result", state: "done", is_error: false, in_context: true, session_id: "session-1" });
   expect(detached).toBe(true);
+});
+
+test("a local slash command answers without a model turn and applies its effect", async () => {
+  const models: string[] = [];
+  const turns: string[] = [];
+  const behavior: Behavior = async (text, events, signal, hooks) => {
+    turns.push(text);
+    return replyOk(text, events, signal, hooks);
+  };
+  const commands = createCommandRegistry([
+    {
+      name: "model",
+      aliases: [],
+      description: "",
+      argumentHint: "",
+      kind: "local",
+      run: (args) => ({ text: `model set to ${args}`, effect: { kind: "setModel", model: args } }),
+    },
+    {
+      name: "review",
+      aliases: [],
+      description: "",
+      argumentHint: "",
+      kind: "prompt",
+      run: (args) => ({ text: `Review ${args}` }),
+    },
+  ]);
+  const { input, rows, done } = harness(behavior, {
+    commands,
+    createEngine: async () => ({
+      model: "s1",
+      session: { id: "session-1", dir: "/tmp" },
+      toolNames: [],
+      send: (text, events, signal) => behavior(text, events, signal, {} as EngineHooks),
+      setModel: (model) => models.push(model),
+    }),
+  });
+  input.push(user("/model s2"));
+  input.push(user("/review src"));
+  input.push(user("/unknown thing"));
+  input.close();
+  await done;
+  const output = rows.find((row) => row.subtype === "local_command_output") as Row;
+  expect(output.content).toBe("model set to s2");
+  expect(models).toEqual(["s2"]);
+  expect(turns).toEqual(["Review src", "/unknown thing"]);
+});
+
+test("a /STOP message interrupts the running turn and passes its text to the model", async () => {
+  const seen: string[] = [];
+  const behavior: Behavior = (text, events, signal) => {
+    seen.push(text);
+    if (text !== "long") return replyOk(text, events, signal, {} as EngineHooks);
+    return new Promise((resolve) =>
+      signal.addEventListener("abort", () =>
+        resolve({ end: "aborted", turns: 0, last: undefined }),
+      ),
+    );
+  };
+  const { input, done } = harness(behavior);
+  input.push(user("long"));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  input.push(user("/STOP check the build"));
+  input.close();
+  await done;
+  expect(seen).toEqual(["long", "check the build"]);
+});
+
+test("a tool call emits a summary row and compaction emits a boundary row", async () => {
+  const behavior: Behavior = async (text, events, signal, hooks) => {
+    events.toolStart?.({ id: "tu1", name: "Bash", input: { command: "ls -la" } });
+    events.toolEnd?.({ id: "tu1", name: "Bash", input: {} }, { content: "ok", isError: false });
+    events.compacted?.(900000);
+    return replyOk(text, events, signal, hooks);
+  };
+  const { input, rows, done } = harness(behavior);
+  input.push(user("go"));
+  input.close();
+  await done;
+  const summary = rows.find((row) => row.type === "tool_use_summary") as Row;
+  expect(summary.summary).toBe("Bash(ls -la)");
+  expect(summary.preceding_tool_use_ids).toEqual(["tu1"]);
+  const boundary = rows.find((row) => row.subtype === "compact_boundary") as Row;
+  expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000 });
 });
