@@ -36,7 +36,7 @@ function setup(name: string, access: boolean): { context: GuardContext; base: st
   mkdirSync(join(base, "odblokowania"), { recursive: true });
   writeFileSync(join(base, "nodes.json"), JSON.stringify({ urzadzenia_danaco_official: [{ adres: "10.77.0.12/24", alias_ssh: ["lab-pc"], host_key_alias: ["lab-key"] }] }));
   writeFileSync(join(base, "odblokowania", OPEN), "{}");
-  const env = { DANACO_GUARD_ACCOUNTS: join(base, "accounts.conf"), DANACO_GUARD_COMPUTER_NODES_FILE: join(base, "nodes.json"), DANACO_HOOKS_STATE: join(base, "state"), TMPDIR: base };
+  const env = { DANACO_PROFILE: "server", DANACO_GUARD_ACCOUNTS: join(base, "accounts.conf"), DANACO_GUARD_COMPUTER_NODES_FILE: join(base, "nodes.json"), DANACO_HOOKS_STATE: join(base, "state"), TMPDIR: base };
   const marker = { directory: join(base, "markers"), procRoot: "/proc", cgroupFile: "/dev/null", requireRoot: true, now: () => NOW, syslog: null, accounts: undefined as never };
   const messages = danacoMessages();
   const composed = bindGuardModules({ messages, env, marker, stderr: () => {}, mounts: [["/", "8:1"], ["/danaco-nexus", "8:2"]] });

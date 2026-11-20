@@ -63,7 +63,11 @@ import {
   recordUnlock,
   unlockedByMarker,
 } from "./session-marker.ts";
+import { hostPath, infraEnforced, nexusName } from "./host-slots.ts";
 import type { GuardAccounts, SessionMarkerContext, SyslogSink } from "./session-marker.ts";
+
+/** Położenie pliku polityki prób względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
+const POLICY_RELATIVE_PATH = "danaco-config/danaco-server-config/guards/password-policy.json";
 
 /**
  * Grupa zmiennych PASSWORD: katalog stanu hasła, katalogi odblokowań, programy, serwery i
@@ -74,10 +78,10 @@ const PASSWORD = defineGroup("PASSWORD", {
   UNLOCKS_DIRECTORY: { kind: "string", fallback: "/run/danaco-password" },
   COMPUTER_ACCESS_DIRECTORY: { kind: "string", fallback: "/run/danaco/pc-access" },
   ATTEMPTS_FILE: { kind: "string", fallback: "/run/danaco-password-attempts.json" },
-  POLICY_FILE: { kind: "string", fallback: "/danaco-nexus/danaco-config/danaco-server-config/guards/password-policy.json" },
-  HELPER: { kind: "string", fallback: "/danaco-nexus/danaco-services/danaco-code-cli/bin/danaco-password" },
+  POLICY_FILE: { kind: "optional" },
+  HELPER: { kind: "optional" },
   REMOTE_HELPER: { kind: "string", fallback: "/usr/local/sbin/danaco-password" },
-  SERVERS: { kind: "list", fallback: ["danaco-nexus"] },
+  SERVERS: { kind: "list", fallback: [] },
   SOCKET_PATH: { kind: "string", fallback: "/run/danaco-password-socket" },
   SOCKET_LOCK_FILE: { kind: "string", fallback: "/run/danaco-password-socket.blokada" },
 });
@@ -286,13 +290,13 @@ function passwordContext(sources: PasswordSources): PasswordContext {
     computerAccessDirectory: values.COMPUTER_ACCESS_DIRECTORY,
     attemptsFile: values.ATTEMPTS_FILE,
     remoteHelper: values.REMOTE_HELPER,
-    servers: values.SERVERS,
+    servers: values.SERVERS.length > 0 ? values.SERVERS : [nexusName(sources.env)].filter((name) => name !== ""),
     sendTime: SEND_TIME,
     scrypt: { ...SCRYPT },
     minLength: MIN_LENGTH,
     validity: VALIDITY,
     pauseAfterError: PAUSE_AFTER_ERROR,
-    policy: loadAttemptsPolicy(values.POLICY_FILE),
+    policy: loadAttemptsPolicy(values.POLICY_FILE || hostPath("nexus", POLICY_RELATIVE_PATH, sources.env)),
     interlocutorAccount: null,
     interlocutorPid: null,
     env: sources.env,
@@ -547,8 +551,18 @@ function sendErrorRepr(error: unknown): string {
 
 /** Wysyła stan do serwera przez ssh konta wymiany hasła; `true`, gdy serwer zgłosił wynik 0. */
 function sendTo(context: PasswordContext, server: string, state: PyValue): boolean {
+  let account: string;
+  try {
+    account = context.accounts.sshPasswordAccount();
+  } catch (error) {
+    // Brak konta wymiany hasła to brak infrastruktury serwera: poza wymuszonym guardem wysyłka
+    // degraduje się do wpisu w dzienniku i nie przerywa działania.
+    if (infraEnforced(context.env)) throw error;
+    log(context, message(context, "guard.password_log.send_failed", { server, error: pythonErrorRepr(error) }));
+    return false;
+  }
   const command = [
-    "runuser", "-u", context.accounts.sshPasswordAccount(), "--", "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+    "runuser", "-u", account, "--", "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
     server, "sudo", "-n", context.remoteHelper, "receive",
   ];
   let result: CommandResult;

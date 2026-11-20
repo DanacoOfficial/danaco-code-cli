@@ -15,9 +15,11 @@
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { pythonSplit, pythonSplitLines, pythonStrip } from "../python-format.ts";
+import { hostPath } from "./host-slots.ts";
 import type { GuardSystem } from "./secrets-guard.ts";
 
-const DEFAULT_ACCOUNTS_FILE = "/danaco-nexus/danaco-config/danaco-server-config/guards/accounts.conf";
+/** Położenie pliku kont względem katalogu głównego danych serwera (slot `DANACO_HOST_NEXUS_ROOT`). */
+const ACCOUNTS_RELATIVE_PATH = "danaco-config/danaco-server-config/guards/accounts.conf";
 
 const GUARD_ACCOUNTS = defineGroup("GUARD", {
   ACCOUNTS: { kind: "optional" },
@@ -54,7 +56,7 @@ class RuntimeError extends Error {
 }
 
 function accountsFilePath(deps: AccountsDeps): string {
-  return readGroup(GUARD_ACCOUNTS, deps.env).ACCOUNTS || deps.defaultFile || DEFAULT_ACCOUNTS_FILE;
+  return readGroup(GUARD_ACCOUNTS, deps.env).ACCOUNTS || deps.defaultFile || hostPath("nexus", ACCOUNTS_RELATIVE_PATH, deps.env);
 }
 
 function strerror(error: unknown): string {
@@ -69,6 +71,8 @@ function emptyLists(): AccountLists {
 
 function loadAccounts(deps: AccountsDeps, path?: string): AccountLists {
   const file = path || accountsFilePath(deps);
+  // Pusta ścieżka oznacza brak infrastruktury serwera: listy są puste bez komunikatu o błędzie.
+  if (file === "") return emptyLists();
   let lines: string[];
   try {
     lines = pythonSplitLines(deps.system.readText(file));
@@ -133,7 +137,7 @@ function bindAccounts(deps: AccountsDeps): GuardAccountsPort {
 
 export {
   RuntimeError,
-  DEFAULT_ACCOUNTS_FILE,
+  ACCOUNTS_RELATIVE_PATH,
   GUARD_ACCOUNTS,
   KEYS,
   accountsFilePath,

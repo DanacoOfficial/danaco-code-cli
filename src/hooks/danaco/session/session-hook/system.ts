@@ -17,7 +17,7 @@ interface SessionSystem {
   marker(): Record<string, string>;
 }
 
-// Pierwowzór pyta bazę kont przez getpwnam; tu używana jest usługa nazw, która widzi też konta
+// Hook serwera pyta bazę kont przez getpwnam; Code CLI używa usługi nazw, która widzi też konta
 // katalogowe.
 function homeFromNameService(account: string): string | undefined {
   if (process.platform === "win32") return account === userInfo().username ? userInfo().homedir : undefined;

@@ -92,7 +92,7 @@ function bindGuardModules(deps: ModulesDeps): ComposedGuards {
     disk: bindDiskGuard(diskDeps),
     computer: bindComputerAccessGuard(computerDeps, deps.lookup ?? passwdLookup),
     rmTarget: bindRmTargetGuard({ messages, env: deps.env }),
-    delete: bindDeleteGuard({ messages }),
+    delete: bindDeleteGuard({ messages, env: deps.env }),
   };
   return { modules, accounts, messages };
 }

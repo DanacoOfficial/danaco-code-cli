@@ -60,6 +60,7 @@ async function runStep(mode: string, event: Record<string, unknown>): Promise<{ 
       HOME: join(root, "home"),
       TMPDIR: join(root, "tmp"),
       [stateVariable]: stateDirectory,
+      DANACO_PROFILE: "server",
       DANACO_WORK_OBSERVER: "0",
       DANACO_SUPERVISOR_PROCESS: "0",
       DANACO_MCP_DIRECTORY: join(root, "mcp"),

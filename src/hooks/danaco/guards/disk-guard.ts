@@ -14,10 +14,13 @@
 // -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
+import type { EnvSource } from "../../../config/index.ts";
+import { isServerProfile } from "../../../config/profile.ts";
 import { answered, passed } from "../hook-run.ts";
 import type { HookRun } from "../hook-run.ts";
 import { pythonSplit, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { joinPath, normalizePath } from "../python-path.ts";
+import { WARNING_PREFIX, degradedDecision, hostRoots } from "./host-slots.ts";
 import {
   commandOfTool,
   decisionOutput,
@@ -49,8 +52,17 @@ const ALLOWED: readonly string[] = ["/etc", "/usr/local/sbin", "/usr/local/bin"]
 const ALLOWED_TEXT: readonly string[] = [
   ...ALLOWED, "/root/.ssh", "/root/.config", "/root/.bashrc", "/root/.profile", "/var/spool/cron",
 ];
-/** Punkty montowania dysku danych serwerów Danaco. */
-const DATA_ROOTS: readonly string[] = ["/danaco-nexus", "/danaco-server", "/danaco"];
+/** Dodatkowy punkt montowania dysku danych, rozpoznawany wyłącznie w profilu `server`. */
+const SERVER_PROFILE_EXTRA_ROOT = "/danaco";
+
+/**
+ * Zwraca punkty montowania dysku danych: sloty `DANACO_HOST_*_ROOT` (w profilu `server` także
+ * wartości historyczne). Pusta lista oznacza brak infrastruktury, więc guard pozostaje nieaktywny.
+ */
+function dataRoots(env: EnvSource): readonly string[] {
+  const roots = hostRoots(env);
+  return isServerProfile({ env }) ? [...roots, SERVER_PROFILE_EXTRA_ROOT] : roots;
+}
 
 /** Montowanie: punkt montowania i urządzenie `major:minor`. */
 type Mount = readonly [string, string];
@@ -109,25 +121,25 @@ function deviceOf(path: string, context: DiskContext): string | null {
 /** Zwraca punkt montowania dysku danych tego serwera (do podpowiedzi). */
 function dataRoot(context: DiskContext): string {
   const mounted = mountTable(context).map(([point]) => point);
-  for (const root of DATA_ROOTS) if (mounted.includes(root)) return root;
-  return "/danaco-nexus";
+  const roots = dataRoots(context.env);
+  for (const root of roots) if (mounted.includes(root)) return root;
+  return roots[0] ?? "";
 }
 
 /** Zwraca plik zasad z sekcją „Dysk systemowy (/)”. */
 function rulesFile(context: DiskContext): string {
   const root = dataRoot(context);
-  const candidates = [
-    "/etc/danaco/rules/server.md",
-    `${root}/danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md`,
-  ];
+  const candidates = ["/etc/danaco/rules/server.md"];
+  if (root !== "") candidates.push(`${root}/danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md`);
   for (const path of candidates) if (context.system.isFile(path)) return path;
-  return candidates[1] ?? "";
+  return candidates[1] ?? candidates[0] ?? "";
 }
 
 /** Czy guard działa: katalog główny danych jest osobnym dyskiem. */
 function guardActive(context: DiskContext): boolean {
   const root = deviceOf("/", context);
-  const data = mountTable(context).filter(([point]) => DATA_ROOTS.includes(point)).map(([, device]) => device);
+  const roots = dataRoots(context.env);
+  const data = mountTable(context).filter(([point]) => roots.includes(point)).map(([, device]) => device);
   return Boolean(root && data.length > 0 && data[data.length - 1] !== root);
 }
 
@@ -542,7 +554,9 @@ function diskGuardHook(event: unknown, deps: DiskGuardDeps): HookRun {
     return passed();
   }
   const [decision, reason] = result;
-  return answered(decisionOutput(decision, deps.messages.text("guard.disk.prefix", { reason })));
+  const text = deps.messages.text("guard.disk.prefix", { reason });
+  if (degradedDecision(decision, deps.env) !== decision) return answered({ systemMessage: WARNING_PREFIX + text });
+  return answered(decisionOutput(decision, text));
 }
 
 /**
@@ -571,7 +585,7 @@ export {
   WORK_MOUNTS,
   ALLOWED,
   ALLOWED_TEXT,
-  DATA_ROOTS,
+  dataRoots,
   parseMountinfo,
   mountTable,
   deviceOf,
