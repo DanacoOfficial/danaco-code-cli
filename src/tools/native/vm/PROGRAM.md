@@ -90,21 +90,21 @@ Każdy parametr narzędzi MCP `vm` ma odpowiednik o tej samej nazwie, poza dwiem
 
 | Plik | Zawartość |
 |---|---|
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/index.ts` | eksport `tools`, `BACKENDS_SERVICE`, `FORMS`, `createBackends`, typy kontraktu backendów |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/factory.ts` | schematy, opisy i wspólny przebieg wywołania narzędzi pul z wyborem formy |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/catalog.ts` | `VmCatalog`, wykaz maszyn, katalog wzorców formy lokalnej (położenie w `catalog-location.ts`, synchronizacja https albo rsync), skille, przydział profilu, stan form |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides.ts` | odczyt dokumentacji trybów (`DANACO_TOOLS_VM_GUIDES_DIR`), zapis w `$DANACO_SESSION/native/vm/guides/`, nagłówki i rozdziały dla `section` |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/guides/` | dokumentacja ośmiu trybów: `linux-local.md`, `linux-cloud.md`, `windows-local.md`, `windows-cloud.md`, `android-local.md`, `android-cloud.md`, `design-studio-local.md`, `design-studio-cloud.md` |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/operations.ts` | info (opis puli, dokumentacja środowiska, stan form), status, start, stop |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/idle.ts` | samoczynne zatrzymanie po `ttl_min` na zegarze rdzenia, znacznik użycia maszyny |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/exec.ts` | polecenia w maszynie |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/transfer.ts`, `files.ts` | wysyłka i pobranie plików |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/screen.ts`, `png.ts` | zrzut ekranu, wejście, obróbka PNG |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/android.ts`, `studio.ts` | operacje emulatora i sandboxa projektowego |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/requests.ts`, `backend.ts`, `forms.ts` | żądania niezależne od formy, kontrakt backendu formy, wybór formy i rejestr sesji |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/archive.ts` | archiwa tar.gz zgodne z archiwami maszyn Danaco |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/local/` | backend formy lokalnej i jego rdzeń (środowisko kontenerów, zasoby hosta, kontenery z etykietami, gniazda i sesje, dostęp do maszyn przez transport SSH Code CLI w `access.ts`, akceleracja według systemu hosta w `acceleration.ts`, plan przygotowania hosta w `provision.ts`), ustawienia `DANACO_VM_LOCAL_*`, kontrakt i stosy czterech środowisk (linux i windows z budową wzorca), klient VNC (`vnc.ts`, `rfb.ts`, `cipher.ts`, `keysyms.ts`) |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/local/android.ts`, `android-*.ts` | stos android formy lokalnej: ustawienia `DANACO_VM_LOCAL_ANDROID_*`, obraz z Android SDK budowany ze strumienia wejścia, wzorzec AVD, gniazda i kolejka, operacje emulatora przez adb w kontenerze |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/local/studio.ts`, `studio-*.ts` | stos design-studio formy lokalnej: ustawienia `DANACO_VM_LOCAL_STUDIO_*`, obraz budowany ze strumienia wejścia, program sesji `studio-sesja` w kontenerze, sesje i gniazda rodzajów, przesył przez katalog wymiany, arkusz, render w osobnym kontenerze |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/cloud/` | backend formy chmury: `backend.ts` (zdolność, wykonanie z limitem czasu i rozliczeniem), `settings.ts` (ustawienia `DANACO_VM_CLOUD_*`), `endpoint.ts` (adresy `unix`, `tls`, `tcp`, token, CA), `connection.ts` (połączenie, uwierzytelnienie, ramki protokołu maszyn Danaco), `link.ts` (łącze wywołania, ponowienia, wyjście), `operations.ts` i `studio.ts` (nagłówki operacji, strefy studia, arkusz, render), `outcome.ts`, `billing.ts` (rozliczenie JSONL) |
-| `/danaco-nexus/danaco-projects/danaco-code-mcp/native/vm/call.ts`, `state.ts`, `output.ts`, `settings.ts`, `branches.ts`, `names.ts` | wywołanie i przekazanie żądania, stan sesji, kształt wyniku, ustawienia wspólne, gałęzie konfiguracji, nazwy |
+| `native/vm/index.ts` | eksport `tools`, `BACKENDS_SERVICE`, `FORMS`, `createBackends`, typy kontraktu backendów |
+| `native/vm/factory.ts` | schematy, opisy i wspólny przebieg wywołania narzędzi pul z wyborem formy |
+| `native/vm/catalog.ts` | `VmCatalog`, wykaz maszyn, katalog wzorców formy lokalnej (położenie w `catalog-location.ts`, synchronizacja https albo rsync), skille, przydział profilu, stan form |
+| `native/vm/guides.ts` | odczyt dokumentacji trybów (`DANACO_TOOLS_VM_GUIDES_DIR`), zapis w `$DANACO_SESSION/native/vm/guides/`, nagłówki i rozdziały dla `section` |
+| `native/vm/guides/` | dokumentacja ośmiu trybów: `linux-local.md`, `linux-cloud.md`, `windows-local.md`, `windows-cloud.md`, `android-local.md`, `android-cloud.md`, `design-studio-local.md`, `design-studio-cloud.md` |
+| `native/vm/operations.ts` | info (opis puli, dokumentacja środowiska, stan form), status, start, stop |
+| `native/vm/idle.ts` | samoczynne zatrzymanie po `ttl_min` na zegarze rdzenia, znacznik użycia maszyny |
+| `native/vm/exec.ts` | polecenia w maszynie |
+| `native/vm/transfer.ts`, `files.ts` | wysyłka i pobranie plików |
+| `native/vm/screen.ts`, `png.ts` | zrzut ekranu, wejście, obróbka PNG |
+| `native/vm/android.ts`, `studio.ts` | operacje emulatora i sandboxa projektowego |
+| `native/vm/requests.ts`, `backend.ts`, `forms.ts` | żądania niezależne od formy, kontrakt backendu formy, wybór formy i rejestr sesji |
+| `native/vm/archive.ts` | archiwa tar.gz zgodne z archiwami maszyn Danaco |
+| `native/vm/local/` | backend formy lokalnej i jego rdzeń (środowisko kontenerów, zasoby hosta, kontenery z etykietami, gniazda i sesje, dostęp do maszyn przez transport SSH Code CLI w `access.ts`, akceleracja według systemu hosta w `acceleration.ts`, plan przygotowania hosta w `provision.ts`), ustawienia `DANACO_VM_LOCAL_*`, kontrakt i stosy czterech środowisk (linux i windows z budową wzorca), klient VNC (`vnc.ts`, `rfb.ts`, `cipher.ts`, `keysyms.ts`) |
+| `native/vm/local/android.ts`, `android-*.ts` | stos android formy lokalnej: ustawienia `DANACO_VM_LOCAL_ANDROID_*`, obraz z Android SDK budowany ze strumienia wejścia, wzorzec AVD, gniazda i kolejka, operacje emulatora przez adb w kontenerze |
+| `native/vm/local/studio.ts`, `studio-*.ts` | stos design-studio formy lokalnej: ustawienia `DANACO_VM_LOCAL_STUDIO_*`, obraz budowany ze strumienia wejścia, program sesji `studio-sesja` w kontenerze, sesje i gniazda rodzajów, przesył przez katalog wymiany, arkusz, render w osobnym kontenerze |
+| `native/vm/cloud/` | backend formy chmury: `backend.ts` (zdolność, wykonanie z limitem czasu i rozliczeniem), `settings.ts` (ustawienia `DANACO_VM_CLOUD_*`), `endpoint.ts` (adresy `unix`, `tls`, `tcp`, token, CA), `connection.ts` (połączenie, uwierzytelnienie, ramki protokołu maszyn Danaco), `link.ts` (łącze wywołania, ponowienia, wyjście), `operations.ts` i `studio.ts` (nagłówki operacji, strefy studia, arkusz, render), `outcome.ts`, `billing.ts` (rozliczenie JSONL) |
+| `native/vm/call.ts`, `state.ts`, `output.ts`, `settings.ts`, `branches.ts`, `names.ts` | wywołanie i przekazanie żądania, stan sesji, kształt wyniku, ustawienia wspólne, gałęzie konfiguracji, nazwy |
