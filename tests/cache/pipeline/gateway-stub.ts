@@ -280,7 +280,8 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
 
 /** Druga sesja Code CLI wznawia sesję potoku w tym samym katalogu, z jej środowiskiem i zaślepką bramy. */
 function resumePipelineSession(session: PipelineSession): Promise<Awaited<ReturnType<typeof createEngine>>> {
-  return createEngine({ env: session.env, cwd: session.dir, resume: session.engine.session.id, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const launch = { kind: "resume" as const, target: { sessionId: session.engine.session.id }, fork: false, persist: true };
+  return createEngine({ env: session.env, cwd: session.dir, launch, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
 }
 
 export { CacheEmulator, DEFAULT_USAGE, betasOf, cacheMarkers, quietHooks, resumePipelineSession, startGatewayStub, startPipelineSession };

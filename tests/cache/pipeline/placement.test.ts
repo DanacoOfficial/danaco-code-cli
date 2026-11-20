@@ -71,7 +71,7 @@ async function openSession(setup: SessionSetup = {}): Promise<Session> {
     DANACO_ENGINE_SESSIONS_ROOT: sessions,
     ...setup.env,
   };
-  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), ...(resume === undefined ? {} : { resume }) });
+  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), ...(resume === undefined ? {} : { launch: { kind: "resume", target: { sessionId: resume }, fork: false, persist: true } }) });
   const session: Session = {
     cwd,
     gateway,

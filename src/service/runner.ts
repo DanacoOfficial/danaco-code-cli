@@ -52,6 +52,7 @@ import type {
 } from "./protocol.ts";
 import { OPERATOR_SUBTYPES, createOperatorRequests, isOperatorRow, operatorEventRow } from "./operator.ts";
 import type { OperatorHost } from "../operator/host.ts";
+import type { SessionLaunch } from "../session/types.ts";
 import { createControlRequests } from "./requests.ts";
 import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } from "./results.ts";
 import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
@@ -60,6 +61,10 @@ import type { SessionState } from "./state.ts";
 import { cacheStatusRow } from "../view/cache-panel.ts";
 import type { CacheInspection } from "../cache/inspection.ts";
 import { normalizeUsage } from "../cache/usage.ts";
+import type { RestoredSession, SessionRecord } from "../session/resume.ts";
+import type { Rewinder } from "../session/rewind.ts";
+import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
+import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
 
 /**
  * Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
@@ -73,7 +78,7 @@ interface ServiceEngine {
   readonly model: string;
   readonly session: { id: string; dir: string };
   readonly toolNames: string[];
-  send(text: string, events: ServiceTurnEvents, signal: AbortSignal, options?: { follow?: boolean }): Promise<LoopResult>;
+  send(text: string, events: ServiceTurnEvents, signal: AbortSignal, options?: { follow?: boolean; uuid?: string }): Promise<LoopResult>;
   /** Tura ze zdarzeń doręczenia narzędzi w tle; `undefined`, gdy nic nie czeka na agenta. */
   resume?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake?: WakePort;
@@ -86,13 +91,14 @@ interface ServiceEngine {
   plugins?: InitPlugin[];
   reloadPlugins?(): string;
   reloadSkills?(): string;
-  // Sterowanie sesją (polecenia /rewind, /fork, /resume): zwracają komunikat dla klienta.
-  rewind?(): string;
-  fork?(): string;
-  resumeSession?(sessionId: string): string;
   // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla klienta.
   setOutputStyle?(style: string): string;
   cache?(): CacheInspection;
+  /** Stan wznowienia: zgody do wycofania po wierszu init i tura kontynuacji przed nowym wejściem. */
+  readonly restored?: RestoredSession | undefined;
+  continueInterrupted?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
+  rewind?: Rewinder;
+  record?(entry: SessionRecord): void;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -139,7 +145,8 @@ interface ServiceOptions {
   limits(model: string): ModelLimits;
   cost?(model: string, usage: Usage): number;
   newUuid(): string;
-  createEngine(hooks: EngineHooks): Promise<ServiceEngine>;
+  /** Bez `launch` sesja otwiera się sposobem z flag wiersza poleceń. */
+  createEngine(hooks: EngineHooks, launch?: SessionLaunch): Promise<ServiceEngine>;
   environment?: ServiceEnvironment;
   runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
   announceAtStart?: boolean;
@@ -152,6 +159,7 @@ interface ServiceOptions {
   forkArguments?: readonly string[];
   forkRunner?: ForkRunner;
   accounts?: AccountsPort;
+  sessions?: SessionSwitcher;
 }
 
 /** Komunikat odmowy `run_tool` z błędną nazwą albo wejściem. */
@@ -163,6 +171,8 @@ interface QueuedTurn {
   text: string;
   row: UserInputRow;
   delivery?: boolean;
+  /** Kontynuacja tury przerwanej końcem poprzedniego procesu. */
+  continuation?: boolean;
 }
 
 /** Tura w toku: sygnał przerwania i identyfikator wykonywanego narzędzia. */
@@ -188,6 +198,13 @@ function userText(row: UserInputRow): string {
     .map((block) => (block.type === "text" ? block.text : ""))
     .filter((text) => text !== "")
     .join("\n");
+}
+
+const NOTHING_RAN: LoopResult = { end: "completed", turns: 0, last: undefined };
+
+/** Wiersz wejścia bez treści dla tur bez wiadomości klienta: wybudzenie i kontynuacja. */
+function syntheticRow(): UserInputRow {
+  return { type: "user", message: { role: "user", content: "" }, parent_tool_use_id: null, isSynthetic: true };
 }
 
 /** Przekłada wynik pętli na sposób zakończenia tury z limitem tur z ustawień. */
@@ -231,6 +248,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     signal: () => current?.controller.signal,
     sector,
     logError: options.logError,
+    record: (entry) => engine.record?.(entry),
+    nextId: options.newUuid,
   });
   let sessionId = options.sessionId ?? options.newUuid();
   let engine: ServiceEngine;
@@ -255,12 +274,14 @@ async function runService(options: ServiceOptions): Promise<number> {
   }
   sessionId = engine.session.id;
   state.model = engine.model;
-  const operator = options.operator?.();
-  const operatorRequests = createOperatorRequests(operator);
-  const stopOperatorEvents = operator?.session.subscribe((event) => writer.write(operatorEventRow(event, options.newUuid(), sessionId)));
+  let operator: OperatorHost | undefined;
+  let operatorRequests = createOperatorRequests(undefined);
+  let stopOperatorEvents: (() => void) | undefined;
   const queue: QueuedTurn[] = [];
   const pendingTools = new Set<Promise<void>>();
   let drain: Promise<void> = Promise.resolve();
+  /** Pytania o zgodę zakończonego procesu, wycofywane wierszem `control_cancel_request` po wierszu init. */
+  let withdrawn: string[] = [];
 
   const writeInit = (): void => {
     writer.write(
@@ -280,6 +301,7 @@ async function runService(options: ServiceOptions): Promise<number> {
         sessionId,
       }),
     );
+    for (const requestId of withdrawn.splice(0)) writer.write({ type: "control_cancel_request", request_id: requestId });
   };
 
   const commandContext = () => ({
@@ -322,7 +344,8 @@ async function runService(options: ServiceOptions): Promise<number> {
       ) as ControlResult;
       if (!result.ok) options.logError(`[service] ${result.error}\n`);
     } else if (effect.kind === "toggle" && effect.feature === "plan") {
-      permissions.leavePlan();
+      const left = permissions.leavePlan();
+      engine.record?.({ type: "permission-mode", permissionMode: left });
       state.permissionMode = sessionMode();
     } else if (effect.kind === "addDir") {
       const added = permissions.addDirectory(effect.path);
@@ -339,14 +362,6 @@ async function runService(options: ServiceOptions): Promise<number> {
     } else if (effect.kind === "reload") {
       if (effect.target === "plugins") engine.reloadPlugins?.();
       else if (effect.target === "skills") engine.reloadSkills?.();
-    } else if (effect.kind === "rewind" || effect.kind === "fork" || effect.kind === "branch" || effect.kind === "resume") {
-      // Sterowanie sesją przez operacje sesji Code CLI; wynik trafia do klienta jako wiersz systemowy.
-      const message =
-        effect.kind === "rewind" ? engine.rewind?.() : effect.kind === "resume" ? engine.resumeSession?.(effect.sessionId) : engine.fork?.();
-      if (message !== undefined) {
-        if (effect.kind === "resume") sessionId = engine.session.id;
-        writer.write({ type: "system", subtype: "session_control", content: message, uuid: options.newUuid(), session_id: sessionId });
-      }
     } else if (effect.kind === "setOutputStyle") {
       // Styl odpowiedzi: zapis wyboru i przebudowa aktywnego stylu; wynik trafia do klienta jako wiersz systemowy.
       const message = engine.setOutputStyle?.(effect.style);
@@ -372,6 +387,64 @@ async function runService(options: ServiceOptions): Promise<number> {
     return sessionWorkPanel(engine.session.dir, action, options.clock.now());
   };
 
+  /** Przewinięcie poleceniem `/rewind` w usłudze wykonuje się bez pytania; bez tury wypisuje wykaz tur. */
+  const runRewind = async (effect: Extract<CommandEffect, { kind: "rewind" }>): Promise<SwitchOutcome> => {
+    if (engine.rewind === undefined) return { text: "Rewind is not available in this session.", error: true };
+    if (effect.turn === undefined) return { text: await engine.rewind.list(), error: false };
+    const outcome = await engine.rewind.turn(effect.turn, effect.mode ?? "both");
+    return { text: outcome.text, error: !outcome.ok };
+  };
+
+  /** Polecenia sesji: wznowienie, rozwidlenie, gałąź, przewinięcie i tytuł; inne efekty dają `undefined`. */
+  const runSessionEffect = async (effect: CommandEffect | undefined): Promise<SwitchOutcome | undefined> => {
+    if (effect?.kind === "rewind") return runRewind(effect);
+    if (effect?.kind === "rename") {
+      engine.record?.({ type: "custom-title", customTitle: effect.title, source: "user" });
+      return undefined;
+    }
+    if (effect?.kind !== "resume" && effect?.kind !== "fork" && effect?.kind !== "branch") return undefined;
+    const sessions = options.sessions;
+    if (sessions === undefined) return { text: "Session commands are not available in this session.", error: true };
+    if (effect.kind === "resume") return resumeSwitch(sessions, sessionId, effect.sessionId);
+    return effect.kind === "fork" ? forkSwitch(sessions, sessionId, effect.prompt) : branchSwitch(sessions, sessionId, effect.title);
+  };
+
+  /** Przejście do innej sesji: nowy obiekt sesji, zamknięcie poprzedniego i wiersz init z nowym identyfikatorem. */
+  const openSession = async (target: { sessionId: string; title?: string }): Promise<string | undefined> => {
+    let next: ServiceEngine;
+    try {
+      next = await options.createEngine({ permission: gate, emit: emitView }, { kind: "resume", target: { sessionId: target.sessionId }, fork: false, persist: true });
+    } catch (failure) {
+      return failure instanceof Error ? failure.message : `${failure}`;
+    }
+    unsubscribeEngine();
+    await engine.close?.("session switched");
+    engine = next;
+    sessionId = engine.session.id;
+    state.model = engine.model;
+    if (target.title !== undefined) engine.record?.({ type: "custom-title", customTitle: target.title, source: "branch" });
+    subscribeEngine();
+    writeInit();
+    restoreSession();
+    return undefined;
+  };
+
+  const sessionResult = (failed: string | undefined): void => {
+    writer.write(
+      buildResult({
+        end: failed === undefined ? { kind: "completed" } : { kind: "failed", message: failed },
+        last: undefined,
+        turns: 0,
+        durationMs: 0,
+        apiMs: 0,
+        usage: emptyUsage(),
+        denials: [],
+        uuid: options.newUuid(),
+        sessionId,
+      }),
+    );
+  };
+
   /**
    * Polecenie lokalne kończy się wierszem wyniku jak tura, aby klient mógł rozpoznać jego zakończenie.
    */
@@ -383,40 +456,43 @@ async function runService(options: ServiceOptions): Promise<number> {
       turn.text = outcome.text;
       return false;
     }
+    const session = await runSessionEffect(outcome.effect);
+    const opened = session?.open === undefined ? undefined : await openSession(session.open);
     const panel = runPanelEffect(outcome.effect, turn.row);
     const view = panel?.view ?? outcome.view;
     writer.write({
       type: "system",
       subtype: "local_command_output",
-      content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? outcome.text,
+      content: opened ?? session?.text ?? runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? outcome.text,
       ...(view === undefined ? {} : { view }),
       uuid: options.newUuid(),
       session_id: sessionId,
     });
-    writer.write(
-      buildResult({
-        end: { kind: "completed" },
-        last: undefined,
-        turns: 0,
-        durationMs: 0,
-        apiMs: 0,
-        usage: emptyUsage(),
-        denials: [],
-        uuid: options.newUuid(),
-        sessionId,
-      }),
-    );
+    sessionResult(opened ?? (session?.error === true ? session.text : undefined));
     const follow = applyEffect(outcome.effect);
     if (follow) await runTurn(follow);
     return true;
   };
 
+  /** Tura z wiadomości klienta, ze zdarzeń doręczenia albo kontynuacja tury przerwanej. */
+  const engineTurn = async (turn: QueuedTurn, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult> => {
+    if (turn.continuation === true) return (await engine.continueInterrupted?.(events, signal)) ?? NOTHING_RAN;
+    if (turn.delivery === true) return (await engine.resume?.(events, signal)) ?? NOTHING_RAN;
+    return engine.send(turn.text, events, signal, { follow: false, uuid: turn.uuid });
+  };
+
+  /** Tura czeka na swoją kolej; wybudzenie bez zdarzeń i polecenie lokalne nie zaczynają tury modelu. */
+  const skipped = async (turn: QueuedTurn): Promise<boolean> => {
+    if (turn.continuation === true) return false;
+    return turn.delivery === true ? engine.wake?.pending() !== true : runLocalCommand(turn);
+  };
+
   /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
   const runTurn = async (turn: QueuedTurn): Promise<void> => {
-    if (turn.delivery ? engine.wake?.pending() !== true : await runLocalCommand(turn)) return;
+    if (await skipped(turn)) return;
     const limits = options.limits(state.model);
     writeInit();
-    if (options.replayUserMessages && !turn.delivery) writer.write({ ...turn.row, isReplay: true });
+    if (options.replayUserMessages && turn.delivery !== true && turn.continuation !== true) writer.write({ ...turn.row, isReplay: true });
     const controller = new AbortController();
     current = { controller, toolUseId: "" };
     const started = options.clock.monotonicNow();
@@ -493,9 +569,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     let turns = 0;
     let last: LoopResult["last"];
     try {
-      const result = turn.delivery
-        ? ((await engine.resume?.(events, controller.signal)) ?? { end: "completed" as const, turns: 0, last: undefined })
-        : await engine.send(turn.text, events, controller.signal, { follow: false });
+      const result = await engineTurn(turn, events, controller.signal);
       end = endOf(result, options.maxTurns);
       turns = result.turns;
       last = result.last;
@@ -546,11 +620,35 @@ async function runService(options: ServiceOptions): Promise<number> {
   /** Zdarzenia doręczenia zaczynają turę, gdy żadna tura nie biegnie i żadna nie czeka. */
   const wakeAgent = (): void => {
     if (current || queue.length > 0 || state.endRequested || engine.wake?.pending() !== true) return;
-    schedule({ uuid: options.newUuid(), text: "", row: { type: "user", message: { role: "user", content: "" }, parent_tool_use_id: null, isSynthetic: true }, delivery: true });
+    schedule({ uuid: options.newUuid(), text: "", row: syntheticRow(), delivery: true });
   };
-  const stopWake = engine.wake?.subscribe(wakeAgent);
+  let stopWake: (() => void) | undefined;
+  let stopDeliveries: (() => void) | undefined;
   // Wiersz `tool_delivery` trafia do klienta także między turami, gdy widok narzędzia nie ma tury, do której należy.
-  const stopDeliveries = engine.onDelivery?.((delivered, inContext) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId, inContext })));
+  function subscribeEngine(): void {
+    stopWake = engine.wake?.subscribe(wakeAgent);
+    stopDeliveries = engine.onDelivery?.((delivered, inContext) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId, inContext })));
+    operator = options.operator?.();
+    operatorRequests = createOperatorRequests(operator);
+    stopOperatorEvents = operator?.session.subscribe((event) => writer.write(operatorEventRow(event, options.newUuid(), sessionId)));
+  }
+  function unsubscribeEngine(): void {
+    stopWake?.();
+    stopDeliveries?.();
+    stopOperatorEvents?.();
+  }
+  /** Wznowiona sesja: pytania o zgodę do wycofania po najbliższym wierszu init i tura kontynuacji przed nowym wejściem. */
+  function restoreSession(): void {
+    const restored = engine.restored;
+    if (restored?.planMode === true && options.permissionMode === "default") permissions.setMode("plan");
+    state.permissionMode = sessionMode();
+    engine.record?.({ type: "permission-mode", permissionMode: permissions.mode() });
+    if (restored === undefined) return;
+    withdrawn = restored.withdrawn.map((item) => item.requestId);
+    if (restored.state.continued) schedule({ uuid: options.newUuid(), text: "", row: syntheticRow(), continuation: true });
+  }
+  subscribeEngine();
+  restoreSession();
   const closing = new AbortController();
 
   /**
@@ -592,7 +690,13 @@ async function runService(options: ServiceOptions): Promise<number> {
       queue.length = 0;
     },
     setModel: (model) => engine.setModel?.(model),
-    setPermissionMode: (mode) => permissions.setMode(mode),
+    rewind: rewindConversation,
+    rewindFiles: rewindFiles,
+    setPermissionMode: (mode) => {
+      const changed = permissions.setMode(mode);
+      if (changed.ok) engine.record?.({ type: "permission-mode", permissionMode: changed.value });
+      return changed;
+    },
     setMcpOverride: (server, mode) => permissions.setMcpOverride(server, mode),
     contextUsage: () => ({
       totalTokens: lastContextTokens,
@@ -618,6 +722,29 @@ async function runService(options: ServiceOptions): Promise<number> {
       return sdkMcp.request(server, "tools/call", params) as Promise<Record<string, unknown>>;
     },
   };
+
+  /** Żądanie sterujące w kolejce tur: wykona się po turach przyjętych wcześniej i przed późniejszymi. */
+  function queued<T>(run: () => Promise<T>): Promise<T> {
+    const result = drain.then(run);
+    drain = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  /** Wiek żądania przewinięcia liczy się od odczytu wiersza, więc żądanie czekające za turami dłużej niż limit wygasa. */
+  function rewindConversation(request: { target: string; expiresAt?: unknown }): Promise<Record<string, unknown>> {
+    const receivedAt = options.clock.now();
+    return queued(async () => {
+      if (engine.rewind === undefined) return { rewound: false, prefillText: null, precedingAssistantUuid: null, error: "target not found", reason: "target_not_found" };
+      return { ...(await engine.rewind.conversation({ ...request, receivedAt })) };
+    });
+  }
+
+  function rewindFiles(request: { messageId: string; dryRun: boolean }): Promise<{ canRewind: boolean; filesChanged: string[]; error?: string }> {
+    return queued(async () => (engine.rewind === undefined ? { canRewind: false, filesChanged: [], error: "The selected snapshot was not found" } : engine.rewind.files(request.messageId, request.dryRun)));
+  }
 
   const respond = (requestId: string, result: ControlResult): void => {
     if (result.ok) {

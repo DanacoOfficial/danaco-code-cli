@@ -6,7 +6,7 @@
 // Pozostałe polecenia lokalne grupy podstawowej: tryby odpowiedzi, cele, przegląd historii oraz
 // otwarcie dalszych widoków. Odczyty budują tekst z kontekstu, a zmiany zlecają efekt hostowi.
 
-import type { Command } from "../types.ts";
+import type { Command, CommandResult, RewindMode } from "../types.ts";
 import { runSkillDoctor, skillDirectoriesFromEnv, skillDoctorReport } from "../../skills/index.ts";
 
 const RENDERERS = ["default", "fullscreen"];
@@ -94,31 +94,43 @@ const restart: Command = {
   run: () => ({ text: "Ponowne uruchamianie sesji.", effect: { kind: "restart" } }),
 };
 
+const REWIND_MODES: readonly RewindMode[] = ["both", "conversation", "code"];
+
+/** Argumenty `/rewind`: numer tury i zakres; bez numeru polecenie pokazuje wykaz tur. */
+function rewindEffect(args: string): CommandResult {
+  const [turnText = "", modeText = "both", ...rest] = args.split(/\s+/).filter((part) => part !== "");
+  if (turnText === "") return { text: "", effect: { kind: "rewind" } };
+  const turn = Number(turnText);
+  const mode = REWIND_MODES.find((item) => item === modeText);
+  if (!Number.isInteger(turn) || turn < 1 || mode === undefined || rest.length > 0) return { text: "Użycie: /rewind [tura] [both|conversation|code]." };
+  return { text: "", effect: { kind: "rewind", turn, mode } };
+}
+
 const rewind: Command = {
   name: "rewind",
-  aliases: [],
-  description: "Przywraca rozmowę do wcześniejszego punktu.",
-  argumentHint: "",
+  aliases: ["undo"],
+  description: "Cofa rozmowę i pliki do stanu sprzed wskazanej tury; bez argumentu pokazuje wykaz tur.",
+  argumentHint: "[tura] [both|conversation|code]",
   kind: "local",
-  run: () => ({ text: "Przywracanie wcześniejszego punktu rozmowy.", effect: { kind: "rewind" } }),
+  run: rewindEffect,
 };
 
 const branch: Command = {
   name: "branch",
   aliases: [],
-  description: "Tworzy odgałęzienie rozmowy w bieżącym punkcie.",
-  argumentHint: "",
+  description: "Kopiuje rozmowę do nowej sesji i przechodzi do niej.",
+  argumentHint: "[tytuł]",
   kind: "local",
-  run: () => ({ text: "Tworzenie odgałęzienia rozmowy.", effect: { kind: "branch" } }),
+  run: (args) => ({ text: "", effect: args === "" ? { kind: "branch" } : { kind: "branch", title: args } }),
 };
 
 const fork: Command = {
   name: "fork",
   aliases: [],
-  description: "Rozdziela sesję na niezależną kopię.",
-  argumentHint: "",
+  description: "Kopiuje rozmowę do nowej sesji bez przejścia do niej; z poleceniem uruchamia w niej turę w tle.",
+  argumentHint: "[polecenie]",
   kind: "local",
-  run: () => ({ text: "Rozdzielanie sesji.", effect: { kind: "fork" } }),
+  run: (args) => ({ text: "", effect: args === "" ? { kind: "fork" } : { kind: "fork", prompt: args } }),
 };
 
 const subtask: Command = {

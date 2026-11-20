@@ -26,7 +26,11 @@ const ENGINE = defineGroup("ENGINE", {
   },
   SESSION_DIR: { kind: "optional" },
   SESSIONS_ROOT: { kind: "optional" },
-  TRANSCRIPT_FILE: { kind: "string", fallback: "history.json" },
+  TRANSCRIPT_FILE: { kind: "string", fallback: "transcript.jsonl" },
+  RESUME_PROMPT: { kind: "string", fallback: "Continue from where you left off." },
+  // Wartość ujemna albo nieliczbowa daje limit godzinny, dlatego zmienna jest czytana jako tekst.
+  RESUME_INTERRUPTED_TURN_MAX_AGE_MS: { kind: "string", fallback: "0" },
+  REWIND_REQUEST_MAX_AGE_MS: { kind: "number", fallback: 1800000 },
   // Dziennik żądań: zdarzenia tury (JSONL w katalogu sesji) do odtworzenia kosztu i przebiegu.
   JOURNAL_FILE: { kind: "string", fallback: "events.jsonl" },
   JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
@@ -54,6 +58,9 @@ interface EngineKeys {
   sessionDir: string | undefined;
   sessionsRoot: string | undefined;
   transcriptFile: string;
+  resumePrompt: string;
+  resumeInterruptedTurnMaxAgeMs: number;
+  rewindRequestMaxAgeMs: number;
   journalFile: string;
   journalBackend: string;
   toolResultMaxChars: number;
@@ -66,6 +73,20 @@ interface EngineKeys {
   compactPrompt: string;
 }
 
+const DEFAULT_TRANSCRIPT_FILE = "transcript.jsonl";
+const INTERRUPTED_TURN_FALLBACK_MS = 3600000;
+
+/** Nazwa pliku bez katalogu z rozszerzeniem `.jsonl`; inna wartość daje nazwę domyślną. */
+function transcriptFileName(value: string): string {
+  return value.endsWith(".jsonl") && !value.includes("/") && value !== ".jsonl" ? value : DEFAULT_TRANSCRIPT_FILE;
+}
+
+/** `0` oznacza brak limitu; wartość ujemna albo nieliczbowa daje limit godzinny. */
+function interruptedTurnMaxAge(value: string): number {
+  const parsed = Number(value.trim() === "" ? "0" : value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : INTERRUPTED_TURN_FALLBACK_MS;
+}
+
 function readEngineKeys(env: EnvSource): EngineKeys {
   const values = readGroup(ENGINE, env);
   return {
@@ -75,7 +96,10 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     systemPrompt: values.SYSTEM_PROMPT,
     sessionDir: values.SESSION_DIR,
     sessionsRoot: values.SESSIONS_ROOT,
-    transcriptFile: values.TRANSCRIPT_FILE,
+    transcriptFile: transcriptFileName(values.TRANSCRIPT_FILE),
+    resumePrompt: values.RESUME_PROMPT,
+    resumeInterruptedTurnMaxAgeMs: interruptedTurnMaxAge(values.RESUME_INTERRUPTED_TURN_MAX_AGE_MS),
+    rewindRequestMaxAgeMs: Math.max(0, Math.trunc(values.REWIND_REQUEST_MAX_AGE_MS)),
     journalFile: values.JOURNAL_FILE,
     journalBackend: values.JOURNAL_BACKEND,
     toolResultMaxChars: values.TOOL_RESULT_MAX_CHARS,

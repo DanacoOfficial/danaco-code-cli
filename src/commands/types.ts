@@ -9,6 +9,8 @@
 import type { WorkPanelAction } from "../view/work-panel.ts";
 import type { CacheInspection } from "../cache/inspection.ts";
 
+type RewindMode = "both" | "conversation" | "code";
+
 /** Rodzaj polecenia: lokalne wykonuje host, promptowe rozwija się w treść dla modelu. */
 type CommandKind = "local" | "prompt";
 
@@ -20,7 +22,7 @@ type CommandEffect =
   | { kind: "quit" }
   | { kind: "setModel"; model: string }
   | { kind: "setPermissionMode"; mode: string }
-  | { kind: "resume"; sessionId: string }
+  | { kind: "resume"; sessionId?: string }
   | { kind: "openConfig" }
   | { kind: "sendPrompt"; prompt: string }
   | { kind: "setEffort"; level: string }
@@ -39,9 +41,9 @@ type CommandEffect =
   | { kind: "reload"; target: string }
   | { kind: "setGoal"; goal: string }
   | { kind: "restart" }
-  | { kind: "rewind" }
-  | { kind: "branch" }
-  | { kind: "fork" }
+  | { kind: "rewind"; turn?: number; mode?: RewindMode }
+  | { kind: "branch"; title?: string }
+  | { kind: "fork"; prompt?: string }
   | { kind: "subtask"; prompt: string }
   | { kind: "review" }
   | { kind: "setColor"; color: string }
@@ -126,5 +128,6 @@ export type {
   McpServerInfo,
   HookConfigInfo,
   MemoryFileInfo,
+  RewindMode,
   SkillInfo,
 };

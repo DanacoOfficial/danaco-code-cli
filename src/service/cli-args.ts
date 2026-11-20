@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Argumenty trybu wydruku i trybu strumieniowego: flagi formatu wejścia i wyjścia, wiadomości
-// częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur i sesje. Są sprawdzane
-// w kolejności i z komunikatami pierwowzoru.
+// częściowe, powtarzanie wiadomości użytkownika, tryb uprawnień, limit tur i flagi sesji. Są
+// sprawdzane w kolejności i z komunikatami pierwowzoru.
 
 import type { GateHost } from "../permissions/context.ts";
 import { resolveModeAlias } from "../permissions/modes.ts";
@@ -32,7 +32,13 @@ interface CliOptions {
   permissionMode: string | undefined;
   maxTurns: string | undefined;
   sessionId: string | undefined;
-  resume: string | undefined;
+  /** Wartość `--resume`; `true` oznacza flagę bez wartości. */
+  resume: string | true | undefined;
+  continue: boolean;
+  forkSession: boolean;
+  resumeSessionAt: string | undefined;
+  resumeDropsTurn: string | undefined;
+  noSessionPersistence: boolean;
   appendSystemPrompt: string | undefined;
   managedSettings: string | undefined;
   settings: string | undefined;
@@ -44,11 +50,6 @@ interface CliOptions {
   style: string | undefined;
   socket: string | undefined;
   attachServe: boolean;
-  // Sterowanie sesją: kontynuacja ostatniej, rozwidlenie, brak zapisu i wznowienie na turze.
-  continueSession: boolean;
-  forkSession: boolean;
-  noSessionPersistence: boolean;
-  resumeSessionAt: string | undefined;
 }
 
 type ListKey = "addDirs" | "allowedTools" | "disallowedTools";
@@ -72,8 +73,8 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--permission-mode": "permissionMode",
   "--max-turns": "maxTurns",
   "--session-id": "sessionId",
-  "--resume": "resume",
-  "-r": "resume",
+  "--resume-session-at": "resumeSessionAt",
+  "--resume-drops-turn": "resumeDropsTurn",
   "--append-system-prompt": "appendSystemPrompt",
   "--managed-settings": "managedSettings",
   "--settings": "settings",
@@ -81,7 +82,6 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--tools": "tools",
   "--style": "style",
   "--socket": "socket",
-  "--resume-session-at": "resumeSessionAt",
 };
 
 // Flagi z wartością, które nie są jeszcze używane; wartość jest pomijana, ponieważ profil ustawia launcher.
@@ -96,7 +96,6 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--permission-prompt-tool",
   "--sdk-url",
   "--debug-file",
-  "--resume-drops-turn",
 ]);
 
 // Flagi bez wartości, które są przyjmowane i pomijane, ponieważ pierwowzór ich nie odrzuca.
@@ -116,11 +115,25 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--include-partial-messages": "includePartialMessages",
   "--replay-user-messages": "replayUserMessages",
   "--attach-serve": "attachServe",
-  "--continue": "continueSession",
-  "-c": "continueSession",
+  "--continue": "continue",
+  "-c": "continue",
   "--fork-session": "forkSession",
   "--no-session-persistence": "noSessionPersistence",
 };
+
+const RESUME_FLAGS: ReadonlySet<string> = new Set(["--resume", "-r"]);
+
+/** Flagi sesji pomijane przez parser trybu terminala. */
+const SESSION_FLAGS: ReadonlySet<string> = new Set([
+  ...RESUME_FLAGS,
+  "--session-id",
+  "--resume-session-at",
+  "--resume-drops-turn",
+  "--continue",
+  "-c",
+  "--fork-session",
+  "--no-session-persistence",
+]);
 
 function emptyOptions(): CliOptions {
   return {
@@ -137,6 +150,11 @@ function emptyOptions(): CliOptions {
     maxTurns: undefined,
     sessionId: undefined,
     resume: undefined,
+    continue: false,
+    forkSession: false,
+    resumeSessionAt: undefined,
+    resumeDropsTurn: undefined,
+    noSessionPersistence: false,
     appendSystemPrompt: undefined,
     managedSettings: undefined,
     settings: undefined,
@@ -148,10 +166,6 @@ function emptyOptions(): CliOptions {
     style: undefined,
     socket: undefined,
     attachServe: false,
-    continueSession: false,
-    forkSession: false,
-    noSessionPersistence: false,
-    resumeSessionAt: undefined,
   };
 }
 
@@ -184,44 +198,66 @@ function readList(options: CliOptions, key: ListKey, argv: readonly string[], in
   return separate ? index + 1 : index;
 }
 
-/**
- * Czyta argumenty. `-p`/`--print` włącza tryb wydruku i bierze następny argument jako treść, o
- * ile nie jest flagą; flagi z wartością przyjmują postać osobną i `flaga=wartość`; pozostałe
- * argumenty składają treść wiadomości.
- */
+function splitFlag(arg: string): { name: string; inline: string | undefined } {
+  const equals = arg.startsWith("--") ? arg.indexOf("=") : -1;
+  return equals === -1 ? { name: arg, inline: undefined } : { name: arg.slice(0, equals), inline: arg.slice(equals + 1) };
+}
+
+/** `--resume` ma wartość opcjonalną jak w pierwowzorze; bez wartości pole przyjmuje `true`. */
+function readResume(options: CliOptions, argv: readonly string[], index: number, inline: string | undefined): number {
+  const next = argv[index + 1];
+  if (inline !== undefined) options.resume = inline === "" ? true : inline;
+  else if (next === undefined || next.startsWith("-")) options.resume = true;
+  else {
+    options.resume = next;
+    return index + 1;
+  }
+  return index;
+}
+
+/** `-p`/`--print` włącza tryb wydruku i bierze następny argument jako treść, o ile nie jest flagą. */
+function readPrint(options: CliOptions, rest: string[], argv: readonly string[], index: number): number {
+  options.print = true;
+  const next = argv[index + 1];
+  if (next === undefined || next.startsWith("-")) return index;
+  rest.push(next);
+  return index + 1;
+}
+
+/** Zwraca indeks ostatniego zużytego argumentu; tekst trafia do `rest`. */
+function readArgument(options: CliOptions, rest: string[], argv: readonly string[], index: number): number {
+  const arg = argv[index] ?? "";
+  const { name, inline } = splitFlag(arg);
+  const valueKey = VALUE_FLAGS[name];
+  const booleanKey = BOOLEAN_FLAGS[arg];
+  const listKey = LIST_FLAGS[name];
+  if (listKey) return readList(options, listKey, argv, index, inline);
+  if (RESUME_FLAGS.has(name)) return readResume(options, argv, index, inline);
+  if (arg === "-p" || arg === "--print") return readPrint(options, rest, argv, index);
+  if (valueKey) {
+    assign(options, valueKey, inline ?? argv[index + 1] ?? "");
+    return inline === undefined ? index + 1 : index;
+  }
+  if (booleanKey) assign(options, booleanKey, true);
+  else if (ACCEPTED_VALUE_FLAGS.has(name)) return inline === undefined ? index + 1 : index;
+  else if (!ACCEPTED_BOOLEAN_FLAGS.has(arg) && !arg.startsWith("-")) rest.push(arg);
+  return index;
+}
+
+/** Flagi z wartością przyjmują postać osobną i `flaga=wartość`; pozostałe argumenty składają treść. */
 function parseCliArguments(argv: readonly string[]): CliOptions {
   const options = emptyOptions();
   const rest: string[] = [];
-  for (let index = 0; index < argv.length; index++) {
-    const arg = argv[index] ?? "";
-    const equals = arg.startsWith("--") ? arg.indexOf("=") : -1;
-    const name = equals === -1 ? arg : arg.slice(0, equals);
-    const valueKey = VALUE_FLAGS[name];
-    const booleanKey = BOOLEAN_FLAGS[arg];
-    const listKey = LIST_FLAGS[name];
-    if (listKey) {
-      index = readList(options, listKey, argv, index, equals === -1 ? undefined : arg.slice(equals + 1));
-    } else if (arg === "-p" || arg === "--print") {
-      options.print = true;
-      const next = argv[index + 1];
-      if (next !== undefined && !next.startsWith("-")) rest.push(argv[++index] ?? "");
-    } else if (valueKey) {
-      assign(options, valueKey, equals === -1 ? (argv[++index] ?? "") : arg.slice(equals + 1));
-    } else if (booleanKey) {
-      assign(options, booleanKey, true);
-    } else if (ACCEPTED_VALUE_FLAGS.has(name)) {
-      if (equals === -1) index++;
-    } else if (ACCEPTED_BOOLEAN_FLAGS.has(arg)) {
-      continue;
-    } else if (arg.startsWith("-")) {
-      continue;
-    } else {
-      rest.push(arg);
-    }
-  }
+  for (let index = 0; index < argv.length; index++) index = readArgument(options, rest, argv, index);
   if (rest.length > 0) options.prompt = rest.join(" ");
   if (options.prompt !== undefined) options.print = true;
   return options;
+}
+
+/** Indeks ostatniego argumentu flagi sesji spod `index`; `undefined`, gdy to nie flaga sesji. */
+function sessionFlagEnd(argv: readonly string[], index: number): number | undefined {
+  if (!SESSION_FLAGS.has(splitFlag(argv[index] ?? "").name)) return undefined;
+  return readArgument(emptyOptions(), [], argv, index);
 }
 
 /** Argumenty trybu strumieniowego po sprawdzeniu. */
@@ -297,8 +333,8 @@ function checkStreamOptions(options: CliOptions): CheckResult {
 
 /**
  * Zwraca, czy argumenty kierują wywołanie do pętli usługi: podano format wejścia albo wyjścia,
- * wiadomości częściowe, powtarzanie wiadomości, tryb uprawnień, limit tur, sesję albo
- * `--verbose`.
+ * wiadomości częściowe, powtarzanie wiadomości, tryb uprawnień, limit tur, `--attach-serve` albo
+ * `--verbose`. Flagi sesji nie wybierają trybu pracy.
  */
 function usesServiceFlags(options: CliOptions): boolean {
   return (
@@ -308,8 +344,6 @@ function usesServiceFlags(options: CliOptions): boolean {
     options.replayUserMessages ||
     options.permissionMode !== undefined ||
     options.maxTurns !== undefined ||
-    options.sessionId !== undefined ||
-    options.resume !== undefined ||
     options.attachServe ||
     options.verbose
   );
@@ -329,5 +363,5 @@ function permissionFlags(options: CliOptions): PermissionFlags {
   };
 }
 
-export { parseCliArguments, checkStreamOptions, usesServiceFlags, permissionFlags };
+export { parseCliArguments, checkStreamOptions, usesServiceFlags, permissionFlags, sessionFlagEnd };
 export type { InputFormat, OutputFormat, CliOptions, StreamSettings, CheckResult, PermissionFlags };

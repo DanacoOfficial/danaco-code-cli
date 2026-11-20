@@ -7,13 +7,15 @@
 // Obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności.
 
 import { spawn } from "node:child_process";
-import { appendFileSync, closeSync, openSync, readdirSync, renameSync } from "node:fs";
+import { appendFileSync, closeSync, openSync, readFileSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sleep, systemClock } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { inheritedCacheVariables } from "../../cache/keys.ts";
+import { RESUME_SESSION_LIVE_ELSEWHERE, SESSION_LIVE_ELSEWHERE_DETAIL, formatDaemonError } from "../../agents/daemon-protocol.ts";
+import { lockRefusal } from "../../session/lock.ts";
 import { agentsVariableNames, readAgentsSettings } from "./config.ts";
 import type { AgentsSettings } from "./config.ts";
 import { AgentStore, FILES, isoNow, processAlive, readJson, systemAccount, truncate, writeJson } from "./store.ts";
@@ -24,6 +26,11 @@ const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR"];
 
 /** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
 const RUNNER_MAIN = fileURLToPath(import.meta.url);
+
+/** Rodzaj sesji Code CLI agenta w zmiennej DANACO_SESSION_KIND: sesja w tle. */
+const AGENT_SESSION_KIND = "bg";
+
+const CLI_STDERR = "stderr.log";
 
 /** Środowisko procesu w tle: lista dozwolona, zmienne grup agentów i cache, konto i znacznik podagenta. */
 function runnerEnvironment(env: EnvSource): Record<string, string> {
@@ -199,10 +206,29 @@ class AgentRun {
     return passed;
   }
 
+  /** Środowisko procesu Code CLI: rodzaj sesji i sesja nadrzędna trafiają do wpisu `session_start`. */
+  cliEnvironment(): Record<string, string> {
+    const parent = this.record.session.length > 0 ? { DANACO_PARENT_SESSION: this.record.session } : {};
+    return { ...runnerEnvironment(this.#env), DANACO_AGENT_NUMBER: String(this.record.number), DANACO_SESSION_KIND: AGENT_SESSION_KIND, ...parent };
+  }
+
+  /** Opis wyjścia bez wyniku tury; odmowa wznowienia sesji otwartej w innym procesie ma własny kod. */
+  exitFailure(code: number): string {
+    let stderr = "";
+    try {
+      stderr = readFileSync(join(this.#directory, CLI_STDERR), "utf8");
+    } catch {
+      stderr = "";
+    }
+    const refusal = lockRefusal(stderr);
+    if (refusal === undefined) return "Code CLI exited with code " + String(code) + " without a turn result";
+    return formatDaemonError(RESUME_SESSION_LIVE_ELSEWHERE, undefined, SESSION_LIVE_ELSEWHERE_DETAIL + " (process " + String(refusal.pid) + ")");
+  }
+
   /** Uruchamia Code CLI i pracuje do zamknięcia wejścia; zwraca kod wyjścia. */
   async runProcess(args: string[]): Promise<number> {
-    const stderr = openSync(join(this.#directory, "stderr.log"), "w", 0o600);
-    const env = { ...runnerEnvironment(this.#env), DANACO_AGENT_NUMBER: String(this.record.number) };
+    const stderr = openSync(join(this.#directory, CLI_STDERR), "w", 0o600);
+    const env = this.cliEnvironment();
     const cwd = this.record.workingDirectory.length > 0 ? { cwd: this.record.workingDirectory } : {};
     const child = Bun.spawn([this.#settings.CLI_COMMAND, ...args], { ...cwd, stdin: "pipe", stdout: "pipe", stderr, env });
     this.save({ processPid: child.pid });
@@ -287,7 +313,7 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
         run.save({ state: "stopped", endedAt: isoNow(clock.now()) });
         return 0;
       }
-      if (code !== 0 && !run.hadResult) throw new Error("Code CLI exited with code " + String(code) + " without a turn result");
+      if (code !== 0 && !run.hadResult) throw new Error(run.exitFailure(code));
       if (!run.mailboxPending()) {
         run.save({ endedAt: isoNow(clock.now()) });
         await sleep(settings.MAILBOX_RECHECK_MS, clock);
