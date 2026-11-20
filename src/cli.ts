@@ -462,7 +462,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
-      ...(args.resume === undefined ? {} : { resume: args.resume }),
+      ...(args.resume === undefined ? {} : { launch: { kind: "resume" as const, target: { sessionId: args.resume }, fork: false, persist: true } }),
       onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
     });
     const engine = booted.engine;

@@ -7,10 +7,6 @@
 // uprawnień, plan cache i historię rozmowy. Hooki działają przy starcie sesji, każdej wiadomości
 // oraz przed i po każdym narzędziu.
 
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { homedir } from "node:os";
-import { randomUUID } from "node:crypto";
 import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveAuth } from "../auth/sources.ts";
@@ -85,11 +81,10 @@ import {
 import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts";
 import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
-import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
-import { openJournal } from "../core/journal.ts";
+import { openSessionStore } from "../session/store.ts";
+import type { SessionEntrypoint, SessionLaunch } from "../session/types.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
-import type { JournalBackend } from "../core/keys.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
@@ -116,8 +111,9 @@ interface EngineOptions {
   // starcie.
   allowNoAuth?: boolean;
   agents?: AgentRegistry;
-  // Identyfikator sesji do wznowienia; historia rozmowy jest wtedy wczytywana z katalogu sesji.
-  resume?: string;
+  // Sposób otwarcia sesji; domyślnie nowa sesja z zapisem na dysk.
+  launch?: SessionLaunch;
+  entrypoint?: SessionEntrypoint;
   group?: string;
   // Odbiera port modelu klasyfikatora uprawnień, gdy klient API sesji jest gotowy.
   onClassifierPort?(port: ClassifierModelPort): void;
@@ -164,16 +160,6 @@ interface Engine {
   continueInterrupted(events: LoopEvents, signal: AbortSignal, text?: string): Promise<LoopResult | undefined>;
   rewind: Rewinder;
   record(entry: SessionRecord): void;
-}
-
-// Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
-// ponownym uruchomieniu komputera. Identyfikator ma postać UUID, jak w hookach sesji serwera.
-function prepareSession(keys: EngineKeys, resume: string | undefined): { id: string; dir: string } {
-  const id = resume ?? randomUUID();
-  const root = keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
-  const dir = resume === undefined && keys.sessionDir !== undefined ? keys.sessionDir : join(root, id);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return { id, dir };
 }
 
 function clip(text: string, max: number): string {
@@ -347,7 +333,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const instructions = loadedInstructions.text;
   const withheldNotice = describeWithheld(loadedInstructions);
   if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
-  const session = prepareSession(keys, options.resume);
+  const store = await openSessionStore(keys, options.launch ?? { kind: "new", persist: true }, {
+    env: options.env,
+    cwd: options.cwd,
+    model: options.model ?? keys.model,
+    ...(options.entrypoint === undefined ? {} : { entrypoint: options.entrypoint }),
+  });
+  const session = { id: store.id, dir: store.dir };
   configureWorkflow({
     scripts: builtinWorkflowScripts(),
     runner: workflowRunnerFor(
@@ -361,24 +353,15 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       }),
     ),
   });
-  const historyFile = transcriptPath(session.dir, keys.transcriptFile);
-  const restored = options.resume === undefined ? undefined : loadTranscript(historyFile);
+  const restored = store.restored;
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
-  const turnRecords: TurnRecord[] = restored?.turns ? [...restored.turns] : [];
+  const turnRecords: TurnRecord[] = restored ? [...restored.turns] : [];
+  if (restored?.model !== model) store.record({ type: "model", model });
   options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
-  // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
-  const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
-  await journal.load();
-  const persist = (): void =>
-    saveTranscript(historyFile, {
-      sessionId: session.id,
-      model,
-      cwd: options.cwd,
-      savedAt: new Date().toISOString(),
-      messages: history,
-      turns: turnRecords,
-    });
+  // Dziennik zdarzeń jądra sesji jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
+  const journal = store.journal;
+  const persist = (): void => store.sync(history, turnRecords);
   // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
   // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
   const recordUsage = (message: Message, requestId: string): void => {
@@ -396,7 +379,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     journal.append(event);
   };
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
-  hooks.attachTranscript(historyFile);
+  if (store.persist) hooks.attachTranscript(store.transcriptPath);
   hooks.bind(session);
   // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
   // (polecenia) należy do sektora hooków i bramki uprawnień, dlatego domyślny runner przepuszcza.
@@ -413,7 +396,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   registerPluginHookSpecs();
   const notify = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "hooks" }));
-  const title = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "session-title" }));
+  const title = (text: string): void => {
+    store.record({ type: "custom-title", customTitle: text, source: "hook" });
+    options.emit?.(viewModel(markdown(text), { source: "session-title" }));
+  };
   const confirm = async (call: ToolCall, reason: string): Promise<boolean> => {
     if (reason) notify(reason);
     return (
@@ -434,6 +420,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   });
   const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify });
   const signals = loopSignals(session.id);
+  const recorded = store.follow(signals, history, turnRecords);
   const inbox = new DeliveryInbox({
     batchEvents: keys.deliveryBatchEvents,
     batchChars: keys.deliveryBatchChars,
@@ -478,13 +465,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       },
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
-      events: {
+      events: recorded({
         ...events,
         message(message, requestId) {
           events.message?.(message, requestId);
           recordUsage(message, requestId);
         },
-      },
+      }),
       deliveries: () => driver.step(),
       signal,
     });
@@ -533,7 +520,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     now: () => Date.now(),
   });
   // Wznowienie otwiera narzędzia sesji od razu: zadania utracone i odtworzone wybudzają agenta bez wiadomości Operatora.
-  if (options.resume !== undefined) native.attach();
+  if (restored !== undefined) native.attach();
   let injected = 0;
   registerConversation(
     session.id,
@@ -575,6 +562,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     group,
     gateway,
     setModel(next) {
+      if (next !== model) store.record({ type: "model", model: next });
       model = next;
     },
     reloadPlugins() {
@@ -617,6 +605,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await native.close(reason);
       releaseLoopSignals(session.id);
       releaseConversation(session.id);
+      await store.close();
     },
   };
 }

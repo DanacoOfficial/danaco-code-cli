@@ -21,8 +21,8 @@ interface Reply {
   stop: "end_turn" | "tool_use";
 }
 
-/** Scenariusz bramy: odpowiedź na żądanie o numerze `index` (od 1) z treścią `body`. */
-type Script = (body: Row, index: number) => Reply;
+/** Scenariusz bramy: odpowiedź na żądanie o numerze `index` (od 1) z treścią `body`; obietnica bez rozstrzygnięcia wstrzymuje żądanie. */
+type Script = (body: Row, index: number) => Reply | Promise<Reply>;
 
 interface Gateway {
   url: string;
@@ -119,7 +119,8 @@ function startGateway(script: Script = numbered): Gateway {
       const body = (await request.json()) as Row;
       if (fromAssistant(body)) return streamOf(textReply("assistant"), 0);
       bodies.push(body);
-      return streamOf(script(body, bodies.length), bodies.length);
+      const index = bodies.length;
+      return streamOf(await script(body, index), index);
     },
   });
   return { url: "http://127.0.0.1:" + String(server.port), bodies, stop: () => server.stop(true) };
@@ -256,6 +257,10 @@ function sessionDir(sandbox: SessionSandbox, id: string): string {
   return join(sandbox.sessionsRoot, id);
 }
 
+function transcriptFile(sandbox: SessionSandbox, id: string): string {
+  return join(sessionDir(sandbox, id), "transcript.jsonl");
+}
+
 /** Wiersze pliku JSONL; pusty wynik, gdy pliku nie ma. */
 function readJsonl(path: string): Row[] {
   if (!existsSync(path)) return [];
@@ -300,6 +305,7 @@ export {
   startGateway,
   textReply,
   toolReply,
+  transcriptFile,
   userRow,
 };
 export type { Block, CliRun, Gateway, Reply, Row, RunOptions, Script, ServiceRun, SessionSandbox };
