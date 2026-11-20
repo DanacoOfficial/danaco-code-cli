@@ -20,16 +20,28 @@ import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
 import type { MemoryConfig } from "./keys.ts";
 
+/**
+ * Rodzaj wpisu pamięci: wpis o użytkowniku, o uwagach zwrotnych, o projekcie albo o odnośniku.
+ */
 type MemoryType = "user" | "feedback" | "project" | "reference";
 
+/**
+ * Zbiór dopuszczalnych rodzajów wpisów pamięci.
+ */
 const MEMORY_TYPES: readonly MemoryType[] = ["user", "feedback", "project", "reference"];
 
+/**
+ * Metadane pliku pamięci: nazwa, opis oraz rodzaj wpisu.
+ */
 interface MemoryFrontmatter {
   readonly name: string;
   readonly description: string;
   readonly type: MemoryType;
 }
 
+/**
+ * Plik pamięci: nazwa pliku, metadane oraz treść wpisu.
+ */
 interface MemoryFile {
   readonly fileName: string;
   readonly frontmatter: MemoryFrontmatter;
@@ -55,17 +67,34 @@ function parseMemoryFile(fileName: string, text: string): Result<MemoryFile, Err
   return ok({ fileName, frontmatter: { name: fields.get("name") ?? basename(fileName, ".md"), description: fields.get("description") ?? "", type: type as MemoryType }, body: match[2] ?? "" });
 }
 
+/**
+ * Pozycja indeksu pamięci: tytuł, nazwa pliku wpisu oraz krótki opis.
+ */
 interface IndexEntry {
   readonly title: string;
   readonly file: string;
   readonly hook: string;
 }
 
+/**
+ * Formatuje pozycję indeksu pamięci jako wiersz listy. Wiersz dłuższy od limitu konfiguracji
+ * jest skracany i kończony wielokropkiem.
+ *
+ * @param entry Pozycja indeksu do sformatowania.
+ * @param config Konfiguracja pamięci z największą długością wiersza indeksu.
+ * @returns Wiersz indeksu w postaci tekstu.
+ */
 function formatIndexEntry(entry: IndexEntry, config: MemoryConfig): string {
   const line = `- [${entry.title}](${entry.file}) — ${entry.hook}`;
   return line.length <= config.indexEntryMaxChars ? line : line.slice(0, config.indexEntryMaxChars - 1) + "…";
 }
 
+/**
+ * Odczytuje pozycje indeksu pamięci z tekstu; wiersze niepasujące do formatu listy są pomijane.
+ *
+ * @param text Treść indeksu pamięci.
+ * @returns Lista odczytanych pozycji indeksu.
+ */
 function parseIndex(text: string): readonly IndexEntry[] {
   const entries: IndexEntry[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -75,6 +104,10 @@ function parseIndex(text: string): readonly IndexEntry[] {
   return entries;
 }
 
+/**
+ * Indeks pamięci po przycięciu do limitów wraz z liczbą wierszy, liczbą bajtów oraz znacznikami
+ * przycięcia według wierszy i według bajtów.
+ */
 interface TruncatedIndex {
   readonly content: string;
   readonly lineCount: number;
@@ -121,14 +154,32 @@ function validateEntryPath(path: string, config: MemoryConfig): Result<string, R
   return ok(path);
 }
 
+/**
+ * Wyrażenia regularne rozpoznające typowe formaty sekretów, których nie wolno zapisywać w pamięci.
+ */
 const SECRET_PATTERNS: readonly RegExp[] = [/sk-[A-Za-z0-9_-]{16,}/, /AKIA[0-9A-Z]{16}/, /ghp_[A-Za-z0-9]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 
+/**
+ * Sprawdza treść wpisu pamięci pod kątem największego rozmiaru i obecności sekretów.
+ *
+ * @param content Treść wpisu.
+ * @param config Konfiguracja pamięci z największym rozmiarem wpisu w bajtach.
+ * @returns Wynik pomyślny z treścią albo błąd z przyczyną odrzucenia.
+ */
 function validateEntryContent(content: string, config: MemoryConfig): Result<string, RejectReason> {
   if (Buffer.byteLength(content, "utf8") > config.entryMaxBytes) return err("content_too_large");
   if (SECRET_PATTERNS.some((pattern) => pattern.test(content))) return err("content_secret");
   return ok(content);
 }
 
+/**
+ * Zapisuje plik atomowo: treść trafia do pliku tymczasowego, który następnie zastępuje plik
+ * docelowy. Brakujące katalogi nadrzędne są tworzone.
+ *
+ * @param path Bezwzględna ścieżka pliku docelowego.
+ * @param content Treść pliku.
+ * @throws Error przekazywany z operacji systemu plików; plik tymczasowy jest wówczas usuwany.
+ */
 async function writeAtomic(path: string, content: string): Promise<void> {
   await mkdir(join(path, ".."), { recursive: true });
   const temporary = `${path}.${process.pid}.tmp`;
@@ -141,6 +192,10 @@ async function writeAtomic(path: string, content: string): Promise<void> {
   }
 }
 
+/**
+ * Wynik odczytu katalogu pamięci: przycięty indeks, wczytane pliki oraz błędy odczytu
+ * poszczególnych plików.
+ */
 interface MemoryDirectory {
   readonly index: TruncatedIndex | null;
   readonly files: readonly MemoryFile[];
@@ -216,3 +271,9 @@ async function memoryManifest(dir: string, config: MemoryConfig): Promise<string
 
 export { MEMORY_TYPES, serializeMemoryFile, parseMemoryFile, formatIndexEntry, parseIndex, truncateIndex, validateEntryPath, validateEntryContent, SECRET_PATTERNS, writeAtomic, readMemoryDirectory, saveMemoryEntry, removeMemoryEntry, memoryManifest };
 export type { MemoryType, MemoryFrontmatter, MemoryFile, IndexEntry, TruncatedIndex, RejectReason, MemoryDirectory };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

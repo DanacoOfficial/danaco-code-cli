@@ -5,7 +5,7 @@
  * Odpowiedzialność: moduł odkrywa pliki instrukcji w hierarchii katalogów, rozwija importy w
  * postaci `@ścieżka`, wczytuje indeks pamięci automatycznej, egzekwuje limity treści względem okna
  * kontekstu modelu, obsługuje reguły warunkowe oraz dzieli wczytane instrukcje na segmenty pamięci
- * podręcznej T0, T1 i T2. Moduł udostępnia także listę ścieżek obserwowanych pod kątem zmian oraz
+ * podręcznej: stabilny, projektowy i zmienny. Moduł udostępnia także listę ścieżek obserwowanych pod kątem zmian oraz
  * budowę zdarzeń o wczytaniu plików.
  *
  * Zależności: moduł korzysta z typu wejścia zdarzenia sektora rdzenia, z dopasowania globu sektora
@@ -25,6 +25,9 @@ import { matchGlob } from "../permissions/glob.ts";
 import type { MemoryConfig } from "./keys.ts";
 import { truncateIndex } from "./memory-file.ts";
 
+/**
+ * Pochodzenie pliku instrukcji: użytkownika, projektu, lokalne, zarządzane albo indeks pamięci automatycznej.
+ */
 type InstructionType = "User" | "Project" | "Local" | "Managed" | "AutoMem";
 
 /** `globs` oznacza regułę warunkową, `parent` plik, który zaimportował ten plik. */
@@ -52,6 +55,10 @@ interface InstructionsResult {
   readonly stats: InstructionStats;
 }
 
+/**
+ * Statystyki wczytanych instrukcji: liczba plików, łączna i największa liczba znaków, liczba
+ * plików według pochodzenia oraz czas wczytania w milisekundach.
+ */
 interface InstructionStats {
   readonly fileCount: number;
   readonly totalChars: number;
@@ -60,8 +67,15 @@ interface InstructionStats {
   readonly durationMs: number;
 }
 
+/**
+ * Rodzaj wpisu systemu plików: plik, katalog, brak wpisu albo inny rodzaj.
+ */
 type EntryKind = "file" | "directory" | "absent" | "other";
 
+/**
+ * Informacje o wpisie systemu plików: rodzaj, rozmiar w bajtach, znacznik dowiązania
+ * symbolicznego, rozwiązana ścieżka, liczba dowiązań oraz czas modyfikacji.
+ */
 interface EntryInfo {
   readonly kind: EntryKind;
   readonly bytes: number;
@@ -112,6 +126,13 @@ function projectFileCandidates(dir: string, config: MemoryConfig): readonly stri
   ];
 }
 
+/**
+ * Wyznacza katalog reguł warunkowych w katalogu konfiguracji produktu.
+ *
+ * @param dir Katalog, w którym szukany jest katalog konfiguracji.
+ * @param config Konfiguracja pamięci z nazwami katalogu konfiguracji i katalogu reguł.
+ * @returns Ścieżka katalogu reguł.
+ */
 function rulesDirOf(dir: string, config: MemoryConfig): string {
   return join(dir, config.configDirName, config.rulesDirName);
 }
@@ -248,6 +269,9 @@ function parseFrontmatter(text: string): { content: string; paths?: readonly str
   return { content, paths };
 }
 
+/**
+ * Rozszerzenia plików traktowanych jako tekstowe przy rozwijaniu importów instrukcji.
+ */
 const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".md", ".txt", ".text", ".json", ".yaml", ".yml", ".toml", ".xml", ".csv", ".html", ".htm", ".css", ".scss",
   ".sass", ".less", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".py", ".pyi", ".rb", ".go",
@@ -273,6 +297,13 @@ function excludeMatcher(config: MemoryConfig): (path: string, type: InstructionT
   return (path, type) => (type === "User" || type === "Project" || type === "Local") && patterns.some((pattern) => pattern.test(path.replaceAll("\\", "/")));
 }
 
+/**
+ * Ustala, czy ścieżka leży w podanym katalogu albo jest tym katalogiem.
+ *
+ * @param path Sprawdzana ścieżka.
+ * @param dir Katalog nadrzędny.
+ * @returns Wartość true, gdy ścieżka jest równa katalogowi albo leży w jego poddrzewie.
+ */
 function isWithin(path: string, dir: string): boolean {
   const base = dir.endsWith(sep) ? dir : dir + sep;
   return path === dir || path.startsWith(base);
@@ -509,6 +540,13 @@ function instructionWatchList(sources: InstructionSources, config: MemoryConfig,
   return [...paths];
 }
 
+/**
+ * Wylicza statystyki wczytanych plików instrukcji.
+ *
+ * @param files Wczytane pliki instrukcji.
+ * @param durationMs Czas wczytania w milisekundach.
+ * @returns Statystyki liczby plików, znaków i podziału według pochodzenia.
+ */
 function statsOf(files: readonly InstructionFile[], durationMs: number): InstructionStats {
   const byType: Record<InstructionType, number> = { User: 0, Project: 0, Local: 0, Managed: 0, AutoMem: 0 };
   let total = 0;
@@ -571,8 +609,8 @@ function contentLimits(files: readonly InstructionFile[], config: MemoryConfig, 
 }
 
 /**
- * Segment cache pliku instrukcji: User i Managed są stabilne (T0), Project i Local zmieniają się
- * z projektem (T1), indeks pamięci automatycznej jest zmienny (T2).
+ * Segment cache pliku instrukcji: User i Managed należą do segmentu stabilnego, Project i Local zmieniają się
+ * z projektem (segment projektowy), a indeks pamięci automatycznej tworzy segment zmienny.
  */
 function segmentFor(type: InstructionType): SegmentName {
   if (type === "User" || type === "Managed") return "T0";
@@ -580,6 +618,9 @@ function segmentFor(type: InstructionType): SegmentName {
   return "T1";
 }
 
+/**
+ * Nazwa segmentu pamięci podręcznej: segment stabilny, segment projektowy albo segment zmienny.
+ */
 type SegmentName = "T0" | "T1" | "T2";
 
 const SEGMENT_ORDER: readonly SegmentName[] = ["T0", "T1", "T2"];
@@ -591,9 +632,12 @@ interface InstructionSegment {
   readonly hash: string;
 }
 
+/**
+ * Zbiór segmentów instrukcji indeksowany nazwą segmentu; segment bez plików ma wartość undefined.
+ */
 type InstructionSegments = Readonly<Record<SegmentName, InstructionSegment | undefined>>;
 
-/** Dzieli pliki na segmenty T0, T1 i T2 z zachowaniem kolejności scalania w segmencie. */
+/** Dzieli pliki na segmenty stabilny, projektowy i zmienny z zachowaniem kolejności scalania w segmencie. */
 function instructionSegments(files: readonly InstructionFile[]): InstructionSegments {
   const segments: Record<SegmentName, InstructionSegment | undefined> = { T0: undefined, T1: undefined, T2: undefined };
   for (const name of SEGMENT_ORDER) {
@@ -603,12 +647,12 @@ function instructionSegments(files: readonly InstructionFile[]): InstructionSegm
   return segments;
 }
 
-/** Teksty niepustych segmentów w kolejności T0, T1, T2; każdy trafia do osobnego bloku promptu systemowego. */
+/** Teksty niepustych segmentów w kolejności: stabilny, projektowy, zmienny; każdy trafia do osobnego bloku promptu systemowego. */
 function segmentTexts(segments: InstructionSegments): string[] {
   return SEGMENT_ORDER.flatMap((name) => (segments[name] === undefined ? [] : [segments[name].text]));
 }
 
-/** Tekst instrukcji w kolejności segmentów T0, T1, T2. */
+/** Tekst instrukcji w kolejności segmentów: stabilny, projektowy, zmienny. */
 function segmentsText(segments: InstructionSegments): string {
   return segmentTexts(segments).join("\n\n");
 }
@@ -750,3 +794,9 @@ export type {
   LoadReason,
   InstructionsLoadedPayload,
 };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -96,12 +96,23 @@ function writeTargets(tool: string, input: Fields, cwd: string): WriteTarget[] {
   return [...shared.map((path) => ({ path, text })), ...own];
 }
 
+/**
+ * Konfiguracja pamięci automatycznej, złożona z konfiguracji pamięci, ustawień wyciągu
+ * wpisów oraz przełącznika kontroli treści zapisu.
+ */
 interface AutoMemoryConfig {
   memory: MemoryConfig;
   extraction: ExtractionSettings;
   writeLint: boolean;
 }
 
+/**
+ * Rozwiązuje konfigurację pamięci automatycznej na podstawie zmiennych środowiskowych.
+ * Liczby całkowite ustawień wyciągu są sprowadzane do wartości nie mniejszych niż jeden.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są klucze konfiguracji.
+ * @returns Konfiguracja pamięci automatycznej wraz z konfiguracją pamięci i ustawieniami wyciągu.
+ */
 function resolveAutoMemoryConfig(env: EnvSource): AutoMemoryConfig {
   const values = readGroup(MEMORY_AUTO, env);
   const whole = (value: number): number => (Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1);
@@ -117,6 +128,13 @@ function resolveAutoMemoryConfig(env: EnvSource): AutoMemoryConfig {
   };
 }
 
+/**
+ * Wyznacza katalog pamięci użytkownika w jego katalogu domowym.
+ *
+ * @param config Konfiguracja pamięci z nazwą katalogu konfiguracji produktu.
+ * @param home Bezwzględna ścieżka katalogu domowego użytkownika.
+ * @returns Bezwzględna ścieżka katalogu pamięci użytkownika.
+ */
 function userMemoryDirectory(config: MemoryConfig, home: string): string {
   return join(home, config.configDirName, "memory");
 }
@@ -158,6 +176,11 @@ function transition(current: MemoryMode, target: ModeTarget): { mode: MemoryMode
   return current === "paused" ? { mode: "on", reason: "memory_resumed" } : "Pamięć automatyczna nie jest wstrzymana.";
 }
 
+/**
+ * Opcje tworzenia modułu pamięci automatycznej: źródło zmiennych środowiskowych, katalogi
+ * robocze, identyfikator sesji, dziennik zdarzeń, port modelu wyciągu oraz funkcje powiadamiania
+ * i przeładowania instrukcji.
+ */
 interface AutoMemoryOptions {
   env: EnvSource;
   cwd: string;
@@ -170,6 +193,10 @@ interface AutoMemoryOptions {
   reload(reason: MemoryModeReason): Promise<void>;
 }
 
+/**
+ * Moduł pamięci automatycznej udostępniający katalogi pamięci, tryb pracy, widok stanu,
+ * sekcję promptu systemowego, wykonywanie akcji pamięci oraz wyciąg wpisów po zakończonej turze.
+ */
 interface AutoMemory {
   readonly directory: string;
   readonly userDirectory: string;
@@ -453,3 +480,9 @@ async function openAutoMemory(options: AutoMemoryOptions): Promise<AutoMemory> {
 
 export { MEMORY_AUTO, memoryActionOf, openAutoMemory, resolveAutoMemoryConfig, userMemoryDirectory };
 export type { AutoMemory, AutoMemoryConfig, AutoMemoryOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

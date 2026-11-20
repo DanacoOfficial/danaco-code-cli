@@ -21,6 +21,9 @@ import { collectRuleGroups, createLoadContext, directoryChain, isWithin, loadIns
 import type { InstructionFile, InstructionFs, InstructionSources, InstructionType, LoadContext } from "./instructions.ts";
 import type { MemoryConfig } from "./keys.ts";
 
+/**
+ * Nazwy pól wejścia narzędzia, które mogą zawierać ścieżki plików.
+ */
 const PATH_FIELDS: readonly string[] = ["file_path", "path", "paths"];
 const READ_TOOL = "Read";
 
@@ -80,6 +83,12 @@ async function nestedInstructions(sources: InstructionSources, config: MemoryCon
   return loaded;
 }
 
+/**
+ * Buduje znacznik poprzedzający treść wczytanego pliku zagnieżdżonego.
+ *
+ * @param path Ścieżka wczytanego pliku.
+ * @returns Wiersz znacznika zakończony znakiem nowego wiersza.
+ */
 function nestedMarker(path: string): string {
   return `Contents of ${path}:\n`;
 }
@@ -100,3 +109,9 @@ function nestedReminder(file: InstructionFile, limitChars: number): { text: stri
 }
 
 export { PATH_FIELDS, toolPaths, nestedDirectories, nestedInstructions, nestedMarker, nestedReminder };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
