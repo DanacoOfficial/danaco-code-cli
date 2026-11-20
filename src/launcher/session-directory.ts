@@ -5,7 +5,8 @@
 //   `<konto>/sessions/<projekt>/<data>-<id8>/runtime`, odnajduje istniejący katalog sesji po
 //   ośmioznakowej końcówce numeru oraz ustala katalog konta i katalog tymczasowy konta.
 // Zależności: moduł korzysta z operacji systemu plików oraz z funkcji łączenia ścieżek biblioteki
-//   standardowej środowiska uruchomieniowego.
+//   standardowej środowiska uruchomieniowego, a także z modułów profilu uruchomienia i katalogów
+//   użytkownika, które rozstrzygają o układzie sesji w profilu samodzielnym i serwerowym.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
@@ -13,16 +14,24 @@
 
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
 import { rmSync, rmdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { EnvSource } from "../config/env.ts";
+import { envOptional } from "../config/env.ts";
+import { dataHome } from "../config/platform.ts";
+import { isServerProfile } from "../config/profile.ts";
+import { serverRootOf } from "../hooks/danaco/guards/host-slots.ts";
 
 const RUNTIME_DIRECTORY = "runtime";
 // Katalog sesji należy do grupy konta (bit setgid), a katalog `runtime` tylko do konta.
 const SESSION_DIRECTORY_MODE = 0o2770;
 const RUNTIME_MODE = 0o700;
-const SESSION_PROJECTS: Record<string, string> = {
-  "danaco-nexus": "danaco-nexus-server",
-  "danaco-server": "danaco-server",
-};
+/** Nazwa projektu sesji w profilu samodzielnym, w którym nie ma serwera Danaco. */
+const LOCAL_PROJECT = "local";
+/** Przyrostek nazwy projektu sesji serwera, który jeszcze go nie zawiera. */
+const SERVER_PROJECT_SUFFIX = "-server";
+/** Zmienna z katalogiem głównym sesji profilu samodzielnego. */
+const SESSIONS_ROOT_VARIABLE = "DANACO_SESSIONS_ROOT";
 
 /** Błąd zgłaszany, gdy katalog sesji nie może zostać wyznaczony ani utworzony. */
 class SessionDirectoryError extends Error {
@@ -49,14 +58,47 @@ function accountDirectory(home: string): string {
 }
 
 /**
- * Wyznacza katalog tymczasowy konta na podanym serwerze.
+ * Wyznacza katalog tymczasowy konta. W profilu `server` leży on w przestrzeni danych podanego
+ * serwera, a w profilu samodzielnym jest nim systemowy katalog tymczasowy.
  *
  * @param server Nazwa serwera, w którego przestrzeni danych umieszczony jest katalog konta.
  * @param account Nazwa konta, dla którego wyznaczany jest katalog tymczasowy.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Bezwzględna ścieżka katalogu tymczasowego konta.
  */
-function accountTmpdir(server: string, account: string): string {
-  return `/${server}/danaco-cache/accounts/${account}/tmp`;
+function accountTmpdir(server: string, account: string, env: EnvSource = process.env): string {
+  if (!isServerProfile({ env })) return tmpdir();
+  return `${serverRootOf(server, env)}/danaco-cache/accounts/${account}/tmp`;
+}
+
+/**
+ * Nazwa projektu sesji: w profilu samodzielnym `local`, a w profilu `server` nazwa serwera z
+ * przyrostkiem `-server`, o ile go jeszcze nie zawiera.
+ */
+function sessionProject(server: string, env: EnvSource = process.env): string {
+  if (!isServerProfile({ env })) return LOCAL_PROJECT;
+  return server.endsWith(SERVER_PROJECT_SUFFIX) ? server : server + SERVER_PROJECT_SUFFIX;
+}
+
+/**
+ * Katalog główny sesji: w profilu `server` podkatalog `sessions` katalogu konta, a w profilu
+ * samodzielnym `DANACO_SESSIONS_ROOT` albo podkatalog sesji katalogu danych produktu.
+ */
+function sessionsRoot(accountDir: string, env: EnvSource = process.env): string {
+  if (isServerProfile({ env })) return join(accountDir, "sessions");
+  return envOptional(env, SESSIONS_ROOT_VARIABLE) ?? join(dataHome({ env }), "sessions");
+}
+
+/**
+ * Zapewnia istnienie katalogu głównego sesji w profilu samodzielnym; w profilu `server` katalog
+ * zakłada administrator konta, więc funkcja niczego nie tworzy.
+ *
+ * @param accountDir Katalog konta.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
+ */
+function ensureSessionsRoot(accountDir: string, env: EnvSource = process.env): void {
+  if (isServerProfile({ env })) return;
+  mkdirSync(sessionsRoot(accountDir, env), { recursive: true });
 }
 
 function children(path: string): string[] {
@@ -74,13 +116,14 @@ function children(path: string): string[] {
  *
  * @param accountDir Katalog konta, w którym umieszczone są katalogi sesji poszczególnych projektów.
  * @param number Numer sesji, którego ośmioznakowa końcówka identyfikuje katalog sesji.
+ * @param env Źródło zmiennych środowiskowych; domyślnie środowisko procesu.
  * @returns Bezwzględna ścieżka odnalezionego katalogu sesji albo wartość undefined przy jej braku.
  */
-function findSessionDirectory(accountDir: string, number: string): string | undefined {
+function findSessionDirectory(accountDir: string, number: string, env: EnvSource = process.env): string | undefined {
   const suffix = number.slice(0, 8);
   const safe = suffix.replace(/[^0-9A-Za-z-]/g, "");
   const pattern = new RegExp(`^[0-9]{4}-[0-9]{2}-[0-9]{2}-${safe}$`);
-  const sessions = join(accountDir, "sessions");
+  const sessions = sessionsRoot(accountDir, env);
   const found: string[] = [];
   for (const project of children(sessions)) {
     const base = join(sessions, project);
@@ -104,16 +147,17 @@ interface RuntimeRequest {
   parent: string | undefined;
   server: string;
   today?: Date;
+  env?: EnvSource;
 }
 
 /** Nowy katalog procesu w tle leży w `subagents` sesji nadrzędnej; funkcja niczego nie tworzy. */
 function runtimeDirectory(request: RuntimeRequest): string {
-  const existing = findSessionDirectory(request.accountDir, request.number);
+  const env = request.env ?? process.env;
+  const existing = findSessionDirectory(request.accountDir, request.number, env);
   if (existing) return join(existing, RUNTIME_DIRECTORY);
-  const project = SESSION_PROJECTS[request.server] ?? "danaco-nexus-server";
-  let base = join(request.accountDir, "sessions", project);
+  let base = join(sessionsRoot(request.accountDir, env), sessionProject(request.server, env));
   if (request.role === "background" && request.parent) {
-    const parent = findSessionDirectory(request.accountDir, request.parent);
+    const parent = findSessionDirectory(request.accountDir, request.parent, env);
     if (parent) base = join(parent, "subagents");
   }
   const day = (request.today ?? new Date()).toISOString().slice(0, 10);
@@ -158,7 +202,10 @@ export {
   SessionDirectoryError,
   accountDirectory,
   accountTmpdir,
+  ensureSessionsRoot,
   findSessionDirectory,
+  sessionProject,
+  sessionsRoot,
   runtimeDirectory,
   createRuntimeDirectory,
   releaseRuntimeDirectory,

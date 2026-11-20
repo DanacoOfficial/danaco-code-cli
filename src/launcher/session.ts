@@ -14,6 +14,8 @@
 // -----------------------------------------------------------------------------
 
 import { dirname, join } from "node:path";
+import { configHome } from "../config/platform.ts";
+import { serverRootOf } from "../hooks/danaco/guards/host-slots.ts";
 import { LaunchError, isObject } from "./json.ts";
 import type { Json } from "./json.ts";
 import {
@@ -292,6 +294,15 @@ class LauncherError extends Error {
 }
 
 /**
+ * Domyślny katalog konfiguracji systemowej: w profilu `server` repozytorium konfiguracji w
+ * przestrzeni danych serwera, a w profilu samodzielnym podkatalog katalogu konfiguracji produktu.
+ */
+function defaultConfigRoot(server: string): string {
+  const root = serverRootOf(server);
+  return root === "" ? join(configHome(), REPOSITORY_DIRECTORY) : `${root}/${REPOSITORY_DIRECTORY}`;
+}
+
+/**
  * Znacznik warstwy jest zastępowany tekstem złożonym z bieżących plików bloków; błąd generatora
  * przerywa start, bo sesja nie może działać bez kompletnej konfiguracji systemowej.
  */
@@ -302,7 +313,7 @@ function resolveSystemPrompt(
 ): Launch {
   const layer = layerOf(launch.system_prompt);
   if (layer === null) return launch;
-  const root = config.CONFIG_ROOT ?? `/${server}/${REPOSITORY_DIRECTORY}`;
+  const root = config.CONFIG_ROOT ?? defaultConfigRoot(server);
   try {
     return { ...launch, system_prompt: generate(root, server, layer).text };
   } catch (error) {

@@ -27,6 +27,7 @@ import {
   accountDirectory,
   accountTmpdir,
   createRuntimeDirectory,
+  ensureSessionsRoot,
   runtimeDirectory,
 } from "./session-directory.ts";
 
@@ -145,7 +146,7 @@ function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): Profi
       ...(host.parentSession !== undefined ? { parentSession: host.parentSession } : {}),
     },
   );
-  const forbidden = forbiddenVariables(host.server, host.variablesRoot ?? "/");
+  const forbidden = forbiddenVariables(host.server, host.variablesRoot);
   const composed = composeSession({
     launch,
     callerArguments: invocation.arguments,
@@ -155,6 +156,7 @@ function prepareProfileLaunch(argv: readonly string[], host: ProfileHost): Profi
     cwd: host.cwd,
     newId,
   });
+  ensureSessionsRoot(accountDir);
   const created = createRuntimeDirectory(runtime);
   for (const [name, bytes] of Object.entries(composed.files)) {
     writeFileSync(join(runtime, name), bytes, { mode: 0o600 });
