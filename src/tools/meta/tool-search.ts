@@ -1,16 +1,25 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzie ToolSearch: wyszukuje narzędzia odroczone (deferred) po nazwie albo słowach kluczowych
-// i zwraca ich definicje gotowe do wywołania. Katalogiem są narzędzia natywne wykazu startowego ze
-// schematem zdarzenia definicji, a stan serwerów MCP podaje sesja Code CLI.
+/**
+ * Moduł: tools/meta/tool-search — narzędzie ToolSearch.
+ *
+ * Odpowiedzialność: moduł definiuje narzędzie ToolSearch, które wyszukuje narzędzia odroczone po
+ * nazwie albo słowach kluczowych i zwraca ich definicje gotowe do wywołania. Katalogiem są narzędzia
+ * natywne wykazu startowego, a stan serwerów MCP podaje sesja Code CLI.
+ *
+ * Zależności: moduł korzysta z typów narzędzi Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { markdown, viewModel } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
+/**
+ * Nazwa narzędzia wyszukiwania narzędzi odroczonych.
+ */
 const TOOL_SEARCH = "ToolSearch";
 
 /** Narzędzie odroczone w katalogu: nazwa, opis i schemat wejścia do złożenia definicji. */
@@ -37,6 +46,9 @@ interface ToolSearchDeps {
 /** Największa dopuszczalna wartość max_results. */
 const MAX_RESULTS_CAP = 50;
 
+/**
+ * Opis narzędzia ToolSearch przekazywany modelowi.
+ */
 const TOOL_SEARCH_DESCRIPTION = `Wyszukuje narzędzia odroczone (deferred) i zwraca ich definicje w bloku <functions>, gotowe do wywołania.
 
 # Instrukcje
@@ -49,6 +61,9 @@ NIE należy używać do narzędzi już dostępnych; ich schematy są znane bez w
 
 Przykład: query „select:Fetch,SearchWeb”, max_results 5.`;
 
+/**
+ * Schemat wejścia narzędzia ToolSearch: zapytanie oraz największa liczba zwracanych definicji.
+ */
 const TOOL_SEARCH_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
@@ -139,7 +154,16 @@ function createToolSearchTool(deps: ToolSearchDeps = {}): ToolDefinition {
   };
 }
 
+/**
+ * Domyślny zestaw narzędzi pomocniczych.
+ */
 const META_TOOLS: readonly ToolDefinition[] = [createToolSearchTool()];
 
 export { TOOL_SEARCH, TOOL_SEARCH_DESCRIPTION, TOOL_SEARCH_SCHEMA, createToolSearchTool, matchTools, renderFunctions, META_TOOLS };
 export type { DeferredTool, FailedServer, ToolSearchDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
