@@ -1,12 +1,20 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Narzędzia wbudowane Danaco Code CLI
+Odpowiedzialność: Dokument opisuje skład narzędzi wbudowanych, model pracy w tle, wykaz startowy, mechanizm przenoszenia kodu, widoki dla Operatora, panel zadań oraz zmienne konfiguracji.
+Zależności:       Moduły src/tools/native, src/tools oraz skrypt scripts/tools-import.ts.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Narzędzia wbudowane Danaco Code CLI
 
-Dokument opisuje narzędzia wbudowane w Danaco Code CLI w repozytorium `/danaco-nexus/danaco-projects/danaco-code`: skład, model pracy w tle, wykaz startowy i ładowanie definicji na żądanie, mechanizm przenoszenia kodu narzędzi, widoki dla Operatora, panel zadań w tle oraz zmienne `DANACO_…`. Ścieżki bez przedrostka odnoszą się do katalogu repozytorium. Liczby pochodzą z pliku `src/tools/native/IMPORT.json` (przeniesienie z 20.11.2026, rewizja źródła `4ad9a25cfa8cead6691ed0f5fc06ad038f9d4fda`) oraz z uruchomień wykonanych 19 i 20.11.2026.
+Dokument opisuje narzędzia wbudowane w Danaco Code CLI w repozytorium produktu: skład, model pracy w tle, wykaz startowy i ładowanie definicji na żądanie, mechanizm przenoszenia kodu narzędzi, widoki dla Operatora, panel zadań w tle oraz zmienne `DANACO_…`. Ścieżki bez przedrostka odnoszą się do katalogu repozytorium. Liczby pochodzą z pliku `src/tools/native/IMPORT.json` oraz z uruchomień testów i kontroli typów.
 
 ## 1. Skład
 
-Kod narzędzi powstaje w katalogu `/danaco-nexus/danaco-projects/danaco-code-mcp/native` (gałąź `main` repozytorium `/danaco-nexus/danaco-projects/danaco-code-mcp`). Do Code CLI trafia wpięta kopia `src/tools/native`: 989 plików, 16 programów, 130 narzędzi, 19 pluginów. Plików kopii nie zmienia się w Code CLI; zmianę wykonuje się w źródle i przenosi ponownie (punkt 4).
+Kod narzędzi powstaje w katalogu `native` osobnego repozytorium `danaco-code-mcp` (gałąź `main`). Do Code CLI trafia wpięta kopia `src/tools/native`: 989 plików, 16 programów, 130 narzędzi, 19 pluginów. Plików kopii nie zmienia się w Code CLI; zmianę wykonuje się w źródle i przenosi ponownie (punkt 4).
 
 | Program | Liczba narzędzi | Narzędzia |
 |---|---|---|
@@ -76,7 +84,7 @@ Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_ENGINE_SYSTEM_PROMPT`
 | `bun scripts/tools-import.ts --check` | porównuje kopię z wykazem `IMPORT.json` i ze źródłem | 0: kopia zgodna; 1: kopia zmieniona poza przeniesieniem; 2: kopia nienaruszona, lecz starsza od źródła |
 | `bun scripts/tools-import.ts --check --no-source` | kontrola kopii bez dostępu do źródła | 0 albo 1 |
 
-Katalog źródła wskazuje opcja `--source <ścieżka>` albo zmienna `DANACO_TOOLS_IMPORT_SOURCE`; wartość domyślna to `/danaco-nexus/danaco-projects/danaco-code-mcp/native`. Poza kopią pozostają katalogi `node_modules`, `tests`, `bench`, `docs`, `coverage`, `core/scripts`, `media/assets/store` oraz pliki `*.test.ts`, `README.md`, `plugin.source.json`, `.gitignore`, `package.json`, `bun.lock`, `bunfig.toml`, `tsconfig.json`. Plik `IMPORT.json` zapisuje stan źródła (ścieżka, rewizja, gałąź), liczniki, zależności wykonawcze, pluginy z narzędziami i skróty SHA-256 plików kopii.
+Katalog źródła wskazuje opcja `--source <ścieżka>` albo zmienna `DANACO_TOOLS_IMPORT_SOURCE`; wartość domyślna wskazuje katalog `native` repozytorium `danaco-code-mcp`. Poza kopią pozostają katalogi `node_modules`, `tests`, `bench`, `docs`, `coverage`, `core/scripts`, `media/assets/store` oraz pliki `*.test.ts`, `README.md`, `plugin.source.json`, `.gitignore`, `package.json`, `bun.lock`, `bunfig.toml`, `tsconfig.json`. Plik `IMPORT.json` zapisuje stan źródła (ścieżka, rewizja, gałąź), liczniki, zależności wykonawcze, pluginy z narzędziami i skróty SHA-256 plików kopii.
 
 ## 5. Widoki dla Operatora
 
@@ -117,7 +125,7 @@ Panel buduje `src/view/work-panel.ts` z rejestru zadań rdzenia (`Executor.works
 | Polecenie Operatora | Działanie w rdzeniu | Odpowiedź |
 |---|---|---|
 | `/tasks` | brak; odczyt `works()` | limity i wykaz `work-N`: stan, czas, priorytet, narzędzie, notatka |
-| `/tasks stop work-N [powód]` | `Executor.stop(id, powód)` | „Zatrzymywanie zadania work-N.”, „Zadanie work-N jest już zakończone (stan).” albo „Nie ma zadania work-N w tej sesji.” |
+| `/tasks stop work-N [powód]` | `Executor.stop(id, powód)` | „Zatrzymywanie zadania work-N.”, „Zadanie work-N jest już zakończone (stan).” albo komunikat o braku zadania work-N. |
 | `/tasks parallel N` | `Executor.configure({ parallel: N })`, N od 1 | „Limit równoległości: N.” |
 | `/tasks parallel <Narzędzie> N` | `configure({ parallelPerTool })` z kluczem nazwy narzędzia wielkimi literami | „Limit równoległości narzędzia <Narzędzie>: N.” |
 | `/tasks priority work-N P` | `Executor.prioritize(id, P)`, P od -1000 do 1000; tylko zadanie w kolejce | „Priorytet zadania work-N: P.” albo odmowa dla zadania, które nie czeka |
@@ -131,7 +139,7 @@ Polecenie `/tasks` (`src/commands/builtin/extra.ts`) bez argumentów zwraca efek
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
 | `DANACO_SESSION` | katalog sesji Code CLI (ustawia `src/tools/bridge/session.ts`) | katalog sesji; wszystkie pliki narzędzi leżą w `<DANACO_SESSION>/native` |
-| `DANACO_TOOLS_IMPORT_SOURCE` | `/danaco-nexus/danaco-projects/danaco-code-mcp/native` | katalog źródła dla `scripts/tools-import.ts` |
+| `DANACO_TOOLS_IMPORT_SOURCE` | katalog `native` repozytorium `danaco-code-mcp` | katalog źródła dla `scripts/tools-import.ts` |
 | `DANACO_ENGINE_SYSTEM_PROMPT` | tekst z punktu 2 | bazowa konfiguracja systemowa wysyłana do modelu |
 | `DANACO_TOOLS_CORE_RESULT_LIMIT` | 1000 | limit znaków wyniku w kontekście |
 | `DANACO_TOOLS_CORE_RESULT_LIMIT_MAX` | 200000 | górna granica limitu jednego wywołania (`max_chars`) |
@@ -181,3 +189,9 @@ Wykonawca przyjmuje opcję `target`: transport `ExecutionTransport` z `src/trans
 | Adapter kontraktu: widok potwierdzenia i zdarzenia | `tests/tools/bridge/contract.test.ts` | 5 |
 
 Polecenia kontroli: `bun x tsc -p tsconfig.json` oraz `bun test tests/view tests/service/tool-events.test.ts tests/commands tests/tools/bridge`.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->

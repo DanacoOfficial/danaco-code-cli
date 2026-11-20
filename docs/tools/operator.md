@@ -1,7 +1,16 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!--
+Dokument:         Funkcje Operatora w Danaco Code CLI
+Odpowiedzialność: Dokument opisuje moduł Operatora, polecenia Operatora oraz kontrakt okien w protokole usługi.
+Zależności:       Moduły src/operator, src/commands/builtin/operator.ts oraz src/service/operator.ts.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Funkcje Operatora w Danaco Code CLI
 
-Dokument opisuje moduł `/danaco-nexus/danaco-projects/danaco-code/src/operator`, polecenia Operatora w `/danaco-nexus/danaco-projects/danaco-code/src/commands/builtin/operator.ts` oraz kontrakt okien w protokole usługi (`/danaco-nexus/danaco-projects/danaco-code/src/service/operator.ts`). Stan: 19.11.2026.
+Dokument opisuje moduł `src/operator`, polecenia Operatora w `src/commands/builtin/operator.ts` oraz kontrakt okien w protokole usługi (`src/service/operator.ts`).
 
 ## 1. Rola Operatora
 
@@ -91,3 +100,9 @@ Blokadę końca tury agenta debugowania w pętli Code CLI daje `runLockedLoop(op
 ## 5. Testy
 
 `bun test tests/operator tests/service/operator.test.ts` — 24 testy w 5 plikach: `tests/operator/session.test.ts`, `assistants.test.ts`, `commands.test.ts`, `debug-lock.test.ts` oraz `tests/service/operator.test.ts`; symulowana sesja i zaślepki pętli oraz modelu w `tests/operator/support.ts`.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
