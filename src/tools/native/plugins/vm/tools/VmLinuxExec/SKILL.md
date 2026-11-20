@@ -144,7 +144,7 @@ forma cloud dostępna: wywołaj VmLinuxExec ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `ERR skill_required: Skill maszyny maszyna-linux nie został odczytany w tej sesji. Najpierw wywołaj VmLinuxInfo.` — wykonaj `VmLinuxInfo` i ponów.
+- `ERR skill_required: Skill maszyny maszyna-linux nie został odczytany … Najpierw wywołaj VmLinuxInfo.` — wykonaj `VmLinuxInfo` i ponów.
 - `ERR waiting_command: Polecenie czekające (…) jest odrzucane.` — usuń czekanie; wynik przyjdzie sam.
 - `ERR invalid_argument: Podaj dokładnie jedno z pól: command albo commands.` — podano oba pola albo żadne.
 - `ERR invalid_argument: Pole cwd musi być ścieżką względną wobec katalogu pracy maszyny, bez „..”.`

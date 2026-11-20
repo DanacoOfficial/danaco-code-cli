@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmDesignStudioInfo` zwraca skrócony opis każdej puli sandboxa projektowego (`design-studio-…`, jedna pula na rodzaj sandboxa): profile, gniazda, zasoby, limity, role i katalog pracy, a pełny opis razem ze skillem maszyny `vm-design-studio` zapisuje w plikach `$DANACO_SESSION/native/vm/pools/<pula>.md`. Odczyt oznacza skill jako znany w tej sesji; bez niego `VmDesignStudioStart` i `VmDesignStudioExec` są odrzucane. Zapisuje też dokumentację środowiska `design-studio` dla formy z pola `form` (bez pola: obu form) w `$DANACO_SESSION/native/vm/guides/design-studio[-<forma>].md` i podaje stan obu form.
+`VmDesignStudioInfo` zwraca skrócony opis każdej puli sandboxa projektowego (`design-studio-…`, jedna pula na rodzaj sandboxa): profile, gniazda, zasoby, limity, role i katalog pracy, a pełny opis razem ze skillem maszyny `vm-design-studio` zapisuje w plikach `$DANACO_SESSION/native/vm/pools/<pula>.md`. Odczyt oznacza skill jako znany w bieżącej sesji; bez niego `VmDesignStudioStart` i `VmDesignStudioExec` są odrzucane. Zapisuje też dokumentację środowiska `design-studio` dla formy z pola `form` (bez pola: obu form) w `$DANACO_SESSION/native/vm/guides/design-studio[-<forma>].md` i podaje stan obu form.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -79,7 +79,7 @@ katalog pracy: /praca
 opis pełny i skill vm-design-studio: $DANACO_SESSION/native/vm/pools/design-studio-3d.md (427 zn.)
 sekcje skilla (parametr section): Start i praca; Pułapki
 dokumentacja środowiska design-studio (local, cloud): $DANACO_SESSION/native/vm/guides/design-studio.md (103176 zn.)
-formy pracy: local dostępna (host nexus, runtime docker (/usr/bin/docker), cpus 16, memory_mb 64216, disk_free_gb 412, state_dir /home/danaco/.local/share/danaco-code/vm/design-studio); cloud dostępna (połączenie unix:///run/danaco-vm-broker/api.sock)
+formy pracy: local dostępna (host <nazwa hosta>, runtime docker (<ścieżka programu>), cpus <liczba>, memory_mb <liczba>, disk_free_gb <liczba>, state_dir <katalog stanu>/design-studio); cloud dostępna (połączenie unix:///run/danaco-vm-broker/api.sock)
 forma wywołania: local (wartość domyślna)
 ```
 

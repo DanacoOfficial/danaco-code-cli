@@ -45,7 +45,7 @@ Narzędzie nie ma parametru wyboru polecenia; o kroku decyduje obecność `plan_
 | `idle_stop` | boolean | nie | Zatrzymanie po bezczynności zlecane przez zegar sesji uruchomionej z `ttl_min`: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza `plan_id` i `get_paths`. Nie służy do zatrzymania ręcznego. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Plan wymienia najwyżej 12 niepobranych plików z rozmiarem; pełny wykaz ścieżek jest w danych wyniku (`unfetched`). Plik liczy się jako pobrany, gdy został pobrany w tej sesji maszyny, ma ten sam rozmiar i ten sam skrót treści SHA-256 policzony w maszynie; plik, którego skrótu maszyna nie podała, jest wykazywany jako niepobrany.
+Plan wymienia najwyżej 12 niepobranych plików z rozmiarem; pełny wykaz ścieżek jest w danych wyniku (`unfetched`). Plik liczy się jako pobrany, gdy został pobrany w bieżącej sesji maszyny, ma ten sam rozmiar i ten sam skrót treści SHA-256 policzony w maszynie; plik, którego skrótu maszyna nie podała, jest wykazywany jako niepobrany.
 
 ## Formy pracy
 
@@ -65,7 +65,7 @@ Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESS
 
 ## Przykłady
 
-Krok 1, podgląd:
+Pierwszy krok, podgląd:
 
 ```json
 {}
@@ -77,7 +77,7 @@ niepobrane pliki: 2 z 4 (20.0 KB): logi/build.log 20.0 KB; nowy.txt 1 B
 wykonanie: plan_id=plan-2 z get_paths i target_dir, aby pobrać pliki przed zatrzymaniem
 ```
 
-Krok 2, pobranie katalogu `logi` i zatrzymanie:
+Drugi krok, pobranie katalogu `logi` i zatrzymanie:
 
 ```json
 { "plan_id": "plan-2", "get_paths": ["logi"], "target_dir": "/projekty/app/wyniki" }

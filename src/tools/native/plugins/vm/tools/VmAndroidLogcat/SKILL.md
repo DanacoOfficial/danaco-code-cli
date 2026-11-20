@@ -37,7 +37,7 @@ Narzędzie nie ma poleceń.
 | `lines` | integer | nie | Liczba wierszy pobieranych z urządzenia, od 1 do 100000. Domyślnie wartość klienta (500). |
 | `filter` | string | nie | Znaczniki dziennika w zapisie `znacznik:poziom`, na przykład `flutter:V *:S`, do 500 znaków; zastępuje `level`. Domyślnie brak. |
 | `level` | `V`, `D`, `I`, `W`, `E`, `F` | nie | Najniższy poziom wierszy: szczegółowy, diagnostyczny, informacyjny, ostrzeżenie, błąd, krytyczny. Pomijany, gdy podano `filter`. Domyślnie `W`. |
-| `since_start` | boolean | nie | Zostawia wiersze od ostatniego udanego `VmAndroidRun` (albo `VmAndroidInstall` z `run`) w tej sesji maszyny; wiersze bez znacznika czasu zostają. Domyślnie `false`. |
+| `since_start` | boolean | nie | Zostawia wiersze od ostatniego udanego `VmAndroidRun` (albo `VmAndroidInstall` z `run`) w bieżącej sesji maszyny; wiersze bez znacznika czasu zostają. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 ## Formy pracy
@@ -147,7 +147,7 @@ forma cloud dostępna: wywołaj VmAndroidLogcat ponownie z form="cloud"
 
 - `brak wierszy dziennika` przy domyślnym poziomie `W` nie oznacza, że aplikacja nic nie zapisała: wiersze informacyjne i diagnostyczne wymagają `level: "I"` albo `"D"`.
 - `filter` zastępuje `level` w całości i przyjmuje wyłącznie znaczniki dziennika (`znacznik:poziom`); wyrażenie regularne ani fragment tekstu nie zadziała. Bez końcowego `*:S` zostają wiersze pozostałych znaczników.
-- `since_start` bez wcześniejszego `VmAndroidRun` w tej sesji maszyny niczego nie zawęża: wynik obejmuje cały pobrany dziennik.
+- `since_start` bez wcześniejszego `VmAndroidRun` w bieżącej sesji maszyny niczego nie zawęża: wynik obejmuje cały pobrany dziennik.
 - `lines` ogranicza liczbę wierszy pobieranych z urządzenia przed filtrem `since_start` i skracaniem; przy gadatliwej aplikacji zwiększ `lines`, aby początek awarii nie wypadł.
 - Bez `package` ślad stosu jest obcinany do 5 pierwszych ramek, które zwykle należą do systemu; ramki aplikacji pokaże wywołanie z `package`.
 - `EXIT 1 …` z komunikatem klienta — brak sesji; sprawdź `VmAndroidStatus`.

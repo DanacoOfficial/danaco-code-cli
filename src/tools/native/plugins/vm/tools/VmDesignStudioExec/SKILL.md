@@ -149,7 +149,7 @@ forma cloud dostępna: wywołaj VmDesignStudioExec ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `ERR skill_required: Skill maszyny vm-design-studio nie został odczytany w tej sesji.` — najpierw `VmDesignStudioInfo`.
+- `ERR skill_required: Skill maszyny vm-design-studio nie został odczytany …` — najpierw `VmDesignStudioInfo`.
 - `ERR invalid_argument: Podaj dokładnie jedno z pól: command albo commands.` — brak obu pól albo oba naraz.
 - `ERR waiting_command: Polecenie czekające (…) jest odrzucane.` — usuń oczekiwanie; długie zadanie uruchom zwykłym poleceniem z odpowiednim `timeout_s`, wynik przyjdzie sam.
 - `ERR invalid_argument: Pole cwd musi być ścieżką względną wobec katalogu pracy maszyny, bez „..”.` — katalog spoza katalogu pracy ustaw w samym poleceniu (`cd /ścieżka && …`).

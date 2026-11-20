@@ -43,7 +43,7 @@ Narzędzie nie ma parametru wyboru polecenia; tryb wyznacza to z pól `path`, `l
 | `target_dir` | string | z `fetch_id` | Katalog docelowy odbioru na serwerze; ścieżka przechodzi kontrolę zapisu. |
 | `samples` | integer | nie | Liczba próbek renderu pliku `.blend`, od 1 do 100000. Domyślnie wartość projektu. |
 | `resolution` | string | nie | Rozdzielczość w zapisie `SZERxWYS`, na przykład `1920x1080`. Domyślnie wartość projektu. |
-| `frames` | string | nie | Klatka `A` albo zakres `A-B`, na przykład `1-10`. Domyślnie wartość projektu. |
+| `frames` | string | nie | Pojedyncza klatka albo zakres od–do, na przykład `1-10`. Domyślnie wartość projektu. |
 | `format` | `png`, `exr`, `mp4`, `webm`, `mov` | nie | Format wyniku. Domyślnie wartość projektu. |
 | `quality` | `draft`, `looks`, `delivery` | nie | Jakość renderu HyperFrames. Domyślnie wartość projektu. |
 | `fps` | integer | nie | Liczba klatek na sekundę, od 1 do 240. Domyślnie wartość projektu. |

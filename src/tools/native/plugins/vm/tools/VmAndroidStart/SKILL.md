@@ -80,7 +80,7 @@ Start przed odczytem skilla maszyny:
 ```
 
 ```text
-ERR skill_required: Skill maszyny android-emulator nie został odczytany w tej sesji. Najpierw wywołaj VmAndroidInfo.
+ERR skill_required: Skill maszyny android-emulator nie został odczytany … Najpierw wywołaj VmAndroidInfo.
 ```
 
 Limit Operatora dla `ttl_min`:
@@ -131,7 +131,7 @@ forma cloud dostępna: wywołaj VmAndroidStart ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `ERR skill_required: Skill maszyny android-emulator nie został odczytany w tej sesji.` — najpierw `VmAndroidInfo`.
+- `ERR skill_required: Skill maszyny android-emulator nie został odczytany …` — najpierw `VmAndroidInfo`.
 - Rozdzielczość ekranu zależy od `profile`; współrzędne dla `VmAndroidInput` bierz ze zrzutu albo z `VmAndroidUi` tej sesji.
 - `ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora).` — schemat dopuszcza 1440, limit Operatora jest niższy.
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.

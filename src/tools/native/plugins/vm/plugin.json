@@ -1268,7 +1268,7 @@
     {
       "name": "DANACO_VM_LOCAL_ANDROID_DEVICE_TOOLS_DIR",
       "default": "(pusta)",
-      "description": "katalog hosta z podkatalogiem `bin` narzędzi urządzenia (na danaco-nexus `/danaco-nexus/danaco-programs/code/android-emulator/urzadzenie`); pusta wartość albo brak podkatalogu pomija krok",
+      "description": "katalog hosta z podkatalogiem `bin` narzędzi urządzenia (katalog `urzadzenie` programu emulatora w obszarze programów hosta katalogu); pusta wartość albo brak podkatalogu pomija krok",
       "source": "vm/README.md"
     },
     {
@@ -1579,13 +1579,13 @@
     },
     {
       "name": "DANACO_VM_LOCAL_CATALOG_DIR",
-      "default": "/danaco-nexus/danaco-programs/catalog",
+      "default": "katalog `catalog` obszaru programów hosta katalogu",
       "description": "katalog wzorców na hoście katalogu (i na hoście Code CLI, gdy tam leży)",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_VM_LOCAL_CATALOG_HOST",
-      "default": "danaco-nexus",
+      "default": "host katalogu programów z konfiguracji profilu",
       "description": "host, z którego kopiowany jest katalog leżący poza hostem Code CLI",
       "source": "vm/README.md"
     },

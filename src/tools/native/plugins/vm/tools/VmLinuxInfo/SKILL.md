@@ -71,7 +71,7 @@ katalog pracy: /home/danaco/praca
 opis pełny i skill maszyna-linux: $DANACO_SESSION/native/vm/pools/linux.md (430 zn.)
 sekcje skilla (parametr section): Start i praca; Pułapki
 dokumentacja środowiska linux (local, cloud): $DANACO_SESSION/native/vm/guides/linux.md (80607 zn.)
-formy pracy: local dostępna (host nexus, runtime docker (/usr/bin/docker), cpus 16, memory_mb 64216, disk_free_gb 412, state_dir /home/danaco/.local/share/danaco-code/vm/linux); cloud dostępna (połączenie unix:///run/danaco-vm-broker/api.sock)
+formy pracy: local dostępna (host <nazwa hosta>, runtime docker (<ścieżka programu>), cpus <liczba>, memory_mb <liczba>, disk_free_gb <liczba>, state_dir <katalog stanu>/linux); cloud dostępna (połączenie unix:///run/danaco-vm-broker/api.sock)
 forma wywołania: local (wartość domyślna)
 ```
 

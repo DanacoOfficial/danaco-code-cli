@@ -147,7 +147,7 @@ forma cloud dostępna: wywołaj VmWindowsInput ponownie z form="cloud"
 - `ERR waiting_command: Akcja pause może trwać najwyżej 1 s.` — zamiast czekać, wykonaj zrzut i oceń `diff_since`.
 - `ERR invalid_argument: actions[0].action: dozwolone: move, click, type, paste, key, pause, key_combo` — akcje `scroll`, `drag` i `tap` nie istnieją w tej puli; przewijaj akcją `key`.
 - `0/N akcji potwierdzonych` i `EXIT 1 …` — błąd klienta maszyn, np. brak sesji; przed ponowieniem wykonaj zrzut, bo część akcji mogła zadziałać.
-- Bez wcześniejszego zrzutu w tej sesji maszyny współrzędne nie są sprawdzane; zrzut z `region` albo `scale` zachowuje jako granicę rozdzielczość pełnego ekranu.
+- Bez wcześniejszego zrzutu w bieżącej sesji maszyny współrzędne nie są sprawdzane; zrzut z `region` albo `scale` zachowuje jako granicę rozdzielczość pełnego ekranu.
 - Pauza `seconds: 0` jest odrzucana przez schemat (`seconds: więcej niż 0`); pomiń akcję albo podaj na przykład 0.5.
 - `ERR invalid_argument: Akcja click wymaga obu pól x i y albo żadnego z nich.` — kliknięcie z samą `x` albo samą `y`; podaj obie współrzędne.
 

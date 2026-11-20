@@ -38,7 +38,7 @@ Narzędzie nie ma poleceń.
 | `paths` | array<string> | tak | Ścieżki plików i katalogów względem `/praca`, od 1 do 100 pozycji, każda do 300 znaków, gwiazdka dozwolona. |
 | `target_dir` | string | tak | Katalog docelowy na serwerze; ścieżka przechodzi kontrolę zapisu. Brakujące katalogi powstają. |
 | `replace` | boolean | nie | Pozwala nadpisać pliki o innej treści; poprzednia treść trafia do migawki sesji (`op-N`). Domyślnie `false`. |
-| `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w tej sesji maszyny. Domyślnie `false`. |
+| `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w bieżącej sesji maszyny. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od poprzedniego pobrania K`, `chronione pominięte K`, `pominięte przez maszynę: …`.
@@ -152,7 +152,7 @@ forma cloud dostępna: wywołaj VmDesignStudioGet ponownie z form="cloud"
 - `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `target_dir` w obszarze chronionym.
 - `ERR invalid_argument: Pole paths: wartość nie może zaczynać się od „-”.` — ścieżka nie może wyglądać jak opcja.
 - Po `VmDesignStudioStop` pobranie jest niemożliwe: dane maszyny już nie istnieją.
-- `newer_only` porównuje z poprzednim pobraniem w tej sesji maszyny, nie z zawartością `target_dir`: plik usunięty z serwera po pobraniu nie wróci, dopóki nie zmieni się w maszynie.
+- `newer_only` porównuje z poprzednim pobraniem w bieżącej sesji maszyny, nie z zawartością `target_dir`: plik usunięty z serwera po pobraniu nie wróci, dopóki nie zmieni się w maszynie.
 - Według skilla maszyny klient sandboxa wymaga obejrzenia arkusza podglądu przed pobraniem; odmowa przychodzi jako `EXIT` z komunikatem klienta. Najpierw `VmDesignStudioSheet`.
 
 ## Narzędzia powiązane
