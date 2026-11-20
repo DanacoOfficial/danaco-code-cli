@@ -97,7 +97,7 @@ interface NativeOptions {
   origin?: string;
   /** Sygnał końca tury agenta głównego; podłączony zleca stan początkowy i punkt kontrolny SessionCheckpoint po każdej turze. */
   turnSignal?: TurnSignal;
-  /** Interfejsy dostarczane przez Code CLI (`usage`, `hooks`, `vm_client`, `sub_assist_model`, `sub_assist_main_context`, `sub_assist_window`, `sub_assist_main_stream`, `sub_assist_main_control`) albo zastępujące domyślne. */
+  /** Interfejsy dostarczane przez Code CLI (`usage`, `hooks`, `vm_backends`, `sub_assist_model`, `sub_assist_main_context`, `sub_assist_window`, `sub_assist_main_stream`, `sub_assist_main_control`) albo zastępujące domyślne. */
   services?: Record<string, unknown>;
   definitions?: boolean;
   plugins?: string;

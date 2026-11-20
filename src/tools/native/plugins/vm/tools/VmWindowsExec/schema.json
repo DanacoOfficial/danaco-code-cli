@@ -3,6 +3,14 @@
   "input_schema": {
     "type": "object",
     "properties": {
+      "form": {
+        "type": "string",
+        "enum": [
+          "local",
+          "cloud"
+        ],
+        "description": "Forma pracy: local (maszyna budowana z wzorca na hoście Code CLI z jego zasobów) albo cloud (gotowa maszyna w chmurze maszyn wirtualnych). Domyślnie forma trwającej sesji maszyny z rejestru sesji, a bez niej wartość DANACO_TOOLS_VM_FORM_DEFAULT (auto: local, gdy host obsłuży środowisko, inaczej cloud)."
+      },
       "vm_session": {
         "type": "string",
         "minLength": 1,

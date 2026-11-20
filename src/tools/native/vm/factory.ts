@@ -5,11 +5,12 @@
 import { defineTool, ToolError } from "../core/index.ts";
 import type { JsonSchemaProperty, KeepMode, SideEffects, ToolDefinition, ToolResult } from "../core/index.ts";
 import { toolInstall, toolLogcat, toolRun, toolUi } from "./android.ts";
+import { resolveBackends } from "./backend.ts";
 import { vmSessionOf } from "./call.ts";
-import type { Call } from "./call.ts";
+import type { Call, CallBase } from "./call.ts";
 import { isAssigned } from "./catalog.ts";
-import { resolveClient } from "./client.ts";
 import { toolExec } from "./exec.ts";
+import { chooseForm, FORM_FIELD, formRefusal } from "./forms.ts";
 import { beginUse, endUse, sweepIdle } from "./idle.ts";
 import { ANDROID_PROFILES, OPERATIONS, POOLS, RENDER_FORMATS, RENDER_QUALITY, STUDIO_PROFILES, SYSTEMS, TOUCH_ACTIONS, toolName, VNC_ACTIONS, WORK_DIRECTORIES } from "./names.ts";
 import type { Operation, Pool } from "./names.ts";
@@ -39,6 +40,12 @@ interface OperationSpec {
 }
 
 const GLOBS: JsonSchemaProperty = { type: "string", minLength: 1, maxLength: 300 };
+
+const INFO_FORM_FIELD: JsonSchemaProperty = {
+  ...FORM_FIELD,
+  description:
+    "Forma pracy: local (maszyna budowana z wzorca na hoście Code CLI z jego zasobów) albo cloud (gotowa maszyna w chmurze maszyn wirtualnych); wywołanie zapisuje dokumentację środowiska tej formy. Domyślnie dokumentacja obu form, a forma wywołania z rejestru sesji albo z wartości DANACO_TOOLS_VM_FORM_DEFAULT.",
+};
 const REGION: JsonSchemaProperty = {
   type: "object",
   properties: {
@@ -61,7 +68,7 @@ const IMAGE: Properties = {
 };
 
 function sessionProperties(pool: Pool): Properties {
-  const base: Properties = { vm_session: { type: "string", minLength: 1, maxLength: 100, pattern: "^[A-Za-z0-9._@-]+$", description: "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI." } };
+  const base: Properties = { form: FORM_FIELD, vm_session: { type: "string", minLength: 1, maxLength: 100, pattern: "^[A-Za-z0-9._@-]+$", description: "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI." } };
   if (pool === "design-studio") base["profile"] = { type: "string", enum: Object.keys(STUDIO_PROFILES), description: "Profil sandboxa; wymagany przy starcie, przy kilku otwartych sandboxach wskazuje właściwy. Domyślnie brak." };
   return base;
 }
@@ -142,7 +149,8 @@ function inputDescription(pool: Pool): string {
 const SPECS: Record<Operation, OperationSpec> = {
   info: {
     sideEffects: "read",
-    describe: (pool) => "Zwraca skrócony opis puli " + pool + " (" + SYSTEMS[pool] + "): zasoby, limity, role i katalog pracy; pełny opis i skill maszyny zapisuje w pliku sesji. Odczyt jest wymagany przed " + toolName(pool, "start") + " i " + toolName(pool, "exec") + ". NIE należy używać do operacji na maszynie.",
+    describe: (pool) =>
+      "Zwraca skrócony opis puli " + pool + " (" + SYSTEMS[pool] + "): zasoby, limity, role i katalog pracy, oraz stan obu form pracy; pełny opis i skill maszyny oraz dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Odczyt jest wymagany przed " + toolName(pool, "start") + " i " + toolName(pool, "exec") + ". NIE należy używać do operacji na maszynie.",
     properties: () => ({
       include_skill: { type: "boolean", description: "Zapisuje skill maszyny w pliku sesji i oznacza go jako odczytany. Domyślnie true." },
       section: { type: "string", minLength: 1, maxLength: 120, description: "Fragment nagłówka sekcji skilla zwracanej w wyniku zamiast opisu puli. Domyślnie brak." },
@@ -335,21 +343,29 @@ async function runTracked(call: Call): Promise<ToolResult> {
   return note === "" ? result : { ...result, text: result.text + "\n" + note };
 }
 
-/** Wspólny przebieg wywołania: przydział puli, strażnica skilla, tor zapasowy sesji bezczynnych, operacja. */
+/**
+ * Wspólny przebieg wywołania: przydział puli, strażnica skilla, wybór formy, odmowa formy niedostępnej bez wywołania
+ * backendu, tor zapasowy sesji bezczynnych i operacja. `Info` nie wywołuje backendu, więc podaje stan form bez odmowy.
+ */
 async function runOperation(pool: Pool, operation: Operation, input: Record<string, unknown>, context: Parameters<ToolDefinition["run"]>[1]): Promise<ToolResult> {
   const settings = readVmSettings(context.env);
   if (!isAssigned(context.env, pool)) throw new ToolError("pool_not_assigned", "Pula " + pool + " nie należy do przydziału maszyn tego profilu.");
-  const call: Call = { pool, operation, tool: toolName(pool, operation), input, context, settings, client: resolveClient(context, settings), vmSession: vmSessionOf(input, context, settings) };
-  if (SKILL_OPERATIONS.includes(operation)) requireSkill(call);
+  const base: CallBase = { pool, operation, tool: toolName(pool, operation), input, context, settings, backends: resolveBackends(context), vmSession: vmSessionOf(input, context, settings) };
+  if (SKILL_OPERATIONS.includes(operation)) requireSkill(base);
+  const choice = await chooseForm(base);
+  const call: Call = { ...base, form: choice.form, choice };
+  if (operation === "info") return SPECS.info.run(call);
+  const refusal = await formRefusal(call);
+  if (refusal !== null) return refusal;
   if (isTimedStop(operation, input)) return SPECS.stop.run(call);
-  const notes = operation === "info" ? [] : await sweepIdle(call);
+  const notes = await sweepIdle(call);
   const result = PASSIVE_OPERATIONS.includes(operation) ? await SPECS[operation].run(call) : await runTracked(call);
   return notes.length === 0 ? result : { ...result, text: notes.join("\n") + "\n" + result.text };
 }
 
 function buildTool(pool: Pool, operation: Operation): ToolDefinition {
   const spec = SPECS[operation];
-  const properties = operation === "info" ? spec.properties(pool) : { ...sessionProperties(pool), ...spec.properties(pool) };
+  const properties = operation === "info" ? { form: INFO_FORM_FIELD, ...spec.properties(pool) } : { ...sessionProperties(pool), ...spec.properties(pool) };
   const required = [...(spec.required ?? []), ...(pool === "design-studio" && operation === "start" ? ["profile", "project"] : [])];
   return defineTool({
     name: toolName(pool, operation),

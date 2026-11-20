@@ -2,7 +2,6 @@
 // Danaco Code
 // Version: 1.1.0
 
-/** Pule maszyn w kolejności wystawiania narzędzi. */
 const POOLS = ["linux", "windows", "android", "design-studio"] as const;
 type Pool = (typeof POOLS)[number];
 
@@ -31,66 +30,7 @@ const RENDER_QUALITY = ["draft", "looks", "delivery"] as const;
 const VNC_ACTIONS = ["move", "click", "type", "paste", "key", "pause", "key_combo", "drag", "scroll"] as const;
 const TOUCH_ACTIONS = ["tap", "swipe", "type", "key", "drag", "scroll"] as const;
 
-/** Operacje klienta danaco-vm; literały należą do interfejsu klienta i nie są widoczne dla agenta. */
-const CLIENT_OPERATIONS = {
-  pools: "strefy",
-  status: "stan",
-  start: "start",
-  stop: "stop",
-  windowsExec: "ssh",
-  unixExec: "shell",
-  download: "pobierz",
-  upload: "przeslij",
-  install: "instaluj",
-  launch: "uruchom",
-  ui: "ui",
-  logcat: "logcat",
-  render: "renderuj",
-  sheet: "arkusz",
-  preview: "podglad",
-  changeProfile: "zmien-profil",
-  screen: "ekran",
-  vnc: "vnc",
-  tap: "dotknij",
-  swipe: "przesun",
-  type: "pisz",
-  key: "klawisz",
-} as const;
-
-const CLIENT_FLAGS = {
-  session: "--zadanie",
-  queue: "--czekaj",
-  profile: "--profil",
-  project: "--projekt",
-  time: "--czas",
-  desktop: "--pulpit",
-  target: "--do",
-  replace: "--zastap",
-  lines: "--linie",
-  filter: "--filtr",
-  list: "--lista",
-  all: "--wszystkie",
-  cancel: "--anuluj",
-  fetch: "--pobierz",
-  samples: "--probki",
-  resolution: "--rozdzielczosc",
-  frames: "--klatki",
-  format: "--format",
-  quality: "--jakosc",
-  fps: "--fps",
-  crf: "--crf",
-  state: "--stan",
-  file: "--plik",
-} as const;
-
-const EXEC_VERBS: Record<Pool, string> = {
-  linux: CLIENT_OPERATIONS.unixExec,
-  windows: CLIENT_OPERATIONS.windowsExec,
-  android: CLIENT_OPERATIONS.unixExec,
-  "design-studio": CLIENT_OPERATIONS.unixExec,
-};
-
-/** Nazwy publiczne profili sandboxa studia i wartości przekazywane klientowi. */
+/** Nazwa publiczna profilu → nazwa profilu maszyn Danaco. */
 const STUDIO_PROFILES: Record<string, string> = { graphics: "grafika", web: "strony", "3d": "3d", animation: "animacja", video: "wideo" };
 const ANDROID_PROFILES: Record<string, string> = { phone: "telefon", tablet: "tablet" };
 
@@ -100,6 +40,10 @@ const COMMON_SKILL = "maszyny-wirtualne";
 
 /** Katalog pracy maszyny, względem którego liczone są ścieżki przesyłu. */
 const WORK_DIRECTORIES: Record<Pool, string> = { linux: "/home/danaco/praca", windows: "C:\\praca", android: "wejscie", "design-studio": "/praca" };
+
+function environmentOf(pool: string): Pool | undefined {
+  return POOLS.find((name) => pool === name || pool.startsWith(name + "-"));
+}
 
 function buildName(words: string): string {
   return words
@@ -116,7 +60,7 @@ function toolName(pool: Pool, operation: Operation): string {
 }
 
 export {
-  POOLS, OPERATION_ORDER, OPERATIONS, SYSTEMS, RENDER_FORMATS, RENDER_QUALITY, VNC_ACTIONS, TOUCH_ACTIONS, CLIENT_OPERATIONS, CLIENT_FLAGS,
-  EXEC_VERBS, STUDIO_PROFILES, ANDROID_PROFILES, POOL_SKILLS, COMMON_SKILL, WORK_DIRECTORIES, buildName, toolName,
+  POOLS, OPERATION_ORDER, OPERATIONS, SYSTEMS, RENDER_FORMATS, RENDER_QUALITY, VNC_ACTIONS, TOUCH_ACTIONS, STUDIO_PROFILES, ANDROID_PROFILES, POOL_SKILLS,
+  COMMON_SKILL, WORK_DIRECTORIES, environmentOf, buildName, toolName,
 };
 export type { Pool, Operation };

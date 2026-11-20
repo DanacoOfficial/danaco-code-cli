@@ -22,13 +22,27 @@ const seen = "sesja=" + process.env.DANACO_SESSION + " numer=" + process.env.DAN
 emit({ type: "result", subtype: "success", is_error: false, num_turns: 1, total_cost_usd: 0.02, result: "PODSUMOWANIE: " + seen });
 `;
 
-/** Zaślepka klienta maszyn: wypisuje otrzymane argumenty. */
-const VM_STUB = `console.log("vm-stub " + process.argv.slice(2).join(" "));
-`;
 
 const TASK = "Sprawdź katalog projektu i opisz jego zawartość w raporcie.";
 
 let session: TestSession;
+let broker: { stop(): void } | undefined;
+let headers: Record<string, unknown>[] = [];
+
+/** Zaślepka brokera maszyn Danaco na gnieździe uniksowym: zapisuje nagłówek żądania i odpowiada ramką `koniec`. */
+function startBroker(path: string): { stop(): void } {
+  return Bun.listen({
+    unix: path,
+    socket: {
+      data(socket, chunk) {
+        const line = Buffer.from(chunk).toString("utf8").split("\n")[0] ?? "";
+        const header = JSON.parse(line) as Record<string, unknown>;
+        headers.push(header);
+        socket.end(JSON.stringify({ typ: "koniec", ok: true, wynik: { strefa: header["strefa"], gniazda: 2, broker: "stub" } }) + "\n");
+      },
+    },
+  });
+}
 
 function script(path: string, body: string): void {
   writeFileSync(path, "#!" + process.execPath + "\n" + body, { mode: 0o700 });
@@ -60,8 +74,11 @@ beforeEach(() => {
     const bin = join(dir, "bin");
     mkdirSync(bin, { recursive: true });
     script(join(bin, "agent-stub.ts"), AGENT_STUB);
-    script(join(bin, "danaco-vm"), VM_STUB);
+    const socket = join(dir, "broker.sock");
+    headers = [];
+    broker = startBroker(socket);
     return {
+      DANACO_VM_CLOUD_LINUX_ENDPOINT: "unix://" + socket,
       PATH: bin + ":" + (process.env["PATH"] ?? "/usr/bin:/bin"),
       DANACO_TOOLS_AGENTS_CLI_COMMAND: join(bin, "agent-stub.ts"),
       DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE: join(dir, "state", "{user}"),
@@ -73,6 +90,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await session.close();
+  broker?.stop();
 });
 
 test("AgentStart returns at once and the end of the agent turn arrives as a delivery event; the agent process shares the session directory", async () => {
@@ -112,10 +130,10 @@ test("the programs catalog serves the search, the card and a background run with
   expect(run.text).toContain("out.txt 7 B");
 });
 
-test("a machine tool reaches the machine client command and delivers its output", async () => {
-  const status = await session.run("VmLinuxStatus", {});
-  expect(status.text).toContain("vm-stub --zadanie ");
-  expect(status.text).toContain(" linux stan");
+test("a machine tool in the cloud form reaches the Danaco machine endpoint and delivers its result", async () => {
+  const status = await session.run("VmLinuxStatus", { form: "cloud" });
+  expect(headers[0]).toMatchObject({ strefa: "linux", op: "stan" });
+  expect(status.text).toContain("gniazda: wolne 2/2");
 });
 
 test("the session has one task list: the native store with its board, shown by Status", async () => {

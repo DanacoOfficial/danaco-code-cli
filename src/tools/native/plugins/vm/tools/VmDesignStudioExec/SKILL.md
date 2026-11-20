@@ -32,6 +32,7 @@ Narzędzie nie ma poleceń. Wymagane jest dokładnie jedno z pól `command` i `c
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `command` | string | jedno z dwóch | Polecenie bash, od 1 do 20000 znaków; wyklucza `commands`. Domyślnie brak. |
@@ -45,6 +46,24 @@ Narzędzie nie ma poleceń. Wymagane jest dokładnie jedno z pól `command` i `c
 | `quiet_on_success` | boolean | nie | Przy kodzie wyjścia 0 zwraca sam wiersz stanu. Domyślnie `false`. |
 | `progress_regex` | string | nie | Wyrażenie regularne z pierwszą grupą liczbową, do 200 znaków; trafienie w wierszu wyjścia standardowego (nie błędów) daje zdarzenie stanu `postęp N%`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Forma `local`: polecenie działa jako `bash -lc` w `/praca` kontenera sandboxa; limit `timeout_s` pilnuje program `timeout` w kontenerze (po limicie jeszcze `DANACO_VM_LOCAL_STUDIO_EXEC_KILL_AFTER_S` s na zakończenie), a wynik ma wtedy wiersz `TIMEOUT` i kod 124. Zmienna `DANACO_STUDIO_PROFIL` podaje bieżący profil sandboxa. Błąd `sandbox sesji nie działa — zakończ sesję (Stop) i zacznij od nowa` oznacza, że kontener sesji zakończył pracę; pliki `/praca` zostają w katalogu stanu do `VmDesignStudioStop`.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `design-studio`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmDesignStudioInfo` w `$DANACO_SESSION/native/vm/guides/design-studio.md`.
+
+### Forma lokalna (`local`)
+
+- Polecenie: `<program> exec -w /praca -e DANACO_STUDIO_PROFIL=<profil> <kontener> timeout --kill-after=10 <limit> bash -lc <polecenie>`; kod 124 programu `timeout` daje wynik `TIMEOUT 124`. System sandboxa jest tylko do odczytu poza `/praca`, `/tmp` i `/home/studio`.
+- Wyjście jest zbierane z procesu SSH albo środowiska kontenerów; limit operacji to `timeout_s` plus 60 s (`DANACO_TOOLS_VM_CLIENT_MARGIN_S`).
+- Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"polecenie","polecenie":…,"czas_s":<timeout_s>}`; wyjście przychodzi ramkami `wyjscie`, kod z `wynik.kod`, a `wynik.przerwanie` = `przekroczony czas` daje `TIMEOUT 124`.
+- Wynik zachowuje ostatnie 2000000 znaków wyjścia (`DANACO_TOOLS_VM_CAPTURE_CHARS`). Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`.
+- Adres chmury `design-studio`: `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -93,6 +112,30 @@ Polecenie czekające:
 
 ```text
 ERR waiting_command: Polecenie czekające (tail -f) jest odrzucane. Wynik każdego zadania w tle jest doręczany samoczynnie; nie odpytuj i nie wstrzymuj pracy.
+```
+
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "command": "node --version", "profile": "web" }
+```
+
+```text
+OK 0 1.2 s
+v22.11.0
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "command": "node --version", "profile": "web" }
+```
+
+```text
+forma local niedostępna dla puli design-studio (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+forma cloud dostępna: wywołaj VmDesignStudioExec ponownie z form="cloud"
 ```
 
 ## Zasady działania

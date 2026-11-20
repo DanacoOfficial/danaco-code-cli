@@ -4,11 +4,10 @@
 
 import { cleanOutput, rejectWaitingCommand } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
-import { flagOf, invalid, listOf, numberOf, runClient, studioProfile, textOf } from "./call.ts";
+import { mergedOutput } from "./backend.ts";
+import type { VmResult } from "./backend.ts";
+import { dispatch, flagOf, invalid, listOf, numberOf, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
-import { mergedOutput } from "./client.ts";
-import type { ClientResult } from "./client.ts";
-import { CLIENT_FLAGS, EXEC_VERBS } from "./names.ts";
 import { isRecord, statusLine } from "./output.ts";
 
 /** Znacznik końca danych wejściowych w dokumencie osadzonym. */
@@ -76,12 +75,10 @@ function wrapUnix(command: string, cwd: string, env: [string, string][], stdin: 
   return prefix + "{ " + command + "\n} <<'" + STDIN_MARK + "'\n" + stdin + "\n" + STDIN_MARK;
 }
 
-/** Uruchamia jedno polecenie w maszynie czasownikiem puli; limit klienta to limit polecenia z marginesem. */
-function runCommand(call: Call, command: string, timeoutS: number, onOutput?: (line: string) => void): Promise<ClientResult> {
-  const operation = [EXEC_VERBS[call.pool], command, CLIENT_FLAGS.time, String(timeoutS)];
-  if (call.pool === "windows" && flagOf(call.input, "desktop")) operation.push(CLIENT_FLAGS.desktop);
-  operation.push(...studioProfile(call));
-  return runClient(call, operation, timeoutS + call.settings.numbers.CLIENT_MARGIN_S, onOutput);
+/** Uruchamia jedno polecenie w maszynie; limit operacji to limit polecenia z marginesem. */
+function runCommand(call: Call, command: string, timeoutS: number, onOutput?: (line: string) => void): Promise<VmResult> {
+  const desktop = call.pool === "windows" && flagOf(call.input, "desktop");
+  return dispatch(call, { op: "exec", command, commandTimeoutS: timeoutS, desktop }, timeoutS + call.settings.numbers.CLIENT_MARGIN_S, onOutput);
 }
 
 function compileFilter(source: string, name: string): RegExp | undefined {
@@ -100,7 +97,7 @@ interface Shaping {
 }
 
 /** Treść wyjścia polecenia po zastosowaniu trybu i filtra wierszy. */
-function shapeOutput(result: ClientResult, shaping: Shaping): string {
+function shapeOutput(result: VmResult, shaping: Shaping): string {
   if (shaping.mode === "none" || (shaping.quiet && result.code === 0)) return "";
   const text = shaping.mode === "stderr" ? cleanOutput(result.stderr) : mergedOutput(result);
   const wanted = shaping.mode === "errors" ? ERROR_PATTERN : shaping.filter;

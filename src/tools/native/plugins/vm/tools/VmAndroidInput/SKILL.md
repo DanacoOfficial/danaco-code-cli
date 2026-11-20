@@ -31,6 +31,7 @@ Narzędzie nie ma poleceń.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `actions` | array<object> | tak | Od 1 do 50 akcji wykonywanych kolejno; każda ma pole `action` i pola właściwe dla rodzaju akcji (tabela niżej). |
 | `screenshot_after` | boolean | nie | Wykonuje zrzut ekranu po serii do katalogu sesji; wiersz zrzutu jest dopisywany do wyniku. Domyślnie `false`. |
@@ -51,6 +52,22 @@ Akcje puli `android` (pole `action`):
 | `key` | `key` | klawisz urządzenia; nazwy podaje skill maszyny (`wstecz`, `home`, `enter`) |
 
 Współrzędne `x`, `y`, `x2`, `y2` to liczby całkowite od 0 do 10000 w pikselach ekranu. Schemat elementu `actions` zawiera wyłącznie pola używane przez akcje tej puli: `action`, `x`, `y`, `x2`, `y2`, `text`, `key`, `direction`, `amount`.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `android`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmAndroidInfo` w `$DANACO_SESSION/native/vm/guides/android.md`.
+
+### Forma lokalna (`local`)
+
+- Każda akcja to osobne żądanie z jednym gestem polecenia `input` urządzenia przez adb: `tap` → `input tap`, `swipe` i `drag` → `input swipe … 300`, `scroll` → przesunięcie o `amount` pikseli, `type` → `input text` (1–500 znaków ASCII), `key` → `input keyevent` (nazwy `enter`, `back`, `home`, `tab`, `del`, `menu`, `power`, `app_switch` i ich polskie odpowiedniki, `KEYCODE_…` albo kod liczbowy).
+- Współrzędne od 0 do 8192 (`DANACO_VM_LOCAL_ANDROID_MAX_COORDINATE`); błąd gestu przerywa serię, a wynik podaje liczbę wykonanych akcji. Limit 60 s na gest.
+- Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 4 wątki procesora, 4096 MB pamięci i 24 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Każda akcja to osobny nagłówek `{"op":"sterowanie","akcje":[…]}` z jedną akcją: `klik [x, y]`, `przesun {od, do, ms: 300}` (także `drag` i `scroll`), `pisz`, `klawisz` (nazwa przekazywana bez zmian).
+- Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`. Odmowa chmury (ramka `koniec` z `ok: false`) daje kod 1 (`DANACO_VM_CLOUD_FAILURE_CODE`) z treścią pola `blad`.
+- Adres chmury `android`: `DANACO_VM_CLOUD_ANDROID_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_ANDROID_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -97,6 +114,31 @@ Punkt poza ekranem ostatniego zrzutu (1080x240):
 ERR invalid_argument: Akcja tap: x=2000 poza ekranem 1080x240.
 ```
 
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "actions": [{"action": "tap", "x": 540, "y": 120}, {"action": "type", "text": "jan@example.pl"}, {"action": "key", "key": "enter"}], "screenshot_after": true, "diff_since": "last" }
+```
+
+```text
+3/3 akcji
+zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-2.png 1080x240 a5af1eaee395; zmiana 1.39% w 0,0 60x60
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "actions": [{"action": "tap", "x": 540, "y": 120}, {"action": "type", "text": "jan@example.pl"}, {"action": "key", "key": "enter"}], "screenshot_after": true, "diff_since": "last" }
+```
+
+```text
+forma local niedostępna dla puli android (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+- wirtualizacja KVM niedostępna: brak urządzenia /dev/kvm
+forma cloud dostępna: wywołaj VmAndroidInput ponownie z form="cloud"
+```
+
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
@@ -106,6 +148,7 @@ ERR invalid_argument: Akcja tap: x=2000 poza ekranem 1080x240.
 - Współrzędne są porównywane z wymiarami ostatniego zrzutu ekranu tej sesji maszyny; przed pierwszym zrzutem granica nie jest sprawdzana.
 - Akcji wykonanych w maszynie nie da się cofnąć; `Undo` ich nie obejmuje. Zrzut po serii trafia zawsze do katalogu sesji.
 - Po błędzie klienta wynik podaje liczbę akcji wykonanych przed błędem i numer akcji, która zawiodła; zrzut nie jest wykonywany.
+- Forma `local`: `type` przyjmuje tylko ASCII (do 500 znaków), a `key` nazwy `enter`, `wstecz`, `home`, `tab`, `del`, `menu`, `power`, `gora`, `dol`, `lewo`, `prawo`, `KEYCODE_…` albo kod liczbowy.
 
 ## Pułapki i typowe błędy
 

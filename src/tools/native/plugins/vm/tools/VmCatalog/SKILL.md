@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmCatalog` czyta wykaz pul maszyn wirtualnych dostępnych dla profilu. Bez wskazania puli zwraca wiersz zasad wspólnych i po jednym wierszu na pulę: nazwa, system, liczba gniazd, nazwa skilla maszyny ze znacznikiem `(odczytany)` i grupa pul. Ze wskazaniem puli zwraca jej skrócony opis (zasoby, limity, role, katalog pracy), a pełny opis ze skillem maszyny zapisuje w pliku sesji. Narzędzie niczego nie uruchamia.
+`VmCatalog` czyta wykaz pul maszyn wirtualnych dostępnych dla profilu. Bez wskazania puli zwraca wiersz zasad wspólnych i po jednym wierszu na pulę: nazwa, system, liczba gniazd, nazwa skilla maszyny ze znacznikiem `(odczytany)` i grupa pul. Ze wskazaniem puli zwraca jej skrócony opis (zasoby, limity, role, katalog pracy), a pełny opis ze skillem maszyny zapisuje w pliku sesji. Bez `section` wynik kończą wiersze `formy <środowisko>: local …; cloud …` ze stanem obu form pracy każdego środowiska z wykazu: `dostępna` ze szczegółami hosta albo połączenia albo `niedostępna` z powodami. Z `occupancy: true` liczby gniazd i kolejki są podane osobno dla każdej dostępnej formy, na przykład `gniazda wolne 1/2, kolejka 0 (local); wolne 3/4, kolejka 1 (cloud)`. Narzędzie niczego nie uruchamia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -39,6 +39,20 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Wiersz opisu `role (gniazda×sesja/bezczynność)` podaje dla każdej roli najwyższą liczbę gniazd, najdłuższy czas sesji i limit bezczynności tej roli. Plik pełnego opisu: `$DANACO_SESSION/native/vm/pools/<pula>.md`. Dla grupy pul o wspólnym skillu parametr `section` zwraca sekcję jeden raz.
+
+## Formy pracy
+
+`VmCatalog` nie ma pola `form` i nie odmawia: wiersz `formy <środowisko>` podaje stan obu form każdego środowiska z wykazu, a dane wyniku `forms` mają wpis `{form, environment, available, reasons, details}` na parę środowisko i forma. Pełną dokumentację obu form środowiska zapisuje `Vm<Pula>Info` w `$DANACO_SESSION/native/vm/guides/<środowisko>.md`.
+
+### Forma lokalna (`local`)
+
+- Zdolność formy lokalnej sprawdza na hoście Code CLI środowisko kontenerów `docker` albo `podman` (próba `<program> info` ważna 300 s), KVM (poza `design-studio`), wątki procesora, pamięć, wolne miejsce katalogu stanu (`DANACO_VM_LOCAL_STORAGE_DIR`) i programy hosta; wpis dostępnej formy podaje `host`, `runtime`, `cpus`, `memory_mb`, `disk_free_gb`, `state_dir`.
+- `occupancy=true` czyta zajętość formy lokalnej jedną operacją `pools` na środowisko: sesje z etykiet kontenerów tego konta na hoście (`linux`, `windows`), gniazda i kolejkę stosu `android`, sandboxy rodzajów `design-studio`; wpis zajętości kończy się `(local)`.
+
+### Forma chmury (`cloud`)
+
+- Zdolność każdej z czterech chmur jest sprawdzana bez połączenia: adres `DANACO_VM_CLOUD_<ŚRODOWISKO>_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`), gniazdo uniksowe albo plik tokenu i CA dla `tls://` i `tcp://`; wpis dostępnej formy podaje `połączenie`.
+- `occupancy=true` wysyła do chmury każdego środowiska z dostępną formą nagłówek `{"op":"strefy"}` (limit 60 s, ponowienie nieudanego połączenia 2 razy co 1000 ms) i dopisuje wolne gniazda i kolejkę stref tego środowiska z dopiskiem `(cloud)`; każde takie wywołanie dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 

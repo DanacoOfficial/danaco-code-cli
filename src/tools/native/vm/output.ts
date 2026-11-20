@@ -5,8 +5,8 @@
 import { createHash } from "node:crypto";
 import { cleanOutput, formatDuration } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
-import { mergedOutput, TIMEOUT_CODE } from "./client.ts";
-import type { ClientResult } from "./client.ts";
+import { mergedOutput } from "./backend.ts";
+import type { VmResult } from "./backend.ts";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -35,7 +35,7 @@ function listLines(key: string, items: Json[]): string[] {
   return [key + " (" + items.length + "):", ...items.map((item) => "- " + inline(item).replace(/^\{|\}$/g, ""))];
 }
 
-/** Zwięzły zapis odpowiedzi JSON klienta: wiersz na pole, pola puste pominięte, bez wcięć i cudzysłowów. */
+/** Zwięzły zapis odpowiedzi JSON: wiersz na pole, pola puste pominięte, bez wcięć i cudzysłowów. */
 function compact(value: Json): string {
   if (Array.isArray(value)) return value.length === 0 ? "" : listLines("pozycje", value).join("\n");
   if (!isRecord(value)) return String(value ?? "");
@@ -48,7 +48,7 @@ function compact(value: Json): string {
   return lines.join("\n");
 }
 
-/** Odpowiedź klienta jako JSON albo `undefined`, gdy wyjście nie jest dokumentem JSON. */
+/** Odpowiedź jako JSON albo `undefined`, gdy wyjście nie jest dokumentem JSON. */
 function parseJson(text: string): Json | undefined {
   const trimmed = text.trim();
   if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return undefined;
@@ -60,19 +60,19 @@ function parseJson(text: string): Json | undefined {
 }
 
 /** Wiersz stanu jak w narzędziach terminala: `OK 0 1.2s`, `EXIT 3 0.4s` albo `TIMEOUT 124 60s`. */
-function statusLine(result: ClientResult): string {
-  const label = result.timedOut || result.code === TIMEOUT_CODE ? "TIMEOUT" : result.code === 0 ? "OK" : "EXIT";
+function statusLine(result: VmResult): string {
+  const label = result.timedOut ? "TIMEOUT" : result.code === 0 ? "OK" : "EXIT";
   return label + " " + result.code + " " + formatDuration(result.durationMs);
 }
 
-/** Wynik błędu klienta: wiersz stanu i oczyszczone wyjście. */
-function failure(result: ClientResult): ToolResult {
+/** Wynik błędu operacji: wiersz stanu i oczyszczone wyjście. */
+function failure(result: VmResult): ToolResult {
   const body = mergedOutput(result);
   return { text: statusLine(result) + (body === "" ? "" : "\n" + body), isError: true, keep: "tail", exitCode: result.code, data: { exit_code: result.code } };
 }
 
-/** Wynik operacji klienta: błąd jako wiersz stanu z wyjściem, powodzenie jako zwięzły zapis odpowiedzi. */
-function clientOutcome(result: ClientResult, fallback = "OK"): ToolResult {
+/** Wynik operacji: błąd jako wiersz stanu z wyjściem, powodzenie jako zwięzły zapis odpowiedzi. */
+function operationOutcome(result: VmResult, fallback = "OK"): ToolResult {
   if (result.code !== 0) return failure(result);
   const json = parseJson(result.stdout);
   const warnings = cleanOutput(result.stderr);
@@ -90,5 +90,5 @@ function sizeText(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
-export { isRecord, inline, compact, parseJson, statusLine, failure, clientOutcome, shortHash, sizeText };
+export { isRecord, inline, compact, parseJson, statusLine, failure, operationOutcome, shortHash, sizeText };
 export type { Json };

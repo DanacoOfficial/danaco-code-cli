@@ -6,12 +6,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
-import { flagOf, invalid, numberOf, profileOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
+import { dispatch, flagOf, invalid, numberOf, profileOf, serverPath, textOf } from "./call.ts";
 import type { Call, Input } from "./call.ts";
-import { CLIENT_OPERATIONS, TOUCH_ACTIONS, VNC_ACTIONS } from "./names.ts";
+import { TOUCH_ACTIONS, VNC_ACTIONS } from "./names.ts";
 import { failure, isRecord, shortHash } from "./output.ts";
 import { decodePng, diffRasters, encodePng, pngSize, transform } from "./png.ts";
 import type { Region } from "./png.ts";
+import type { PointerAction, TouchAction } from "./requests.ts";
 import { AREA, findMachine, updateCallMachine, updateState } from "./state.ts";
 
 /** Wartość `diff_since` oznaczająca poprzedni zrzut tej sesji maszyny. */
@@ -34,6 +35,7 @@ function sessionImagePath(call: Call, label: string): string {
   return path;
 }
 
+/** Obraz odniesienia `diff_since` po kontroli strażnicy; wywołujący liczy go przed backendem, by ścieżka chroniona nie uruchamiała operacji maszyny. */
 function referencePath(call: Call): string {
   const since = textOf(call.input, "diff_since");
   if (since === "") return "";
@@ -78,14 +80,13 @@ function rememberScreen(call: Call, path: string, full: { width: number; height:
 }
 
 /** Opis zapisanego obrazu: ścieżka, wymiary, skrót i opcjonalnie różnica; obraz trafia do danych tylko przy `attach=true`. */
-function describeImage(call: Call, path: string, label: string): ToolResult {
+function describeImage(call: Call, path: string, label: string, reference: string): ToolResult {
   let bytes: Uint8Array;
   try {
     bytes = readFileSync(path);
   } catch {
     return { text: label + ": klient nie zapisał pliku " + path, isError: true };
   }
-  const reference = referencePath(call);
   const difference = textOf(call.input, "diff_since") === "" ? "" : diffText(reference, bytes);
   const final = reduceImage(call, path, bytes);
   const size = pngSize(final);
@@ -98,24 +99,24 @@ function describeImage(call: Call, path: string, label: string): ToolResult {
 }
 
 /** Zrzut ekranu maszyny do pliku w katalogu sesji albo pod wskazaną ścieżką. */
-async function captureScreen(call: Call): Promise<ToolResult> {
+async function captureScreen(call: Call, reference = referencePath(call)): Promise<ToolResult> {
   const given = textOf(call.input, "path");
   const path = given === "" ? sessionImagePath(call, "ekran") : serverPath(call.context, "write", given, "path");
-  const result = await runClient(call, [CLIENT_OPERATIONS.screen, path, ...studioProfile(call)], call.settings.numbers.SHORT_TIMEOUT_S);
-  return result.code !== 0 ? failure(result) : describeImage(call, path, "zrzut");
+  const result = await dispatch(call, { op: "screenshot", targetFile: path }, call.settings.numbers.SHORT_TIMEOUT_S);
+  return result.code !== 0 ? failure(result) : describeImage(call, path, "zrzut", reference);
 }
 
 function actionOf(item: unknown): Input {
   return isRecord(item) ? item : {};
 }
 
-function coordinate(call: Call, item: Input, name: string): string {
+function coordinate(call: Call, item: Input, name: string): number {
   const value = item[name];
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw invalid("Akcja " + String(item["action"]) + " wymaga pola " + name + " (liczba całkowita od 0).");
   const screen = findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.screen;
   const limit = screen === null || screen === undefined ? 0 : name.startsWith("x") ? screen.width : screen.height;
   if (limit > 0 && value >= limit) throw invalid("Akcja " + String(item["action"]) + ": " + name + "=" + value + " poza ekranem " + screen?.width + "x" + screen?.height + ".");
-  return String(value);
+  return value;
 }
 
 function required(item: Input, name: string): string {
@@ -140,122 +141,130 @@ function typedText(item: Input): string {
 }
 
 /** Odrzuca pauzę dłuższą niż próg Operatora: narzędzie nie służy do oczekiwania. */
-function pauseSeconds(call: Call, item: Input): string {
+function pauseSeconds(call: Call, item: Input): number {
   const seconds = typeof item["seconds"] === "number" ? item["seconds"] : 1;
   const limit = call.settings.numbers.INPUT_PAUSE_MAX_S;
   if (seconds <= 0) throw invalid("Akcja pause wymaga pola seconds większego od 0.");
   if (seconds > limit) throw new ToolError("waiting_command", "Akcja pause może trwać najwyżej " + limit + " s.", "Wynik kolejnego wywołania jest doręczany samoczynnie; nie należy czekać w narzędziu.");
-  return String(seconds);
+  return seconds;
 }
 
-/** Tokeny jednej akcji ekranu VNC; akcje bez odpowiednika w kliencie są odrzucane. */
-function vncAction(call: Call, item: Input): string[] {
+/** Akcja ekranu VNC poza kliknięciem; akcje bez odpowiednika na ekranie maszyny są odrzucane. */
+function vncAction(call: Call, item: Input): PointerAction {
   const kind = String(item["action"]);
   switch (kind) {
     case "move":
-      return ["move", coordinate(call, item, "x"), coordinate(call, item, "y")];
-    case "click":
-      return ["click", String(item["button"] === 3 ? 3 : 1)];
+      return { action: "move", x: coordinate(call, item, "x"), y: coordinate(call, item, "y") };
     case "type":
-      return [kind, typedText(item)];
+      return { action: "type", text: typedText(item) };
     case "paste":
-      return [kind, required(item, "text")];
+      return { action: "paste", text: required(item, "text") };
     case "key":
-      return ["key", required(item, "key").toLowerCase()];
+      return { action: "key", key: required(item, "key").toLowerCase() };
     case "key_combo":
-      return ["key", comboKey(item)];
+      return { action: "key", key: comboKey(item) };
     case "pause":
-      return ["pause", pauseSeconds(call, item)];
+      return { action: "pause", seconds: pauseSeconds(call, item) };
     default:
       throw new ToolError("unsupported_action", "Akcja " + kind + " nie jest obsługiwana w puli " + call.pool + ".", "Akcje: " + VNC_ACTIONS.filter((name) => name !== "drag" && name !== "scroll").join(", ") + ".");
   }
 }
 
-function scrollSwipe(call: Call, item: Input): string[] {
-  const x = Number(coordinate(call, item, "x"));
-  const y = Number(coordinate(call, item, "y"));
+function scrollSwipe(call: Call, item: Input): TouchAction {
+  const x = coordinate(call, item, "x");
+  const y = coordinate(call, item, "y");
   const amount = typeof item["amount"] === "number" ? item["amount"] : 400;
   const shift: Record<string, [number, number]> = { down: [0, -amount], up: [0, amount], left: [amount, 0], right: [-amount, 0] };
   const [dx, dy] = shift[String(item["direction"] ?? "down")] ?? [0, -amount];
-  return [CLIENT_OPERATIONS.swipe, String(x), String(y), String(Math.max(x + dx, 0)), String(Math.max(y + dy, 0))];
+  return { action: "swipe", x, y, x2: Math.max(x + dx, 0), y2: Math.max(y + dy, 0) };
 }
 
-/** Polecenie klienta dla jednej akcji dotyku; przeciągnięcie i przewinięcie są gestem przesunięcia. */
-function touchAction(call: Call, item: Input): string[] {
+/** Gest dotyku jednej akcji; przeciągnięcie i przewinięcie są gestem przesunięcia. */
+function touchAction(call: Call, item: Input): TouchAction {
   const kind = String(item["action"]);
   switch (kind) {
     case "tap":
-      return [CLIENT_OPERATIONS.tap, coordinate(call, item, "x"), coordinate(call, item, "y")];
+      return { action: "tap", x: coordinate(call, item, "x"), y: coordinate(call, item, "y") };
     case "swipe":
     case "drag":
-      return [CLIENT_OPERATIONS.swipe, ...["x", "y", "x2", "y2"].map((name) => coordinate(call, item, name))];
+      return { action: "swipe", x: coordinate(call, item, "x"), y: coordinate(call, item, "y"), x2: coordinate(call, item, "x2"), y2: coordinate(call, item, "y2") };
     case "scroll":
       return scrollSwipe(call, item);
     case "type":
-      return [CLIENT_OPERATIONS.type, required(item, "text")];
+      return { action: "type", text: required(item, "text") };
     case "key":
-      return [CLIENT_OPERATIONS.key, required(item, "key")];
+      return { action: "key", key: required(item, "key") };
     default:
       throw new ToolError("unsupported_action", "Akcja " + kind + " nie jest obsługiwana w puli android.", "Akcje: " + TOUCH_ACTIONS.join(", ") + ".");
   }
 }
 
 /** Akcje dotyku wykonywane kolejno; seria kończy się na pierwszym błędzie. */
-async function runTouch(call: Call, actions: Input[]): Promise<ToolResult> {
-  const commands = actions.map((item) => touchAction(call, item));
-  for (const [index, command] of commands.entries()) {
-    const result = await runClient(call, command, call.settings.numbers.TOUCH_TIMEOUT_S);
+async function runTouch(call: Call, items: Input[]): Promise<ToolResult> {
+  const actions = items.map((item) => touchAction(call, item));
+  for (const [index, action] of actions.entries()) {
+    const result = await dispatch(call, { op: "touch", action }, call.settings.numbers.TOUCH_TIMEOUT_S);
     if (result.code === 0) continue;
     const failed = failure(result);
-    return { ...failed, text: index + "/" + commands.length + " akcji; błąd w akcji " + (index + 1) + " (" + String(actions[index]?.["action"]) + ")\n" + failed.text };
+    return { ...failed, text: index + "/" + actions.length + " akcji; błąd w akcji " + (index + 1) + " (" + String(items[index]?.["action"]) + ")\n" + failed.text };
   }
-  return { text: commands.length + "/" + commands.length + " akcji" };
+  return { text: actions.length + "/" + actions.length + " akcji" };
 }
 
-/** Ruch przed kliknięciem: oba pola x i y dają własny ruch, brak obu wymaga wcześniejszego ruchu, jedno pole jest błędem. */
-function clickMove(call: Call, item: Input, pointed: boolean): string[] {
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Miejsce kliknięcia: oba pola x i y dają własny ruch, brak obu wymaga wcześniejszego ruchu, jedno pole jest błędem. */
+function clickTarget(call: Call, item: Input, pointer: Point | null): Point {
   const hasX = item["x"] !== undefined;
   const hasY = item["y"] !== undefined;
-  if (hasX && hasY) return ["move", coordinate(call, item, "x"), coordinate(call, item, "y")];
+  if (hasX && hasY) return { x: coordinate(call, item, "x"), y: coordinate(call, item, "y") };
   if (hasX || hasY) throw invalid("Akcja click wymaga obu pól x i y albo żadnego z nich.");
-  if (!pointed) throw invalid("Akcja click wymaga pól x i y albo wcześniejszej akcji move w tej samej serii.");
-  return [];
+  if (pointer === null) throw invalid("Akcja click wymaga pól x i y albo wcześniejszej akcji move w tej samej serii.");
+  return pointer;
 }
 
-/**
- * Tokeny serii akcji VNC. Kliknięcie trafia w miejsce ostatniego ruchu wskaźnika w tej samej serii,
- * więc akcja click z polami x i y dostaje własny ruch, a bez nich wymaga wcześniejszej akcji move.
- */
-function vncTokens(call: Call, actions: Input[]): string[] {
-  const tokens: string[] = [];
-  let pointed = false;
+/** Seria akcji VNC: kliknięcie trafia w miejsce ostatniego ruchu wskaźnika tej serii, a click z x i y dostaje własny ruch. */
+function vncActions(call: Call, items: Input[]): PointerAction[] {
+  const actions: PointerAction[] = [];
+  let pointer: Point | null = null;
   let pastes = 0;
-  for (const item of actions) {
+  for (const item of items) {
     const kind = String(item["action"]);
-    if (kind === "click") tokens.push(...clickMove(call, item, pointed));
-    if (kind === "move" || kind === "click") pointed = true;
     if (kind === "paste" && (pastes += 1) > 1) throw invalid("Seria akcji może zawierać jedną akcję paste.", "Kolejny tekst wklej następnym wywołaniem.");
-    tokens.push(...vncAction(call, item));
+    if (kind !== "click") {
+      const action = vncAction(call, item);
+      if (action.action === "move") pointer = { x: action.x, y: action.y };
+      actions.push(action);
+      continue;
+    }
+    const target = clickTarget(call, item, pointer);
+    if (target !== pointer) actions.push({ action: "move", x: target.x, y: target.y });
+    pointer = target;
+    actions.push({ action: "click", x: target.x, y: target.y, button: item["button"] === 3 ? 3 : 1 });
   }
-  return tokens;
+  return actions;
 }
 
-async function runVnc(call: Call, actions: Input[]): Promise<ToolResult> {
-  const tokens = vncTokens(call, actions);
-  const result = await runClient(call, [CLIENT_OPERATIONS.vnc, ...tokens, ...studioProfile(call)], call.settings.numbers.RUN_TIMEOUT_S);
-  if (result.code === 0) return { text: actions.length + "/" + actions.length + " akcji" };
+async function runVnc(call: Call, items: Input[]): Promise<ToolResult> {
+  const actions = vncActions(call, items);
+  const result = await dispatch(call, { op: "pointer", actions }, call.settings.numbers.RUN_TIMEOUT_S);
+  if (result.code === 0) return { text: items.length + "/" + items.length + " akcji" };
   const failed = failure(result);
-  return { ...failed, text: "0/" + actions.length + " akcji potwierdzonych\n" + failed.text };
+  return { ...failed, text: "0/" + items.length + " akcji potwierdzonych\n" + failed.text };
 }
 
 /** Wejście na ekran: seria akcji i opcjonalny zrzut po niej w tym samym wywołaniu. */
 async function toolInput(call: Call): Promise<ToolResult> {
   const raw = call.input["actions"];
   const actions = Array.isArray(raw) ? raw.map(actionOf) : [];
+  const reference = flagOf(call.input, "screenshot_after") ? referencePath(call) : "";
   const done = call.pool === "android" ? await runTouch(call, actions) : await runVnc(call, actions);
   if (done.isError === true || !flagOf(call.input, "screenshot_after")) return done;
-  const shot = await captureScreen({ ...call, input: { ...call.input, path: "" } });
+  const shot = await captureScreen({ ...call, input: { ...call.input, path: "" } }, reference);
   return { text: done.text + "\n" + shot.text, data: shot.data, ...(shot.isError === true ? { isError: true } : {}) };
 }
 
-export { LAST, sessionImagePath, describeImage, captureScreen, vncAction, touchAction, toolInput };
+export { LAST, sessionImagePath, referencePath, describeImage, captureScreen, vncAction, vncActions, touchAction, toolInput };

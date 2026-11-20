@@ -3,6 +3,14 @@
   "input_schema": {
     "type": "object",
     "properties": {
+      "form": {
+        "type": "string",
+        "enum": [
+          "local",
+          "cloud"
+        ],
+        "description": "Forma pracy: local (maszyna budowana z wzorca na hoście Code CLI z jego zasobów) albo cloud (gotowa maszyna w chmurze maszyn wirtualnych); wywołanie zapisuje dokumentację środowiska tej formy. Domyślnie dokumentacja obu form, a forma wywołania z rejestru sesji albo z wartości DANACO_TOOLS_VM_FORM_DEFAULT."
+      },
       "include_skill": {
         "type": "boolean",
         "description": "Zapisuje skill maszyny w pliku sesji i oznacza go jako odczytany. Domyślnie true."

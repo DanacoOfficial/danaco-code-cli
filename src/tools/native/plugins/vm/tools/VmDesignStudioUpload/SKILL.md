@@ -30,6 +30,7 @@ Narzędzie nie ma poleceń.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `source_dir` | string | tak | Katalog na serwerze do wysłania; ścieżka względna liczona od katalogu roboczego wywołania. |
@@ -38,6 +39,24 @@ Narzędzie nie ma poleceń.
 | `exclude` | array<string> | nie | Wzorce glob plików pomijanych, do 100 pozycji. Domyślnie brak. |
 | `gitignore` | boolean | nie | Pomija pliki pasujące do `.gitignore` z katalogu `source_dir` (reguły negacji są ignorowane) oraz katalog `.git`; katalog `.git` jest pomijany także bez pliku `.gitignore`. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Forma `local`: wybrane pliki przechodzą jako archiwum tar.gz przez katalog wymiany sesji na hoście; sandbox rozpakowuje w `/praca` wyłącznie zwykłe pliki i katalogi (limit `DANACO_VM_LOCAL_STUDIO_UPLOAD_MAX_MB`, domyślnie 4096 MB), a `replace=true` czyści `/praca` poza katalogiem `.podglad`. Błąd `archiwum odrzucone: pliki przekraczają limit …` wymaga zawężenia wysyłki polami `include` i `exclude`.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `design-studio`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmDesignStudioInfo` w `$DANACO_SESSION/native/vm/guides/design-studio.md`.
+
+### Forma lokalna (`local`)
+
+- Przesył: archiwum tar.gz zapisane w katalogu wymiany i rozpakowane przez `studio-sesja przeslij` w `/praca` (zwykłe pliki i katalogi; `replace=true` czyści `/praca` poza `.podglad`).
+- Limity: 4096 MB (`DANACO_VM_LOCAL_STUDIO_UPLOAD_MAX_MB`) i 20000 plików (`DANACO_VM_LOCAL_ARCHIVE_MAX_FILES`, `DANACO_TOOLS_VM_UPLOAD_MAX_FILES`); dowiązania nie są przesyłane. Limit operacji 1800 s.
+- Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"przeslij","zastap":<replace>,"rozmiar":N}`, po nim N bajtów archiwum tar.gz wybranych plików; chmura rozpakowuje je w `/praca`.
+- Limity: 2048 MB (`DANACO_VM_CLOUD_UPLOAD_MAX_MB`) i 200000 plików (`DANACO_VM_CLOUD_ARCHIVE_MAX_FILES`); dowiązania i pliki specjalne są pomijane i wymieniane w strumieniu błędów. Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`.
+- Adres chmury `design-studio`: `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -79,6 +98,29 @@ Kopia lustrzana wysyła wszystkie wybrane pliki:
 
 ```text
 wysłano 2 plików (23 B) w 1.2 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-69.txt
+```
+
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "source_dir": "/srv/projekt/strona", "profile": "web" }
+```
+
+```text
+wysłano 2 plików (14 B) w 1.2 s; chronione pominięte 1; wykaz: $DANACO_SESSION/native/vm/uploads/work-66.txt
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "source_dir": "/srv/projekt/strona", "profile": "web" }
+```
+
+```text
+forma local niedostępna dla puli design-studio (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+forma cloud dostępna: wywołaj VmDesignStudioUpload ponownie z form="cloud"
 ```
 
 ## Zasady działania
