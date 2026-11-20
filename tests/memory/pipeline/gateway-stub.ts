@@ -53,8 +53,8 @@ interface RecordedRequest {
   body: Row;
 }
 
-/** Brak odpowiedzi scenariusza oznacza krótki tekst końcowy z domyślnym `usage`. */
-type Script = (request: RecordedRequest) => StubReply | undefined;
+/** Brak odpowiedzi scenariusza oznacza krótki tekst końcowy z domyślnym `usage`; obietnica wstrzymuje odpowiedź. */
+type Script = (request: RecordedRequest) => StubReply | undefined | Promise<StubReply | undefined>;
 
 interface GatewayStub {
   url: string;
@@ -154,7 +154,7 @@ function startGatewayStub(script: Script): GatewayStub {
       const recorded: RecordedRequest = { index: requests.length + 1, path: new URL(request.url).pathname, headers: lowerHeaders(request.headers), body };
       requests.push(recorded);
       const requestId = "req-" + String(recorded.index);
-      const reply = script(recorded) ?? { kind: "stream", blocks: [{ type: "text", text: "done " + String(recorded.index) }] };
+      const reply = (await script(recorded)) ?? { kind: "stream", blocks: [{ type: "text", text: "done " + String(recorded.index) }] };
       return reply.kind === "error" ? errorResponse(reply, requestId) : streamResponse(reply, requestId);
     },
   });
@@ -280,6 +280,8 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
     DANACO_AUTH_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: join(root, "sessions"),
     DANACO_MEMORY_DIR: memoryDir,
+    // Wyciąg pamięci po turze dokłada żądania w tle; włączają go jawnie testy pamięci automatycznej.
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
     ...options.env,
   };
   const hookCalls: HookCall[] = [];

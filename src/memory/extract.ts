@@ -1,0 +1,316 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Wyciąg pamięci po turze jak w pierwowzorze (`executeExtractMemories`): przebieg w tle z prefiksem
+// tury, poleceniem `zt` i narzędziami ograniczonymi do katalogów pamięci, z koalescencją przebiegów,
+// pominięciem po bezpośrednim zapisie, progiem treści Operatora i rytmem co N tur.
+
+import { readFile } from "node:fs/promises";
+import { isAbsolute, relative, resolve } from "node:path";
+import { runLoop } from "../engine/loop.ts";
+import type { ToolCall, ToolOutcome } from "../engine/loop.ts";
+import type { MessageStreamResult } from "../sdk/messages.ts";
+import type { Message, MessageCreateParams, MessageParam, ToolDefinition, Usage } from "../sdk/types.ts";
+import { extractionPrompt } from "./auto-prompt.ts";
+
+/** Baza żądania tury: wyciąg wysyła te same `model`, `system` i `tools`, aby trafić w prefiks cache. */
+interface TurnRequest {
+  model: string;
+  maxTokens: number;
+  system: string;
+  tools: ToolDefinition[];
+}
+
+/** Podpowiedź planu żądania w kształcie `PrepareHint` orkiestracji cache. */
+interface ExtractionHint {
+  querySource: "extract_memories";
+}
+
+interface ExtractionPort {
+  request(): TurnRequest;
+  send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
+  prepare(params: MessageCreateParams, hint: ExtractionHint): MessageCreateParams;
+  usage?(message: Message, requestId: string): void;
+}
+
+interface SavedEntry {
+  readonly id: string;
+  readonly scope: "project" | "user";
+  readonly kind: "user" | "feedback" | "project" | "reference";
+  readonly text: string;
+}
+
+type WriteOutcome = { ok: true; entry: SavedEntry | undefined } | { ok: false; message: string };
+
+/** Strona pamięci automatycznej widziana przez wyciąg. */
+interface ExtractionHost {
+  active(): boolean;
+  directories(): readonly string[];
+  manifest(): Promise<string>;
+  write(path: string, content: string): Promise<WriteOutcome>;
+  finish(entries: readonly SavedEntry[], written: number, durationMs: number): void;
+  record(type: string, payload: Record<string, unknown>): void;
+  notify(text: string): void;
+}
+
+interface ExtractionSettings {
+  enabled: boolean;
+  everyTurns: number;
+  maxTurns: number;
+  /** Czas oczekiwania na przebiegi w toku przy zamknięciu sesji, jak `drainer(60000)` pierwowzoru. */
+  drainMs: number;
+}
+
+/** Próg treści Operatora pierwowzoru (`Rt`): wiadomość z co najmniej trzema słowami poza blokami kontekstu. */
+const MIN_PROSE_WORDS = 3;
+const CONTEXT_BLOCKS = /<(system-reminder|task-notification)>[\s\S]*?<\/\1>/g;
+const WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit"]);
+const DENIED = "Only Read of files inside the memory directory and Write/Edit of paths inside the memory directory are permitted for the memory extraction agent.";
+
+function textBlocks(message: MessageParam): string[] {
+  if (typeof message.content === "string") return [message.content];
+  return message.content.flatMap((block) => (block.type === "text" ? [block.text] : []));
+}
+
+function isOperatorProse(text: string): boolean {
+  return text.replace(CONTEXT_BLOCKS, " ").split(/\s+/).filter(Boolean).length >= MIN_PROSE_WORDS;
+}
+
+function hasProse(messages: readonly MessageParam[]): boolean {
+  return messages.some((message) => message.role === "user" && textBlocks(message).some(isOperatorProse));
+}
+
+function inside(path: string, directory: string): boolean {
+  const rel = relative(directory, path);
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+}
+
+function filePathOf(input: Record<string, unknown>, base: string): string | undefined {
+  const raw = input["file_path"];
+  if (typeof raw !== "string" || raw === "") return undefined;
+  return isAbsolute(raw) ? resolve(raw) : resolve(base, raw);
+}
+
+/** Tura zapisała do pamięci, gdy model wywołał Write albo Edit na ścieżce w katalogu pamięci. */
+function wroteToMemory(messages: readonly MessageParam[], directories: readonly string[]): boolean {
+  for (const message of messages) {
+    if (message.role !== "assistant" || typeof message.content === "string") continue;
+    for (const block of message.content) {
+      if (block.type !== "tool_use" || !WRITE_TOOLS.has(block.name)) continue;
+      const path = filePathOf(block.input, directories[0] ?? "");
+      if (path !== undefined && directories.some((directory) => inside(path, directory))) return true;
+    }
+  }
+  return false;
+}
+
+function withPrompt(history: readonly MessageParam[], prompt: string): MessageParam[] {
+  const messages = [...history];
+  const last = messages.at(-1);
+  if (last === undefined || last.role !== "user") return [...messages, { role: "user", content: prompt }];
+  const own = typeof last.content === "string" ? [{ type: "text" as const, text: last.content }] : last.content;
+  messages[messages.length - 1] = { role: "user", content: [...own, { type: "text", text: prompt }] };
+  return messages;
+}
+
+function addUsage(total: Usage, usage: Usage): Usage {
+  return {
+    input_tokens: total.input_tokens + usage.input_tokens,
+    output_tokens: total.output_tokens + usage.output_tokens,
+    cache_creation_input_tokens: (total.cache_creation_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0),
+    cache_read_input_tokens: (total.cache_read_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0),
+  };
+}
+
+/** Wynik narzędzia wyciągu; `path` wskazuje plik zapisany w katalogu pamięci. */
+interface ToolRun {
+  result: ToolOutcome;
+  path?: string;
+  entry?: SavedEntry;
+}
+
+const NO_USAGE: Usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+
+/**
+ * Przebieg w toku przy końcu kolejnej tury zostawia migawkę do jednego przebiegu końcowego
+ * (`tengu_extract_memories_coalesced`); kursor wskazuje pierwszą wiadomość po ostatnim przebiegu.
+ */
+class MemoryExtractor {
+  readonly #host: ExtractionHost;
+  readonly #port: ExtractionPort;
+  readonly #settings: ExtractionSettings;
+  readonly #controller = new AbortController();
+  readonly #now: () => number;
+  #cursor = 0;
+  #turnsSince = 0;
+  #running: Promise<void> | undefined;
+  #stashed: readonly MessageParam[] | undefined;
+  #closing = false;
+
+  constructor(host: ExtractionHost, port: ExtractionPort, settings: ExtractionSettings, now: () => number) {
+    this.#host = host;
+    this.#port = port;
+    this.#settings = settings;
+    this.#now = now;
+  }
+
+  get running(): boolean {
+    return this.#running !== undefined;
+  }
+
+  /** Wywołanie po turze Operatora wątku głównego; nie czeka na przebieg. */
+  afterTurn(history: readonly MessageParam[]): void {
+    if (!this.#settings.enabled || !this.#host.active() || this.#closing) return;
+    if (this.#running !== undefined) {
+      this.#stashed = [...history];
+      this.#host.record("memory.auto.coalesced", {});
+      return;
+    }
+    this.#start([...history], false);
+  }
+
+  /** Oczekiwanie na koniec przebiegów, także końcowego. */
+  async idle(): Promise<void> {
+    while (this.#running !== undefined) await this.#running;
+  }
+
+  /** Przebiegi w toku, także końcowy, kończą się w limicie czasu; po nim są przerywane. */
+  async close(): Promise<void> {
+    this.#closing = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, this.#settings.drainMs);
+    });
+    await Promise.race([this.idle(), deadline]);
+    clearTimeout(timer);
+    this.#controller.abort();
+    this.#stashed = undefined;
+    await this.idle();
+  }
+
+  #start(snapshot: readonly MessageParam[], trailing: boolean): void {
+    this.#running = this.#pass(snapshot, trailing).finally(() => this.#settle());
+  }
+
+  #settle(): void {
+    this.#running = undefined;
+    const stashed = this.#stashed;
+    this.#stashed = undefined;
+    if (stashed !== undefined && this.#settings.everyTurns <= 1 && !this.#controller.signal.aborted) this.#start(stashed, true);
+  }
+
+  #since(snapshot: readonly MessageParam[]): readonly MessageParam[] {
+    if (this.#cursor > snapshot.length) this.#cursor = 0;
+    return snapshot.slice(this.#cursor);
+  }
+
+  /** Zwraca `true`, gdy przebieg ma się odbyć; pominięcia przesuwają kursor jak w pierwowzorze. */
+  #due(snapshot: readonly MessageParam[], trailing: boolean): boolean {
+    const recent = this.#since(snapshot);
+    if (wroteToMemory(recent, this.#host.directories())) {
+      this.#cursor = snapshot.length;
+      this.#host.record("memory.auto.skipped", { reason: "direct_write", messageCount: recent.length });
+      return false;
+    }
+    if (!hasProse(recent)) {
+      this.#cursor = snapshot.length;
+      this.#host.record("memory.auto.skipped", { reason: "no_prose", messageCount: recent.length });
+      return false;
+    }
+    if (trailing) return true;
+    this.#turnsSince += 1;
+    if (this.#turnsSince < this.#settings.everyTurns) return false;
+    this.#turnsSince = 0;
+    return true;
+  }
+
+  async #pass(snapshot: readonly MessageParam[], trailing: boolean): Promise<void> {
+    if (!this.#due(snapshot, trailing)) return;
+    const started = this.#now();
+    const messageCount = this.#since(snapshot).length;
+    const written = new Map<string, SavedEntry | undefined>();
+    let usage = NO_USAGE;
+    try {
+      const prompt = extractionPrompt(messageCount, await this.#host.manifest());
+      const base = this.#port.request();
+      const result = await runLoop({
+        model: base.model,
+        maxTokens: base.maxTokens,
+        maxTurns: this.#settings.maxTurns,
+        system: base.system,
+        tools: base.tools,
+        history: withPrompt(snapshot, prompt),
+        send: (params, signal) => this.#port.send(params, signal),
+        prepare: (params) => this.#port.prepare(params, { querySource: "extract_memories" }),
+        execute: async (call) => {
+          const outcome = await this.#execute(call);
+          if (outcome.path !== undefined) written.set(outcome.path, outcome.entry);
+          return outcome.result;
+        },
+        events: {
+          message: (message, requestId) => {
+            usage = addUsage(usage, message.usage);
+            this.#port.usage?.(message, requestId);
+          },
+        },
+        signal: this.#controller.signal,
+      });
+      this.#cursor = snapshot.length;
+      this.#finish(written, started, { turns: result.turns, end: result.end, usage });
+    } catch (failure) {
+      if (!this.#controller.signal.aborted) this.#host.record("memory.auto.extract_failed", { error: failure instanceof Error ? failure.message : String(failure), durationMs: this.#now() - started });
+    }
+  }
+
+  /** Ścieżka zapisana kilka razy liczy się raz, z ostatnią treścią, jak lista `jr` pierwowzoru. */
+  #finish(written: ReadonlyMap<string, SavedEntry | undefined>, started: number, run: { turns: number; end: string; usage: Usage }): void {
+    const durationMs = this.#now() - started;
+    const saved = [...written.values()].filter((entry): entry is SavedEntry => entry !== undefined);
+    this.#host.finish(saved, written.size, durationMs);
+    this.#host.record("memory.auto.extraction", { written: written.size, memoriesSaved: saved.length, turnCount: run.turns, end: run.end, durationMs, usage: run.usage });
+    if (saved.length > 0) this.#host.notify(`Saved ${saved.length} ${saved.length === 1 ? "memory" : "memories"}: ${saved.map((entry) => entry.id).join(", ")}`);
+  }
+
+  async #execute(call: ToolCall): Promise<ToolRun> {
+    const denied = (content: string): ToolRun => ({ result: { content, isError: true } });
+    if (!this.#host.active()) return denied("Automatic memory is paused or off for this session; nothing was written.");
+    const directories = this.#host.directories();
+    const path = filePathOf(call.input, directories[0] ?? "");
+    if (path === undefined || !directories.some((directory) => inside(path, directory))) return denied(DENIED);
+    if (call.name === "Read") return { result: await this.#read(path) };
+    if (call.name === "Write") return this.#write(path, call.input["content"]);
+    if (call.name === "Edit") return this.#edit(path, call.input);
+    return denied(DENIED);
+  }
+
+  async #read(path: string): Promise<ToolOutcome> {
+    try {
+      const lines = (await readFile(path, "utf8")).split("\n");
+      return { content: lines.map((line, index) => `${String(index + 1).padStart(6)}\t${line}`).join("\n"), isError: false };
+    } catch {
+      return { content: `File does not exist: ${path}`, isError: true };
+    }
+  }
+
+  async #write(path: string, content: unknown): Promise<ToolRun> {
+    if (typeof content !== "string") return { result: { content: "Write requires a string content.", isError: true } };
+    const outcome = await this.#host.write(path, content);
+    if (!outcome.ok) return { result: { content: outcome.message, isError: true } };
+    return { result: { content: `File written: ${path}`, isError: false }, path, ...(outcome.entry !== undefined && { entry: outcome.entry }) };
+  }
+
+  async #edit(path: string, input: Record<string, unknown>): Promise<ToolRun> {
+    const before = await readFile(path, "utf8").catch(() => undefined);
+    const search = input["old_string"];
+    const replacement = input["new_string"];
+    if (before === undefined || typeof search !== "string" || typeof replacement !== "string" || !before.includes(search))
+      return { result: { content: "Edit requires an existing file that contains old_string.", isError: true } };
+    const after = input["replace_all"] === true ? before.split(search).join(replacement) : before.replace(search, () => replacement);
+    return this.#write(path, after);
+  }
+}
+
+export { MemoryExtractor, wroteToMemory };
+export type { ExtractionHint, ExtractionHost, ExtractionPort, ExtractionSettings, SavedEntry, TurnRequest, WriteOutcome };

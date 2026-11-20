@@ -343,8 +343,9 @@ test("A9 load: MEMORY.md z DANACO_MEMORY_DIR jako AutoMem T2 obcięty do 200 wie
 test("A10 load: /memory w terminalu i usłudze wymienia wczytane pliki instrukcji", async () => {
   const current = await open({ home: { ".danaco/DANACO.md": "Reguła użytkownika." }, project: { "DANACO.md": "Reguła projektu." } });
   const paths = [join(current.home, ".danaco", "DANACO.md"), join(current.cwd, "DANACO.md")];
+  const listed = paths.map((path) => `- ${path}`).join("\n") + "\nPamięć automatyczna: on;";
   const terminal = await runSlash(slashHost(current), "/memory");
-  expect(terminal).toEqual({ kind: "text", text: paths.map((path) => `- ${path}`).join("\n") });
+  expect(terminal?.kind === "text" ? terminal.text : "").toStartWith(listed);
   const rows = await runServiceLines(current, ["/memory"]);
   const output = rows.find((row) => row["subtype"] === "local_command_output");
   expect(output?.["content"]).toBe(paths.map((path) => `- ${path}`).join("\n"));

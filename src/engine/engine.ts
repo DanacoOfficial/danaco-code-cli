@@ -93,6 +93,8 @@ import type { JournalBackend } from "../core/keys.ts";
 import type { LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
+import { openAutoMemory } from "../memory/auto-memory.ts";
+import type { AutoMemory } from "../memory/auto-memory.ts";
 
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
 
@@ -151,6 +153,8 @@ interface Engine {
   onDelivery(listener: (delivered: Delivered, inContext: boolean) => void): () => void;
   signals: LoopSignals;
   turns(): readonly TurnRecord[];
+  /** Pamięć automatyczna sesji: tryb, wpisy, polecenie `/memory` i wyciąg po turze. */
+  memory: AutoMemory;
   /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
   close(reason?: string): Promise<void>;
   setModel(model: string): void;
@@ -353,6 +357,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
     record: (event) => journal.append({ ...event, seq: journal.lastSeq + 1, logicalTs: Date.now(), wallTs: Date.now() }),
     notify: (text) => options.emit?.(viewModel(markdown(text), { source: "memory" })),
+    // Tryb pamięci automatycznej czytają tekst i pliki instrukcji przed turami, po otwarciu `memory`.
+    autoMemory: { active: () => memory.mode() === "on", section: () => memory.section() },
   });
   const session = prepareSession(keys, options.resume);
   configureWorkflow({
@@ -405,6 +411,22 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
+  // Magazyn pamięci zapisuje zdarzenia w dzienniku sesji; wyciąg po turze wysyła bazę żądania tury.
+  const memory = await openAutoMemory({
+    env: options.env,
+    cwd: options.cwd,
+    home: options.env["HOME"] ?? homedir(),
+    sessionId: session.id,
+    journal,
+    model: {
+      request: () => turnRequest(),
+      send: (params, abort) => client.messages.stream(params, { signal: abort }),
+      prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+      usage: recordUsage,
+    },
+    notify: (text) => options.emit?.(viewModel(markdown(text), { source: "memory" })),
+    reload: (reason) => instructions.reload(reason),
+  });
   // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
   // (polecenia) należy do sektora hooków i bramki uprawnień, dlatego domyślny runner przepuszcza.
   // Uchwyty poprzedniej rejestracji są zwalniane przed kolejną, aby przeładowanie nie dublowało handlerów.
@@ -481,14 +503,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     maxTokens: keys.compactMaxTokens,
     promptBody: keys.compactPrompt,
   });
+  // Baza żądania tury z instrukcjami i sekcją pamięci automatycznej; tę samą bazę wysyła wyciąg pamięci.
+  const turnRequest = () => ({
+    model,
+    maxTokens: keys.maxTokens,
+    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions.text()),
+    tools: catalogWire(wireTools(registry), toolCatalog),
+  });
   const loopOptions = (events: LoopEvents, signal: AbortSignal): LoopOptions => {
     native.attach();
     return {
-      model,
-      maxTokens: keys.maxTokens,
+      ...turnRequest(),
       maxTurns: keys.maxTurns,
-      system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions.text()),
-      tools: catalogWire(wireTools(registry), toolCatalog),
       history,
       send: (params, abort) => client.messages.stream(params, { signal: abort }),
       execute,
@@ -517,6 +543,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     const stop = await hooks.run("Stop", { stop_reason: turn.result.end }, signal);
     for (const notice of stop.notices) notify(notice);
     await native.turnEnded(turn).catch((failure: unknown) => notify(failure instanceof Error ? failure.message : String(failure)));
+    if (turn.origin === "operator" && turn.result.end === "completed") memory.afterTurn(history);
   };
   const driver: TurnDriver = new TurnDriver({
     history,
@@ -617,7 +644,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     onDelivery: (listener) => native.watch(listener),
     signals,
     turns: () => driver.turns(),
+    memory,
     async close(reason) {
+      await memory.close();
       disconnectOperator();
       compactor.close();
       operatorSessions.close(operatorDirectory);
