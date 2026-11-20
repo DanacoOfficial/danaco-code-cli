@@ -40,6 +40,8 @@ const REMAINING = [
   "Workflow",
   "WrapUp",
 ];
+/** Narzędzia natywne dodane w Code CLI, których nie ma w zapisie przeniesienia z repozytorium narzędzi. */
+const OWN_NATIVE = ["SessionTarget"];
 const SHORT_LIMIT = 500;
 /** Narzędzia sterowane wyłącznie przez Operatora: znacznik `operator` wykazu przeniesienia oraz okna Operatora. */
 const OPERATOR_ONLY = ["SessionRewind", "SubcorAssist", "SubpromAssist", "SubverAssist"];
@@ -91,7 +93,7 @@ afterEach(async () => {
 test("the registry holds every imported native tool except the withheld ones and every remaining Code CLI tool", () => {
   const imported = importedTools();
   expect(imported.length).toBe(130);
-  expect(registry.names()).toEqual([...offeredTools(), ...REMAINING].sort());
+  expect(registry.names()).toEqual([...offeredTools(), ...OWN_NATIVE, ...REMAINING].sort());
   expect(remainingToolDefinitions(env()).map((tool) => tool.name).sort()).toEqual(REMAINING);
 });
 

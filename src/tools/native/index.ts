@@ -18,6 +18,7 @@ import { tools as codeTools } from "./lsp/code/index.ts";
 import { api as lspApi, tools as lspTools } from "./lsp/index.ts";
 import { tools as mediaTools } from "./media/index.ts";
 import { tools as programsTools } from "./programs/index.ts";
+import { tools as remoteTools } from "./remote/index.ts";
 import { AREA as QUEUE_AREA, ASSISTANT_MESSAGE, PromptQueue, createPromptRelease, tools as promptQueryTools } from "./prompt-query/index.ts";
 import type { PromptRelease } from "./prompt-query/index.ts";
 import { SAFETY_AREA, onRestored, tools as safetyTools } from "./safety/index.ts";
@@ -60,6 +61,7 @@ const programs: Readonly<Record<string, readonly ToolDefinition[]>> = {
   "prompt-query": promptQueryTools,
   "sub-assist": subAssistTools,
   media: mediaTools,
+  remote: remoteTools,
 };
 
 /** Wszystkie narzędzia natywne w kolejności programów. */
