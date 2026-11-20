@@ -351,6 +351,14 @@ async function runRestore(input: Input, context: ToolContext): Promise<ToolResul
 
 const STASH = { type: "string" as const, pattern: STASH_REF, description: "Wpis schowka w postaci stash@{N} albo skrót rewizji wpisu (także z kosza odwołań). Domyślnie stash@{0}." };
 
+/**
+ * Definicja narzędzia GitStage, które umożliwia selektywną pracę z indeksem i zmianami roboczymi:
+ * wypisuje fragmenty zmian z identyfikatorami, dodaje do indeksu i zdejmuje z indeksu całe ścieżki
+ * albo pojedyncze fragmenty, odkłada zmiany do schowka i stosuje je ponownie oraz odrzuca zmiany
+ * robocze w dwóch krokach z punktem kontrolnym przed wykonaniem. Narzędzie odmawia na gałęziach
+ * chronionych i dla plików z poświadczeniami, zgłaszając `ToolError`; efektem ubocznym jest zmiana
+ * indeksu, schowka lub plików drzewa roboczego.
+ */
 const gitStage = defineCommandTool({
   name: TOOL,
   description:
@@ -378,7 +386,7 @@ const gitStage = defineCommandTool({
     },
     stash_list: { description: "wykaz wpisów schowka", sideEffects: "read", run: runStashList },
     stash_apply: {
-      description: "stosuje wpis schowka; wpis pozostaje, chyba że drop=true",
+      description: "stosuje wpis schowka; wpis pozostaje, jeżeli parametr drop nie ma wartości true",
       properties: { stash: STASH, drop: { type: "boolean", description: "Po udanym zastosowaniu usuwa wpis ze schowka; kopia zostaje w koszu odwołań. Domyślnie false." } },
       run: runStashApply,
     },

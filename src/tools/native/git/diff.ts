@@ -143,6 +143,13 @@ async function runDiff(input: Input, context: ToolContext): Promise<ToolResult> 
   return finish(input, body + (isVerbose(input) && diffPath !== "" ? "\npełna różnica: " + diffPath : ""), data);
 }
 
+/**
+ * Definicja narzędzia GitDiff, które zwraca różnicę zmian roboczych, indeksowanych albo między
+ * rewizjami w postaci zwięzłej: wiersz sumy, zestawienie plików i fragmenty bez nagłówków git.
+ * Pliki generowane, blokady zależności i pliki binarne są zwijane do jednego wiersza, a pliki
+ * chronione polityką są pomijane z licznikiem. Pełna różnica w formacie unified trafia do pliku
+ * sesji. Narzędzie jest tylko do odczytu; błędy repozytorium są zgłaszane jako `ToolError`.
+ */
 const gitDiff = defineTool<Input>({
   name: "GitDiff",
   description:

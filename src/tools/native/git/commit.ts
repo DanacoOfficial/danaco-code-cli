@@ -281,6 +281,15 @@ async function runCommit(input: Input, context: ToolContext): Promise<ToolResult
   return all ? previewAll(git, spec, input, state.head) : performCommit(git, spec, input, state);
 }
 
+/**
+ * Definicja narzędzia GitCommit, które tworzy rewizję z jawnej listy plików albo ze wszystkich
+ * zmian (w dwóch krokach: podgląd i wykonanie z identyfikatorem planu), z komunikatem zgodnym z
+ * Conventional Commits oraz stopkami podpisu i autorstwa. Przed zapisem wykonywana jest
+ * samokontrola różnic; narzędzie odmawia na gałęziach chronionych, dla plików z poświadczeniami,
+ * przy odłączonym HEAD, w trakcie operacji git i przy konfliktach. Wynikiem jest opis utworzonej
+ * rewizji lub plan do potwierdzenia, błędy są zgłaszane jako `ToolError`, a efektem ubocznym jest
+ * nowa rewizja w repozytorium; w razie błędu indeks jest przywracany.
+ */
 const gitCommit = defineTool<Input>({
   name: TOOL,
   description:

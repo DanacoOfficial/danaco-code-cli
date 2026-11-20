@@ -75,7 +75,7 @@ Nazwy sześciu narzędzi MCP i wszystkie ich parametry pozostają bez zmian. Ró
 |---|---|---|
 | parametr `save_to` | usunięty | pełny wynik każdego wywołania jest zawsze w `$DANACO_SESSION/native/results/work-N.txt`, a pełna różnica w `$DANACO_SESSION/native/git/diffs/` (pole `diff_path`); zapis poza katalog sesji jest zabroniony wymaganiem Operatora |
 | parametr `fields` | zachowany we wszystkich dziewięciu narzędziach | podanie pól samo wybiera wynik `json` zawężony do tych pól (w MCP pola zawężały dane strukturalne) |
-| podgląd Operatora (panel git, `diff_ref`) | dane strukturalne w `data` oraz plik różnicy `diff_path`; pole `view` wyniku nie jest wypełniane | model podglądu (`ViewModel`) jest częścią Code CLI (`/danaco-nexus/danaco-projects/danaco-code/src/view`) i nie należy do interfejsu rdzenia natywnego; wypełnienie wymaga integracji po stronie Code CLI |
+| podgląd Operatora (panel git, `diff_ref`) | dane strukturalne w `data` oraz plik różnicy `diff_path`; pole `view` wyniku nie jest wypełniane | model podglądu (`ViewModel`) jest częścią Code CLI (moduł `src/view`) i nie należy do interfejsu rdzenia natywnego; wypełnienie wymaga integracji po stronie Code CLI |
 | `GitBranch`: brak usuwania | dodane `delete`, `rename`, `worktree_add`, `worktree_list`, `trash_list`, `trash_purge` | usunięcie dwukrokowe z kopią odwołania; wysyłanie i wymuszenia nadal niedostępne |
 | `GitCommit`: `files` albo `all` | zachowane; `all=true` w dwóch krokach, dodatkowo `amend`, `signoff`, `intended`, `plan_id` | wymaganie dwóch kroków dla operacji masowych |
 
@@ -98,7 +98,7 @@ Narzędzia `GitCheckpoint`, `GitStage` i `GitReview` nie mają odpowiednika MCP.
 
 ## Szybkość
 
-Położenie repozytorium jest ustalane z dysku (katalog albo plik `.git` w górę od wskazanego katalogu) bez procesu git, a wykaz sterowników filtrów jest pamiętany między wywołaniami i odczytywany ponownie po zmianie plików konfiguracji (`config`, `config.worktree`, konfiguracja wspólna drzewa roboczego, `~/.gitconfig`, `$XDG_CONFIG_HOME/git/config`). Konfiguracja z dyrektywą `include`, zmienne `GIT_CONFIG_*`, `GIT_DIR`, `GIT_WORK_TREE`, `core.worktree` i repozytorium bez katalogu roboczego wyłączają tę drogę: wtedy położenie i filtry ustala git przy każdym wywołaniu. Odczyty niezależne od siebie biegną równolegle.
+Położenie repozytorium jest ustalane z dysku (katalog albo plik `.git` w górę od wskazanego katalogu) bez procesu git, a wykaz sterowników filtrów jest pamiętany między wywołaniami i odczytywany ponownie po zmianie plików konfiguracji (`config`, `config.worktree`, konfiguracja wspólna drzewa roboczego, `~/.gitconfig`, `$XDG_CONFIG_HOME/git/config`). Konfiguracja z dyrektywą `include`, zmienne `GIT_CONFIG_*`, zmienne wskazujące katalog repozytorium i drzewo robocze, `core.worktree` i repozytorium bez katalogu roboczego wyłączają tę drogę: wtedy położenie i filtry ustala git przy każdym wywołaniu. Odczyty niezależne od siebie biegną równolegle.
 
 Pomiar `bun bench/run.ts --only git-status,git-diff,git-log,git-show,git-branch-list,git-branch-create,git-commit` (mediana czasu doręczenia w ms; przyspieszenie to iloraz czasu MCP do natywnego z tego samego przebiegu):
 

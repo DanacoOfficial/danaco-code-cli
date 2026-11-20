@@ -316,6 +316,14 @@ async function runDelete(input: Input, context: ToolContext): Promise<ToolResult
 
 const CHECKPOINT_ID = { type: "string" as const, pattern: "^cp-[0-9]+$", description: "Identyfikator punktu kontrolnego (cp-N). Domyślnie brak." };
 
+/**
+ * Definicja narzędzia GitCheckpoint, które zapisuje migawkę wszystkich zmian drzewa roboczego
+ * (także plików nieśledzonych) jako obiekt git poza gałęziami oraz przywraca drzewo robocze do
+ * zapisanej migawki w dwóch krokach: podglądu z planem i wykonania z identyfikatorem planu.
+ * Zapis migawki nie zmienia historii, indeksu ani plików. Pliki z poświadczeniami są pomijane.
+ * Narzędzie zgłasza `ToolError` przy niepoprawnych argumentach, a jego efektem ubocznym jest
+ * utworzenie obiektu migawki oraz, przy przywracaniu, zmiana plików drzewa roboczego.
+ */
 const gitCheckpoint = defineCommandTool({
   name: TOOL,
   description:
