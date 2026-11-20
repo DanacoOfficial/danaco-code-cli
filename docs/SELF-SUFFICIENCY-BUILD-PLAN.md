@@ -1,7 +1,7 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Plan budowy samowystarczalnego Code CLI (danaco-code 1.1.0)
-Odpowiedzialność: Dokument przedstawia plan budowy samowystarczalnego Code CLI w ośmiu obszarach funkcjonalnych wraz z przeglądem kompletności, mapą plików współdzielonych, blokadami infrastrukturalnymi i podziałem na etapy implementacji.
+Odpowiedzialność: Dokument przedstawia plan budowy samowystarczalnego Code CLI w siedmiu obszarach funkcjonalnych wraz z przeglądem kompletności, mapą plików współdzielonych, blokadami infrastrukturalnymi i podziałem na etapy implementacji.
 Zależności:       Moduły src/config, src/sdk, src/tools, src/hooks, src/launcher, src/session oraz planowane sektory src/transport, src/telemetry i src/crypto.
 Autor:            Danaco Official — Danaco Agent
 Wersja:           1.1.0
@@ -10,7 +10,7 @@ Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
 
 # Plan budowy samowystarczalnego Code CLI (danaco-code 1.1.0)
 
-Dokument przedstawia osiem obszarów funkcjonalnych planu budowy wraz z przeglądem kompletności,
+Dokument przedstawia siedem obszarów funkcjonalnych planu budowy wraz z przeglądem kompletności,
 uporządkowane w jeden backlog. Plan nie zmienia kodu. Repozytorium: `danaco-code` (katalog `src/`).
 
 Reguły stałe dla całej budowy:
@@ -36,8 +36,7 @@ Jeden plik wykonywalny `danaco-code.exe`, który:
    na dowolnym hoście po SSH, z auto-provisioningiem świeżej maszyny.
 6. Uruchamia subagentów zdalnie (`isolation=remote`) z realnym transportem i self-bootstrapem Code CLI.
 7. Degraduje łagodnie warstwę guardów i katalog programów, gdy infrastruktury Danaco nie ma.
-8. Dostarcza opcjonalną telemetrię, kryptografię/podpisy oraz brakujące narzędzia cyklu życia tury
-   i kanału do użytkownika.
+8. Dostarcza opcjonalną telemetrię oraz kryptografię/podpisy.
 
 ---
 
@@ -52,8 +51,7 @@ Jeden plik wykonywalny `danaco-code.exe`, który:
 | Maszyny wirtualne — local provisioning + chmura Danaco, neutralne defaulty, OS-aware akceleracja | wysoka | średnie | 15 |
 | Obserwowalność i telemetria — nowy sektor `src/telemetry` (logi, metryki, traces, OTLP) | wysoka | średnie | 21 |
 | Kryptografia, podpisy, tożsamość — nowy sektor `src/crypto` (weryfikacja, podpisy, keychain per-OS) | wysoka | średnie | 26 |
-| Brakujące narzędzia — kanał agent→użytkownik, cykl życia tury, wyzwalacze zdalne | wysoka | średnie | 26 |
-| **RAZEM (osiem obszarów)** | — | — | **170** |
+| **RAZEM (siedem obszarów)** | — | — | **144** |
 
 Obszary dodatkowe wskazane w przeglądzie kompletności (podsekcja „Obszary pominięte”) nie są jeszcze
 rozpisane na zadania per-plik i wymagają decyzji właściciela przed dekompozycją.
@@ -389,64 +387,14 @@ stałych (DANACO_CRYPTO_*), defaulty neutralne.
 
 ---
 
-### Brakujące narzędzia (waga: wysoka, ryzyko: średnie)
-
-**Stan obecny.** Brak trzech grup narzędzi. (1) Kanał do użytkownika NIE istnieje — jest tylko
-międzyagentowy SendMessage (`send-message.ts`, inbox `agents/inbox.ts:36-60`, kierunki
-`shared-types.ts:213` bez „user”). Jedyny port host→użytkownik to AskHandler
-(`ask-user-question.ts:44`, `engine.ts:469`, `service/interaction.ts`, `engine/interaction.ts`).
-Brak SendUserMessage/SendFile/SendUserFile. (2) Cykl życia tury — jest komenda /goal
-(`more.ts:64-73`, `goal.ts:117`), /recap (`extra.ts:16-26`), handback (`agents/handback.ts`),
-end_session (`protocol.ts:341`), ale brak narzędzi ProposeGoal/WrapUp/EndConversation. (3) RemoteTrigger
-NIE istnieje — nazwa figuruje w regułach (`rules-shell.ts:134/150/614`), wzorce ScheduleWakeup
-(`schedule/schedule-wakeup.ts`, `native-wakeup.ts`) i CronCreate (`native/cron/create.ts`).
-
-**Cel.** Agent może wysłać użytkownikowi wiadomość i plik, zaproponować cel tury, domknąć turę
-podsumowaniem, zakończyć rozmowę i zarejestrować wyzwalacz zdalny — przez porty wstrzykiwane (parytet z
-AskHandler/WakeupScheduler). Zero stałych; defaulty neutralne.
-
-**Zadania (26):**
-1. `src/tools/interaction/config.ts` (nowy) — grupa TOOLS_INTERACTION (MESSAGE_MAX_CHARS, FILE_MAX_BYTES, FILE_NAME_MAX_CHARS, CAPTION_MAX_CHARS, ALLOWED_ROOTS); readInteractionSettings.
-2. `src/tools/interaction/user-channel.ts` (nowy) — port UserChannel (deliverMessage/deliverFile); bez portu ToolError braku interakcji.
-3. `src/tools/interaction/send-user.ts` (nowy) — createSendUserMessageTool i createSendUserFileTool (SendUserMessage, SendFile + alias SendUserFile); walidacja rozmiaru i ALLOWED_ROOTS.
-4. `src/tools/interaction/index.ts` (modyfikacja) — interactionTools o nowe narzędzia gdy deps.channel; eksport typów.
-5. `src/engine/interaction.ts` (modyfikacja) — terminalUserChannel i clientUserChannel.
-6. `src/service/interaction.ts` (modyfikacja) — clientInteraction buduje UserChannel przez requests.send (podtyp user_delivery).
-7. `src/service/protocol.ts` (modyfikacja) — UserDeliveryRequest subtype `user_delivery`; dołączyć do unii.
-8. `src/engine/engine.ts` (modyfikacja) — EngineOptions o userChannel?; sessionTools dołącza interactionTools z portem.
-9. `src/service/start.ts` (modyfikacja) — shared o userChannel; typ hooks rozszerzony.
-10. `src/tools/lifecycle/config.ts` (nowy) — grupa TOOLS_LIFECYCLE (GOAL_MAX_CHARS, SUMMARY_MAX_CHARS, NEXT_STEPS_MAX_ITEMS, REASON_MAX_CHARS, END_ENABLE=true).
-11. `src/tools/lifecycle/port.ts` (nowy) — port LifecycleControl (proposeGoal/wrapUp/endConversation).
-12. `src/tools/lifecycle/propose-goal.ts` (nowy) — ProposeGoal; route do goal.ts:117 setGoalWithWork.
-13. `src/tools/lifecycle/wrap-up.ts` (nowy) — WrapUp (summary, next_steps?, details?).
-14. `src/tools/lifecycle/end-conversation.ts` (nowy) — EndConversation; mapowanie na end_session; respekt END_ENABLE.
-15. `src/tools/lifecycle/index.ts` (nowy) — lifecycleTools(deps).
-16. `src/engine/lifecycle.ts` (nowy) — implementacje LifecycleControl (goal, wrapUp, end_session).
-17. `src/tools/trigger/keys.ts` (nowy) — grupa TOOLS_REMOTE_TRIGGER (NAME_MAX, PAYLOAD_MAX, SECRET_MIN, MAX_ACTIVE, ALLOWED_EVENTS).
-18. `src/tools/trigger/registrar.ts` (nowy) — port RemoteTriggerRegistrar (register/list/cancelAll); impl pamięciowa.
-19. `src/tools/trigger/native-trigger.ts` (nowy) — nativeTriggerResolver spięty z cron/hookami.
-20. `src/tools/trigger/remote-trigger.ts` (nowy) — RemoteTrigger (event z ALLOWED_EVENTS, action/message, secret?, max_runs?); sideEffects network.
-21. `src/tools/registry.ts` (modyfikacja) — remainingToolDefinitions o lifecycleTools i createRemoteTriggerTool.
-22. `src/engine/engine.ts` (modyfikacja) — EngineOptions o lifecycle?; sessionTools dołącza lifecycleTools.
-23. `src/tools/tool.ts` (modyfikacja) — opcjonalne aliases? w ToolDefinition (SendUserFile jako alias SendFile) albo osobna lekka definicja.
-24. `tests/interaction/send-user.test.ts` (nowy).
-25. `tests/lifecycle/lifecycle-tools.test.ts` (nowy).
-26. `tests/trigger/remote-trigger.test.ts` (nowy).
-
-**Nowe sektory:** `src/tools/lifecycle/`, `src/tools/trigger/`, `src/tools/interaction/send-user.ts|user-channel.ts|config.ts`, `src/engine/lifecycle.ts`.
-**Klucze:** DANACO_TOOLS_INTERACTION_MESSAGE_MAX_CHARS, _FILE_MAX_BYTES, _FILE_NAME_MAX_CHARS, _CAPTION_MAX_CHARS, _ALLOWED_ROOTS, DANACO_TOOLS_LIFECYCLE_GOAL_MAX_CHARS, _SUMMARY_MAX_CHARS, _NEXT_STEPS_MAX_ITEMS, _END_ENABLE, DANACO_TOOLS_REMOTE_TRIGGER_NAME_MAX, _PAYLOAD_MAX, _SECRET_MIN, _MAX_ACTIVE, _ALLOWED_EVENTS.
-**Testy:** send-user, lifecycle-tools, remote-trigger, aktualizacja testów rejestru narzędzi.
-
----
-
 ## 4. Krytyka kompletności (obszary pominięte, zadania niekompletne)
 
-### Obszary pominięte (brak w ośmiu obszarach planu, blokują cel)
+### Obszary pominięte (brak w siedmiu obszarach planu, blokują cel)
 
 1. **KRYTYCZNE — brak pipeline'u budowy jednego exe.** `package.json` ma tylko start/test/typecheck,
    `main: src/cli.ts`, bin przez `bun src/cli.ts`; w `scripts/` tylko tools-import.ts i
    build-polish-morphology.ts; brak `bun build --compile --target`. Nie istnieje cel kompilacji do
-   pojedynczego pliku cross-OS ani osadzania zasobów. Wszystkie osiem obszarów zakłada istnienie
+   pojedynczego pliku cross-OS ani osadzania zasobów. Wszystkie siedem obszarów zakłada istnienie
    `danaco-code.exe`, którego nic nie produkuje. Obszar nadrzędny.
 2. **KRYTYCZNE — cztery zależności natywne.** `pdfium`, `sherpa-onnx-node`, `node-av-lgpl`,
    `tesseract.js` to moduły z binariami `.node` per-OS/arch. `bun --compile` nie osadza natywnych
@@ -490,8 +438,8 @@ Pliki dotykane przez wiele obszarów (ryzyko konfliktu scalania):
 
 | Plik | Obszary | Uwaga |
 |------|---------|-------|
-| `src/config/registry-data.ts` | wszystkie osiem obszarów | Największy punkt zderzenia. Najpierw rozbić rejestr na moduły per-sektor, potem każdy obszar dodaje własny moduł. |
-| `src/engine/engine.ts` (EngineOptions + sessionTools 462-473) | brakujące narzędzia, obserwowalność i telemetria, zdalne wykonanie agentów | Trzy obszary edytują ten sam interfejs i blok. |
+| `src/config/registry-data.ts` | wszystkie siedem obszarów | Największy punkt zderzenia. Najpierw rozbić rejestr na moduły per-sektor, potem każdy obszar dodaje własny moduł. |
+| `src/engine/engine.ts` (EngineOptions + sessionTools 462-473) | obserwowalność i telemetria, zdalne wykonanie agentów | Dwa obszary edytują ten sam interfejs i blok. |
 | `src/tools/agents/agent-tool.ts, launcher.ts, limits.ts, store.ts, runner.ts` | zdalne wykonanie agentów, cel wykonania przez SSH | Muszą być scalone w jedną warstwę. |
 | `src/tools/native/core/contract.ts, executor.ts, process.ts` | cel wykonania przez SSH | Rdzeń wszystkich narzędzi. |
 | `src/tools/native/vm/local/ssh.ts` | cel wykonania przez SSH, maszyny wirtualne | Jedna implementacja SSH. |
@@ -500,8 +448,6 @@ Pliki dotykane przez wiele obszarów (ryzyko konfliktu scalania):
 | `src/hooks/danaco/adapter.ts, guards/index.ts, modules.ts` | niezależność od hosta | Styk z work-mode. |
 | `src/sdk/transport.ts` | brama jako zdalny mini-serwer, obserwowalność i telemetria | baseUrl + hook durationMs. |
 | `src/auth/store.ts` | kryptografia i podpisy, brama jako zdalny mini-serwer | keychain + derywacja. |
-| `src/tools/registry.ts` | brakujące narzędzia | lifecycle + remote-trigger. |
-| `src/service/protocol.ts, start.ts, interaction.ts` | brakujące narzędzia | — |
 | `src/permissions/keys.ts, classifier-prompt.ts` | cel wykonania przez SSH | — |
 
 **Zalecana kolejność (zależnościowa):**
@@ -515,9 +461,7 @@ Pliki dotykane przez wiele obszarów (ryzyko konfliktu scalania):
    agentów; dopiero potem provision/bootstrap.
 4. **Maszyny wirtualne** — konsumują `src/transport/ssh.ts`, bez duplikatu w `vm/local/ssh.ts`.
 5. **Kryptografia i podpisy** — keychain przed zmianą `auth/store.ts`; podpisy przed self-update/release.
-6. **Brakujące narzędzia** — po ustabilizowaniu `engine.ts`/`registry.ts`.
-7. **Obserwowalność i telemetria** — ostatnia, mosty-only, zależy od `engine.ts` po obszarze brakujących
-   narzędzi.
+6. **Obserwowalność i telemetria** — ostatnia, mosty-only, zależy od ustabilizowanego `engine.ts`.
 
 ---
 
@@ -539,7 +483,7 @@ Pliki dotykane przez wiele obszarów (ryzyko konfliktu scalania):
 7. Neutralny domyślny schemat (http vs https) i domyślny podkatalog produktu w katalogach użytkownika.
 8. Hosting katalogu wzorców VM/skilli/cenników przez HTTPS wraz z podpisem i polityką aktualizacji.
 
-### Blokady per obszar — 37 pozycji
+### Blokady per obszar — 33 pozycje
 
 **Niezależność od hosta (6):** domyślny podkatalog produktu i układ configHome/dataHome/cacheHome;
 kanoniczna nazwa katalogu wyników zastępująca `nexus-results`; czy `cloud`/`ssh-remote` to warianty server
@@ -572,12 +516,7 @@ prywatnego do podpisywania wydań (keychain/HSM/CI); zestaw zaufanych kluczy pub
 źródło i treść polityki repo-governance (require vs warn); zmiana składu poświadczeń w `auth/store.ts`
 (migracja OAuth).
 
-**Brakujące narzędzia (4):** realny nasłuch webhooków dla RemoteTrigger (cron / chmura / pośrednik SSH);
-transport pliku SendUserFile/SendFile w trybie zdalnym/chmurowym + katalogi dozwolone; semantyka
-EndConversation/WrapUp (tura vs cała sesja); podtyp protokołu `user_delivery` uzgodniony z klientem
-okienkowym.
-
-**Łącznie blokad infrastrukturalnych: 45** (8 decyzji nadrzędnych + 37 per obszar; część pozycji per
+**Łącznie blokad infrastrukturalnych: 41** (8 decyzji nadrzędnych + 33 per obszar; część pozycji per
 obszar pokrywa się tematycznie z decyzjami nadrzędnymi).
 
 ---
@@ -608,10 +547,6 @@ znoszona raz. Konsumenci VM dopiero po tym etapie.
 - Maszyny wirtualne — konsumują `src/transport/ssh.ts`, bez duplikatu.
 - Kryptografia — sektor `src/crypto` + keychain; `auth/store.ts` po keychain, uzgodnione z sektorem auth.
 Pliki rozłączne (VM vs crypto), bezpieczna równoległość.
-
-**Narzędzia (brakujące narzędzia).** Po ustabilizowaniu `engine.ts`/`registry.ts`. Jeden zespół na
-`src/tools/interaction/*`, `src/tools/lifecycle/*`, `src/tools/trigger/*`, `src/service/protocol.ts`,
-`src/service/start.ts`, `src/engine/engine.ts` (userChannel + lifecycle).
 
 **Telemetria (obserwowalność i telemetria).** Ostatnia, mosty-only. Sektor `src/telemetry` + podpięcie w
 `engine.ts` (po etapie narzędzi) i `transport.ts` (po etapie jednej warstwy transportu). Zerowy narzut
