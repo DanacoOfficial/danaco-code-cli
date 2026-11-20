@@ -32,8 +32,12 @@ interface OAuthCredentials {
   loginEnded?: "time_limit";
 }
 
-/** Struktura utrwalana w magazynie poświadczeń; pole `danacoOauth` przechowuje rekord OAuth. */
+/**
+ * Struktura utrwalana w magazynie poświadczeń; pole `danacoOauth` przechowuje rekord OAuth, a pole
+ * `danacoAccessKey` klucz dostępu konta Danaco (bez daty ważności i bez odświeżania).
+ */
 interface StoredCredentials {
+  danacoAccessKey?: string;
   danacoOauth?: OAuthCredentials;
 }
 
@@ -110,7 +114,8 @@ function mergeCredentials(existing: OAuthCredentials | undefined, next: OAuthCre
  */
 function isStoredCredentials(value: unknown): value is StoredCredentials {
   if (!value || typeof value !== "object") return false;
-  const record = value as { danacoOauth?: unknown };
+  const record = value as { danacoOauth?: unknown; danacoAccessKey?: unknown };
+  if (record.danacoAccessKey !== undefined && (typeof record.danacoAccessKey !== "string" || record.danacoAccessKey === "")) return false;
   if (record.danacoOauth === undefined) return true;
   const oauth = record.danacoOauth as Partial<OAuthCredentials> | null;
   return (

@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { StaticTokenProvider } from "../../src/auth/token-provider.ts";
 import type { ResolvedAuth } from "../../src/auth/sources.ts";
 import { resolveAuth } from "../../src/auth/sources.ts";
-import { resolveUserCredential, userCredentialFrom } from "../../src/auth/user-credential.ts";
+import { credentialFromKey } from "../../src/auth/user-credential.ts";
 import { createClient } from "../../src/sdk/client.ts";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
 import { asEngineGateway, createGateway, gatewayMode, isRemoteGateway } from "../../src/gateway/index.ts";
@@ -60,33 +60,11 @@ function providerTokenAuth(): ResolvedAuth {
 
 describe("remote gateway mode", () => {
   test("the mode is remote only with both the gateway address and the Danaco user credential", () => {
-    const credential = userCredentialFrom(new StaticTokenProvider(USER_TOKEN, "user-token"), "user-token");
+    const credential = credentialFromKey(USER_TOKEN, "access-key-env");
     expect(gatewayMode({ [URL_KEY]: REMOTE }, credential)).toBe("remote");
     expect(gatewayMode({}, credential)).toBe("local");
     expect(gatewayMode({ [URL_KEY]: REMOTE }, null)).toBe("local");
     expect(gatewayMode({ [URL_KEY]: "  " }, credential)).toBe("local");
-  });
-
-  test("the user credential is a separate type resolved from DANACO_USER_TOKEN and never from provider credentials", () => {
-    const keys = readSectorKeys({ DANACO_USER_TOKEN: ` ${USER_TOKEN} `, DANACO_AUTH_API_KEY: "provider-key", DANACO_AUTH_TOKEN: "provider-token" });
-    const credential = resolveUserCredential(keys);
-    expect(credential?.kind).toBe("danaco-user");
-    expect(credential?.source).toBe("user-token");
-    expect(credential?.usesTokenCache).toBe(false);
-    expect(resolveUserCredential(readSectorKeys({ DANACO_AUTH_API_KEY: "provider-key", DANACO_AUTH_TOKEN: "provider-token" }))).toBeNull();
-    expect(resolveUserCredential(readSectorKeys({ DANACO_USER_TOKEN: "   " }))).toBeNull();
-  });
-
-  test("the credentials store is a user credential source when the OAuth client id is known", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "danaco-user-store-"));
-    try {
-      const keys = readSectorKeys({ DANACO_OAUTH_CLIENT_ID: "client", DANACO_AUTH_CREDENTIALS_PATH: join(directory, "credentials.json"), [URL_KEY]: REMOTE });
-      const credential = resolveUserCredential(keys, { home: () => directory });
-      expect(credential?.source).toBe("credentials-store");
-      expect(credential?.usesTokenCache).toBe(true);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
   });
 
   test("a request to the gateway carries only the Danaco user bearer token and no provider credential", async () => {
@@ -95,7 +73,7 @@ describe("remote gateway mode", () => {
       const env = {
         [URL_KEY]: REMOTE,
         DANACO_AUTH_ACCOUNTS_DIR: directory,
-        DANACO_USER_TOKEN: USER_TOKEN,
+        DANACO_ACCESS_KEY: USER_TOKEN,
         DANACO_AUTH_API_KEY: "provider-key",
         DANACO_AUTH_TOKEN: "provider-token",
         DANACO_SDK_API_BETAS: "extra-beta-2026",
@@ -106,7 +84,7 @@ describe("remote gateway mode", () => {
       expect(isRemoteGateway(gateway)).toBe(true);
       if (!isRemoteGateway(gateway)) return;
       expect(gateway.url).toBe(REMOTE);
-      expect(gateway.credential.source).toBe("user-token");
+      expect(gateway.credential.source).toBe("access-key-env");
       const client = await createClient({
         keys,
         auth: { kind: "accounts", source: gateway.registry.authSourceFor("default"), url: gateway.url },

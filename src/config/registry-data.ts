@@ -12,6 +12,31 @@ import type { RegistryEntry } from "./registry.ts";
 
 const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
+    name: "DANACO_ACCESS_KEY",
+    kind: "string",
+    fallback: "",
+    sensitive: true,
+    tab: "Code CLI / Uwierzytelnianie",
+    program: "danaco-code-cli",
+    description:
+      "Klucz dostępu konta Danaco, którym Code CLI uwierzytelnia się wobec zdalnej bramy API. Klucz identyfikuje konto, nie ma daty ważności, nie wymaga logowania interaktywnego ani odświeżania i jest wysyłany do bramy wyłącznie w nagłówku Authorization w postaci Bearer. Kolejność źródeł klucza: ta zmienna (z aliasem DANACO_USER_TOKEN), plik z DANACO_ACCESS_KEY_FILE, magazyn kluczy wypełniany poleceniem danaco-code access-key set. Klucz jest odrębnym poświadczeniem względem kluczy i tokenów dostawcy modelu i nie trafia do rejestru kont.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Odpowiedź bramy 401 oznacza klucz nieznany albo unieważniony; wymaga wydania nowego klucza dla konta.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_ACCESS_KEY_FILE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Uwierzytelnianie",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku zawierającego klucz dostępu konta Danaco (jeden wiersz). Plik jest odczytywany, gdy zmienna DANACO_ACCESS_KEY (ani jej alias DANACO_USER_TOKEN) nie jest ustawiona; nieczytelny albo pusty plik kończy start jawnym błędem. Klucz nie jest zapisywany w wierszu poleceń ani w dziennikach.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_ACCOUNT_CONFIG_DIR",
     kind: "string",
     fallback: "memory",
@@ -8894,9 +8919,9 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Uwierzytelnianie",
     program: "danaco-code-cli",
     description:
-      "Token użytkownika Danaco, którym Code CLI uwierzytelnia się wobec zdalnej bramy API. Token jest odrębnym poświadczeniem względem kluczy i tokenów dostawcy modelu: nie trafia do rejestru kont i jest wysyłany do bramy wyłącznie w nagłówku Authorization w postaci Bearer. Tryb zdalny bramy wymaga także DANACO_API_GATEWAY_URL; bez tokenu poświadczenie pochodzi z magazynu poświadczeń, o ile znany jest DANACO_OAUTH_CLIENT_ID.",
+      "Dawna nazwa zmiennej DANACO_ACCESS_KEY, przyjmowana jako jej alias: klucz dostępu konta Danaco wysyłany do zdalnej bramy API wyłącznie w nagłówku Authorization w postaci Bearer. Gdy ustawiono obie zmienne, pierwszeństwo ma DANACO_ACCESS_KEY. Tryb zdalny bramy wymaga także DANACO_API_GATEWAY_URL.",
     effect:
-      "Zmiana obowiązuje od następnej sesji. Token ze środowiska nie jest odświeżany.",
+      "Zmiana obowiązuje od następnej sesji. Klucz nie jest odświeżany.",
     execution: "brak",
   },
   {

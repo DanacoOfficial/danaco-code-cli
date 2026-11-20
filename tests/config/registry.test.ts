@@ -80,6 +80,7 @@ test("switches and lists are parsed according to their kind", () => {
 test("credential-shaped defaults are not stored and are marked as sensitive", () => {
   const sensitive = REGISTRY_ENTRIES.filter((entry) => entry.sensitive === true);
   expect(sensitive.map((entry) => entry.name)).toEqual([
+    "DANACO_ACCESS_KEY",
     "DANACO_API_GATEWAY_SESSION_CREDENTIAL_PREFIX",
     "DANACO_API_GATEWAY_STATIC_PLACEHOLDER_PREFIX",
     "DANACO_AUTH_API_KEY",
