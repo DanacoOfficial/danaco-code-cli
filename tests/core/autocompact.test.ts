@@ -11,6 +11,7 @@ import { contextReport } from "../../src/core/context-window.ts";
 import {
   compactThreshold,
   effectiveAutoCompactWindow,
+  legacyThresholdNotice,
   parseLooseInteger,
   parseWindowSize,
   precomputeFraction,
@@ -60,6 +61,15 @@ test("the window variable notice quotes a truncated, sanitized preview and uses 
   expect(windowVariableNotice("9m", config)).toBe('DANACO_CONTEXT_AUTO_COMPACT_WINDOW="9m" is too large, so Danaco Code treats it as the 1M maximum. Set it to a size from 100k to 1M, such as 200k or 200000, or unset it.');
   const long = `x${"\u0007".repeat(40)}`;
   expect(windowVariableNotice(long, config)).toContain('="x?…" isn\'t a usable size');
+});
+
+test("the former token threshold variable is not read and only names the variables that replaced it", () => {
+  expect(legacyThresholdNotice({}, config)).toBeNull();
+  expect(legacyThresholdNotice({ DANACO_ENGINE_AUTO_COMPACT_TOKENS: " " }, config)).toBeNull();
+  expect(legacyThresholdNotice({ DANACO_ENGINE_AUTO_COMPACT_TOKENS: "750000" }, config)).toBe(
+    'DANACO_ENGINE_AUTO_COMPACT_TOKENS="750000" is no longer read: the auto-compact threshold comes from the model context window, DANACO_CONTEXT_AUTO_COMPACT_WINDOW and DANACO_CONTEXT_AUTO_COMPACT_PCT. Unset it and set one of those instead.',
+  );
+  expect(compactThreshold(180000, thresholdOptions(resolveCoreConfig({ DANACO_ENGINE_AUTO_COMPACT_TOKENS: "1000" })), config)).toBe(compactThreshold(180000, thresholdOptions(config), config));
 });
 
 test("window resolution follows ceiling, variable, per-model settings, defaults and the model sources in order", () => {

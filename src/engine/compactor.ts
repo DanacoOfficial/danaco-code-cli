@@ -10,7 +10,7 @@
 import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import type { EnvSource } from "../config/index.ts";
-import { shouldPrecompute, windowVariableNotice } from "../core/autocompact.ts";
+import { legacyThresholdNotice, shouldPrecompute, windowVariableNotice } from "../core/autocompact.ts";
 import type { ContextLevelReport, ModelWindowInfo, WindowSetting, WindowSource } from "../core/autocompact.ts";
 import { afterCompaction, contextCompactedEvent, liveTokens, nextTurn, roundGroups, thrashMessage, thrashStep, usageTokens } from "../core/compaction.ts";
 import type { ThrashState, UsageAnchor } from "../core/compaction.ts";
@@ -428,12 +428,12 @@ class SessionCompactor implements Compactor {
 
 /**
  * Katalog modeli sesji daje okno i limit wyjścia modelu; pusty katalog daje tabelę rodzin i wartości domyślne rdzenia.
- * Wartość okna kompakcji spoza zakresu daje na starcie komunikat pierwowzoru dla Operatora.
+ * Wartość okna kompakcji spoza zakresu i ustawiony dawny próg w tokenach dają na starcie komunikat dla Operatora.
  */
 async function openCompactor(options: CompactorOptions): Promise<Compactor> {
   const config = resolveCoreConfig(options.env);
-  const notice = windowVariableNotice(config.autoCompactWindow, config);
-  if (notice !== null) {
+  for (const notice of [windowVariableNotice(config.autoCompactWindow, config), legacyThresholdNotice(options.env, config)]) {
+    if (notice === null) continue;
     options.notify(notice);
     options.record({ sessionId: options.sessionId, type: "context.window_notice", payload: { notice }, actor: "system" });
   }

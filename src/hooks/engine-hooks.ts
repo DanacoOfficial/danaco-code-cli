@@ -104,9 +104,13 @@ interface EngineHookOptions {
  * Hooki Code CLI. `bind` przypina sesję i rejestruje hooki Danaco; przed nim wszystkie metody
  * działają tak, jakby hooków nie było.
  */
+/** Źródło zdarzenia `SessionStart` jak w pierwowzorze: nowa sesja, wznowienie albo nowa sesja po `/clear`. */
+type SessionStartSource = "startup" | "resume" | "clear";
+
 interface EngineHooks {
   registry: HookRegistry;
-  bind(session: { id: string; dir: string }): void;
+  /** Kolejne wiązanie innej sesji (wznowienie, `/clear`) przepina identyfikator i zdarzenie `SessionStart` bez ponownej rejestracji hooków. */
+  bind(session: { id: string; dir: string }, source?: SessionStartSource): void;
   run(target: HookTarget, payload: Record<string, unknown>, signal: AbortSignal): Promise<DispatchResult>;
   prompt(text: string, signal: AbortSignal, callbacks?: HookCallbacks): Promise<PromptOutcome>;
   wrapExecute(execute: ExecuteFn, callbacks?: HookCallbacks): ExecuteFn;
@@ -191,6 +195,7 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
   const hardKill = readGroup(HOOK, options.env).HARD_KILL_ON_BUDGET;
   let session: { id: string; dir: string } | undefined;
   let started = false;
+  let startSource: SessionStartSource = "startup";
   const variables: Record<string, string> = {};
   let transcript: string | undefined;
 
@@ -214,9 +219,16 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
 
   return {
     registry,
-    bind(bound) {
-      if (session !== undefined) return;
+    bind(bound, source = "startup") {
+      if (session !== undefined) {
+        if (session.id === bound.id) return;
+        session = bound;
+        started = false;
+        startSource = source;
+        return;
+      }
       session = bound;
+      startSource = source;
       if (!active) return;
       const stateDirectory = hooksStateDirectory(options.env, options.configurationDirectory ?? bound.dir);
       const runtime: DanacoHookRuntime = {
@@ -239,7 +251,7 @@ function createEngineHooks(options: EngineHookOptions): EngineHooks {
       const contexts: string[] = [];
       if (!started) {
         started = true;
-        const start = await run("SessionStart", { source: "startup" }, signal);
+        const start = await run("SessionStart", { source: startSource }, signal);
         tell(start, callbacks);
         contexts.push(...start.contexts);
       }
@@ -312,4 +324,5 @@ export type {
   HookedPermissionDecision,
   HookedPermissionRequest,
   PromptOutcome,
+  SessionStartSource,
 };

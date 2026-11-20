@@ -27,18 +27,23 @@ Kod narzędzi powstaje w katalogu `/danaco-nexus/danaco-projects/danaco-code-mcp
 | `sub-assist` | 3 | `SubpromAssist`, `SubcorAssist`, `SubverAssist` |
 | `media` | 2 | `MediaRead`, `MediaVoice` |
 
-Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te narzędzia bez 4 narzędzi wyłącznie Operatora (`SessionRewind`, `SubcorAssist`, `SubpromAssist`, `SubverAssist`; 126 oferowanych modelowi) oraz 22 narzędzia Code CLI (funkcja `remainingToolDefinitions`): `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`, `ToolSearch` (`src/tools/meta`), `AskUserQuestion` (`src/tools/interaction`), `EnterPlanMode` i `ExitPlanMode` (`src/tools/plan`), `EnterWorktree` i `ExitWorktree` (`src/tools/worktree`), `MemoryList`, `MemoryRead` i `MemoryWrite` (`src/tools/memory`), `ReportFindings` (`src/tools/review`) oraz `ListMcpResources`, `ReadMcpResource` i `ReadMcpResourceDir` (`src/tools/mcp`; sesja podmienia je na warianty z połączeniami serwerów MCP). Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/bridge/contract.ts` (funkcja `adaptNativeTool`).
+Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te narzędzia bez 4 narzędzi wyłącznie Operatora (`SessionRewind`, `SubcorAssist`, `SubpromAssist`, `SubverAssist`; 126 oferowanych modelowi) oraz 14 narzędzi Code CLI (funkcja `remainingToolDefinitions`): `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`, `ToolSearch` (`src/tools/meta`; katalogiem są narzędzia natywne wykazu startowego, funkcja `deferredTools` w `src/tools/bridge/catalog.ts`), `ReportFindings` (`src/tools/review`) oraz `ListMcpResources`, `ReadMcpResource` i `ReadMcpResourceDir` (`src/tools/mcp`; sesja podmienia je na warianty z połączeniami serwerów MCP). Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/bridge/contract.ts` (funkcja `adaptNativeTool`).
 
-Pola wejścia w nazwach pierwowzoru przekłada `src/tools/bridge/prototype-fields.ts` przed przekazaniem wywołania narzędziu natywnemu:
+Sesja Code CLI (`createEngine`) dokłada narzędzia z portem hosta i tylko wtedy, gdy host ten port podaje (pole `ask` albo `plan` opcji sesji): `AskUserQuestion` (`src/tools/interaction`) oraz `EnterPlanMode` i `ExitPlanMode` (`src/tools/plan`). Sesja terminala pyta w wierszu poleceń (`terminalAsk`, `planController` w `src/engine/interaction.ts`), usługa wysyła do klienta żądanie `can_use_tool` z nazwą narzędzia, a odpowiedzi `AskUserQuestion` czyta z `updatedInput.answers` (`src/service/interaction.ts`). Tryb wydruku (`-p`) tych narzędzi nie oferuje. `EnterPlanMode` przełącza stan uprawnień sesji na `plan`, a `ExitPlanMode` wymaga zgody Operatora i przywraca tryb sprzed planu; polecenia `allowedPrompts` Operator widzi w pytaniu, nie stają się regułami uprawnień.
 
-| Narzędzie | Pole pierwowzoru | Pole narzędzia natywnego |
-|---|---|---|
-| `SearchWeb` | `blocked_domains` (tablica domen) | dopisane do `exclude_sites` |
-| `SearchWeb` | `allowed_domains` z jedną domeną | `site` |
-| `SearchWeb` | `allowed_domains` z kilkoma domenami | `queries`: każde zapytanie osobno dla każdej domeny z operatorem `site:`; wyniki scalone bez powtórzonych adresów |
-| `Fetch` | `prompt` | pomijane w wywołaniu; wartość wraca w danych potwierdzenia (`data.prompt`) |
+Tworzenie i wykaz drzew roboczych należą do natywnego `GitBranch` (polecenia `worktree_add` i `worktree_list`); trwała pamięć modelu to pamięć automatyczna (`src/memory/auto-memory.ts`: zapis narzędziami `Write` i `Edit` z lintem pamięci, polecenie `/memory`, wyciąg po turze), więc rejestr nie ma osobnych narzędzi `EnterWorktree`, `ExitWorktree`, `MemoryList`, `MemoryRead` ani `MemoryWrite`.
 
-Nazwa domeny spoza wzorca, wartość niebędąca tablicą albo `site` razem z `allowed_domains` kończy wywołanie błędem `invalid_argument` przed przekazaniem.
+Pola wejścia w nazwach pierwowzoru obsługuje `src/tools/bridge/prototype-fields.ts`: przekłada je przed przekazaniem wywołania narzędziu natywnemu, dopisuje je do schematu w zdarzeniu `definition` i w wyniku `ToolSearch`, a wynik zadania dostosowuje połączenie sesji (`src/engine/native-link.ts`) po doręczeniu:
+
+| Narzędzie | Pole pierwowzoru | Przekład przed wywołaniem | Wynik po doręczeniu |
+|---|---|---|---|
+| `SearchWeb` | `blocked_domains` (tablica domen, bez limitu długości) | dopisane do `exclude_sites` do jego limitu 10 domen | wyniki z domen zablokowanych i ich poddomen są usuwane |
+| `SearchWeb` | `allowed_domains` z jedną domeną | `site` | zostają wyniki z domeny i jej poddomen |
+| `SearchWeb` | `allowed_domains` z kilkoma domenami, iloczyn zapytań i domen do `DANACO_TOOLS_WEB_SEARCH_QUERIES_MAX` | `queries`: każde zapytanie osobno dla każdej domeny z operatorem `site:` | jak wyżej |
+| `SearchWeb` | `allowed_domains`, iloczyn zapytań i domen ponad limit | zapytania bez operatora, `limit` równy największej liczbie wyników, o ile wywołanie go nie podaje | jak wyżej |
+| `Fetch` | `prompt` | pomijane w wywołaniu; wartość wraca w danych potwierdzenia (`data.prompt`) | tekst wyniku to odpowiedź małego modelu katalogu (kod `h1`, zmienna `DANACO_MODELS_HAIKU`) na `prompt` dla treści strony do 100 000 znaków; dane mają pola `prompt` i `extracted`, a pełna treść strony zostaje w pliku wyniku |
+
+Wynik przefiltrowany po domenach ma wiersz `Domain filter (…): kept N of M results.` i numerację od pierwszego numeru strony wyników. Gdy model wyciągu nie odpowie, wynik `Fetch` ma treść strony poprzedzoną wierszem o niezastosowanym `prompt`. Nazwa domeny spoza wzorca, wartość niebędąca tablicą, `site` razem z `allowed_domains` albo lista domen razem z `format` równym `json` lub polem `fields` kończy wywołanie błędem `invalid_argument` przed przekazaniem.
 
 Dawne porty narzędzi (`src/tools/files`, `shell`, `git`, `lsp`, `web`, `cron`, `session`, `vm`, `core`, `tasks`) są usunięte razem z ich dokumentami. W katalogu `src/tools/agents` pozostają pliki dawnego portu agentów, z których korzystają prymitywy `Agent`, `AgentControl` i zespół (magazyn, proces agenta, odczyt wyniku); ich dawne definicje narzędzi (`AgentStart`, `AgentResult`, `AgentSend`, `AgentStop`, `AgentList`) nie są rejestrowane — te nazwy należą do narzędzi natywnych.
 

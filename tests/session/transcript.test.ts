@@ -219,3 +219,24 @@ test("a process killed during a turn leaves a transcript that is resumed with th
     local.close();
   }
 }, 60_000);
+
+test("the session gateway keeps the request log and the usage ledger under HOME of the session environment", async () => {
+  const env = Object.fromEntries(Object.entries(sandbox.env).filter(([name]) => name !== "DANACO_AUTH_ACCOUNTS_DIR"));
+  const engine = await createEngine({ env, cwd: sandbox.cwd, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  await talk(engine, "where do the logs go");
+  const accounts = join(sandbox.home, ".danaco", "accounts");
+  expect(existsSync(join(accounts, "logs", "requests.log"))).toBe(true);
+  expect(readFileSync(join(accounts, "logs", "requests.log"), "utf8")).not.toBe("");
+});
+
+test("the session binds its hooks with the SessionStart source startup, resume after --resume and clear after /clear", async () => {
+  const sources: unknown[] = [];
+  const hooks = { ...(quietHooks() as unknown as Record<string, unknown>), bind: (_session: unknown, source: unknown) => void sources.push(source) } as unknown as EngineHooks;
+  const first = await engineFor(undefined, hooks);
+  await talk(first, "first question");
+  const resumed = await engineFor(resumeOf(first.session.id), hooks);
+  const cleared = await engineFor(resumed.clearLaunch(), hooks);
+  await resumed.close("test finished");
+  await cleared.close("test finished");
+  expect(sources).toEqual(["startup", "resume", "clear"]);
+});

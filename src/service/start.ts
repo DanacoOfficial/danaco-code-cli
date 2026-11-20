@@ -226,6 +226,8 @@ async function startPrintMode(options: StartOptions): Promise<number> {
         emit: hooks.emit,
         allowNoAuth: true,
         querySource: "sdk",
+        ...(hooks.ask === undefined ? {} : { ask: hooks.ask }),
+        ...(hooks.plan === undefined ? {} : { plan: hooks.plan }),
         ...(options.onClassifierPort ? { onClassifierPort: options.onClassifierPort } : {}),
       };
       const base = danaco ? { ...shared, hooks: danaco } : shared;

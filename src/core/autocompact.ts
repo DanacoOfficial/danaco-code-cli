@@ -83,6 +83,16 @@ function truncateUnits(text: string, max: number): string {
 
 const PREVIEW_DISALLOWED = /[^\w.,+ $%{}=;-]+/g;
 
+/** Dawny próg kompakcji w tokenach; próg liczy się z okna modelu, a zmienna zostaje tylko jako komunikat. */
+const LEGACY_THRESHOLD = memberName("ENGINE", "AUTO_COMPACT_TOKENS");
+
+function legacyThresholdNotice(env: Readonly<Record<string, string | undefined>>, config: CoreConfig): string | null {
+  const raw = env[LEGACY_THRESHOLD];
+  if (raw === undefined || raw.trim() === "") return null;
+  const preview = truncateUnits(raw, config.windowEnvPreviewChars).replace(PREVIEW_DISALLOWED, "?");
+  return `${LEGACY_THRESHOLD}="${preview}" is no longer read: the auto-compact threshold comes from the model context window, ${memberName("CONTEXT", "AUTO_COMPACT_WINDOW")} and ${memberName("CONTEXT", "AUTO_COMPACT_PCT")}. Unset it and set one of those instead.`;
+}
+
 /**
  * Brzmienie komunikatu jest zgodne z pierwowzorem, ale z nazwą zmiennej Danaco. Wartość w zakresie
  * daje `null`.
@@ -324,6 +334,7 @@ export {
   parseWindowSize,
   windowFromVariable,
   windowVariableNotice,
+  legacyThresholdNotice,
   resolveAutoCompactWindow,
   isUnknownModelWindow,
   hasConfiguredWindow,

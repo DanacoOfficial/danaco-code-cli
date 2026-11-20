@@ -14,7 +14,7 @@ Dokument opisuje, jak Danaco Code CLI w repozytorium `/danaco-nexus/danaco-proje
 | Kontener pluginów natywnych | `/danaco-nexus/danaco-projects/danaco-code/src/plugins/discovery.ts`, `enable.ts` | stała `BUILTIN_PLUGINS_DIRECTORY`, pochodzenie `builtin`, włączenie bez listy `DANACO_PLUGINS_ENABLED` |
 | Skille narzędzi w katalogu skilli | `/danaco-nexus/danaco-projects/danaco-code/src/skills/loader.ts`, `metadata.ts`, `tool.ts`, `catalog-tools.ts` | katalog pojedynczego skilla, pole `tool` z `metadata.tool`, pominięcie w opisie narzędzia `Skill`, jeden wiersz w `ListSkills` |
 
-Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `/danaco-nexus/danaco-projects/danaco-code/src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`/danaco-nexus/danaco-projects/danaco-code/src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela.
+Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `/danaco-nexus/danaco-projects/danaco-code/src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`/danaco-nexus/danaco-projects/danaco-code/src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela. Narzędzie `ToolSearch` (`/danaco-nexus/danaco-projects/danaco-code/src/tools/meta/tool-search.ts`) korzysta z tego samego katalogu: funkcja `deferredTools(env, loaded)` w `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/catalog.ts` zwraca narzędzia wykazu startowego z opisem pełnym i schematem `ToolCatalog.load`, uzupełnionym o pola pierwowzoru `Fetch` i `SearchWeb`, więc `select:Fetch` daje ten sam schemat co zdarzenie `definition`.
 
 ## 2. Sposób wywołania narzędzia przed załadowaniem schematu
 
@@ -23,7 +23,8 @@ Interfejs modelu używany w `/danaco-nexus/danaco-projects/danaco-code/src/sdk` 
 1. Każde narzędzie natywne oferowane modelowi jest zadeklarowane w polu `tools` pod własną nazwą, z odesłaniem `Wykaz narzędzi wbudowanych, plugin <plugin>.` w polu `description` i schematem `{"type":"object"}`. Schemat bez pól przyjmuje dowolne argumenty, więc model wywołuje narzędzie po nazwie z wykazu bez wcześniejszego kroku.
 2. Wykaz z nazwami i opisami krótkimi leży w konfiguracji systemowej sesji (punkt 3).
 3. Argumenty sprawdza rdzeń natywny względem pełnego schematu. Wywołanie poprawne jest przyjmowane od razu (`work-N`), a zdarzenie `definition` z powodem `first_call` niesie schemat i część zasadniczą skilla. Wywołanie błędne jest odrzucane (`ERR invalid_argument`), a zdarzenie `definition` z powodem `invalid_arguments` niesie wiersz `Błędy wywołania: …` i schemat.
-4. Zdarzenie `definition` wchodzi do rozmowy tą samą drogą co wynik: kolejka `drain()` sesji narzędzi i wstrzyknięcie przed następnym żądaniem do modelu.
+4. Zdarzenie `definition` wchodzi do rozmowy tą samą drogą co wynik: kolejka `drain()` sesji narzędzi i wstrzyknięcie przed następnym żądaniem do modelu. Schemat `Fetch` i `SearchWeb` w tym zdarzeniu ma pola pierwowzoru (`prompt`, `allowed_domains`, `blocked_domains`) dopisane przez `adaptDefinition` z `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/prototype-fields.ts`.
+5. Definicję bez wykonania zwraca też `ToolSearch` z zapytaniem `select:<nazwy>`; wynik to blok `<functions>` z opisem pełnym i schematem.
 
 Odrzucone warianty:
 

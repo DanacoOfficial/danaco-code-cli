@@ -7,6 +7,9 @@
 
 import type { EnvSource } from "../../config/index.ts";
 import { DEFINITION_PARAMETER } from "../native/core/index.ts";
+import type { DeferredTool } from "../meta/index.ts";
+import type { JsonSchemaObject } from "../tool.ts";
+import { prototypeSchema } from "./prototype-fields.ts";
 import { offeredNativeTools, operatorCommands } from "./tools.ts";
 
 interface StartTool {
@@ -139,5 +142,15 @@ function measureStart(env: EnvSource, wire: readonly WireShape[]): StartMeasure 
   };
 }
 
-export { catalogWire, measureStart, startCatalog, withStartCatalog };
+/** Narzędzia wykazu startowego dla ToolSearch: pełny opis i schemat wejścia ze zdarzenia definicji, z polami pierwowzoru. */
+function deferredTools(env: EnvSource, loaded?: ReadonlySet<string>): DeferredTool[] {
+  const { catalog, tools } = offeredNativeTools(env, loaded);
+  return tools.map((tool) => ({
+    name: tool.name,
+    description: tool.description,
+    parameters: prototypeSchema(tool.name, catalog.load(tool.name).schema.input_schema as JsonSchemaObject),
+  }));
+}
+
+export { catalogWire, deferredTools, measureStart, startCatalog, withStartCatalog };
 export type { StartCatalog, StartMeasure, StartPlugin, StartTool };

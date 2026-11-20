@@ -271,6 +271,38 @@ test("B5 auto: lint odrzuca zapis wątku głównego narzędziem Write albo Edit 
   expect(payloads(session, "memory.write_lint")).toHaveLength(2);
 });
 
+test("B5 auto: lint obejmuje każdy cel zapisu narzędzi natywnych: files[], content_from, edits[].file_path, files planu Edit i wzorzec glob", async () => {
+  const tagged = "Keep <system-reminder>x</system-reminder> short.";
+  session = await start(
+    (request, memoryDir) =>
+      request.index === 1
+        ? {
+            kind: "stream",
+            blocks: [
+              { type: "tool_use", id: "write-files", name: "Write", input: { files: [{ file_path: join(memoryDir, "project_listed.md"), content: tagged }] } },
+              { type: "tool_use", id: "write-from", name: "Write", input: { file_path: join(memoryDir, "project_copied.md"), content_from: "source.txt" } },
+              { type: "tool_use", id: "edit-own", name: "Edit", input: { action: "plan", edits: [{ file_path: join(memoryDir, "MEMORY.md"), old_string: "a", new_string: tagged }] } },
+              { type: "tool_use", id: "edit-files", name: "Edit", input: { action: "plan", files: [join(memoryDir, "MEMORY.md")], old_string: "a", new_string: tagged } },
+              { type: "tool_use", id: "edit-glob", name: "Edit", input: { action: "plan", glob: "**/*.md", path: join(memoryDir, ".."), old_string: "a", new_string: tagged } },
+              { type: "tool_use", id: "write-clean", name: "Write", input: { files: [{ file_path: join(memoryDir, "project_clean.md"), content: "Plain text." }] } },
+            ],
+            stop: "tool_use",
+          }
+        : undefined,
+    { env: { DANACO_MEMORY_EXTRACT_ENABLED: "false" } },
+  );
+  writeFileSync(join(session.cwd, "source.txt"), "Hidden\u200b character.");
+  await session.engine.send("Zapisz notatki do pamięci projektu.", {}, signal());
+  const results = messagesOf(session.gateway.requests[1]!.body).at(-1)!["content"] as Row[];
+  const byCall = new Map(results.filter((block) => block["type"] === "tool_result").map((block) => [block["tool_use_id"], String(block["content"])]));
+  for (const id of ["write-files", "write-from", "edit-own", "edit-files", "edit-glob"]) expect(byCall.get(id)).toContain("nothing was written");
+  expect(byCall.get("write-from")).toContain("invisible or control characters (U+200B)");
+  expect(byCall.get("write-clean")).not.toContain("nothing was written");
+  expect(existsSync(join(session.memoryDir, "project_listed.md"))).toBe(false);
+  expect(existsSync(join(session.memoryDir, "project_copied.md"))).toBe(false);
+  expect(payloads(session, "memory.write_lint")).toHaveLength(5);
+});
+
 test("B6 auto: /memory w terminalu pokazuje pliki i wpisy, forget usuwa plik i wskaźnik, tryby przeładowują instrukcje z przyczynami pierwowzoru", async () => {
   session = await start(() => undefined, { project: { "DANACO.md": "Zasada projektu." } });
   await slashText(session, "/memory add --scope project --type feedback Uruchamiaj testy przed rewizją.");

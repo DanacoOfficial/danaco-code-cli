@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Narzędzie ToolSearch: wyszukuje narzędzia odroczone (deferred) po nazwie albo słowach kluczowych
-// i zwraca ich definicje gotowe do wywołania. Katalog narzędzi odroczonych oraz stan serwerów MCP
-// dostarcza port wstrzykiwany przez integratora; bez katalogu wynik jest pusty.
+// i zwraca ich definicje gotowe do wywołania. Katalogiem są narzędzia natywne wykazu startowego ze
+// schematem zdarzenia definicji, a stan serwerów MCP podaje sesja Code CLI.
 
 import { markdown, viewModel } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";
@@ -40,14 +40,14 @@ const MAX_RESULTS_CAP = 50;
 const TOOL_SEARCH_DESCRIPTION = `Wyszukuje narzędzia odroczone (deferred) i zwraca ich definicje w bloku <functions>, gotowe do wywołania.
 
 # Instrukcje
-- Dopóki narzędzie nie zostanie pobrane, znana jest tylko jego nazwa; dopiero wynik ToolSearch udostępnia schemat i pozwala je wywołać.
+- Narzędzia odroczone to narzędzia wykazu startowego: w żądaniu mają tylko nazwę, a ToolSearch zwraca ich pełny opis i schemat, ten sam, który przynosi zdarzenie definicji przy pierwszym wywołaniu.
 - Formy zapytania: „select:A,B,C” pobiera narzędzia o dokładnych nazwach; „+term reszta” wymaga wyrazu term w nazwie i szereguje po pozostałych wyrazach; same słowa kluczowe szeregują po dopasowaniu w nazwie i opisie.
 - max_results ogranicza liczbę zwróconych definicji (1–${MAX_RESULTS_CAP}).
 - total_deferred_tools podaje liczbę wszystkich narzędzi odroczonych; pending_mcp_servers i failed_mcp_servers wskazują serwery MCP bez pobranych narzędzi.
 
 NIE należy używać do narzędzi już dostępnych; ich schematy są znane bez wyszukiwania.
 
-Przykład: query „select:EnterWorktree,ExitWorktree”, max_results 5.`;
+Przykład: query „select:Fetch,SearchWeb”, max_results 5.`;
 
 const TOOL_SEARCH_SCHEMA: JsonSchemaObject = {
   type: "object",

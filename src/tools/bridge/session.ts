@@ -17,6 +17,7 @@ import { createNative } from "../native/index.ts";
 import type { Native } from "../native/index.ts";
 import { toDelivered } from "./contract.ts";
 import type { Delivered } from "./contract.ts";
+import type { ResultAdaptation } from "./prototype-fields.ts";
 
 type Listener = (delivered: Delivered) => void;
 
@@ -28,6 +29,10 @@ interface NativeSession {
   subscribe(listener: Listener): () => void;
   /** Zdarzenia wyłącznie dla Operatora: eskalacje oraz zadania Operatora i okien asystentów. */
   subscribeOperator(listener: Listener): () => void;
+  /** Dostosowanie wyniku zadania `id` wywołanego polami pierwowzoru; rejestrowane zaraz po przyjęciu wywołania. */
+  expect(id: string, adaptation: ResultAdaptation): void;
+  /** Odbiera dostosowanie wyniku zadania `id`; drugi odbiór daje `undefined`. */
+  adaptation(id: string): ResultAdaptation | undefined;
   shutdown(reason?: string): Promise<void>;
 }
 
@@ -45,6 +50,7 @@ function agentProcessDefaults(env: EnvSource): EnvSource {
 
 function openSession(context: BindingContext): NativeSession {
   const pending: Delivered[] = [];
+  const adaptations = new Map<string, ResultAdaptation>();
   const listeners = new Set<Listener>();
   const operatorListeners = new Set<Listener>();
   const composed = composeBindings(context);
@@ -86,6 +92,12 @@ function openSession(context: BindingContext): NativeSession {
     subscribeOperator(listener) {
       operatorListeners.add(listener);
       return () => void operatorListeners.delete(listener);
+    },
+    expect: (id, adaptation) => void adaptations.set(id, adaptation),
+    adaptation(id) {
+      const found = adaptations.get(id);
+      adaptations.delete(id);
+      return found;
     },
     shutdown: (reason) => created.shutdown(reason),
   };

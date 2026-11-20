@@ -22,28 +22,22 @@ import { nativeWakeupResolver } from "./schedule/native-wakeup.ts";
 import { createScheduleWakeupTool } from "./schedule/schedule-wakeup.ts";
 import { workflowTool } from "./workflow/workflow-tool.ts";
 import { metaTools } from "./meta/index.ts";
-import { interactionTools } from "./interaction/index.ts";
-import { planTools } from "./plan/index.ts";
-import { worktreeTools } from "./worktree/index.ts";
-import { memoryTools } from "./memory/index.ts";
 import { reviewTools } from "./review/index.ts";
 import { mcpTools } from "./mcp/index.ts";
+import { deferredTools } from "./bridge/catalog.ts";
 
 /**
- * Narzędzia i prymitywy Code CLI pozostające obok narzędzi natywnych. Grupy z portem wstrzykiwanym
- * (meta, interakcja, plan, worktree, pamięć, przegląd, zasoby MCP) wchodzą z wartościami domyślnymi
- * i degradują się bezpiecznie; realne zależności zasila sesja Code CLI.
+ * Narzędzia i prymitywy Code CLI pozostające obok narzędzi natywnych. ToolSearch zwraca definicje narzędzi
+ * natywnych z wykazu startowego, a zasoby MCP sesja podmienia na warianty z połączeniami serwerów.
+ * AskUserQuestion, EnterPlanMode i ExitPlanMode rejestruje sesja Code CLI wyłącznie z portami interakcji.
  */
 function remainingToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
+  let deferred: ReturnType<typeof deferredTools> | undefined;
   return [
     ...extraAgentsTools(env),
     workflowTool,
     createScheduleWakeupTool(nativeWakeupResolver(sessions)),
-    ...metaTools(),
-    ...interactionTools(),
-    ...planTools(),
-    ...worktreeTools(),
-    ...memoryTools(),
+    ...metaTools({ catalog: () => (deferred ??= deferredTools(env)) }),
     ...reviewTools(),
     ...mcpTools(),
   ];

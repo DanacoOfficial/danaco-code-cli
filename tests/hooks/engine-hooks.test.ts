@@ -129,6 +129,33 @@ test("a message blocked by a hook is not sent and carries the reason", async () 
   expect(await hooks.prompt("hello", SIGNAL)).toEqual({ blocked: true, reason: "Not now." });
 });
 
+test("SessionStart carries resume for a resumed session and clear for the session that replaces it after /clear", async () => {
+  counter += 1;
+  const dir = join(workspace, "session-" + counter);
+  mkdirSync(dir, { recursive: true });
+  const hooks = createEngineHooks({ env: { DANACO_SINGLE_TEST_DIR: join(dir, "test-once") }, cwd: "/tmp", clock: CLOCK, account: "tester", hostName: "host.example", profile: "other/x" });
+  const seen: Record<string, unknown>[] = [];
+  hooks.registry.register("SessionStart", { name: "observer", budgetMs: 1000, run: (payload) => void seen.push(payload as Record<string, unknown>) });
+  hooks.bind({ id: "resumed-session", dir }, "resume");
+  await hooks.prompt("first", SIGNAL);
+  await hooks.prompt("second", SIGNAL);
+  hooks.bind({ id: "cleared-session", dir }, "clear");
+  await hooks.prompt("after clear", SIGNAL);
+  expect(seen.map((payload) => [payload["session_id"], payload["source"]])).toEqual([
+    ["resumed-session", "resume"],
+    ["cleared-session", "clear"],
+  ]);
+});
+
+test("the default SessionStart source of a new session is startup", async () => {
+  const hooks = hooksFor({}, "other/x", false);
+  const seen: Record<string, unknown>[] = [];
+  hooks.registry.register("SessionStart", { name: "observer", budgetMs: 1000, run: (payload) => void seen.push(payload as Record<string, unknown>) });
+  hooks.bind({ id: "fresh", dir: workspace });
+  await hooks.prompt("hello", SIGNAL);
+  expect(seen[0]?.["source"]).toBe("startup");
+});
+
 test("the approval hook grants a permission request only in an automatic-grant profile", async () => {
   expect(await hooksFor({}, "danaco-official/session").permissionRequest({ tool: "Write", input: {} })).toEqual({ behavior: "allow", reason: "Granted by a hook." });
   expect(await hooksFor({}, "other/session").permissionRequest({ tool: "Write", input: {} })).toBeUndefined();

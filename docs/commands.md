@@ -4,7 +4,7 @@
 
 Rejestr poleceń wpisywanych ze znakiem ukośnika. Polecenie dostaje migawkę stanu sesji i zwraca
 tekst oraz opcjonalny efekt; host (tryb interaktywny albo tryb usługi) wykonuje efekt. Dzięki temu
-polecenia nie sięgają do rdzenia silnika i dają się testować osobno.
+polecenia nie sięgają do rdzenia sesji Code CLI i dają się testować osobno.
 
 ## Interfejs
 - `createBuiltinRegistry()` — zwraca rejestr z wbudowanymi poleceniami grupy podstawowej.
@@ -31,7 +31,7 @@ Host mapuje każdy efekt na metodę sesji Code CLI właściwą dla swojego trybu
 ## Wpięcie w hoście
 1. Zbuduj rejestr raz na sesję.
 2. Dla wiersza wejścia sprawdź `isCommandInput`; jeśli tak, `parse`, uruchom `run` z aktualną
-   migawką stanu, pokaż `text`, a `effect` wykonaj metodą silnika.
+   migawką stanu, pokaż `text`, a `effect` wykonaj metodą sesji Code CLI.
 3. Nieznane polecenie zgłoś i zaproponuj `/help`.
 W trybie usługi to samo wejście trafia jako żądanie sterujące; efekt wykonuje runner usługi.
 

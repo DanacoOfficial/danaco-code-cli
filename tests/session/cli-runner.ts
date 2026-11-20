@@ -149,6 +149,7 @@ function openSandbox(script: Script = numbered): SessionSandbox {
     DANACO_CODE_CLI_HOOK: "off",
     DANACO_AUTH_API_KEY: "test-key",
     DANACO_AUTH_API_URL: gateway.url,
+    DANACO_AUTH_ACCOUNTS_DIR: join(root, "accounts"),
     DANACO_ENGINE_SESSIONS_ROOT: sessionsRoot,
     DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };
