@@ -5,6 +5,7 @@
 //
 // Narzędzia natywne jednej sesji Code CLI: `createNative` z katalogiem sesji, kanał doręczeń i kolejka zdarzeń dla pętli agenta.
 
+import { operatorSessions } from "../../operator/session.ts";
 import { composeBindings } from "../bindings/index.ts";
 import type { BindingContext } from "../bindings/index.ts";
 import type { DeliveryEvent } from "../native/core/index.ts";
@@ -35,7 +36,7 @@ function openSession(context: BindingContext): NativeSession {
   const deliver = (event: DeliveryEvent): void => {
     const delivered = toDelivered(event);
     context.emit(delivered.view);
-    if (forOperator(event)) return;
+    if (forOperator(event)) return void operatorSessions.get(context.session.dir)?.operatorEvent(event);
     pending.push(delivered);
     for (const listener of listeners) listener(delivered);
   };

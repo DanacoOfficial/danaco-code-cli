@@ -9,6 +9,9 @@
 
 import type { Clock } from "../shared/index.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
+import type { WakePort } from "../engine/turns.ts";
+import type { Delivered } from "../tools/bridge/contract.ts";
+import { toolDeliveryRow } from "./tool-events.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
 import type { CommandEffect } from "../commands/index.ts";
 import type { Usage } from "../sdk/types.ts";
@@ -66,7 +69,12 @@ interface ServiceEngine {
   readonly model: string;
   readonly session: { id: string; dir: string };
   readonly toolNames: string[];
-  send(text: string, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult>;
+  send(text: string, events: ServiceTurnEvents, signal: AbortSignal, options?: { follow?: boolean }): Promise<LoopResult>;
+  /** Tura ze zdarzeń doręczenia narzędzi w tle; `undefined`, gdy nic nie czeka na agenta. */
+  resume?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
+  wake?: WakePort;
+  onDelivery?(listener: (delivered: Delivered) => void): () => void;
+  close?(reason?: string): Promise<void>;
   setModel?(model: string): void;
   accountControl?: AccountsPort;
   hooks?: { registry: HookRegistry };
@@ -138,11 +146,12 @@ interface ServiceOptions {
 /** Komunikat odmowy `run_tool` z błędną nazwą albo wejściem. */
 const RUN_TOOL_INVALID = "run_tool: name must be a string and input an object";
 
-/** Tura użytkownika czekająca w kolejce. */
+/** Tura czekająca w kolejce: wiadomość użytkownika albo zdarzenia doręczenia narzędzi w tle (`delivery`). */
 interface QueuedTurn {
   uuid: string;
   text: string;
   row: UserInputRow;
+  delivery?: boolean;
 }
 
 /** Tura w toku: sygnał przerwania i identyfikator wykonywanego narzędzia. */
@@ -361,10 +370,10 @@ async function runService(options: ServiceOptions): Promise<number> {
 
   /** Wykonuje jedną turę użytkownika i zapisuje jej wiersze, a na końcu wynik tury. */
   const runTurn = async (turn: QueuedTurn): Promise<void> => {
-    if (await runLocalCommand(turn)) return;
+    if (turn.delivery ? engine.wake?.pending() !== true : await runLocalCommand(turn)) return;
     const limits = options.limits(state.model);
     writeInit();
-    if (options.replayUserMessages) writer.write({ ...turn.row, isReplay: true });
+    if (options.replayUserMessages && !turn.delivery) writer.write({ ...turn.row, isReplay: true });
     const controller = new AbortController();
     current = { controller, toolUseId: "" };
     const started = options.clock.monotonicNow();
@@ -443,7 +452,9 @@ async function runService(options: ServiceOptions): Promise<number> {
     let turns = 0;
     let last: LoopResult["last"];
     try {
-      const result = await engine.send(turn.text, events, controller.signal);
+      const result = turn.delivery
+        ? ((await engine.resume?.(events, controller.signal)) ?? { end: "completed" as const, turns: 0, last: undefined })
+        : await engine.send(turn.text, events, controller.signal, { follow: false });
       end = endOf(result, options.maxTurns);
       turns = result.turns;
       last = result.last;
@@ -484,8 +495,19 @@ async function runService(options: ServiceOptions): Promise<number> {
     drain = drain.then(async () => {
       const next = queue.shift();
       if (next && !state.endRequested) await runTurn(next);
+      wakeAgent();
     });
   };
+
+  /** Zdarzenia doręczenia zaczynają turę, gdy żadna tura nie biegnie i żadna nie czeka. */
+  const wakeAgent = (): void => {
+    if (current || queue.length > 0 || state.endRequested || engine.wake?.pending() !== true) return;
+    schedule({ uuid: options.newUuid(), text: "", row: { type: "user", message: { role: "user", content: "" }, parent_tool_use_id: null, isSynthetic: true }, delivery: true });
+  };
+  const stopWake = engine.wake?.subscribe(wakeAgent);
+  // Wiersz `tool_delivery` trafia do klienta także między turami, gdy widok narzędzia nie ma tury, do której należy.
+  const stopDeliveries = engine.onDelivery?.((delivered) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId })));
+  const closing = new AbortController();
 
   const context: ControlContext = {
     state,
@@ -496,6 +518,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     dropQueued: () => queue.splice(0).map((turn) => turn.uuid),
     endSession() {
       state.endRequested = true;
+      closing.abort();
       current?.controller.abort(new DOMException("shutdown", "AbortError"));
       queue.length = 0;
     },
@@ -754,8 +777,16 @@ async function runService(options: ServiceOptions): Promise<number> {
     options.logError(`${fatal}\n`);
   }
   await drain;
+  // Po końcu wejścia sesja trwa do rozliczenia zadań w tle; każde zdarzenie zaczyna turę.
+  while (fatal === undefined && !state.endRequested && (await engine.wake?.next(closing.signal)) === true) {
+    wakeAgent();
+    await drain;
+  }
+  stopWake?.();
+  stopDeliveries?.();
   await Promise.all(pendingTools);
   stopOperatorEvents?.();
+  await engine.close?.(fatal === undefined ? "service ended" : "service input failed");
   keepAlive?.();
   return fatal === undefined ? 0 : 1;
 }

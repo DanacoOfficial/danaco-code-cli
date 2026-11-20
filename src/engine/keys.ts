@@ -31,6 +31,10 @@ const ENGINE = defineGroup("ENGINE", {
   JOURNAL_FILE: { kind: "string", fallback: "events.jsonl" },
   JOURNAL_BACKEND: { kind: "string", fallback: "jsonl" },
   TOOL_RESULT_MAX_CHARS: { kind: "number", fallback: 100000 },
+  DELIVERY_BATCH_EVENTS: { kind: "number", fallback: 40 },
+  DELIVERY_BATCH_CHARS: { kind: "number", fallback: 60000 },
+  DELIVERY_QUEUE_EVENTS: { kind: "number", fallback: 400 },
+  DELIVERY_WAKE_DELAY_MS: { kind: "number", fallback: 200 },
   AUTO_COMPACT_TOKENS: { kind: "number", fallback: 750000 },
   COMPACT_MAX_TOKENS: { kind: "number", fallback: 16000 },
   COMPACT_PROMPT: {
@@ -53,6 +57,10 @@ interface EngineKeys {
   journalFile: string;
   journalBackend: string;
   toolResultMaxChars: number;
+  deliveryBatchEvents: number;
+  deliveryBatchChars: number;
+  deliveryQueueEvents: number;
+  deliveryWakeDelayMs: number;
   autoCompactTokens: number;
   compactMaxTokens: number;
   compactPrompt: string;
@@ -71,6 +79,10 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     journalFile: values.JOURNAL_FILE,
     journalBackend: values.JOURNAL_BACKEND,
     toolResultMaxChars: values.TOOL_RESULT_MAX_CHARS,
+    deliveryBatchEvents: Math.max(1, values.DELIVERY_BATCH_EVENTS),
+    deliveryBatchChars: Math.max(1000, values.DELIVERY_BATCH_CHARS),
+    deliveryQueueEvents: Math.max(1, values.DELIVERY_QUEUE_EVENTS),
+    deliveryWakeDelayMs: Math.max(0, values.DELIVERY_WAKE_DELAY_MS),
     autoCompactTokens: values.AUTO_COMPACT_TOKENS,
     compactMaxTokens: values.COMPACT_MAX_TOKENS,
     compactPrompt: values.COMPACT_PROMPT,

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runLoop } from "../../../src/engine/index.ts";
+import { DeliveryInbox, runLoop } from "../../../src/engine/index.ts";
 import type { LoopOptions, ToolCall, ToolOutcome } from "../../../src/engine/index.ts";
 import type { MessageStreamResult } from "../../../src/sdk/messages.ts";
 import type { ContentBlock, ContentBlockParam, Message, MessageParam, StopReason } from "../../../src/sdk/types.ts";
@@ -25,6 +25,7 @@ let registry: ToolRegistry;
 let views: ViewModel[] = [];
 let log: Delivered[] = [];
 let waiters: Array<() => void> = [];
+let inbox = new DeliveryInbox();
 
 function env(): Record<string, string> {
   return { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: dir };
@@ -96,7 +97,7 @@ function loopOptions(history: MessageParam[], send: LoopOptions["send"], execute
     history,
     send,
     execute,
-    deliveries: () => sessions.get(dir)?.drain().map((delivered) => delivered.text) ?? [],
+    deliveries: () => [inbox.take()?.text ?? ""].filter((text) => text !== ""),
     signal: new AbortController().signal,
   };
 }
@@ -112,11 +113,13 @@ beforeEach(() => {
   views = [];
   log = [];
   waiters = [];
+  inbox = new DeliveryInbox();
   const built = createBuiltinRegistry(env(), sessions);
   if (!built.ok) throw built.error;
   registry = built.value;
   sessions.for(context()).subscribe((delivered) => {
     log.push(delivered);
+    inbox.accept(delivered);
     for (const waiter of waiters.splice(0, waiters.length)) waiter();
   });
 });
@@ -140,24 +143,27 @@ test("a native call from the agent loop returns a receipt at once and its result
   const stat = (id: string): Message => message([{ type: "tool_use", id, name: "Stat", input: { paths: [target] } }], "tool_use");
   const replies: Array<() => Promise<Message>> = [
     async () => stat("call-1"),
-    async () => (await resultOf("work-1"), await definitionOf("Stat"), stat("call-2")),
+    async () => (await resultOf(outcomes[0]?.content ?? ""), await definitionOf("Stat"), stat("call-2")),
     async () => message([{ type: "text", text: "done" }], "end_turn"),
   ];
   let turn = 0;
   const result = await runLoop(loopOptions(history, () => stream(replies[turn++] ?? (async () => message([], "end_turn"))), execute));
   expect(result.end).toBe("completed");
   expect(result.turns).toBe(3);
-  expect(outcomes).toEqual([{ content: "work-1", isError: false }, { content: "work-2", isError: false }]);
-  const afterFirstCall = textsOf(history[2]);
-  expect(afterFirstCall[0]).toBe("work-1");
+  const [first, second] = outcomes.map((outcome) => outcome.content);
+  expect(outcomes.map((outcome) => outcome.isError)).toEqual([false, false]);
+  expect(first).toMatch(/^work-\d+$/);
+  expect(second).toMatch(/^work-\d+$/);
+  expect(textsOf(history[2])[0]).toBe(first ?? "");
   const afterSecondCall = textsOf(history[4]);
-  expect(afterSecondCall[0]).toBe("work-2");
-  expect(afterSecondCall.some((text) => text.startsWith("work-1 Stat [definicja]"))).toBe(true);
-  const delivered = afterSecondCall.find((text) => text.startsWith("work-1 Stat [done"));
-  expect(delivered).toContain(target);
-  const event = (await resultOf("work-1")).event;
+  expect(afterSecondCall).toHaveLength(2);
+  expect(afterSecondCall[0]).toBe(second ?? "");
+  expect(afterSecondCall[1]).toContain(first + " Stat [definicja]");
+  expect(afterSecondCall[1]).toContain(first + " Stat [done");
+  expect(afterSecondCall[1]).toContain(target);
+  const event = (await resultOf(first ?? "")).event;
   const resultPath = event.type === "result" ? event.resultPath : "";
-  expect(resultPath).toBe(join(dir, "native", "results", "work-1.txt"));
+  expect(resultPath).toBe(join(dir, "native", "results", first + ".txt"));
   expect(readFileSync(resultPath, "utf8")).toContain(target);
   expect(views.length).toBeGreaterThanOrEqual(2);
 });
@@ -172,8 +178,9 @@ test("a delivery that arrives between turns is injected before the next model re
   await runLoop(loopOptions(history, send, async () => ({ content: "", isError: false })));
   const texts = textsOf(history[0]);
   expect(texts[0]).toBe("next question");
-  expect(texts.some((text) => text.startsWith("work-1 Stat [done"))).toBe(true);
-  expect(sessions.get(dir)?.drain()).toEqual([]);
+  expect(texts).toHaveLength(2);
+  expect(texts[1]).toContain(first.text + " Stat [done");
+  expect(inbox.size).toBe(0);
 });
 
 test("invalid arguments are rejected in the receipt and the definition is delivered instead of a result", async () => {
@@ -194,6 +201,6 @@ test("a tool reserved for the Operator is refused when the model calls it", asyn
 test("the session of native tools writes only inside the Code CLI session directory", async () => {
   const done = await call("Stat", { paths: [dir] });
   await resultOf(done.text ?? "");
-  expect(existsSync(join(dir, "native", "results", "work-1.txt"))).toBe(true);
+  expect(existsSync(join(dir, "native", "results", done.text + ".txt"))).toBe(true);
   expect(sessions.get(dir)?.native.executor.origin).toBe("session-under-test");
 });
