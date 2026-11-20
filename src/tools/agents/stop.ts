@@ -2,17 +2,16 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
-// Narzędzie AgentStop zatrzymuje agenta w tle znacznikiem `zatrzymaj`, krótko czeka na koniec
+// Zatrzymanie agenta w tle (narzędzie Agent i jego śledzenie): zatrzymuje agenta w tle znacznikiem `zatrzymaj`, krótko czeka na koniec
 // procesu i po czasie łaski wysyła SIGTERM. Zakończony agent wraca bez zmian.
 
-import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
+import type { ToolContext, ToolResult } from "../tool.ts";
 import { agentDescription } from "./describe.ts";
-import { NUMBER_PROPERTY, agentNumber, flatSchema, requirePermission, runtimeOf } from "./common.ts";
+import { agentNumber, requirePermission, runtimeOf } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
 import { stopAgent } from "./runner.ts";
 import { WORKING_STATES, processAlive } from "./store.ts";
 import type { AgentRecord } from "./store.ts";
-import type { AgentsSettings } from "./config.ts";
 import { URIS, agentView } from "./views.ts";
 import type { ResultLink } from "./views.ts";
 
@@ -45,17 +44,4 @@ async function runStop(input: Record<string, unknown>, context: ToolContext): Pr
   return { view: agentView(record, settings, nowMs), data: { agent: record, links: stopLinks(runtime, number) }, text };
 }
 
-/** Definicja `AgentStop`. */
-function agentStopTool(_settings: AgentsSettings): ToolDefinition {
-  return {
-    name: "AgentStop",
-    title: "Stop background agent",
-    description: "Stops a background agent of this session: ends the agent process and keeps the session for resumption.\n\n# Instructions\n- Use it when the agent work is unnecessary, goes beyond the task or exceeds the budget.\n- `AgentSend` resumes a stopped agent; stopping again returns the same state.\n\nDo NOT stop an agent to read its result; `AgentResult` serves that.\n\nExample: number 3.",
-    inputSchema: flatSchema({ number: NUMBER_PROPERTY }, ["number"]),
-    sideEffects: "write",
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    run: runStop,
-  };
-}
-
-export { agentStopTool, runStop, stopLinks, stopRecord };
+export { runStop, stopLinks, stopRecord };

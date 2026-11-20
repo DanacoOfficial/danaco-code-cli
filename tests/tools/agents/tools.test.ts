@@ -3,32 +3,30 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy narzędzi agentów w tle: uruchomienie, wynik, wiadomość, zatrzymanie, wykaz, limity
+// Testy zaplecza agentów w tle: uruchomienie, wynik, zatrzymanie, limity
 // oraz środowisko procesu w tle przekazywane z kontekstu wywołania.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { ToolError, ToolRegistry } from "../../../src/tools/tool.ts";
+import { ToolError } from "../../../src/tools/tool.ts";
 import type { ToolResult } from "../../../src/tools/tool.ts";
 import type { ViewModel } from "../../../src/view/index.ts";
-import { agentsTools } from "../../../src/tools/agents/index.ts";
+import { runResultTool } from "../../../src/tools/agents/result.ts";
+import { runStart } from "../../../src/tools/agents/start.ts";
+import { runStop } from "../../../src/tools/agents/stop.ts";
 import type { AgentRecord } from "../../../src/tools/agents/index.ts";
 import { eventDescription, runnerEnvironment } from "../../../src/tools/agents/runner.ts";
-import { TASK, applyEnv, currentSettings, makeContext, makeTestEnv, removeEnv, sessionStore, waitUntil } from "./helpers.ts";
+import { TASK, applyEnv, makeContext, makeTestEnv, removeEnv, sessionStore, waitUntil } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
 
 /** Środowisko bieżącego testu. */
 let env: AgentsTestEnv;
-/** Rejestr narzędzi bieżącego testu. */
-let registry: ToolRegistry;
 /** Sesja zlecająca testów. */
 const SESSION = "session-a";
 
 beforeEach(() => {
   env = makeTestEnv();
-  registry = new ToolRegistry();
-  for (const tool of agentsTools(currentSettings())) registry.register(tool);
 });
 afterEach(async () => {
   const store = sessionStore(SESSION);
@@ -36,11 +34,12 @@ afterEach(async () => {
   env.cleanup();
 });
 
-/** Wywołuje narzędzie przez rejestr i zwraca wynik albo rzuca błąd narzędzia. */
-async function call(name: string, input: Record<string, unknown>, options: Parameters<typeof makeContext>[1] = {}): Promise<ToolResult> {
-  const outcome = await registry.call(name, input, makeContext(SESSION, options));
-  if (!outcome.ok) throw outcome.error;
-  return outcome.value;
+/** Wykonanie dawnego narzędzia według nazwy. */
+const RUNS = { AgentStart: runStart, AgentResult: runResultTool, AgentStop: runStop };
+
+/** Wywołuje wykonanie i zwraca wynik albo rzuca błąd narzędzia. */
+async function call(name: keyof typeof RUNS, input: Record<string, unknown>, options: Parameters<typeof makeContext>[1] = {}): Promise<ToolResult> {
+  return RUNS[name](input, makeContext(SESSION, options));
 }
 
 /** Oczekuje błędu narzędzia o podanym kodzie. */
@@ -131,10 +130,9 @@ test("AgentStart creates agent #1 with record, mailbox task and runner, then Age
   expect(stream).toContain('"zrodlo":"skrzynka"');
 });
 
-test("AgentResult reports not_found for an unknown number, rejects wait_s above 3 by schema and emits progress while waiting", async () => {
+test("AgentResult reports not_found for an unknown number and emits progress while waiting", async () => {
   const error = await expectError(call("AgentResult", { number: 9 }), "not_found");
   expect(error.hint).toContain("AgentList");
-  await expectError(call("AgentResult", { number: 9, wait_s: 4 }), "invalid_argument");
   applyEnv({ DANACO_TOOLS_AGENTS_CLI_ARGS: "--mode=slow" });
   await call("AgentStart", { task: TASK });
   const emitted: ViewModel[] = [];
@@ -150,81 +148,6 @@ test("AgentResult reports not_found for an unknown number, rejects wait_s above 
   expect(progress.kind).toBe("progress");
   expect(progress.props.total).toBe(3);
   expect(progress.props.label).toMatch(/^agent 1 \(ogolny\) · (working|starting) · \d{2}:\d{2}:\d{2} · last step: /);
-});
-
-test("AgentList renders none, then the agents with filters, links and cards, and wait_s waits for a change without one", async () => {
-  const empty = await call("AgentList", {});
-  expect(empty.text).toBe("Agents of this session: none. AgentStart starts an agent.");
-  expect((empty.data as { links: unknown[] }).links.length).toBe(1);
-  await expectError(call("AgentList", { state: "weird" }), "invalid_argument");
-  await call("AgentStart", { task: TASK });
-  await waitForState(1, ["ready"]);
-  const all = await call("AgentList", {});
-  expect(all.text!.split("\n")[0]).toBe("Agents of this session (1, filter all); agent result: AgentResult.");
-  expect(all.text!.split("\n")[1]).toMatch(/^- #1 ready: Please inspect .* \| type ogolny \| model Danaco Agent \[danaco-agent-5-0\] \| time \d+:\d{2} \| cost 0\.01 USD$/);
-  expect(all.view.root.kind).toBe("cards");
-  expect((all.data as { links: { uri: string }[] }).links.map((link) => link.uri)).toEqual(["danaco://agents", "danaco://agent/1/status"]);
-  const finished = await call("AgentList", { state: "finished" });
-  expect(finished.text).toContain("filter finished");
-  const working = await call("AgentList", { state: "working" });
-  expect(working.text).toBe("Agents of this session in state working: none.");
-  const emitted: ViewModel[] = [];
-  const begin = Date.now();
-  await expectError(call("AgentList", { wait_s: 4 }), "invalid_argument");
-  await call("AgentList", { wait_s: 3 }, { emitted });
-  expect(Date.now() - begin).toBeGreaterThanOrEqual(2500);
-  expect((emitted[0]!.root as { props: { label: string } }).props.label).toMatch(/^waiting for a state change · 0 working · 0:00:0\d$/);
-  await call("AgentResult", { number: 1 });
-  const withFile = await call("AgentList", {});
-  expect(withFile.text).toContain(" | result: " + sessionStore(SESSION).resultPath(1));
-});
-
-test("AgentSend resumes a finished agent with the message, increments resumes and the agent runs a second turn", async () => {
-  await call("AgentStart", { task: TASK });
-  await waitForState(1, ["ready"]);
-  await waitUntil(() => sessionStore(SESSION).load(1, Date.now()).runnerPid !== null);
-  const store = sessionStore(SESSION);
-  await waitUntil(() => { const pid = store.load(1, Date.now()).runnerPid; try { process.kill(pid as number, 0); return false; } catch { return true; } }, 10000);
-  await expectError(call("AgentSend", { number: 1, text: "   " }), "invalid_argument");
-  await expectError(call("AgentSend", { number: 1, text: "x" }, { decision: { behavior: "deny" } }), "permission");
-  const sent = await call("AgentSend", { number: 1, text: "Now summarise in one line." });
-  expect(sent.text).toContain("message (from main agent, ");
-  expect(sent.text).toContain("Now summarise in one line.");
-  expect(sent.text!.endsWith("The finished agent was resumed (--resume) with this message.")).toBe(true);
-  const data = sent.data as { resumed: boolean; agent: AgentRecord; links: { uri: string }[] };
-  expect(data.resumed).toBe(true);
-  expect(data.agent.resumes).toBe(1);
-  expect(data.links.map((link) => link.uri)).toEqual(["danaco://agent/1/status"]);
-  const record = await waitForState(1, ["ready"]);
-  await waitUntil(() => store.load(1, Date.now()).turns === 2, 15000);
-  expect(record.state).toBe("ready");
-  const inits = readFileSync(join(store.agentDir(1), "przebieg.jsonl"), "utf8").split("\n").filter((line) => line.includes('"subtype":"init"'));
-  expect(inits.length).toBe(2);
-});
-
-test("AgentSend to a running agent queues the message in the mailbox and reports delivery at the next step", async () => {
-  applyEnv({ DANACO_TOOLS_AGENTS_CLI_ARGS: "--mode=slow" });
-  await call("AgentStart", { task: TASK });
-  await waitForState(1, ["working"]);
-  const sent = await call("AgentSend", { number: 1, text: "Second instruction." });
-  expect(sent.text!.endsWith("The message will reach the running agent at its nearest step.")).toBe(true);
-  expect((sent.data as { resumed: boolean }).resumed).toBe(false);
-  const store = sessionStore(SESSION);
-  const mailbox = readdirSync(join(store.agentDir(1), "skrzynka")).sort();
-  expect(mailbox).toEqual(["0001.odebrane", "0002.json"]);
-  expect(JSON.parse(readFileSync(join(store.agentDir(1), "skrzynka", "0002.json"), "utf8"))).toMatchObject({ od: "main agent", tekst: "Second instruction." });
-});
-
-test("AgentSend to an agent that failed before creating its CLI session raises conflict", async () => {
-  const store = sessionStore(SESSION);
-  store.save({
-    number: 1, id: "id", session: SESSION, type: "ogolny", model: "", description: "d", task: TASK, state: "error", startedAt: "2026-11-18T10:00:00Z",
-    endedAt: "2026-11-18T10:00:01Z", systemAccount: "u", modelAccount: null, workingDirectory: "/tmp", lastStep: "", result: "", error: "launcher refused",
-    turns: 0, runnerPid: null, processPid: null, role: "", roleName: "", effort: "", maxTurns: 0, budgetUsd: 0, writeScope: [], worktree: false,
-    totalCostUsd: 0, notify: "", resumes: 0, cliSession: "", cliSessionCreated: false, channelKey: "", lastRequest: null,
-  });
-  const error = await expectError(call("AgentSend", { number: 1, text: "hello" }), "conflict");
-  expect(error.message).toBe("Agent #1 did not start working (launcher refused); start a new one.");
 });
 
 test("AgentStop stops a working agent within the wait window, is idempotent and leaves a finished agent unchanged", async () => {
