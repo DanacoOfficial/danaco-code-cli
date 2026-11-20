@@ -232,6 +232,19 @@ test("D5 context: /autocompact ustawia okno autokompakcji sesji w obu trybach, a
   expect(session.engine.context().source).toBe("env");
 });
 
+test("D5 context: kolejne sprawdzenie progu przed żądaniem używa okna /autocompact i zachowuje ostatnią rundę", async () => {
+  session = await startPipelineSession(scripted([replyWithUsage("pierwsza", 120000), replyWithUsage("druga", 120000)]), { env: { DANACO_ENGINE_MODEL: "danaco-haiku-4-5" } });
+  await session.engine.send("pierwsza", {}, signal());
+  await session.engine.send("druga", {}, signal());
+  expect(session.gateway.requests.filter(isSummary)).toHaveLength(0);
+  await runSlash(terminal(session.engine, session.cwd), "/autocompact 150000");
+  const outcomes: CompactionOutcome[] = [];
+  await session.engine.send("trzecia", { compacted: (outcome) => void outcomes.push(outcome) }, signal());
+  expect(session.gateway.requests.filter(isSummary)).toHaveLength(1);
+  expect(outcomes.map((outcome) => [outcome.trigger, outcome.kept.length > 0])).toEqual([["auto", true]]);
+  expect(session.engine.context().usedTokens).toBeLessThan(117000);
+});
+
 const CLEARING_EDIT = {
   type: "clear_tool_uses_20250919",
   trigger: { type: "tool_uses", value: 27 },
