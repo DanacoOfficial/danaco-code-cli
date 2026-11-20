@@ -151,6 +151,9 @@ interface ContextReport {
   readonly notice: string | undefined;
 }
 
+/**
+ * Dane wejściowe raportu okna kontekstu: zużycie tokenów, informacje o modelu i ustawienie okna.
+ */
 interface ContextReportInput {
   readonly usedTokens: number;
   readonly model: ModelWindowInfo;
