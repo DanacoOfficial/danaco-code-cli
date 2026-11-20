@@ -1,6 +1,6 @@
 ---
 name: undo
-description: "Cofanie operacji zmieniających pliki wykonanych w sesji: ostatniej, wskazanej identyfikatorem albo wszystkich zmian jednego pliku od podanego momentu, z wykazem operacji, różnicą treści, podglądem i ochroną przed nadpisaniem późniejszych zmian. Używaj, gdy pada „cofnij ostatnią zmianę”, „przywróć poprzednią wersję pliku”, „wycofaj tę edycję”, „co zmieniałem w tej sesji”, „pokaż różnicę operacji”, „przywróć usunięty plik”."
+description: "Cofanie operacji zmieniających pliki wykonanych w sesji: ostatniej, wskazanej identyfikatorem albo wszystkich zmian jednego pliku od podanego momentu, z wykazem operacji, różnicą treści, podglądem i ochroną przed nadpisaniem późniejszych zmian. Używaj, gdy pada „cofnij ostatnią zmianę”, „przywróć poprzednią wersję pliku”, „wycofaj tę edycję”, „co zostało zmienione w bieżącej sesji”, „pokaż różnicę operacji”, „przywróć usunięty plik”."
 license: "Plik LICENSE pluginu safety"
 metadata:
   tool: Undo
@@ -59,7 +59,7 @@ Skutek cofnięcia według rodzaju zmiany pliku: plik zmieniony — `przywróceni
 ## Zabezpieczenia cofania
 
 1. **Dwa kroki.** Cofnięcie obejmujące więcej niż jeden plik albo usuwające plik (cofnięcie utworzenia) zwraca najpierw `PODGLĄD plan-N` z wykazem kroków i niczego nie zmienia; wykonuje je ponowne wywołanie z `plan_id`. Cofnięcie zmiany treści jednego pliku wykonuje się od razu; podgląd na żądanie daje `dry_run: true`. Plan jest jednorazowy, ważny 900 s i traci ważność po zmianie plików.
-2. **Ochrona późniejszych zmian.** Gdy plik różni się od stanu pozostawionego przez cofaną operację (zmieniono go później), cofnięcie zgłasza konflikt: w podglądzie wiersz `KONFLIKT ścieżka — przyczyna` i `Konflikt wstrzymuje cofnięcie; wykonanie wymaga force=true w podglądzie.`, przy wykonaniu `ERR conflict`. Z `force: true` bieżąca treść trafia do migawki, a wynik ma wiersz `nadpisano późniejszą zmianę:`.
+2. **Ochrona późniejszych zmian.** Gdy plik różni się od stanu pozostawionego przez cofaną operację (zmieniono go po cofanej operacji), cofnięcie zgłasza konflikt: w podglądzie wiersz `KONFLIKT ścieżka — przyczyna` i `Konflikt wstrzymuje cofnięcie; wykonanie wymaga force=true w podglądzie.`, przy wykonaniu `ERR conflict`. Z `force: true` bieżąca treść trafia do migawki, a wynik ma wiersz `nadpisano późniejszą zmianę:`.
 3. **Cofnięcie jest operacją.** Każde cofnięcie zapisuje nową operację `op-M` i samo daje się cofnąć poleceniem `operation` (ponowienie zmiany). Operacja pierwotna dostaje stan `[cofnięta: op-M]`.
 4. **Kontrola kompletności.** Cofnięcie zmian jednego pliku z operacji wieloplikowej dopisuje `uwaga: op-N obejmuje także pliki pozostawione bez zmian: …`, aby pozostałe pliki tej operacji nie zostały pominięte przez przeoczenie.
 5. **Kosz sesji.** Plik usuwany przy cofnięciu utworzenia trafia do kosza sesji, nie jest kasowany.
@@ -175,7 +175,7 @@ op-5: cofnięto op-2, plików 1
 - Wynik `PODGLĄD plan-N` nie jest cofnięciem: pliki pozostają bez zmian do wywołania z `plan_id`.
 - Operacja ze stanem `[wycofana samoczynnie]` została już przywrócona przez kontrolę po zapisie; nie wymaga cofania.
 - `file` cofa cały łańcuch zmian pliku od `since`, także zmiany poprawne; pojedynczą zmianę cofa `operation`.
-- Pusty wykaz ma treść `Brak operacji w tej sesji.`
+- Pusty wykaz ma treść zaczynającą się od `Brak operacji`
 - Cofnięcie zmienia plik po ostatnim odczycie: kolejna zmiana narzędziem `Edit` albo `Write` bez ponownego odczytu daje `ERR stale: Plik zmienił się po odczycie`; odczytaj plik narzędziem `Read` po cofnięciu.
 
 ## Narzędzia powiązane
