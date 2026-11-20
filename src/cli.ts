@@ -129,7 +129,7 @@ function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents
     toolStart: (call: ToolCall) => write(`\n${color.dim}● ${call.name}(${describeInput(call.input)})${color.reset}\n`),
     toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
       write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
-    compacted: (before: number) => write(`\n${color.dim}[context compacted at ${before} tokens]${color.reset}\n`),
+    compacted: (outcome) => write(`\n${color.dim}[context compacted (${outcome.trigger}): ${outcome.preTokens} → ${outcome.postTokens} tokens]${color.reset}\n`),
     stopped: (reason: string) => process.stderr.write(`\n${color.dim}[output stopped: ${reason}]${color.reset}\n`),
   };
 }

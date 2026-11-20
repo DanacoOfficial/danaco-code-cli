@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -12,11 +13,23 @@ import type { LevelReport, Thresholds } from "./context-window.ts";
 
 type CompactTrigger = "auto" | "manual" | "sdk" | "hint";
 
+/** Pozycje w historii po kompakcji: wiadomość streszczenia oraz pierwsza i ostatnia wiadomość zachowana. */
+interface PreservedSegment {
+  readonly anchorIndex: number;
+  readonly headIndex: number;
+  readonly tailIndex: number;
+}
+
 interface CompactMetadata {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;
   readonly userContext: string | undefined;
   readonly messagesSummarized: number;
+  readonly postTokens?: number;
+  readonly durationMs?: number;
+  readonly preservedSegment?: PreservedSegment;
+  readonly precomputed?: boolean;
+  readonly preCompactDiscoveredTools?: readonly string[];
 }
 
 interface CompactBoundary {
@@ -35,6 +48,21 @@ interface CompactBoundaryOptions {
   readonly logicalParentUuid?: string;
   readonly userContext?: string;
   readonly messagesSummarized: number;
+  readonly postTokens?: number;
+  readonly durationMs?: number;
+  readonly preservedSegment?: PreservedSegment;
+  readonly precomputed?: boolean;
+  readonly preCompactDiscoveredTools?: readonly string[];
+}
+
+function measuredMetadata(options: CompactBoundaryOptions): Partial<CompactMetadata> {
+  return {
+    ...(options.postTokens !== undefined && { postTokens: options.postTokens }),
+    ...(options.durationMs !== undefined && { durationMs: options.durationMs }),
+    ...(options.preservedSegment !== undefined && { preservedSegment: options.preservedSegment }),
+    ...(options.precomputed === true && { precomputed: true }),
+    ...(options.preCompactDiscoveredTools !== undefined && options.preCompactDiscoveredTools.length > 0 && { preCompactDiscoveredTools: options.preCompactDiscoveredTools }),
+  };
 }
 
 /** Identyfikator i czas przychodzą z zewnątrz, więc funkcja jest czysta i odtwarzalna. */
@@ -47,7 +75,7 @@ function compactBoundary(trigger: CompactTrigger, preTokens: number, options: Co
     level: "info",
     uuid,
     timestamp,
-    compactMetadata: { trigger, preTokens, userContext: options.userContext, messagesSummarized: options.messagesSummarized },
+    compactMetadata: { trigger, preTokens, userContext: options.userContext, messagesSummarized: options.messagesSummarized, ...measuredMetadata(options) },
     ...(options.logicalParentUuid !== undefined && { logicalParentUuid: options.logicalParentUuid }),
   };
 }
@@ -262,6 +290,132 @@ function microcompact(messages: readonly ConversationMessage[], options: Microco
   return { ...plan, messages: applyMicrocompact(messages, plan.clearedIds, persistedRefs, options.preservedMarkers) };
 }
 
+/** Wiadomość rozmowy w postaci żądania API: rola i treść jako napis albo bloki. */
+interface MessageLike {
+  readonly role: string;
+  readonly content: string | readonly unknown[];
+}
+
+interface UsageLike {
+  readonly input_tokens: number;
+  readonly output_tokens: number;
+  readonly cache_read_input_tokens?: number | null;
+  readonly cache_creation_input_tokens?: number | null;
+}
+
+/** Zajętość z ostatniej odpowiedzi modelu i pozycja tej odpowiedzi w historii. */
+interface UsageAnchor {
+  readonly tokens: number;
+  readonly index: number;
+}
+
+const CHARS_PER_TOKEN = 4;
+
+/** Zajętość kontekstu odpowiedzi: wejście, zapis i odczyt cache oraz wyjście. */
+function usageTokens(usage: UsageLike): number {
+  return usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + usage.output_tokens;
+}
+
+function charTokens(value: unknown): number {
+  return typeof value === "string" ? Math.ceil(value.length / CHARS_PER_TOKEN) : 0;
+}
+
+function contentTokens(content: unknown): number {
+  if (typeof content === "string") return charTokens(content);
+  return Array.isArray(content) ? content.reduce((sum: number, block: unknown) => sum + blockEstimate(block), 0) : 0;
+}
+
+function blockEstimate(block: unknown): number {
+  if (typeof block !== "object" || block === null) return 0;
+  const record = block as Record<string, unknown>;
+  switch (record["type"]) {
+    case "text":
+      return charTokens(record["text"]);
+    case "thinking":
+      return charTokens(record["thinking"]);
+    case "redacted_thinking":
+      return charTokens(record["data"]);
+    case "tool_use":
+      return charTokens(String(record["name"] ?? "") + JSON.stringify(record["input"] ?? {}));
+    case "tool_result":
+      return contentTokens(record["content"]);
+    case "image":
+    case "document":
+      return DEFAULT_IMAGE_TOKENS;
+    default:
+      return charTokens(JSON.stringify(record));
+  }
+}
+
+/** Szacunek tokenów wiadomości: cztery znaki na token, obraz i dokument stałą liczbą tokenów. */
+function messageTokens(message: MessageLike): number {
+  return contentTokens(message.content);
+}
+
+/**
+ * Zajętość przed żądaniem jak w pierwowzorze: zużycie ostatniej odpowiedzi i szacunek wiadomości
+ * dołożonych po niej; bez punktu odniesienia szacunek całej historii.
+ */
+function liveTokens(history: readonly MessageLike[], anchor: UsageAnchor | undefined): number {
+  const usable = anchor !== undefined && anchor.index < history.length ? anchor : undefined;
+  let total = usable?.tokens ?? 0;
+  for (let index = usable === undefined ? 0 : usable.index + 1; index < history.length; index++) total += messageTokens(history[index]!);
+  return total;
+}
+
+/** Grupy rund API: odpowiedź asystenta otwiera grupę, a następne wiadomości użytkownika do niej należą. */
+function roundGroups<T extends MessageLike>(messages: readonly T[]): T[][] {
+  const groups: T[][] = [];
+  let current: T[] = [];
+  for (const message of messages) {
+    if (message.role === "assistant" && current.length > 0) {
+      groups.push(current);
+      current = [];
+    }
+    current.push(message);
+  }
+  if (current.length > 0) groups.push(current);
+  return groups;
+}
+
+const PROMPT_TOO_LONG = /prompt is too long[^0-9]*(\d+)\s*tokens?\s*>\s*(\d+)/i;
+
+/** Nadwyżka tokenów z treści błędu `prompt is too long: N tokens > M`; brak liczb daje `undefined`. */
+function promptTooLongGap(text: string): number | undefined {
+  const match = PROMPT_TOO_LONG.exec(text);
+  if (match === null) return undefined;
+  const gap = Number(match[1]) - Number(match[2]);
+  return gap > 0 ? gap : undefined;
+}
+
+function groupsCovering(groups: readonly (readonly MessageLike[])[], gap: number): number {
+  let total = 0;
+  let count = 0;
+  for (const group of groups) {
+    total += group.reduce((sum, message) => sum + messageTokens(message), 0);
+    count += 1;
+    if (total >= gap) break;
+  }
+  return count;
+}
+
+/**
+ * Odcina najstarsze grupy rund do sumy szacunku co najmniej `gap`, a bez luki 20 % grup; zostaje
+ * co najmniej jedna grupa. Gdy pierwsza zostaje odpowiedź asystenta, na początek trafia `marker`.
+ * Wynik `null` oznacza, że odcięcie jest niemożliwe.
+ */
+function dropOldestRounds<T extends MessageLike>(messages: readonly T[], gap: number | undefined, marker: T): T[] | null {
+  const first = messages[0];
+  const body = first !== undefined && first.role === marker.role && first.content === marker.content ? messages.slice(1) : messages;
+  const groups = roundGroups(body);
+  if (groups.length < 2) return null;
+  const wanted = gap === undefined ? Math.max(1, Math.floor(groups.length * 0.2)) : groupsCovering(groups, gap);
+  const count = Math.min(wanted, groups.length - 1);
+  if (count < 1) return null;
+  const kept = groups.slice(count).flat();
+  return kept[0]?.role === "assistant" ? [marker, ...kept] : kept;
+}
+
 interface CompactionDecisionOptions {
   readonly pendingTokens?: number;
   readonly forceWindowAtLeast?: number;
@@ -330,8 +484,18 @@ export {
   shouldCompact,
   compactionPlan,
   contextCompactedEvent,
+  usageTokens,
+  messageTokens,
+  liveTokens,
+  roundGroups,
+  promptTooLongGap,
+  dropOldestRounds,
 };
 export type {
+  PreservedSegment,
+  MessageLike,
+  UsageLike,
+  UsageAnchor,
   CompactTrigger,
   CompactMetadata,
   CompactBoundary,
