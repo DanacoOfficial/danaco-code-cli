@@ -53,8 +53,6 @@ const MODEL = defineGroup("MODEL", {
 });
 
 const CONTEXT = defineGroup("CONTEXT", {
-  WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
-  COMPACT_TRIGGER_RATIO: { kind: "number", fallback: 0.85 },
   PIN_MAX: { kind: "number", fallback: 64 },
   AUTO_COMPACT_WINDOW: { kind: "optional" },
   AUTO_COMPACT_PCT: { kind: "optional" },
@@ -134,8 +132,6 @@ interface CoreConfig {
   modelLegacySmallOutputTokens: number;
   modelLegacyMediumOutputModels: string[];
   modelLegacyMediumOutputTokens: number;
-  contextWindowTokens: number;
-  contextCompactTriggerRatio: number;
   contextPinMax: number;
   autoCompactWindow: string | undefined;
   autoCompactPct: string | undefined;
@@ -214,8 +210,6 @@ function resolveCoreConfig(env: EnvSource): CoreConfig {
     modelLegacySmallOutputTokens: model.LEGACY_SMALL_OUTPUT_TOKENS,
     modelLegacyMediumOutputModels: model.LEGACY_MEDIUM_OUTPUT_MODELS,
     modelLegacyMediumOutputTokens: model.LEGACY_MEDIUM_OUTPUT_TOKENS,
-    contextWindowTokens: context.WINDOW_TOKENS,
-    contextCompactTriggerRatio: context.COMPACT_TRIGGER_RATIO,
     contextPinMax: context.PIN_MAX,
     autoCompactWindow: context.AUTO_COMPACT_WINDOW,
     autoCompactPct: context.AUTO_COMPACT_PCT,

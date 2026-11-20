@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -23,7 +24,7 @@ test("an empty environment resolves to the documented defaults", () => {
   expect(config.clockMode).toBe("wall");
   expect(config.costBudgetUsd).toBe(0);
   expect(config.contentHash).toBe("sha256");
-  expect(config.contextWindowTokens).toBe(1000000);
+  expect(config.contextPinMax).toBe(64);
   expect(config.snapshotIncremental).toBe(true);
 });
 

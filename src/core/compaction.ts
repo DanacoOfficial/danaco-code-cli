@@ -3,13 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kompaktacja rozmowy: granica kompaktacji, klasyfikacja wiadomości, wyłącznik zapętlenia, czyszczenie
-// starych wyników narzędzi (mikrokompaktacja) oraz decyzja o kompaktacji na podstawie progów.
+// Kompaktacja rozmowy: granica kompaktacji, wyłącznik zapętlenia, czyszczenie starych wyników narzędzi
+// (mikrokompaktacja), zajętość kontekstu, grupy rund i odcinanie najstarszych rund po `prompt is too long`.
 
 import type { CoreConfig } from "./keys.ts";
 import type { EventInput } from "./event.ts";
-import { levelFor } from "./context-window.ts";
-import type { LevelReport, Thresholds } from "./context-window.ts";
 
 type CompactTrigger = "auto" | "manual" | "sdk" | "hint";
 
@@ -80,10 +78,6 @@ function compactBoundary(trigger: CompactTrigger, preTokens: number, options: Co
   };
 }
 
-function isCompactBoundary(message: ConversationMessage | undefined): boolean {
-  return message?.type === "system" && message.subtype === "compact_boundary";
-}
-
 type ContentBlock =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "tool_use"; readonly id: string; readonly name: string; readonly input?: unknown }
@@ -98,31 +92,9 @@ interface ConversationMessage {
   readonly message?: { readonly content: string | readonly ContentBlock[]; readonly id?: string };
 }
 
-type MessageClass = "block" | "result" | "delivery" | "boundary";
-
 function blocksOf(message: ConversationMessage): readonly ContentBlock[] {
   const content = message.message?.content;
   return Array.isArray(content) ? content : [];
-}
-
-function toolResultIds(message: ConversationMessage): readonly string[] {
-  return blocksOf(message).flatMap((block) => (block.type === "tool_result" ? [block.tool_use_id] : []));
-}
-
-/**
- * Asystent należy do bieżącego bloku, gdy identyfikator odpowiedzi jest równy `currentBatchId`.
- */
-function classifyMessage(message: ConversationMessage, currentBatchId: string | undefined, isDelivery: (message: ConversationMessage) => boolean = () => true): MessageClass {
-  switch (message.type) {
-    case "assistant":
-      return message.message?.id !== undefined && message.message.id === currentBatchId ? "block" : "boundary";
-    case "user":
-      return toolResultIds(message).length > 0 ? "result" : isDelivery(message) ? "delivery" : "boundary";
-    case "system":
-      return message.subtype === "compact_boundary" || message.subtype === "local_command" ? "boundary" : "delivery";
-    default:
-      return "delivery";
-  }
 }
 
 interface ThrashState {
@@ -188,10 +160,6 @@ interface MicrocompactPlan {
   readonly clearedIds: ReadonlySet<string>;
   readonly keptIds: ReadonlySet<string>;
   readonly tokensSaved: number;
-}
-
-interface MicrocompactResult extends MicrocompactPlan {
-  readonly messages: readonly ConversationMessage[];
 }
 
 function textOf(content: string | readonly ContentBlock[]): string {
@@ -282,12 +250,6 @@ function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds:
     });
     return changed ? { ...message, message: { ...message.message, content } } : message;
   });
-}
-
-function microcompact(messages: readonly ConversationMessage[], options: MicrocompactOptions, persistedRefs?: ReadonlyMap<string, string>): MicrocompactResult | null {
-  const plan = planMicrocompact(messages, options);
-  if (plan === null) return null;
-  return { ...plan, messages: applyMicrocompact(messages, plan.clearedIds, persistedRefs, options.preservedMarkers) };
 }
 
 /** Wiadomość rozmowy w postaci żądania API: rola i treść jako napis albo bloki. */
@@ -416,39 +378,6 @@ function dropOldestRounds<T extends MessageLike>(messages: readonly T[], gap: nu
   return kept[0]?.role === "assistant" ? [marker, ...kept] : kept;
 }
 
-interface CompactionDecisionOptions {
-  readonly pendingTokens?: number;
-  readonly forceWindowAtLeast?: number;
-}
-
-interface CompactionPlan {
-  readonly decision: "none" | "warn" | "compact" | "block";
-  readonly pctLeft: number | undefined;
-  readonly reason: string;
-}
-
-function levelWithPending(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions): LevelReport {
-  return levelFor(usedTokens + (options.pendingTokens ?? 0), thresholds);
-}
-
-function shouldCompact(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions = {}): boolean {
-  if (!thresholds.enabled) return false;
-  if (options.forceWindowAtLeast !== undefined && thresholds.window < options.forceWindowAtLeast) return false;
-  const level = levelWithPending(usedTokens, thresholds, options).level;
-  return level === "compact" || level === "blocked";
-}
-
-function compactionPlan(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions = {}): CompactionPlan {
-  const report = levelWithPending(usedTokens, thresholds, options);
-  if (report.level === "blocked") return { decision: "block", pctLeft: report.pctLeft, reason: "used tokens reached the blocking threshold" };
-  if (report.level === "compact") {
-    if (shouldCompact(usedTokens, thresholds, options)) return { decision: "compact", pctLeft: report.pctLeft, reason: "used tokens reached the compaction threshold" };
-    return { decision: "warn", pctLeft: report.pctLeft, reason: "compaction threshold reached but autocompact is disabled or the window is below the minimum" };
-  }
-  if (report.level === "warn") return { decision: "warn", pctLeft: report.pctLeft, reason: "used tokens reached the warning threshold" };
-  return { decision: "none", pctLeft: undefined, reason: "context has room" };
-}
-
 interface ContextCompactedPayload {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;
@@ -465,9 +394,6 @@ function contextCompactedEvent(sessionId: string, payload: ContextCompactedPaylo
 
 export {
   compactBoundary,
-  isCompactBoundary,
-  classifyMessage,
-  toolResultIds,
   toolUseIds,
   thrashStep,
   afterCompaction,
@@ -480,9 +406,6 @@ export {
   estimateTokensByChars,
   planMicrocompact,
   applyMicrocompact,
-  microcompact,
-  shouldCompact,
-  compactionPlan,
   contextCompactedEvent,
   usageTokens,
   messageTokens,
@@ -502,15 +425,11 @@ export type {
   CompactBoundaryOptions,
   ContentBlock,
   ConversationMessage,
-  MessageClass,
   ThrashState,
   ThrashStep,
   TokenEstimator,
   MicrocompactOptions,
   MicrocompactPlan,
-  MicrocompactResult,
-  CompactionDecisionOptions,
-  CompactionPlan,
   ContextCompactedPayload,
   ContextCompactedEvent,
 };
