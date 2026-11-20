@@ -268,10 +268,26 @@ interface InstructionsView {
   files(): readonly InstructionFile[];
   segments(): Readonly<Record<"T0" | "T1" | "T2", InstructionSegment | undefined>>;
   text(): string;
+  cwd(): string;
+  refresh(): Promise<void>;
   reload(reason: LoadReason): Promise<void>;
   compacted(): void;
+  setCwd(path: string): Promise<void>;
+  addDirectory(path: string): Promise<void>;
+  nested(execute, history): typeof execute;
 }
 ```
+
+Stan po wdrożeniu A (gałąź `danacotools-memory-memory-load`): widok tworzy `openInstructions` z
+`/danaco-nexus/danaco-projects/danaco-code/src/engine/instructions.ts`, członek `Engine.instructions`.
+`refresh()` biegnie na początku każdej tury (`loop` w `engine.ts`): przy pierwszej turze zapisuje
+zdarzenia startu, potem porównuje czas modyfikacji i rozmiar ścieżek z `instructionWatchList`
+i przy zmianie przeładowuje z `file_changed`. Operacje zmieniające stan biegną w jednej kolejce.
+`compacted()` czyści znaczniki plików zagnieżdżonych i przeładowuje z przyczyną `compact` (wpięcie
+w reakcję po kompakcji należy do D). `nested()` opakowuje wykonanie narzędzi; plik zagnieżdżony
+nie wchodzi drugi raz, gdy znacznik `Contents of <ścieżka>:` jest w historii albo wszedł w bieżącej
+turze. Sekcja `# auto memory` (B) wchodzi do T2 przez `loadInstructions` albo przez rozszerzenie
+`segments()`; B przeładowuje przez `reload(reason)` z przyczynami dopisanymi do `LoadReason`.
 
 `segments()` dzieli pliki przez `segmentFor`: T0 = Managed i User, T1 = Project i Local, T2 =
 AutoMem (i sekcja `# auto memory` od fazy 2); `text()` to segmenty w kolejności T0, T1, T2.

@@ -83,7 +83,7 @@ test("Operator commands map a typed line to a tool call with the Operator role",
 
 test("the terminal runs an Operator command through the Operator host and reports its absence", async () => {
   const commands: unknown[] = [];
-  const engine = { model: "m", session: { id: "s", dir: "/tmp" }, toolNames: [], skills: [], programs: { servers: [] } } as unknown as SlashHost["engine"];
+  const engine = { model: "m", session: { id: "s", dir: "/tmp" }, toolNames: [], skills: [], programs: { servers: [] }, instructions: { files: () => [] } } as unknown as SlashHost["engine"];
   const base: SlashHost = { engine, registry: createBuiltinRegistry(), version: "1", cwd: "/repo" };
   const accepted = { accepted: true, id: "work-1", tool: "PromptQuery", command: "pause", state: "running", text: "work-1 PromptQuery.pause" } satisfies Receipt;
   const outcome = await runSlash({ ...base, operator: { command: (effect) => (commands.push(effect), accepted) } }, "/queue pause");

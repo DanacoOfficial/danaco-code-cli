@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -9,8 +10,24 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { resolveMemoryConfig } from "../../src/memory/keys.ts";
-import { contentLimits, directoryChain, hashInstructions, instructionsLoadedEvents, loadInstructions, mergeInstructions, parseFrontmatter, parseImports, projectFileCandidates, segmentFor } from "../../src/memory/instructions.ts";
+import { autoMemoryDirectory, resolveMemoryConfig } from "../../src/memory/keys.ts";
+import {
+  charsPerToken,
+  contentLimits,
+  directoryChain,
+  hashInstructions,
+  instructionSegments,
+  instructionWatchList,
+  instructionsLoadedEvents,
+  loadInstructions,
+  mergeInstructions,
+  parseFrontmatter,
+  parseImports,
+  projectFileCandidates,
+  segmentFor,
+  segmentsText,
+} from "../../src/memory/instructions.ts";
+import { nestedDirectories, nestedInstructions, nestedReminder, toolPaths } from "../../src/memory/nested.ts";
 import type { EntryInfo, InstructionFs } from "../../src/memory/instructions.ts";
 
 const config = resolveMemoryConfig({});
@@ -166,4 +183,95 @@ test("content limits, segments, hashes, merged text and loaded events are derive
   expect(events[2]?.payload.globs).toEqual(["src"]);
   expect(events[0]?.payload.loadReason).toBe("session_start");
   expect(events[0]?.type).toBe("memory.instructions_loaded");
+});
+
+test("the managed layer keeps the order of the original: file, policy text, rules, and the auto memory index comes last", async () => {
+  const fs = fakeFs({
+    "/managed/DANACO.md": "managed file",
+    "/managed/.danaco/rules/r.md": "managed rule",
+    "/repo/DANACO.md": "project",
+    "/mem/MEMORY.md": Array.from({ length: 205 }, (_, line) => `- [e${line}](e${line}.md) — x`).join("\n"),
+  });
+  const result = await loadInstructions({ cwd: "/repo", projectRoot: "/repo", managedDir: "/managed", managedContent: "policy", homeDir: "/home/u", autoMemoryDir: "/mem" }, config, fs);
+  expect(result.loaded.map((file) => [file.path, file.type])).toEqual([
+    ["/managed/DANACO.md", "Managed"],
+    ["<managed-settings>", "Managed"],
+    ["/managed/.danaco/rules/r.md", "Managed"],
+    ["/repo/DANACO.md", "Project"],
+    ["/mem/MEMORY.md", "AutoMem"],
+  ]);
+  expect(result.loaded.at(-1)?.content).toContain("> WARNING: MEMORY.md is 205 lines (limit: 200).");
+  const off = await loadInstructions({ cwd: "/repo", projectRoot: "/repo", homeDir: "/home/u", autoMemoryDir: "/mem" }, resolveMemoryConfig({ DANACO_MEMORY_AUTO_ENABLED: "false" }), fs);
+  expect(off.loaded.map((file) => file.path)).toEqual(["/repo/DANACO.md"]);
+});
+
+test("the content limit multiplies the window by the characters per token of the model family", () => {
+  const files = [{ path: "/repo/DANACO.md", type: "Project" as const, content: "y".repeat(160000), contentDiffersFromDisk: false }];
+  expect(charsPerToken("danaco-haiku-4-5")).toBe(4);
+  expect(charsPerToken("claude-sonnet-4-6-20260101")).toBe(4);
+  expect(charsPerToken("danaco-opus-4-8")).toBe(3);
+  expect(charsPerToken(undefined)).toBe(4);
+  expect(contentLimits(files, config, 1000000, 4).limitChars).toBe(200000);
+  expect(contentLimits(files, config, 1000000, 3).filesOverLimit).toEqual(["/repo/DANACO.md"]);
+  expect(contentLimits(files, config, 200000).limitChars).toBe(40000);
+});
+
+test("segments split the files into T0, T1 and T2 and their text follows that order", () => {
+  const files = [
+    { path: "/repo/DANACO.md", type: "Project" as const, content: "project", contentDiffersFromDisk: false },
+    { path: "/u/DANACO.md", type: "User" as const, content: "user", contentDiffersFromDisk: false },
+    { path: "/mem/MEMORY.md", type: "AutoMem" as const, content: "index", contentDiffersFromDisk: false },
+  ];
+  const segments = instructionSegments(files);
+  expect(segments.T0?.files).toEqual(["/u/DANACO.md"]);
+  expect(segments.T1?.hash).toBe(hashInstructions([files[0]!]));
+  expect(segments.T2?.text).toBe("# /mem/MEMORY.md\n\nindex");
+  expect(segmentsText(segments)).toBe(["# /u/DANACO.md\n\nuser", "# /repo/DANACO.md\n\nproject", "# /mem/MEMORY.md\n\nindex"].join("\n\n"));
+  expect(instructionSegments([]).T1).toBeUndefined();
+});
+
+test("the watch list covers absent candidates, rule directories, the policy file directory and the index", () => {
+  const paths = instructionWatchList({ cwd: "/repo", projectRoot: "/repo", userConfigDir: "/u/.danaco", managedDir: "/managed", homeDir: "/u", autoMemoryDir: "/mem" }, config, [
+    { path: "/repo/.danaco/rules/sub/a.md", type: "Project", content: "a", contentDiffersFromDisk: false, isRule: true },
+  ]);
+  expect(paths).toContain("/repo/DANACO.md");
+  expect(paths).toContain("/repo/AGENTS.md");
+  expect(paths).toContain("/repo/.danaco/rules");
+  expect(paths).toContain("/repo/.danaco/rules/sub");
+  expect(paths).toContain("/u/.danaco/DANACO.md");
+  expect(paths).toContain("/managed/.danaco/rules");
+  expect(paths).toContain("/mem/MEMORY.md");
+});
+
+test("nested instructions load the directories below cwd and the matching conditional rules with their reasons", async () => {
+  const fs = fakeFs({
+    "/repo/pkg/DANACO.md": "package",
+    "/repo/pkg/DANACO.local.md": "package local",
+    "/repo/pkg/.danaco/rules/plain.md": "plain rule",
+    "/repo/.danaco/rules/src.md": "---\npaths: [\"pkg/src/**\"]\n---\nsource rule",
+    "/repo/.danaco/rules/docs.md": "---\npaths: [\"docs/**\"]\n---\ndocs rule",
+    "/u/.danaco/rules/ts.md": "---\npaths: [\"*.ts\"]\n---\nuser ts rule",
+  });
+  const sources = { cwd: "/repo", projectRoot: "/repo", userConfigDir: "/u/.danaco", homeDir: "/u" };
+  const loaded = await nestedInstructions(sources, config, "/repo/pkg/src/x.ts", [], fs);
+  expect(loaded.map((file) => file.path)).toEqual(["/u/.danaco/rules/ts.md", "/repo/pkg/DANACO.md", "/repo/pkg/DANACO.local.md", "/repo/pkg/.danaco/rules/plain.md", "/repo/.danaco/rules/src.md"]);
+  const reasons = instructionsLoadedEvents("s", loaded, "nested_traversal", "/repo/pkg/src/x.ts").map((event) => event.payload.loadReason);
+  expect(reasons).toEqual(["path_glob_match", "nested_traversal", "nested_traversal", "nested_traversal", "path_glob_match"]);
+  expect(await nestedInstructions(sources, config, "/elsewhere/x.ts", [], fs)).toEqual([]);
+  expect((await nestedInstructions(sources, config, "/repo/pkg/a.ts", ["/repo/pkg/DANACO.md"], fs)).map((file) => file.path)).not.toContain("/repo/pkg/DANACO.md");
+  expect(nestedDirectories("/repo/a/b/c.ts", "/repo")).toEqual(["/repo/a", "/repo/a/b"]);
+  expect(toolPaths({ file_path: "a.ts", paths: ["/x/b.ts", 3], path: "" }, "/repo")).toEqual(["/repo/a.ts", "/x/b.ts"]);
+});
+
+test("a nested reminder is cut at the last line end before the limit, except for managed files", () => {
+  const file = { path: "/repo/pkg/DANACO.md", type: "Project" as const, content: "line\n".repeat(10), contentDiffersFromDisk: false };
+  const cut = nestedReminder(file, 12);
+  expect(cut.cut).toBe(true);
+  expect(cut.text).toBe("<system-reminder>\nContents of /repo/pkg/DANACO.md:\n\nline\nline\n\n> Only the start of this file is shown. For the rest, call Read on /repo/pkg/DANACO.md with offset=3 and a limit.\n</system-reminder>");
+  expect(nestedReminder({ ...file, type: "Managed" }, 12).cut).toBe(false);
+});
+
+test("the default auto memory directory is keyed by the project root under the configuration directory", () => {
+  expect(autoMemoryDirectory(config, "/home/u", "/work/my.repo")).toBe("/home/u/.danaco/projects/-work-my-repo/memory");
+  expect(autoMemoryDirectory(resolveMemoryConfig({ DANACO_MEMORY_DIR: "/data/mem" }), "/home/u", "/work")).toBe("/data/mem");
 });
