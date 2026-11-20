@@ -186,6 +186,12 @@ async function runStatus(input: Input, context: ToolContext): Promise<ToolResult
   return finish(input, sections.join("\n\n"), payload);
 }
 
+/**
+ * Definicja narzędzia GitStatus, które zwraca stan repozytorium git: gałąź, śledzenie zdalne,
+ * operację w toku, znacznik gałęzi chronionej oraz zmiany w indeksie, zmiany robocze, pliki
+ * nieśledzone i konflikty pogrupowane według katalogu; na żądanie obejmuje kilka repozytoriów
+ * i drzew roboczych. Narzędzie jest tylko do odczytu; błędy repozytorium są zgłaszane jako `ToolError`.
+ */
 const gitStatus = defineTool<Input>({
   name: "GitStatus",
   description:

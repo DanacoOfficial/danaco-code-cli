@@ -31,6 +31,7 @@ interface GitSettings {
 }
 
 const PREFIX = "DANACO_TOOLS_GIT_";
+/** Domyślne wzorce nazw gałęzi chronionych przed zmianami wykonywanymi przez narzędzia git. */
 const DEFAULT_PROTECTED = ["main", "master", "release/*"];
 
 /** Odczytuje liczbowe ustawienie konfiguracji; wartość niepoprawna albo mniejsza niż minimum daje wartość domyślną. */

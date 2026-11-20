@@ -46,6 +46,7 @@ const BASE_CONFIG = ["core.quotepath=off", "color.ui=never", "core.fsmonitor=fal
 const SAFE_CONFIG = ["core.hooksPath=/dev/null", "core.untrackedCache=false"];
 const BASE_ENV: EnvSource = { LC_ALL: "C.UTF-8", GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", GIT_PAGER: "cat" };
 const READ_ENV: EnvSource = { GIT_OPTIONAL_LOCKS: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_ATTR_NOSYSTEM: "1" };
+/** Opcje polecenia git zapewniające różnicę bez kolorów, zewnętrznych programów różnicujących i konwersji tekstowych. */
 const DIFF_FLAGS = ["--no-color", "--no-ext-diff", "--no-textconv"];
 const ERROR_MAX_CHARS = 400;
 const OPERATIONS: ReadonlyArray<readonly [string, string]> = [

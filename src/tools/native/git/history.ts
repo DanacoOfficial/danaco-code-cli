@@ -163,6 +163,12 @@ async function runLog(input: Input, context: ToolContext): Promise<ToolResult> {
   return finish(input, lines.join("\n"), { root, count: entries.length, entries, groups: groups === null ? null : Object.fromEntries(groups), next_skip: nextSkip });
 }
 
+/**
+ * Definicja narzędzia GitLog, które zwraca historię rewizji w wierszach „skrót data temat (autor)”
+ * z filtrami zakresu, ścieżek, autora, dat, fragmentu komunikatu i treści zmiany, ze śledzeniem
+ * zmian nazwy pliku oraz historią pojedynczego elementu kodu. Narzędzie jest tylko do odczytu;
+ * błędy repozytorium i niepoprawne argumenty są zgłaszane jako `ToolError`.
+ */
 const gitLog = defineTool<Input>({
   name: "GitLog",
   description:
@@ -263,6 +269,12 @@ async function runShow(input: Input, context: ToolContext): Promise<ToolResult> 
   return finish(input, sections.join("\n\n"), targets.length > 1 || first === undefined ? { root, revisions } : { root, ...first });
 }
 
+/**
+ * Definicja narzędzia GitShow, które zwraca zawartość rewizji: metadane, treść komunikatu i
+ * zwięzłą różnicę, a na żądanie kilka rewizji jednym wywołaniem, treść pliku w rewizji z zakresem
+ * wierszy albo samo zestawienie zmian. Pliki chronione polityką są pomijane. Narzędzie jest tylko
+ * do odczytu; błędy repozytorium i niepoprawne argumenty są zgłaszane jako `ToolError`.
+ */
 const gitShow = defineTool<Input>({
   name: "GitShow",
   description:

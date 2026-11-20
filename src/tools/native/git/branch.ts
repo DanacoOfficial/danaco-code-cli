@@ -287,6 +287,14 @@ async function runTrashPurge(input: Input, context: ToolContext): Promise<ToolRe
 const NAME = { type: "string" as const, minLength: 1, maxLength: 200, description: "Nazwa gałęzi. Domyślnie brak." };
 const START_POINT = { type: "string" as const, description: "Rewizja początkowa nowej gałęzi. Domyślnie HEAD." };
 
+/**
+ * Definicja narzędzia GitBranch, które zarządza gałęziami i drzewami roboczymi repozytorium git:
+ * wypisuje gałęzie ze śledzeniem i znacznikiem gałęzi chronionych, tworzy je, przełącza, zmienia ich
+ * nazwy oraz usuwa w dwóch krokach, a także dodaje i wypisuje drzewa robocze. Parametry opisuje
+ * schemat narzędzia; wynikiem jest zwięzły opis wykonanej operacji. Narzędzie zgłasza `ToolError`
+ * przy niepoprawnych argumentach lub odmowie polityki, a jego efektem ubocznym jest zmiana
+ * referencji i drzew roboczych repozytorium.
+ */
 const gitBranch = defineCommandTool({
   name: TOOL,
   description:

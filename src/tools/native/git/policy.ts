@@ -18,8 +18,11 @@ import type { GitSettings } from "./settings.ts";
 /** Stopka autorstwa dopisywana do komunikatu rewizji, gdy jeszcze jej nie zawiera. */
 const FOOTER = "Co-Authored-By: Danaco Agent in Danaco Code CLI [danaco-agent-5-0] <support@danaco-group.pl>";
 const FOOTER_MARKER = "co-authored-by: danaco agent in danaco code cli";
+/** Dopuszczalne typy komunikatu rewizji zgodne ze specyfikacją Conventional Commits. */
 const COMMIT_TYPES = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert"];
+/** Wyrażenie regularne nagłówka komunikatu rewizji: typ, opcjonalny zakres, opcjonalny znacznik zmiany łamiącej i temat. */
 const HEADER = new RegExp("^(" + COMMIT_TYPES.join("|") + ")(\\([^)\\s]+\\))?!?: \\S.*$");
+/** Wyrażenie regularne pojedynczego wiersza stopki komunikatu rewizji w postaci „Klucz: wartość”. */
 const TRAILER = /^[A-Za-z][A-Za-z-]*: \S/;
 const MESSAGE_MAX_CHARS = 10_000;
 const SENSITIVE = [".env", ".env.*", "*.env", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "id_ecdsa*", ".netrc", ".pgpass", "*.kdbx",

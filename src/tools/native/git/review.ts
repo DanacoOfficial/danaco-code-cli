@@ -43,6 +43,7 @@ interface Finding {
   detail: string;
 }
 
+/** Zestaw zmian poddawanych samokontroli: pliki z fragmentami zmian oraz ścieżki ukryte polityką. */
 interface Changes {
   files: PatchFile[];
   /** Zmienione pliki ukryte polityką (poświadczenia, ścieżki chronione); treść nie jest czytana. */
@@ -261,6 +262,13 @@ async function runReview(input: Input, context: ToolContext): Promise<ToolResult
   return finish(input, body, { root, verdict, blocked: blocking > 0, blocking, warnings: findings.length - blocking, findings, files: changes.files.length + changes.hidden.length, added: sum.added, removed: sum.removed });
 }
 
+/**
+ * Definicja narzędzia GitReview, które wykonuje samokontrolę różnic przed rewizją: wykrywa
+ * sekrety i poświadczenia bez ujawniania wartości, pliki poza zakresem zapisu, zmieniony kod bez
+ * zmienionych testów, znaczniki konfliktu, końcowe białe znaki i pozostawione polecenia
+ * diagnostyczne oraz sprawdza format komunikatu. Pierwszy wiersz wyniku zawiera werdykt: BLOKADA,
+ * UWAGI albo CZYSTO. Narzędzie niczego nie zmienia; błędy repozytorium są zgłaszane jako `ToolError`.
+ */
 const gitReview = defineTool<Input>({
   name: "GitReview",
   description:
