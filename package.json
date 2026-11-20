@@ -19,6 +19,7 @@
     "version:print": "bun src/cli.ts --version",
     "typecheck": "tsc -p tsconfig.json",
     "test": "bun test",
+    "build:exe": "bun scripts/build-exe.ts",
     "format": "biome format --write ."
   },
   "dependencies": {

@@ -1,0 +1,102 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Neutralne katalogi użytkownika per-OS. Czysta funkcja: wartości pochodzą z przekazanego
+// środowiska i platformy, bez stałej ścieżki serwerowej. Operator nadpisuje korzeń zmienną DANACO_*.
+
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { envOptional, envString } from "./env.ts";
+import type { EnvSource } from "./env.ts";
+
+type PlatformName = NodeJS.Platform;
+
+interface PlatformInput {
+  platform?: PlatformName;
+  env?: EnvSource;
+  homeDir?: string;
+}
+
+interface PlatformPaths {
+  configHome: string;
+  dataHome: string;
+  cacheHome: string;
+  stateHome: string;
+}
+
+const PRODUCT_DIRECTORY_VARIABLE = "DANACO_PRODUCT_DIRECTORY";
+const DEFAULT_PRODUCT_DIRECTORY = "danaco-code";
+const CONFIG_ROOT_VARIABLE = "DANACO_CONFIG_ROOT";
+const DATA_ROOT_VARIABLE = "DANACO_DATA_ROOT";
+const CACHE_ROOT_VARIABLE = "DANACO_CACHE_ROOT";
+const STATE_ROOT_VARIABLE = "DANACO_STATE_ROOT";
+
+function resolveHome(input: PlatformInput, env: EnvSource): string {
+  if (input.homeDir !== undefined && input.homeDir !== "") return input.homeDir;
+  const fromEnv = envOptional(env, "HOME") ?? envOptional(env, "USERPROFILE");
+  return fromEnv ?? homedir();
+}
+
+function windowsBases(env: EnvSource, home: string): PlatformPaths {
+  const roaming = envOptional(env, "APPDATA") ?? join(home, "AppData", "Roaming");
+  const local = envOptional(env, "LOCALAPPDATA") ?? join(home, "AppData", "Local");
+  return { configHome: roaming, dataHome: roaming, cacheHome: local, stateHome: local };
+}
+
+function darwinBases(home: string): PlatformPaths {
+  const support = join(home, "Library", "Application Support");
+  const caches = join(home, "Library", "Caches");
+  return { configHome: support, dataHome: support, cacheHome: caches, stateHome: support };
+}
+
+// Linux: zmienne XDG z fallbackiem na katalogi domowe wg Base Directory Specification.
+function xdgBases(env: EnvSource, home: string): PlatformPaths {
+  return {
+    configHome: envOptional(env, "XDG_CONFIG_HOME") ?? join(home, ".config"),
+    dataHome: envOptional(env, "XDG_DATA_HOME") ?? join(home, ".local", "share"),
+    cacheHome: envOptional(env, "XDG_CACHE_HOME") ?? join(home, ".cache"),
+    stateHome: envOptional(env, "XDG_STATE_HOME") ?? join(home, ".local", "state"),
+  };
+}
+
+function baseDirectories(platform: PlatformName, env: EnvSource, home: string): PlatformPaths {
+  if (platform === "win32") return windowsBases(env, home);
+  if (platform === "darwin") return darwinBases(home);
+  return xdgBases(env, home);
+}
+
+// Jawny korzeń z DANACO_*_ROOT użyty dosłownie; inaczej katalog bazowy zyskuje podkatalog produktu.
+function resolvePlatformPaths(input: PlatformInput = {}): PlatformPaths {
+  const env = input.env ?? process.env;
+  const platform = input.platform ?? process.platform;
+  const home = resolveHome(input, env);
+  const product = envString(env, PRODUCT_DIRECTORY_VARIABLE, DEFAULT_PRODUCT_DIRECTORY);
+  const bases = baseDirectories(platform, env, home);
+  return {
+    configHome: envOptional(env, CONFIG_ROOT_VARIABLE) ?? join(bases.configHome, product),
+    dataHome: envOptional(env, DATA_ROOT_VARIABLE) ?? join(bases.dataHome, product),
+    cacheHome: envOptional(env, CACHE_ROOT_VARIABLE) ?? join(bases.cacheHome, product),
+    stateHome: envOptional(env, STATE_ROOT_VARIABLE) ?? join(bases.stateHome, product),
+  };
+}
+
+function configHome(input: PlatformInput = {}): string {
+  return resolvePlatformPaths(input).configHome;
+}
+
+function dataHome(input: PlatformInput = {}): string {
+  return resolvePlatformPaths(input).dataHome;
+}
+
+function cacheHome(input: PlatformInput = {}): string {
+  return resolvePlatformPaths(input).cacheHome;
+}
+
+function stateHome(input: PlatformInput = {}): string {
+  return resolvePlatformPaths(input).stateHome;
+}
+
+export { resolvePlatformPaths, configHome, dataHome, cacheHome, stateHome };
+export type { PlatformInput, PlatformName, PlatformPaths };
