@@ -9,7 +9,9 @@
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { attestOperatorChannel, submitAsAgent, submitAsOperator } from "../../src/permissions/operator-role.ts";
+import { OperatorSession } from "../../src/operator/session.ts";
+import { attestOperatorChannel } from "../../src/operator/signals.ts";
+import type { OperatorAttestation } from "../../src/operator/signals.ts";
 import type { CliPermissionInput } from "../../src/permissions/settings-loader.ts";
 import { pendingConsents } from "../../src/tools/bindings/permissions.ts";
 import type { Delivered } from "../../src/tools/bridge/contract.ts";
@@ -208,16 +210,18 @@ test("native-gate: the operator role cannot be obtained from the tool input and 
     expect(refused.ok).toBe(false);
     expect(native.executor.works().some((work) => work.role === "operator")).toBe(false);
   }
-  expect(submitAsAgent(native, "SessionRewind", { action: "list" }).error?.code).toBe("operator_required");
-  expect(submitAsAgent(native, "SessionRewind", { action: "list", role: "operator" }).accepted).toBe(false);
+  expect(native.submit("SessionRewind", { action: "list" }).error?.code).toBe("operator_required");
+  expect(native.submit("SessionRewind", { action: "list", role: "operator" }).accepted).toBe(false);
   const paused = await finished("Work", { action: "pause", all: true });
   expect(paused.isError).toBe(true);
   expect(paused.text).toContain("operator control requires the operator role");
-  const attestation = attestOperatorChannel({ kind: "terminal", account: "tester" });
-  const forged = JSON.parse(JSON.stringify(attestation)) as unknown;
-  expect(() => submitAsOperator(native, forged, "SessionRewind", { action: "list" })).toThrow("attested channel");
-  expect(() => submitAsOperator(native, { kind: "terminal", account: "tester" }, "SessionRewind", { action: "list" })).toThrow("attested channel");
-  const accepted = submitAsOperator(native, attestation, "SessionRewind", { action: "list" });
+  const operator = new OperatorSession({ dir: context().session.dir });
+  operator.connect({ native: () => native });
+  const attestation = attestOperatorChannel("terminal");
+  const forged = JSON.parse(JSON.stringify(attestation)) as OperatorAttestation;
+  expect(() => operator.call(forged, "SessionRewind", { action: "list" })).toThrow("attested Operator channel");
+  expect(() => operator.call({ channel: "terminal" }, "SessionRewind", { action: "list" })).toThrow("attested Operator channel");
+  const accepted = operator.call(attestation, "SessionRewind", { action: "list" });
   expect(accepted.accepted).toBe(true);
   expect(native.isOperatorWork(accepted.id ?? "")).toBe(true);
 });

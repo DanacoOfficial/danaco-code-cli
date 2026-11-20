@@ -37,15 +37,14 @@ Funkcja `nativeRefusal` działa na każdym etapie, także gdy host odpowiada `al
 
 ## 4. Rola Operatora
 
-`src/permissions/operator-role.ts`:
+Jeden mechanizm atestacji w `src/operator/signals.ts`, używany przez host Operatora (`src/operator/host.ts`) i sesję Operatora (`src/operator/session.ts`):
 
 | Funkcja | Działanie |
 |---|---|
-| `attestOperatorChannel({ kind, account })` | wydaje poświadczenie kanału (`kind`: `terminal`, `sdk`, `window`); wywołuje ją wyłącznie warstwa kanału Code CLI |
-| `isOperatorAttestation(wartość)` | prawda tylko dla obiektu wydanego przez `attestOperatorChannel`; kopia, obiekt z JSON i obiekt o tych samych polach nie są poświadczeniem |
-| `submitAsOperator(native, poświadczenie, narzędzie, wejście)` | `native.operator` (rola Operatora jako trzeci argument `Executor.submit`); bez ważnego poświadczenia `OperatorRoleError` |
-| `submitAsAgent(native, narzędzie, wejście)` | `native.submit`, zawsze bez roli |
-| `revokeOperatorAttestation(poświadczenie)` | unieważnia poświadczenie |
+| `attestOperatorChannel(kanał)` | wydaje poświadczenie kanału (`terminal`, `service-control`); wywołuje ją wyłącznie host wejścia Operatora, poświadczenie nie opuszcza hosta |
+| `isAttested(wartość)` | prawda tylko dla obiektu wydanego przez `attestOperatorChannel`; kopia, obiekt z JSON i obiekt o tych samych polach nie są poświadczeniem |
+| `requireAttested(wartość)` | błąd `OPERATOR_REQUIRED` bez ważnego poświadczenia |
+| `OperatorSession.call(poświadczenie, narzędzie, wejście)` | `native.operator` (rola Operatora jako trzeci argument `Executor.submit`) wyłącznie dla narzędzi z wykazu `OPERATOR_TOOLS` |
 
 Wywołanie modelu przechodzi przez `native.submit` bez opcji, więc pola wejścia (`role`, `operator`) nie nadają roli: narzędzie Operatora kończy się `ERR operator_required`.
 
