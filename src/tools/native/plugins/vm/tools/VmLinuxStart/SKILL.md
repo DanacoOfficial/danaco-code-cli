@@ -33,6 +33,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
 | `upload_dir` | string | nie | Katalog na serwerze (do 4096 znaków) wysyłany do katalogu pracy maszyny od razu po starcie; wysyłka pomija pliki chronione. Domyślnie brak. |
 | `ttl_min` | integer | nie | Minuty bezczynności, po których sesja jest zatrzymywana samoczynnie; schemat przyjmuje 1–1440, limit Operatora wynosi domyślnie 240. Bezczynność przerywa każda operacja na maszynie poza odczytem opisu i stanu. Domyślnie brak: bez samoczynnego zatrzymania. |
@@ -41,6 +42,25 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Zależności: `get_on_stop` bez `ttl_min` albo bez `target_dir` jest odrzucane. Ponowne wywołanie dla sesji już działającej nie uruchamia maszyny od nowa (wiersz `sesja już działała — bez ponownego startu z wzorca`), a bez `ttl_min` zachowuje dotychczasowy limit bezczynności razem z `get_on_stop` i `target_dir` (dopisek `limit z poprzedniego startu`); wywołanie z `ttl_min` zapisuje nowe wartości wszystkich trzech pól.
+
+## Formy pracy
+
+- `ERR form_conflict` — ta `vm_session` działa w drugiej formie; zatrzymaj ją w formie z komunikatu albo podaj inną `vm_session`.
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `linux`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmLinuxInfo` w `$DANACO_SESSION/native/vm/guides/linux.md`.
+
+### Forma lokalna (`local`)
+
+- Pierwszy start (i start po zmianie klucza SSH hosta) buduje wzorzec: plik sum i obraz Debiana 13 spod `https://cloud.debian.org/images/cloud/trixie/latest/` po zgodzie kontroli uprawnień, cloud-init z pakietami, do 1800 s; minuty budowy trafiają do zdarzeń stanu. Sesja: warstwa qcow2 nad wzorcem, kontener z QEMU/KVM, gotowość po odpowiedzi SSH do 180 s; przydział 75 % wątków (2–16 vCPU) i 50 % pamięci (2048–16384 MB).
+- Brak wolnego gniazda daje od razu błąd `brak wolnego gniazda puli linux na tym hoście (zajęte N/N: <sesje>)`; forma lokalna tego środowiska nie ma kolejki. Ponowny start działającej sesji zwraca `juz_trwala` bez ponownego startu.
+- Nieudany albo przerwany start usuwa kontener i pliki sesji; wpis rejestru sesji powstaje wyłącznie po udanym starcie. Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 2 wątki procesora, 2048 MB pamięci, 20 GB wolnego miejsca katalogu stanu, programy `ssh` i `ssh-keygen`; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"start","tryb":"praca","czekaj_s":21600}`; chmura stawia maszynę z czystego wzorca albo kolejkuje start, a komunikaty kolejki i rozruchu z ramek `postep` trafiają do zdarzeń stanu. Limit operacji 21600 s + 300 s.
+- Rola konta w chmurze ustala limit bezczynności i najdłuższy czas sesji (wiersz `role` opisu puli).
+- Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`. Odmowa chmury (ramka `koniec` z `ok: false`) daje kod 1 (`DANACO_VM_CLOUD_FAILURE_CODE`) z treścią pola `blad`.
+- Adres chmury `linux`: `DANACO_VM_CLOUD_LINUX_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_LINUX_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -77,6 +97,31 @@ Pobranie przed samoczynnym zatrzymaniem bez wymaganych pól:
 ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.
 ```
 
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "ttl_min": 30 }
+```
+
+```text
+gotowa: linux/abcd1234 po 41.5 s, samoczynne zatrzymanie po 30 min bezczynności
+gniazdo 2, katalog pracy /home/danaco/praca
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "ttl_min": 30 }
+```
+
+```text
+forma local niedostępna dla puli linux (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+- wirtualizacja KVM niedostępna: brak urządzenia /dev/kvm
+forma cloud dostępna: wywołaj VmLinuxStart ponownie z form="cloud"
+```
+
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
@@ -86,6 +131,7 @@ ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.
 - Sesja startuje z czystego wzorca i znika po zatrzymaniu wraz z danymi; wyniki trzeba pobrać wcześniej.
 - Z `ttl_min` zegar sesji po upływie bezczynności sam zatrzymuje maszynę, pobiera przedtem `get_on_stop` do `target_dir` i doręcza wynik zdarzeniem; nieudane pobranie zostawia maszynę działającą.
 - Jedna sesja Code CLI może mieć naraz najwyżej 4 sesje maszyn (limit Operatora).
+- Forma `local`: pierwszy start na hoście buduje wzorzec Debiana 13 (obraz chmurowy sprawdzany skrótem SHA-512, cloud-init, zwykle kilka minut; postęp w notatkach zadania); bez wolnego gniazda hosta (`DANACO_VM_LOCAL_SLOTS`) start kończy się błędem z wykazem zajmujących sesji, bez kolejki.
 
 ## Pułapki i typowe błędy
 

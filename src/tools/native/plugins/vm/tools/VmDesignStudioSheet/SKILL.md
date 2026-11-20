@@ -31,6 +31,7 @@ Narzędzie nie ma poleceń.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `target` | string | nie | Katalog albo plik PNG na serwerze do zapisu arkusza; ścieżka przechodzi kontrolę zapisu. Domyślnie brak: sam stan, a z `attach` albo `diff_since` plik `$DANACO_SESSION/native/vm/screens/design-studio-<sesja>-arkusz-N.png`. |
@@ -41,6 +42,24 @@ Narzędzie nie ma poleceń.
 | `region` | object | nie | Prostokąt obrazu do zachowania w pikselach: `width` i `height` wymagane (od 1), `x` i `y` od 0, domyślnie 0. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia zapisanego obrazu, od 0.05 do 1. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Forma `local`: arkusz buduje program sesji na żądanie z pliku `file` albo z najnowszego pliku bieżącej pracy w `/praca` właściwego dla profilu, po ustabilizowaniu pliku (`DANACO_VM_LOCAL_STUDIO_SHEET_SETTLE_S`). Miniatury według typu: obraz, SVG, PDF, strona w trzech szerokościach okna, klatki wideo, scena `.blend` w Workbench, klatki montażu melt; pole `ocena` podaje typ, rozmiar, wymiary, strony albo czas trwania. Niezmieniony plik daje ten sam `arkusz_id`; pole `uzupelnienie` jest puste. Błąd `w /praca nie ma pliku, z którego powstaje arkusz` znika po zapisaniu pracy w `/praca` albo wskazaniu pliku polem `file`.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `design-studio`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmDesignStudioInfo` w `$DANACO_SESSION/native/vm/guides/design-studio.md`.
+
+### Forma lokalna (`local`)
+
+- `studio-sesja arkusz` w sandboxie buduje arkusz pliku `file` albo najnowszego pliku pracy profilu (do 8 poziomów katalogów, po ustabilizowaniu pliku 0.7 s, najdłużej 120 s): miniatury obrazu, SVG, PDF (4 strony), strony w szerokościach `1440x900,768x1024,390x844`, klatki wideo (4), scena `.blend` (25 %), klatki montażu; PNG i opis JSON w `/praca/.podglad` (ostatnie 15).
+- Niezmieniony plik daje ten sam `arkusz_id`; pole `uzupelnienie` jest puste. Limit operacji 210 s (`DANACO_TOOLS_VM_SHEET_TIMEOUT_S`).
+- Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"arkusz","tylko_stan","czekaj_s","profil","plik"}`; `czekaj_s` = 90 s z `file` (`DANACO_VM_CLOUD_SHEET_FILE_WAIT_S`), 0 s dla samego stanu (`DANACO_VM_CLOUD_SHEET_STATE_WAIT_S`), 30 s w pozostałych wywołaniach (`DANACO_VM_CLOUD_SHEET_WAIT_S`); PNG z ramki `dane` (do 64 MB).
+- Odpowiedź: `arkusz_id`, `czas`, `profil`, `zrodlo`, `ocena`, `plik`, `uzupelnienie`, `pliki_dodatkowe`. Nieudane nawiązanie połączenia jest ponawiane najwyżej 2 razy co 1000 ms (`DANACO_VM_CLOUD_CONNECT_RETRIES`, `DANACO_VM_CLOUD_CONNECT_RETRY_DELAY_MS`).
+- Adres chmury `design-studio`: `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -90,6 +109,31 @@ Sprzeczne pola:
 
 ```text
 ERR invalid_argument: Pole state=true wyklucza pola target, attach i diff_since.
+```
+
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "profile": "web" }
+```
+
+```text
+arkusz 20261119-150000-abcdef: ocena {ostrosc=0.9}
+czas: 15:00
+profil: strony
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "profile": "web" }
+```
+
+```text
+forma local niedostępna dla puli design-studio (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+forma cloud dostępna: wywołaj VmDesignStudioSheet ponownie z form="cloud"
 ```
 
 ## Zasady działania

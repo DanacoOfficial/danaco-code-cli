@@ -31,6 +31,7 @@ Narzędzie nie ma poleceń.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `path` | string | nie | Plik PNG do zapisu na serwerze; ścieżka przechodzi kontrolę zapisu. Domyślnie `$DANACO_SESSION/native/vm/screens/design-studio-<sesja>-ekran-N.png`. |
@@ -41,6 +42,22 @@ Narzędzie nie ma poleceń.
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Porównanie `diff_since` liczy się na pełnym obrazie, przed zastosowaniem `region` i `scale`; prostokąt zmian jest podany w pikselach ekranu.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `design-studio`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmDesignStudioInfo` w `$DANACO_SESSION/native/vm/guides/design-studio.md`.
+
+### Forma lokalna (`local`)
+
+- Zrzut: klient VNC Code CLI (RFB 3.3, 3.7, 3.8) łączy się z portem x11vnc sandboxa (5900) opublikowanym na `127.0.0.1` (`DANACO_VM_LOCAL_BIND_ADDRESS`), z hasłem sesji (VNC Authentication); obraz to PNG 8-bitowy RGBA, bok ekranu do 8192 px (`DANACO_VM_LOCAL_VNC_SCREEN_SIDE_MAX`).
+- Błąd połączenia daje `zrzut ekranu nie powiódł się: <powód>` (na przykład `brak połączenia z 127.0.0.1:<port> (ECONNREFUSED)`) i kod 1. Limit operacji 120 s.
+- Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"ekran"}`; obraz PNG przychodzi ramką `dane` (do 64 MB, `DANACO_VM_CLOUD_IMAGE_MAX_MB`). Brak obrazu w odpowiedzi daje błąd `usługa nie przesłała obrazu ekranu`.
+- Nieudane nawiązanie połączenia jest ponawiane najwyżej 2 razy co 1000 ms (`DANACO_VM_CLOUD_CONNECT_RETRIES`, `DANACO_VM_CLOUD_CONNECT_RETRY_DELAY_MS`).
+- Adres chmury `design-studio`: `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -74,6 +91,29 @@ Wycinek w skali 0.5 zapisany w katalogu projektu:
 zrzut: /srv/projekt/ekran.png 100x20 732fab2f865e
 ```
 
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "profile": "web" }
+```
+
+```text
+zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-1.png 1920x1080 495414efb346
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "profile": "web" }
+```
+
+```text
+forma local niedostępna dla puli design-studio (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+forma cloud dostępna: wywołaj VmDesignStudioScreenshot ponownie z form="cloud"
+```
+
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
@@ -81,9 +121,11 @@ zrzut: /srv/projekt/ekran.png 100x20 732fab2f865e
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Narzędzie zapisuje jeden plik PNG; domyślna ścieżka w katalogu sesji ma kolejny numer i niczego nie nadpisuje. Wskazany `path` jest zapisywany bez podglądu, alarmu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
 - Ostatni zrzut sesji maszyny jest zapamiętywany (także zrzut z `VmDesignStudioInput` z `screenshot_after`): ostatni pełny zrzut służy jako odniesienie `diff_since: "last"`, a rozdzielczość pełnego ekranu ostatniego zrzutu jest granicą współrzędnych w `VmDesignStudioInput`. Plik zapisany pod wskazanym `path` nie zmienia numeracji plików w katalogu sesji.
+- Forma `local`: obraz pobiera klient VNC Code CLI z portu x11vnc sandboxa opublikowanego na `DANACO_VM_LOCAL_BIND_ADDRESS` (domyślnie 127.0.0.1), z hasłem sesji.
 
 ## Pułapki i typowe błędy
 
+- `ekran sandboxa wymaga sieci kontenera` (forma `local`) — `DANACO_VM_LOCAL_STUDIO_NETWORK=none` wyłącza zrzut, sterowanie i podgląd.
 - Zrzut z `region` albo `scale` zapisuje plik zmniejszony, ale granicą współrzędnych `VmDesignStudioInput` pozostaje rozdzielczość pełnego ekranu, a `diff_since: "last"` porównuje z ostatnim zrzutem pełnym (bez `region` i `scale`).
 - `…; brak poprzedniego zrzutu do porównania` — `diff_since: "last"` przy pierwszym zrzucie sesji; wynik nie jest błędem.
 - `…; obraz odniesienia nieczytelny` — ścieżka z `diff_since` nie istnieje; `…; porównanie niedostępne dla tego wariantu PNG` — obraz nie jest 8-bitowym PNG bez przeplotu.

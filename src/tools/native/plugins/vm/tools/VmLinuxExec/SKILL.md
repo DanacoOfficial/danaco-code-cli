@@ -32,6 +32,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
 | `command` | string | nie | Jedno polecenie bash (do 20 000 znaków) wykonywane w katalogu pracy `/home/danaco/praca`; wyklucza `commands`. Domyślnie brak. |
 | `commands` | array<string> | nie | Od 1 do 20 poleceń wykonywanych kolejno, każde osobnym uruchomieniem; pierwszy błąd przerywa serię; wyklucza `command`. Domyślnie brak. |
@@ -46,6 +47,22 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Wymagane jest dokładnie jedno z pól `command` i `commands`. Pola `cwd`, `env`, `stdin`, `timeout_s` i ustawienia wyjścia dotyczą każdego polecenia serii.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `linux`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmLinuxInfo` w `$DANACO_SESSION/native/vm/guides/linux.md`.
+
+### Forma lokalna (`local`)
+
+- Polecenie: `bash -lc` przez SSH w `/home/danaco/praca`, `setsid` i `timeout -s KILL` (limit polecenia plus 5 s); po limicie cała grupa procesów polecenia dostaje `KILL`, wynik `TIMEOUT 124`. Polecenie ma od 1 do 64000 znaków (`DANACO_VM_LOCAL_LINUX_COMMAND_MAX_CHARS`).
+- Wyjście jest zbierane z procesu SSH albo środowiska kontenerów; limit operacji to `timeout_s` plus 60 s (`DANACO_TOOLS_VM_CLIENT_MARGIN_S`).
+- Wymagania hosta Code CLI: `docker` albo `podman`, `/dev/kvm` z prawem odczytu i zapisu, co najmniej 2 wątki procesora, 2048 MB pamięci, 20 GB wolnego miejsca katalogu stanu, programy `ssh` i `ssh-keygen`; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"polecenie","polecenie":…,"czas_s":<timeout_s>}`; wyjście przychodzi ramkami `wyjscie`, kod z `wynik.kod`, a `wynik.przerwanie` = `przekroczony czas` daje `TIMEOUT 124`.
+- Wynik zachowuje ostatnie 2000000 znaków wyjścia (`DANACO_TOOLS_VM_CAPTURE_CHARS`). Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`.
+- Adres chmury `linux`: `DANACO_VM_CLOUD_LINUX_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_LINUX_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -87,6 +104,32 @@ Polecenie czekające jest odrzucane przed uruchomieniem:
 ERR waiting_command: Polecenie czekające (sleep) jest odrzucane. Wynik każdego zadania w tle jest doręczany samoczynnie; nie odpytuj i nie wstrzymuj pracy.
 ```
 
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "command": "bun install" }
+```
+
+```text
+OK 0 3.1 s
+ok
+uwaga: brak pliku blokady
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "command": "bun install" }
+```
+
+```text
+forma local niedostępna dla puli linux (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+- wirtualizacja KVM niedostępna: brak urządzenia /dev/kvm
+forma cloud dostępna: wywołaj VmLinuxExec ponownie z form="cloud"
+```
+
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
@@ -96,6 +139,7 @@ ERR waiting_command: Polecenie czekające (sleep) jest odrzucane. Wynik każdego
 - Polecenia czekające są odrzucane przed uruchomieniem: `sleep`, `wait`, `watch`, `tail -f`, `read -t`, `inotifywait` oraz pętle odpytujące.
 - Narzędzie nie ma podglądu ani cofania: skutków polecenia w maszynie nie przywraca `Undo`. Maszyna jest odizolowana i znika po `VmLinuxStop`.
 - Każde wykonane polecenie przesuwa termin samoczynnego zatrzymania sesji uruchomionej z `ttl_min`.
+- Forma `local`: polecenie działa przez SSH z kluczem hosta Code CLI; po `timeout_s` cała grupa procesów polecenia w maszynie dostaje `KILL`, a wynik ma stan `TIMEOUT`.
 
 ## Pułapki i typowe błędy
 

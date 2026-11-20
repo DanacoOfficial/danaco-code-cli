@@ -36,6 +36,7 @@ Narzędzie nie ma parametru wyboru polecenia; o kroku decyduje obecność `plan_
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
 | `plan_id` | string | nie | Identyfikator planu z podglądu w zapisie `plan-N`; jego podanie wykonuje zatrzymanie. Domyślnie brak: podgląd. |
 | `get_paths` | array<string> | nie | Do 100 ścieżek względem katalogu pracy maszyny (gwiazdka dozwolona) pobieranych przed zatrzymaniem; wymaga `plan_id` i `target_dir`. Domyślnie brak. |
@@ -45,6 +46,22 @@ Narzędzie nie ma parametru wyboru polecenia; o kroku decyduje obecność `plan_
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Plan wymienia najwyżej 12 niepobranych plików z rozmiarem; pełny wykaz ścieżek jest w danych wyniku (`unfetched`). Plik liczy się jako pobrany, gdy został pobrany w tej sesji maszyny, ma ten sam rozmiar i ten sam skrót treści SHA-256 policzony w maszynie; plik, którego skrótu maszyna nie podała, jest wykazywany jako niepobrany.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `windows`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmWindowsInfo` w `$DANACO_SESSION/native/vm/guides/windows.md`.
+
+### Forma lokalna (`local`)
+
+- Plan liczy skróty plików katalogu pracy w maszynie (`Get-FileHash`, 120 s na 100 plików) przez tę samą formę co zatrzymanie.
+- Zatrzymanie: usunięcie kontenera dockur i katalogu sesji (warstwa `data.qcow2`, katalog wymiany). Wzorzec zostaje.
+- Wpis rejestru sesji znika, gdy forma zatrzymania jest formą wpisu; zatrzymanie w drugiej formie nie usuwa stanu sesji tamtej formy. Limit operacji 120 s.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"koniec","wymus":false,"gniazdo":0}`; chmura usuwa maszynę i zwalnia gniazdo. Plan i pobranie `get_paths` przed zatrzymaniem idą tą samą chmurą.
+- Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`. Odmowa chmury (ramka `koniec` z `ok: false`) daje kod 1 (`DANACO_VM_CLOUD_FAILURE_CODE`) z treścią pola `blad`.
+- Adres chmury `windows`: `DANACO_VM_CLOUD_WINDOWS_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_WINDOWS_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -81,6 +98,32 @@ Plan po zmianie plików maszyny:
 ERR plan_stale: Plan plan-1 jest nieaktualny: pliki maszyny zmieniły się po podglądzie. Wykonaj podgląd ponownie.
 ```
 
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud" }
+```
+
+```text
+PLAN plan-2: zatrzymanie windows/abcd1234 po 2 min 5 s — maszyna i wszystkie jej dane znikają
+niepobrane pliki: 2 z 4 (20.0 KB): logi/build.log 20.0 KB; nowy.txt 1 B
+wykonanie: plan_id=plan-2 z get_paths i target_dir, aby pobrać pliki przed zatrzymaniem
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local" }
+```
+
+```text
+forma local niedostępna dla puli windows (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+- wirtualizacja KVM niedostępna: brak urządzenia /dev/kvm
+forma cloud dostępna: wywołaj VmWindowsStop ponownie z form="cloud"
+```
+
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
@@ -88,6 +131,7 @@ ERR plan_stale: Plan plan-1 jest nieaktualny: pliki maszyny zmieniły się po po
 - Dwa kroki: podgląd bez `plan_id` niczego nie zmienia; zatrzymanie wymaga `plan_id` z podglądu. Plan jest jednorazowy, dotyczy jednej sesji i traci ważność po 15 min (`ERR plan_expired`).
 - Zatrzymanie jest nieodwracalne: maszyna i jej dane znikają, a `Undo` ich nie przywraca. Cofnąć da się wyłącznie nadpisanie plików na serwerze wykonane z `replace: true` (operacja `op-N`).
 - Błąd pobrania `get_paths`, w tym alarm `!!! ALARM` o pliku o innej treści w `target_dir`, wstrzymuje zatrzymanie: wynik kończy wiersz `maszyna NIE została zatrzymana`.
+- Forma `local`: zatrzymanie usuwa kontener i katalog sesji; wzorzec zostaje na hoście.
 
 ## Pułapki i typowe błędy
 

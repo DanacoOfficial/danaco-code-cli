@@ -7,11 +7,10 @@ import { join } from "node:path";
 import { formatDuration } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
 import { ALARM_MARK, openSafety } from "../safety/index.ts";
-import { clientValue, flagOf, invalid, listOf, profileOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
+import { dispatch, flagOf, invalid, listOf, profileOf, requestValue, serverPath, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
 import { describeFile, fileExists, gitignorePatterns, moveFile, placeFile, selectFiles, walkFiles } from "./files.ts";
 import type { FileEntry } from "./files.ts";
-import { CLIENT_FLAGS, CLIENT_OPERATIONS } from "./names.ts";
 import { failure, isRecord, parseJson, shortHash, sizeText } from "./output.ts";
 import { AREA, findMachine, updateCallMachine } from "./state.ts";
 
@@ -44,7 +43,7 @@ function planUpload(call: Call, source: string): UploadPlan {
   return { selected, changed, hidden: skipped.hidden, filtered: skipped.hidden + skipped.rejected > 0 };
 }
 
-/** Katalog przekazywany klientowi: źródło w całości albo katalog sesji z samymi plikami do wysłania. */
+/** Katalog przekazywany backendowi: źródło w całości albo katalog sesji z samymi plikami do wysłania. */
 function stageUpload(call: Call, source: string, plan: UploadPlan): { directory: string; staged: boolean } {
   if (!plan.filtered && plan.changed.length === plan.selected.length) return { directory: source, staged: false };
   const directory = join(call.context.session.area(AREA), "staging", call.context.call.id);
@@ -66,8 +65,7 @@ async function uploadDirectory(call: Call, sourceValue: string): Promise<ToolRes
   const skipped = plan.selected.length - plan.changed.length;
   if (plan.changed.length === 0) return { text: "bez zmian: 0 z " + plan.selected.length + " plików do wysłania", data: { files: 0, unchanged: skipped } };
   const stage = stageUpload(call, source, plan);
-  const operation = [CLIENT_OPERATIONS.upload, stage.directory, ...(flagOf(call.input, "replace") ? [CLIENT_FLAGS.replace] : []), ...studioProfile(call)];
-  const result = await runClient(call, operation, call.settings.numbers.TRANSFER_TIMEOUT_S);
+  const result = await dispatch(call, { op: "upload", sourceDir: stage.directory, replace: flagOf(call.input, "replace") }, call.settings.numbers.TRANSFER_TIMEOUT_S);
   if (stage.staged) rmSync(stage.directory, { recursive: true, force: true });
   if (result.code !== 0) return failure(result);
   updateCallMachine(call, (machine) => {
@@ -145,8 +143,8 @@ async function fetchPaths(call: Call, paths: readonly string[], targetValue: str
   if (paths.length === 0) throw invalid("Pole paths musi zawierać co najmniej jedną ścieżkę.");
   const target = serverPath(call.context, "write", targetValue, "target_dir");
   const staging = join(call.context.session.area(AREA), "incoming", call.context.call.id);
-  const operation = [CLIENT_OPERATIONS.download, ...paths.map((path) => clientValue(path, "paths")), CLIENT_FLAGS.target, staging, ...studioProfile(call)];
-  const result = await runClient(call, operation, call.settings.numbers.TRANSFER_TIMEOUT_S);
+  const remote = paths.map((path) => requestValue(path, "paths"));
+  const result = await dispatch(call, { op: "download", paths: remote, targetDir: staging }, call.settings.numbers.TRANSFER_TIMEOUT_S);
   try {
     if (result.code !== 0) return failure(result);
     mkdirSync(staging, { recursive: true });
@@ -169,4 +167,4 @@ async function toolGet(call: Call): Promise<ToolResult> {
   return fetchPaths(call, listOf(call.input, "paths"), textOf(call.input, "target_dir"), { replace: flagOf(call.input, "replace"), newerOnly: flagOf(call.input, "newer_only") });
 }
 
-export { planUpload, uploadSource, uploadDirectory, toolUpload, classifyIncoming, fetchPaths, toolGet };
+export { planUpload, uploadSource, uploadDirectory, toolUpload, classifyIncoming, storeIncoming, getSummary, fetchPaths, toolGet };

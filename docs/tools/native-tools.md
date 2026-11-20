@@ -2,11 +2,11 @@
 <!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
 # Narzędzia wbudowane Danaco Code CLI
 
-Dokument opisuje narzędzia wbudowane w Danaco Code CLI w repozytorium `/danaco-nexus/danaco-projects/danaco-code`: skład, model pracy w tle, wykaz startowy i ładowanie definicji na żądanie, mechanizm przenoszenia kodu narzędzi, widoki dla Operatora, panel zadań w tle oraz zmienne `DANACO_…`. Ścieżki bez przedrostka odnoszą się do katalogu repozytorium. Liczby pochodzą z pliku `src/tools/native/IMPORT.json` (przeniesienie z 20.11.2026, rewizja źródła `39f02236a1064919a3a2c1de2150fcab446d3529`) oraz z uruchomień wykonanych 19 i 20.11.2026.
+Dokument opisuje narzędzia wbudowane w Danaco Code CLI w repozytorium `/danaco-nexus/danaco-projects/danaco-code`: skład, model pracy w tle, wykaz startowy i ładowanie definicji na żądanie, mechanizm przenoszenia kodu narzędzi, widoki dla Operatora, panel zadań w tle oraz zmienne `DANACO_…`. Ścieżki bez przedrostka odnoszą się do katalogu repozytorium. Liczby pochodzą z pliku `src/tools/native/IMPORT.json` (przeniesienie z 20.11.2026, rewizja źródła `4ad9a25cfa8cead6691ed0f5fc06ad038f9d4fda`) oraz z uruchomień wykonanych 19 i 20.11.2026.
 
 ## 1. Skład
 
-Kod narzędzi powstaje w katalogu `/danaco-nexus/danaco-projects/danaco-code-mcp/native` (gałąź `main` repozytorium `/danaco-nexus/danaco-projects/danaco-code-mcp`). Do Code CLI trafia wpięta kopia `src/tools/native`: 931 plików, 16 programów, 130 narzędzi, 19 pluginów. Plików kopii nie zmienia się w Code CLI; zmianę wykonuje się w źródle i przenosi ponownie (punkt 4).
+Kod narzędzi powstaje w katalogu `/danaco-nexus/danaco-projects/danaco-code-mcp/native` (gałąź `main` repozytorium `/danaco-nexus/danaco-projects/danaco-code-mcp`). Do Code CLI trafia wpięta kopia `src/tools/native`: 989 plików, 16 programów, 130 narzędzi, 19 pluginów. Plików kopii nie zmienia się w Code CLI; zmianę wykonuje się w źródle i przenosi ponownie (punkt 4).
 
 | Program | Liczba narzędzi | Narzędzia |
 |---|---|---|

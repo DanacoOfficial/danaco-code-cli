@@ -30,7 +30,7 @@
     },
     {
       "name": "VmAndroidInfo",
-      "short": "Zwraca skrócony opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy) i zapisuje pełny opis ze skillem maszyny w pliku sesji. Użyj raz na początku pracy z emulatorem, bo bez tego odczytu start sesji i polecenia w urządzeniu są odrzucane; bieżącą zajętość gniazd pokazuje VmAndroidStatus.",
+      "short": "Zwraca skrócony opis puli emulatora Android 15 (zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Użyj raz na początku pracy z emulatorem, bo bez tego odczytu start sesji i polecenia w urządzeniu są odrzucane; bieżącą zajętość gniazd pokazuje VmAndroidStatus.",
       "program": "vm",
       "path": "tools/VmAndroidInfo",
       "side_effects": "read",
@@ -129,7 +129,7 @@
     },
     {
       "name": "VmCatalog",
-      "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i opcjonalnie zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę albo porównać zajętość pul jednym wywołaniem; stan puli z własną sesją pokazują narzędzia Status, a operacje na maszynie narzędzia Vm z nazwą puli.",
+      "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd, stanem formy lokalnej i chmury każdego środowiska i opcjonalnie zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę i formę albo porównać zajętość pul jednym wywołaniem; operacje na maszynie wykonują narzędzia Vm z nazwą puli.",
       "program": "vm",
       "path": "tools/VmCatalog",
       "side_effects": "read",
@@ -156,7 +156,7 @@
     },
     {
       "name": "VmDesignStudioInfo",
-      "short": "Zwraca skrócony opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy) i zapisuje pełny opis ze skillem maszyny w pliku sesji. Użyj raz na początku pracy nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start sandboxa i polecenia w nim są odrzucane; bieżącą zajętość gniazd pokazuje VmDesignStudioStatus.",
+      "short": "Zwraca skrócony opis pul sandboxa projektowego (profile, zasoby, limity, role, katalog pracy, stan formy lokalnej i chmury), a skill maszyny i dokumentację środowiska dla formy z pola form zapisuje w plikach sesji. Użyj raz na początku pracy nad grafiką, stroną, modelem 3D, animacją albo filmem, bo bez tego odczytu start sandboxa i polecenia w nim są odrzucane; zajętość gniazd pokazuje VmDesignStudioStatus.",
       "program": "vm",
       "path": "tools/VmDesignStudioInfo",
       "side_effects": "read",
@@ -273,7 +273,7 @@
     },
     {
       "name": "VmLinuxInfo",
-      "short": "Zwraca skrócony opis maszyny Linux (Debian 13): zasoby, limity czasu i przesyłu, role i katalog pracy, a pełny opis ze skillem maszyny zapisuje w pliku sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmLinuxStatus.",
+      "short": "Zwraca skrócony opis maszyny Linux (Debian 13): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmLinuxStatus.",
       "program": "vm",
       "path": "tools/VmLinuxInfo",
       "side_effects": "read",
@@ -336,7 +336,7 @@
     },
     {
       "name": "VmWindowsInfo",
-      "short": "Zwraca skrócony opis maszyny Windows (Windows 11): zasoby, limity czasu i przesyłu, role i katalog pracy, a pełny opis ze skillem maszyny zapisuje w pliku sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmWindowsStatus.",
+      "short": "Zwraca skrócony opis maszyny Windows (Windows 11): zasoby, limity, role, katalog pracy i stan formy lokalnej oraz chmury, a skill maszyny i dokumentację środowiska dla formy z pola form (bez pola: obu form) zapisuje w plikach sesji. Wywołaj raz przed pierwszym uruchomieniem maszyny i pierwszym poleceniem, bo bez tego odczytu oba są odrzucane; bieżącą zajętość gniazd pokazuje VmWindowsStatus.",
       "program": "vm",
       "path": "tools/VmWindowsInfo",
       "side_effects": "read",
@@ -415,7 +415,7 @@
       "name": "vm-android-info",
       "tool": "VmAndroidInfo",
       "path": "tools/VmAndroidInfo/SKILL.md",
-      "description": "Opis puli emulatora Android 15 i odczyt skilla maszyny: zasoby, limity, role, katalog pracy, sekcje skilla. Używaj, gdy pada „przetestuj aplikację na Androidzie”, „jakie limity ma emulator”, „co jest w maszynie Android”, „pokaż pułapki emulatora”, oraz zawsze przed pierwszym `VmAndroidStart` i `VmAndroidExec` w sesji."
+      "description": "Opis puli emulatora Android 15 i odczyt skilla maszyny: zasoby, limity, role, katalog pracy, sekcje skilla. Zapisuje też dokumentację środowiska w formie lokalnej i chmury. Używaj, gdy pada „przetestuj aplikację na Androidzie”, „jakie limity ma emulator”, „co jest w maszynie Android”, „pokaż pułapki emulatora”, „czy ten host uruchomi maszynę lokalnie”, „jak skonfigurować chmurę maszyn”, oraz zawsze przed pierwszym `VmAndroidStart` i `VmAndroidExec` w sesji."
     },
     {
       "name": "vm-android-input",
@@ -499,7 +499,7 @@
       "name": "vm-design-studio-info",
       "tool": "VmDesignStudioInfo",
       "path": "tools/VmDesignStudioInfo/SKILL.md",
-      "description": "Opis pul sandboxa projektowego i odczyt skilla maszyny: profile, zasoby, limity, role, katalog pracy, sekcje skilla. Używaj, gdy pada „otwórz studio projektowe”, „jakie profile ma sandbox”, „jakie limity ma studio”, „pokaż sekcję skilla studia”, oraz zawsze przed pierwszym `VmDesignStudioStart` i `VmDesignStudioExec` w sesji."
+      "description": "Opis pul sandboxa projektowego i odczyt skilla maszyny: profile, zasoby, limity, role, katalog pracy, sekcje skilla. Zapisuje też dokumentację środowiska w formie lokalnej i chmury. Używaj, gdy pada „otwórz studio projektowe”, „jakie profile ma sandbox”, „jakie limity ma studio”, „pokaż sekcję skilla studia”, „czy ten host uruchomi maszynę lokalnie”, „jak skonfigurować chmurę maszyn”, oraz zawsze przed pierwszym `VmDesignStudioStart` i `VmDesignStudioExec` w sesji."
     },
     {
       "name": "vm-design-studio-input",
@@ -577,7 +577,7 @@
       "name": "vm-linux-info",
       "tool": "VmLinuxInfo",
       "path": "tools/VmLinuxInfo/SKILL.md",
-      "description": "Skrócony opis puli maszyn Linux (Debian 13): zasoby, limity, role i katalog pracy, z zapisem pełnego opisu i skilla maszyny w pliku sesji. Używaj, gdy pada „co jest na maszynie Linux”, „jakie limity ma maszyna”, „pokaż skill maszyny Linux”, „gdzie jest katalog pracy”, oraz zawsze raz przed pierwszym VmLinuxStart i VmLinuxExec w sesji."
+      "description": "Skrócony opis puli maszyn Linux (Debian 13): zasoby, limity, role i katalog pracy, z zapisem pełnego opisu i skilla maszyny w pliku sesji. Zapisuje też dokumentację środowiska w formie lokalnej i chmury. Używaj, gdy pada „co jest na maszynie Linux”, „jakie limity ma maszyna”, „pokaż skill maszyny Linux”, „gdzie jest katalog pracy”, „czy ten host uruchomi maszynę lokalnie”, „jak skonfigurować chmurę maszyn”, oraz zawsze raz przed pierwszym VmLinuxStart i VmLinuxExec w sesji."
     },
     {
       "name": "vm-linux-start",
@@ -619,7 +619,7 @@
       "name": "vm-windows-info",
       "tool": "VmWindowsInfo",
       "path": "tools/VmWindowsInfo/SKILL.md",
-      "description": "Skrócony opis puli maszyn Windows (Windows 11): zasoby, limity, role i katalog pracy, z zapisem pełnego opisu i skilla maszyny w pliku sesji. Używaj, gdy pada „co jest na maszynie Windows”, „jakie limity ma maszyna”, „pokaż skill maszyny Windows”, „gdzie jest katalog pracy”, oraz zawsze raz przed pierwszym VmWindowsStart i VmWindowsExec w sesji."
+      "description": "Skrócony opis puli maszyn Windows (Windows 11): zasoby, limity, role i katalog pracy, z zapisem pełnego opisu i skilla maszyny w pliku sesji. Zapisuje też dokumentację środowiska w formie lokalnej i chmury. Używaj, gdy pada „co jest na maszynie Windows”, „jakie limity ma maszyna”, „pokaż skill maszyny Windows”, „gdzie jest katalog pracy”, „czy ten host uruchomi maszynę lokalnie”, „jak skonfigurować chmurę maszyn”, oraz zawsze raz przed pierwszym VmWindowsStart i VmWindowsExec w sesji."
     },
     {
       "name": "vm-windows-input",
@@ -662,43 +662,79 @@
     {
       "name": "DANACO_TOOLS_VM_CAPTURE_CHARS",
       "default": "2000000",
-      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
-      "source": "vm/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_VM_CATALOG_DIR",
-      "default": "katalog nexusa",
-      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
-      "source": "vm/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_VM_CATALOG_MODE",
-      "default": "katalog nexusa",
-      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
-      "source": "vm/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_VM_CLIENT",
-      "default": "danaco-vm",
-      "description": "polecenie klienta maszyn",
+      "description": "długość zachowanego końca wyjścia operacji w znakach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_CLIENT_MARGIN_S",
       "default": "60",
-      "description": "limity poleceń",
+      "description": "zapas limitu operacji `Exec` ponad limit polecenia w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_CRASH_LINES",
+      "default": "30",
+      "description": "liczba wierszy bufora awarii dołączanych po nieudanym starcie aplikacji Android",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_DESCRIPTION_CHARS",
+      "default": "160",
+      "description": "najwyższa liczba znaków opisu puli w skrócie Info i VmCatalog",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_DEVICE_CLOCK_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu odczytu zegara urządzenia Android przed dziennikiem (s)",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_EXEC_TIMEOUT_DEFAULT_S",
       "default": "1800",
-      "description": "limity poleceń",
+      "description": "limit jednego polecenia `Exec` bez pola `timeout_s` w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_EXEC_TIMEOUT_MAX_S",
       "default": "7200",
-      "description": "limity poleceń",
+      "description": "górna granica limitu jednego polecenia `Exec` w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_FORM_DEFAULT",
+      "default": "auto",
+      "description": "forma wywołania bez pola `form` i bez sesji w rejestrze: `auto`, `local` albo `cloud`; inna wartość działa jak `auto`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_FRAMES_KEPT",
+      "default": "5",
+      "description": "liczba ramek stosu spoza pakietu zachowywanych w dzienniku Android bez wskazanego pakietu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_GUIDES_DIR",
+      "default": "puste",
+      "description": "katalog dokumentacji środowisk czytanej przez `Vm<Pula>Info`; pusty oznacza katalog `guides` programu `vm`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_HASH_BATCH",
+      "default": "100",
+      "description": "liczba plików w jednym poleceniu skrótów SHA-256 planu zatrzymania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_HASH_TIMEOUT_S",
+      "default": "120",
+      "description": "limit czasu jednego polecenia skrótów SHA-256 planu zatrzymania (s)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_IDLE_SHOWN_S",
+      "default": "60",
+      "description": "próg bezczynności sesji (s), od którego wiersz stanu ją podaje",
       "source": "vm/README.md"
     },
     {
@@ -716,19 +752,25 @@
     {
       "name": "DANACO_TOOLS_VM_INSTALL_TIMEOUT_S",
       "default": "900",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `VmAndroidInstall` w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_LISTING_MAX_FILES",
       "default": "5000",
-      "description": "limity liczby plików wysyłki i wykazu planu zatrzymania",
+      "description": "najwyższa liczba plików wykazu planu zatrzymania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_LISTING_TIMEOUT_S",
+      "default": "60",
+      "description": "limit czasu polecenia wykazu plików maszyny w planie zatrzymania (s)",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_MAX_SESSIONS",
       "default": "4",
-      "description": "najwyższa liczba sesji maszyn jednej sesji Code CLI",
+      "description": "najwyższa liczba sesji maszyn jednej sesji Code CLI w obu formach łącznie",
       "source": "vm/README.md"
     },
     {
@@ -738,45 +780,45 @@
       "source": "vm/README.md"
     },
     {
-      "name": "DANACO_TOOLS_VM_NEXUS_CATALOG",
-      "default": "katalog nexusa",
-      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
-      "source": "vm/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_VM_NEXUS_HOST",
-      "default": "katalog nexusa",
-      "description": "położenie `vms.json` i skilli; tryb `remote` odświeża kopię poleceniem `rsync` po zgodzie bramki uprawnień",
+      "name": "DANACO_TOOLS_VM_PLAN_SAMPLE",
+      "default": "12",
+      "description": "liczba plików wymienianych w wyniku planu zatrzymania i odmowy projektu z plikami chronionymi",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_RENDER_TIMEOUT_S",
       "default": "600",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `VmDesignStudioRender` w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_RUN_TIMEOUT_S",
       "default": "300",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `VmAndroidRun`, `VmAndroidLogcat`, serii `Input` ekranu VNC i `VmDesignStudioProfile` w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_SESSION_CHARS",
       "default": "8",
-      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
+      "description": "liczba pierwszych znaków identyfikatora sesji Code CLI w domyślnej wartości `vm_session`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_SESSIONS_FILE",
+      "default": "sessions.json",
+      "description": "plik rejestru sesji form w `$DANACO_SESSION/native/vm/`",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_SHEET_TIMEOUT_S",
       "default": "210",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `VmDesignStudioSheet` w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_SHORT_TIMEOUT_S",
       "default": "120",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `Screenshot`, `VmAndroidUi` i `VmDesignStudioPreview` w sekundach",
       "source": "vm/README.md"
     },
     {
@@ -786,57 +828,2145 @@
       "source": "vm/README.md"
     },
     {
+      "name": "DANACO_TOOLS_VM_START_LOG_LINES",
+      "default": "3",
+      "description": "liczba końcowych wierszy dziennika startu w wyniku",
+      "source": "vm/README.md"
+    },
+    {
       "name": "DANACO_TOOLS_VM_START_QUEUE_S",
       "default": "21600",
-      "description": "czas w kolejce i margines startu",
+      "description": "najdłuższy czas oczekiwania startu w kolejce puli (pole `czekaj_s` nagłówka startu) w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_START_TIMEOUT_S",
       "default": "300",
-      "description": "czas w kolejce i margines startu",
+      "description": "zapas limitu operacji startu ponad czas kolejki w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_STATUS_TIMEOUT_S",
       "default": "60",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `Status`, zajętości `VmCatalog` i odczytu stanu po zmianie profilu studia w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_STOP_TIMEOUT_S",
       "default": "120",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji zatrzymania maszyny w sekundach",
       "source": "vm/README.md"
     },
     {
-      "name": "DANACO_TOOLS_VM_SYNC_INTERVAL_S",
-      "default": "600",
-      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
-      "source": "vm/README.md"
-    },
-    {
-      "name": "DANACO_TOOLS_VM_SYNC_TIMEOUT_S",
-      "default": "300",
-      "description": "długość domyślnej sesji, bufor wyjścia klienta, odświeżanie kopii katalogu",
+      "name": "DANACO_TOOLS_VM_TIMEOUT_CODE",
+      "default": "124",
+      "description": "kod wyjścia operacji przerwanej po limicie czasu przez backend",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_TOUCH_TIMEOUT_S",
       "default": "60",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit jednego gestu `VmAndroidInput` w sekundach",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_TRANSFER_TIMEOUT_S",
       "default": "1800",
-      "description": "limity czasu klienta w sekundach",
+      "description": "limit operacji `Upload` i `Get` w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_VM_UNAVAILABLE_CODE",
+      "default": "69",
+      "description": "kod wyjścia wyniku formy niedostępnej i operacji odrzuconej przez backend bez zdolności",
       "source": "vm/README.md"
     },
     {
       "name": "DANACO_TOOLS_VM_UPLOAD_MAX_FILES",
       "default": "20000",
-      "description": "limity liczby plików wysyłki i wykazu planu zatrzymania",
+      "description": "najwyższa liczba plików jednej wysyłki `Upload` i jednego pobrania `Get`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_ANDROID_ENDPOINT",
+      "default": "unix:///run/danaco-vm-broker/api.sock",
+      "description": "punkt połączenia chmury środowiska: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_ANDROID_TLS_CA_FILE",
+      "default": "puste",
+      "description": "plik PEM zaufanych CA dla `tls`; puste oznacza `DANACO_VM_CLOUD_TLS_CA_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_ANDROID_TLS_SERVER_NAME",
+      "default": "puste",
+      "description": "nazwa SNI i weryfikacji certyfikatu; puste oznacza host z adresu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_ANDROID_TOKEN_FILE",
+      "default": "puste",
+      "description": "plik tokenu chmury środowiska; puste oznacza `DANACO_VM_CLOUD_TOKEN_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_ARCHIVE_MAX_FILES",
+      "default": "200000",
+      "description": "najwięcej plików archiwum w obie strony",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_AUTH_TIMEOUT_S",
+      "default": "15",
+      "description": "limit odpowiedzi na wiersz uwierzytelnienia w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_BILLING_FILE",
+      "default": "cloud-billing.jsonl",
+      "description": "plik rozliczenia JSONL w `$DANACO_SESSION/native/vm/`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_CLIENT_NAME",
+      "default": "danaco-code",
+      "description": "pole `klient` wiersza uwierzytelnienia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_CLIENT_VERSION",
+      "default": "1.1.0",
+      "description": "pole `wersja` wiersza uwierzytelnienia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_CONNECT_RETRIES",
+      "default": "2",
+      "description": "liczba ponowień nieudanego nawiązania połączenia dla operacji tylko do odczytu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_CONNECT_RETRY_DELAY_MS",
+      "default": "1000",
+      "description": "odstęp ponowień w milisekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_CONNECT_TIMEOUT_S",
+      "default": "15",
+      "description": "limit nawiązania połączenia (z uzgodnieniem TLS) w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT",
+      "default": "unix:///run/danaco-vm-broker/api.sock",
+      "description": "punkt połączenia chmury środowiska: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_DESIGN_STUDIO_TLS_CA_FILE",
+      "default": "puste",
+      "description": "plik PEM zaufanych CA dla `tls`; puste oznacza `DANACO_VM_CLOUD_TLS_CA_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_DESIGN_STUDIO_TLS_SERVER_NAME",
+      "default": "puste",
+      "description": "nazwa SNI i weryfikacji certyfikatu; puste oznacza host z adresu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE",
+      "default": "puste",
+      "description": "plik tokenu chmury środowiska; puste oznacza `DANACO_VM_CLOUD_TOKEN_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_DOWNLOAD_MAX_MB",
+      "default": "4096",
+      "description": "największe archiwum pobrania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_FAILURE_CODE",
+      "default": "1",
+      "description": "kod wyjścia odmowy chmury i błędu strony klienta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_FRAME_MAX_BYTES",
+      "default": "16777216",
+      "description": "największy wiersz ramki odpowiedzi",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_HEADER_MAX_BYTES",
+      "default": "1048576",
+      "description": "największy wiersz nagłówka żądania wysyłany przez Code CLI; wartość domyślna jest równa limitowi strumienia usługi maszyn Danaco (1 MiB)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_IMAGE_MAX_MB",
+      "default": "64",
+      "description": "największy obraz ekranu albo arkusza",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_LINUX_ENDPOINT",
+      "default": "unix:///run/danaco-vm-broker/api.sock",
+      "description": "punkt połączenia chmury środowiska: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_LINUX_TLS_CA_FILE",
+      "default": "puste",
+      "description": "plik PEM zaufanych CA dla `tls`; puste oznacza `DANACO_VM_CLOUD_TLS_CA_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_LINUX_TLS_SERVER_NAME",
+      "default": "puste",
+      "description": "nazwa SNI i weryfikacji certyfikatu; puste oznacza host z adresu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_LINUX_TOKEN_FILE",
+      "default": "puste",
+      "description": "plik tokenu chmury środowiska; puste oznacza `DANACO_VM_CLOUD_TOKEN_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_LOGCAT_LINES",
+      "default": "500",
+      "description": "liczba wierszy dziennika Androida bez pola `lines`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_POOLS_CACHE_S",
+      "default": "300",
+      "description": "czas pamiętania przypisania profili studia do stref",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_PROJECT_MAX_MB",
+      "default": "2048",
+      "description": "największe archiwum projektu sandboxa dla punktu zdalnego",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_PROJECT_TRANSFER",
+      "default": "auto",
+      "description": "projekt sandboxa: `auto` (ścieżka dla `unix`, archiwum dla `tls` i `tcp`), `path` albo `archive`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_RENDER_DOWNLOAD_MAX_MB",
+      "default": "32768",
+      "description": "największy wynik renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_RENDER_FRAMES_LISTED",
+      "default": "3",
+      "description": "najwięcej plików katalogu wymienianych w wykazie renderów; większy katalog jest liczony",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_SHEET_FILE_WAIT_S",
+      "default": "90",
+      "description": "czas, przez który chmura czeka na arkusz pliku z pola `file`, w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_SHEET_STATE_WAIT_S",
+      "default": "0",
+      "description": "czas, przez który chmura czeka na arkusz przy odczycie samego stanu, w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_SHEET_WAIT_S",
+      "default": "30",
+      "description": "czas, przez który chmura czeka na trwające generowanie arkusza z obrazem, w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_SWIPE_MS",
+      "default": "300",
+      "description": "czas gestu przesunięcia w milisekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_TLS_CA_FILE",
+      "default": "puste",
+      "description": "plik PEM zaufanych CA; puste oznacza CA systemu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_TOKEN_FILE",
+      "default": "puste",
+      "description": "plik tokenu dla `tls` i `tcp` (treść bez końcowych białych znaków); wymagany, gdy środowisko nie ma własnego",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_UPLOAD_MAX_MB",
+      "default": "2048",
+      "description": "największa wysyłka katalogu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_WINDOWS_ENDPOINT",
+      "default": "unix:///run/danaco-vm-broker/api.sock",
+      "description": "punkt połączenia chmury środowiska: `unix:///ścieżka.sock`, `tls://host:port` albo `tcp://127.0.0.1:port`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_WINDOWS_TLS_CA_FILE",
+      "default": "puste",
+      "description": "plik PEM zaufanych CA dla `tls`; puste oznacza `DANACO_VM_CLOUD_TLS_CA_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_WINDOWS_TLS_SERVER_NAME",
+      "default": "puste",
+      "description": "nazwa SNI i weryfikacji certyfikatu; puste oznacza host z adresu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_CLOUD_WINDOWS_TOKEN_FILE",
+      "default": "puste",
+      "description": "plik tokenu chmury środowiska; puste oznacza `DANACO_VM_CLOUD_TOKEN_FILE`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_ADB_PUBLISH_PORT",
+      "default": "0",
+      "description": "pierwszy port publikacji serwera adb na `127.0.0.1` (gniazdo `n`: port + n − 1); 0 bez publikacji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_ADB_SERVER_PORT",
+      "default": "5037",
+      "description": "port serwera adb w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_APK_ANALYZER",
+      "default": "cmdline-tools/latest/bin/apkanalyzer",
+      "description": "`apkanalyzer` względem katalogu SDK",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_BASE_IMAGE",
+      "default": "debian:bookworm-slim@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251",
+      "description": "obraz bazowy przepisu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_BOOT_TIMEOUT_S",
+      "default": "240",
+      "description": "limit startu systemu sesji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_BUILD_TIMEOUT_S",
+      "default": "3600",
+      "description": "limit budowy obrazu w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_BUNDLETOOL_URL",
+      "default": "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar",
+      "description": "plik JAR bundletool",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CMDLINE_TOOLS_URL",
+      "default": "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip",
+      "description": "archiwum Android SDK Command-line Tools",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_COMMAND_MAX_CHARS",
+      "default": "16000",
+      "description": "najdłuższe polecenie urządzenia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CONSOLE_PORT",
+      "default": "5554",
+      "description": "port konsoli emulatora (numer urządzenia `emulator-<port>`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CONTAINER_BUNDLETOOL",
+      "default": "/opt/bundletool/bundletool.jar",
+      "description": "bundletool w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CONTAINER_JAVA",
+      "default": "java",
+      "description": "program Java w kontenerze (bundletool)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CONTAINER_KEYTOOL",
+      "default": "keytool",
+      "description": "program `keytool` w kontenerze (klucz debug)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CONTAINER_SDK_DIR",
+      "default": "/sdk",
+      "description": "katalog Android SDK w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CONVERT_TIMEOUT_S",
+      "default": "1800",
+      "description": "limit spłaszczenia jednego obrazu dysku",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CPUS",
+      "default": "4",
+      "description": "procesory emulatora (`hw.cpu.ncore`) i wymaganie wobec hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CRASH_LINES",
+      "default": "200",
+      "description": "liczba wierszy bufora awarii",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_CRASH_MAX_CHARS",
+      "default": "50000",
+      "description": "limit znaków bufora awarii w wyniku",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DATA_PARTITION",
+      "default": "8G",
+      "description": "partycja danych AVD (`disk.dataPartition.size`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DEBUG_KEYSTORE_PASS",
+      "default": "android",
+      "description": "hasło klucza debug podpisującego APK z AAB (jawne jak w Android SDK)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DEVICE_BIN_DIR",
+      "default": "/data/local/tmp/bin",
+      "description": "katalog narzędzi w urządzeniu, dopisywany do `PATH` poleceń",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DEVICE_TOOLS_DIR",
+      "default": "(pusta)",
+      "description": "katalog hosta z podkatalogiem `bin` narzędzi urządzenia (na danaco-nexus `/danaco-nexus/danaco-programs/code/android-emulator/urzadzenie`); pusta wartość albo brak podkatalogu pomija krok",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DISK_GB",
+      "default": "24",
+      "description": "wolny dysk wymagany na obraz, wzorzec i sesje",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DOWNLOAD_BASE",
+      "default": "/sdcard/",
+      "description": "katalog, od którego liczą się względne ścieżki pobrania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DOWNLOAD_MAX_MATCHES",
+      "default": "200",
+      "description": "najwyższa liczba trafień wzorca jednej ścieżki",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_DOWNLOAD_PREFIXES",
+      "default": "/sdcard/ /storage/emulated/0/ /data/local/tmp/",
+      "description": "katalogi urządzenia dozwolone dla pobrania, rozdzielone odstępami",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_EXEC_KILL_MARGIN_S",
+      "default": "5",
+      "description": "margines `timeout -s KILL` ponad limit polecenia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_GPU_MODE",
+      "default": "swiftshader_indirect",
+      "description": "tryb grafiki emulatora",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_HEAP_MB",
+      "default": "512",
+      "description": "sterta maszyny wirtualnej Androida (`vm.heapSize`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_IMAGE",
+      "default": "danaco/vm-local-android:1",
+      "description": "obraz stosu budowany lokalnie przy pierwszym starcie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_JAVA_PACKAGE",
+      "default": "openjdk-17-jre-headless",
+      "description": "Java dla `sdkmanager`, `apkanalyzer`, `keytool` i bundletool",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LAUNCHER_WAIT_S",
+      "default": "60",
+      "description": "najdłuższe oczekiwanie na pulpit po starcie systemu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LISTED_MAX",
+      "default": "50",
+      "description": "najwięcej pozycji wykazów w odpowiedzi `upload` i `get` (pakiety, ścieżki, pominięte pliki)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LOCALE",
+      "default": "pl-PL",
+      "description": "język urządzenia we wzorcu i w specyfikacji AAB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LOG_LINES",
+      "default": "15",
+      "description": "liczba wierszy końca dziennika kontenera w błędzie startu emulatora",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LOG_MAX_CHARS",
+      "default": "400000",
+      "description": "limit znaków dziennika w wyniku",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LOGCAT_LINES",
+      "default": "500",
+      "description": "liczba wierszy dziennika bez pola `lines`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LOGCAT_LINES_MAX",
+      "default": "5000",
+      "description": "największa liczba wierszy dziennika",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_LOGCAT_LINES_MIN",
+      "default": "10",
+      "description": "najmniejsza liczba wierszy dziennika",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_MAX_COORDINATE",
+      "default": "8192",
+      "description": "największa współrzędna gestu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_MEMORY_MB",
+      "default": "4096",
+      "description": "pamięć emulatora (`hw.ramSize`) i wymaganie wobec hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_MOUNT_DEVICE_TOOLS",
+      "default": "/urzadzenie",
+      "description": "katalog narzędzi urządzenia w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_MOUNT_EXCHANGE",
+      "default": "/wymiana",
+      "description": "katalog wymiany plików w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_MOUNT_SESSION",
+      "default": "/sesja",
+      "description": "katalog sesji w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_MOUNT_TEMPLATE",
+      "default": "/wzorzec",
+      "description": "katalog wzorca w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_NETWORK_PROBE_COMMAND",
+      "default": "ping -c 1 -W 3 {host}",
+      "description": "próba sieci urządzenia; `{host}` to `NETWORK_PROBE_HOST`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_NETWORK_PROBE_HOST",
+      "default": "example.org",
+      "description": "nazwa sprawdzana przez `ping` po połączeniu Wi-Fi",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_NETWORK_WAIT_S",
+      "default": "60",
+      "description": "najdłuższe oczekiwanie na internet w urządzeniu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_NETWORK_WIFI_COMMAND",
+      "default": "svc wifi enable; cmd wifi connect-network AndroidWifi open",
+      "description": "włączenie Wi-Fi emulatora przed próbą sieci",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_PHONE_SCREEN",
+      "default": "1080x2400@420",
+      "description": "ekran profilu `phone`: szerokość, wysokość, dpi",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_PIDS_LIMIT",
+      "default": "4096",
+      "description": "limit procesów kontenera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_POLL_MS",
+      "default": "1000",
+      "description": "odstęp prób stanu urządzenia i kolejki w milisekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_PROBE_TIMEOUT_S",
+      "default": "15",
+      "description": "limit jednej próby stanu urządzenia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_ROOT_ATTEMPTS",
+      "default": "3",
+      "description": "liczba prób `adb root`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_ROOT_WAIT_S",
+      "default": "30",
+      "description": "oczekiwanie na uid 0 po jednej próbie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_RUN_TIMEOUT_S",
+      "default": "120",
+      "description": "limit startu kontenera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SDK_DIR",
+      "default": "puste",
+      "description": "SDK hosta podpinane tylko do odczytu w miejscu SDK obrazu; puste oznacza SDK obrazu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SDK_PACKAGES",
+      "default": "platform-tools emulator",
+      "description": "pakiety `sdkmanager` poza obrazem systemu, rozdzielone odstępami",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SETTLE_S",
+      "default": "5",
+      "description": "pauza po `adb root` i restarcie systemu przy budowie wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SHUTDOWN_WAIT_S",
+      "default": "120",
+      "description": "oczekiwanie na koniec kontenera po wyłączeniu wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SLOTS",
+      "default": "2",
+      "description": "najwyższa liczba sesji naraz przed ograniczeniem zasobami hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_STEP_TIMEOUT_S",
+      "default": "120",
+      "description": "limit jednego kroku adb albo środowiska kontenerów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SWIPE_MS",
+      "default": "300",
+      "description": "czas gestu przesunięcia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SYSTEM_IMAGE",
+      "default": "system-images;android-35;google_apis;x86_64",
+      "description": "pakiet obrazu systemu; wyznacza platformę, znacznik i ABI AVD",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_SYSTEM_PACKAGES",
+      "default": "libx11-6 libx11-xcb1 libxext6 libxrender1 libxfixes3 libxi6 libxkbcommon0 libnss3 libdrm2 libgbm1 libpulse0 ca-certificates socat curl unzip",
+      "description": "pakiety Debiana: biblioteki emulatora bez okna i programy budowy",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_TABLET_SCREEN",
+      "default": "1600x2560@320",
+      "description": "ekran profilu `tablet`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_TEMPLATE_BOOT_TIMEOUT_S",
+      "default": "300",
+      "description": "limit startu systemu przy budowie wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_TIMEZONE",
+      "default": "Europe/Warsaw",
+      "description": "strefa czasu urządzenia we wzorcu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_TYPE_MAX_CHARS",
+      "default": "500",
+      "description": "najdłuższy tekst akcji `type`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ANDROID_UI_MAX_ELEMENTS",
+      "default": "300",
+      "description": "najwyższa liczba elementów drzewa interfejsu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ARCHIVE_MAX_FILES",
+      "default": "20000",
+      "description": "najwyższa liczba plików jednego przesyłu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_BIND_ADDRESS",
+      "default": "127.0.0.1",
+      "description": "adres hosta publikowanych portów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_CACHE_DIR",
+      "default": "puste",
+      "description": "katalog kopii; puste oznacza `$XDG_CACHE_HOME/danaco-programs/catalog` (bez `XDG_CACHE_HOME`: `$HOME/.cache/danaco-programs/catalog`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_DIR",
+      "default": "/danaco-nexus/danaco-programs/catalog",
+      "description": "katalog wzorców na hoście katalogu (i na hoście Code CLI, gdy tam leży)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_HOST",
+      "default": "danaco-nexus",
+      "description": "host, z którego kopiowany jest katalog leżący poza hostem Code CLI",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_SYNC_INTERVAL_S",
+      "default": "600",
+      "description": "najkrótszy odstęp między kopiami w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_SYNC_PROGRAM",
+      "default": "rsync",
+      "description": "program kopii uruchamiany przez `context.spawn`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_SYNC_SHELL",
+      "default": "ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30",
+      "description": "powłoka zdalna programu kopii (opcja `-e`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CATALOG_SYNC_TIMEOUT_S",
+      "default": "300",
+      "description": "limit czasu kopii w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CHOWN_COMMAND",
+      "default": "chown -R {id} {mount}",
+      "description": "polecenie kontenera pomocniczego oddające pliki kontu Code CLI",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_COMMAND_TIMEOUT_S",
+      "default": "60",
+      "description": "limit czasu krótkich poleceń środowiska kontenerów i SSH w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CONTAINER_PREFIX",
+      "default": "danaco-vm",
+      "description": "przedrostek nazw kontenerów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_CPU_SHARE_PCT",
+      "default": "75",
+      "description": "udział wątków hosta przydzielany maszynie, w procentach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_DOCKER_HOST_ID",
+      "default": "{uid}:{gid}",
+      "description": "konto procesów kontenera linux i kontenerów pomocniczych w docker, pod którym pliki w katalogach hosta należą do konta Code CLI",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_DOCKER_KVM_ARGS",
+      "default": "--group-add {kvm_gid}",
+      "description": "argumenty dostępu do KVM w docker; `{kvm_gid}` to grupa urządzenia KVM",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_DOWNLOAD_MAX_PATHS",
+      "default": "50",
+      "description": "najwyższa liczba ścieżek jednego `Get`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ERROR_CODE",
+      "default": "1",
+      "description": "kod wyjścia operacji odrzuconej przez stos",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_ERROR_TAIL_CHARS",
+      "default": "300",
+      "description": "długość końca komunikatu procesu w opisie błędu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_HELPER_MOUNT",
+      "default": "/cel",
+      "description": "punkt podpięcia katalogu hosta w kontenerach pomocniczych",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_KVM_DEVICE",
+      "default": "/dev/kvm",
+      "description": "urządzenie KVM sprawdzane do odczytu i zapisu i przekazywane kontenerom",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LABEL_PREFIX",
+      "default": "pl.danaco.vm",
+      "description": "przedrostek etykiet kontenerów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_COMMAND_MAX_CHARS",
+      "default": "64000",
+      "description": "najdłuższe polecenie `VmLinuxExec` w znakach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_CONSOLE_FILE",
+      "default": "konsola.log",
+      "description": "plik konsoli szeregowej maszyny w katalogu sesji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_DESCRIBE_COMMAND",
+      "default": ". /etc/os-release; echo \"$PRETTY_NAME\"; nproc; free -g | awk '/Mem/{print $2}'",
+      "description": "polecenie opisu systemu po starcie (nazwa, wątki, pamięć w GB)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_DISK_FILE",
+      "default": "dysk.qcow2",
+      "description": "plik dysku wzorca i warstwy sesji maszyny linux",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_DISK_GB",
+      "default": "40",
+      "description": "rozmiar dysku wzorca (cienki)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_DOWNLOAD_TIMEOUT_S",
+      "default": "3600",
+      "description": "limit czasu pobrania pliku sum i obrazu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_FORWARD_PORT",
+      "default": "2222",
+      "description": "port kontenera przekierowany do SSH maszyny",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_GUEST_SSH_PORT",
+      "default": "22",
+      "description": "port SSH w maszynie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_HOSTNAME",
+      "default": "srodowisko-linux",
+      "description": "nazwa hosta maszyny",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_IMAGE",
+      "default": "docker.io/dockurr/windows@sha256:0cff9eb0e7aee9953e55bc682852ca4fdca233145a58ae1ec94f0b0c01a2ed30",
+      "description": "obraz kontenera z QEMU i `qemu-img` (ten sam obraz co maszyny Windows Danaco)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_KILL_MARGIN_S",
+      "default": "5",
+      "description": "zapas `timeout -s KILL` w maszynie ponad limit polecenia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_LOCALE",
+      "default": "pl_PL.UTF-8",
+      "description": "ustawienia regionalne maszyny",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_MAX_CPUS",
+      "default": "16",
+      "description": "najwyższy przydział vCPU maszyny linux",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_MAX_MEMORY_MB",
+      "default": "16384",
+      "description": "najwyższy przydział pamięci maszyny linux w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_MIN_CPUS",
+      "default": "2",
+      "description": "wymagana liczba wątków procesora hosta i najmniejszy przydział vCPU",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_MIN_DISK_GB",
+      "default": "20",
+      "description": "wymagane wolne miejsce katalogu stanu w GB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_MIN_MEMORY_MB",
+      "default": "2048",
+      "description": "wymagana pamięć hosta i najmniejszy przydział pamięci maszyny w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_PACKAGES",
+      "default": "build-essential git curl wget ca-certificates python3 python3-venv python3-pip pipx unzip zip xz-utils zstd file rsync pkg-config cmake ninja-build jq patch quilt devscripts debhelper fakeroot strace gdb locales clang libgtk-3-dev libgtk-4-dev libglib2.0-dev qt6-base-dev qt6-base-dev-tools desktop-file-utils librsvg2-bin imagemagick dh-make lintian flatpak flatpak-builder appstream podman buildah uidmap slirp4netns fuse-overlayfs fuse3 libfuse2t64 libssl-dev zlib1g-dev sqlite3 libsqlite3-dev nodejs npm rustc cargo openjdk-21-jdk-headless maven golang-go",
+      "description": "pakiety wzorca rozdzielone odstępem: narzędzia budowy, biblioteki GTK i Qt, pakowanie deb i Flatpak, kontenery bez demona, Node, Rust, JDK, Go",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_PID_FILE",
+      "default": "/tmp/.danaco-exec-{id}.pid",
+      "description": "plik numeru grupy procesów polecenia w maszynie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_POWEROFF_TIMEOUT_S",
+      "default": "120",
+      "description": "limit wyłączenia maszyny wzorca po cloud-init",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_PROGRAMS_DIR",
+      "default": "/home/danaco/programy",
+      "description": "katalog programów maszyny",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_QEMU_ARGS",
+      "default": "-machine q35,accel=kvm -cpu host -smp {cpus} -m {memory_mb}M -device virtio-balloon-pci,free-page-reporting=on -drive file={disk},if=virtio,discard=unmap,detect-zeroes=unmap -nic user,model=virtio-net-pci{network} -object rng-random,id=los,filename=/dev/urandom -device virtio-rng-pci,rng=los -display none -monitor none -serial file:{console}",
+      "description": "argumenty QEMU; pola: przydział, dysk, przekierowanie SSH, plik konsoli",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_QEMU_IMG_PROGRAM",
+      "default": "qemu-img",
+      "description": "program `qemu-img` w obrazie stosu linux",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_QEMU_PROGRAM",
+      "default": "qemu-system-x86_64",
+      "description": "program QEMU w obrazie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_RUN_ARGS",
+      "default": "--cap-drop ALL --security-opt no-new-privileges --pids-limit 512",
+      "description": "dodatkowe argumenty kontenera maszyny i budowy wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SEED_COMMAND",
+      "default": "python3 -m http.server {port} --bind 127.0.0.1",
+      "description": "serwer danych cloud-init NoCloud w kontenerze budowy",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SEED_PORT",
+      "default": "8123",
+      "description": "port serwera danych cloud-init",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SEED_SMBIOS",
+      "default": "type=1,serial=ds=nocloud;s=http://10.0.2.2:{port}/",
+      "description": "wpis SMBIOS wskazujący dane cloud-init",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SESSION_MOUNT",
+      "default": "/sesja",
+      "description": "punkt podpięcia katalogu sesji w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SOURCE_CHECKSUMS",
+      "default": "SHA512SUMS",
+      "description": "plik sum SHA-512 obrazów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SOURCE_IMAGE",
+      "default": "debian-13-genericcloud-amd64.qcow2",
+      "description": "plik obrazu chmurowego",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_SOURCE_URL",
+      "default": "https://cloud.debian.org/images/cloud/trixie/latest/",
+      "description": "adres obrazów chmurowych Debiana 13",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_START_S",
+      "default": "180",
+      "description": "najdłuższy czas do odpowiedzi SSH maszyny linux po starcie w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_TEMPLATE_MOUNT",
+      "default": "/wzorzec",
+      "description": "punkt podpięcia wzorca w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_TEMPLATE_POLL_S",
+      "default": "5",
+      "description": "odstęp sprawdzania końca cloud-init",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_TEMPLATE_TIMEOUT_S",
+      "default": "1800",
+      "description": "najdłuższa budowa wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_TIMEZONE",
+      "default": "Europe/Warsaw",
+      "description": "strefa czasowa maszyny",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_TRANSFER_FILE",
+      "default": "/tmp/.danaco-transfer-{id}.tar.gz",
+      "description": "plik tymczasowy archiwum przesyłu w maszynie (wysyłka i pobranie przez scp)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_USER",
+      "default": "danaco",
+      "description": "konto w maszynie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_LINUX_WORK_DIR",
+      "default": "/home/danaco/praca",
+      "description": "katalog pracy maszyny linux",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_MEMORY_SHARE_PCT",
+      "default": "50",
+      "description": "udział pamięci hosta przydzielany maszynie, w procentach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_NAME_MAX_CHARS",
+      "default": "40",
+      "description": "najdłuższa część nazwy kontenera z sesji i z profilu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_PODMAN_HOST_ID",
+      "default": "0:0",
+      "description": "to samo dla podman bez uprawnień administratora (konto `root` kontenera to konto Code CLI)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_PODMAN_KVM_ARGS",
+      "default": "--group-add keep-groups",
+      "description": "argumenty dostępu do KVM w podman",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_PULL_TIMEOUT_S",
+      "default": "1800",
+      "description": "limit czasu pobrania obrazu kontenera w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_PURGE_COMMAND",
+      "default": "find {mount} -mindepth 1 -delete",
+      "description": "polecenie kontenera pomocniczego usuwające pliki zapisane przez konto `root`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_READY_INTERVAL_S",
+      "default": "2",
+      "description": "odstęp prób gotowości maszyny w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_RESULTS_MAX_MB",
+      "default": "2048",
+      "description": "największy łączny rozmiar plików `Get`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_RUNTIME",
+      "default": "auto",
+      "description": "środowisko kontenerów: `auto`, `docker` albo `podman`; inna wartość działa jak `auto`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_RUNTIME_ORDER",
+      "default": "docker podman",
+      "description": "kolejność prób przy `auto`, rodzaje rozdzielone odstępem",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_RUNTIME_PROBE_TIMEOUT_S",
+      "default": "15",
+      "description": "limit czasu próby `<program> info` w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_RUNTIME_PROBE_TTL_S",
+      "default": "300",
+      "description": "czas ważności udanej próby `info` w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SCP_PROGRAM",
+      "default": "scp",
+      "description": "program kopii plików między hostem a maszyną linux (archiwum przesyłu z pliku do pliku)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SLOTS",
+      "default": "2",
+      "description": "najwyższa liczba działających sesji jednego środowiska na hoście",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_ALIVE_INTERVAL_S",
+      "default": "30",
+      "description": "`ServerAliveInterval` SSH w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_CONNECT_TIMEOUT_S",
+      "default": "10",
+      "description": "`ConnectTimeout` SSH w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_KEY_COMMENT",
+      "default": "danaco-code@{host}",
+      "description": "komentarz klucza; `{host}` to nazwa hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_KEY_FILE",
+      "default": "ssh/id_ed25519",
+      "description": "plik klucza hosta względem katalogu stanu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_KEYGEN_PROGRAM",
+      "default": "ssh-keygen",
+      "description": "program tworzący klucz hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_PROBE_TIMEOUT_S",
+      "default": "15",
+      "description": "limit jednej próby gotowości SSH w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_SSH_PROGRAM",
+      "default": "ssh",
+      "description": "program SSH hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STORAGE_DIR",
+      "default": "puste",
+      "description": "katalog stanu; puste oznacza `$XDG_DATA_HOME/danaco-code/vm` (bez `XDG_DATA_HOME`: `$HOME/.local/share/danaco-code/vm`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_BASE_IMAGE",
+      "default": "debian:13",
+      "description": "obraz bazowy pliku budowy",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_BROWSER",
+      "default": "chromium",
+      "description": "przeglądarka narzędzia kompozycji i zrzutów stron arkusza",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_BUILD_TIMEOUT_S",
+      "default": "7200",
+      "description": "limit czasu budowy obrazu w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_COMPOSITION_COPY_MAX_MB",
+      "default": "1024",
+      "description": "największa kompozycja kopiowana z projektu w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_COMPOSITION_PORT",
+      "default": "3002",
+      "description": "port podglądu `hyperframes preview` w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_COMPOSITION_TOOL",
+      "default": "hyperframes-studio",
+      "description": "narzędzie, dla którego kompozycja HyperFrames projektu jest kopiowana do katalogu pracy",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_COMPOSITION_TOOL_PATH",
+      "default": "/usr/local/bin/hyperframes-studio",
+      "description": "ścieżka narzędzia kompozycji w obrazie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_CPUS",
+      "default": "0",
+      "description": "limit procesorów kontenera sesji (0 bez limitu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_DISPLAY",
+      "default": ":1",
+      "description": "numer ekranu X sesji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_EXCHANGE_DIR",
+      "default": "/run/wymiana",
+      "description": "katalog wymiany archiwów i obrazów z hostem",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_EXEC_INTERPRETER",
+      "default": "bash -lc",
+      "description": "interpreter polecenia `exec`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_EXEC_KILL_AFTER_S",
+      "default": "10",
+      "description": "czas od sygnału TERM do KILL po limicie polecenia w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_EXEC_TIMEOUT_EXIT",
+      "default": "124",
+      "description": "kod wyjścia programu limitu oznaczający przekroczenie czasu polecenia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_EXEC_TIMEOUT_PROGRAM",
+      "default": "timeout",
+      "description": "program limitu czasu polecenia w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_HOME_DIR",
+      "default": "/home/studio",
+      "description": "katalog domowy konta sesji (tmpfs)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_HOST_PROGRAMS",
+      "default": "puste",
+      "description": "programy hosta wymagane poza środowiskiem kontenerów (lista)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_IMAGE",
+      "default": "danaco-vm-studio",
+      "description": "nazwa obrazu sandboxa (znacznik: skrót pliku budowy)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_INIT",
+      "default": "włączona",
+      "description": "proces init kontenera (`--init`) zbierający procesy narzędzi",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_KINDS",
+      "default": "graphics=graphics,web;3d=3d,animation;video=video",
+      "description": "rodzaje sandboxa i ich profile publiczne",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_LABEL",
+      "default": "danaco.vm.studio",
+      "description": "przedrostek etykiet kontenerów (`.stan`, `.rola`, `.rodzaj`, `.render`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_LANG",
+      "default": "C.UTF-8",
+      "description": "język i kodowanie procesów kontenera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_LOG_LINES",
+      "default": "40",
+      "description": "liczba wierszy końca dziennika kontenera w błędzie startu, renderu i postępie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_MEMORY_MB",
+      "default": "0",
+      "description": "limit pamięci kontenerów sesji i renderu w MB (0 bez limitu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_MIN_CPUS",
+      "default": "2",
+      "description": "wymaganie stosu: najmniejsza liczba procesorów hosta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_MIN_DISK_GB",
+      "default": "20",
+      "description": "wymaganie stosu: najmniejsze wolne miejsce katalogu stanu w GB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_MIN_MEMORY_MB",
+      "default": "4096",
+      "description": "wymaganie stosu: najmniejsza pamięć hosta w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_NAME_PREFIX",
+      "default": "danaco-studio",
+      "description": "przedrostek nazw kontenerów sesji i renderów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_NETWORK",
+      "default": "puste",
+      "description": "sieć kontenera sesji; puste — sieć domyślna środowiska kontenerów, `none` — bez sieci, ekranu i podglądu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_NOVNC_DIR",
+      "default": "/usr/share/novnc",
+      "description": "katalog stron noVNC w obrazie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_NPM_INSTALL",
+      "default": "npm install -g {packages}",
+      "description": "polecenie instalacji pakietów npm (`{packages}`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_NPM_PACKAGES",
+      "default": "hyperframes",
+      "description": "pakiety npm instalowane globalnie w obrazie (lista; `-` bez npm)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PACKAGE_INSTALL",
+      "default": "apt-get update && apt-get install -y --no-install-recommends {packages} && apt-get clean && rm -rf /var/lib/apt/lists/*",
+      "description": "polecenie instalacji pakietów systemowych (`{packages}`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PACKAGES",
+      "default": "xvfb openbox x11vnc novnc websockify dbus python3 python3-pil xdotool x11-utils imagemagick librsvg2-bin poppler-utils ffmpeg inkscape chromium blender kdenlive melt nodejs npm fonts-dejavu-core fonts-noto-core ca-certificates procps util-linux coreutils tar gzip",
+      "description": "pakiety systemowe obrazu (ekran, programy profili, narzędzia arkusza)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PATHS_MAX",
+      "default": "50",
+      "description": "największa liczba ścieżek jednego pobrania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PODMAN_USERNS",
+      "default": "keep-id",
+      "description": "tryb przestrzeni użytkowników Podmana bez uprawnień administratora (`-` bez opcji)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PREVIEW_PORT",
+      "default": "6080",
+      "description": "port websockify z noVNC w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PREVIEW_URL",
+      "default": "http://{host}:{port}/vnc.html?autoconnect=1&resize=scale&password={password}",
+      "description": "wzorzec adresu podglądu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PROGRAM_PATH",
+      "default": "/usr/local/bin/studio-sesja",
+      "description": "ścieżka programu sesji w obrazie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_PROJECT_DIR",
+      "default": "/projekt",
+      "description": "katalog projektu tylko do odczytu w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_READ_ONLY",
+      "default": "włączona",
+      "description": "system kontenera tylko do odczytu (`--read-only`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_COMPOSITION_WORKERS",
+      "default": "4",
+      "description": "najwięcej procesów renderu HyperFrames (nie więcej niż `RENDER_THREADS`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_CPU_SHARES",
+      "default": "2",
+      "description": "udział procesora kontenera renderu (`--cpu-shares`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_CPUS",
+      "default": "0",
+      "description": "limit procesorów kontenera renderu (0 bez limitu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_CRF_MAX",
+      "default": "51",
+      "description": "największy CRF renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_DIRECTORY",
+      "default": "renders",
+      "description": "katalog wyników renderu w projekcie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_FPS",
+      "default": "24",
+      "description": "klatki na sekundę składania MP4, gdy scena ich nie podaje",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_FPS_MAX",
+      "default": "240",
+      "description": "największa liczba klatek na sekundę renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_FRAME_MAX",
+      "default": "1000000",
+      "description": "największy numer klatki zakresu renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_HIDE_S",
+      "default": "3600",
+      "description": "czas widoczności zakończonego renderu w wykazie bez `all`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_INPUT_DIR",
+      "default": "/wejscie",
+      "description": "katalog wejścia renderu w kontenerze (tylko do odczytu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_INPUT_MAX_MB",
+      "default": "8192",
+      "description": "limit wejścia renderu w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_KEEP_S",
+      "default": "259200",
+      "description": "czas przechowania wyników czekających na odbiór",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_LOCK_DIR",
+      "default": "/run/blokada",
+      "description": "katalog blokady jednego renderu naraz w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_MAX_ACTIVE",
+      "default": "4",
+      "description": "najwięcej renderów w kolejce i w toku na hoście",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_MAX_S",
+      "default": "28800",
+      "description": "limit czasu jednego renderu w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_MELT_CRF",
+      "default": "18",
+      "description": "CRF renderu melt bez ustawienia `crf`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_ORDER_FILE",
+      "default": "/zlecenie.json",
+      "description": "plik zlecenia renderu w kontenerze (tylko do odczytu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_OUTPUT_DIR",
+      "default": "/wyniki",
+      "description": "katalog wyników renderu w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_PRIORITY",
+      "default": "nice -n 19 ionice -c 3",
+      "description": "prefiks polecenia renderu obniżający priorytet procesora i dysku (`-` bez prefiksu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_RESULTS_MAX_MB",
+      "default": "32768",
+      "description": "limit wyników renderu w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_RETENTION_S",
+      "default": "172800",
+      "description": "czas przechowania wpisu zakończonego renderu w rejestrze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_SAMPLES_MAX",
+      "default": "8192",
+      "description": "największa liczba próbek renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_SIZE_MAX",
+      "default": "8192",
+      "description": "największy wymiar rozdzielczości renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_SIZE_MIN",
+      "default": "16",
+      "description": "najmniejszy wymiar rozdzielczości renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_STATE_DIR",
+      "default": "/stan",
+      "description": "katalog stanu renderu w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_THREADS",
+      "default": "8",
+      "description": "limit wątków renderu (Blender, melt, ffmpeg)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RENDER_VIDEO_CRF",
+      "default": "16",
+      "description": "CRF składania MP4 z sekwencji Blendera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RESOLUTION",
+      "default": "1920x1080x24",
+      "description": "rozdzielczość ekranu Xvfb",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RESULTS_MAX_FILES",
+      "default": "200000",
+      "description": "limit liczby plików pobrania i wyników renderu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RESULTS_MAX_MB",
+      "default": "16384",
+      "description": "limit pobrania wyników w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RUN_STATE_DIR",
+      "default": "/tmp/studio",
+      "description": "katalog stanu programu sesji (dzienniki, D-Bus, gotowość)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_RUNTIME_TIMEOUT_S",
+      "default": "120",
+      "description": "limit czasu krótkiego polecenia środowiska kontenerów (stan, porty, usunięcie)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SETTINGS_DIR",
+      "default": "/run/studio",
+      "description": "katalog ustawień i hasła VNC sesji (tylko do odczytu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_BLEND_PERCENT",
+      "default": "25",
+      "description": "procent rozdzielczości podglądu sceny `.blend` (Workbench)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_COLUMNS",
+      "default": "3",
+      "description": "liczba kolumn arkusza",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_DEPTH",
+      "default": "8",
+      "description": "głębokość szukania bieżącej pracy w katalogu pracy",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_DOCUMENT_PAGES",
+      "default": "4",
+      "description": "liczba stron PDF w arkuszu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_EDIT_FRAMES",
+      "default": "0,50,100,200",
+      "description": "klatki projektu montażu renderowane przez melt do arkusza",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_KEEP",
+      "default": "15",
+      "description": "liczba arkuszy zachowywanych w katalogu `.podglad`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_MAX_MB",
+      "default": "32",
+      "description": "największy obraz arkusza przyjmowany przez hosta w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_PAGE_SIZES",
+      "default": "1440x900,768x1024,390x844",
+      "description": "rozmiary okna przeglądarki dla stron i kompozycji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_SETTLE_MAX_S",
+      "default": "120",
+      "description": "najdłuższe oczekiwanie na ustabilizowanie pliku arkusza w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_SETTLE_S",
+      "default": "0.7",
+      "description": "czas bez zmiany pliku, po którym arkusz powstaje",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_TILE",
+      "default": "480x300",
+      "description": "rozmiar miniatury arkusza",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_TOOL_TIMEOUT_S",
+      "default": "120",
+      "description": "limit czasu jednego programu miniatury w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHEET_VIDEO_FRAMES",
+      "default": "4",
+      "description": "liczba klatek wideo w arkuszu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SHM_MB",
+      "default": "2048",
+      "description": "rozmiar `/dev/shm` kontenera sesji w MB (przeglądarka)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SKIPPED_MAX",
+      "default": "50",
+      "description": "liczba pozycji wykazu pominiętych plików w odpowiedzi",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_SLOTS",
+      "default": "2",
+      "description": "liczba gniazd każdego rodzaju sandboxa na hoście",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_START_S",
+      "default": "90",
+      "description": "limit gotowości ekranu i narzędzia po starcie kontenera w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TMP_DIR",
+      "default": "/tmp",
+      "description": "katalog tymczasowy kontenerów (tmpfs)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TMPFS_MB",
+      "default": "8192",
+      "description": "rozmiar tmpfs katalogu tymczasowego i domowego w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TOOL_3D",
+      "default": "blender",
+      "description": "narzędzie główne profilu 3d",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TOOL_ANIMATION",
+      "default": "hyperframes-studio --no-sandbox --no-first-run --no-default-browser-check --user-data-dir=/home/studio/.chromium",
+      "description": "narzędzie główne profilu animation (przeglądarka z HyperFrames Studio)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TOOL_GRAPHICS",
+      "default": "inkscape",
+      "description": "narzędzie główne profilu graphics (polecenie i argumenty)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TOOL_VIDEO",
+      "default": "kdenlive",
+      "description": "narzędzie główne profilu video",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_TOOL_WEB",
+      "default": "chromium --no-sandbox --no-first-run --no-default-browser-check --user-data-dir=/home/studio/.chromium about:blank",
+      "description": "narzędzie główne profilu web",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_UPLOAD_MAX_MB",
+      "default": "4096",
+      "description": "limit wysyłki do katalogu pracy w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_USER",
+      "default": "puste",
+      "description": "użytkownik procesów kontenera `uid:gid`; puste — uid:gid Code CLI (Docker bez uprawnień administratora: `0:0`)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_USER_SETUP",
+      "default": "(getent group {gid} || groupadd -g {gid} studio) && (getent passwd {uid} || useradd -M -N -u {uid} -g {gid} -d {home} studio)",
+      "description": "polecenie zakładające konto sesji w obrazie (`{uid}`, `{gid}`, `{home}`); pomijane, gdy Code CLI działa jako root",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_VNC_PASSWORD_CHARS",
+      "default": "8",
+      "description": "długość losowego hasła VNC sesji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_VNC_PORT",
+      "default": "5900",
+      "description": "port x11vnc w kontenerze",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_WINDOW_MANAGER",
+      "default": "openbox --sm-disable",
+      "description": "menedżer okien ekranu (`-` bez menedżera)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_WORK_DIR",
+      "default": "/praca",
+      "description": "katalog pracy w kontenerze (jedyne miejsce zapisu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_STUDIO_WORK_EXTENSIONS",
+      "default": "blender=.blend;kdenlive=.kdenlive",
+      "description": "narzędzie → rozszerzenie pliku projektu wczytywanego do katalogu pracy przy starcie narzędzia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_UPLOAD_MAX_MB",
+      "default": "2048",
+      "description": "największy łączny rozmiar plików `Upload`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_COORDINATE_MAX",
+      "default": "8192",
+      "description": "najwyższa współrzędna akcji `move` i `click` (najwyżej 65535)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_KEY_PARTS_MAX",
+      "default": "4",
+      "description": "najwyższa liczba członów kombinacji klawiszy",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_MAX_ACTIONS",
+      "default": "100",
+      "description": "najwyższa liczba akcji jednej serii `vncInput`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_PASTE_MAX_CHARS",
+      "default": "20000",
+      "description": "najdłuższy tekst akcji `paste` w znakach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_PAUSE_MAX_S",
+      "default": "30",
+      "description": "najdłuższa akcja `pause` w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_SCREEN_SIDE_MAX",
+      "default": "8192",
+      "description": "najdłuższy bok ekranu serwera w pikselach (granica pamięci bufora ekranu)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_SERVER_TEXT_MAX_BYTES",
+      "default": "200",
+      "description": "najdłuższy tekst serwera (powód odmowy, nazwa ekranu) przenoszony do wyniku w bajtach; nadwyżka jest pomijana",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_SHARED",
+      "default": "włączona",
+      "description": "flaga współdzielenia w `ClientInit`: włączona zostawia połączenia innych widzów (podgląd noVNC), wyłączona prosi serwer o ich rozłączenie",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_VNC_TYPE_MAX_CHARS",
+      "default": "500",
+      "description": "najdłuższy tekst akcji `type` w znakach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_AUTHORIZED_KEYS_FILE",
+      "default": "C:\\ProgramData\\ssh\\administrators_authorized_keys",
+      "description": "plik kluczy administratorów OpenSSH wpisywany przez skrypt OEM",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_BALLOON_MIN_MB",
+      "default": "4096",
+      "description": "najmniejsza pamięć Windows przy ściskaniu balonem",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_CLIPBOARD_WAIT_S",
+      "default": "10",
+      "description": "najdłuższe oczekiwanie na schowek pulpitu przed wklejeniem",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_COMMAND_MAX_CHARS",
+      "default": "16000",
+      "description": "najdłuższe polecenie `VmWindowsExec` w znakach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_DESKTOP_WAIT_S",
+      "default": "90",
+      "description": "najdłuższe oczekiwanie na pulpit po odpowiedzi SSH",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_DISK_FILE",
+      "default": "data.qcow2",
+      "description": "plik dysku wzorca i warstwy sesji maszyny windows",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_ENV",
+      "default": "VERSION=11e REGION=pl-PL KEYBOARD=pl-PL RAM_CHECK=N DISK_FMT=qcow2 USER_PORTS=22 BALLOONING=Y BALLOONING_RAM_THRESHOLD=70 BALLOONING_RAM_THRESHOLD_HARD=85",
+      "description": "zmienne dockur rozdzielone odstępem",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_IMAGE",
+      "default": "docker.io/dockurr/windows@sha256:0cff9eb0e7aee9953e55bc682852ca4fdca233145a58ae1ec94f0b0c01a2ed30",
+      "description": "obraz dockur z Windows i `qemu-img`",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_MAX_CPUS",
+      "default": "16",
+      "description": "najwyższy przydział vCPU maszyny windows",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_MAX_MEMORY_MB",
+      "default": "32768",
+      "description": "najwyższy przydział pamięci maszyny windows w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_MIN_CPUS",
+      "default": "2",
+      "description": "wymagana liczba wątków procesora hosta i najmniejszy przydział vCPU",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_MIN_DISK_GB",
+      "default": "64",
+      "description": "wymagane wolne miejsce katalogu stanu w GB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_MIN_MEMORY_MB",
+      "default": "4096",
+      "description": "wymagana pamięć hosta i najmniejszy przydział pamięci maszyny w MB",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_OEM_MOUNT",
+      "default": "/oem",
+      "description": "punkt podpięcia skryptu pierwszego logowania",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_OUTPUT_WIDTH",
+      "default": "4096",
+      "description": "szerokość wierszy wyjścia PowerShell",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_PASSWORD_BYTES",
+      "default": "18",
+      "description": "liczba losowych bajtów hasła konta",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_QEMU_IMG_PROGRAM",
+      "default": "qemu-img",
+      "description": "program `qemu-img` w obrazie dockur",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_RDP_PORT",
+      "default": "3389",
+      "description": "port RDP kontenera (TCP i UDP)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_RESOURCE_ENV",
+      "default": "RAM_SIZE={memory_gb}G CPU_CORES={cpus} BALLOONING_MIN_MEM={balloon_gb}G",
+      "description": "zmienne dockur z przydziału zasobów",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_RUN_ARGS",
+      "default": "--device /dev/net/tun --cap-add NET_ADMIN --stop-timeout 120",
+      "description": "dodatkowe argumenty kontenera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_SHARE",
+      "default": "\\\\host.lan\\Data",
+      "description": "udział katalogu wymiany widziany w Windows",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_SHARED_MOUNT",
+      "default": "/shared",
+      "description": "punkt podpięcia katalogu wymiany",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_SSH_PORT",
+      "default": "22",
+      "description": "port SSH kontenera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_SSH_SHELL",
+      "default": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "description": "powłoka OpenSSH ustawiana przez skrypt OEM",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_START_S",
+      "default": "300",
+      "description": "najdłuższy czas do odpowiedzi SSH maszyny windows po starcie w sekundach",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_STATE_FILES",
+      "default": "windows.base windows.boot windows.mac windows.rom windows.vars windows.ver",
+      "description": "pliki stanu dockur kopiowane z wzorca do sesji",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_STOP_GRACE_S",
+      "default": "180",
+      "description": "czas zamknięcia ACPI po instalacji wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_STORAGE_MOUNT",
+      "default": "/storage",
+      "description": "punkt podpięcia dysku sesji w kontenerze dockur",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_TEMPLATE_MOUNT",
+      "default": "/wzorzec",
+      "description": "punkt podpięcia wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_TEMPLATE_POLL_S",
+      "default": "30",
+      "description": "odstęp sprawdzania końca instalacji i notatek postępu",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_TEMPLATE_TIMEOUT_S",
+      "default": "7200",
+      "description": "najdłuższa instalacja wzorca",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_TIMEOUT_CLEANUP_COMMAND",
+      "default": "dotnet build-server shutdown 2>$null | Out-Null",
+      "description": "polecenie dopisywane do sprzątania po przekroczeniu czasu polecenia",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_USER",
+      "default": "danaco",
+      "description": "konto Windows (pole `USERNAME` pliku konta i konto SSH)",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_VNC_PORT",
+      "default": "5900",
+      "description": "port ekranu VNC kontenera",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_VNC_TIMEOUT_S",
+      "default": "60",
+      "description": "limit czasu połączenia VNC",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_WEB_PORT",
+      "default": "8006",
+      "description": "port podglądu ekranu w przeglądarce",
+      "source": "vm/README.md"
+    },
+    {
+      "name": "DANACO_VM_LOCAL_WINDOWS_WORK_DIR",
+      "default": "C:\\praca",
+      "description": "katalog pracy maszyny windows",
       "source": "vm/README.md"
     }
   ]

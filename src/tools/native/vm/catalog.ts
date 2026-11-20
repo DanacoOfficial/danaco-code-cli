@@ -2,16 +2,18 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { hostname } from "node:os";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { defineTool, ToolError } from "../core/index.ts";
 import type { EnvSource, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
-import { flagOf, invalid, listOf, textOf } from "./call.ts";
+import { resolveBackends } from "./backend.ts";
+import type { FormCapability, VmBackends, VmForm } from "./backend.ts";
+import { flagOf, invalid, listOf, NOTE_CHARS, textOf } from "./call.ts";
 import type { Input } from "./call.ts";
-import { resolveClient } from "./client.ts";
-import type { VmClient } from "./client.ts";
-import { CLIENT_OPERATIONS, COMMON_SKILL, POOL_SKILLS, WORK_DIRECTORIES } from "./names.ts";
+import { capabilityData, capabilityText, environmentForms } from "./forms.ts";
+import { COMMON_SKILL, environmentOf, POOLS, POOL_SKILLS, WORK_DIRECTORIES } from "./names.ts";
+import type { Pool } from "./names.ts";
 import { isRecord, parseJson } from "./output.ts";
 import type { Json } from "./output.ts";
 import { readVmSettings } from "./settings.ts";
@@ -28,11 +30,15 @@ interface VmsData {
   commonSkill: string;
 }
 
-/** Zajętość puli z odpowiedzi klienta: gniazda, sesje i długość kolejki. */
+/** Zajętość puli z odpowiedzi stanu pul: gniazda, sesje i długość kolejki. */
 interface Occupancy {
   slots: number;
   used: number;
   queued: number;
+}
+
+interface LiveOccupancy extends Occupancy {
+  form: VmForm;
 }
 
 const VMS_FILE = "vms.json";
@@ -41,19 +47,20 @@ const STAMP_FILE = ".synced-vm";
 const ASSIGNMENT_VARIABLE = "DANACO_ASSIGNMENT";
 /** Klucz wykazu pul w sekcji `vms` pliku przydziału (format pliku przydziału profilu). */
 const ASSIGNMENT_LIST = "zones";
-const DESCRIPTION_CHARS = 160;
-const REMOTE_COMMAND = "ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30";
 
+/** Katalog wzorców leży na hoście Code CLI, gdy `CATALOG_DIR` zawiera wykaz maszyn; jest wtedy czytany wprost. */
 function isLocal(settings: VmSettings): boolean {
-  if (settings.catalogMode !== "") return settings.catalogMode === "local";
-  return hostname() === settings.nexusHost;
+  return existsSync(join(settings.catalog.CATALOG_DIR, VMS_FILE));
 }
 
-/** Katalog programów: ustawienie Operatora, katalog nexusa albo kopia w pamięci podręcznej konta. */
+function cacheDir(settings: VmSettings, env: EnvSource): string {
+  if (settings.catalog.CATALOG_CACHE_DIR !== "") return settings.catalog.CATALOG_CACHE_DIR;
+  return join(env["XDG_CACHE_HOME"] || join(env["HOME"] || homedir(), ".cache"), "danaco-programs", "catalog");
+}
+
+/** Katalog wzorców: czytany wprost na hoście albo kopia w pamięci podręcznej konta. */
 function catalogDir(settings: VmSettings, env: EnvSource): string {
-  if (settings.catalogDir !== "") return settings.catalogDir;
-  if (isLocal(settings)) return settings.nexusCatalog;
-  return join(env["XDG_CACHE_HOME"] || join(env["HOME"] ?? "/tmp", ".cache"), "danaco-programs", "catalog");
+  return isLocal(settings) ? settings.catalog.CATALOG_DIR : cacheDir(settings, env);
 }
 
 function skillPath(settings: VmSettings, env: EnvSource, skill: string): string {
@@ -118,21 +125,23 @@ function loadVms(settings: VmSettings, env: EnvSource): VmsData | undefined {
   return { vms, groups, queue, commonSkill: String(data["common_skill"] ?? COMMON_SKILL) };
 }
 
-/** Odświeża kopię wykazu i skilli z nexusa, gdy katalog jest zdalny i kopia jest starsza niż odstęp Operatora. */
+/** Odświeża kopię wykazu i skilli z hosta katalogu, gdy katalog nie leży na hoście Code CLI i kopia jest starsza niż odstęp Operatora. */
 async function syncCatalog(context: ToolContext, settings: VmSettings): Promise<void> {
-  if (isLocal(settings) || settings.catalogDir !== "") return;
-  const directory = catalogDir(settings, context.env);
+  if (isLocal(settings)) return;
+  const catalog = settings.catalog;
+  const directory = cacheDir(settings, context.env);
   const stamp = join(directory, STAMP_FILE);
   try {
-    if (context.clock.now() - Math.floor(statSync(stamp).mtimeMs) < settings.numbers.SYNC_INTERVAL_S * 1000) return;
+    if (context.clock.now() - Math.floor(statSync(stamp).mtimeMs) < catalog.CATALOG_SYNC_INTERVAL_S * 1000) return;
   } catch {
     mkdirSync(directory, { recursive: true });
   }
-  const source = settings.nexusHost + ":" + settings.nexusCatalog + "/";
+  const source = catalog.CATALOG_HOST + ":" + catalog.CATALOG_DIR + "/";
   const decision = await context.permission({ tool: context.call.tool, sideEffects: "network", input: {}, target: source });
   if (decision.behavior !== "allow") return;
   const includes = ["/" + VMS_FILE, "/" + SKILLS_DIR + "/", "/" + SKILLS_DIR + "/*/", "/" + SKILLS_DIR + "/*/SKILL.md"].map((item) => "--include=" + item);
-  const outcome = await context.spawn({ argv: ["rsync", "-a", "-e", REMOTE_COMMAND, ...includes, "--exclude=*", source, directory + "/"], timeoutMs: settings.numbers.SYNC_TIMEOUT_S * 1000 });
+  const argv = [catalog.CATALOG_SYNC_PROGRAM, "-a", "-e", catalog.CATALOG_SYNC_SHELL, ...includes, "--exclude=*", source, directory + "/"];
+  const outcome = await context.spawn({ argv, timeoutMs: catalog.CATALOG_SYNC_TIMEOUT_S * 1000 });
   if (outcome.exitCode === 0) writeFileSync(stamp, "");
 }
 
@@ -158,7 +167,7 @@ function occupancyOf(record: Record<string, Json>): Occupancy {
   return { slots: Number(record["gniazda"] ?? 0), used: Array.isArray(sessions) ? sessions.length : 0, queued: Array.isArray(queue) ? queue.length : 0 };
 }
 
-/** Zajętość pul z odpowiedzi klienta na wykaz pul; kształt odpowiedzi może być listą albo obiektem. */
+/** Zajętość pul z odpowiedzi na wykaz pul; kształt odpowiedzi może być listą albo obiektem. */
 function occupancyIndex(json: Json | undefined): Record<string, Occupancy> {
   const index: Record<string, Occupancy> = {};
   const source = isRecord(json) && json["strefy"] !== undefined ? json["strefy"] : json;
@@ -167,18 +176,36 @@ function occupancyIndex(json: Json | undefined): Record<string, Occupancy> {
   return index;
 }
 
-async function liveOccupancy(context: ToolContext, settings: VmSettings, client: VmClient): Promise<Record<string, Occupancy>> {
-  const result = await client.run(context, { pool: "", vmSession: "", operation: [CLIENT_OPERATIONS.pools], timeoutS: settings.numbers.STATUS_TIMEOUT_S });
-  return result.code === 0 ? occupancyIndex(parseJson(result.stdout)) : {};
+/** Zajętość pul z każdej dostępnej formy jednym zapytaniem na środowisko; pula spoza środowiska zapytania jest pomijana. */
+async function liveOccupancy(context: ToolContext, settings: VmSettings, backends: VmBackends, capabilities: readonly FormCapability[]): Promise<Record<string, LiveOccupancy[]>> {
+  const progress = (text: string): void => context.emit(text.slice(0, NOTE_CHARS));
+  const asked = capabilities.filter((capability) => capability.available);
+  const results = await Promise.all(
+    asked.map((capability) => {
+      const request = { environment: capability.environment, vmSession: "", profile: "", timeoutS: settings.numbers.STATUS_TIMEOUT_S, operation: { op: "pools" } } as const;
+      return backends[capability.form].execute({ request, context, settings, progress });
+    }),
+  );
+  const live: Record<string, LiveOccupancy[]> = {};
+  results.forEach((result, index) => {
+    const capability = asked[index];
+    if (capability === undefined || result.code !== 0) return;
+    for (const [pool, occupancy] of Object.entries(occupancyIndex(parseJson(result.stdout)))) {
+      if (environmentOf(pool) !== capability.environment) continue;
+      const entries = (live[pool] ??= []);
+      if (!entries.some((entry) => entry.form === capability.form)) entries.push({ ...occupancy, form: capability.form });
+    }
+  });
+  return live;
 }
 
-function slotsText(machine: Machine, live: Occupancy | undefined): string {
-  if (live === undefined) return "gniazda " + field(machine, "slots", "?");
-  return "gniazda wolne " + Math.max(live.slots - live.used, 0) + "/" + live.slots + ", kolejka " + live.queued;
+function slotsText(machine: Machine, live: readonly LiveOccupancy[] | undefined): string {
+  if (live === undefined || live.length === 0) return "gniazda " + field(machine, "slots", "?");
+  return "gniazda " + live.map((item) => "wolne " + Math.max(item.slots - item.used, 0) + "/" + item.slots + ", kolejka " + item.queued + " (" + item.form + ")").join("; ");
 }
 
 /** Wykaz pul: wiersz zasad wspólnych i jeden wiersz na pulę. */
-function overview(data: VmsData, live: Record<string, Occupancy>, readSkills: Record<string, number>): string {
+function overview(data: VmsData, live: Record<string, LiveOccupancy[]>, readSkills: Record<string, number>): string {
   const groupOf = new Map<string, string>();
   for (const [group, pools] of Object.entries(data.groups)) for (const pool of pools) groupOf.set(pool, group);
   const lines = ["Sesja startuje z czystego wzorca i znika po Stop (wyniki pobierz wcześniej). Kolejka: " + data.queue.join(" > ") + ". Przed Start i Exec odczytaj skill puli (Info albo VmCatalog z pool)."];
@@ -191,6 +218,23 @@ function overview(data: VmsData, live: Record<string, Occupancy>, readSkills: Re
   return lines.join("\n");
 }
 
+/** Środowiska pul z wykazu w kolejności narzędzi. */
+function environmentsOf(pools: readonly string[]): Pool[] {
+  const found = new Set(pools.map(environmentOf));
+  return POOLS.filter((pool) => found.has(pool));
+}
+
+/** Stan obu form w każdym środowisku: wiersz na środowisko. */
+async function formsOverview(context: ToolContext, settings: VmSettings, backends: VmBackends, pools: readonly string[]): Promise<FormCapability[]> {
+  const environments = environmentsOf(pools);
+  return (await Promise.all(environments.map((environment) => environmentForms(backends, environment, context, settings)))).flat();
+}
+
+function formsLines(capabilities: readonly FormCapability[]): string {
+  const environments = [...new Set(capabilities.map((capability) => capability.environment))];
+  return environments.map((environment) => "formy " + environment + ": " + capabilities.filter((capability) => capability.environment === environment).map(capabilityText).join("; ")).join("\n");
+}
+
 function rolesText(machine: Machine): string {
   const roles = isRecord(machine["role_limits"]) ? machine["role_limits"] : {};
   const parts = Object.entries(roles).map(([role, raw]) => {
@@ -201,13 +245,13 @@ function rolesText(machine: Machine): string {
 }
 
 /** Skrócony opis puli: system, gniazda, zasoby, limity, role i katalog pracy. */
-function summaryLines(pool: string, machine: Machine): string[] {
+function summaryLines(pool: string, machine: Machine, descriptionChars: number): string[] {
   const limits = isRecord(machine["limits"]) ? machine["limits"] : {};
   const resources = isRecord(machine["resources"]) ? machine["resources"] : {};
   const base = Object.keys(POOL_SKILLS).find((name) => pool === name || pool.startsWith(name + "-")) as keyof typeof WORK_DIRECTORIES | undefined;
   const profiles = Array.isArray(machine["profiles"]) ? ", profile " + machine["profiles"].map(String).join(", ") : "";
   return [
-    pool + " — " + field(machine, "system") + profiles + ": " + clip(field(machine, "description"), DESCRIPTION_CHARS),
+    pool + " — " + field(machine, "system") + profiles + ": " + clip(field(machine, "description"), descriptionChars),
     "gniazda " + field(machine, "slots", "?") + " (rezerwa " + String(limits["reserve"] ?? 0) + "); CPU " + String(resources["cpu"] ?? "?") + ", RAM " + String(resources["ram"] ?? "?"),
     "limity: polecenie " + secondsText(limits["command_max_s"]) + ", wysyłka " + String(limits["upload_max_mb"] ?? "?") + " MB, wyniki " + String(limits["results_max_mb"] ?? "?") + " MB",
     "role (gniazda×sesja/bezczynność): " + rolesText(machine),
@@ -216,9 +260,9 @@ function summaryLines(pool: string, machine: Machine): string[] {
 }
 
 /** Pełny opis puli do pliku sesji: opis, uprawnienia i programy we wzorcu wraz z brakami. */
-function fullDescription(pool: string, machine: Machine): string {
+function fullDescription(pool: string, machine: Machine, descriptionChars: number): string {
   const template = isRecord(machine["template"]) ? machine["template"] : {};
-  const lines = ["# Pula " + pool, "", field(machine, "description"), "", ...summaryLines(pool, machine).slice(1), "uprawnienia: " + field(machine, "permissions", "?")];
+  const lines = ["# Pula " + pool, "", field(machine, "description"), "", ...summaryLines(pool, machine, descriptionChars).slice(1), "uprawnienia: " + field(machine, "permissions", "?")];
   if (template["tools"] !== undefined && template["tools"] !== "") lines.push("", "## Programy we wzorcu i braki — " + String(template["header"] ?? ""), "", String(template["tools"]));
   return lines.join("\n");
 }
@@ -263,7 +307,7 @@ function describePool(context: ToolContext, settings: VmSettings, data: VmsData,
   const machine = data.vms[pool] ?? {};
   const skillName = field(machine, "skill");
   const skill = options.includeSkill || options.section !== "" ? readSkill(settings, context.env, skillName) : undefined;
-  const lines = summaryLines(pool, machine);
+  const lines = summaryLines(pool, machine, settings.numbers.DESCRIPTION_CHARS);
   if (skill === undefined) {
     lines.push(options.includeSkill ? "skill " + skillName + ": plik nieczytelny (" + skillPath(settings, context.env, skillName) + ")" : "skill " + skillName + ": pominięty (include_skill=false)");
     return lines.join("\n");
@@ -276,7 +320,7 @@ function describePool(context: ToolContext, settings: VmSettings, data: VmsData,
     if (body === undefined) throw new ToolError("not_found", "Skill " + skillName + " nie ma sekcji „" + options.section + "”.", "Sekcje: " + sectionNames(skill).join("; ") + ".");
     return body;
   }
-  const document = fullDescription(pool, machine) + "\n\n" + skill;
+  const document = fullDescription(pool, machine, settings.numbers.DESCRIPTION_CHARS) + "\n\n" + skill;
   const path = context.session.write(AREA + "/pools/" + pool + ".md", document);
   lines.push("opis pełny i skill " + skillName + ": " + path + " (" + document.length + " zn.)", "sekcje skilla (parametr section): " + sectionNames(skill).join("; "));
   return lines.join("\n");
@@ -314,6 +358,23 @@ interface CatalogInput extends Input {
   occupancy?: boolean;
 }
 
+/** Wykaz pul albo opis wskazanych pul z wierszami stanu obu form dla ich środowisk. */
+async function catalogResult(input: CatalogInput, context: ToolContext, settings: VmSettings, names: string[]): Promise<ToolResult> {
+  const backends = resolveBackends(context);
+  if (names.length > 0) {
+    const described = describePools(context, settings, names, { includeSkill: flagOf(input, "include_skill", true), section: textOf(input, "section") });
+    const pools = isRecord(described.data) && Array.isArray(described.data["pools"]) ? described.data["pools"].map(String) : [];
+    if (textOf(input, "section") !== "") return described;
+    const forms = await formsOverview(context, settings, backends, pools);
+    return { text: described.text + "\n" + formsLines(forms), data: { pools, forms: forms.map(capabilityData) } };
+  }
+  const data = loadVms(settings, context.env);
+  if (data === undefined || Object.keys(data.vms).length === 0) throw missingCatalog(settings, context.env);
+  const forms = await formsOverview(context, settings, backends, Object.keys(data.vms));
+  const live = flagOf(input, "occupancy") ? await liveOccupancy(context, settings, backends, forms) : {};
+  return { text: overview(data, live, loadState(context).skills) + "\n" + formsLines(forms), data: { pools: Object.keys(data.vms), forms: forms.map(capabilityData) } };
+}
+
 const vmCatalog: ToolDefinition = defineTool<CatalogInput>({
   name: "VmCatalog",
   title: "Wykaz maszyn wirtualnych",
@@ -336,17 +397,13 @@ const vmCatalog: ToolDefinition = defineTool<CatalogInput>({
     const settings = readVmSettings(context.env);
     await syncCatalog(context, settings);
     const names = [...(textOf(input, "pool") === "" ? [] : [textOf(input, "pool")]), ...listOf(input, "pools")];
-    if (names.length > 0) return describePools(context, settings, names, { includeSkill: flagOf(input, "include_skill", true), section: textOf(input, "section") });
-    if (textOf(input, "section") !== "") throw invalid("Pole section wymaga pola pool albo pools.");
-    const data = loadVms(settings, context.env);
-    if (data === undefined || Object.keys(data.vms).length === 0) throw missingCatalog(settings, context.env);
-    const live = flagOf(input, "occupancy") ? await liveOccupancy(context, settings, resolveClient(context, settings)) : {};
-    return { text: overview(data, live, loadState(context).skills), data: { pools: Object.keys(data.vms) } };
+    if (names.length === 0 && textOf(input, "section") !== "") throw invalid("Pole section wymaga pola pool albo pools.");
+    return catalogResult(input, context, settings, names);
   },
 });
 
 export {
   VMS_FILE, ASSIGNMENT_VARIABLE, isLocal, catalogDir, skillPath, allowedPools, isAssigned, loadVms, syncCatalog, occupancyIndex, overview, summaryLines, sectionNames, sectionBody,
-  describePools, vmCatalog,
+  describePools, environmentsOf, vmCatalog,
 };
-export type { VmsData, Occupancy, DescribeOptions };
+export type { VmsData, Occupancy, LiveOccupancy, DescribeOptions };

@@ -32,6 +32,7 @@ Narzędzie nie ma poleceń.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `paths` | array<string> | tak | Ścieżki plików i katalogów względem `/praca`, od 1 do 100 pozycji, każda do 300 znaków, gwiazdka dozwolona. |
@@ -41,6 +42,24 @@ Narzędzie nie ma poleceń.
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Dopiski wiersza wyniku: `nadpisano K (op-N)`, `identyczne K`, `bez zmian od poprzedniego pobrania K`, `chronione pominięte K`, `pominięte przez maszynę: …`.
+
+Forma `local`: sandbox pakuje wskazane ścieżki bez dowiązań, plików specjalnych, `__pycache__` i `*.pyc`; host czyta archiwum z katalogu wymiany bez podążania za dowiązaniem i rozpakowuje je z odrzuceniem ścieżek spoza katalogu. Jedno pobranie przyjmuje od 1 do `DANACO_VM_LOCAL_STUDIO_PATHS_MAX` ścieżek (domyślnie 50) i do `DANACO_VM_LOCAL_STUDIO_RESULTS_MAX_MB` MB. Błąd `plik wymiany niedostępny` albo `plik wymiany nie jest zwykłym plikiem` oznacza, że sandbox podstawił dowiązanie albo plik specjalny w miejsce archiwum; host niczego nie zapisał.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `design-studio`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmDesignStudioInfo` w `$DANACO_SESSION/native/vm/guides/design-studio.md`.
+
+### Forma lokalna (`local`)
+
+- Pobranie: `studio-sesja pobierz` pakuje ścieżki `/praca` bez dowiązań, plików specjalnych, `__pycache__` i `*.pyc`; host czyta archiwum jako zwykły plik (`O_NOFOLLOW`) do 16384 MB.
+- Najwyżej 50 ścieżek (`DANACO_VM_LOCAL_DOWNLOAD_MAX_PATHS`, `DANACO_VM_LOCAL_STUDIO_PATHS_MAX`), wyniki do 16384 MB i 20000 plików. Limit operacji 1800 s.
+- Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"pobierz","sciezki":[…]}`; archiwum przychodzi ramką `dane` i jest rozpakowywane w katalogu sesji przed porównaniem z `target_dir`.
+- Limity: 4096 MB (`DANACO_VM_CLOUD_DOWNLOAD_MAX_MB`) i 200000 plików. Nieudane nawiązanie połączenia jest ponawiane najwyżej 2 razy co 1000 ms (`DANACO_VM_CLOUD_CONNECT_RETRIES`, `DANACO_VM_CLOUD_CONNECT_RETRY_DELAY_MS`).
+- Adres chmury `design-studio`: `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -88,6 +107,31 @@ Plik, którego nie ma w `/praca`:
 ```text
 EXIT 1 1.2 s
 brak pliku wynik/nie-ma.png
+```
+
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "paths": ["wynik/*"], "target_dir": "/srv/projekt/wyniki", "profile": "web" }
+```
+
+```text
+pobrano 2 plików (78 B) do /srv/projekt/wyniki; pominięte przez maszynę: wynik/tmp.cache
+wynik/baner.png 72 B ea2e756cfae7
+wynik/baner.svg 6 B d4dc56669143
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "paths": ["wynik/*"], "target_dir": "/srv/projekt/wyniki", "profile": "web" }
+```
+
+```text
+forma local niedostępna dla puli design-studio (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+forma cloud dostępna: wywołaj VmDesignStudioGet ponownie z form="cloud"
 ```
 
 ## Zasady działania

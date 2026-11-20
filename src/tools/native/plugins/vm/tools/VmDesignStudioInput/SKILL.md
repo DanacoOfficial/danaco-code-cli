@@ -30,6 +30,7 @@ Narzędzie nie ma poleceń.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
+| `form` | string | nie | Forma pracy: `local` — maszyna budowana z wzorca na hoście Code CLI z jego zasobów (środowisko kontenerów, `/dev/kvm`, CPU, pamięć, dysk), `cloud` — gotowa maszyna w chmurze maszyn wirtualnych. Bez pola: forma, w której wystartowała sesja z tym samym `vm_session` (rejestr sesji), a bez niej wartość `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko, inaczej `cloud`). Forma niedostępna daje wynik błędu z powodami i stanem drugiej formy, bez wykonania operacji (kod `DANACO_TOOLS_VM_UNAVAILABLE_CODE`, domyślnie 69). Domyślnie brak. |
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `actions` | array<object> | tak | Od 1 do 50 akcji wykonywanych kolejno; każda ma pole `action` i pola właściwe dla rodzaju akcji (tabela niżej). |
@@ -53,6 +54,24 @@ Akcje puli `design-studio` (pole `action`):
 | `pause` | `seconds` | krótka pauza między akcjami: więcej niż 0, domyślnie 1 s, najwyżej 1 s (`DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S`) |
 
 Współrzędne `x` i `y` to liczby całkowite od 0 do 10000 w pikselach ekranu. Schemat elementu `actions` zawiera wyłącznie pola używane przez akcje tej puli: `action`, `x`, `y`, `button`, `text`, `key`, `keys`, `seconds`.
+
+Forma `local`: akcje wysyła klient VNC Code CLI na port x11vnc sandboxa opublikowany na `DANACO_VM_LOCAL_BIND_ADDRESS`, z hasłem sesji; `pause` odmierza zegar Code CLI. Klawisze łączy się `-` albo `+` (`ctrl-s`, `ctrl+s`), polskie znaki w `type` są wysyłane wprost, a `paste` jest wpisywane znak po znaku. Błąd `sterowanie nie powiodło się: … (wykonano N z M akcji)` oznacza, że serwer przyjął N akcji; zrób zrzut przed powtórzeniem reszty.
+
+## Formy pracy
+
+Wybór formy: pole `form`; bez pola forma sesji maszyny z rejestru `$DANACO_SESSION/native/vm/sessions.json`, a bez wpisu `DANACO_TOOLS_VM_FORM_DEFAULT` (`auto`: `local`, gdy host obsłuży środowisko `design-studio`, inaczej `cloud`). Forma niedostępna daje wynik błędu z kodem 69 (`DANACO_TOOLS_VM_UNAVAILABLE_CODE`), powodami i stanem drugiej formy; operacja nie jest wtedy wykonywana. Pełną dokumentację obu form środowiska zapisuje `VmDesignStudioInfo` w `$DANACO_SESSION/native/vm/guides/design-studio.md`.
+
+### Forma lokalna (`local`)
+
+- Seria akcji jest wysyłana zdarzeniami RFB klienta VNC Code CLI (port x11vnc sandboxa, hasło sesji); `key_combo` to klawisz łączony `ctrl-s`, polskie znaki mają keysymy Unicode.
+- Klient VNC sprawdza serię przed połączeniem: najwyżej 100 akcji (`DANACO_VM_LOCAL_VNC_MAX_ACTIONS`), współrzędne 0–8192, `type` do 500 znaków, `paste` do 20000 znaków, jeden `paste` na serię, `pause` do 30 s (próg narzędzia `DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S` = 1 s), do 4 członów klawisza; błędna akcja odrzuca całą serię bez wysyłania.
+- Przerwana seria daje `sterowanie nie powiodło się: <powód> (wykonano N z M akcji)` i kod 1. Wymagania hosta Code CLI: `docker` albo `podman` (bez KVM), co najmniej 2 wątki procesora, 4096 MB pamięci i 20 GB wolnego miejsca katalogu stanu; host bez nich zgłasza powody i wskazuje formę `cloud`.
+
+### Forma chmury (`cloud`)
+
+- Nagłówek `{"op":"sterowanie","akcje":[…]}` z całą serią: `move` → `ruch [x, y]`, `click` → `klik [x, y]` albo `prawy [x, y]` (przycisk 3), `type` → `pisz`, `paste` → `wklej`, `key` i `key_combo` → `klawisz`, `pause` → `czekaj`.
+- Limity akcji ustala chmura; limit operacji 300 s (`DANACO_TOOLS_VM_RUN_TIMEOUT_S`). Żądanie zmienia maszynę, więc nie jest ponawiane; brak połączenia daje kod 69 i treść `chmura <środowisko> nieosiągalna (<adres>): <powód>`.
+- Adres chmury `design-studio`: `DANACO_VM_CLOUD_DESIGN_STUDIO_ENDPOINT` (domyślnie `unix:///run/danaco-vm-broker/api.sock`); `tls://host:port` i `tcp://127.0.0.1:port` wysyłają wiersz uwierzytelnienia z tokenem z pliku `DANACO_VM_CLOUD_DESIGN_STUDIO_TOKEN_FILE` albo `DANACO_VM_CLOUD_TOKEN_FILE`. Każde wywołanie, które nawiązało łącze, dopisuje wiersz rozliczenia do `$DANACO_SESSION/native/vm/cloud-billing.jsonl`.
 
 ## Przykłady
 
@@ -95,6 +114,30 @@ Pauza dłuższa niż próg Operatora:
 
 ```text
 ERR waiting_command: Akcja pause może trwać najwyżej 1 s. Wynik kolejnego wywołania jest doręczany samoczynnie; nie należy czekać w narzędziu.
+```
+
+Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co w formie lokalnej:
+
+```json
+{ "form": "cloud", "profile": "web", "actions": [{"action": "click", "x": 200, "y": 60}, {"action": "type", "text": "Nagłówek"}, {"action": "key_combo", "keys": ["ctrl", "s"]}], "screenshot_after": true, "diff_since": "last" }
+```
+
+```text
+3/3 akcji
+zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-2.png 1920x1080 5c26261255df; zmiana 0.39% w 0,0 90x90
+```
+
+Forma lokalna na hoście bez środowiska kontenerów (`form: "local"`); wynik błędu z kodem 69, operacja niewykonana:
+
+```json
+{ "form": "local", "profile": "web", "actions": [{"action": "click", "x": 200, "y": 60}, {"action": "type", "text": "Nagłówek"}, {"action": "key_combo", "keys": ["ctrl", "s"]}], "screenshot_after": true, "diff_since": "last" }
+```
+
+```text
+forma local niedostępna dla puli design-studio (pole form):
+- środowisko kontenerów docker: brak programu na PATH
+- środowisko kontenerów podman: brak programu na PATH
+forma cloud dostępna: wywołaj VmDesignStudioInput ponownie z form="cloud"
 ```
 
 ## Zasady działania

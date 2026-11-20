@@ -4,9 +4,10 @@
 
 import { formatDuration, ToolError } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
-import { invalid, listOf, profileOf, runClient, studioProfile, textOf } from "./call.ts";
+import { dispatch, invalid, listOf, profileOf, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
-import { CLIENT_OPERATIONS, toolName } from "./names.ts";
+import { releaseSession, sessionForm } from "./forms.ts";
+import { toolName } from "./names.ts";
 import { shortHash } from "./output.ts";
 import { findMachine, forgetMachine, loadState, machineKey, updateCallMachine } from "./state.ts";
 import type { MachineRecord } from "./state.ts";
@@ -100,16 +101,18 @@ interface IdleOutcome {
 
 /** Zatrzymuje sesję po limicie bezczynności; nieudane pobranie `get_on_stop` zostawia maszynę. */
 async function stopExpired(call: Call, machine: MachineRecord): Promise<IdleOutcome> {
-  const other: Call = { ...call, pool: machine.pool as Call["pool"], vmSession: machine.vmSession, input: { profile: machine.profile } };
+  const pool = machine.pool as Call["pool"];
+  const form = sessionForm(call, pool, machine.vmSession, machine.profile) ?? call.form;
+  const other: Call = { ...call, pool, form, vmSession: machine.vmSession, input: { profile: machine.profile } };
   let fetched = "";
   if (machine.getOnStop.length > 0) {
     const outcome = await fetchPaths(other, machine.getOnStop, machine.getTarget, { replace: false, newerOnly: false });
     if (outcome.isError === true) return { text: "sesja " + labelOf(machine) + " po limicie bezczynności: pobranie nieudane, maszyna działa nadal", stopped: false };
     fetched = "; " + (outcome.text.split("\n")[0] ?? "");
   }
-  const result = await runClient(other, [CLIENT_OPERATIONS.stop, ...studioProfile(other)], call.settings.numbers.STOP_TIMEOUT_S);
+  const result = await dispatch(other, { op: "stop" }, call.settings.numbers.STOP_TIMEOUT_S);
   const stopped = result.code === 0;
-  if (stopped) {
+  if (stopped && releaseSession(other)) {
     forgetMachine(call.context, machine.pool, machine.vmSession, machine.profile);
     call.context.deferred.cancel(machineIdleName(machine));
   }

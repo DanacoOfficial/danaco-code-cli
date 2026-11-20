@@ -1,0 +1,398 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { userInfo } from "node:os";
+import { join } from "node:path";
+import type { SpawnOutcome } from "../../core/index.ts";
+import type { VmResult } from "../backend.ts";
+import { containerName, identityOf, labelArguments, labelMap, labelOf, listContainers, publishArguments, publishedPort, removeContainer } from "./containers.ts";
+import type { ContainerRecord, Identity } from "./containers.ts";
+import { diskSpace } from "./host.ts";
+import { hostIdentity, runChecked, StackError } from "./runtime.ts";
+import { argumentsOf, settingsOf, signalOf, STATE_MODE } from "./settings.ts";
+import type { LocalContext } from "./stack.ts";
+
+const SESSIONS_DIRECTORY = "sessions";
+const SESSION_FILE = "session.json";
+const TEMPLATE_META = "WZORZEC.json";
+const SLOTS_DIRECTORY = "slots";
+const SLOT_HOLDER = "sesja";
+const TEMPLATE_LOCK = "template.lock";
+
+/** Opis wzorca zapisany po jego budowie; `klucz` to klucz SSH hosta wpisany do wzorca. */
+interface TemplateMeta {
+  zbudowany?: string;
+  system?: string;
+  zrodlo?: string;
+  klucz?: string;
+}
+
+/** Jednorazowy kontener bez sieci; bez `root` procesy działają na koncie, pod którym pliki w katalogach hosta należą do konta Code CLI. */
+interface HelperRun {
+  image: string;
+  entrypoint: string;
+  args: readonly string[];
+  mounts: readonly (readonly [string, string, boolean])[];
+  what: string;
+  root?: boolean;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+/** Stan sesji maszyny zapisany w jej katalogu: gniazdo, porty hosta, czasy i gotowość. */
+interface SessionFile {
+  name: string;
+  slot: number;
+  ports: Record<string, number>;
+  startedAt: number;
+  seenAt: number;
+  ready: boolean;
+}
+
+interface SessionPlace {
+  identity: Identity;
+  name: string;
+  dir: string;
+}
+
+interface ActiveSession {
+  place: SessionPlace;
+  file: SessionFile;
+}
+
+/** Przebieg startu stosu: publikowane porty, przygotowanie katalogu sesji, argumenty kontenera i oczekiwanie na gotowość. */
+interface StartPlan {
+  image: string;
+  ports: readonly string[];
+  resolve: readonly string[];
+  prepare(place: SessionPlace): Promise<void>;
+  runArguments(place: SessionPlace): string[];
+  ready(place: SessionPlace, file: SessionFile): Promise<Record<string, unknown>>;
+}
+
+interface WaitOptions {
+  timeoutMs: number;
+  intervalMs: number;
+  check(): Promise<boolean>;
+  alive?(): Promise<boolean>;
+  stoppedText?: string;
+  tick?(elapsedMs: number): void;
+}
+
+function readTemplateMeta(dir: string): TemplateMeta | undefined {
+  try {
+    return JSON.parse(readFileSync(join(dir, TEMPLATE_META), "utf8")) as TemplateMeta;
+  } catch {
+    return undefined;
+  }
+}
+
+function runHelper(local: LocalContext, helper: HelperRun): Promise<SpawnOutcome> {
+  const volumes = helper.mounts.flatMap(([host, container, readOnly]) => ["-v", host + ":" + container + (readOnly ? ":ro" : "")]);
+  const account = helper.root === true ? [] : ["--user", hostIdentity(local.runtime, settingsOf(local))];
+  const command = ["run", "--rm", "--network", "none", ...account, ...volumes, "--entrypoint", helper.entrypoint, helper.image, ...helper.args];
+  return runChecked(local.runtime, settingsOf(local), helper.what, command, { ...(helper.timeoutMs === undefined ? {} : { timeoutMs: helper.timeoutMs }), ...(helper.signal === undefined ? {} : { signal: helper.signal }) });
+}
+
+function jsonResult(value: unknown): VmResult {
+  return { code: 0, stdout: JSON.stringify(value), stderr: "", timedOut: false, durationMs: 0 };
+}
+
+function now(local: LocalContext): number {
+  return local.call.context.clock.now();
+}
+
+function placeOf(local: LocalContext): SessionPlace {
+  const identity = identityOf(local.call.request);
+  const name = containerName(settingsOf(local), identity, local.stateDir);
+  return { identity, name, dir: join(local.stateDir, SESSIONS_DIRECTORY, name) };
+}
+
+function readSessionFile(dir: string): SessionFile | undefined {
+  try {
+    const data = JSON.parse(readFileSync(join(dir, SESSION_FILE), "utf8")) as SessionFile;
+    return typeof data.slot === "number" && typeof data.ready === "boolean" ? data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeSessionFile(dir: string, file: SessionFile): void {
+  writeFileSync(join(dir, SESSION_FILE), JSON.stringify(file));
+}
+
+/** Pauza odmierzana zegarem kontekstu; przerwanie operacji kończy ją błędem. */
+function pause(local: LocalContext, ms: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signalOf(local).aborted) {
+      reject(new StackError("operacja przerwana"));
+      return;
+    }
+    const onAbort = (): void => {
+      cancel();
+      reject(new StackError("operacja przerwana"));
+    };
+    const cancel = local.call.context.clock.setTimeout(() => {
+      signalOf(local).removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signalOf(local).addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/** Powtarza `check` co `intervalMs` do `timeoutMs`; `alive` zwracające `false` kończy oczekiwanie błędem. */
+async function waitUntil(local: LocalContext, options: WaitOptions): Promise<boolean> {
+  const clock = local.call.context.clock;
+  const start = clock.monotonicNow();
+  for (;;) {
+    if (await options.check()) return true;
+    const elapsed = clock.monotonicNow() - start;
+    if (elapsed >= options.timeoutMs) return false;
+    if (options.alive !== undefined && !(await options.alive())) throw new StackError(options.stoppedText ?? "maszyna zakończyła pracę");
+    options.tick?.(elapsed);
+    await pause(local, Math.min(options.intervalMs, options.timeoutMs - elapsed));
+  }
+}
+
+function sessionRecords(local: LocalContext, records: readonly ContainerRecord[]): ContainerRecord[] {
+  return records.filter((record) => labelOf(settingsOf(local), record, "kind") === "session");
+}
+
+function slotOf(local: LocalContext, record: ContainerRecord): number {
+  return Number(labelOf(settingsOf(local), record, "slot")) || 0;
+}
+
+function errorCode(error: unknown): string {
+  return error instanceof Error && "code" in error ? String(error.code) : "";
+}
+
+function slotHolder(directory: string): string {
+  try {
+    return readFileSync(join(directory, SLOT_HOLDER), "utf8");
+  } catch {
+    return "";
+  }
+}
+
+/** Rezerwacja katalogiem `slots/<n>` (mkdir bez `recursive` jest atomowy) z nazwą sesji w pliku `sesja`. */
+function reserve(directory: string, name: string): boolean {
+  try {
+    mkdirSync(directory, { mode: STATE_MODE });
+  } catch (error) {
+    if (errorCode(error) === "EEXIST") return false;
+    throw error;
+  }
+  writeFileSync(join(directory, SLOT_HOLDER), name);
+  return true;
+}
+
+/**
+ * Najniższe wolne gniazdo `1..SLOTS` zajęte atomowo, także gdy kilka startów biegnie równolegle; `null`, gdy wolnego nie ma.
+ * Rezerwacja sesji bez działającego kontenera i bez katalogu sesji (start przerwany, sesja usunięta) jest zwalniana.
+ */
+function claimSlot(local: LocalContext, records: readonly ContainerRecord[], place: SessionPlace): number | null {
+  const root = join(local.stateDir, SLOTS_DIRECTORY);
+  mkdirSync(root, { recursive: true, mode: STATE_MODE });
+  const running = sessionRecords(local, records).filter((record) => record.running && record.name !== place.name);
+  const used = new Set(running.map((record) => slotOf(local, record)));
+  for (let slot = 1; slot <= Math.max(settingsOf(local).SLOTS, 1); slot += 1) {
+    if (used.has(slot)) continue;
+    const directory = join(root, String(slot));
+    if (reserve(directory, place.name)) return slot;
+    const holder = slotHolder(directory);
+    const abandoned = holder !== "" && !running.some((record) => record.name === holder) && !existsSync(join(local.stateDir, SESSIONS_DIRECTORY, holder));
+    if (holder !== place.name && !abandoned) continue;
+    rmSync(directory, { recursive: true, force: true });
+    if (reserve(directory, place.name)) return slot;
+  }
+  return null;
+}
+
+function releaseSlots(local: LocalContext, name: string): void {
+  const root = join(local.stateDir, SLOTS_DIRECTORY);
+  if (!existsSync(root)) return;
+  for (const slot of readdirSync(root)) if (slotHolder(join(root, slot)) === name) rmSync(join(root, slot), { recursive: true, force: true });
+}
+
+/** Numer procesu z pliku blokady; blokada usunięta w międzyczasie albo nieczytelna daje 0. */
+function lockHolder(path: string): number {
+  try {
+    return Number(readFileSync(path, "utf8").trim());
+  } catch {
+    return 0;
+  }
+}
+
+function processAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return errorCode(error) === "EPERM";
+  }
+}
+
+/**
+ * Blokada budowy wzorca środowiska plikiem `template.lock` z numerem procesu (tworzenie wyłączne); blokadę procesu,
+ * który już nie działa, przejmuje następna budowa. Zwraca funkcję zdejmującą blokadę.
+ */
+function lockTemplate(local: LocalContext): () => void {
+  const path = join(local.stateDir, TEMPLATE_LOCK);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const descriptor = openSync(path, "wx", 0o600);
+      writeSync(descriptor, String(process.pid));
+      closeSync(descriptor);
+      return () => rmSync(path, { force: true });
+    } catch (error) {
+      if (errorCode(error) !== "EEXIST") throw error;
+      if (processAlive(lockHolder(path))) break;
+      rmSync(path, { force: true });
+    }
+  }
+  throw new StackError("wzorzec " + local.call.request.environment + " jest właśnie budowany przez inną sesję; ponów start po zakończeniu budowy");
+}
+
+/** Opis sesji w kształcie protokołu maszyn Danaco. */
+function sessionDescription(local: LocalContext, record: ContainerRecord): Record<string, unknown> {
+  const file = readSessionFile(join(local.stateDir, SESSIONS_DIRECTORY, record.name));
+  const started = Number(labelOf(settingsOf(local), record, "started")) || record.startedAt;
+  const moment = now(local);
+  return {
+    konto: labelOf(settingsOf(local), record, "account"),
+    zadanie: labelOf(settingsOf(local), record, "session"),
+    rola: "local",
+    tryb: "praca",
+    gniazdo: slotOf(local, record),
+    id: record.name,
+    profil: labelOf(settingsOf(local), record, "profile") || null,
+    projekt: null,
+    gotowa: record.running && file?.ready === true,
+    trwa_s: Math.max(Math.floor((moment - started) / 1000), 0),
+    bezczynna_s: Math.max(Math.floor((moment - (file?.seenAt ?? started)) / 1000), 0),
+    operacji_w_toku: 0,
+  };
+}
+
+/** Opis puli jak odpowiedź `stan` maszyn Danaco: gniazda, sesje z etykiet kontenerów, miejsce w katalogu stanu. */
+function poolDescription(local: LocalContext, pool: string, records: readonly ContainerRecord[], extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const sessions = sessionRecords(local, records).sort((left, right) => slotOf(local, left) - slotOf(local, right));
+  const described = sessions.map((record) => sessionDescription(local, record));
+  const space = diskSpace(local.stateDir);
+  return {
+    strefa: pool,
+    forma: "local",
+    katalog: local.stateDir,
+    wolumen_gb: space.totalGb,
+    wolne_gb: space.freeGb,
+    gniazda: Math.max(settingsOf(local).SLOTS, 1),
+    profile: [],
+    sesje: described,
+    sesja: described[0] ?? null,
+    kolejka: [],
+    maszyny: Object.fromEntries(sessions.map((record) => [String(slotOf(local, record)), record.running ? "działa" : "zatrzymana"])),
+    ...extra,
+  };
+}
+
+/** Usuwa katalog; pliki zapisane w kontenerze przez inne konto usuwa jednorazowy kontener z `PURGE_COMMAND`. */
+async function purgeDirectory(local: LocalContext, dir: string, image: string): Promise<void> {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+    return;
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && ["EACCES", "EPERM", "ENOTEMPTY"].includes(String(error.code)))) throw error;
+  }
+  const settings = settingsOf(local);
+  const [entrypoint = "", ...args] = argumentsOf(settings.PURGE_COMMAND, { mount: settings.HELPER_MOUNT });
+  await runHelper(local, { image, entrypoint, args, mounts: [[dir, settings.HELPER_MOUNT, false]], what: "usunięcie plików " + dir, root: true, signal: new AbortController().signal });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+/** Oddaje kontu Code CLI pliki zapisane w kontenerze przez konto `root` (`CHOWN_COMMAND`). */
+async function reclaimDirectory(local: LocalContext, dir: string, image: string): Promise<void> {
+  const settings = settingsOf(local);
+  const [entrypoint = "", ...args] = argumentsOf(settings.CHOWN_COMMAND, { id: hostIdentity(local.runtime, settings), mount: settings.HELPER_MOUNT });
+  await runHelper(local, { image, entrypoint, args, mounts: [[dir, settings.HELPER_MOUNT, false]], what: "przejęcie plików " + dir, root: true });
+}
+
+/** Sesja gotowa do operacji; odczyt przesuwa czas ostatniego użycia. */
+function activeSession(local: LocalContext): ActiveSession {
+  const place = placeOf(local);
+  const file = readSessionFile(place.dir);
+  if (file === undefined || !file.ready) throw new StackError("brak Twojej sesji w strefie " + local.call.request.environment + " — zacznij od operacji start");
+  file.seenAt = now(local);
+  writeSessionFile(place.dir, file);
+  return { place, file };
+}
+
+/** Port hosta sesji dla portu kontenera zapisany przy starcie. */
+function sessionPort(active: ActiveSession, port: string): number {
+  const value = active.file.ports[port];
+  if (value === undefined) throw new StackError("sesja " + active.place.name + " nie publikuje portu " + port);
+  return value;
+}
+
+async function discard(local: LocalContext, place: SessionPlace, image: string): Promise<void> {
+  const cleanup = new AbortController().signal;
+  await removeContainer(local, place.name, cleanup);
+  await purgeDirectory(local, place.dir, image);
+  releaseSlots(local, place.name);
+}
+
+/** Wspólny start maszyny: sesja trwająca wraca bez zmian, nowa dostaje wolne gniazdo, kontener z etykietami i porty efemeryczne. */
+async function startMachine(local: LocalContext, plan: StartPlan): Promise<VmResult> {
+  const settings = settingsOf(local);
+  const place = placeOf(local);
+  const records = await listContainers(local, place.identity.environment);
+  const own = records.find((record) => record.name === place.name);
+  if (own?.running === true && readSessionFile(place.dir)?.ready === true) return jsonResult({ sesja: sessionDescription(local, own), juz_trwala: true });
+  if (own !== undefined || existsSync(place.dir)) await discard(local, place, plan.image);
+  mkdirSync(place.dir, { recursive: true, mode: STATE_MODE });
+  const slot = claimSlot(local, records, place);
+  if (slot === null) {
+    rmSync(place.dir, { recursive: true, force: true });
+    const busy = sessionRecords(local, records).filter((record) => record.running).map((record) => labelOf(settings, record, "session"));
+    throw new StackError("brak wolnego gniazda puli " + place.identity.environment + " na tym hoście (zajęte " + Math.max(settings.SLOTS, 1) + "/" + Math.max(settings.SLOTS, 1) + (busy.length === 0 ? "" : ": " + busy.join(", ")) + ")");
+  }
+  const startedAt = now(local);
+  try {
+    await plan.prepare(place);
+    const labels = labelMap(settings, {
+      form: "local", environment: place.identity.environment, session: place.identity.vmSession, profile: place.identity.profile, slot: String(slot),
+      started: String(startedAt), account: userInfo().username, kind: "session", state: place.dir, root: local.stateDir,
+    });
+    await runChecked(local.runtime, settings, "start maszyny", ["run", "-d", "--name", place.name, ...labelArguments(labels), ...publishArguments(settings, plan.ports), ...plan.runArguments(place)]);
+    const ports: Record<string, number> = {};
+    for (const port of plan.resolve) ports[port] = await publishedPort(local, place.name, port);
+    const file: SessionFile = { name: place.name, slot, ports, startedAt, seenAt: startedAt, ready: false };
+    writeSessionFile(place.dir, file);
+    const fields = await plan.ready(place, file);
+    writeSessionFile(place.dir, { ...file, ready: true, seenAt: now(local) });
+    return jsonResult({ sesja: sessionDescription(local, { name: place.name, labels, running: true, startedAt }), ...fields });
+  } catch (error) {
+    await discard(local, place, plan.image).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Koniec sesji: kontener i katalog sesji znikają; brak sesji daje `{"sesja": null}`. */
+async function stopMachine(local: LocalContext, image: string): Promise<VmResult> {
+  const place = placeOf(local);
+  const records = await listContainers(local, place.identity.environment);
+  const own = records.find((record) => record.name === place.name);
+  const file = readSessionFile(place.dir);
+  if (own === undefined && !existsSync(place.dir)) return jsonResult({ sesja: null });
+  local.call.progress("Zatrzymanie maszyny i usunięcie warstwy sesji");
+  await discard(local, place, image);
+  return jsonResult({ zakonczono: true, gniazdo: (own === undefined ? 0 : slotOf(local, own)) || (file?.slot ?? 0) });
+}
+
+export {
+  SESSIONS_DIRECTORY, SESSION_FILE, TEMPLATE_META, readTemplateMeta, runHelper, reclaimDirectory, jsonResult, placeOf, readSessionFile, writeSessionFile, pause, waitUntil, sessionRecords, claimSlot, lockTemplate, sessionDescription, poolDescription,
+  purgeDirectory, activeSession, sessionPort, startMachine, stopMachine,
+};
+export type { TemplateMeta, HelperRun, SessionFile, SessionPlace, ActiveSession, StartPlan, WaitOptions };
