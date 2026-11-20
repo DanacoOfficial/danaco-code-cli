@@ -117,6 +117,10 @@ interface LoopCompaction {
   overflow(base: RequestBase): Promise<CompactionOutcome | undefined>;
 }
 
+/**
+ * Opcje pętli agenta: limity tokenów i tur, wykonawca narzędzi oraz opcjonalne ustawienia
+ * kompakcji.
+ */
 interface LoopOptions extends RequestBase {
   maxTokens: number;
   maxTurns: number;

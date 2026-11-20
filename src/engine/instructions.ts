@@ -79,13 +79,13 @@ interface InstructionsOptions {
   autoMemory?: AutoMemorySegment;
 }
 
-/** Pamięć automatyczna sesji; poza trybem `on` segment T2 nie ma indeksu MEMORY.md ani sekcji `# auto memory`. */
+/** Pamięć automatyczna sesji; poza trybem `on` drugi segment instrukcji nie ma indeksu MEMORY.md ani sekcji `# auto memory`. */
 interface AutoMemorySegment {
   active(): boolean;
   section(): string;
 }
 
-/** Sekcja `# auto memory` otwiera segment T2 przed indeksem MEMORY.md. */
+/** Sekcja `# auto memory` otwiera drugi segment instrukcji przed indeksem MEMORY.md. */
 function withAutoMemorySection(segments: InstructionSegments, section: string): InstructionSegments {
   if (section === "") return segments;
   const text = segments.T2 === undefined ? section : `${section}\n\n${segments.T2.text}`;
