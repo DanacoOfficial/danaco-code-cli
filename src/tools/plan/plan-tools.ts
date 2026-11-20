@@ -1,18 +1,31 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzia EnterPlanMode i ExitPlanMode: wejście w tryb planowania (tylko odczyt poza planem) oraz
-// wyjście z niego z listą zawczasu dozwolonych poleceń. Narzędzia walidują wejście i zlecają zmianę
-// trybu portowi sterownika planu (oparty na src/plan), który wstrzykuje integrator.
+/**
+ * Moduł: tools/plan/plan-tools — narzędzia EnterPlanMode i ExitPlanMode.
+ *
+ * Odpowiedzialność: moduł definiuje narzędzia wejścia w tryb planowania (poza planem dozwolony jest
+ * wyłącznie odczyt) oraz wyjścia z niego z listą poleceń dozwolonych zawczasu. Narzędzia walidują
+ * wejście i zlecają zmianę trybu portowi sterownika planu, który wstrzykuje integrator na podstawie
+ * modułu planu.
+ *
+ * Zależności: moduł korzysta z typów narzędzi Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { keyValue, panel, viewModel } from "../../view/index.ts";
 import type { KeyValueEntry, ViewNode } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 
+/**
+ * Nazwa narzędzia wejścia w tryb planowania.
+ */
 const ENTER_PLAN_MODE = "EnterPlanMode";
+/**
+ * Nazwa narzędzia wyjścia z trybu planowania.
+ */
 const EXIT_PLAN_MODE = "ExitPlanMode";
 
 /** Polecenie zawczasu dozwolone po wyjściu z planu; referencja ogranicza narzędzie do Bash. */
@@ -34,7 +47,7 @@ interface PlanController {
   exitPlanMode(allowedPrompts: readonly AllowedPrompt[], context: ToolContext): Promise<PlanTransition>;
 }
 
-/** Zależności narzędzi; `controller` wstrzykuje integrator (spięcie z src/plan). */
+/** Zależności narzędzi; `controller` wstrzykuje integrator (spięcie z modułem planu). */
 interface PlanToolsDeps {
   controller?: PlanController;
 }
@@ -42,6 +55,9 @@ interface PlanToolsDeps {
 /** Największa liczba poleceń dozwolonych zawczasu. */
 const MAX_ALLOWED_PROMPTS = 50;
 
+/**
+ * Opis narzędzia wejścia w tryb planowania przekazywany modelowi.
+ */
 const ENTER_DESCRIPTION = `Wchodzi w tryb planowania: poza plikiem planu dozwolony jest tylko odczyt, dopóki plan nie zostanie zatwierdzony.
 
 # Instrukcje
@@ -52,6 +68,9 @@ NIE należy używać, gdy zadanie jest proste i nie wymaga planu; wtedy pracuj o
 
 Przykład: wywołanie bez argumentów.`;
 
+/**
+ * Opis narzędzia wyjścia z trybu planowania przekazywany modelowi.
+ */
 const EXIT_DESCRIPTION = `Wychodzi z trybu planowania i przedkłada plan do zatwierdzenia; może wskazać polecenia dozwolone zawczasu.
 
 # Instrukcje
@@ -163,7 +182,16 @@ function createExitPlanModeTool(deps: PlanToolsDeps = {}): ToolDefinition {
   };
 }
 
+/**
+ * Domyślny zestaw narzędzi trybu planowania.
+ */
 const PLAN_TOOLS: readonly ToolDefinition[] = [createEnterPlanModeTool(), createExitPlanModeTool()];
 
 export { ENTER_PLAN_MODE, EXIT_PLAN_MODE, ENTER_DESCRIPTION, EXIT_DESCRIPTION, ENTER_SCHEMA, EXIT_SCHEMA, createEnterPlanModeTool, createExitPlanModeTool, parseAllowedPrompts, PLAN_TOOLS };
 export type { AllowedPrompt, PlanTransition, PlanController, PlanToolsDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

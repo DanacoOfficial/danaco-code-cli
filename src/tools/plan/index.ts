@@ -1,16 +1,38 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+/**
+ * Moduł: tools/plan — rejestracja narzędzi planowania.
+ *
+ * Odpowiedzialność: moduł buduje listę narzędzi trybu planowania i rejestruje je w rejestrze
+ * narzędzi; błąd rejestracji jest zgłaszany jako wyjątek.
+ *
+ * Zależności: moduł korzysta z rejestru narzędzi oraz z modułu `plan-tools`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolDefinition, ToolRegistry } from "../tool.ts";
 import { PLAN_TOOLS, createEnterPlanModeTool, createExitPlanModeTool } from "./plan-tools.ts";
 import type { PlanToolsDeps } from "./plan-tools.ts";
 
+/**
+ * Buduje listę narzędzi trybu planowania.
+ *
+ * @param deps Zależności narzędzi planowania.
+ * @returns Lista definicji narzędzi.
+ */
 function planTools(deps: PlanToolsDeps = {}): ToolDefinition[] {
   return [createEnterPlanModeTool(deps), createExitPlanModeTool(deps)];
 }
 
+/**
+ * Rejestruje narzędzia trybu planowania w rejestrze narzędzi.
+ *
+ * @param registry Rejestr narzędzi.
+ * @param deps Zależności narzędzi planowania.
+ * @throws Error rejestracji, gdy rejestr odrzuci narzędzie.
+ */
 function registerPlan(registry: ToolRegistry, deps: PlanToolsDeps = {}): void {
   for (const tool of planTools(deps)) {
     const outcome = registry.register(tool);
@@ -21,3 +43,9 @@ function registerPlan(registry: ToolRegistry, deps: PlanToolsDeps = {}): void {
 export { PLAN_TOOLS, planTools, registerPlan };
 export { ENTER_PLAN_MODE, EXIT_PLAN_MODE, createEnterPlanModeTool, createExitPlanModeTool } from "./plan-tools.ts";
 export type { AllowedPrompt, PlanTransition, PlanController, PlanToolsDeps } from "./plan-tools.ts";
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
