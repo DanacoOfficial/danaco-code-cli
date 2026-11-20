@@ -49,6 +49,7 @@ import { runLogin } from "./launcher/login.ts";
 import { createBuiltinRegistry } from "./commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "./programs/index.ts";
 import { createServeRuntime } from "./programs/serve-runtime.ts";
+import { runAccessKeyCommand } from "./auth/access-key-command.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -60,6 +61,7 @@ const USAGE = [
   "Użycie:",
   "  danaco-code [opcje] [wiadomość]      sesja interaktywna albo tryb wydruku",
   "  danaco-code mcp <podkomenda>         zarządzanie serwerami MCP",
+  "  danaco-code access-key <podkomenda>  klucz dostępu konta Danaco (set, status, clear), bez pytań",
   "",
   "Opcje:",
   "  -h, --help                           wypisuje ten opis i kończy działanie",
@@ -141,6 +143,21 @@ async function mcpMode(argv: string[], env: EnvSource): Promise<number | undefin
   const result = runMcpCommand(argv.slice(1), defaultMcpCliDeps(effectiveEnv, cwd));
   for (const line of result.lines) process.stdout.write(line + "\n");
   return result.code;
+}
+
+/**
+ * Obsługuje nieinteraktywne polecenie `access-key <podkomenda>` (zapis klucza dostępu konta Danaco do
+ * magazynu kluczy); zwraca kod wyjścia albo `undefined`, gdy to nie ono.
+ */
+async function accessKeyMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  if (argv[0] !== "access-key") return undefined;
+  return runAccessKeyCommand(argv.slice(1), {
+    env,
+    readStdin: () => new Response(Bun.stdin.stream()).text(),
+    stdinIsTerminal: process.stdin.isTTY === true,
+    out: (line) => process.stdout.write(line + "\n"),
+    err: (line) => process.stderr.write(line + "\n"),
+  });
 }
 
 /** Odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
@@ -540,6 +557,8 @@ async function profileMode(argv: string[], env: EnvSource): Promise<number | und
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
+  const accessKey = await accessKeyMode(argv, env);
+  if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(argv, env);
   if (mcp !== undefined) return mcp;
   const profiled = await profileMode(argv, env);
