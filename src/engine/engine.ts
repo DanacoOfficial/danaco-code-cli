@@ -409,7 +409,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   const recordUsage = (message: Message, requestId: string): void =>
     record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
-  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay() });
+  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay(), planner: cachePlanner.name });
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);

@@ -50,15 +50,17 @@ mają jeszcze odbiorców:
   `classifyWireError`, `MarkerDegradation`, `requiresOneHourBeta`.
 - księga: `PromptCacheLedger.summary(lane, now)` → `PromptCacheSummary`, `estimateRecacheTokens`,
   `expectDrop` przy kompaktacji, `nextTtl`.
-- widok operatora: `CachePanelView`, `statusLine`, `Simulation`, `Invalidation`, `TailAudit`.
+- widok Operatora: `Engine.cache()` zwraca `CacheInspection` (`inspection`: stan `status` i panel
+  `CachePanelView` na żądanie); odbiorcy: polecenie `/cache` (`src/commands/builtin/cache.ts`,
+  pole `cache` w `CommandContext`) i wiersz `system/cache_status` (`src/service/runner.ts`).
 
 ## Zmienne (grupa `CACHE`, zmienna główna `DANACO_CODE_CLI_CACHE`, człony `DANACO_CACHE_*`)
 
 Bazowe (konfiguracja): `MAX_BREAKPOINTS=4`, `TTL_SHORT=5m`, `TTL_LONG=1h`, `SEGMENTS=T0,T1,T2`.
 Polityka sektora: `READ_MULTIPLIER=0.1`, `WRITE_5M_MULTIPLIER=1.25`, `WRITE_1H_MULTIPLIER=2`,
-`POLICY=balanced`, `PROTECT_LEADING_BLOCKS=1`, `T1_MIN_AGE_TURNS=3`, `FORECAST_ALPHA=0.3`, `STABILITY_WINDOW=20`,
-`STABILITY_T0=0.95`, `STABILITY_T1=0.8`, `STABILITY_T2=0.4`, `LEDGER_RETENTION=1000`,
-`ESTIMATOR_CHARS_PER_TOKEN=3.6`, `PANEL_REFRESH_MS=500`, `EXPLAIN=true`, `HASH=sha256|blake2b256`,
+`POLICY=balanced`, `PROTECT_LEADING_BLOCKS=1`, `T1_MIN_AGE_TURNS=3`, `FORECAST_ALPHA=0.3`,
+`STABILITY_T0=0.95`, `STABILITY_T1=0.8`, `STABILITY_T2=0.4`,
+`ESTIMATOR_CHARS_PER_TOKEN=3.6`, `EXPLAIN=true`, `HASH=sha256|blake2b256`,
 `TTL_FORCE_5M=false`, `TTL_MAIN`, `TTL_SUBAGENT`, `TTL_MESSAGES`, `ENABLE_1H=false`,
 `ONE_HOUR_SOURCES=repl_main_thread*,sdk,auto_mode,memdir_relevance`, `WHITESPACE_UNSTAMPABLE=true`,
 `TAIL_OVERSIZED_TOKENS=256`, `BOUNDARY_MARKER=__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__`,
@@ -71,4 +73,5 @@ przez rejestr konfiguracji; w logice sektora nie ma stałych.
 
 ## Testy
 
-`bun test tests/cache` — 115 testów; opisy pełnymi zdaniami po angielsku.
+`bun test tests/cache` — 168 testów w 36 plikach; opisy testów jednostkowych pełnymi zdaniami po
+angielsku, testów potoku (`tests/cache/pipeline`) po polsku.
