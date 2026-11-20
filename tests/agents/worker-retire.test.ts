@@ -82,7 +82,7 @@ function read(partial: Partial<RetireRead>): RetireRead {
   };
 }
 
-test("the precheck refuses in the documented order before reading state", () => {
+test("the precheck refuses in the original order before reading state", () => {
   expect(retirePrecheck(facts({ transitioning: true }), WINDOWS)).toEqual({
     retired: false,
     reason: "in-progress",
@@ -166,6 +166,21 @@ test("in-flight work, a session cron and a routine each block retirement", () =>
     retired: false,
     reason: "routine",
   });
+});
+
+test("a drainable artifact watch is shed from the in-flight kinds only when monitors are shed", () => {
+  const watching = job({
+    updatedAt: new Date(NOW - 50000).toISOString(),
+    inFlight: { tasks: 2, queued: 0, kinds: ["artifact_watch", "local_bash"], drainableMonitors: 1 },
+  });
+  expect(retireAfterRead(facts({}), read({ job: watching }), WINDOWS)).toEqual({
+    retired: false,
+    reason: "inflight",
+  });
+  const shed = retireAfterRead(facts({}), read({ job: watching, shedMonitoringOnly: true }), WINDOWS);
+  expect(shed.retired).toBe(true);
+  if (!shed.retired) return;
+  expect(shed.cause).toBe("settled");
 });
 
 test("a settled job within the grace window is refused as grace", () => {

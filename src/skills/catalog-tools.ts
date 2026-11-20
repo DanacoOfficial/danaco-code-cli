@@ -98,7 +98,7 @@ function suggestSkillsTool(skills: readonly Skill[], overrides?: SkillOverrides)
     sideEffects: "read",
     async run(input) {
       const task = (typeof input["task"] === "string" ? input["task"] : "").toLowerCase();
-      const terms = task.split(/[^a-z0-9]+/).filter((term) => term.length > 2);
+      const terms = task.split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
       const ranked = enabledSkills(skills, overrides)
         .map((skill) => ({ skill, score: scoreSkill(skill, terms) }))
         .filter((item) => item.score > 0)

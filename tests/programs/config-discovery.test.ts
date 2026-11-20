@@ -44,7 +44,7 @@ describe("parseServerSpec", () => {
 
   test("a missing command, unknown type or non-object entry is rejected", () => {
     expect(parseServerSpec({ args: [] }).ok).toBe(false);
-    expect(parseServerSpec({ type: "carrier-pigeon", url: "x" }).ok).toBe(false);
+    expect(parseServerSpec({ type: "unsupported-type", url: "x" }).ok).toBe(false);
     expect(parseServerSpec({ type: 7 }).ok).toBe(false);
     expect(parseServerSpec("nope").ok).toBe(false);
   });

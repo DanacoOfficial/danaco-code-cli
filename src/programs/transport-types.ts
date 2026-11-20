@@ -6,8 +6,7 @@
 // Wspólny kontrakt transportu MCP i klienta MCP dzielony przez stdio, transporty sieciowe,
 // serwery in-process oraz proxy łączników.
 
-import type { Result } from "../shared/index.ts";
-import type { Clock } from "../shared/index.ts";
+import type { Clock, Result } from "../shared/index.ts";
 import type { InitializeResult, ServerCapabilities } from "./mcp-types.ts";
 
 type JsonRpcId = number | string;
@@ -61,7 +60,7 @@ type TransportErrorCode =
   | "unauthorized"
   | "config";
 
-/** Błąd transportu; kod HTTP mapuje się na błąd, nigdy na zgodę. */
+/** Błąd transportu; kod odpowiedzi HTTP jest mapowany na kod błędu, a status zachowywany w `httpStatus`. */
 interface TransportError {
   code: TransportErrorCode;
   message: string;

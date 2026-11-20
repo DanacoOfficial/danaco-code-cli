@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Narzędzie ScheduleWakeup: zleca wybudzenie sesji po czasie albo zdarzeniu. Narzędzie tylko
-// planuje (buduje ScheduleRequest i docina termin), a wykonaniem zajmuje się port WakeupScheduler
-// spięty przez integratora z podsystemem cron albo obserwatorem zdarzeń hooków.
+// planuje (buduje ScheduleRequest i ogranicza termin do okna konfiguracji), a wykonanie realizuje
+// port WakeupScheduler powiązany z podsystemem cron albo z obserwatorem zdarzeń hooków.
 
 import { err, newId, ok } from "../../shared/index.ts";
 import type { RandomBytes, Result } from "../../shared/index.ts";
@@ -30,7 +30,7 @@ interface WakeupScheduler {
 /** Funkcja wybierająca wykonawcę wybudzeń dla kontekstu wywołania (po katalogu sesji). */
 type WakeupResolver = (context: ToolContext) => WakeupScheduler;
 
-/** Wynik docięcia opóźnienia do granic konfiguracji. */
+/** Wynik ograniczenia opóźnienia do granic konfiguracji. */
 interface ClampedDelay {
   delaySeconds: number;
   wasClamped: boolean;
@@ -98,7 +98,7 @@ function textValue(value: unknown): string {
   return value === undefined || value === null ? "" : String(value).trim();
 }
 
-/** Dociska opóźnienie do `[minAheadS, maxAheadS]`; `wasClamped` sygnalizuje korektę wejścia. */
+/** Ogranicza opóźnienie do `[minAheadS, maxAheadS]`; `wasClamped` sygnalizuje korektę wejścia. */
 function clampDelay(delaySeconds: number, config: ScheduleConfig): ClampedDelay {
   const floored = Math.floor(delaySeconds);
   const bounded = Math.min(config.maxAheadS, Math.max(config.minAheadS, floored));
@@ -120,7 +120,7 @@ function timeCommand(delayRaw: unknown, reason: string, prompt: string, routine:
 }
 
 /**
- * Rozbiera wejście na rozkaz. `stop` ma pierwszeństwo; `event` daje wyzwalacz zdarzeniowy
+ * Przetwarza wejście na rozkaz. `stop` ma pierwszeństwo; `event` daje wyzwalacz zdarzeniowy
  * (rozszerzenie), w innym razie wymagane są `delaySeconds` i `reason` jak w referencji.
  */
 function parseWakeupInput(input: Record<string, unknown>, nowMs: number, config: ScheduleConfig): Result<WakeupCommand, ToolError> {
@@ -156,11 +156,11 @@ async function requirePermission(context: ToolContext, input: Record<string, unk
   if (decision.behavior === "ask") throw new ToolError("permission_required", decision.reason ?? "Operator approval is required for " + WAKEUP + ".", "Ask the operator to approve the action.");
 }
 
-/** Opis narzędzia dla modelu w stylu domu (instrukcje, zakaz, przykład). */
+/** Opis narzędzia dla modelu w układzie przyjętym dla narzędzi (instrukcje, zakaz, przykład). */
 const WAKEUP_DESCRIPTION = `Planuje wybudzenie sesji po zadanym czasie albo zdarzeniu; samo nie wykonuje pracy — zleca ją podsystemowi cron albo obserwatorowi zdarzeń.
 
 # Instrukcje
-- delaySeconds to liczba sekund od teraz; wartość jest docinana do okna [DANACO_SCHEDULE_MIN_AHEAD_S, DANACO_SCHEDULE_MAX_AHEAD_S], a pole wasClamped mówi, czy korekta nastąpiła.
+- delaySeconds to liczba sekund od teraz; wartość jest ograniczana do okna [DANACO_SCHEDULE_MIN_AHEAD_S, DANACO_SCHEDULE_MAX_AHEAD_S], a pole wasClamped mówi, czy korekta nastąpiła.
 - prompt opisuje, co zrobić po wybudzeniu; reason uzasadnia termin (oba wymagane, gdy stop nie jest true, a wyzwalaczem jest czas).
 - event zamiast delaySeconds planuje wybudzenie na nazwane zdarzenie (rozszerzenie ponad referencję); wtedy reason nie jest wymagany.
 - stop=true anuluje oczekujące wybudzenia i nic nowego nie planuje; zwraca liczbę anulowanych w cancelledWakeups.
@@ -174,7 +174,7 @@ Przykład: delaySeconds 300, reason „sprawdzić wynik budowania”, prompt „
 const WAKEUP_SCHEMA: JsonSchemaObject = {
   type: "object",
   properties: {
-    delaySeconds: { type: "integer", minimum: 0, description: "Sekundy od teraz do wybudzenia; docinane do okna konfiguracji. Wymagane, gdy stop nie jest true i brak event." },
+    delaySeconds: { type: "integer", minimum: 0, description: "Sekundy od teraz do wybudzenia; ograniczane do okna konfiguracji. Wymagane, gdy stop nie jest true i brak event." },
     reason: { type: "string", description: "Uzasadnienie terminu. Wymagane z wyzwalaczem czasowym, gdy stop nie jest true." },
     prompt: { type: "string", description: "Zadanie wykonywane po wybudzeniu. Wymagane, gdy stop nie jest true." },
     event: { type: "string", description: "Nazwa zdarzenia wyzwalającego wybudzenie zamiast czasu. Domyślnie brak." },

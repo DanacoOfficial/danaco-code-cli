@@ -219,8 +219,8 @@ interface ListRootsResult {
 type ServerRequestKind = "elicitation" | "sampling" | "roots";
 
 /**
- * Zgoda operatora na żądanie serwera: elicitation i sampling nie wykonują się bez potwierdzenia,
- * więc serwer MCP nie ma cichego dostępu do użytkownika ani do modelu.
+ * Zgoda operatora na żądanie serwera: elicitation i sampling nie są wykonywane bez potwierdzenia,
+ * dlatego serwer MCP nie uzyskuje dostępu do użytkownika ani do modelu bez wiedzy operatora.
  */
 interface ServerRequestConsent {
   confirm(kind: ServerRequestKind, serverName: string, summary: string): Promise<boolean>;

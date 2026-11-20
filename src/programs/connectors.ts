@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Łączy Code CLI z serwerami MCP wybranymi przez odkrywanie konfiguracji i politykę, a potem
-// rejestruje ich narzędzia pod nazwą `mcp__<serwer>__<narzędzie>`. Serwer stdio działa na dawnym
-// kliencie procesu potomnego, a serwery sieciowe, sdk i proxy przez transport z kontraktu i klienta
+// rejestruje ich narzędzia pod nazwą `mcp__<serwer>__<narzędzie>`. Serwer stdio działa na kliencie
+// procesu potomnego, a serwery sieciowe, sdk i proxy przez transport z kontraktu i klienta
 // korelującego identyfikatory. Awaria jednego serwera trafia do wykazu błędów i nie zatrzymuje reszty.
 
 import { readFileSync } from "node:fs";
@@ -38,12 +38,10 @@ import type { ElicitationPort } from "./elicitation.ts";
 import { registerSampling } from "./sampling.ts";
 import type { SamplingPort } from "./sampling.ts";
 import { registerRoots } from "./roots.ts";
-import type { Root } from "./mcp-types.ts";
-import type { ServerRequestConsent } from "./mcp-types.ts";
-import type { ListToolsResult, McpToolSpec } from "./mcp-types.ts";
-import type { McpClient } from "./transport-types.ts";
+import type { ListToolsResult, McpToolSpec, Root, ServerRequestConsent } from "./mcp-types.ts";
 import type {
   InProcessRegistry,
+  McpClient,
   NetworkPort,
   TransportDeps,
   TransportError,
@@ -88,7 +86,7 @@ interface ProgramConnectors {
   close(): void;
 }
 
-/** Zależności i zgody transportów sieciowych wstrzykiwane przez integratora; test podaje mocki. */
+/** Zależności i zgody transportów sieciowych wstrzykiwane przez integratora; w testach są to mocki. */
 interface ConnectOptions {
   cwd?: string;
   pluginServers?: Record<string, unknown>;
@@ -106,7 +104,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 // Format pliku jest ten sam co w ustawieniach serwerów MCP klienta: sekcja `mcpServers`, a w niej
-// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu pomijamy,
+// wpisy typu stdio z poleceniem, argumentami i zmiennymi środowiska. Wpisy innego typu są pomijane,
 // bo ten pojedynczy plik obsługuje transport stdio; serwery sieciowe wchodzą przez odkrywanie.
 function readServers(path: string): Record<string, StdioServer> {
   const data: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -258,7 +256,7 @@ function buildTransport(spec: TransportSpec, deps: TransportDeps) {
     case "proxy":
       return createProxyTransport(spec, deps, { inner: createHttpTransport });
     default:
-      return { ok: false as const, error: { code: "config" as const, message: `stdio server reaches the dedicated path, not the transport dispatch` } satisfies TransportError };
+      return { ok: false as const, error: { code: "config" as const, message: "stdio server reaches the dedicated path, not the transport dispatch" } satisfies TransportError };
   }
 }
 
@@ -278,7 +276,7 @@ function registerServerRequests(client: McpClient, name: string, options: Connec
   if (options.roots !== undefined) registerRoots(client, { serverName: name, roots: options.roots });
 }
 
-/** Zbiera specyfikacje serwerów: dawny pojedynczy plik (stdio), odkrywanie projektu i serwery pluginów. */
+/** Zbiera specyfikacje serwerów: pojedynczy plik połączeń (stdio), odkrywanie projektu i serwery pluginów. */
 function collectSpecs(env: EnvSource, configPath: string | undefined, options: ConnectOptions): { specs: Map<string, TransportSpec>; failures: Record<string, string> } {
   const specs = new Map<string, TransportSpec>();
   const failures: Record<string, string> = {};
@@ -359,25 +357,26 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
       return;
     }
     const client = createMcpClient(name, transport.value, deps);
-    // Zdolności żądań serwera rejestrujemy przed `initialize`, aby obsługa była gotowa, gdy serwer
+    // Zdolności żądań serwera są rejestrowane przed `initialize`, aby obsługa była gotowa, gdy serwer
     // odezwie się zaraz po `notifications/initialized`, a nie trafiał na method-not-found.
     registerServerRequests(client, name, options);
+    networkClients.set(name, client);
     const initialized = await client.initialize();
     if (!initialized.ok) {
       failures[name] = initialized.error.message;
       client.close();
+      networkClients.delete(name);
       servers.push({ name, kind: spec.kind, status: "failed", detail: initialized.error.message });
       return;
     }
-    networkClients.set(name, client);
     const register = async (): Promise<void> => {
       let cursor: string | undefined;
       do {
         const listed = await client.request("tools/list", cursor !== undefined ? { cursor } : undefined);
-        if (!listed.ok) break;
-        const result = listed.value as ListToolsResult;
-        for (const tool of result.tools ?? []) addTool(networkTool(name, tool, client));
-        cursor = result.nextCursor;
+        if (!listed.ok || !isRecord(listed.value)) break;
+        const result = listed.value as unknown as ListToolsResult;
+        for (const tool of Array.isArray(result.tools) ? result.tools : []) if (isRecord(tool) && typeof tool["name"] === "string") addTool(networkTool(name, tool, client));
+        cursor = typeof result.nextCursor === "string" ? result.nextCursor : undefined;
       } while (cursor !== undefined);
     };
     registrations.push(register);
@@ -389,11 +388,23 @@ async function connectPrograms(registry: ToolRegistry, env: EnvSource, options: 
       const prompts = await listAllPrompts(client);
       if (prompts.ok) for (const command of promptCommands(name, prompts.value, client)) promptList.push(command);
     }
-    servers.push({ name, kind: spec.kind, status: "connected", ...(spec.kind === "proxy" || spec.kind.startsWith("http") || spec.kind === "streamable-http" ? { detail: (spec as { url?: string }).url } : {}) });
+    servers.push({ name, kind: spec.kind, status: "connected", ...(spec.kind === "proxy" || spec.kind === "http" || spec.kind === "streamable-http" ? { detail: spec.url } : {}) });
+  };
+
+  // Wyjątek z jednego serwera sieciowego (np. uszkodzona odpowiedź `initialize`) trafia do wykazu
+  // błędów, a jego klient jest zamykany; pozostałe serwery łączą się dalej.
+  const failNetwork = (name: string, kind: string, error: unknown): void => {
+    const message = error instanceof Error ? error.message : String(error);
+    failures[name] = message;
+    networkClients.get(name)?.close();
+    networkClients.delete(name);
+    servers.push({ name, kind, status: "failed", detail: message });
   };
 
   await Promise.all(
-    [...collected.specs].map(([name, spec]) => (spec.kind === "stdio" ? connectStdio(name, spec) : connectNetwork(name, spec))),
+    [...collected.specs].map(([name, spec]) =>
+      spec.kind === "stdio" ? connectStdio(name, spec) : connectNetwork(name, spec).catch((error: unknown) => failNetwork(name, spec.kind, error)),
+    ),
   );
 
   const provider: McpClientProvider = { serverNames: () => [...networkClients.keys()], getClient: (name) => networkClients.get(name) };

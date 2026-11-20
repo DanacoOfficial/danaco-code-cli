@@ -1,4 +1,6 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+
 # Zespół i komunikacja (src/tools/agents, src/tools/tasks)
 
 Warstwa komunikacji agent↔agent, zespołu i kolejki zadań. Wiadomość nie podnosi uprawnień adresata,

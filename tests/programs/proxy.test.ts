@@ -140,7 +140,9 @@ test("a failure to build or open the inner transport fails the proxy open and th
   );
   const openResult = await openFail.transport.open({ message: () => {}, closed: () => {} });
   expect(openResult.ok).toBe(false);
+  if (!openResult.ok) expect(openResult.error.code).toBe("unauthorized");
   expect(openFail.connection.state).toBe("failed");
+  expect(openEvents.map((event) => event.kind)).toEqual(["connecting", "failed"]);
 });
 
 test("an inner drop within the reconnect budget rebuilds the inner transport and returns to ready", async () => {

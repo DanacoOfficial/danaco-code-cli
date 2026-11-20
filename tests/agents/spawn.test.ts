@@ -25,14 +25,14 @@ function hook(result: SpawnHookResult): SpawnHook {
 
 test("resolveSpawn spawns with no rewrites when every hook passes", () => {
   const decision = resolveSpawn(baseSpec(), [hook({ pass: true }), hook({ pass: true })], false);
-  expect(decision.type).toBe("spawn");
-  if (decision.type === "spawn") expect(decision.rewritten).toEqual([]);
+  if (decision.type !== "spawn") throw new Error("expected a spawn");
+  expect(decision.rewritten).toEqual([]);
 });
 
 test("resolveSpawn denies with the hook reason when a hook denies", () => {
   const decision = resolveSpawn(baseSpec(), [hook({ deny: "policy" })], false);
-  expect(decision.type).toBe("deny");
-  if (decision.type === "deny") expect(decision.reason).toBe("policy");
+  if (decision.type !== "deny") throw new Error("expected a denial");
+  expect(decision.reason).toBe("policy");
 });
 
 test("resolveSpawn throws when a hook denies while the signal is already aborted", () => {
@@ -41,11 +41,9 @@ test("resolveSpawn throws when a hook denies while the signal is already aborted
 
 test("resolveSpawn merges a rewrite and records the changed field names", () => {
   const decision = resolveSpawn(baseSpec(), [hook({ rewrite: { modelCode: "o1" } })], false);
-  expect(decision.type).toBe("spawn");
-  if (decision.type === "spawn") {
-    expect(decision.spec.modelCode).toBe("o1");
-    expect(decision.rewritten).toContain("modelCode");
-  }
+  if (decision.type !== "spawn") throw new Error("expected a spawn");
+  expect(decision.spec.modelCode).toBe("o1");
+  expect(decision.rewritten).toContain("modelCode");
 });
 
 test("resolveSpawn treats a hook that neither passes nor rewrites as a refusal", () => {

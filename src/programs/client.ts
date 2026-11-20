@@ -37,6 +37,8 @@ const DEFAULT_CLIENT_INFO: McpClientInfo = {
   version: "1.1.0",
 };
 
+const JSON_RPC_INTERNAL_ERROR = -32603;
+
 function clientError(code: TransportErrorCode, message: string): TransportError {
   return { code, message };
 }
@@ -143,7 +145,14 @@ class StandardMcpClient implements McpClient {
       return;
     }
     const controller = new AbortController();
-    const result = await handler(message.params, controller.signal);
+    let result: Awaited<ReturnType<ServerRequestHandler>>;
+    try {
+      result = await handler(message.params, controller.signal);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      await this.#transport.send({ jsonrpc: "2.0", id: message.id, error: { code: JSON_RPC_INTERNAL_ERROR, message: `Server request handler failed: ${reason}` } });
+      return;
+    }
     if (result.ok) await this.#transport.send({ jsonrpc: "2.0", id: message.id, result: result.value });
     else await this.#transport.send({ jsonrpc: "2.0", id: message.id, error: result.error });
   }

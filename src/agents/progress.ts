@@ -22,6 +22,7 @@ function readProgressConfig(env?: EnvSource): ProgressConfig {
 }
 
 function summarize(text: string, limit: number = DEFAULT_SUMMARY_LIMIT): string {
+  if (limit < 1) return "";
   const collapsed = text.replace(/\s+/g, " ").trim();
   return collapsed.length <= limit ? collapsed : collapsed.slice(0, limit - 1) + "…";
 }

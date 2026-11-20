@@ -109,6 +109,27 @@ describe("mcp remove", () => {
     expect(again.code).toBe(0);
     expect(again.lines[0]).toContain("No MCP server");
   });
+
+  test("a name inherited from the object prototype is reported as missing and leaves the config untouched", () => {
+    const original = JSON.stringify({ mcpServers: { srv: { command: "a" } } });
+    const files = { [PROJECT]: original };
+    const { deps } = makeDeps(files);
+    const result = runMcpCommand(["remove", "toString"], deps);
+    expect(result.code).toBe(0);
+    expect(result.lines[0]).toContain("No MCP server");
+    expect(files[PROJECT]).toBe(original);
+  });
+
+  test("a config file holding a JSON array is rejected as not a JSON object", () => {
+    const { deps, files } = makeDeps({ [PROJECT]: "[]" });
+    const removed = runMcpCommand(["remove", "srv"], deps);
+    expect(removed.code).toBe(1);
+    expect(removed.lines.join("\n")).toContain("is not a JSON object");
+    const added = runMcpCommand(["add", "srv", "node"], deps);
+    expect(added.code).toBe(1);
+    expect(added.lines.join("\n")).toContain("is not a JSON object");
+    expect(files[PROJECT]).toBe("[]");
+  });
 });
 
 describe("mcp list and get", () => {

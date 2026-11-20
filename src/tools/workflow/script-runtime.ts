@@ -69,7 +69,7 @@ function parseJudgment(completion: AgentCompletion): Judgment {
   return { approved, reason: completion.text };
 }
 
-/** Konkretny WorkflowScriptApi; każde agent() przechodzi przez journal, budżet i schemat wyjścia. */
+/** Implementacja `WorkflowScriptApi`; każde agent() przechodzi przez journal, budżet i schemat wyjścia. */
 class ScriptRuntime implements WorkflowScriptApi {
   private callCounter = 0;
   private phaseCounter = 0;

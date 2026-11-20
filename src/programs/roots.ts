@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Roots MCP: serwer pyta o katalogi robocze (`roots/list`); udostępniamy tylko katalogi z zakresu Code CLI,
-// opcjonalna zgoda operatora może je zablokować, a zmianę zbioru zgłaszamy serwerowi powiadomieniem.
+// Roots MCP: serwer pyta o katalogi robocze (`roots/list`); udostępniane są tylko katalogi z zakresu Code CLI,
+// opcjonalna zgoda operatora może je zablokować, a zmiana zbioru jest zgłaszana serwerowi powiadomieniem.
 
 import { ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";

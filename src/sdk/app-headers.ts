@@ -23,7 +23,7 @@ const TOOLS_MAX_BYTES = 7168;
 const TOOL_NAME_MAX_BYTES = 256;
 
 function escapeNonAscii(text: string): string {
-  return text.replace(/[\u007f-￿]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
+  return text.replace(/[\u007f-\uffff]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 }
 
 /** Lista JSON nazw narzędzi: najwyżej 64 wpisy i 7168 bajtów; nazwy puste lub zbyt długie są pomijane. */

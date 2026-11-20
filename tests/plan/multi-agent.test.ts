@@ -15,6 +15,7 @@ import {
   synthesisPrompt,
   PlanError,
   DEFAULT_PLAN_MAX_TURNS,
+  DEFAULT_BRANCH_TURNS,
 } from "../../src/plan/multi-agent.ts";
 import type { AgentCompletion, PlanBranch, WorkflowScriptApi } from "../../src/agents/shared-types.ts";
 
@@ -33,7 +34,7 @@ function completion(text: string, status: AgentCompletion["status"] = "completed
   };
 }
 
-/** Mock portu WorkflowScriptApi; zapisuje prompty i odpowiada echem roli z promptu. */
+/** Mock portu WorkflowScriptApi; zapisuje prompty i odpowiada tekstem utworzonym z początku promptu. */
 function fakeApi(agentImpl?: (prompt: string) => AgentCompletion): { api: WorkflowScriptApi; prompts: string[] } {
   const prompts: string[] = [];
   const api: WorkflowScriptApi = {
@@ -100,6 +101,18 @@ describe("buildMultiAgentPlan", () => {
     expect(built.value.branches.every((branch) => branch.model === "sonnet-5-5")).toBe(true);
     expect(built.value.branches.every((branch) => branch.stopAfterTurns === 1)).toBe(true);
     expect(built.value.critic?.model).toBe("sonnet-5-5");
+  });
+
+  test("Non-finite turn budgets fall back to the defaults and fractional ones are floored.", () => {
+    const nonFinite = buildMultiAgentPlan({ goal: "cel", maxTurns: Number.NaN, branchTurns: Number.POSITIVE_INFINITY });
+    expect(nonFinite.ok).toBe(true);
+    if (!nonFinite.ok) return;
+    expect(nonFinite.value.maxTurns).toBe(DEFAULT_PLAN_MAX_TURNS);
+    expect(nonFinite.value.branches.every((branch) => branch.stopAfterTurns === DEFAULT_BRANCH_TURNS)).toBe(true);
+    expect(nonFinite.value.critic?.stopAfterTurns).toBe(DEFAULT_BRANCH_TURNS);
+    const fractional = buildMultiAgentPlan({ goal: "cel", maxTurns: 7.9, branchTurns: 2.5 });
+    expect(fractional.ok && fractional.value.maxTurns).toBe(7);
+    expect(fractional.ok && fractional.value.branches.every((branch) => branch.stopAfterTurns === 2)).toBe(true);
   });
 });
 

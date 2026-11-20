@@ -37,6 +37,7 @@ function tick(times = 3): Promise<void> {
 interface FakeClock {
   clock: Clock;
   advance(ms: number): void;
+  pending(): number;
 }
 
 function fakeClock(): FakeClock {
@@ -66,6 +67,7 @@ function fakeClock(): FakeClock {
         t.cb();
       }
     },
+    pending: () => timers.length,
   };
 }
 
@@ -247,6 +249,26 @@ test("po zerwaniu gniazda transport łączy się ponownie i dostarcza nowe wiado
   expect(rec.messages.length).toBe(1);
   expect(net.calls.length).toBe(2);
   built.value.close();
+});
+
+test("zamknięcie anuluje zaplanowane ponowne połączenie i nie wykonuje kolejnych prób", async () => {
+  const net = mockNet();
+  const fc = fakeClock();
+  const first = mockSocket();
+  net.setWs(() => Promise.resolve(ok(first.port)));
+  const built = createWsTransport({ kind: "ws", url: "ws://127.0.0.1/mcp" }, deps(net, fc.clock, limits()));
+  if (!built.ok) throw new Error("brak transportu");
+  const rec = recorder();
+  await built.value.open(rec.handlers);
+  first.drop("zerwane");
+  expect(fc.pending()).toBe(1);
+  built.value.close();
+  expect(fc.pending()).toBe(0);
+  fc.advance(60_000);
+  await tick();
+  expect(net.calls.length).toBe(1);
+  expect(rec.closes.length).toBe(0);
+  expect(built.value.closed).toBe(true);
 });
 
 test("wyczerpanie prób ponowienia zgłasza zerwanie przez handlers.closed", async () => {

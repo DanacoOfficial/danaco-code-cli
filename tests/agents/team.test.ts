@@ -164,6 +164,8 @@ test("team event builders and the bus route by kind, to any and keep a bounded l
   expect(any).toEqual(["TeammateIdle", "TaskCompleted", "TeammateIdle"]);
   expect(bus.recent().length).toBe(2);
   expect(bus.recent(1).length).toBe(1);
+  expect(bus.recent(0)).toEqual([]);
+  expect(bus.recent(-1)).toEqual([]);
 });
 
 test("forwardToHook forwards only TaskCompleted events carrying a task id", () => {

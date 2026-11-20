@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Testy narzędzia SubagentHandback: walidacja raportu, ocena włączenia, widok wyniku, wykonanie
 // narzędzia (zwrot przyjęty, odrzucony, odmowa uprawnień) oraz schemat wejścia.
 

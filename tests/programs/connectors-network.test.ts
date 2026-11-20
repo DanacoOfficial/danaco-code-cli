@@ -2,6 +2,11 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Testy łączenia z serwerami MCP przez transport SDK: rejestracja narzędzi i zasobów, izolacja
+// nieudanych połączeń, zgoda użytkownika na elicitation i sampling oraz odporność na uszkodzony plik
+// konfiguracji.
+
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,8 +15,7 @@ import { connectPrograms } from "../../src/programs/connectors.ts";
 import { createInProcessRegistry, createInProcessServer } from "../../src/programs/transport-sdk.ts";
 import { systemClock } from "../../src/shared/index.ts";
 import { ToolRegistry } from "../../src/tools/tool.ts";
-import type { JsonRpcMessage } from "../../src/programs/transport-types.ts";
-import type { NetworkPort, TransportError } from "../../src/programs/transport-types.ts";
+import type { JsonRpcMessage, NetworkPort, TransportError } from "../../src/programs/transport-types.ts";
 
 let workspace = "";
 
@@ -24,7 +28,6 @@ const network: NetworkPort = {
 
 // Serwer MCP w tym samym procesie odpowiadający na podstawowe metody protokołu.
 function memoryServer(name: string) {
-  let changed: (() => void) | undefined;
   const server = createInProcessServer({
     name,
     onMessage(message: JsonRpcMessage, reply: (m: JsonRpcMessage) => void) {
@@ -42,11 +45,8 @@ function memoryServer(name: string) {
         reply({ jsonrpc: "2.0", id, result: { resources: [{ uri: "mem://a", name: "a" }] } });
       else if (id !== undefined) reply({ jsonrpc: "2.0", id, result: {} });
     },
-    onClose: () => {
-      changed = undefined;
-    },
   });
-  return { server, fire: () => changed?.() };
+  return { server };
 }
 
 beforeAll(() => {

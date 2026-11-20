@@ -44,25 +44,40 @@ type ConnectOutcome =
 
 /** Ściga nawiązanie połączenia z limitem czasu; po przekroczeniu zwraca znacznik przekroczenia. */
 function raceConnect(promise: Promise<Result<WebSocketPort, TransportError>>, clock: TransportDeps["clock"], ms: number): Promise<ConnectOutcome> {
-  if (ms <= 0) return promise.then((result) => ({ kind: "done", result }));
+  const settled = promise.then(
+    (result): ConnectOutcome => ({ kind: "done", result }),
+    (error: unknown): ConnectOutcome => ({ kind: "done", result: err({ code: "network", message: describeError(error) }) }),
+  );
+  if (ms <= 0) return settled;
   return new Promise((resolve) => {
-    const stop = clock.setTimeout(() => resolve({ kind: "timeout" }), ms);
-    promise.then(
-      (result) => {
-        stop();
-        resolve({ kind: "done", result });
-      },
-      (error: unknown) => {
-        stop();
-        resolve({ kind: "done", result: err({ code: "network", message: describeError(error) }) });
-      },
-    );
+    let timedOut = false;
+    const stop = clock.setTimeout(() => {
+      timedOut = true;
+      resolve({ kind: "timeout" });
+    }, ms);
+    void settled.then((outcome) => {
+      stop();
+      if (!timedOut) {
+        resolve(outcome);
+        return;
+      }
+      if (outcome.kind === "done" && outcome.result.ok) closeQuietly(outcome.result.value);
+    });
   });
+}
+
+/** Zamyka gniazdo nawiązane po przekroczeniu limitu czasu, aby nie pozostawało otwarte i nieużywane. */
+function closeQuietly(socket: WebSocketPort): void {
+  try {
+    socket.close(1000, "przekroczono limit czasu połączenia");
+  } catch {
+    // Błąd zamykania nieużywanego gniazda nie ma znaczenia dla wyniku połączenia.
+  }
 }
 
 /**
  * Transport WebSocket. Ramkuje po jednej wiadomości JSON-RPC, podtrzymuje łącze pingiem, a po
- * nieoczekiwanym zerwaniu łączy się ponownie z wykładniczym odstępem. Pakiet `WebSocketPort` nie
+ * nieoczekiwanym zerwaniu łączy się ponownie z wykładniczym odstępem. Port `WebSocketPort` nie
  * udostępnia ramek ping protokołu, dlatego podtrzymanie wysyła powiadomienie `ping` warstwy MCP.
  */
 class WsTransport implements McpTransport {
@@ -76,6 +91,7 @@ class WsTransport implements McpTransport {
   #keepAliveStop: (() => void) | undefined;
   #lastActivity = 0;
   #reconnects = 0;
+  #cancelReconnect: (() => void) | undefined;
   #opened = false;
   #closed = false;
 
@@ -114,6 +130,7 @@ class WsTransport implements McpTransport {
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
+    this.#cancelReconnect?.();
     this.#stopKeepAlive();
     try {
       this.#socket?.close(1000, "klient zamyka połączenie");
@@ -188,7 +205,8 @@ class WsTransport implements McpTransport {
     this.#reconnects += 1;
     const delay = backoff({ attempt: this.#reconnects, baseMs: WS_RECONNECT_BASE_MS, capMs: WS_RECONNECT_CAP_MS });
     this.#note(`ponowne łączenie za ${Math.round(delay)} ms`);
-    this.#deps.clock.setTimeout(() => {
+    this.#cancelReconnect = this.#deps.clock.setTimeout(() => {
+      this.#cancelReconnect = undefined;
       void this.#reconnect();
     }, delay);
   }
@@ -202,6 +220,7 @@ class WsTransport implements McpTransport {
   #fail(reason: string): void {
     if (this.#closed) return;
     this.#closed = true;
+    this.#cancelReconnect?.();
     this.#note(`zerwane: ${reason}`);
     this.#handlers?.closed({ reason });
   }

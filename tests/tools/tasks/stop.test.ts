@@ -28,7 +28,10 @@ test("TaskStop cancels a task and records the reason in its history", async () =
   const result = await call(reg, ctx, "TaskStop", { taskId: "1", reason: "no longer needed" });
   expect(result.text).toContain("stopped");
   expect(result.isError).not.toBe(true);
-  expect(readState(ctx).tasks["1"]!["status"]).toBe("cancelled");
+  const task = readState(ctx).tasks["1"]!;
+  expect(task["status"]).toBe("cancelled");
+  const history = task["history"] as Array<{ comment?: string }>;
+  expect(history.some((entry) => entry.comment === "no longer needed")).toBe(true);
 });
 
 test("TaskStop stops several tasks at once through ids", async () => {

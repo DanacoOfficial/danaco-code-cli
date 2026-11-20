@@ -14,6 +14,11 @@ const ACCOUNT_WINDOWS: readonly string[] = ["5h", "7d"];
 const CLAIM_WINDOWS: Readonly<Record<string, string>> = { five_hour: "5h", seven_day: "7d" };
 const INFINITY = Number.POSITIVE_INFINITY;
 
+/** Zwraca okno konta dla przyczyny odrzucenia; nazwa spoza tabeli, także nazwa z prototypu obiektu, daje `undefined`. */
+function claimWindow(claim: string): string | undefined {
+  return Object.hasOwn(CLAIM_WINDOWS, claim) ? CLAIM_WINDOWS[claim] : undefined;
+}
+
 type LowerHeaders = Readonly<Record<string, string | undefined>>;
 
 type ExclusionKind = "limit" | "unknown" | "replace" | "denied";
@@ -110,7 +115,7 @@ function rejectedWindows(headers: LowerHeaders): Map<string, number | undefined>
   for (const [window, entry] of ratelimitWindows(headers)) if (entry.status === "rejected") rejected.set(window, entry.reset);
   if (rejected.size > 0 || overallStatus(headers) !== "rejected") return rejected;
   const claim = (headers[RATELIMIT_PREFIX + "representative-claim"] ?? "").trim();
-  if (claim) rejected.set(CLAIM_WINDOWS[claim] ?? claim, toFloat(headers[RATELIMIT_PREFIX + "reset"]));
+  if (claim) rejected.set(claimWindow(claim) ?? claim, toFloat(headers[RATELIMIT_PREFIX + "reset"]));
   return rejected;
 }
 
@@ -123,7 +128,7 @@ function modelScopedRejection(headers: LowerHeaders): boolean {
   const rejected = rejectedWindows(headers);
   for (const window of rejected.keys()) if (ACCOUNT_WINDOWS.includes(window)) return false;
   const claim = rejectionClaim(headers);
-  if (claim) return !(claim in CLAIM_WINDOWS);
+  if (claim) return claimWindow(claim) === undefined;
   return rejected.size > 0;
 }
 
@@ -192,7 +197,7 @@ function exclusionFor(
     }
   } else if (unified !== undefined && unified !== 0) {
     candidates.push(unified);
-    window = CLAIM_WINDOWS[claim] ?? (claim || null);
+    window = claimWindow(claim) ?? (claim || null);
   }
   if (retry !== undefined) {
     candidates.push(retry);

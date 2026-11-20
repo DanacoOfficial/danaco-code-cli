@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { expect, test } from "bun:test";
 import { summarizeValidation, validatePlugin } from "../../src/plugins/validate.ts";
 import type { PluginFs } from "../../src/plugins/manifest.ts";

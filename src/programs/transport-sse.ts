@@ -3,10 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Transport MCP po Server-Sent Events: kanał zdarzeń serwera (GET) z osobnym kanałem żądań (POST)
-// oraz ponowne łączenie z identyfikatorem ostatniego zdarzenia. Plik udostępnia też wspólne
-// funkcje sieciowe (parser SSE, limity czasu, mapowanie błędów HTTP) używane przez pozostałe
-// transporty sieciowe tego modułu.
+// Transport MCP po Server-Sent Events: kanał zdarzeń serwera (GET), osobny kanał żądań (POST) i ponowne
+// łączenie z identyfikatorem ostatniego zdarzenia. Plik udostępnia też wspólne funkcje sieciowe
+// (parser SSE, limity czasu, mapowanie błędów HTTP) używane przez pozostałe transporty sieciowe.
 
 import { backoff, err, ok } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
@@ -28,7 +27,7 @@ const SSE_MAX_RECONNECTS = 5;
 const SSE_RECONNECT_BASE_MS = 500;
 const SSE_RECONNECT_CAP_MS = 10_000;
 const DIAG_NOTES = 8;
-const LOOPBACK_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "::1", "0.0.0.0"];
+const LOOPBACK_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"];
 
 /** Pojedyncze zdarzenie SSE złożone przez parser z wierszy strumienia. */
 interface SseEvent {
@@ -213,6 +212,7 @@ class SseTransport implements McpTransport {
   #lifecycle: AbortController | undefined;
   #lastEventId: string | undefined;
   #reconnects = 0;
+  #cancelReconnect: (() => void) | undefined;
   #opened = false;
   #closed = false;
 
@@ -259,6 +259,7 @@ class SseTransport implements McpTransport {
   close(): void {
     if (this.#closed) return;
     this.#closed = true;
+    this.#cancelReconnect?.();
     this.#lifecycle?.abort();
     this.#note("zamknięte przez klienta");
   }
@@ -385,7 +386,8 @@ class SseTransport implements McpTransport {
     this.#reconnects += 1;
     const delay = backoff({ attempt: this.#reconnects, baseMs: SSE_RECONNECT_BASE_MS, capMs: SSE_RECONNECT_CAP_MS });
     this.#note(`ponowne łączenie za ${Math.round(delay)} ms`);
-    this.#deps.clock.setTimeout(() => {
+    this.#cancelReconnect = this.#deps.clock.setTimeout(() => {
+      this.#cancelReconnect = undefined;
       void this.#reconnect();
     }, delay);
   }
@@ -399,6 +401,7 @@ class SseTransport implements McpTransport {
   #fail(reason: string): void {
     if (this.#closed) return;
     this.#closed = true;
+    this.#cancelReconnect?.();
     this.#note(`zerwane: ${reason}`);
     this.#handlers?.closed({ reason });
   }

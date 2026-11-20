@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { connectPrograms, contentText, readServers } from "../../src/programs/connectors.ts";
+import { createInProcessRegistry, createInProcessServer } from "../../src/programs/transport-sdk.ts";
+import type { JsonRpcMessage } from "../../src/programs/transport-types.ts";
 import { ToolRegistry } from "../../src/tools/tool.ts";
 
 let workspace = "";
@@ -92,11 +94,9 @@ test("a server that cannot start is reported as a failure and does not stop the 
   try {
     expect(Object.keys(connectors.failures)).toEqual(["broken"]);
     expect(connectors.tools).toContain("mcp__fake__echo");
-  } catch (error) {
+  } finally {
     connectors.close();
-    throw error;
   }
-  connectors.close();
 });
 
 test("without a connection file nothing is started and entries of other transports are skipped", async () => {
@@ -107,7 +107,7 @@ test("without a connection file nothing is started and entries of other transpor
   expect(readServers(path)).toEqual({ local: { command: "run", args: ["a"], env: { A: "1" } } });
 });
 
-test("a corrupt connection file is recorded as a failure instead of crashing connectPrograms (F1)", async () => {
+test("a corrupt connection file is recorded as a failure instead of crashing connectPrograms", async () => {
   const badPath = join(workspace, "corrupt-servers.json");
   writeFileSync(badPath, "{ this is not valid json ");
   const registry = new ToolRegistry();
@@ -120,7 +120,7 @@ test("a corrupt connection file is recorded as a failure instead of crashing con
   }
 });
 
-test("a missing connection file is ignored without a failure (F1)", async () => {
+test("a missing connection file is ignored without a failure", async () => {
   const missing = join(workspace, "no-such-servers.json");
   const registry = new ToolRegistry();
   const connectors = await connectPrograms(registry, { DANACO_PROGRAMS_CONFIG: missing });
@@ -135,4 +135,56 @@ test("a missing connection file is ignored without a failure (F1)", async () => 
 test("contentText joins text blocks and names the other block types", () => {
   expect(contentText([{ type: "text", text: "a" }, { type: "image", data: "x" }])).toBe("a\n[image]");
   expect(contentText("x")).toBe("");
+});
+
+// Serwer w procesie odpowiadający wskazanymi wynikami na `initialize` i `tools/list`.
+function scriptedServer(name: string, results: { initialize: unknown; toolsList: unknown }) {
+  return createInProcessServer({
+    name,
+    onMessage(message: JsonRpcMessage, reply: (response: JsonRpcMessage) => void) {
+      const { id, method } = message as { id?: number; method?: string };
+      if (id === undefined) return;
+      const result = method === "initialize" ? results.initialize : method === "tools/list" ? results.toolsList : {};
+      reply({ jsonrpc: "2.0", id, result });
+    },
+  });
+}
+
+const goodInit = { protocolVersion: "x", capabilities: { tools: {} }, serverInfo: { name: "s", version: "1" } };
+
+test("a network server with a null initialize result is a failure and does not stop the others", async () => {
+  const inProcess = createInProcessRegistry();
+  inProcess.register(scriptedServer("bad", { initialize: null, toolsList: {} }));
+  inProcess.register(scriptedServer("good", { initialize: goodInit, toolsList: { tools: [{ name: "echo", inputSchema: { type: "object" } }] } }));
+  const registry = new ToolRegistry();
+  const connectors = await connectPrograms(
+    registry,
+    { DANACO_PROGRAMS_CALL_TIMEOUT_MS: "2000" },
+    { pluginServers: { bad: { type: "sdk", serverId: "bad" }, good: { type: "sdk", serverId: "good" } }, inProcess },
+  );
+  try {
+    expect(Object.keys(connectors.failures)).toEqual(["bad"]);
+    expect(connectors.servers.find((server) => server.name === "bad")?.status).toBe("failed");
+    expect(connectors.provider.serverNames()).toEqual(["good"]);
+    expect(connectors.tools).toContain("mcp__good__echo");
+  } finally {
+    connectors.close();
+  }
+});
+
+test("a null or malformed tools/list result registers no tools and keeps the server connected", async () => {
+  const inProcess = createInProcessRegistry();
+  inProcess.register(scriptedServer("nulled", { initialize: goodInit, toolsList: null }));
+  inProcess.register(scriptedServer("mixed", { initialize: goodInit, toolsList: { tools: [null, { name: 7 }, { name: "ok", inputSchema: { type: "object" } }] } }));
+  const connectors = await connectPrograms(
+    new ToolRegistry(),
+    { DANACO_PROGRAMS_CALL_TIMEOUT_MS: "2000" },
+    { pluginServers: { nulled: { type: "sdk", serverId: "nulled" }, mixed: { type: "sdk", serverId: "mixed" } }, inProcess },
+  );
+  try {
+    expect(connectors.failures).toEqual({});
+    expect(connectors.tools).toEqual(["mcp__mixed__ok"]);
+  } finally {
+    connectors.close();
+  }
 });

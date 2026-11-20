@@ -48,7 +48,8 @@ class TeamEventBus {
   }
 
   recent(limit?: number): TeamEvent[] {
-    return limit === undefined ? [...this.#log] : this.#log.slice(-limit);
+    if (limit === undefined) return [...this.#log];
+    return limit > 0 ? this.#log.slice(-limit) : [];
   }
 }
 

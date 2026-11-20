@@ -135,10 +135,7 @@ function matchesType(value: unknown, type: JsonSchemaType): boolean {
   }
 }
 
-/**
- * Sprawdza pojedynczą wartość względem pola schematu: typ, wyliczenie, zakres liczby,
- * długość i wzorzec tekstu, elementy tablicy oraz rekurencyjnie obiekt zagnieżdżony.
- */
+/** Sprawdza wartość względem pola schematu: typ, wyliczenie, zakresy, wzorzec, elementy i obiekt zagnieżdżony. */
 function checkProperty(value: unknown, property: JsonSchemaProperty, path: string, issues: SchemaIssue[]): void {
   const types = property.type === undefined ? [] : Array.isArray(property.type) ? property.type : [property.type];
   if (types.length > 0 && !types.some((type) => matchesType(value, type))) {
@@ -211,6 +208,7 @@ class ToolRegistry {
     return ok(undefined);
   }
 
+  /** Usuwa narzędzie; zwraca `true`, gdy było zarejestrowane. */
   unregister(name: string): boolean {
     return this.#tools.delete(name);
   }

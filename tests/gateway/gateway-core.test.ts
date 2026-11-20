@@ -92,6 +92,26 @@ describe("account exclusion compared with the original gateway", () => {
     }
   });
 
+  test("a rejection claim named like an object property is treated as an unknown claim", () => {
+    const headers = (claim: string): Record<string, string> => ({
+      "anthropic-ratelimit-unified-status": "rejected",
+      "anthropic-ratelimit-unified-representative-claim": claim,
+      "anthropic-ratelimit-unified-reset": "5000",
+    });
+    const known = exclusionFor(429, headers("five_hour"), 100, "danaco-opus-4-1", 0);
+    expect(known.window).toBe("5h");
+    expect(known.model).toBe("");
+    const unknown = exclusionFor(429, headers("not_a_window"), 100, "danaco-opus-4-1", 0);
+    expect(unknown.window).toBe("not_a_window");
+    expect(unknown.model).toBe("danaco-opus-4-1");
+    for (const claim of ["constructor", "toString", "hasOwnProperty"]) {
+      const result = exclusionFor(429, headers(claim), 100, "danaco-opus-4-1", 0);
+      expect(result.window).toBe(claim);
+      expect(result.model).toBe("danaco-opus-4-1");
+      expect(result.until).toBe(5000);
+    }
+  });
+
   test("provider rejection matches the original for every status and header combination", () => {
     for (const entry of original.rejections) {
       const input = entry.input as { status: number; headers: Record<string, string>; codes?: number[] };

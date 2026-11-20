@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Księgowanie wyniku agenta: podział zużycia na wejście, wyjście, pamięć podręczną i myślenie oraz
 // statystyka wywołań narzędzi, sumowane w AgentAccounting zwracanym przez narzędzie Agent.
 

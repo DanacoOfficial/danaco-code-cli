@@ -26,8 +26,10 @@ const schema: JsonSchemaObject = {
 };
 
 test("validate: a complete valid input passes and is returned unchanged", () => {
-  const result = validateInput(schema, { path: "/a", limit: 3, mode: "json", tags: ["x"], options: { deep: true } });
+  const input = { path: "/a", limit: 3, mode: "json", tags: ["x"], options: { deep: true } };
+  const result = validateInput(schema, input);
   expect(result.ok).toBe(true);
+  expect(result.ok && result.value).toBe(input);
 });
 
 test("validate: every violation is reported at once with its field path", () => {
@@ -36,6 +38,13 @@ test("validate: every violation is reported at once with its field path", () => 
   if (result.ok) return;
   const paths = result.error.map((issue) => issue.path).sort();
   expect(paths).toEqual(["extra", "limit", "mode", "options.deep", "path", "tags[0]"]);
+});
+
+test("validate: field names inherited from the object prototype are reported as unknown", () => {
+  const result = validateInput(schema, { path: "/a", constructor: 1, toString: 2 });
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.map((issue) => issue.path).sort()).toEqual(["constructor", "toString"]);
 });
 
 test("validate: input that is not an object is rejected before any field check", () => {
@@ -101,4 +110,10 @@ test("registry: call validates input, runs the tool and maps failures to tool er
   registry.register({ ...echo, name: "Boom", run: async () => { throw new ToolError("not_found", "missing", "check the path"); } });
   const boom = await registry.call("Boom", { text: "x" }, context);
   expect(!boom.ok && boom.error.code === "not_found" && boom.error.hint).toBe("check the path");
+  registry.register({ ...echo, name: "Crash", run: async () => { throw new Error("kaboom"); } });
+  const crash = await registry.call("Crash", { text: "x" }, context);
+  expect(!crash.ok && crash.error.code === "tool_failed" && crash.error.message).toBe("kaboom");
+  registry.register({ ...echo, name: "Raw", run: async () => { throw "plain failure"; } });
+  const raw = await registry.call("Raw", { text: "x" }, context);
+  expect(!raw.ok && raw.error.code === "tool_failed" && raw.error.message).toBe("plain failure");
 });

@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Prompty MCP: wykaz z paginacją, pobranie promptu z argumentami i powiadomienie o zmianie wykazu.
-// Prompty serwera udostępniamy jako polecenia „/” poprzez neutralny opis PromptCommand dla integratora.
+// Prompty serwera są udostępniane jako polecenia „/” poprzez neutralny opis PromptCommand dla integratora.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -18,7 +18,7 @@ import type {
   PromptMessage,
 } from "./mcp-types.ts";
 
-// Ograniczenie liczby stron chroni przed serwerem, który w kółko oddaje ten sam kursor paginacji.
+// Ograniczenie liczby stron chroni przed serwerem, który wielokrotnie zwraca ten sam kursor paginacji.
 const MAX_PROMPT_PAGES = 1000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

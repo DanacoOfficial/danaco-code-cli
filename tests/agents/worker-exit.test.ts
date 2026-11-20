@@ -7,6 +7,8 @@
 
 import { expect, test } from "bun:test";
 import {
+  CAUSE_SETCWD,
+  CAUSE_SPARE_POSTCLAIM,
   accountExit,
   cleanText,
   clip,
@@ -153,4 +155,9 @@ test("a missing working directory on boot is reported as cwd gone", () => {
   const input = facts({ code: 1, exitCause: "setcwd", cwdMissing: true, cwd: "/gone" });
   const action = decideExit(input, accountExit(input, THRESHOLDS), THRESHOLDS);
   expect(action).toEqual({ kind: "cwd-gone", via: "boot", cwd: "/gone" });
+});
+
+test("the exit cause constants keep the values written by the worker process", () => {
+  expect(CAUSE_SETCWD).toBe("setcwd");
+  expect(CAUSE_SPARE_POSTCLAIM).toBe("spare_postclaim:");
 });

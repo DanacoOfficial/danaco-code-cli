@@ -46,7 +46,7 @@ function readAgentDefinitionsConfig(env?: EnvSource): AgentDefinitionsConfig {
   };
 }
 
-// NFKC, małe litery, usunięcie białych znaków, łączników i podkreśleń — jak normalizacja w oryginale.
+// NFKC, małe litery, usunięcie białych znaków, łączników i podkreśleń — zgodnie z normalizacją pierwowzoru.
 function normalizeAgentType(value: string): string {
   return value.normalize("NFKC").toLowerCase().replace(/[\p{White_Space}\p{Pd}_]+/gu, "");
 }

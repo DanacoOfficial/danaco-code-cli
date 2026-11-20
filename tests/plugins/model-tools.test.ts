@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { expect, test } from "bun:test";
 import { ok, err, systemClock } from "../../src/shared/index.ts";
 import { resolveConfig } from "../../src/config/index.ts";

@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { expect, test } from "bun:test";
 import { discoverSkillDirectories, expandHome, skillDirectoriesFromEnv } from "../../src/skills/discovery.ts";
 
@@ -24,7 +25,7 @@ test("directories follow the precedence order and duplicates are dropped", () =>
   expect(dirs).toEqual(["/proj/.danaco/skills", "/home/me/.danaco/skills", "/home/me/x", "/abs", "/plug"]);
 });
 
-test("without a plugin source only the three local tiers appear", () => {
+test("without a plugin source and extra directories only the project and user tiers appear", () => {
   const dirs = discoverSkillDirectories({
     cwd: "/proj",
     projectDirName: ".danaco/skills",

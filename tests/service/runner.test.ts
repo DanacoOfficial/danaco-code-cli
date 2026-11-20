@@ -777,3 +777,87 @@ test("a tool call emits a summary row and compaction emits a boundary row", asyn
   const boundary = rows.find((row) => row.subtype === "compact_boundary") as Row;
   expect(boundary.compact_metadata).toEqual({ trigger: "auto", pre_tokens: 900000 });
 });
+
+/** Zegar z licznikiem: zlicza uzbrojenia pulsu i wywołania funkcji zatrzymującej, bez uruchamiania czasomierza. */
+function countingClock() {
+  const counts = { armed: 0, stopped: 0 };
+  const clock: typeof systemClock = {
+    ...systemClock,
+    setTimeout: () => {
+      counts.armed++;
+      return () => {
+        counts.stopped++;
+      };
+    },
+  };
+  return { clock, counts };
+}
+
+/** Strumień wejścia, który po zgłoszeniu jednego wiersza kończy się podanym błędem. */
+function failingInput(failure: Error): AsyncIterable<string> {
+  return {
+    [Symbol.asyncIterator]: () => {
+      let sent = false;
+      return {
+        next: async () => {
+          if (sent) throw failure;
+          sent = true;
+          return { value: JSON.stringify(user("hello")) + "\n", done: false };
+        },
+      };
+    },
+  };
+}
+
+const keepAliveConfig = { ...readServiceConfig({}), KEEP_ALIVE_MS: 50 };
+
+test("the keep_alive timer is stopped when the input closes normally", async () => {
+  const { clock, counts } = countingClock();
+  const { input, done } = harness(replyOk, { clock, config: keepAliveConfig });
+  input.push(user("hello"));
+  input.close();
+  expect(await done).toBe(0);
+  expect(counts).toEqual({ armed: 1, stopped: 1 });
+});
+
+test("the keep_alive timer is stopped when the input stream fails with an ordinary error", async () => {
+  const { clock, counts } = countingClock();
+  const { done } = harness(replyOk, {
+    clock,
+    config: keepAliveConfig,
+    input: failingInput(new Error("input stream broke")),
+  });
+  await expect(done).rejects.toThrow("input stream broke");
+  expect(counts).toEqual({ armed: 1, stopped: 1 });
+});
+
+test("the keep_alive timer is stopped when draining the turn queue rejects", async () => {
+  const { clock, counts } = countingClock();
+  const { input, done } = harness(replyOk, {
+    clock,
+    config: keepAliveConfig,
+    limits: () => {
+      throw new Error("limits failed");
+    },
+  });
+  input.push(user("hello"));
+  input.close();
+  await expect(done).rejects.toThrow("limits failed");
+  expect(counts).toEqual({ armed: 1, stopped: 1 });
+});
+
+test("the keep_alive timer is stopped when a pending tool request rejects", async () => {
+  const { clock, counts } = countingClock();
+  const { input, done } = harness(replyOk, {
+    clock,
+    config: keepAliveConfig,
+    accounts: async () => ({ ok: true, accounts: [], active: null }),
+    write: (text) => {
+      if (text.includes('"control_response"')) throw new Error("response write failed");
+    },
+  });
+  input.push(control("a1", { subtype: "account_switch", account_id: "a" }));
+  input.close();
+  await expect(done).rejects.toThrow("response write failed");
+  expect(counts).toEqual({ armed: 1, stopped: 1 });
+});

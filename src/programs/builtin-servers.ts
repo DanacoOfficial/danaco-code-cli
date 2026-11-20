@@ -3,9 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Rejestr serwerów MCP dostarczanych z Code CLI (odpowiedniki przeglądarki Playwright i proxy do Chrome):
-// sama rejestracja i cykl życia bez zależności od konkretnego produktu dostawcy. Dostępność serwera
-// ustala wstrzykiwana sonda zasobów; brak zasobu oznacza serwer niedostępny z jasnym powodem, nie brak mechanizmu.
+// Rejestr serwerów MCP dostarczanych z Code CLI (przeglądarka i proxy do Chrome): rejestracja i cykl życia
+// bez zależności od konkretnego produktu dostawcy. Dostępność serwera ustala wstrzykiwana sonda zasobów;
+// brak zasobu oznacza serwer niedostępny wraz z podaniem powodu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";

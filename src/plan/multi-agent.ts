@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Planowanie wieloagentowe: buduje i wykonuje gotowy plan z podziałem na równoległych agentów i
-// krytyka (odpowiednik szablonu three_subagents_with_critique). Wykonanie idzie przez port
-// WorkflowScriptApi (A5), więc moduł nie uruchamia agentów samodzielnie.
+// krytyka (odpowiednik szablonu three_subagents_with_critique). Wykonanie odbywa się przez port
+// WorkflowScriptApi (sektor workflow), więc moduł nie uruchamia agentów samodzielnie.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -77,6 +77,12 @@ function branchOptions(branch: PlanBranch): WorkflowAgentOptions {
   return branch.model === undefined ? {} : { model: branch.model };
 }
 
+/** Zwraca limit tur co najmniej 1; wartość nieskończona lub nieliczbowa zastępuje wartością domyślną. */
+function normalizeTurns(value: number | undefined, fallback: number): number {
+  if (value === undefined || !Number.isFinite(value)) return fallback;
+  return Math.max(1, Math.floor(value));
+}
+
 /**
  * Buduje plan: wybiera gałęzie szablonu, ustawia limity tur i dołącza krytyka tylko dla szablonu
  * three_subagents_with_critique. Pusty cel jest błędem.
@@ -85,8 +91,8 @@ function buildMultiAgentPlan(options: MultiAgentPlanOptions): Result<MultiAgentP
   const goal = options.goal.trim();
   if (goal === "") return err(new PlanError("A goal is required to build a multi-agent plan."));
   const template = options.template ?? DEFAULT_TEMPLATE;
-  const maxTurns = Math.max(1, Math.floor(options.maxTurns ?? DEFAULT_PLAN_MAX_TURNS));
-  const stopAfterTurns = Math.max(1, Math.floor(options.branchTurns ?? DEFAULT_BRANCH_TURNS));
+  const maxTurns = normalizeTurns(options.maxTurns, DEFAULT_PLAN_MAX_TURNS);
+  const stopAfterTurns = normalizeTurns(options.branchTurns, DEFAULT_BRANCH_TURNS);
   const branches: PlanBranch[] = TEMPLATE_SEEDS[template].map((seed) => toBranch(seed, goal, options.model, stopAfterTurns));
   const plan: MultiAgentPlan = { template, branches, maxTurns };
   if (template === "three_subagents_with_critique") plan.critic = toBranch(CRITIC_SEED, goal, options.model, stopAfterTurns);
