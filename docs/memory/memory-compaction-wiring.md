@@ -107,9 +107,10 @@ odpowiedniki jako zdarzenia dziennika sesji (`events.jsonl`) o nazwach podanych 
 - Okno modelu i limit wyjścia z katalogu modeli (`model-catalog.ts`), okno autokompakcji
   `resolveAutoCompactWindow` (`autocompact.ts:158`), okno efektywne
   `effectiveAutoCompactWindow` (`autocompact.ts:288`) = okno − min(maxOutput, `DANACO_CONTEXT_OUTPUT_RESERVE_TOKENS` = 20000).
-- Próg kompakcji `autoCompactThreshold` (`autocompact.ts:330`) = okno efektywne −
+- Próg kompakcji `compactThreshold` (`autocompact.ts`) = okno efektywne −
   `DANACO_CONTEXT_COMPACT_HEADROOM_TOKENS` (13000); `DANACO_CONTEXT_AUTO_COMPACT_PCT` w (0, 100]
-  daje min(floor(okno efektywne × pct/100), próg).
+  daje min(floor(okno efektywne × pct/100), próg). Po integracji (7.7) okno, próg i poziom dla
+  decyzji o autokompakcji i dla `/context` liczy jedna funkcja `contextReport` (`context-window.ts`).
 - Poziomy `thresholdsFor`/`levelFor` (`context-window.ts:50, 75`): `warn` od progu − 20000
   (przy wyłączonej autokompakcji od okna efektywnego − 20000), `compact` od progu (tylko przy
   włączonej), `blocked` od okna efektywnego modelu − 3000 albo `DANACO_CONTEXT_BLOCKING_LIMIT_OVERRIDE`.
@@ -400,6 +401,7 @@ konfliktu przy scaleniu końcowym do `danacotools-engine`:
 | `engine.ts:123-155`, `:536-588` (interfejs i obiekt `Engine`) | — | EN-5: `restored`, `continueInterrupted`, `rewind`, `record` | `instructions`, `compact`, `memory`, `setAutoCompact`, `context` | suma członków |
 | `loop.ts:129-143` (`compactHistory`), `:145-180` (`requestTurn`) | wspólny prefiks, powrót, `expectDrop`, ponowienie po 400 (agent „resilience”) | brak zmian | usunięcie `compactHistory` na rzecz `compactor.ts` (C) | `compactor.ts` realizuje §2.14 i §2.15 cache (6.2, 6.3); `requestTurn` w wersji cache |
 | `turns.ts:286-290` | — | zdarzenie `compacted(preTokens)` | `compacted(outcome)` (C) | sygnatura z `outcome`; sesja czyta `outcome.preTokens` i `outcome.boundary` |
+| zużycie odpowiedzi streszczenia (`drain` w `compact-run.ts`) | `events.request(sent)` z `settledUsage` i `cacheSession.settle` | — | port `RequestBase.settle` = `recordUsage` (7.7) | `settle` w `engine.ts` wywołuje zapis cache (`recordUsage` z `settledUsage` i `cacheSession.settle`), aby zużycie streszczenia nie było liczone podwójnie ani pominięte |
 
 ## 7. Podział wdrożenia
 
@@ -608,6 +610,41 @@ D „compact-context” (faza 2)
   `contextTokens` w `loop.ts`, tymczasowe wczytania katalogu modeli z fazy 1).
 - Wyciąg pamięci i przygotowanie streszczenia działają w tle (obietnica bez `await` z obsługą
   błędów i zapisem do dziennika), bez wstrzymywania `send` i bez wpływu na kolejkę tur Operatora.
+
+### 7.7 Integracja i test całościowy
+
+Gałęzie `danacotools-memory-memory-load`, `-memory-auto`, `-memory-compact` i `-memory-context`
+są scalone do `danacotools-memory` (rewizja scalenia etapu D `774bbda8`). Zmiany integracyjne:
+
+| zmiana | miejsce | powód |
+|---|---|---|
+| jedna funkcja okna, progu i poziomu | `contextReport` (`context-window.ts`) wołane przez `SessionCompactor#facts` (`compactor.ts`) i `/context`; usunięte `contextLevel`, `modelContextLevel`, `autoCompactThreshold`, `effectiveModelWindow` (`autocompact.ts`) | dwie równoległe implementacje poziomu zajętości |
+| usunięty kod bez użycia w potoku | `shouldCompact`, `compactionPlan`, `classifyMessage`, `isCompactBoundary`, `toolResultIds`, `microcompact` (`compaction.ts`); magazyn `contextWindowStore` z typami bloków T0/T1/T2, `usagePercent`, `usedTokensOf`, `blockTokens`, pole `precomputeAt` (`context-window.ts`); klucze `CONTEXT.WINDOW_TOKENS` i `CONTEXT.COMPACT_TRIGGER_RATIO` (`keys.ts (core)`) | segmenty T0/T1/T2 daje `instructions.segments()`, decyzję podejmuje `compactor.ts`, mikrokompakcję `context-management.ts` |
+| zapis sesji po nieudanej kompakcji ręcznej | `TurnDriver.compact` (`turns.ts`): `saved()` w `finally` | zdarzenie `context.compact.partial_failed` mogło nie trafić do `events.jsonl` (niestabilny test C6) |
+| zużycie streszczeń w dzienniku kosztów | port `RequestBase.settle(message, requestId)` (`loop.ts`), wywołanie w `drain` (`compact-run.ts`), w sesji `recordUsage` (`engine.ts`) | odpowiedzi streszczenia (także liczonego w tle) nie dawały `usage.settled` |
+| klucz katalogu pamięci | `autoMemoryDirectory` (`keys.ts (memory)`): kanoniczny korzeń repozytorium git katalogu startowego (dla dodatkowego drzewa roboczego repozytorium główne wskazane przez `commondir`, gdy jego plik `gitdir` wskazuje to drzewo), poza repozytorium sam katalog | pierwowzór `Li` (`chunk-6xfvfh95.js:790`), `defaultKey` (`qxb2:3093-3098`) |
+| frontmatter wpisu pamięci | `serializeMemoryFile` (`memory-file.ts`) i format w sekcji `# auto memory` (`auto-prompt.ts`): `metadata:` z `node_type: memory` i `type`, treść po pustym wierszu; parser czyta oba układy | pierwowzór `ACo` i `sa` (`2rhd:3602-3633`) |
+| opisy rejestru | `DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS`, `_WINDOW_RATIO` (mnożnik znaków na token 4 albo 3), `DANACO_MEMORY_DIR` (klucz z korzenia git) | uzgodnienie z kodem |
+
+Test całościowy `/danaco-nexus/danaco-projects/danaco-code-worktrees/memory/tests/memory/pipeline/end-to-end.test.ts`
+prowadzi jedną sesję wznowioną po dwóch godzinach (zapis `history.json` z ośmioma wynikami narzędzia
+Read po 30000 znaków, opcja `restored` zaślepki): odrzucenie pola `context_management` z ponowieniem
+bez pola i bety oraz mikrokompakcją trzech wyników, odczyt `notes.txt` narzędziem natywnym, wyciąg
+pamięci w tle (`send` kończy się przed zapisem wpisu), zmiana DANACO.md (`file_changed`), `/cd sub`
+(`CwdChanged`), poziomy `ok`, `warn`, `compact` w `/context`, autokompakcja przed żądaniem tury
+czwartej przy oknie ze zmiennej (dwa żądania streszczenia z `prompt is too long`, ponowienie
+z odciętą najstarszą rundą, zachowana ostatnia runda, `notes.txt` w nowej treści i `sub/plan.md`
+z dysku, kontekst PreCompact w „Additional Instructions”), przeładowanie instrukcji z `compact`,
+`/compact` w terminalu i w usłudze (`compact_boundary` z `trigger: "manual"`), `get_context_usage`,
+kolejność hooków `session.compact`, PreCompact, SessionStart, PostCompact dla trzech kompakcji oraz
+trzy zdarzenia `usage.settled` streszczeń. Drugi test: `DANACO_CONTEXT_COMPACT_ENABLED=false`
+(odpowiednik `DISABLE_COMPACT`) daje poziom `blocked`, koniec tury `blocking_limit` bez żądania
+i odmowę `/compact` w terminalu i usłudze.
+
+Ograniczenie: wyniki narzędzi Code CLI wchodzą do rozmowy jako doręczenia (tekst wiadomości
+użytkownika), a blok `tool_result` niesie potwierdzenie przyjęcia; edycja `clear_tool_uses_20250919`
+i mikrokompakcja obejmują wyłącznie bloki `tool_result`, dlatego test pokazuje mikrokompakcję na
+historii wznowionej. Objęcie doręczeń wymaga decyzji Operatora.
 
 ## 8. Szkielet testu potoku i uruchomienie Code CLI
 
