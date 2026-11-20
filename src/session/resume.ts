@@ -29,6 +29,10 @@ interface ResumeEntry {
   message?: { content?: unknown };
 }
 
+/**
+ * Stan wznowienia sesji: rodzaj przerwania, klasa ogona rozmowy, nieaktualność i wiek w
+ * minutach.
+ */
 interface ResumeState {
   interruption: Interruption;
   tail?: TailKind;
@@ -53,6 +57,7 @@ interface ResumeOptions {
   autoResume: boolean;
 }
 
+/** Wpis żądania zgody zapisany w rozmowie wraz ze stanem rozstrzygnięcia. */
 type PermissionEntry = { type: "permission-request"; state: PermissionState } & PendingPermission;
 
 /** Stan wznowienia udostępniany hostom: klasa ogona, pytania o zgodę do wycofania i tytuł sesji. */

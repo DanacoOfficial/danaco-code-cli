@@ -29,6 +29,10 @@ interface NativeOutcome {
   data: Record<string, unknown>;
 }
 
+/**
+ * Sygnatura wywołania narzędzia natywnego: nazwa narzędzia i dane wejściowe, wynik
+ * asynchroniczny.
+ */
 type NativeCall = (tool: string, input: Record<string, unknown>) => Promise<NativeOutcome>;
 
 /** Wpis wskazany identyfikatorem: wiadomość Operatora tury albo wpis `user` z wynikami narzędzi. */
@@ -64,6 +68,10 @@ interface TurnRewindOutcome {
   prefill?: string;
 }
 
+/**
+ * Zależności cofania rozmowy: wywołanie narzędzi natywnych, dostęp do rozmowy, rozstrzyganie
+ * wpisów i stan pracy.
+ */
 interface RewinderOptions {
   call: NativeCall;
   conversation(): ConversationControl | undefined;
@@ -73,6 +81,7 @@ interface RewinderOptions {
   maxAgeMs: number;
 }
 
+/** Interfejs cofania sesji: wykaz tur, podgląd, cofnięcie tury oraz cofnięcie rozmowy. */
 interface Rewinder {
   list(): Promise<string>;
   preview(turn: number): Promise<NativeOutcome>;

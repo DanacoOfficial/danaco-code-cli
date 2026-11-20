@@ -48,6 +48,7 @@ interface EntryContext {
   gitBranch?(): string | undefined;
 }
 
+/** Rodzaj elementu łańcucha rozmowy: wiadomość, rozszerzenie albo wpis systemowy. */
 type ChainKind = "message" | "extension" | "system";
 
 /** `prompt` to tekst wiadomości Operatora rozpoczynającej turę. */
@@ -58,6 +59,7 @@ interface ChainItem {
   prompt?: string;
 }
 
+/** Pola wpisu rozmowy zależne od jego rodzaju: użytkownika, asystenta albo systemowy. */
 type ConversationFields =
   | ({ type: "user" } & Omit<UserEntry, keyof EntryBase | "type">)
   | ({ type: "assistant" } & Omit<AssistantEntry, keyof EntryBase | "type">)
