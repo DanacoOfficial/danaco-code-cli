@@ -83,14 +83,15 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test("the remote gateway address with user authentication sends requests to the remote gateway without the local account pool", async () => {
-  const env = { ...baseEnv(), DANACO_API_GATEWAY_URL: "http://127.0.0.1:" + String(server?.port) };
+test("the remote gateway address with the Danaco user token sends only the bearer token to the remote gateway without the local account pool", async () => {
+  const env = { ...baseEnv(), DANACO_API_GATEWAY_URL: "http://127.0.0.1:" + String(server?.port), DANACO_USER_TOKEN: "danaco-user-token" };
   const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
   const result = await engine.send("hello", {}, new AbortController().signal);
   expect(result).toMatchObject({ end: "completed" });
   expect(seen.length).toBeGreaterThan(0);
-  expect(seen.every((request) => request.path === "/v1/messages" && request.authorization.includes("user-key"))).toBe(true);
-  expect(engine.accounts.activeFor(engine.group)).toBe("environment");
+  expect(seen.every((request) => request.path === "/v1/messages" && request.authorization === "Bearer danaco-user-token")).toBe(true);
+  expect(engine.accounts.activeFor(engine.group)).toBe("danaco-user");
+  expect(engine.accounts.list()).toEqual([]);
   expect(() => engine.gateway.pool).toThrow("DANACO_API_GATEWAY_URL");
   expect(existsSync(join(dir, "accounts", "logs"))).toBe(false);
   await engine.close("test finished");

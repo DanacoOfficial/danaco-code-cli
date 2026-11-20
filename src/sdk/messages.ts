@@ -27,7 +27,7 @@ import { MessageAccumulator } from "./message-accumulator.ts";
 import { envelope } from "./envelope.ts";
 import type { EnvelopedEvent } from "./envelope.ts";
 import { ApiError } from "./errors.ts";
-import { mergeBetas, upstreamModelFor } from "./gateway.ts";
+import { mergeBetas, resolveWireModel, upstreamModelFor } from "./gateway.ts";
 import { ensureSanctionedIdentity, forbiddenFieldFor } from "./auth-contract.ts";
 import type { AuthPathKind } from "./auth-contract.ts";
 
@@ -194,7 +194,7 @@ class Messages {
 
   #requestFor(input: MessageCreateParams, options: CallOptions, timeoutMs: number, path: string): RequestOptions {
     assertVersionContract(input, this.#keys.apiVersion);
-    const params = this.withIdentity(input);
+    const params = { ...this.withIdentity(input), model: resolveWireModel(input.model, this.#keys, this.#transport.viaGateway) };
     const request: RequestOptions = {
       method: "post",
       path,

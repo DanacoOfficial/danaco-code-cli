@@ -4,7 +4,8 @@
 // Odpowiedzialność: moduł stanowi publiczny punkt wejścia sektora uwierzytelniania i udostępnia
 //   na zewnątrz zbiorczo symbole modułów poświadczeń, maskowania sekretów, magazynu poświadczeń,
 //   adresów punktów końcowych OAuth, mechanizmu PKCE, klasyfikacji unieważnień, klienta OAuth,
-//   dostawców tokenu, poświadczenia sesji bramy oraz wyboru źródła uwierzytelnienia.
+//   dostawców tokenu, poświadczenia sesji bramy, wyboru źródła uwierzytelnienia oraz poświadczenia
+//   użytkownika Danaco wobec bramy zdalnej.
 // Zależności: moduły składowe sektora auth wymienione w instrukcjach ponownego eksportu.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -21,6 +22,7 @@ export * from "./oauth.ts";
 export * from "./token-provider.ts";
 export * from "./gateway-session.ts";
 export * from "./sources.ts";
+export * from "./user-credential.ts";
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

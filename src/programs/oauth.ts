@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
-import { err, ok, writeFileAtomicSync } from "../shared/index.ts";
+import { DanacoError, err, ok, writeFileAtomicSync } from "../shared/index.ts";
 import type { Clock, Result } from "../shared/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import type { NetworkPort } from "./transport-types.ts";
@@ -106,6 +106,42 @@ interface OAuthClientConfig {
 
 const MAX_PORT = 65535;
 const REDACTED = "[redacted]";
+
+/** Pola konfiguracji serwera OAuth, których brak uniemożliwia daną operację. */
+type OAuthServerField = "authorizationEndpoint" | "tokenEndpoint" | "clientId";
+
+/** Zwraca prawdę, gdy napis jest bezwzględnym adresem http albo https. */
+function isHttpUrl(value: string): boolean {
+  try {
+    const protocol = new URL(value).protocol;
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sprawdza kompletność konfiguracji serwera OAuth przed rozpoczęciem operacji. Code CLI nie ma
+ * wbudowanego serwera OAuth dla serwerów programowych: adresy i identyfikator klienta pochodzą wyłącznie
+ * z konfiguracji serwera. Brak albo niepoprawna wartość kończy się jawnym błędem konfiguracji z instrukcją
+ * zamiast wyjątku adresu albo żądania pod nieokreślony adres.
+ *
+ * @param server Konfiguracja serwera OAuth poddawana sprawdzeniu.
+ * @param required Pola wymagane przez operację.
+ * @returns Wynik pomyślny albo błąd konfiguracji wskazujący brakujące pole.
+ */
+function validateOAuthServer(server: OAuthServer, required: readonly OAuthServerField[]): Result<void, OAuthError> {
+  for (const field of required) {
+    const value = (server as Partial<Record<OAuthServerField, unknown>>)[field];
+    const valid = typeof value === "string" && value.trim() !== "" && (field === "clientId" || isHttpUrl(value));
+    if (!valid)
+      return err({
+        code: "config",
+        message: `OAuth server configuration is incomplete: ${field} is ${field === "clientId" ? "missing" : "missing or not an absolute http(s) URL"}; set it in the definition of the program server (the Code CLI has no built-in OAuth server for program servers).`,
+      });
+  }
+  return ok(undefined);
+}
 
 function base64url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -229,6 +265,8 @@ function exchangeCode(
   params: { code: string; redirectUri: string; verifier: string },
   signal?: AbortSignal,
 ): Promise<Result<OAuthToken, OAuthError>> {
+  const complete = validateOAuthServer(server, ["tokenEndpoint", "clientId"]);
+  if (!complete.ok) return Promise.resolve(complete);
   const form = withClientSecret(
     { grant_type: "authorization_code", code: params.code, redirect_uri: params.redirectUri, client_id: server.clientId, code_verifier: params.verifier },
     server,
@@ -252,6 +290,8 @@ async function refreshStoredToken(
   server: OAuthServer,
   signal?: AbortSignal,
 ): Promise<Result<OAuthToken, OAuthError>> {
+  const complete = validateOAuthServer(server, ["tokenEndpoint", "clientId"]);
+  if (!complete.ok) return complete;
   const current = deps.store.get(serverName);
   if (current?.refreshToken === undefined) return err({ code: "config", message: "no refresh_token stored for this server" });
   const form = withClientSecret({ grant_type: "refresh_token", refresh_token: current.refreshToken, client_id: server.clientId }, server);
@@ -272,6 +312,8 @@ async function refreshStoredToken(
  * @returns Wynik pomyślny z tokenem OAuth albo wynik błędu OAuth.
  */
 async function authorize(deps: AuthorizeDeps, options: AuthorizeOptions): Promise<Result<OAuthToken, OAuthError>> {
+  const complete = validateOAuthServer(options.server, ["authorizationEndpoint", "tokenEndpoint", "clientId"]);
+  if (!complete.ok) return complete;
   const pkce = createPkce(deps.random);
   const state = createState(deps.random);
   const opened = await deps.callback.listen(options.callbackPort);
@@ -379,9 +421,16 @@ function expandHome(path: string, home: string): string {
  * @param env Źródło zmiennych środowiskowych, z którego odczytywana jest konfiguracja.
  * @param home Ścieżka katalogu domowego używana do rozwinięcia ścieżki magazynu tokenów.
  * @returns Konfiguracja klienta OAuth.
+ * @throws DanacoError o kodzie PROGRAMS_HOME_UNAVAILABLE, gdy ścieżka magazynu zaczyna się od tyldy,
+ *   a katalog domowy jest niedostępny; komunikat wskazuje zmienną, w której podaje się ścieżkę bezwzględną.
  */
 function readOAuthConfig(env: EnvSource, home: string = homedir()): OAuthClientConfig {
   const values = readProgramsOauth(env);
+  if ((values.TOKEN_STORE === "~" || values.TOKEN_STORE.startsWith("~/")) && home === "")
+    throw new DanacoError(
+      "PROGRAMS_HOME_UNAVAILABLE",
+      "The home directory is unavailable, so the token store path cannot be expanded: set DANACO_PROGRAMS_OAUTH_TOKEN_STORE to an absolute file path.",
+    );
   const port = Number.isFinite(values.CALLBACK_PORT) && values.CALLBACK_PORT >= 0 && values.CALLBACK_PORT <= MAX_PORT ? Math.trunc(values.CALLBACK_PORT) : 0;
   return {
     callbackPort: port,
@@ -446,7 +495,8 @@ function fileTokenStore(path: string): TokenStore {
       writeFileAtomicSync(path, JSON.stringify(data, null, 2), { mode: 0o600 });
       return ok(undefined);
     } catch (error) {
-      return err(error instanceof Error ? error.message : String(error));
+      const reason = error instanceof Error ? error.message : String(error);
+      return err(`cannot write the token store ${path}: ${reason}; set DANACO_PROGRAMS_OAUTH_TOKEN_STORE to a writable file path`);
     }
   };
   return tokenStoreFrom(loadTokenData(path), persist);
@@ -481,6 +531,7 @@ export {
   redactToken,
   refreshStoredToken,
   tokenExpired,
+  validateOAuthServer,
 };
 export type {
   AuthorizeDeps,

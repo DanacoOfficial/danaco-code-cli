@@ -9,7 +9,12 @@
 //   wersję API oraz nagłówek toru uwierzytelnienia.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
-type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string };
+/**
+ * Ścieżka poświadczenia żądania. Warianty `token` i `apiKey` należą do dostawcy modelu. Wariant `danacoUser`
+ * niesie poświadczenie użytkownika Danaco wobec bramy i jest wysyłany wyłącznie jako nagłówek
+ * Authorization typu Bearer.
+ */
+type AuthPath = { kind: "token"; token: string } | { kind: "apiKey"; apiKey: string } | { kind: "danacoUser"; token: string };
 
 interface RuntimeInfo {
   platform: string;
@@ -64,6 +69,7 @@ interface HeaderInput {
   platform: HeaderEntries;
 }
 
+// Wariant danacoUser, podobnie jak token, trafia wyłącznie do nagłówka Authorization typu Bearer.
 function authEntry(auth: AuthPath): readonly [string, string] {
   return auth.kind === "apiKey" ? ["x-api-key", auth.apiKey] : ["authorization", `Bearer ${auth.token}`];
 }

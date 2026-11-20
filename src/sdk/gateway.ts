@@ -21,8 +21,27 @@ function baseUrlFor(keys: SectorKeys): string {
   return base;
 }
 
+/** Nazwa modelu na drucie przy połączeniu przez bramę: alias klienta bez zmian, mapowanie wykonuje brama. */
 function wireModel(model: string): string {
   return model;
+}
+
+/**
+ * Wyznacza nazwę modelu wysyłaną na drut. Przez bramę zostaje alias klienta, bo przedrostek dostawcy
+ * ustala brama. Przy połączeniu wprost bramy nie ma, więc klient sam zamienia przedrostek klienta na
+ * przedrostek dostawcy.
+ *
+ * @param model Nazwa modelu podana przez wywołującego.
+ * @param keys Ustawienia z przedrostkami aliasu.
+ * @param viaGateway Prawda, gdy żądanie idzie przez bramę.
+ * @returns Nazwa modelu do wysłania na drut.
+ */
+function resolveWireModel(
+  model: string,
+  keys: Pick<SectorKeys, "modelAliasClientPrefix" | "modelAliasUpstreamPrefix">,
+  viaGateway: boolean,
+): string {
+  return viaGateway ? wireModel(model) : upstreamModel(model, keys);
 }
 
 function upstreamModelFor(model: string, keys: SectorKeys): string {
@@ -63,7 +82,7 @@ function mergeBetas(fromParams: readonly string[] | undefined, fromKeys: readonl
   return result;
 }
 
-export { baseUrlFor, wireModel, upstreamModelFor, parseCustomHeaders, splitAuthorization, withBetaFlag, mergeBetas };
+export { baseUrlFor, wireModel, resolveWireModel, upstreamModelFor, parseCustomHeaders, splitAuthorization, withBetaFlag, mergeBetas };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

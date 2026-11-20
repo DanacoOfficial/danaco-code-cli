@@ -11,9 +11,10 @@
 
 import type { TextBlockParam } from "./types.ts";
 
-type AuthPathKind = "subscription" | "platform";
+/** Tor `gateway` obejmuje wyłącznie poświadczenie użytkownika Danaco wobec bramy; nie nakłada reguł dostawcy. */
+type AuthPathKind = "subscription" | "platform" | "gateway";
 
-type CredentialKind = "token" | "bearer" | "oauth" | "apiKey" | "apiKeyHelper" | "x-api-key";
+type CredentialKind = "token" | "bearer" | "oauth" | "apiKey" | "apiKeyHelper" | "x-api-key" | "danacoUser";
 
 const LEGACY_API_VERSION = "2023-06-01";
 
@@ -47,8 +48,9 @@ interface WireContractInput {
   subscriptionBetas: readonly string[];
 }
 
-/** Token i Bearer dają tor subskrypcyjny; klucze API tor platformowy. */
+/** Token i Bearer dają tor subskrypcyjny; klucze API tor platformowy; poświadczenie użytkownika Danaco tor bramy. */
 function pathKindForAuthKind(kind: CredentialKind): AuthPathKind {
+  if (kind === "danacoUser") return "gateway";
   return kind === "token" || kind === "bearer" || kind === "oauth" ? "subscription" : "platform";
 }
 
