@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -7,6 +8,7 @@
 
 import { memberName } from "../config/index.ts";
 import type { CoreConfig } from "./keys.ts";
+import type { AutoCompactor, AutoCompactorFactory } from "../engine/pipeline-ports.ts";
 
 /** Notacja naukowa, np. `2e5`; wynik niecałkowity jest odrzucany jako NaN. */
 const SCIENTIFIC_NOTATION = /^[+-]?(\d+(\.\d*)?|\.\d+)[eE][+-]?\d+$/;
@@ -354,6 +356,59 @@ function shouldPrecompute(usedTokens: number, model: ModelWindowInfo, setting: W
   return usedTokens + (options.pendingTokens ?? 0) >= threshold;
 }
 
+/**
+ * Wejście buildera okna modelu. Pola wymagane przez `ModelWindowInfo`, których integrator nie zna
+ * wprost, są uzupełniane wartościami domyślnymi.
+ */
+interface WindowInfoInput {
+  readonly contextWindow: number;
+  readonly maxOutputTokens: number;
+  readonly settingsKey?: string;
+  readonly recognized?: boolean;
+  readonly apiContextWindowWithoutOptIn?: number;
+  readonly longContextWindowWithoutOptIn?: number;
+  readonly optIn1mHonored?: boolean;
+}
+
+/**
+ * Builder `ModelWindowInfo` dla integratora. Domyślne okno API bez opcji 1M to okno standardowe, gdy
+ * model udostępnia okno długie, w przeciwnym razie całe okno kontekstu.
+ */
+function windowInfoFor(input: WindowInfoInput, config: CoreConfig): ModelWindowInfo {
+  const apiWithoutOptIn =
+    input.apiContextWindowWithoutOptIn ?? (input.contextWindow >= config.longWindowTokens ? config.standardWindowTokens : input.contextWindow);
+  return {
+    contextWindow: input.contextWindow,
+    maxOutputTokens: input.maxOutputTokens,
+    settingsKey: input.settingsKey ?? "",
+    apiContextWindowWithoutOptIn: apiWithoutOptIn,
+    longContextWindowWithoutOptIn: input.longContextWindowWithoutOptIn ?? 0,
+    recognized: input.recognized ?? true,
+    optIn1mHonored: input.optIn1mHonored ?? false,
+  };
+}
+
+/**
+ * Port autokompaktacji dla potoku sesji: próg zależny od okna modelu (okno minus bufor, z override
+ * procentowym i wyłączeniem), poziom zajętości, próg diagnostyczny i ładunek zdarzenia `context.compacted`.
+ */
+const createAutoCompactor: AutoCompactorFactory = ({ window, setting, config }) => ({
+  shouldCompact(usedTokens: number): boolean {
+    if (!config.autoCompactEnabled) return false;
+    const { level } = modelContextLevel(usedTokens, window, setting, config);
+    return level === "compact" || level === "blocked";
+  },
+  level(usedTokens: number): ContextLevelReport {
+    return modelContextLevel(usedTokens, window, setting, config);
+  },
+  threshold(): number {
+    return autoCompactThreshold(window, setting, config);
+  },
+  compacted(preTokens: number, postTokens: number, messagesSummarized: number, summaryId: string) {
+    return { trigger: "auto" as const, preTokens, postTokens, messagesSummarized, summaryId };
+  },
+});
+
 export {
   parseLooseInteger,
   parseWindowSize,
@@ -373,6 +428,8 @@ export {
   modelContextLevel,
   autoCompactThreshold,
   shouldPrecompute,
+  windowInfoFor,
+  createAutoCompactor,
 };
 export type {
   WindowSizeParse,
@@ -389,4 +446,5 @@ export type {
   ContextLevelReport,
   AgentWindowOverride,
   PrecomputeOptions,
+  WindowInfoInput,
 };

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -10,3 +11,4 @@ export * from "./instructions.ts";
 export * from "./memory-file.ts";
 export * from "./memory-store.ts";
 export * from "./search.ts";
+export * from "./session.ts";

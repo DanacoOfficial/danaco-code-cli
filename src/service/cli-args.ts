@@ -44,6 +44,11 @@ interface CliOptions {
   style: string | undefined;
   socket: string | undefined;
   attachServe: boolean;
+  // Sterowanie sesją: kontynuacja ostatniej, rozwidlenie, brak zapisu i wznowienie na turze.
+  continueSession: boolean;
+  forkSession: boolean;
+  noSessionPersistence: boolean;
+  resumeSessionAt: string | undefined;
 }
 
 type ListKey = "addDirs" | "allowedTools" | "disallowedTools";
@@ -76,6 +81,7 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--tools": "tools",
   "--style": "style",
   "--socket": "socket",
+  "--resume-session-at": "resumeSessionAt",
 };
 
 // Flagi z wartością, które nie są jeszcze używane; wartość jest pomijana, ponieważ profil ustawia launcher.
@@ -90,7 +96,6 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--permission-prompt-tool",
   "--sdk-url",
   "--debug-file",
-  "--resume-session-at",
   "--resume-drops-turn",
 ]);
 
@@ -98,10 +103,6 @@ const ACCEPTED_VALUE_FLAGS: ReadonlySet<string> = new Set([
 const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
   "--include-hook-events",
   "--await-initialize",
-  "--fork-session",
-  "--continue",
-  "-c",
-  "--no-session-persistence",
   "--session-mirror",
   "--strict-mcp-config",
   "--sdk",
@@ -115,6 +116,10 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--include-partial-messages": "includePartialMessages",
   "--replay-user-messages": "replayUserMessages",
   "--attach-serve": "attachServe",
+  "--continue": "continueSession",
+  "-c": "continueSession",
+  "--fork-session": "forkSession",
+  "--no-session-persistence": "noSessionPersistence",
 };
 
 function emptyOptions(): CliOptions {
@@ -143,6 +148,10 @@ function emptyOptions(): CliOptions {
     style: undefined,
     socket: undefined,
     attachServe: false,
+    continueSession: false,
+    forkSession: false,
+    noSessionPersistence: false,
+    resumeSessionAt: undefined,
   };
 }
 
