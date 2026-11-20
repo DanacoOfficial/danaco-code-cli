@@ -2126,6 +2126,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_ENGINE_AUTO_COMPACT_TOKENS",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Dawny próg kompakcji automatycznej w tokenach. Code CLI go nie stosuje: próg wynika z okna kontekstu modelu, DANACO_CONTEXT_AUTO_COMPACT_WINDOW i DANACO_CONTEXT_AUTO_COMPACT_PCT, jak w pierwowzorze. Ustawiona wartość daje na starcie sesji komunikat dla Operatora ze zmiennymi zastępczymi i zdarzenie context.window_notice w dzienniku sesji.",
+    effect:
+      "Brak wpływu na kompakcję; komunikat pojawia się od następnej sesji, dopóki zmienna jest ustawiona.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_ENGINE_COMPACT_MAX_TOKENS",
     kind: "number",
     fallback: 16000,

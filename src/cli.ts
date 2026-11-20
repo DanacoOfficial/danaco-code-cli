@@ -42,6 +42,7 @@ import type { PermissionEntry } from "./session/resume.ts";
 import { hostApproved } from "./session/rewind.ts";
 import { createSessionSwitcher, resumedText } from "./session/switch.ts";
 import { promptOrWake } from "./launcher/terminal-prompt.ts";
+import { planController, terminalAsk } from "./engine/interaction.ts";
 import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
 import { runLogin } from "./launcher/login.ts";
@@ -525,7 +526,14 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     for (const note of runtime.notes) process.stderr.write(`[permissions] ${note}\n`);
     const calls = { current: "" };
     const permission = terminalPermission(runtime, ask, { record: (entry) => booted?.engine.record(entry), toolUseId: () => calls.current });
-    const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind };
+    // Pytania AskUserQuestion i zatwierdzenie planu wymagają Operatora przy terminalu; tryb wydruku ich nie oferuje.
+    const interaction = ask === undefined
+      ? {}
+      : {
+          ask: terminalAsk(ask),
+          plan: planController(runtime, (text) => ask(text).then((answer) => answer.trim().toLowerCase().startsWith("y")), (mode) => booted?.engine.record({ type: "permission-mode", permissionMode: mode })),
+        };
+    const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind, ...interaction };
     const pinned = parseCliArguments(argv).permissionMode !== undefined;
     booted = await bootSession({
       ...options,

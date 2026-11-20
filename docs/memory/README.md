@@ -95,6 +95,11 @@ ostrzeżenie `DANACO_CONTEXT_WARN_GAP_TOKENS` (20000) przed progiem, blokada
 wyjścia 64000: okno efektywne 180000, próg 167000, ostrzeżenie 147000, blokada 177000. `/context`,
 wskaźnik terminala po turze i `get_context_usage` trybu usługi pokazują ten sam raport.
 
+Dawna zmienna progu w tokenach `DANACO_ENGINE_AUTO_COMPACT_TOKENS` nie zmienia progu: zastępują ją
+`DANACO_CONTEXT_AUTO_COMPACT_WINDOW` (okno kompakcji) i `DANACO_CONTEXT_AUTO_COMPACT_PCT` (procent okna
+efektywnego). Ustawiona daje na starcie sesji komunikat dla Operatora z nazwami tych zmiennych i
+zdarzenie `context.window_notice` w dzienniku sesji, tak samo jak wartość okna spoza zakresu.
+
 ## 5. Kompakcja
 
 | Sytuacja | Zachowanie |

@@ -9,6 +9,8 @@ import { DanacoError } from "../shared/index.ts";
 import type { BindingContext } from "../tools/bindings/index.ts";
 import { toDelivered } from "../tools/bridge/contract.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
+import { adaptDefinition, adaptResult } from "../tools/bridge/prototype-fields.ts";
+import type { FetchExtractor, ResultAdaptation } from "../tools/bridge/prototype-fields.ts";
 import type { DeliveryEvent } from "../tools/native/core/index.ts";
 import type { NativeSession, NativeSessions } from "../tools/bridge/session.ts";
 import type { DeliveryInbox } from "./deliveries.ts";
@@ -23,19 +25,20 @@ interface NativeLinkOptions {
   review?(delivered: Delivered): Promise<string[]>;
   /** Liczba prac Code CLI w tle spoza rdzenia natywnego. */
   hostWorks?(): number;
+  /** Wyciąg treści strony dla Fetch z polem `prompt`. */
+  extract?: FetchExtractor;
 }
 
 interface NativeLink {
-  /** Zadania utracone przy wznowieniu wchodzą do skrzynki; po `close` kończy się błędem bez otwarcia nowej sesji narzędzi. */
+  /** Po `close` kończy się błędem bez otwarcia nowej sesji narzędzi. */
   attach(): NativeSession;
-  /** Odbiorca dostaje każde zdarzenie w chwili doręczenia, także między turami; `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
+  /** `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
   watch(listener: DeliveryWatcher): () => void;
-  /** Zdarzenie pracy Code CLI spoza rdzenia natywnego; droga jak dla zdarzeń sesji natywnej. */
+  /** Zdarzenie pracy Code CLI spoza rdzenia natywnego. */
   deliver(event: DeliveryEvent): void;
   background(): number;
-  /** Narzędzia natywne z definicją doręczoną w sesji. */
   definitions(): string[];
-  /** Doręcza definicje `redeliver` po kompakcji; zwraca narzędzia z definicją sprzed niej. */
+  /** Zwraca narzędzia z definicją sprzed kompakcji. */
   compacted(redeliver: readonly string[]): string[];
   turnEnded(turn: FinishedTurn): Promise<void>;
   /** Kolejka wiadomości Operatora wydaje pozycję wyłącznie przy `final` równym `true`. */
@@ -53,15 +56,24 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
   let reviewing = 0;
   const watchers = new Set<DeliveryWatcher>();
   let order: Promise<void> = Promise.resolve();
-  /** Wynik czekający na hooki zatrzymuje za sobą późniejsze zdarzenia, więc kolejność doręczenia zostaje. */
-  const enter = (delivered: Delivered): void => {
+  const adapted = async (delivered: Delivered, adaptation: ResultAdaptation | undefined): Promise<Delivered> => {
+    const event = delivered.event;
+    if (adaptation === undefined || event.type !== "result") return delivered;
+    return toDelivered(await adaptResult(event, adaptation, options.extract).catch(() => event));
+  };
+  /** Wynik czekający na dostosowanie albo hooki zatrzymuje za sobą późniejsze zdarzenia, więc kolejność doręczenia zostaje. */
+  const enter = (arrived: Delivered, session?: NativeSession): void => {
+    const definition = arrived.event.type === "definition" ? adaptDefinition(arrived.event) : arrived.event;
+    const delivered = definition === arrived.event ? arrived : toDelivered(definition);
+    const adaptation = delivered.event.type === "result" ? session?.adaptation(delivered.event.id) : undefined;
     const review = delivered.event.type === "result" ? options.review : undefined;
-    if (review === undefined && reviewing === 0) return options.inbox.accept(delivered);
+    if (adaptation === undefined && review === undefined && reviewing === 0) return options.inbox.accept(delivered);
     reviewing += 1;
     order = order
       .then(async () => {
-        const notes = review === undefined ? [] : await review(delivered).catch(() => []);
-        options.inbox.accept(notes.length === 0 ? delivered : { event: delivered.event, text: [delivered.text, ...notes].join("\n\n") });
+        const final = await adapted(delivered, adaptation);
+        const notes = review === undefined ? [] : await review(final).catch(() => []);
+        options.inbox.accept(notes.length === 0 ? final : { event: final.event, text: [final.text, ...notes].join("\n\n") });
       })
       .finally(() => void (reviewing -= 1));
   };
@@ -73,7 +85,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     const collect = (): void => {
       for (const delivered of session.drain()) {
         for (const watcher of [...watchers]) watcher(delivered, true);
-        enter(delivered);
+        enter(delivered, session);
       }
     };
     collect();

@@ -3,19 +3,71 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Pola wejścia Fetch i SearchWeb w nazwach pierwowzoru (prompt, allowed_domains, blocked_domains)
-// przekładane na pola narzędzi natywnych przed przekazaniem wywołania.
+// Pola wejścia Fetch i SearchWeb w nazwach pierwowzoru (prompt, allowed_domains, blocked_domains):
+// deklaracja w schemacie dla modelu, przekład na pola narzędzi natywnych przed przekazaniem wywołania
+// oraz dostosowanie doręczonego wyniku (wyciąg treści strony modelem, filtr wyników po domenach).
 
+import { existsSync, readFileSync } from "node:fs";
+import type { EnvSource } from "../../config/index.ts";
+import type { DefinitionEvent, ResultEvent } from "../native/core/index.ts";
+import { readWebSettings } from "../native/web/config.ts";
 import { ToolError } from "../tool.ts";
-import type { ToolDefinition } from "../tool.ts";
+import type { JsonSchemaObject, ToolDefinition } from "../tool.ts";
 
 const FETCH = "Fetch";
 const SEARCH = "SearchWeb";
 const ALLOWED = "allowed_domains";
 const BLOCKED = "blocked_domains";
 const DOMAIN_PATTERN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/;
+/** Limit pola `exclude_sites` w schemacie natywnego SearchWeb. */
+const EXCLUDE_SITES_MAX = 10;
+/** Odpowiednik `TRr` pierwowzoru: treść strony dłuższa od limitu jest przycinana przed wyciągiem. */
+const EXTRACT_CONTENT_MAX = 100_000;
+const SCHEMA_LINE = "Schemat wejścia:";
 
 type Input = Record<string, unknown>;
+
+interface SearchHit {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+/** Dostosowanie wyniku zadania natywnego wywołanego polami pierwowzoru. */
+type ResultAdaptation = { kind: "fetch"; prompt: string; url: string } | { kind: "domains"; allowed: string[]; blocked: string[] };
+
+/** Wyciąg treści strony modelem według `prompt`, odpowiednik `web_fetch_apply` pierwowzoru. */
+type FetchExtractor = (request: { prompt: string; url: string; content: string; title: string }) => Promise<string>;
+
+interface PreparedCall {
+  input: Input;
+  adaptation?: ResultAdaptation;
+}
+
+interface SearchLimits {
+  queries: number;
+  results: number;
+}
+
+const FETCH_FIELDS: JsonSchemaObject["properties"] = {
+  prompt: {
+    type: "string",
+    description: "Instruction describing what to extract from the page; the result is then the answer of a model that reads the page content, and the full page stays in the result file. Default: none (the page content).",
+  },
+};
+
+const SEARCH_FIELDS: JsonSchemaObject["properties"] = {
+  [ALLOWED]: {
+    type: "array",
+    items: { type: "string" },
+    description: "Only results from these domains and their subdomains (example.org). Excludes site, format json and fields. Default: all domains.",
+  },
+  [BLOCKED]: {
+    type: "array",
+    items: { type: "string" },
+    description: "Results from these domains and their subdomains are left out (example.org). Excludes format json and fields. Default: none.",
+  },
+};
 
 function without(input: Input, fields: readonly string[]): Input {
   return Object.fromEntries(Object.entries(input).filter(([key]) => !fields.includes(key)));
@@ -48,25 +100,47 @@ function queriesOf(input: Input): string[] {
   return [...first, ...extra];
 }
 
+/** Host należy do domeny, gdy jest nią albo jej poddomeną. */
+function hostMatchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith("." + domain);
+}
+
+/** Wyniki zawężone do domen dozwolonych (gdy lista nie jest pusta) i bez domen zablokowanych. */
+function filterByDomains<T extends { url: string }>(rows: readonly T[], allowed: readonly string[], blocked: readonly string[]): T[] {
+  return rows.filter((row) => {
+    const host = hostOf(row.url);
+    if (allowed.length > 0 && !allowed.some((domain) => hostMatchesDomain(host, domain))) return false;
+    return !blocked.some((domain) => hostMatchesDomain(host, domain));
+  });
+}
+
+function searchLimits(env: EnvSource): SearchLimits {
+  const settings = readWebSettings(env);
+  return { queries: settings.SEARCH_QUERIES_MAX, results: settings.SEARCH_MAX_LIMIT };
+}
+
 /**
- * `blocked_domains` dołącza do `exclude_sites`. Jedna domena `allowed_domains` staje się polem `site`;
- * kilka domen daje dla każdego zapytania osobne zapytanie z operatorem `site:`, a SearchWeb scala
- * wyniki bez powtórzonych adresów.
+ * Domeny zablokowane dołączają do `exclude_sites` w granicy limitu. Kilka domen dozwolonych daje zapytania
+ * z `site:`, gdy mieszczą się w limicie zapytań, a inaczej zapytania bez operatora z największą liczbą
+ * wyników; filtr domen po doręczeniu znosi limit długości list.
  */
-function searchInput(input: Input): Input {
+function searchInput(input: Input, limits: SearchLimits = { queries: 5, results: 10 }): Input {
   if (!Object.hasOwn(input, ALLOWED) && !Object.hasOwn(input, BLOCKED)) return input;
   const allowed = domainList(input, ALLOWED);
   const blocked = domainList(input, BLOCKED);
   const next = without(input, [ALLOWED, BLOCKED]);
-  if (blocked.length > 0) next["exclude_sites"] = [...(Array.isArray(next["exclude_sites"]) ? next["exclude_sites"] : []), ...blocked];
+  if (allowed.length + blocked.length > 0 && (next["format"] === "json" || next["fields"] !== undefined))
+    throw new ToolError("invalid_argument", "Fields allowed_domains and blocked_domains work with the text result; omit format json and fields.");
+  if (blocked.length > 0) next["exclude_sites"] = [...(Array.isArray(next["exclude_sites"]) ? next["exclude_sites"] : []), ...blocked].slice(0, EXCLUDE_SITES_MAX);
   if (allowed.length === 0) return next;
   if (next["site"] !== undefined) throw new ToolError("invalid_argument", "Fields site and allowed_domains cannot be combined.");
   if (allowed.length === 1) return { ...next, site: allowed[0] };
-  const queries = queriesOf(next).flatMap((query) => allowed.map((domain) => query + " site:" + domain));
-  return { ...without(next, ["query"]), queries };
+  const queries = queriesOf(next);
+  if (queries.length * allowed.length > limits.queries) return next["limit"] === undefined ? { ...next, limit: limits.results } : next;
+  return { ...without(next, ["query"]), queries: queries.flatMap((query) => allowed.map((domain) => query + " site:" + domain)) };
 }
 
-/** Pole `prompt` nie trafia do narzędzia natywnego; zostaje w danych potwierdzenia wywołania. */
+/** Pole `prompt` nie trafia do narzędzia natywnego; wyciąg według niego powstaje po doręczeniu wyniku. */
 function fetchInput(input: Input): { input: Input; prompt: string | undefined } {
   const prompt = input["prompt"];
   if (prompt === undefined) return { input, prompt: undefined };
@@ -74,19 +148,166 @@ function fetchInput(input: Input): { input: Input; prompt: string | undefined } 
   return { input: without(input, ["prompt"]), prompt: prompt.trim() === "" ? undefined : prompt.trim() };
 }
 
+/** Wejście dla narzędzia natywnego i dostosowanie jego wyniku dla pól pierwowzoru. */
+function prototypeCall(tool: string, input: Input, env: EnvSource): PreparedCall {
+  if (tool === SEARCH) {
+    const allowed = domainList(input, ALLOWED);
+    const blocked = domainList(input, BLOCKED);
+    const translated = searchInput(input, searchLimits(env));
+    return allowed.length + blocked.length === 0 ? { input: translated } : { input: translated, adaptation: { kind: "domains", allowed, blocked } };
+  }
+  if (tool !== FETCH) return { input };
+  const translated = fetchInput(input);
+  if (translated.prompt === undefined) return { input: translated.input };
+  return { input: translated.input, adaptation: { kind: "fetch", prompt: translated.prompt, url: typeof input["url"] === "string" ? input["url"] : "" } };
+}
+
+/** Schemat narzędzia natywnego z polami pierwowzoru dla modelu. */
+function prototypeSchema(tool: string, schema: JsonSchemaObject): JsonSchemaObject {
+  const fields = tool === FETCH ? FETCH_FIELDS : tool === SEARCH ? SEARCH_FIELDS : undefined;
+  return fields === undefined ? schema : { ...schema, properties: { ...schema.properties, ...fields } };
+}
+
+/** Zdarzenie definicji Fetch albo SearchWeb ze schematem uzupełnionym o pola pierwowzoru. */
+function adaptDefinition(event: DefinitionEvent): DefinitionEvent {
+  if (event.tool !== FETCH && event.tool !== SEARCH) return event;
+  const lines = event.text.split("\n");
+  const at = lines.indexOf(SCHEMA_LINE);
+  if (at < 0 || at + 1 >= lines.length) return event;
+  try {
+    const schema = JSON.parse(lines[at + 1] ?? "") as JsonSchemaObject;
+    lines[at + 1] = JSON.stringify(prototypeSchema(event.tool, schema));
+  } catch {
+    return event;
+  }
+  const text = lines.join("\n");
+  return { ...event, text, chars: text.length };
+}
+
+function shortAddress(address: string): string {
+  return address.replace(/^https:\/\//i, "").replace(/\/$/, "");
+}
+
+/** Granice bloków wyników w tekście SearchWeb: wiersz `N. tytuł — adres` każdego wyniku po kolei. */
+function blockStarts(lines: readonly string[], rows: readonly SearchHit[]): number[] | undefined {
+  const starts: number[] = [];
+  let index = 0;
+  for (const [position, line] of lines.entries()) {
+    const row = rows[index];
+    if (row === undefined) break;
+    const match = /^(\d+)\. /.exec(line);
+    if (match !== null && line.slice(match[0].length) === row.title + " — " + shortAddress(row.url)) {
+      starts.push(position);
+      index += 1;
+    }
+  }
+  return starts.length === rows.length ? starts : undefined;
+}
+
+/** Tekst z blokami wyników zachowanych przez filtr, z numeracją od pierwszego numeru strony wyników. */
+function filteredText(text: string, rows: readonly SearchHit[], kept: ReadonlySet<SearchHit>, note: string): string {
+  const lines = text.split("\n");
+  const starts = blockStarts(lines, rows);
+  const first = starts === undefined ? 1 : Number(/^(\d+)\./.exec(lines[starts[0] ?? 0] ?? "")?.[1] ?? "1");
+  if (starts === undefined) {
+    const rendered = rows.filter((row) => kept.has(row)).map((row, index) => first + index + ". " + row.title + " — " + shortAddress(row.url) + (row.snippet ? "\n   " + row.snippet : ""));
+    return [note, ...rendered].join("\n");
+  }
+  const tailStart = lines.findIndex((line, position) => position > (starts.at(-1) ?? 0) && /^\+\d+: cursor=\d+$/.test(line));
+  const end = tailStart < 0 ? lines.length : tailStart;
+  const blocks: string[][] = [];
+  rows.forEach((row, index) => {
+    if (!kept.has(row)) return;
+    const block = lines.slice(starts[index], starts[index + 1] ?? end);
+    blocks.push([String(first + blocks.length) + block[0]?.slice(block[0].indexOf(".")), ...block.slice(1)]);
+  });
+  const head = lines.slice(0, starts[0]);
+  const tail = tailStart < 0 ? [] : lines.slice(tailStart);
+  return [...head, note, ...blocks.flat(), ...tail].join("\n");
+}
+
+function searchResult(event: ResultEvent, allowed: readonly string[], blocked: readonly string[]): ResultEvent {
+  const data = event.data as { results?: unknown } | undefined;
+  if (data === undefined || !Array.isArray(data.results)) return event;
+  const rows = data.results as SearchHit[];
+  const kept = filterByDomains(rows, allowed, blocked);
+  if (kept.length === rows.length) return event;
+  const note = "Domain filter (" + [allowed.length > 0 ? ALLOWED + ": " + allowed.join(", ") : "", blocked.length > 0 ? BLOCKED + ": " + blocked.join(", ") : ""].filter((part) => part !== "").join("; ") + "): kept " + kept.length + " of " + rows.length + " results.";
+  const text = filteredText(event.text, rows, new Set(kept), note);
+  return { ...event, text, chars: text.length, omitted: 0, data: { ...data, results: kept, count: kept.length } };
+}
+
+function fullText(event: ResultEvent): string {
+  if (event.omitted > 0 && event.resultPath !== "" && existsSync(event.resultPath)) {
+    try {
+      return readFileSync(event.resultPath, "utf8");
+    } catch {
+      return event.text;
+    }
+  }
+  return event.text;
+}
+
+async function fetchResult(event: ResultEvent, prompt: string, url: string, extract: FetchExtractor | undefined): Promise<ResultEvent> {
+  if (extract === undefined) return event;
+  const data = typeof event.data === "object" && event.data !== null ? (event.data as Record<string, unknown>) : {};
+  const page = fullText(event);
+  const content = page.length > EXTRACT_CONTENT_MAX ? page.slice(0, EXTRACT_CONTENT_MAX) + "\n\n[Content truncated due to length...]" : page;
+  let extracted: string;
+  try {
+    extracted = (await extract({ prompt, url: typeof data["url"] === "string" ? data["url"] : url, content, title: typeof data["title"] === "string" ? data["title"] : "" })).trim();
+  } catch (failure) {
+    const reason = failure instanceof Error ? failure.message : String(failure);
+    return { ...event, text: "The prompt was not applied (" + reason + "); the page content follows.\n\n" + event.text, data: { ...data, prompt } };
+  }
+  if (extracted === "") return { ...event, text: "The model that reads the content gave no answer; the page content follows.\n\n" + event.text, data: { ...data, prompt } };
+  return { ...event, text: extracted, chars: extracted.length, omitted: 0, data: { ...data, prompt, extracted } };
+}
+
+/** Wynik po doręczeniu: błąd i wynik bez zmian od `unchanged_since` przechodzą bez zmian, SearchWeb przechodzi filtr domen, Fetch z `prompt` daje wyciąg. */
+async function adaptResult(event: ResultEvent, adaptation: ResultAdaptation, extract?: FetchExtractor): Promise<ResultEvent> {
+  if (event.isError || (event.data as { unchanged?: unknown } | undefined)?.unchanged === true) return event;
+  if (adaptation.kind === "domains") return searchResult(event, adaptation.allowed, adaptation.blocked);
+  return fetchResult(event, adaptation.prompt, adaptation.url, extract);
+}
+
+/** Pole `prompt` Fetch zostaje w danych potwierdzenia wywołania. */
 function withPrototypeFields(tool: ToolDefinition): ToolDefinition {
-  if (tool.name === SEARCH) return { ...tool, run: (input, context) => tool.run(searchInput(input), context) };
   if (tool.name !== FETCH) return tool;
   return {
     ...tool,
     run: async (input, context) => {
-      const translated = fetchInput(input);
-      const result = await tool.run(translated.input, context);
-      if (translated.prompt === undefined) return result;
+      const result = await tool.run(input, context);
+      const prompt = typeof input["prompt"] === "string" ? input["prompt"].trim() : "";
+      if (prompt === "") return result;
       const data = typeof result.data === "object" && result.data !== null ? result.data : {};
-      return { ...result, data: { ...data, prompt: translated.prompt } };
+      return { ...result, data: { ...data, prompt } };
     },
   };
 }
 
-export { fetchInput, searchInput, withPrototypeFields };
+/**
+ * Prompt modelu wyciągu treści strony w kształcie `xna` pierwowzoru (wariant domeny niezatwierdzonej
+ * zawczasu, z regułami cytatów).
+ */
+function extractionPrompt(content: string, prompt: string): string {
+  return [
+    "",
+    "Web page content:",
+    "---",
+    content,
+    "---",
+    "",
+    prompt,
+    "",
+    "Provide a concise response based only on the content above. In your response:",
+    " - Enforce a strict 125-character maximum for quotes from any source document. Open Source Software is ok as long as we respect the license.",
+    " - Use quotation marks for exact language from articles; any language outside of the quotation should never be word-for-word the same.",
+    " - You are not a lawyer and never comment on the legality of your own prompts and responses.",
+    " - Never produce or reproduce exact song lyrics.",
+    "",
+  ].join("\n");
+}
+
+export { adaptDefinition, adaptResult, extractionPrompt, fetchInput, filterByDomains, hostMatchesDomain, prototypeCall, prototypeSchema, searchInput, withPrototypeFields };
+export type { FetchExtractor, PreparedCall, ResultAdaptation };

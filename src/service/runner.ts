@@ -43,6 +43,9 @@ import type { ServiceConfig } from "./keys.ts";
 import { InputFatalError, createRowWriter, parseInputLine, readInputLines } from "./ndjson.ts";
 import type { InputSource, RowWriter } from "./ndjson.ts";
 import { createPermissionGate, sectorPort } from "./permissions.ts";
+import { clientInteraction } from "./interaction.ts";
+import type { AskHandler } from "../tools/interaction/index.ts";
+import type { PlanController } from "../tools/plan/index.ts";
 import { createPermissionRuntime, defaultGateHost } from "../permissions/context.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
 import { parseExternalMode } from "../permissions/modes.ts";
@@ -119,6 +122,9 @@ interface ServiceEngine {
 interface EngineHooks {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
   emit(view: ViewModel): void;
+  /** Pytania AskUserQuestion i zatwierdzenie planu kieruje do klienta żądaniem `can_use_tool`, jak SDK pierwowzoru. */
+  ask?: AskHandler;
+  plan?: PlanController;
 }
 
 /** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, decyzja o uprawnieniach i kanał widoków. */
@@ -315,8 +321,12 @@ async function runService(options: ServiceOptions): Promise<number> {
       session_id: sessionId,
     });
   };
+  const interaction = clientInteraction(requests, permissions, () => current?.toolUseId ?? "", (mode) => {
+    engine.record?.({ type: "permission-mode", permissionMode: mode });
+    state.permissionMode = sessionMode();
+  });
   try {
-    engine = await options.createEngine({ permission: gate, emit: emitView });
+    engine = await options.createEngine({ permission: gate, emit: emitView, ...interaction });
   } catch (failure) {
     const message = failure instanceof Error ? failure.message : `${failure}`;
     writer.write(startupFailureResult(message, sessionId, options.newUuid()));
@@ -502,7 +512,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   const openSession = async (target: { launch: SessionLaunch; title?: string }): Promise<string | undefined> => {
     let next: ServiceEngine;
     try {
-      next = await options.createEngine({ permission: gate, emit: emitView }, target.launch);
+      next = await options.createEngine({ permission: gate, emit: emitView, ...interaction }, target.launch);
     } catch (failure) {
       return failure instanceof Error ? failure.message : `${failure}`;
     }

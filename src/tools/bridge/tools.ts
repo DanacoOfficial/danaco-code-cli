@@ -13,7 +13,7 @@ import { createRegistry } from "../native/index.ts";
 import type { ToolDefinition } from "../tool.ts";
 import { childResult } from "../bindings/agents/listing.ts";
 import { adaptNativeTool } from "./contract.ts";
-import { withPrototypeFields } from "./prototype-fields.ts";
+import { prototypeCall, withPrototypeFields } from "./prototype-fields.ts";
 import type { Submit } from "./contract.ts";
 import { nativeSessions } from "./session.ts";
 import type { NativeSessions } from "./session.ts";
@@ -53,7 +53,14 @@ function isNativeTool(tool: ToolDefinition): boolean {
 
 function nativeToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
   const { catalog, tools } = offeredNativeTools(env);
-  const submit: Submit = (name, input, context) => sessions.for(context).native.submit(name, input);
+  // Dostosowanie wyniku rejestruje się bez oczekiwania po przyjęciu wywołania, więc wyprzedza każde zdarzenie wyniku.
+  const submit: Submit = (name, input, context) => {
+    const session = sessions.for(context);
+    const prepared = prototypeCall(name, input, context.env);
+    const receipt = session.native.submit(name, prepared.input);
+    if (prepared.adaptation !== undefined && receipt.accepted && receipt.id !== null) session.expect(receipt.id, prepared.adaptation);
+    return receipt;
+  };
   return tools.map((tool) => {
     const definition = withChildAgents(withPrototypeFields(adaptNativeTool(tool, catalog.short(tool), submit)));
     NATIVE_DEFINITIONS.add(definition);

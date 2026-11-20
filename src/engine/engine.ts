@@ -31,7 +31,16 @@ import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
 import { nativeSessions } from "../tools/bridge/session.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
-import { catalogWire, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
+import { catalogWire, deferredTools, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
+import { metaTools } from "../tools/meta/index.ts";
+import type { DeferredTool } from "../tools/meta/index.ts";
+import { interactionTools } from "../tools/interaction/index.ts";
+import type { AskHandler } from "../tools/interaction/index.ts";
+import { planTools } from "../tools/plan/index.ts";
+import type { PlanController } from "../tools/plan/index.ts";
+import { extractionPrompt } from "../tools/bridge/prototype-fields.ts";
+import type { FetchExtractor } from "../tools/bridge/prototype-fields.ts";
+import { resolveModel } from "../config/models.ts";
 import type { StartCatalog } from "../tools/bridge/catalog.ts";
 import { isNativeTool } from "../tools/bridge/tools.ts";
 import { CHILD_LABEL, followChild, isChildCall } from "../tools/bindings/agents/listing.ts";
@@ -41,7 +50,7 @@ import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
 import { createOutputClassifier } from "../hooks/danaco/quality/code-defects/classifier.ts";
-import type { EngineHooks } from "../hooks/engine-hooks.ts";
+import type { EngineHooks, SessionStartSource } from "../hooks/engine-hooks.ts";
 import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
@@ -153,6 +162,10 @@ interface EngineOptions {
   querySource?: string;
   // Odbiera port modelu klasyfikatora uprawnień, gdy klient API sesji jest gotowy.
   onClassifierPort?(port: ClassifierModelPort): void;
+  // Pytania AskUserQuestion do Operatora; bez portu narzędzie nie jest oferowane modelowi.
+  ask?: AskHandler;
+  // Tryb planu w stanie uprawnień sesji dla EnterPlanMode i ExitPlanMode; bez portu narzędzia nie są oferowane.
+  plan?: PlanController;
 }
 
 interface Engine {
@@ -230,6 +243,11 @@ function nativeToolsIn(messages: readonly MessageParam[], registry: ToolRegistry
     }
   }
   return [...names];
+}
+
+function startSourceOf(launch: SessionLaunch | undefined): SessionStartSource {
+  if (launch?.kind === "resume") return "resume";
+  return launch?.clearOf === undefined ? "startup" : "clear";
 }
 
 /** Koniec ostatniej zakończonej tury wczytanej sesji; brak tur daje `undefined`. */
@@ -353,11 +371,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const sectorKeys = readSectorKeys(options.env);
   const auth = resolveAuth(sectorKeys);
   const group = options.group ?? "default";
+  // Katalog domowy sesji pochodzi ze środowiska sesji, aby konta, dzienniki żądań i stan hooków trafiały tam, gdzie wskazuje HOME sesji.
+  const home = options.env["HOME"] ?? homedir();
   const gateway = await createEngineGateway({
     env: options.env,
     keys: sectorKeys,
     auth,
     group,
+    home,
   });
   const accounts = gateway.registry;
   const noAuth = (): DanacoError =>
@@ -377,7 +398,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
   // Katalog konfiguracji konta: miejsce stanu hooków, portów programów i warstwy stylów odpowiedzi konta.
-  const accountConfigDir = join(homedir(), ".danaco");
+  const accountConfigDir = join(home, ".danaco");
   // Styl odpowiedzi: rejestr z warstw konta i projektu oraz wybór ze zmiennej; polecenie /output-style go zmienia.
   const outputStyleResolved = resolveOutputStyle(options.env, options.cwd, accountConfigDir);
   const outputStyleRegistry = outputStyleResolved.registry;
@@ -435,8 +456,20 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
-  // Zasoby MCP: podmiana wariantów domyślnych (pusty provider) na warianty z realnym providerem połączeń.
-  for (const tool of mcpTools(programs.provider)) {
+  // Zasoby MCP z realnym providerem połączeń, ToolSearch z wykazem startowym sesji i stanem serwerów MCP
+  // oraz narzędzia interakcji wyłącznie z portem hosta.
+  let deferred: DeferredTool[] | undefined;
+  const sessionTools = [
+    ...mcpTools(programs.provider),
+    ...metaTools({
+      catalog: () => (deferred ??= deferredTools(options.env, loadedBuiltinPlugins(pluginHost.registry()))),
+      pendingServers: () => programs.servers.filter((server) => server.status !== "connected" && server.status !== "failed").map((server) => server.name),
+      failedServers: () => programs.servers.filter((server) => server.status === "failed").map((server) => ({ name: server.name, ...(server.detail === undefined ? {} : { error: server.detail }) })),
+    }),
+    ...(options.ask === undefined ? [] : interactionTools({ ask: options.ask })),
+    ...(options.plan === undefined ? [] : planTools({ controller: options.plan })),
+  ];
+  for (const tool of sessionTools) {
     registry.unregister(tool.name);
     registry.register(tool);
   }
@@ -554,12 +587,12 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     options.hooks ??
     createEngineHooks({ env: options.env, cwd: options.cwd, configurationDirectory: accountConfigDir, extraPorts });
   if (store.persist) hooks.attachTranscript(store.transcriptPath);
-  hooks.bind(session);
+  hooks.bind(session, startSourceOf(options.launch));
   // Magazyn pamięci zapisuje zdarzenia w dzienniku sesji; wyciąg po turze wysyła bazę żądania tury.
   const memory = await openAutoMemory({
     env: options.env,
     cwd: options.cwd,
-    home: options.env["HOME"] ?? homedir(),
+    home,
     sessionId: session.id,
     journal,
     model: {
@@ -625,9 +658,20 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     queueEvents: keys.deliveryQueueEvents,
     wakeDelayMs: keys.deliveryWakeDelayMs,
   });
+  // Wyciąg treści strony dla Fetch z `prompt` robi mały model katalogu (h1), jak `web_fetch_apply` pierwowzoru.
+  const extract: FetchExtractor = async (request) => {
+    const extractModel = resolveModel("h1", options.env);
+    const message = await client.messages.create(
+      { model: extractModel, max_tokens: keys.maxTokens, messages: [{ role: "user", content: extractionPrompt(request.content, request.prompt) }] },
+      { signal: new AbortController().signal },
+    );
+    record("usage.settled", { requestId: message.id, model: extractModel, modelCode: extractModel, attempt: 1, usage: settledUsage(message.usage) }, message.id);
+    return message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
+  };
   const native = createNativeLink({
     sessions: nativeSessions,
     inbox,
+    extract,
     // Hooki `PostToolUse` i `PostToolUseFailure` widzą wynik zadania w tle, a ich treści wchodzą do rozmowy z wynikiem.
     async review(delivered) {
       const event = delivered.event;

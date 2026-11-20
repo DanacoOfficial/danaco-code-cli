@@ -40,10 +40,50 @@ const MEMORY_AUTO = defineGroup("MEMORY", {
 const LINTED_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit"]);
 const MARKDOWN_FILE = /\.md[. ]*$/iu;
 
+type Fields = Record<string, unknown>;
+
+/** Cel zapisu pliku i wpisywany tekst. */
+interface WriteTarget {
+  path: string;
+  text: string;
+}
+
+function recordsOf(value: unknown): Fields[] {
+  return Array.isArray(value) ? value.filter((item): item is Fields => typeof item === "object" && item !== null && !Array.isArray(item)) : [];
+}
+
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
 /** Tekst wpisywany narzędziem Edit: `new_string` albo `new_string` każdej zmiany z listy `edits`. */
-function editedText(input: Record<string, unknown>): string {
-  const edits = Array.isArray(input["edits"]) ? (input["edits"] as unknown[]) : [input];
-  return edits.map((edit) => (typeof edit === "object" && edit !== null ? (edit as Record<string, unknown>)["new_string"] : undefined)).filter((text): text is string => typeof text === "string").join("\n");
+function editedText(input: Fields): string {
+  const edits = Array.isArray(input["edits"]) ? recordsOf(input["edits"]) : [input];
+  return edits.map((edit) => edit["new_string"]).filter((text): text is string => typeof text === "string").join("\n");
+}
+
+/** Treść pozycji Write: `content` albo plik wskazany polem `content_from`; plik nieczytelny daje napis pusty, bo zapis i tak się nie powiedzie. */
+function writtenText(item: Fields, cwd: string): string {
+  if (typeof item["content"] === "string") return item["content"];
+  const from = item["content_from"];
+  if (typeof from !== "string" || from === "") return "";
+  try {
+    return readFileSync(isAbsolute(from) ? from : resolve(cwd, from), "utf8");
+  } catch {
+    return "";
+  }
+}
+
+/** Wszystkie cele zapisu wywołania narzędzia natywnego: pojedynczy plik, lista `files` i pozycje `edits` z własnym `file_path`. */
+function writeTargets(tool: string, input: Fields, cwd: string): WriteTarget[] {
+  if (tool === "Write") {
+    const items = Array.isArray(input["files"]) ? recordsOf(input["files"]) : [input];
+    return items.flatMap((item) => (typeof item["file_path"] === "string" ? [{ path: item["file_path"], text: writtenText(item, cwd) }] : []));
+  }
+  const text = editedText(input);
+  const own = recordsOf(input["edits"]).flatMap((edit) => (typeof edit["file_path"] === "string" ? [{ path: edit["file_path"], text: typeof edit["new_string"] === "string" ? edit["new_string"] : "" }] : []));
+  const shared = [input["file_path"], ...stringsOf(input["files"])].filter((path): path is string => typeof path === "string");
+  return [...shared.map((path) => ({ path, text })), ...own];
 }
 
 interface AutoMemoryConfig {
@@ -268,15 +308,30 @@ class AutoMemorySession implements AutoMemory {
 
   /** Odpowiednik `MDt` pierwowzoru przy zapisie narzędziem pliku `.md` w katalogu pamięci projektu albo użytkownika. */
   lintToolWrite(tool: string, input: Record<string, unknown>): string | undefined {
-    const raw = input["file_path"];
-    if (!this.#config.writeLint || !LINTED_TOOLS.has(tool) || typeof raw !== "string" || !MARKDOWN_FILE.test(raw)) return undefined;
-    const target = this.#locate(isAbsolute(raw) ? resolve(raw) : resolve(this.#cwd, raw));
-    if (target === undefined) return undefined;
-    const content = tool === "Write" ? input["content"] : editedText(input);
-    const verdict = lintMemoryWrite(target.name, typeof content === "string" ? content : "", "interactive");
-    if (verdict.action !== "refused") return undefined;
-    this.#record("memory.write_lint", { caller: "interactive", action: "refused", hidden_characters: verdict.findings.hidden, harness_tags: verdict.findings.tags });
-    return verdict.message;
+    if (!this.#config.writeLint || !LINTED_TOOLS.has(tool)) return undefined;
+    for (const { path, text } of [...writeTargets(tool, input, this.#cwd), ...this.#globTargets(tool, input)]) {
+      if (!MARKDOWN_FILE.test(path)) continue;
+      const target = this.#locate(isAbsolute(path) ? resolve(path) : resolve(this.#cwd, path));
+      if (target === undefined) continue;
+      const verdict = lintMemoryWrite(target.name, text, "interactive");
+      if (verdict.action !== "refused") continue;
+      this.#record("memory.write_lint", { caller: "interactive", action: "refused", hidden_characters: verdict.findings.hidden, harness_tags: verdict.findings.tags });
+      return verdict.message;
+    }
+    return undefined;
+  }
+
+  /** Plan Edit ze wzorcem `glob`: katalog pamięci pod katalogiem wzorca jest celem zapisu dla każdego pliku `.md` w nim. */
+  #globTargets(tool: string, input: Fields): WriteTarget[] {
+    if (tool !== "Edit" || typeof input["glob"] !== "string") return [];
+    const root = resolve(this.#cwd, typeof input["path"] === "string" ? input["path"] : ".");
+    const text = editedText(input);
+    return [this.directory, this.userDirectory]
+      .filter((dir) => {
+        const below = relative(root, dir);
+        return below === "" || (!below.startsWith("..") && !isAbsolute(below));
+      })
+      .map((dir) => ({ path: join(dir, "MEMORY.md"), text }));
   }
 
   #locate(path: string): Located | undefined {
