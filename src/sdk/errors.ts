@@ -59,8 +59,8 @@ class ApiError extends DanacoError {
   readonly error: unknown;
   readonly headers: Headers | undefined;
   readonly retryable: boolean;
-  constructor(status: number | null, body: unknown, headers: Headers | undefined, retryable: boolean, fallback?: string, cause?: unknown) {
-    super(`API_${status ?? "CONNECTION"}`, makeMessage(status, body, fallback), cause === undefined ? undefined : { cause });
+  constructor(status: number | null, body: unknown, headers: Headers | undefined, retryable: boolean, fallback?: string, cause?: unknown, code?: string) {
+    super(code ?? `API_${status ?? "CONNECTION"}`, makeMessage(status, body, fallback), cause === undefined ? undefined : { cause });
     this.name = "ApiError";
     this.status = status;
     this.requestId = headers?.get("request-id") ?? null;
