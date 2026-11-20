@@ -202,9 +202,12 @@ asercje na żądaniach zarejestrowanych przez zaślepkę bramy, odpowiedziach, p
   czyta tylko `apiSystemMarkerUnsupported` (`src/cache/coverage.ts:61`). W pierwowzorze (§5.4, stała `FQr` §11.2, `dIt`
   `chunk-579w43z0.js:127032–127040`) próg nie blokuje znacznika, lecz rozstrzyga, czy brak dowodu cache przy znaczniku
   api_system oznacza „proxy nie wspiera” (flaga `M6s`, która wyłącza znacznik api_system w rozmowie).
-- Kryterium: przy włączonym znaczniku ogona api_system (mid-conversation) odpowiedź bez cache i `input_tokens < 1024`
-  nie ustawia flagi; odpowiedź bez cache i `input_tokens ≥ 1024` ustawia flagę, a kolejne żądanie ma znacznik na
-  ostatniej wiadomości zamiast na api_system.
+- Kryterium (skorygowane według `dIt`): przy włączonym znaczniku ogona api_system (mid-conversation) flagę ustawia
+  odpowiedź bez żadnego `usage` (suma wejścia, odczytu i zapisu równa 0) albo odpowiedź z zapisem cache przy
+  `input_tokens < 1024`; odpowiedź z zapisem przy `input_tokens ≥ 1024` i odpowiedź z samym odczytem flagi nie ustawiają.
+  Po ustawieniu flagi kolejne żądanie ma znacznik na ostatniej wiadomości zamiast na api_system. Historia Code CLI nie
+  zawiera dziś wpisów api_system (przepisywanie mid-conversation wyłączone), więc kryterium sprawdzają testy
+  jednostkowe `tests/cache/recovery.test.ts` i `tests/cache/coverage.test.ts`.
 
 ### 2.14 Cache przy kompaktacji
 
@@ -391,4 +394,18 @@ Allocator zostaje i jest wpięty jako planista alternatywny wybierany zmienną `
   `tests/cache/pipeline/<agent>.test.ts` i usuwa z `pipeline.test.ts` wyłącznie wiersze swojej grupy.
 - Sesja subskrypcyjna (A): `DANACO_AUTH_TOKEN` zamiast `DANACO_AUTH_API_KEY` w `env` `startPipelineSession`
   (`DANACO_AUTH_API_KEY` należy wtedy nadpisać pustą wartością); SDK dokłada literał tożsamości jako blok 0 `system`
-  (`src/sdk/messages.ts:208–211`).
+  (`Messages.withIdentity`, `src/sdk/messages.ts`); migawka panelu `/cache` obejmuje ten blok.
+
+## 7. Integracja (gałąź `danacotools-cache`)
+
+- `tests/cache/pipeline/integration.test.ts`: sesja subskrypcyjna z `DANACO.md`, tura z narzędziem `Read` (wynik i
+  doręczenie z pracy w tle), wznowienie z punktem rozwidlenia, kompakcja ze wspólnym prefiksem i odmowa 400 z jednym
+  ponowieniem; emulator `CacheEmulator` (`gateway-stub.ts`) liczy odczyt z najdłuższego zapisanego prefiksu, a zapis
+  zgłasza wyłącznie w koszykach TTL. Test sprawdza TTL i bety, bloki systemu z granicą, rozmieszczenie (limit 4,
+  przypięcie rozwidlenia, cofnięty znacznik kompaktacji), usage z koszyków, trafienie kompaktacji w cache tury, wyniki
+  księgi (cold, hit, hit po wznowieniu, expected po kompaktacji, miss po zdjęciu znacznika końca) i panel `/cache`.
+- Odmowa bety `prompt-caching-scope-2026-01-05` (komunikat „Unexpected value(s) … for the `anthropic-beta`” albo
+  `beta_header:`) daje jedno ponowienie bez `scope` i bez bety; stan `scopeRefused` trafia do `cache.degraded` i jest
+  odtwarzany po wznowieniu (pierwowzór: `TFo` i `Lc(Ft, Q1e)`, `chunk-579w43z0.js:127237–127256`).
+- Księga cache wznowionej sesji odtwarza tory z `cache.settled`; próg kompaktacji liczy zajętość kontekstu z
+  `usage` po normalizacji (zapis z koszyków TTL, gdy brak pola zbiorczego).

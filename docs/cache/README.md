@@ -27,8 +27,11 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
    atrybucję chybienia z `miss-diagnosis.diagnoseMiss` (odcisk żądania `fingerprint`,
    porównanie `compareFingerprints`, zerwanie `cacheBroke`), a `coverage.assessCoverage`
    wykrywa endpoint zdejmujący znaczniki. Błędy 400/413 klasyfikuje `wire-errors`,
-   a `MarkerDegradation` prowadzi jedno ponowienie bez znacznika końca i degradację ogona
-   `api_system`.
+   a `MarkerDegradation` prowadzi jedno ponowienie bez znacznika końca, degradację ogona
+   `api_system` i odmowę bety `prompt-caching-scope-2026-01-05` (ponowienie bez `scope` i bez
+   bety do końca rozmowy, akcja `retry:beta-rejected:prompt_caching_scope`). Stan degradacji i
+   tory księgi `session-ledger` odtwarza przy wznowieniu z dziennika (`cache.degraded`,
+   `cache.settled`, `cache.compact`).
 4. Widok Operatora: `request-snapshot` zapisuje migawkę każdego wysłanego żądania (bloki z hashem
    i liczbą tokenów, znaczniki) w pliku `cache-request.json` katalogu sesji, `status` odtwarza
    stan z dziennika (`usage.settled`, `cache.*`), a `inspection` składa panel
@@ -41,15 +44,16 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
 
 ## Interfejsy sektora
 
-Sektor `engine` odczytuje `request-hook.applyRequestPlan(params, keys, options?)` (nakłada plan
-z `planRequest` na `MessageCreateParams`) oraz `resolveCacheKeys`. Pozostałe interfejsy publikuje
-`src/cache/index.ts` dla sektorów `sdk`, `core` i widoku operatora; w kodzie poza `src/cache` nie
-mają jeszcze odbiorców:
+Potok żądań Code CLI (`src/engine/engine.ts`, `src/engine/loop.ts`) korzysta z trzech wejść sektora:
 
-- potok żądania: `planRequest`, `mergeUsageFrame`,
-  `classifyWireError`, `MarkerDegradation`, `requiresOneHourBeta`.
-- księga: `PromptCacheLedger.summary(lane, now)` → `PromptCacheSummary`, `estimateRecacheTokens`,
-  `expectDrop` przy kompaktacji, `nextTtl`.
+- `request-context.createCacheRequestContext`: `prepare(params, hint)` nakłada plan
+  (`request-hook.applyRequestPlan` → `planRequest`) z TTL z danych sesji (`ttl-source`) i zapisuje
+  `cache.planned`; `send` prowadzi wariant `evict_on_complete` (`evict`).
+- `session-ledger.createCacheSession`: `settle` po każdej odpowiedzi (normalizacja `usage`, księga,
+  diagnoza chybień, pokrycie, audyt ogona, `cache.settled`), `compacted` (`expectDrop`,
+  `cache.compact`) i `recovery` (ponowienia po 400, `cache.degraded`).
+- `inspection.createCacheInspector`: migawka żądania w postaci wysyłanej na drut (z blokiem
+  tożsamości toru subskrypcyjnego) i panel na żądanie.
 - widok Operatora: `Engine.cache()` zwraca `CacheInspection` (`inspection`: stan `status` i panel
   `CachePanelView` na żądanie); odbiorcy: polecenie `/cache` (`src/commands/builtin/cache.ts`,
   pole `cache` w `CommandContext`) i wiersz `system/cache_status` (`src/service/runner.ts`).
@@ -73,5 +77,7 @@ przez rejestr konfiguracji; w logice sektora nie ma stałych.
 
 ## Testy
 
-`bun test tests/cache` — 168 testów w 36 plikach; opisy testów jednostkowych pełnymi zdaniami po
-angielsku, testów potoku (`tests/cache/pipeline`) po polsku.
+`bun test tests/cache` — 173 testy w 37 plikach; opisy testów jednostkowych pełnymi zdaniami po
+angielsku, testów potoku (`tests/cache/pipeline`) po polsku. Test całościowy potoku
+(`tests/cache/pipeline/integration.test.ts`) prowadzi rozmowę z narzędziem, wznowieniem z punktem
+rozwidlenia, kompakcją i odmową 400 na zaślepce bramy z emulatorem cache (`CacheEmulator`).
