@@ -1,6 +1,6 @@
 ---
 name: search-content
-description: "Przeszukiwanie treści plików wyrażeniem regularnym albo tekstem dosłownym: pliki z trafieniami, wiersze z kontekstem, liczniki według pliku, katalogu i rozszerzenia, kilka wzorców naraz, zawężenie do kodu, komentarzy albo napisów, nazwa obejmującej funkcji. Używaj, gdy pada „gdzie jest używane”, „znajdź w kodzie”, „które pliki zawierają”, „ile razy występuje”, „pokaż wystąpienia z kontekstem”, „znajdź TODO”."
+description: "Przeszukiwanie treści plików wyrażeniem regularnym albo tekstem dosłownym: pliki z trafieniami, wiersze z kontekstem, liczniki według pliku, katalogu i rozszerzenia, kilka wzorców naraz, zawężenie do kodu, komentarzy albo napisów, nazwa obejmującej funkcji. Używaj, gdy pada „gdzie jest używane”, „znajdź w kodzie”, „które pliki zawierają”, „ile razy występuje”, „pokaż wystąpienia z kontekstem”, „znajdź znaczniki zadań”."
 license: "Plik LICENSE pluginu search"
 metadata:
   tool: SearchContent
