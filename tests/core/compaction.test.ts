@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -27,8 +28,14 @@ import {
   thrashMessage,
   thrashStep,
   toolUseIds,
+  dropOldestRounds,
+  liveTokens,
+  messageTokens,
+  promptTooLongGap,
+  roundGroups,
+  usageTokens,
 } from "../../src/core/compaction.ts";
-import type { ConversationMessage, ThrashState } from "../../src/core/compaction.ts";
+import type { ConversationMessage, MessageLike, ThrashState } from "../../src/core/compaction.ts";
 
 const config = resolveCoreConfig({});
 
@@ -183,4 +190,31 @@ test("the context.compacted event is built for the session with a system actor a
   expect(event.payload).toEqual(payload);
   expect("correlationId" in event).toBe(false);
   expect(contextCompactedEvent("session-1", payload, "corr-9").correlationId).toBe("corr-9");
+});
+
+function said(role: "user" | "assistant", text: string): MessageLike {
+  return { role, content: text };
+}
+
+test("the live context is the usage of the last reply plus an estimate of the messages added after it", () => {
+  const history = [said("user", "a".repeat(40)), said("assistant", "b".repeat(8)), { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "c".repeat(9) }, { type: "image", source: {} }] }];
+  expect(usageTokens({ input_tokens: 100, output_tokens: 7, cache_read_input_tokens: 20, cache_creation_input_tokens: null })).toBe(127);
+  expect(messageTokens(history[2]!)).toBe(3 + 2000);
+  expect(liveTokens(history, { tokens: 5000, index: 1 })).toBe(5000 + 2003);
+  expect(liveTokens(history, undefined)).toBe(10 + 2 + 2003);
+  expect(liveTokens(history, { tokens: 5000, index: 7 })).toBe(10 + 2 + 2003);
+  expect(compactBoundary("auto", 900, { messagesSummarized: 3, postTokens: 120, durationMs: 15 }, "u", "t").compactMetadata).toEqual({ trigger: "auto", preTokens: 900, userContext: undefined, messagesSummarized: 3, postTokens: 120, durationMs: 15 });
+});
+
+test("an assistant reply opens a round group and the oldest groups are dropped to cover the prompt-too-long gap", () => {
+  const history = [said("user", "u".repeat(40)), said("assistant", "a1"), said("user", "v".repeat(40)), said("assistant", "a2"), said("user", "w".repeat(40))];
+  const marker = said("user", "[earlier conversation truncated for compaction retry]");
+  expect(roundGroups(history).map((group) => group.length)).toEqual([1, 2, 2]);
+  expect(promptTooLongGap("400 prompt is too long: 210000 tokens > 200000 maximum")).toBe(10000);
+  expect(promptTooLongGap("prompt is too long")).toBeUndefined();
+  expect(dropOldestRounds(history, 5, marker)).toEqual([marker, ...history.slice(1)]);
+  expect(dropOldestRounds([marker, ...history.slice(1)], 5, marker)).toEqual([marker, ...history.slice(3)]);
+  expect(dropOldestRounds(history, 1_000_000, marker)).toEqual([marker, ...history.slice(3)]);
+  expect(dropOldestRounds(history, undefined, marker)).toEqual([marker, ...history.slice(1)]);
+  expect(dropOldestRounds(history.slice(0, 1), 5, marker)).toBeNull();
 });

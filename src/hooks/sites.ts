@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -15,6 +16,7 @@ const CORE_SITES: readonly string[] = [
   "command.describe",
   "config.describe",
   "session.receive",
+  "session.compact",
 ];
 
 function isCoreSite(value: string): boolean {

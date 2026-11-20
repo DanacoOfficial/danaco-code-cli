@@ -183,6 +183,7 @@ function userText(row: UserInputRow): string {
 /** Przekłada wynik pętli na sposób zakończenia tury z limitem tur z ustawień. */
 function endOf(result: LoopResult, maxTurns: number): TurnEnd {
   if (result.end === "max_turns") return { kind: "max_turns", maxTurns };
+  if (result.notice !== undefined) return { kind: "failed", message: result.notice };
   return result.end === "aborted" ? { kind: "aborted" } : { kind: "completed" };
 }
 
@@ -423,11 +424,17 @@ async function runService(options: ServiceOptions): Promise<number> {
           session_id: sessionId,
         });
       },
-      compacted(beforeTokens) {
+      compacted(outcome) {
+        const metadata = outcome.boundary.compactMetadata;
         writer.write({
           type: "system",
           subtype: "compact_boundary",
-          compact_metadata: { trigger: "auto", pre_tokens: beforeTokens },
+          compact_metadata: {
+            trigger: metadata.trigger === "manual" ? "manual" : "auto",
+            pre_tokens: metadata.preTokens,
+            ...(metadata.postTokens !== undefined && { post_tokens: metadata.postTokens }),
+            ...(metadata.durationMs !== undefined && { duration_ms: metadata.durationMs }),
+          },
           uuid: options.newUuid(),
           session_id: sessionId,
         });

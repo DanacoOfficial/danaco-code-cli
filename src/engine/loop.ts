@@ -4,9 +4,11 @@
 // Version: 1.1.0
 //
 // Pętla rozmowy dla jednej wiadomości operatora: żądanie do modelu, wykonanie wywołanych narzędzi
-// i kolejne tury aż do odpowiedzi końcowej lub limitu tur. Po przekroczeniu progu historia jest
-// kompaktowana automatycznie.
+// i kolejne tury aż do odpowiedzi końcowej lub limitu tur. Przed każdym żądaniem krok kompakcji
+// sprawdza zajętość kontekstu, a `prompt is too long` w żądaniu tury daje jedną kompakcję i ponowienie.
 
+import { isPromptTooLong } from "../cache/wire-errors.ts";
+import { ApiError } from "../sdk/errors.ts";
 import type { MessageStreamResult } from "../sdk/messages.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
 import type {
@@ -18,6 +20,8 @@ import type {
   ToolDefinition,
   ToolResultBlockParam,
 } from "../sdk/types.ts";
+import { PROMPT_TOO_LONG_NOTICE } from "./compact-prompt.ts";
+import type { CompactionOutcome } from "./compact-run.ts";
 
 interface ToolOutcome {
   content: string;
@@ -36,34 +40,63 @@ interface LoopEvents {
   toolStart?(call: ToolCall): void;
   toolEnd?(call: ToolCall, outcome: ToolOutcome): void;
   message?(message: Message, requestId: string): void;
-  compacted?(beforeTokens: number): void;
+  compacted?(outcome: CompactionOutcome): void;
   stopped?(reason: string): void;
   streamEvent?(event: StreamEvent): void;
 }
 
-interface CompactionOptions {
-  thresholdTokens: number;
-  maxTokens: number;
-  prompt: string;
+/** Wskazówki planu cache dla żądania kompakcji; tura wątku głównego ich nie podaje. */
+interface PrepareHint {
+  querySource?: string;
+  skipCacheWrite?: boolean;
 }
 
-/** Funkcja `prepare` może zmienić treść żądania tuż przed wysłaniem (plan cache). */
-interface LoopOptions {
+/**
+ * Wspólna baza żądań tury i kompakcji. Funkcja `prepare` może zmienić treść żądania tuż przed
+ * wysłaniem (plan cache).
+ */
+interface RequestBase {
   model: string;
-  maxTokens: number;
-  maxTurns: number;
   system: string;
   tools: ToolDefinition[];
   history: MessageParam[];
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
+  prepare?(params: MessageCreateParams, hint?: PrepareHint): MessageCreateParams;
+  signal: AbortSignal;
+}
+
+interface CompactStop {
+  end: "blocking_limit" | "rapid_refill_breaker";
+  notice: string;
+}
+
+/** Wynik kroku przed żądaniem: kompakcja, zakończenie tury albo brak zmian. */
+interface CompactStep {
+  outcome?: CompactionOutcome;
+  stop?: CompactStop;
+}
+
+/**
+ * Kompakcja w pętli: `started` na początku pętli, `before` przed każdym żądaniem, `observed` po
+ * każdej odpowiedzi, `continued` po wynikach narzędzi, `overflow` po `prompt is too long`.
+ */
+interface LoopCompaction {
+  started(): void;
+  before(base: RequestBase): Promise<CompactStep>;
+  observed(message: Message, base: RequestBase): void;
+  continued(): void;
+  overflow(base: RequestBase): Promise<CompactionOutcome | undefined>;
+}
+
+interface LoopOptions extends RequestBase {
+  maxTokens: number;
+  maxTurns: number;
   execute(call: ToolCall, signal: AbortSignal): Promise<ToolOutcome>;
-  prepare?(params: MessageCreateParams): MessageCreateParams;
-  compaction?: CompactionOptions;
+  compaction?: LoopCompaction;
   classifier?(): OutputCheck;
   events?: LoopEvents;
   /** Treści zdarzeń doręczenia narzędzi w tle oczekujące na wejście do rozmowy; odbiór opróżnia kolejkę. */
   deliveries?(): string[];
-  signal: AbortSignal;
 }
 
 /**
@@ -73,12 +106,14 @@ interface OutputCheck {
   observe(event: StreamEvent): { reason: string } | undefined;
 }
 
-type LoopEnd = "completed" | "max_turns" | "aborted";
+type LoopEnd = "completed" | "max_turns" | "aborted" | "blocking_limit" | "rapid_refill_breaker" | "prompt_too_long";
 
+/** `notice` opisuje zakończenie tury przez kontrolę kontekstu. */
 interface LoopResult {
   end: LoopEnd;
   turns: number;
   last: Message | undefined;
+  notice?: string;
 }
 
 function toParam(block: ContentBlock): ContentBlockParam {
@@ -107,14 +142,6 @@ function toolResult(call: ToolCall, outcome: ToolOutcome): ToolResultBlockParam 
   return block;
 }
 
-/** Zajętość kontekstu to tokeny wejścia (także z cache) i tokeny wyjścia. */
-function contextTokens(message: Message): number {
-  const usage = message.usage;
-  return (
-    usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + usage.output_tokens
-  );
-}
-
 function replyText(message: Message): string {
   return message.content
     .filter((block) => block.type === "text")
@@ -123,23 +150,9 @@ function replyText(message: Message): string {
     .trim();
 }
 
-/**
- * Nowa historia to jedna wiadomość ze streszczeniem, więc nie zostają w niej wyniki bez wywołań.
- */
-async function compactHistory(options: LoopOptions, compaction: CompactionOptions): Promise<void> {
-  const request: MessageCreateParams = {
-    model: options.model,
-    max_tokens: compaction.maxTokens,
-    system: options.system,
-    messages: [...options.history, { role: "user", content: compaction.prompt }],
-  };
-  const stream = options.send(options.prepare ? options.prepare(request) : request, options.signal);
-  for await (const _event of stream) void _event;
-  const summary = replyText(await stream.finalMessage());
-  options.history.splice(0, options.history.length, {
-    role: "user",
-    content: `Summary of the earlier conversation:\n\n${summary}\n\nContinue the work from where it stopped.`,
-  });
+/** Odpowiedź 400 albo 413 z treścią `prompt is too long` (lub równoważną) od API. */
+function isPromptTooLongError(failure: unknown): boolean {
+  return failure instanceof ApiError && (failure.status === 400 || failure.status === 413) && isPromptTooLong(failure.message);
 }
 
 async function requestTurn(
@@ -192,13 +205,28 @@ async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolRe
   return results;
 }
 
-async function compactIfNeeded(options: LoopOptions, message: Message): Promise<void> {
-  const compaction = options.compaction;
-  if (!compaction || compaction.thresholdTokens <= 0 || options.signal.aborted) return;
-  const used = contextTokens(message);
-  if (used < compaction.thresholdTokens) return;
-  await compactHistory(options, compaction);
-  options.events?.compacted?.(used);
+/** Krok kompakcji przed żądaniem; zwraca powód zakończenia tury bez żądania. */
+async function compactBefore(options: LoopOptions): Promise<CompactStop | undefined> {
+  if (options.compaction === undefined || options.signal.aborted) return undefined;
+  const step = await options.compaction.before(options);
+  if (step.outcome !== undefined) options.events?.compacted?.(step.outcome);
+  return step.stop;
+}
+
+type TurnReply = Awaited<ReturnType<typeof requestTurn>>;
+
+/** Pierwsze `prompt is too long` w pętli daje kompakcję i ponowienie; kolejne kończy turę. */
+async function requestWithOverflow(options: LoopOptions, overflow: { spent: boolean }): Promise<TurnReply | { end: "prompt_too_long"; notice: string }> {
+  try {
+    return await requestTurn(options);
+  } catch (failure) {
+    if (!isPromptTooLongError(failure) || options.signal.aborted) throw failure;
+    const outcome = overflow.spent ? undefined : await options.compaction?.overflow(options);
+    overflow.spent = true;
+    if (outcome === undefined) return { end: "prompt_too_long", notice: PROMPT_TOO_LONG_NOTICE };
+    options.events?.compacted?.(outcome);
+    return requestWithOverflow(options, overflow);
+  }
 }
 
 /** Zdarzenia doręczenia dołączają do ostatniej wiadomości użytkownika, aby role w historii się przeplatały. */
@@ -220,10 +248,15 @@ function injectDeliveries(options: LoopOptions): void {
  */
 async function runLoop(options: LoopOptions): Promise<LoopResult> {
   let last: Message | undefined;
+  const overflow = { spent: false };
+  options.compaction?.started();
   for (let turn = 1; turn <= options.maxTurns; turn++) {
     if (options.signal.aborted) return { end: "aborted", turns: turn - 1, last };
     injectDeliveries(options);
-    const turnResult = await requestTurn(options);
+    const stop = await compactBefore(options);
+    if (stop !== undefined) return { end: stop.end, turns: turn - 1, last, notice: stop.notice };
+    const turnResult = await requestWithOverflow(options, overflow);
+    if ("end" in turnResult) return { end: turnResult.end, turns: turn - 1, last, notice: turnResult.notice };
     if ("stopped" in turnResult) {
       const partial = turnResult.text.trim() === "" ? "" : turnResult.text + "\n\n";
       options.history.push({ role: "assistant", content: partial + "[Output stopped by the coding-defect classifier.]" });
@@ -235,18 +268,29 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
     last = message;
     options.events?.message?.(message, requestId);
     options.history.push({ role: "assistant", content: message.content.map(toParam) });
+    options.compaction?.observed(message, options);
     const calls = toolCalls(message);
     // Pauza tury po stronie serwera: wiadomość asystenta zostaje w historii, a kolejne żądanie ją kontynuuje.
     if (message.stop_reason === "pause_turn" && calls.length === 0) continue;
-    if (message.stop_reason !== "tool_use" || calls.length === 0) {
-      await compactIfNeeded(options, message);
-      return { end: "completed", turns: turn, last };
-    }
+    if (message.stop_reason !== "tool_use" || calls.length === 0) return { end: "completed", turns: turn, last };
     options.history.push({ role: "user", content: await runTools(calls, options) });
-    await compactIfNeeded(options, message);
+    options.compaction?.continued();
   }
   return { end: "max_turns", turns: options.maxTurns, last };
 }
 
-export { compactHistory, contextTokens, injectDeliveries, replyText, runLoop, toParam, toolCalls, toolResult };
-export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };
+export { injectDeliveries, isPromptTooLongError, replyText, runLoop, toParam, toolCalls, toolResult };
+export type {
+  CompactStep,
+  CompactStop,
+  LoopCompaction,
+  LoopEnd,
+  LoopEvents,
+  LoopOptions,
+  LoopResult,
+  OutputCheck,
+  PrepareHint,
+  RequestBase,
+  ToolCall,
+  ToolOutcome,
+};
