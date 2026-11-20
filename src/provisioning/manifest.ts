@@ -167,6 +167,10 @@ function componentFileName(component: RequiredComponent): string {
   return component.fileName ?? `${component.id}-${component.version}.bin`;
 }
 
+/**
+ * Parsuje tekst manifestu zaopatrzenia i waliduje jego strukturę; zgłasza błąd dla niepoprawnego
+ * JSON albo niezgodnej struktury.
+ */
 function parseManifestText(text: string): ProvisioningManifest {
   let value: unknown;
   try {
