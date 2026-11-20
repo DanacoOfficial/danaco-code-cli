@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6,28 +7,52 @@
 
 import { expect, test } from "bun:test";
 import { cachePanelView } from "../../src/cache/view-model.ts";
+import { createCostModel } from "../../src/cache/cost-model.ts";
+import { reduceCacheEvents } from "../../src/cache/status.ts";
 import type { Block } from "../../src/cache/block.ts";
 import type { CachePlan } from "../../src/cache/allocator.ts";
+import type { RequestSnapshot } from "../../src/cache/request-snapshot.ts";
 
 function block(id: string, segment: Block["segment"], tokens: number): Block {
-  return { id, kind: "turn", text: "", tokens, hash: id, segment, pinned: false, age: 0 };
+  return { id, kind: "turn", tokens, hash: id, segment, pinned: false, age: 0 };
 }
 
 const blocks = [block("a", "T0", 600), block("b", "T1", 300), block("c", "T2", 100)];
+const snapshot: RequestSnapshot = {
+  at: 0,
+  blocks,
+  markers: [
+    { where: "tools", index: 0, block: 0, ttl: "1h" },
+    { where: "messages", index: 0, block: 2, ttl: "5m" },
+  ],
+  estimatedTokens: 1000,
+};
 const plan: CachePlan = { breakpoints: [{ index: 0, blockId: "a", ttl: "1h" }, { index: 2, blockId: "c", ttl: "5m" }], prefixHash: "p", totalTokens: 1000, expectedGain: 1, reasons: ["r"] };
-const totals = { entries: 1, readTokens: 0, writeTokens: 0, savedUnits: 0, spentUnits: 0, hitRate: 0 };
+const status = reduceCacheEvents([], { planner: "prototype", cost: createCostModel({ read: 0.1, write5m: 1.25, write1h: 2 }), now: 0 });
+const forecast = { gapSeconds: null, expectedReads: 0, samples: 0, charsPerToken: 3.6 };
 
 test("view-model: segment bars sum to the total and carry marker counts", () => {
-  const view = cachePanelView(blocks, plan, totals, undefined);
+  const view = cachePanelView({ status, snapshot, plan, invalidation: undefined, simulation: undefined, forecast });
   expect(view.kind).toBe("cache-panel");
   expect(view.bars.map((b) => b.share)).toEqual([0.6, 0.3, 0.1]);
   expect(view.bars[0]?.breakpoints).toBe(1);
   expect(view.bars[2]?.breakpoints).toBe(1);
+  expect(view.markers.map((marker) => [marker.blockId, marker.segment])).toEqual([
+    ["a", "T0"],
+    ["c", "T2"],
+  ]);
   expect(view.severity).toBe("info");
 });
 
-test("view-model: a lossy invalidation raises severity to warning", () => {
-  const view = cachePanelView(blocks, plan, totals, { firstChanged: 1, changedBlockId: "b", reason: "edited", stablePrefixTokens: 600, lostTokens: 400 });
-  expect(view.severity).toBe("warning");
-  expect(view.breakpoints[0]?.segment).toBe("T0");
+test("view-model: a lossy invalidation raises severity to warning and an append does not", () => {
+  const lossy = cachePanelView({ status, snapshot, plan, invalidation: { firstChanged: 1, changedBlockId: "b", reason: "edited", stablePrefixTokens: 600, lostTokens: 400 }, simulation: undefined, forecast });
+  expect(lossy.severity).toBe("warning");
+  const appended = cachePanelView({ status, snapshot, plan, invalidation: { firstChanged: 3, changedBlockId: "d", reason: "appended", stablePrefixTokens: 1000, lostTokens: 0 }, simulation: undefined, forecast });
+  expect(appended.severity).toBe("info");
+});
+
+test("view-model: without a request snapshot the panel has no markers and empty bars", () => {
+  const view = cachePanelView({ status, snapshot: undefined, plan: undefined, invalidation: undefined, simulation: undefined, forecast });
+  expect(view.markers).toEqual([]);
+  expect(view.bars.map((bar) => bar.tokens)).toEqual([0, 0, 0]);
 });

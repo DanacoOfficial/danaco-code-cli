@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -17,12 +18,12 @@ forecast.observe(0);
 forecast.observe(60000);
 const allocator = createAllocator(keys, createEstimator(keys.charsPerToken, keys.forecastAlpha), forecast);
 const input = {
-  blocks: [
-    { id: "tools", kind: "tool" as const, text: "t".repeat(20000) },
-    { id: "system", kind: "system" as const, text: "s".repeat(8000) },
-    { id: "project", kind: "context" as const, text: "p".repeat(12000) },
-    { id: "new", kind: "turn" as const, text: "n".repeat(800), age: 0 },
-  ],
+  blocks: allocator.prepare([
+    { id: "tools", kind: "tool", text: "t".repeat(20000) },
+    { id: "system", kind: "system", text: "s".repeat(8000) },
+    { id: "project", kind: "context", text: "p".repeat(12000) },
+    { id: "new", kind: "turn", text: "n".repeat(800), age: 0 },
+  ]),
 };
 
 test("simulation: compares scenarios against the baseline plan", () => {
@@ -38,6 +39,14 @@ test("simulation: compares scenarios against the baseline plan", () => {
   expect(result.rows[2]!.breakpoints).toBeGreaterThanOrEqual(result.rows[1]!.breakpoints);
 });
 
+test("simulation: the plan read from a request is the first row and is measured against the baseline", () => {
+  const observed = allocator.describe(input.blocks, [{ index: 3, ttl: "5m" }]);
+  const result = simulate(allocator, input, [{ label: "economical", policy: "economical" }], { label: "prototype", plan: observed });
+  expect(result?.rows.map((row) => row.label)).toEqual(["prototype", "economical"]);
+  expect(result?.rows[0]?.breakpoints).toBe(1);
+  expect(result?.rows[0]?.deltaGain).toBeCloseTo(observed.expectedGain - (result?.baseline.expectedGain ?? 0));
+});
+
 test("simulation: invalid baseline yields undefined", () => {
-  expect(simulate(allocator, { blocks: [{ id: "n", kind: "turn", text: "x" }, { id: "t", kind: "tool", text: "y" }] }, [])).toBeUndefined();
+  expect(simulate(allocator, { blocks: allocator.prepare([{ id: "n", kind: "turn", text: "x" }, { id: "t", kind: "tool", text: "y" }]) }, [])).toBeUndefined();
 });

@@ -54,6 +54,10 @@ import type { LoopSignals } from "./signals.ts";
 import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
+import { createCacheInspector } from "../cache/inspection.ts";
+import type { CacheInspection } from "../cache/inspection.ts";
+import { plannerName } from "../cache/planner-select.ts";
+import { SNAPSHOT_FILE } from "../cache/request-snapshot.ts";
 import { TurnDriver } from "./turns.ts";
 import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
 import { connectPrograms } from "../programs/connectors.ts";
@@ -152,6 +156,8 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Cache promptu sesji dla Operatora: stan z dziennika i panel liczony na żądanie. */
+  cache(): CacheInspection;
 }
 
 // Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
@@ -447,6 +453,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
+  const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: plannerName(options.env), file: () => join(session.dir, SNAPSHOT_FILE) });
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
     return runLoop({
@@ -456,7 +463,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
-      send: (params, abort) => client.messages.stream(params, { signal: abort }),
+      send: (params, abort) => client.messages.stream(cacheInspector.observe(params), { signal: abort }),
       execute,
       prepare: (params) => applyRequestPlan(params, cacheKeys).params,
       compaction: {
@@ -554,6 +561,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     accounts,
     group,
     gateway,
+    cache: () => cacheInspector.inspect(journal.replay()),
     setModel(next) {
       model = next;
     },

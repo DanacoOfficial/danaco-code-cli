@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -14,10 +15,8 @@ export * from "./forecast.ts";
 export * from "./breakpoints.ts";
 export * from "./ttl.ts";
 export * from "./allocator.ts";
-export * from "./ledger.ts";
 export * from "./invalidation.ts";
 export * from "./simulation.ts";
-export * from "./wire-hook.ts";
 export * from "./view-model.ts";
 export * from "./ttl-policy.ts";
 export * from "./placement.ts";
