@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { authSourceName, resolveAuth } from "../../src/auth/sources.ts";
 import { authSourceFor } from "../../src/sdk/client.ts";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
-import { AccountPool, AccountRegistry, MemoryStateStore, createRotatingFetch, credentialFromAuth } from "../../src/gateway/index.ts";
+import { AccountPool, AccountRegistry, MemoryStateStore, createRotatingFetch, credentialFromAuth } from "../../src/gateway/local/index.ts";
 
 describe("apiKeyHelper wiring", () => {
   test("the helper command takes precedence over the API key from the environment", async () => {

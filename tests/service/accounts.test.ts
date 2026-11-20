@@ -8,7 +8,7 @@
 import { expect, test } from "bun:test";
 import { handleAccountRequest } from "../../src/service/accounts.ts";
 import type { AccountsPort } from "../../src/service/accounts.ts";
-import type { AccountControlRequest } from "../../src/gateway/account-control.ts";
+import type { AccountControlRequest } from "../../src/gateway/local/account-control.ts";
 
 function port(): { port: AccountsPort; seen: AccountControlRequest[] } {
   const seen: AccountControlRequest[] = [];

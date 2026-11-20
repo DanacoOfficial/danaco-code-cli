@@ -14,7 +14,7 @@ import {
   MemoryStateStore,
   createRotatingFetch,
   rewriteModelInPlace,
-} from "../../src/gateway/index.ts";
+} from "../../src/gateway/local/index.ts";
 
 const CLIENT = "client-";
 const UPSTREAM = "provider-";

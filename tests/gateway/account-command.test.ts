@@ -20,7 +20,7 @@ import {
   handleAccountControl,
   parseAccountArgs,
   runAccountCommand,
-} from "../../src/gateway/index.ts";
+} from "../../src/gateway/local/index.ts";
 
 async function twoAccounts(): Promise<AccountRegistry> {
   const registry = new AccountRegistry({ store: new MemoryStateStore(), createCredential: () => undefined });

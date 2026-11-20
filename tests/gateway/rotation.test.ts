@@ -19,7 +19,7 @@ import {
   MemoryStateStore,
   UsageLedger,
   createRotatingFetch,
-} from "../../src/gateway/index.ts";
+} from "../../src/gateway/local/index.ts";
 
 const BODY = JSON.stringify({ model: "danaco-haiku-4-5", max_tokens: 5, messages: [{ role: "user", content: "hi" }] });
 const SSE = [

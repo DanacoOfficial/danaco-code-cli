@@ -6,7 +6,7 @@
 // limit całego procesu i wygaśnięcie limitów zastąpionych dla klucza.
 
 import { describe, expect, test } from "bun:test";
-import { ClientLimits } from "../../src/gateway/index.ts";
+import { ClientLimits } from "../../src/gateway/local/index.ts";
 
 describe("client limits", () => {
   test("the per-minute window rejects the request over the limit with the time to retry", async () => {

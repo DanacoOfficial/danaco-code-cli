@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/accounts (sektor bramy Danaco Code).
+// Moduł: gateway/local/accounts (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł prowadzi rejestr kont użytkownika wraz z ich poświadczeniami oraz utrwala
 //   stan rejestru. Każde konto dysponuje własnym dostawcą tokenu z własnym odświeżaniem, a każda
 //   grupa sesji ma trwałe konto aktywne, które można przełączyć bez przerywania pętli rozmowy.
@@ -14,10 +14,10 @@
 
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { TokenProvider } from "../auth/token-provider.ts";
-import type { ApiKeyHelper } from "../auth/api-key-helper.ts";
-import { CACHED_TOKEN_SOURCES } from "../sdk/client.ts";
-import type { AuthSource } from "../sdk/transport.ts";
+import type { TokenProvider } from "../../auth/token-provider.ts";
+import type { ApiKeyHelper } from "../../auth/api-key-helper.ts";
+import { CACHED_TOKEN_SOURCES } from "../../sdk/client.ts";
+import type { AuthSource } from "../../sdk/transport.ts";
 import type { AccountPool, ExclusionView, RequestRole, Utilizations } from "./pool.ts";
 
 /** Rodzaj konta: logowanie OAuth, token statyczny albo klucz interfejsu API. */

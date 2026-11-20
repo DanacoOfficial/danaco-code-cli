@@ -15,13 +15,12 @@
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createEngine } from "../engine/index.ts";
-import { handleAccountControl } from "../gateway/account-control.ts";
+import { createOAuthLoginFlow, handleAccountControl } from "../gateway/local/index.ts";
 import { createBuiltinRegistry as createBuiltinCommands } from "../commands/index.ts";
 import type { AgentRegistry } from "../agents/registry.ts";
 import { watchAgents } from "./agents.ts";
 import { ChatGate, createChatFilter } from "./chat-gate.ts";
 import type { AgentsPort } from "./agents.ts";
-import { createOAuthLoginFlow } from "../gateway/oauth-login.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import type { EngineHooks as DanacoHooks } from "../hooks/engine-hooks.ts";
 import type { EnvSource } from "../config/index.ts";

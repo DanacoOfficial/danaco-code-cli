@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/keys (sektor bramy Danaco Code).
+// Moduł: gateway/local/keys (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł definiuje grupę zmiennych konfiguracyjnych `API_GATEWAY` oraz odczytuje
 //   jej wartości, dostarczając spójny zestaw ustawień sterujących przetwarzaniem nagłówków,
 //   aliasowaniem nazw modeli, regułami wykluczania kont oraz zasadami wyboru konta.
@@ -11,8 +11,8 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { defineGroup, readGroup } from "../config/index.ts";
-import type { EnvSource } from "../config/index.ts";
+import { defineGroup, readGroup } from "../../config/index.ts";
+import type { EnvSource } from "../../config/index.ts";
 
 /** Zmienne grupy API_GATEWAY używane przez funkcje bramy wbudowane w Code CLI. */
 const GATEWAY = defineGroup("API_GATEWAY", {

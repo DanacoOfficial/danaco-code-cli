@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/log (sektor bramy Danaco Code).
+// Moduł: gateway/local/log (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł prowadzi dziennik żądań oraz dziennik limitów kont w formacie kolejnych
 //   wierszy JSON. Wpisy nie zawierają treści żądań ani odpowiedzi, tokenów kont ani poświadczeń
 //   sesji, a plik dziennika jest otwierany przy każdym wpisie, aby umożliwić zewnętrzną rotację bez

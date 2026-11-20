@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/json-format (sektor bramy Danaco Code).
+// Moduł: gateway/local/json-format (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł serializuje wartości do postaci tekstowej zgodnej z formatem wpisów
 //   dziennika bramy, odwzorowując konwencję znaną z biblioteki standardowej języka Python:
 //   wartości puste jako `None`, wartości logiczne jako `True` oraz `False`, separatory `, ` i

@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/gateway-command (sektor bramy Danaco Code).
+// Moduł: gateway/local/gateway-command (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł obsługuje polecenie `/gateway`, prezentując stan sektora bramy: blokady
 //   kont, zużycie okien limitów dostawcy, bieżące dzienne zużycie tokenów oraz zajętość limitów
 //   żądań, a także umożliwia ręczne zdjęcie blokad konta po wymianie poświadczenia.
@@ -11,8 +11,8 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { keyValue, markdown, panel, table, viewModel } from "../view/index.ts";
-import type { TableCell, ViewModel } from "../view/index.ts";
+import { keyValue, markdown, panel, table, viewModel } from "../../view/index.ts";
+import type { TableCell, ViewModel } from "../../view/index.ts";
 import type { EngineGateway } from "./engine-gateway.ts";
 
 /**

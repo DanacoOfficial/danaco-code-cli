@@ -10,8 +10,8 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TokenProvider } from "../../src/auth/token-provider.ts";
-import { AccountPool, AccountRegistry, FileStateStore, MemoryStateStore } from "../../src/gateway/index.ts";
-import type { AccountCredential, AccountDescriptor } from "../../src/gateway/index.ts";
+import { AccountPool, AccountRegistry, FileStateStore, MemoryStateStore } from "../../src/gateway/local/index.ts";
+import type { AccountCredential, AccountDescriptor } from "../../src/gateway/local/index.ts";
 
 /** Dostawca tokenu testowego zliczający pobrania i unieważnienia. */
 class CountingProvider implements TokenProvider {

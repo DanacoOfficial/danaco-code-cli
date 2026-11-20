@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/pool (sektor bramy Danaco Code).
+// Moduł: gateway/local/pool (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł utrzymuje pulę kont modelu obejmującą blokady kont, liczbę żądań w toku,
 //   przypisania sesji głównych do kont oraz kolejność wyboru konta wyznaczaną z równoważenia zużycia
 //   i rezerwy przeznaczonej dla sesji głównych. Listę dostępnych kont dostarcza zależność podana w

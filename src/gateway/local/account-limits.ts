@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/account-limits (sektor bramy Danaco Code).
+// Moduł: gateway/local/account-limits (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł mierzy zużycie limitów poszczególnych kont na podstawie nagłówków
 //   odpowiedzi dostawcy i utrzymuje ich bieżący stan. Wynik pomiaru służy do równoważenia wyboru
 //   konta oraz do prezentacji zużycia okien limitów na ekranie kont.

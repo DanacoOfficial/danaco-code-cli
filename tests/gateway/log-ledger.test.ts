@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LimitsLog, RequestLog, UsageLedger, isoTime, systemEvent } from "../../src/gateway/index.ts";
+import { LimitsLog, RequestLog, UsageLedger, isoTime, systemEvent } from "../../src/gateway/local/index.ts";
 
 async function withDirectory(run: (directory: string) => Promise<void>): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "danaco-log-"));

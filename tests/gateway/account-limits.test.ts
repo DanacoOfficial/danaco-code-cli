@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 import original from "./fixtures/original-limits.json";
-import { AccountLimitsState, evaluateResponse, utilization } from "../../src/gateway/index.ts";
+import { AccountLimitsState, evaluateResponse, utilization } from "../../src/gateway/local/index.ts";
 
 describe("account limit measurement compared with the original gateway", () => {
   test("every response gives the same account entry and utilization as the original", () => {

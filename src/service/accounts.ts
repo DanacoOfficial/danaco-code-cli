@@ -11,7 +11,7 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import type { AccountControlRequest, AccountControlResponse } from "../gateway/account-control.ts";
+import type { AccountControlRequest, AccountControlResponse } from "../gateway/local/index.ts";
 import type { ControlResult } from "./control.ts";
 
 /**

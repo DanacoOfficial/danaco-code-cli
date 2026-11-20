@@ -15,7 +15,7 @@
 
 import type { DanacoUserCredential } from "../auth/user-credential.ts";
 import type { AuthSource } from "../sdk/transport.ts";
-import { AccountRegistry, MemoryStateStore } from "./accounts.ts";
+import { AccountRegistry, MemoryStateStore } from "./local/index.ts";
 
 /** Nazwa aktywnego wpisu sesji użytkownika; wpis nie jest kontem rejestru, lecz oznaczeniem sesji. */
 const USER_SESSION_NAME = "danaco-user";

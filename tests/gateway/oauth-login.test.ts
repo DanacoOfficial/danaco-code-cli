@@ -12,8 +12,8 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
-import { AccountRegistry, MemoryStateStore, OAuthLoginFlow, handleAccountControl } from "../../src/gateway/index.ts";
-import { createOAuthLoginFlow } from "../../src/gateway/oauth-login.ts";
+import { AccountRegistry, MemoryStateStore, OAuthLoginFlow, handleAccountControl } from "../../src/gateway/local/index.ts";
+import { createOAuthLoginFlow } from "../../src/gateway/local/oauth-login.ts";
 
 const ENV = {
   DANACO_OAUTH_CLIENT_ID: "client-test",

@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/ledger (sektor bramy Danaco Code).
+// Moduł: gateway/local/ledger (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł prowadzi trwały licznik zużycia tokenów w rozbiciu na konto, model oraz
 //   dzień kalendarzowy w strefie czasu uniwersalnego, utrwalając stan w pliku o formacie zgodnym z
 //   licznikiem bramy, aby rozliczenia pochodzące z obu źródeł można było łączyć.
@@ -13,8 +13,8 @@
 
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Usage } from "../sdk/types.ts";
-import { normalizeUsage } from "../cache/usage.ts";
+import type { Usage } from "../../sdk/types.ts";
+import { normalizeUsage } from "../../cache/usage.ts";
 
 const FILE_NAME = "usage-ledger.json";
 const VERSION = 1;

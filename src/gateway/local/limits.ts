@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/limits (sektor bramy Danaco Code).
+// Moduł: gateway/local/limits (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł egzekwuje limity żądań po stronie klienta przed skierowaniem żądania
 //   do dostawcy, chroniąc proces przed przeciążeniem wynikającym z równoległej pracy wielu agentów.
 //   Limity te stanowią zabezpieczenie lokalne i nie zastępują limitów nakładanych przez dostawcę.

@@ -1,6 +1,6 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // -----------------------------------------------------------------------------
-// Moduł: gateway/oauth-login (sektor bramy Danaco Code).
+// Moduł: gateway/local/oauth-login (sektor bramy Danaco Code).
 // Odpowiedzialność: moduł realizuje logowanie kolejnego konta OAuth bez udziału terminala. Klient
 //   okienkowy nie może przekazać kodu autoryzacji przez standardowe wejście, dlatego logowanie
 //   przebiega dwuetapowo: Code CLI wydaje adres autoryzacji, a klient po powrocie z przeglądarki
@@ -15,15 +15,15 @@
 
 import { homedir } from "node:os";
 import { dirname } from "node:path";
-import type { EnvSource } from "../config/index.ts";
-import { resolveOAuthEndpoints, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES } from "../auth/endpoints.ts";
-import type { OAuthEndpoints } from "../auth/endpoints.ts";
-import { OAuthClient } from "../auth/oauth.ts";
-import type { FetchLike } from "../auth/oauth.ts";
-import { buildAuthorizeUrl, challengeFor, generateState, generateVerifier } from "../auth/pkce.ts";
-import { FileCredentialStore } from "../auth/store.ts";
-import { OAuthTokenProvider } from "../auth/token-provider.ts";
-import type { SectorKeys } from "../sdk/keys.ts";
+import type { EnvSource } from "../../config/index.ts";
+import { resolveOAuthEndpoints, SANCTIONED_OAUTH_AUTHORIZE_URL, SANCTIONED_OAUTH_CLIENT_ID, SANCTIONED_OAUTH_REDIRECT_URL, SANCTIONED_OAUTH_SCOPES } from "../../auth/endpoints.ts";
+import type { OAuthEndpoints } from "../../auth/endpoints.ts";
+import { OAuthClient } from "../../auth/oauth.ts";
+import type { FetchLike } from "../../auth/oauth.ts";
+import { buildAuthorizeUrl, challengeFor, generateState, generateVerifier } from "../../auth/pkce.ts";
+import { FileCredentialStore } from "../../auth/store.ts";
+import { OAuthTokenProvider } from "../../auth/token-provider.ts";
+import type { SectorKeys } from "../../sdk/keys.ts";
 import { AccountError } from "./accounts.ts";
 import type { AccountCredential } from "./accounts.ts";
 import { accountCredentialsPath, accountsDirectory } from "./account-setup.ts";
