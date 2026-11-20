@@ -184,6 +184,13 @@ function permissionEntry(pending: PendingPermission, state: PermissionState): Pe
   return { type: "permission-request", requestId: pending.requestId, toolUseId: pending.toolUseId, tool: pending.tool, state };
 }
 
+/** Wpisy transkryptu zapisywane przez polecenia sesji: zgody, wznowienie, tytuł i tryb uprawnień. */
+type SessionRecord =
+  | PermissionEntry
+  | ResumedEntry
+  | { type: "custom-title"; customTitle: string; source: "user" | "branch" }
+  | { type: "permission-mode"; permissionMode: string };
+
 interface ResumeHost {
   history: MessageParam[];
   record(entry: ResumedEntry | PermissionEntry): void;
@@ -232,5 +239,6 @@ export type {
   ResumeOptions,
   ResumePlan,
   ResumeState,
+  SessionRecord,
   TailKind,
 };
