@@ -78,7 +78,7 @@ indeks
 robocze
   src/: M calc.ts +4 -2
 nieśledzone
-  notes/: todo.txt
+  notes/: zadania.txt
 ```
 
 Dwa drzewa robocze jednym wywołaniem:

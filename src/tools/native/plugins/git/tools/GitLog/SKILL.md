@@ -39,7 +39,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów zwraca 30 najnowszych rew
 | `paths` | array<string> | nie | Pliki i katalogi: zostają rewizje zmieniające te ścieżki; najwyżej 200. Domyślnie całe repozytorium. |
 | `range` | string | nie | Rewizja albo zakres: `work` (historia gałęzi), `main..work` (rewizje z `work` nieobecne w `main`), `HEAD~5..HEAD`. Domyślnie HEAD. |
 | `author` | string | nie | Wyrażenie regularne dopasowywane do nazwy i adresu autora. Domyślnie brak. |
-| `since` | string | nie | Rewizje od daty: `2026-11-01` albo zapis względny `2 weeks ago`. Domyślnie brak. |
+| `since` | string | nie | Rewizje od daty: `RRRR-MM-DD` albo zapis względny `2 weeks ago`. Domyślnie brak. |
 | `until` | string | nie | Rewizje do daty, w tym samym zapisie. Domyślnie brak. |
 | `grep` | string | nie | Rozszerzone wyrażenie regularne dopasowywane do komunikatu rewizji (`^fix`). Domyślnie brak. |
 | `pickaxe` | string | nie | Napis dosłowny: zostają rewizje, które zmieniły liczbę jego wystąpień w treści plików, czyli dodały go albo usunęły. Domyślnie brak. |
@@ -66,9 +66,9 @@ Ostatnie rewizje:
 ```
 
 ```text
-a7dfa70 2026-11-19 fix(calc): popraw sumowanie (Tester) [HEAD -> work]
-9f61f98 2026-11-19 feat(calc): dodaj mnożenie (Tester)
-a19941d 2026-11-19 chore(init): dodaj pliki początkowe (Tester)
+a7dfa70 RRRR-MM-DD fix(calc): popraw sumowanie (Tester) [HEAD -> work]
+9f61f98 RRRR-MM-DD feat(calc): dodaj mnożenie (Tester)
+a19941d RRRR-MM-DD chore(init): dodaj pliki początkowe (Tester)
 ```
 
 Dwie rewizje z liczbami wierszy; wynik wskazuje kolejną stronę:
@@ -78,8 +78,8 @@ Dwie rewizje z liczbami wierszy; wynik wskazuje kolejną stronę:
 ```
 
 ```text
-a7dfa70 2026-11-19 fix(calc): popraw sumowanie (Tester) [HEAD -> work] | pliki 1 +1 -1
-9f61f98 2026-11-19 feat(calc): dodaj mnożenie (Tester) | pliki 1 +4 -0
+a7dfa70 RRRR-MM-DD fix(calc): popraw sumowanie (Tester) [HEAD -> work] | pliki 1 +1 -1
+9f61f98 RRRR-MM-DD feat(calc): dodaj mnożenie (Tester) | pliki 1 +4 -0
 dalej: skip=2
 ```
 
@@ -90,8 +90,8 @@ Historia jednej funkcji:
 ```
 
 ```text
-a7dfa70 2026-11-19 fix(calc): popraw sumowanie (Tester) [HEAD -> work]
-a19941d 2026-11-19 chore(init): dodaj pliki początkowe (Tester)
+a7dfa70 RRRR-MM-DD fix(calc): popraw sumowanie (Tester) [HEAD -> work]
+a19941d RRRR-MM-DD chore(init): dodaj pliki początkowe (Tester)
 ```
 
 Rewizja, która wprowadziła napis `mul`:
@@ -101,7 +101,7 @@ Rewizja, która wprowadziła napis `mul`:
 ```
 
 ```text
-9f61f98 2026-11-19 feat(calc): dodaj mnożenie (Tester)
+9f61f98 RRRR-MM-DD feat(calc): dodaj mnożenie (Tester)
 ```
 
 Liczniki według typu rewizji:

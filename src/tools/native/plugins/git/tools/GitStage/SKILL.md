@@ -20,7 +20,7 @@ metadata:
 |---|---|
 | wykaz fragmentów zmian z identyfikatorami | `GitStage` (`list`) |
 | dodanie do indeksu albo zdjęcie z niego pliku, fragmentu, wierszy | `GitStage` (`add`, `unstage`) |
-| odłożenie zmian na później i ich przywrócenie | `GitStage` (`stash_push`, `stash_apply`) |
+| odłożenie zmian do późniejszego użycia i ich przywrócenie | `GitStage` (`stash_push`, `stash_apply`) |
 | odrzucenie zmian roboczych pliku albo fragmentu | `GitStage` (`restore`, dwa kroki) |
 | oznaczenie konfliktu jako rozwiązanego | `GitStage` (`add` z `paths`) |
 | sam wykaz zmienionych plików | `GitStatus` |
@@ -41,7 +41,7 @@ Polecenie wybiera parametr `action`; wartość domyślna to `list`. Żaden param
 | `unstage` | zdejmuje z indeksu ścieżki, fragmenty albo wiersze; pliki robocze bez zmian | `paths`, `hunks` |
 | `stash_push` | odkłada zmiany do schowka i usuwa je z plików roboczych | `paths`, `message`, `include_untracked` |
 | `stash_list` | wykaz wpisów schowka: `stash@{N} skrót data opis` | — |
-| `stash_apply` | stosuje wpis schowka; wpis pozostaje, chyba że `drop: true` | `stash`, `drop` |
+| `stash_apply` | stosuje wpis schowka; wpis pozostaje, o ile nie podano `drop: true` | `stash`, `drop` |
 | `stash_drop` | usuwa wpis schowka: bez `plan_id` podgląd, z `plan_id` wykonanie | `stash`, `plan_id` |
 | `restore` | odrzuca zmiany robocze: bez `plan_id` podgląd, z `plan_id` wykonanie | `paths`, `hunks`, `plan_id` |
 
@@ -77,7 +77,7 @@ robocze: pliki 1 +3 -2
 M src/calc.ts +3 -2
   src/calc.ts#1:370626 @@ -2,7 +2,7 @@ export function add(a: number, b: number): number { +1 -1
   src/calc.ts#2:53a98e @@ -13,5 +13,6 @@ export function clamp(value: number, low: number, high: number): number { +2 -1
-nieśledzone (dodanie przez paths): notes/todo.txt
+nieśledzone (dodanie przez paths): notes/zadania.txt
 ```
 
 Dodanie drugiego fragmentu do indeksu:

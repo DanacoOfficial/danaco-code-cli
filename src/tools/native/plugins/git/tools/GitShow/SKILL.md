@@ -58,7 +58,7 @@ Ostatnia rewizja:
 ```
 
 ```text
-a7dfa70 2026-11-19 Tester [HEAD -> work]
+a7dfa70 RRRR-MM-DD Tester [HEAD -> work]
 fix(calc): popraw sumowanie
 pliki 1 | +1 -1
 M src/calc.ts +1 -1
@@ -92,11 +92,11 @@ Dwie rewizje w skrócie:
 ```
 
 ```text
-a7dfa70 2026-11-19 Tester [HEAD -> work]
+a7dfa70 RRRR-MM-DD Tester [HEAD -> work]
 fix(calc): popraw sumowanie
 pliki 1 | +1 -1
 
-9f61f98 2026-11-19 Tester
+9f61f98 RRRR-MM-DD Tester
 feat(calc): dodaj mnożenie
 pliki 1 | +4 -0
 ```
@@ -108,7 +108,7 @@ Samo zestawienie plików poprzedniej rewizji:
 ```
 
 ```text
-9f61f98 2026-11-19 Tester
+9f61f98 RRRR-MM-DD Tester
 feat(calc): dodaj mnożenie
 pliki 1 | +4 -0
 M src/calc.ts +4 -0
