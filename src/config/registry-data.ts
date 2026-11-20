@@ -2250,6 +2250,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_MEMORY_EXTRACT_DRAIN_MS",
+    kind: "number",
+    fallback: 60000,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy czas w milisekundach, przez który zamknięcie sesji Code CLI czeka na wyciąg pamięci automatycznej w toku, także na przebieg końcowy po koalescencji. Po tym czasie wyciąg jest przerywany, a wpisy zapisane do tej chwili zostają w katalogu pamięci. Wartość 0 przerywa wyciąg od razu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość ujemna jest traktowana jak 0, a wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_MEMORY_EXTRA_INSTRUCTION_FILES",
     kind: "list",
     fallback: ["AGENTS.md"],

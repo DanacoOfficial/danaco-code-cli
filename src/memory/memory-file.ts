@@ -5,7 +5,7 @@
 //
 // Pliki pamięci w markdown: frontmatter wpisu, indeks ze wskaźnikami, walidacja i zapis atomowy.
 
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
@@ -178,5 +178,29 @@ async function saveMemoryEntry(dir: string, fileName: string, frontmatter: Memor
   return ok(join(dir, fileName));
 }
 
-export { MEMORY_TYPES, serializeMemoryFile, parseMemoryFile, formatIndexEntry, parseIndex, truncateIndex, validateEntryPath, validateEntryContent, SECRET_PATTERNS, writeAtomic, readMemoryDirectory, saveMemoryEntry };
+/** Usuwa plik tematyczny i jego wskaźnik z indeksu; brak pliku nie jest błędem. */
+async function removeMemoryEntry(dir: string, fileName: string, config: MemoryConfig): Promise<Result<string, RejectReason>> {
+  const path = validateEntryPath(fileName, config);
+  if (!path.ok) return path;
+  await rm(join(dir, fileName), { force: true });
+  const indexPath = join(dir, config.indexFile);
+  const existing = await readFile(indexPath, "utf8").catch(() => "");
+  const kept = existing.split(/\r?\n/).filter((line) => parseIndex(line)[0]?.file !== fileName);
+  if (existing !== "" && kept.length !== existing.split(/\r?\n/).length) await writeAtomic(indexPath, kept.join("\n"));
+  return ok(join(dir, fileName));
+}
+
+/** Wykaz plików tematycznych dla polecenia wyciągu, w postaci pierwowzoru (`Flo`): typ, nazwa, czas zmiany i opis. */
+async function memoryManifest(dir: string, config: MemoryConfig): Promise<string> {
+  const directory = await readMemoryDirectory(dir, config);
+  const lines: string[] = [];
+  for (const file of directory.files) {
+    const changed = await stat(join(dir, file.fileName)).then((info) => new Date(info.mtimeMs).toISOString(), () => "");
+    const head = `- [${file.frontmatter.type}] ${file.fileName}${changed === "" ? "" : ` (${changed})`}`;
+    lines.push(file.frontmatter.description === "" ? head : `${head}: ${file.frontmatter.description}`);
+  }
+  return lines.join("\n");
+}
+
+export { MEMORY_TYPES, serializeMemoryFile, parseMemoryFile, formatIndexEntry, parseIndex, truncateIndex, validateEntryPath, validateEntryContent, SECRET_PATTERNS, writeAtomic, readMemoryDirectory, saveMemoryEntry, removeMemoryEntry, memoryManifest };
 export type { MemoryType, MemoryFrontmatter, MemoryFile, IndexEntry, TruncatedIndex, RejectReason, MemoryDirectory };

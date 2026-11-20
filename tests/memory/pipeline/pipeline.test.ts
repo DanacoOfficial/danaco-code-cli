@@ -41,15 +41,6 @@ test("zaślepka hooków zapisuje hook Stop zakończonej tury", async () => {
   expect(session.hookCalls.map((call) => call.target)).toContain("Stop");
 });
 
-test.todo("B1 auto: sekcja # auto memory w prompcie w trybie on, brak sekcji i indeksu w trybach paused i off");
-test.todo("B2 auto: zakresy project, user i session zapisują odpowiednio do katalogu projektu, katalogu użytkownika i tylko do magazynu");
-test.todo("B3 auto: wyciąg po turze biegnie w tle z prefiksem tury, zapisuje plik tematyczny i wskaźnik w MEMORY.md, send nie czeka");
-test.todo("B4 auto: koalescencja wyciągów, pominięcie po bezpośrednim zapisie i DANACO_MEMORY_EXTRACT_EVERY_TURNS");
-test.todo("B5 auto: lint zapisu odrzuca znaki niewidoczne i znaczniki uprzęży, wyciąg w tle je usuwa, zdarzenie memory.write_lint");
-test.todo("B6 auto: /memory add, forget, on, off, pause, resume przez memory-store w terminalu i usłudze z przeładowaniem instrukcji");
-test.todo("B7 auto: /init jest poleceniem promptowym, a utworzony DANACO.md wchodzi do instrukcji następnej tury");
-test.todo("B8 auto: ustawienie MEMORY.AUTO_ENABLED=false w danaco.settings.json i zmienna wyłączają pamięć automatyczną i wyciąg");
-
 test("błąd 400 bez rozpoznanej przyczyny kończy turę po jednym żądaniu", async () => {
   session = await startPipelineSession(() => ({ kind: "error", status: 400, message: "messages: invalid request shape" }));
   const sent = session.engine.send("wiadomość", {}, new AbortController().signal);

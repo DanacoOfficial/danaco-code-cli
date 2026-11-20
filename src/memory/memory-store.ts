@@ -35,6 +35,9 @@ interface MemoryEntry {
 
 type MemoryMode = "on" | "off" | "paused";
 
+/** Przyczyny przeładowania instrukcji po zmianie trybu, nazwane jak w pierwowzorze. */
+type MemoryModeReason = "auto_memory_off" | "auto_memory_back_on" | "memory_paused" | "memory_resumed";
+
 /** Przełącznik pamięci automatycznej odpowiada autoMemoryOffThisSession z pierwowzoru. */
 interface MemoryState {
   readonly entries: readonly MemoryEntry[];
@@ -51,9 +54,9 @@ type MemoryEvent =
   | (StoreEvent<{ id: string; text?: string; tags?: readonly string[]; kind?: MemoryType }> & { type: "memory.entry.edited" })
   | (StoreEvent<{ id: string }> & { type: "memory.entry.removed" })
   | (StoreEvent<{ id: string; pinned: boolean }> & { type: "memory.entry.pinned" })
-  | (StoreEvent<{ mode: MemoryMode; restored: boolean }> & { type: "memory.mode.changed" })
+  | (StoreEvent<{ mode: MemoryMode; restored: boolean; reason?: MemoryModeReason }> & { type: "memory.mode.changed" })
   | (StoreEvent<{ enabled: boolean }> & { type: "memory.auto.changed" })
-  | (StoreEvent<{ added: number }> & { type: "memory.auto.extracted" })
+  | (StoreEvent<{ added: number; written: number; durationMs: number }> & { type: "memory.auto.extracted" })
   | (StoreEvent<{ scope: MemoryScope | "all" }> & { type: "memory.cleared" });
 
 type MemoryCommand =
@@ -61,9 +64,9 @@ type MemoryCommand =
   | (StoreCommand<{ id: string; text?: string; tags?: readonly string[]; kind?: MemoryType }> & { type: "memory.edit" })
   | (StoreCommand<{ id: string }> & { type: "memory.remove" })
   | (StoreCommand<{ id: string; pinned: boolean }> & { type: "memory.pin" })
-  | (StoreCommand<{ mode: MemoryMode; restored?: boolean }> & { type: "memory.setMode" })
+  | (StoreCommand<{ mode: MemoryMode; restored?: boolean; reason?: MemoryModeReason }> & { type: "memory.setMode" })
   | (StoreCommand<{ enabled: boolean }> & { type: "memory.setAuto" })
-  | (StoreCommand<{ entries: readonly Omit<MemoryEntry, "createdSeq" | "updatedSeq" | "pinned" | "source">[] }> & { type: "memory.autoExtract" })
+  | (StoreCommand<{ entries: readonly Omit<MemoryEntry, "createdSeq" | "updatedSeq" | "pinned" | "source">[]; written?: number; durationMs?: number }> & { type: "memory.autoExtract" })
   | (StoreCommand<{ scope: MemoryScope | "all" }> & { type: "memory.clear" });
 
 interface MemoryView extends ViewModel {
@@ -172,7 +175,7 @@ function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, Memory
       }
       case "memory.setMode":
         if (!["on", "off", "paused"].includes(command.payload.mode)) return err(new Error("memory mode must be on, off or paused"));
-        return ok([{ type: "memory.mode.changed", payload: { mode: command.payload.mode, restored: command.payload.restored ?? false } }]);
+        return ok([{ type: "memory.mode.changed", payload: { mode: command.payload.mode, restored: command.payload.restored ?? false, ...(command.payload.reason !== undefined && { reason: command.payload.reason }) } }]);
       case "memory.setAuto":
         return ok([{ type: "memory.auto.changed", payload: { enabled: command.payload.enabled } }]);
       case "memory.autoExtract": {
@@ -184,7 +187,7 @@ function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, Memory
           return true;
         });
         const events: MemoryEvent[] = fresh.map((entry) => ({ type: "memory.entry.added", payload: { ...entry, source: "auto", pinned: false } }));
-        events.push({ type: "memory.auto.extracted", payload: { added: fresh.length } });
+        events.push({ type: "memory.auto.extracted", payload: { added: fresh.length, written: command.payload.written ?? fresh.length, durationMs: command.payload.durationMs ?? 0 } });
         return ok(events);
       }
       case "memory.clear":
@@ -232,4 +235,4 @@ function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, Memory
 }
 
 export { createMemoryStore, MEMORY_SCOPES, validateEntry, writable };
-export type { MemoryScope, MemoryEntry, MemoryMode, MemoryState, MemoryEvent, MemoryCommand, MemoryView };
+export type { MemoryScope, MemoryEntry, MemoryMode, MemoryModeReason, MemoryState, MemoryEvent, MemoryCommand, MemoryView };
