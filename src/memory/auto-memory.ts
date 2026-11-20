@@ -209,10 +209,7 @@ class AutoMemorySession implements AutoMemory {
   /** Indeks katalogu projektu wczytują instrukcje jako plik AutoMem; sekcja niesie indeks katalogu użytkownika. */
   section(): string {
     if (this.mode() !== "on") return "";
-    if (!this.#directoryReady) {
-      mkdirSync(this.directory, { recursive: true });
-      this.#directoryReady = true;
-    }
+    if (!this.#directoryReady) this.#directoryReady = this.#ensureDirectory();
     const memory = this.#config.memory;
     const section = autoMemorySection(this.directory, memory.indexFile, memory.indexMaxLines);
     const user = readIndex(this.userDirectory, memory);
@@ -224,6 +221,16 @@ class AutoMemorySession implements AutoMemory {
     if (action.kind === "add") return this.#add(action);
     if (action.kind === "forget") return this.#forget(action.id);
     return await this.#setMode(action.mode);
+  }
+
+  /** Katalog ma istnieć, bo sekcja tak go opisuje; błąd utworzenia nie przerywa tury, jak `We` pierwowzoru. */
+  #ensureDirectory(): boolean {
+    try {
+      mkdirSync(this.directory, { recursive: true });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   afterTurn(history: readonly MessageParam[]): void {

@@ -23,10 +23,15 @@ interface TurnRequest {
   tools: ToolDefinition[];
 }
 
+/** Podpowiedź planu żądania w kształcie `PrepareHint` orkiestracji cache. */
+interface ExtractionHint {
+  querySource: "extract_memories";
+}
+
 interface ExtractionPort {
   request(): TurnRequest;
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
-  prepare(params: MessageCreateParams): MessageCreateParams;
+  prepare(params: MessageCreateParams, hint: ExtractionHint): MessageCreateParams;
   usage?(message: Message, requestId: string): void;
 }
 
@@ -58,8 +63,9 @@ interface ExtractionSettings {
   drainMs: number;
 }
 
-/** Próg treści Operatora pierwowzoru (`Rt`): wiadomość z co najmniej trzema słowami. */
+/** Próg treści Operatora pierwowzoru (`Rt`): wiadomość z co najmniej trzema słowami poza blokami kontekstu. */
 const MIN_PROSE_WORDS = 3;
+const CONTEXT_BLOCKS = /<(system-reminder|task-notification)>[\s\S]*?<\/\1>/g;
 const WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit"]);
 const DENIED = "Only Read of files inside the memory directory and Write/Edit of paths inside the memory directory are permitted for the memory extraction agent.";
 
@@ -69,8 +75,7 @@ function textBlocks(message: MessageParam): string[] {
 }
 
 function isOperatorProse(text: string): boolean {
-  if (text.startsWith("<task-notification>") || text.startsWith("<system-reminder>")) return false;
-  return text.split(/\s+/).filter(Boolean).length >= MIN_PROSE_WORDS;
+  return text.replace(CONTEXT_BLOCKS, " ").split(/\s+/).filter(Boolean).length >= MIN_PROSE_WORDS;
 }
 
 function hasProse(messages: readonly MessageParam[]): boolean {
@@ -238,7 +243,7 @@ class MemoryExtractor {
         tools: base.tools,
         history: withPrompt(snapshot, prompt),
         send: (params, signal) => this.#port.send(params, signal),
-        prepare: (params) => this.#port.prepare(params),
+        prepare: (params) => this.#port.prepare(params, { querySource: "extract_memories" }),
         execute: async (call) => {
           const outcome = await this.#execute(call);
           if (outcome.path !== undefined) written.set(outcome.path, outcome.entry);
@@ -308,4 +313,4 @@ class MemoryExtractor {
 }
 
 export { MemoryExtractor, wroteToMemory };
-export type { ExtractionHost, ExtractionPort, ExtractionSettings, SavedEntry, TurnRequest, WriteOutcome };
+export type { ExtractionHint, ExtractionHost, ExtractionPort, ExtractionSettings, SavedEntry, TurnRequest, WriteOutcome };

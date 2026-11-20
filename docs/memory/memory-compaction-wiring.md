@@ -289,6 +289,22 @@ nie wchodzi drugi raz, gdy znacznik `Contents of <ścieżka>:` jest w historii a
 turze. Sekcja `# auto memory` (B) wchodzi do T2 przez `loadInstructions` albo przez rozszerzenie
 `segments()`; B przeładowuje przez `reload(reason)` z przyczynami dopisanymi do `LoadReason`.
 
+Stan po wdrożeniu B (gałąź `danacotools-memory-memory-auto`): `openInstructions` przyjmuje
+`autoMemory: { active(), section() }` (`AutoMemorySegment` w
+`/danaco-nexus/danaco-projects/danaco-code/src/engine/instructions.ts`). Poza trybem `on` `files()`
+i `segments()` pomijają plik AutoMem, a w trybie `on` sekcja `# auto memory` otwiera segment T2
+przed indeksem MEMORY.md (hash T2 liczony z tekstu segmentu). Członek `Engine.memory` (`AutoMemory`
+z `/danaco-nexus/danaco-projects/danaco-code/src/memory/auto-memory.ts`) prowadzi magazyn
+`memory-store` w `SessionKernel` nad dziennikiem sesji (`events.jsonl`), a zmiana trybu wywołuje
+`instructions.reload` z przyczyną `auto_memory_off`, `auto_memory_back_on`, `memory_paused` albo
+`memory_resumed`. Wyciąg (`/danaco-nexus/danaco-projects/danaco-code/src/memory/extract.ts`) wysyła
+bazę żądania tury (`turnRequest()` w `engine.ts`: `model`, `system`, `tools`) przez
+`prepare(params, { querySource: "extract_memories" })`; zamknięcie sesji czeka na przebieg w toku
+najwyżej `DANACO_MEMORY_EXTRACT_DRAIN_MS` = 60000 ms (`drainer(60000)` pierwowzoru, także przy
+`-p`, jak `drainPendingExtraction` w `runHeadless`), potem go przerywa. Katalog użytkownika
+`<HOME>/.danaco/memory` (zakres `user` polecenia `/memory add`) ma indeks w sekcji `# auto memory`
+pod nagłówkiem `## User MEMORY.md (<katalog>)`.
+
 `segments()` dzieli pliki przez `segmentFor`: T0 = Managed i User, T1 = Project i Local, T2 =
 AutoMem (i sekcja `# auto memory` od fazy 2); `text()` to segmenty w kolejności T0, T1, T2.
 Orkiestracja cache (agent „placement”, rewizja `456f28f3`) składa `system` funkcją
