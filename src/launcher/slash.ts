@@ -24,7 +24,7 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills">;
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills"> & Partial<Pick<Engine, "cache">>;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -53,6 +53,7 @@ function snapshot(host: SlashHost): CommandContext {
     turns: 0,
     contextTokens: 0,
     contextLimit: 0,
+    cache: host.engine.cache?.(),
   };
 }
 
