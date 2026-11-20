@@ -8,6 +8,7 @@
 
 import { createHash } from "node:crypto";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
+import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, parse, resolve, sep } from "node:path";
 import type { EventInput } from "../core/index.ts";
 import type { MemoryConfig } from "./keys.ts";
@@ -485,8 +486,197 @@ function instructionsLoadedEvents(sessionId: string, files: readonly Instruction
     }));
 }
 
+/** Synchroniczny odpowiednik `InstructionFs` dla ponownego ładowania przy zmianie cwd. */
+interface InstructionFsSync {
+  info(path: string): EntryInfo;
+  read(path: string): string;
+  list(path: string): readonly { name: string; kind: EntryKind }[];
+}
+
+/** Zachowanie identyczne z `nodeInstructionFs`, lecz na wywołaniach synchronicznych. */
+const nodeInstructionFsSync: InstructionFsSync = {
+  info(path) {
+    try {
+      const stat = lstatSync(path);
+      const symlink = stat.isSymbolicLink();
+      let target = path;
+      if (symlink) {
+        try {
+          target = realpathSync(path);
+        } catch {
+          target = path;
+        }
+      }
+      let effective = stat;
+      if (symlink) {
+        try {
+          effective = lstatSync(target);
+        } catch {
+          effective = stat;
+        }
+      }
+      const kind: EntryKind = effective.isFile() ? "file" : effective.isDirectory() ? "directory" : "other";
+      return { kind, bytes: effective.size, symlink, realPath: target, links: effective.nlink ?? 1 };
+    } catch (failure) {
+      const code = (failure as NodeJS.ErrnoException).code;
+      return { kind: code === "ENOENT" || code === "ENOTDIR" ? "absent" : "other", bytes: 0, symlink: false, realPath: path, links: 0 };
+    }
+  },
+  read(path) {
+    return readFileSync(path, "utf8");
+  },
+  list(path) {
+    return readdirSync(path, { withFileTypes: true }).map((entry) => ({ name: entry.name, kind: entry.isFile() ? "file" : entry.isDirectory() ? "directory" : entry.isSymbolicLink() ? "file" : "other" }));
+  },
+};
+
+/** Jak `LoadContext`, lecz z synchronicznym systemem plików. */
+interface LoadContextSync {
+  readonly config: MemoryConfig;
+  readonly fs: InstructionFsSync;
+  readonly homeDir: string;
+  readonly projectRoots: readonly string[];
+  readonly processed: Set<string>;
+  readonly withheld: WithheldFile[];
+  readonly exclude: (path: string, type: InstructionType) => boolean;
+  fileBudget: number;
+}
+
+function inProjectSync(ctx: LoadContextSync, path: string): boolean {
+  return ctx.projectRoots.some((root) => isWithin(path, root));
+}
+
+/** Synchroniczny odpowiednik `loadInstructionFile`; decyzje zgodne z wariantem asynchronicznym. */
+function loadInstructionFileSync(ctx: LoadContextSync, path: string, type: InstructionType, depth: number, parent?: string): InstructionFile[] {
+  if (depth >= ctx.config.maxImportDepth) return [];
+  if (ctx.processed.has(path) || ctx.exclude(path, type)) return [];
+  if (ctx.fileBudget <= 0) {
+    ctx.withheld.push({ path, why: "file budget exhausted" });
+    return [];
+  }
+  const info = ctx.fs.info(path);
+  if (info.kind === "absent") return [];
+  if (info.kind !== "file") {
+    ctx.withheld.push({ path, why: info.kind === "directory" ? "is a directory" : "is not a regular file" });
+    return [];
+  }
+  const external = ctx.config.includeExternal || type === "User";
+  if (depth > 0 && !external && !inProjectSync(ctx, info.realPath)) {
+    ctx.withheld.push({ path, why: "import outside the project without approval" });
+    return [];
+  }
+  if (type === "User" && !ctx.config.includeExternal && ((depth === 0 && info.symlink) || info.links > 1)) {
+    ctx.withheld.push({ path, why: "user file is a link or has multiple hard links" });
+    return [];
+  }
+  if (depth > 0 && !isTextLike(path)) {
+    ctx.withheld.push({ path, why: "import is not a text file" });
+    return [];
+  }
+  if (ctx.processed.has(info.realPath)) return [];
+  ctx.processed.add(path);
+  ctx.processed.add(info.realPath);
+  if (info.bytes > ctx.config.maxFileBytes) {
+    ctx.withheld.push({ path, why: `exceeds ${ctx.config.maxFileBytes} bytes` });
+    return [];
+  }
+  let raw: string;
+  try {
+    raw = ctx.fs.read(path);
+  } catch {
+    ctx.withheld.push({ path, why: "read failed" });
+    return [];
+  }
+  const { content, paths } = parseFrontmatter(raw);
+  if (content.trim() === "") return [];
+  ctx.fileBudget--;
+  const file: InstructionFile = {
+    path,
+    type,
+    content,
+    ...(paths !== undefined && { globs: paths }),
+    ...(parent !== undefined && { parent }),
+    contentDiffersFromDisk: content !== raw,
+    ...(content !== raw && { rawContent: raw }),
+  };
+  const result: InstructionFile[] = [file];
+  for (const target of parseImports(content, path, ctx.homeDir)) result.push(...loadInstructionFileSync(ctx, target, type, depth + 1, path));
+  return result;
+}
+
+/** Synchroniczny odpowiednik `loadRulesDir`. */
+function loadRulesDirSync(ctx: LoadContextSync, dir: string, type: InstructionType, conditional: boolean, visited = new Set<string>()): InstructionFile[] {
+  if (visited.has(dir)) return [];
+  visited.add(dir);
+  const info = ctx.fs.info(dir);
+  if (info.kind !== "directory") return [];
+  const out: InstructionFile[] = [];
+  for (const entry of ctx.fs.list(dir)) {
+    const child = join(dir, entry.name);
+    if (entry.kind === "directory") out.push(...loadRulesDirSync(ctx, child, type, conditional, visited));
+    else if (entry.kind === "file" && entry.name.endsWith(".md")) {
+      const loaded = loadInstructionFileSync(ctx, child, type, 0);
+      const [first, ...rest] = loaded;
+      if (first) out.push({ ...first, isRule: true }, ...rest);
+    }
+  }
+  return out.filter((file) => (conditional ? file.globs !== undefined : file.globs === undefined));
+}
+
+/**
+ * Synchroniczny odpowiednik `loadInstructions`: ta sama kolejność scalania i te same reguły, lecz
+ * wynik zwracany bez `await`. Służy ponownemu ładowaniu portu pamięci przy zmianie katalogu.
+ */
+function loadInstructionsSync(sources: InstructionSources, config: MemoryConfig, fs: InstructionFsSync = nodeInstructionFsSync): InstructionsResult {
+  const now = sources.now ?? (() => Date.now());
+  const started = now();
+  const empty: InstructionsResult = { loaded: [], withheld: [], stats: statsOf([], 0) };
+  if (!config.instructionsEnabled) return empty;
+  const excludedDirs = new Set(sources.excludedDirectories ?? []);
+  const roots = [sources.projectRoot ?? sources.cwd, ...(sources.additionalDirectories ?? [])];
+  const ctx: LoadContextSync = {
+    config,
+    fs,
+    homeDir: sources.homeDir,
+    projectRoots: roots,
+    processed: new Set(),
+    withheld: [],
+    exclude: excludeMatcher(config),
+    fileBudget: config.maxFiles,
+  };
+  const loaded: InstructionFile[] = [];
+  if (sources.managedDir !== undefined) {
+    loaded.push(...loadInstructionFileSync(ctx, join(sources.managedDir, config.instructionsFile), "Managed", 0));
+    loaded.push(...loadRulesDirSync(ctx, rulesDirOf(sources.managedDir, config), "Managed", false));
+  }
+  if (sources.managedContent !== undefined && sources.managedContent.trim() !== "") {
+    loaded.push({ path: MANAGED_POLICY_PATH, type: "Managed", content: sources.managedContent, contentDiffersFromDisk: true, rawContent: sources.managedContent });
+  }
+  if (config.allowUserFiles && sources.userConfigDir !== undefined) {
+    loaded.push(...loadInstructionFileSync(ctx, join(sources.userConfigDir, config.instructionsFile), "User", 0));
+    loaded.push(...loadRulesDirSync(ctx, join(sources.userConfigDir, config.rulesDirName), "User", false));
+  }
+  for (const dir of directoryChain(sources.cwd, sources.projectRoot, (candidate) => excludedDirs.has(candidate))) {
+    if (config.allowProjectFiles) {
+      for (const candidate of projectFileCandidates(dir, config)) loaded.push(...loadInstructionFileSync(ctx, candidate, "Project", 0));
+      loaded.push(...loadRulesDirSync(ctx, rulesDirOf(dir, config), "Project", false));
+    }
+    if (config.allowLocalFiles) loaded.push(...loadInstructionFileSync(ctx, join(dir, config.localInstructionsFile), "Local", 0));
+  }
+  for (const dir of sources.additionalDirectories ?? []) {
+    if (config.allowProjectFiles) {
+      for (const candidate of projectFileCandidates(dir, config)) loaded.push(...loadInstructionFileSync(ctx, candidate, "Project", 0));
+      loaded.push(...loadRulesDirSync(ctx, rulesDirOf(dir, config), "Project", false));
+    }
+    if (config.allowLocalFiles) loaded.push(...loadInstructionFileSync(ctx, join(dir, config.localInstructionsFile), "Local", 0));
+  }
+  return { loaded, withheld: ctx.withheld.slice(0, config.withheldReportLimit), stats: statsOf(loaded, now() - started) };
+}
+
 export {
   nodeInstructionFs,
+  nodeInstructionFsSync,
+  loadInstructionsSync,
   projectFileCandidates,
   rulesDirOf,
   directoryChain,
@@ -518,6 +708,7 @@ export type {
   EntryKind,
   EntryInfo,
   InstructionFs,
+  InstructionFsSync,
   LoadContext,
   InstructionSources,
   ContentLimitReport,

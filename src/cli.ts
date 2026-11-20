@@ -17,11 +17,13 @@ import type { PermissionRuntime } from "./permissions/context.ts";
 import { lateClassifierPort } from "./engine/classifier-port.ts";
 import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { createEngineHooks, permissionHookPort } from "./hooks/engine-hooks.ts";
 import type { ViewModel } from "./view/index.ts";
 import { homedir, userInfo } from "node:os";
 import { readEngineKeys } from "./engine/keys.ts";
+import type { EngineKeys } from "./engine/keys.ts";
 import { checkStreamOptions, parseCliArguments, permissionFlags, usesServiceFlags } from "./service/cli-args.ts";
 import { startPrintMode } from "./service/start.ts";
 import { prepareProfileLaunch } from "./launcher/start.ts";
@@ -76,19 +78,38 @@ interface CliArguments {
   print: string | undefined;
   model: string | undefined;
   resume: string | undefined;
+  continueSession: boolean;
+  forkSession: boolean;
+  noSessionPersistence: boolean;
+  resumeSessionAt: string | undefined;
   login: boolean;
   loginName: string | undefined;
 }
 
 /** Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku. */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined, login: false, loginName: undefined };
+  const result: CliArguments = {
+    version: false,
+    print: undefined,
+    model: undefined,
+    resume: undefined,
+    continueSession: false,
+    forkSession: false,
+    noSessionPersistence: false,
+    resumeSessionAt: undefined,
+    login: false,
+    loginName: undefined,
+  };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
     if (value === "--version" || value === "-v") result.version = true;
     else if (value === "--model") result.model = argv[++index];
     else if (value === "--resume" || value === "-r") result.resume = argv[++index];
+    else if (value === "--continue" || value === "-c") result.continueSession = true;
+    else if (value === "--fork-session") result.forkSession = true;
+    else if (value === "--no-session-persistence") result.noSessionPersistence = true;
+    else if (value === "--resume-session-at") result.resumeSessionAt = argv[++index];
     else if (value === "--login") {
       result.login = true;
       const next = argv[index + 1];
@@ -98,6 +119,28 @@ function parseArguments(argv: string[]): CliArguments {
   }
   if (result.print === undefined && rest.length > 0) result.print = rest.join(" ");
   return result;
+}
+
+/** Identyfikator sesji o najnowszym transkrypcie w katalogu sesji; `undefined`, gdy brak sesji. */
+function mostRecentSessionId(keys: EngineKeys): string | undefined {
+  const root = keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
+  let newest: { id: string; mtimeMs: number } | undefined;
+  let entries: string[];
+  try {
+    entries = readdirSync(root);
+  } catch {
+    return undefined;
+  }
+  for (const id of entries) {
+    try {
+      const stat = statSync(join(root, id, keys.transcriptFile));
+      if (!stat.isFile()) continue;
+      if (newest === undefined || stat.mtimeMs > newest.mtimeMs) newest = { id, mtimeMs: stat.mtimeMs };
+    } catch {
+      continue;
+    }
+  }
+  return newest?.id;
 }
 
 /** Kolory terminala; puste napisy, gdy wyjście nie jest terminalem. */
@@ -261,6 +304,8 @@ async function serviceMode(
   }
   const cwd = process.cwd();
   const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  // `--continue`/-c w trybie usługi wznawia najnowszą sesję, gdy nie podano jawnego `--resume`.
+  const resume = options.resume ?? (options.continueSession ? mostRecentSessionId(readEngineKeys(effectiveEnv)) : undefined);
   const profile = effectiveEnv["DANACO_PROFILE"] ?? "";
   const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile });
   const classifier = lateClassifierPort();
@@ -281,7 +326,7 @@ async function serviceMode(
     prompt: options.prompt,
     model: options.model,
     sessionId: options.sessionId,
-    ...(options.resume !== undefined ? { resume: options.resume } : {}),
+    ...(resume !== undefined ? { resume } : {}),
     defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
     stdin: process.stdin,
     stdout: (text) => process.stdout.write(text),
@@ -373,10 +418,15 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     for (const note of runtime.notes) process.stderr.write(`[permissions] ${note}\n`);
     const permission = terminalPermission(runtime, ask);
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind };
+    // `--continue`/-c wznawia najnowszą sesję, gdy nie podano jawnego `--resume`.
+    const resume = args.resume ?? (args.continueSession ? mostRecentSessionId(readEngineKeys(effectiveEnv)) : undefined);
     booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
-      ...(args.resume === undefined ? {} : { resume: args.resume }),
+      ...(resume === undefined ? {} : { resume }),
+      ...(args.forkSession ? { forkSession: true } : {}),
+      ...(args.noSessionPersistence ? { sessionPersistence: false } : {}),
+      ...(args.resumeSessionAt === undefined ? {} : { resumeSessionAt: args.resumeSessionAt }),
       onSignal: () => process.exit(130),
     });
     const engine = booted.engine;

@@ -22,7 +22,7 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills">;
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills" | "rewind" | "fork" | "resumeSession">;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -82,6 +82,10 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
     if (effect.target === "skills") return { kind: "text", text: host.engine.reloadSkills() };
     return { kind: "text", text: `Unknown reload target: ${effect.target}.` };
   }
+  // Sterowanie sesją przez operacje sesji Code CLI: cofnięcie tury, rozwidlenie i wznowienie.
+  if (effect.kind === "rewind") return { kind: "text", text: host.engine.rewind() };
+  if (effect.kind === "fork" || effect.kind === "branch") return { kind: "text", text: host.engine.fork() };
+  if (effect.kind === "resume") return { kind: "text", text: host.engine.resumeSession(effect.sessionId) };
   return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
 }
 

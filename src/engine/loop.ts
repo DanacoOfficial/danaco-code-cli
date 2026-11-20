@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -14,9 +15,12 @@ import type {
   Message,
   MessageCreateParams,
   MessageParam,
+  TextBlockParam,
   ToolDefinition,
   ToolResultBlockParam,
 } from "../sdk/types.ts";
+import type { DegradationAction, PlannedRequest } from "../cache/index.ts";
+import type { PlacementFacts } from "./pipeline-ports.ts";
 
 interface ToolOutcome {
   content: string;
@@ -46,18 +50,35 @@ interface CompactionOptions {
   prompt: string;
 }
 
-/** Funkcja `prepare` może zmienić treść żądania tuż przed wysłaniem (plan cache). */
+/**
+ * Port cache pętli: nakłada plan znaczników (z realnym kontekstem), odczytuje fakty rozmieszczenia
+ * i prowadzi maszynę degradacji błędów 400/413 (jedno ponowienie końca promptu, zdjęcie znacznika
+ * z ogona `api_system`).
+ */
+interface LoopCachePort {
+  prepare(params: MessageCreateParams): { params: MessageCreateParams; plan: PlannedRequest };
+  placementFactsOf(plan: PlannedRequest): PlacementFacts;
+  onWireError(status: number, message: string, facts: PlacementFacts): DegradationAction;
+  onRetrySucceeded(): void;
+}
+
+/**
+ * `cache` (gdy podany) buduje żądanie z planem cache i obsługuje ponowienie po błędzie znaczników;
+ * w jego braku treść żądania może zmienić `prepare`. `shouldCompact` zastępuje stały próg kompaktacji.
+ */
 interface LoopOptions {
   model: string;
   maxTokens: number;
   maxTurns: number;
-  system: string;
+  system: string | TextBlockParam[];
   tools: ToolDefinition[];
   history: MessageParam[];
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
   execute(call: ToolCall, signal: AbortSignal): Promise<ToolOutcome>;
   prepare?(params: MessageCreateParams): MessageCreateParams;
+  cache?: LoopCachePort;
   compaction?: CompactionOptions;
+  shouldCompact?(usedTokens: number): boolean;
   classifier?(): OutputCheck;
   events?: LoopEvents;
   signal: AbortSignal;
@@ -120,17 +141,38 @@ function replyText(message: Message): string {
     .trim();
 }
 
+type TurnOutcome = { message: Message; requestId: string } | { stopped: string; text: string };
+
+/** Przygotowanie żądania: port cache (z planem), zaczep `prepare` albo treść bez zmian. */
+function prepareRequest(options: LoopOptions, base: MessageCreateParams): { params: MessageCreateParams; plan: PlannedRequest | undefined } {
+  if (options.cache) return options.cache.prepare(base);
+  if (options.prepare) return { params: options.prepare(base), plan: undefined };
+  return { params: base, plan: undefined };
+}
+
+/** Status i treść błędu API ze strumienia; inne błędy nie podlegają degradacji znaczników. */
+function wireErrorOf(error: unknown): { status: number; message: string } | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const status = (error as { status?: unknown }).status;
+  if (typeof status !== "number") return undefined;
+  const message = (error as { message?: unknown }).message;
+  return { status, message: typeof message === "string" ? message : "" };
+}
+
 /**
- * Nowa historia to jedna wiadomość ze streszczeniem, więc nie zostają w niej wyniki bez wywołań.
+ * Żądanie kompaktujące niesie ten sam system i tools co tura (prompt jako ostatnia wiadomość user),
+ * aby prefiks cache był wspólny. Nowa historia to jedna wiadomość ze streszczeniem.
  */
 async function compactHistory(options: LoopOptions, compaction: CompactionOptions): Promise<void> {
-  const request: MessageCreateParams = {
+  const base: MessageCreateParams = {
     model: options.model,
     max_tokens: compaction.maxTokens,
     system: options.system,
     messages: [...options.history, { role: "user", content: compaction.prompt }],
   };
-  const stream = options.send(options.prepare ? options.prepare(request) : request, options.signal);
+  if (options.tools.length > 0) base.tools = options.tools;
+  const prepared = prepareRequest(options, base);
+  const stream = options.send(prepared.params, options.signal);
   for await (const _event of stream) void _event;
   const summary = replyText(await stream.finalMessage());
   options.history.splice(0, options.history.length, {
@@ -139,9 +181,28 @@ async function compactHistory(options: LoopOptions, compaction: CompactionOption
   });
 }
 
-async function requestTurn(
-  options: LoopOptions,
-): Promise<{ message: Message; requestId: string } | { stopped: string; text: string }> {
+/** Jedna próba strumienia: akumuluje tekst, sprawdza klasyfikator i zwraca wiadomość albo przerwanie. */
+async function consumeStream(options: LoopOptions, params: MessageCreateParams, controller: AbortController): Promise<TurnOutcome> {
+  const check = options.classifier?.();
+  const stream = options.send(params, controller.signal);
+  let text = "";
+  for await (const envelope of stream) {
+    const event = envelope.event;
+    options.events?.streamEvent?.(event);
+    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      text += event.delta.text;
+      options.events?.text?.(event.delta.text);
+    }
+    const rejection = check?.observe(event);
+    if (rejection !== undefined) {
+      controller.abort();
+      return { stopped: rejection.reason, text };
+    }
+  }
+  return { message: await stream.finalMessage(), requestId: stream.requestId };
+}
+
+async function requestTurn(options: LoopOptions): Promise<TurnOutcome> {
   const base: MessageCreateParams = {
     model: options.model,
     max_tokens: options.maxTokens,
@@ -149,28 +210,27 @@ async function requestTurn(
     messages: options.history,
   };
   if (options.tools.length > 0) base.tools = options.tools;
-  const params = options.prepare ? options.prepare(base) : base;
-  const check = options.classifier?.();
   const controller = new AbortController();
   const relay = (): void => controller.abort();
   options.signal.addEventListener("abort", relay, { once: true });
   try {
-    const stream = options.send(params, controller.signal);
-    let text = "";
-    for await (const envelope of stream) {
-      const event = envelope.event;
-      options.events?.streamEvent?.(event);
-      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-        text += event.delta.text;
-        options.events?.text?.(event.delta.text);
-      }
-      const rejection = check?.observe(event);
-      if (rejection !== undefined) {
-        controller.abort();
-        return { stopped: rejection.reason, text };
+    let prepared = prepareRequest(options, base);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const outcome = await consumeStream(options, prepared.params, controller);
+        if (attempt > 0 && "message" in outcome) options.cache?.onRetrySucceeded();
+        return outcome;
+      } catch (error) {
+        const wire = attempt === 0 ? wireErrorOf(error) : undefined;
+        const action =
+          wire !== undefined && options.cache !== undefined && prepared.plan !== undefined
+            ? options.cache.onWireError(wire.status, wire.message, options.cache.placementFactsOf(prepared.plan))
+            : undefined;
+        if (action === undefined) throw error;
+        // Degradacja zmieniła stan znaczników; ponowne przygotowanie daje żądanie bez odrzuconego znacznika.
+        prepared = prepareRequest(options, base);
       }
     }
-    return { message: await stream.finalMessage(), requestId: stream.requestId };
   } finally {
     options.signal.removeEventListener("abort", relay);
   }
@@ -191,9 +251,11 @@ async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolRe
 
 async function compactIfNeeded(options: LoopOptions, message: Message): Promise<void> {
   const compaction = options.compaction;
-  if (!compaction || compaction.thresholdTokens <= 0 || options.signal.aborted) return;
+  if (!compaction || options.signal.aborted) return;
   const used = contextTokens(message);
-  if (used < compaction.thresholdTokens) return;
+  // Próg z okna modelu (`shouldCompact`) ma pierwszeństwo nad stałym progiem w tokenach.
+  const should = options.shouldCompact ? options.shouldCompact(used) : compaction.thresholdTokens > 0 && used >= compaction.thresholdTokens;
+  if (!should) return;
   await compactHistory(options, compaction);
   options.events?.compacted?.(used);
 }
@@ -231,4 +293,4 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
 }
 
 export { compactHistory, contextTokens, runLoop, toParam, toolCalls, toolResult };
-export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };
+export type { CompactionOptions, LoopCachePort, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };

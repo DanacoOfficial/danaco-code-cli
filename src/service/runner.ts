@@ -72,6 +72,10 @@ interface ServiceEngine {
   plugins?: InitPlugin[];
   reloadPlugins?(): string;
   reloadSkills?(): string;
+  // Sterowanie sesją (polecenia /rewind, /fork, /resume): zwracają komunikat dla klienta.
+  rewind?(): string;
+  fork?(): string;
+  resumeSession?(sessionId: string): string;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -305,6 +309,14 @@ async function runService(options: ServiceOptions): Promise<number> {
     } else if (effect.kind === "reload") {
       if (effect.target === "plugins") engine.reloadPlugins?.();
       else if (effect.target === "skills") engine.reloadSkills?.();
+    } else if (effect.kind === "rewind" || effect.kind === "fork" || effect.kind === "branch" || effect.kind === "resume") {
+      // Sterowanie sesją przez operacje sesji Code CLI; wynik trafia do klienta jako wiersz systemowy.
+      const message =
+        effect.kind === "rewind" ? engine.rewind?.() : effect.kind === "resume" ? engine.resumeSession?.(effect.sessionId) : engine.fork?.();
+      if (message !== undefined) {
+        if (effect.kind === "resume") sessionId = engine.session.id;
+        writer.write({ type: "system", subtype: "session_control", content: message, uuid: options.newUuid(), session_id: sessionId });
+      }
     }
     return undefined;
   };

@@ -8,16 +8,25 @@
 import type { MessageCreateParams, MessageParam, TextBlockParam } from "../sdk/types.ts";
 import type { CacheKeys } from "./keys.ts";
 import type { MarkableTool } from "./tool-markers.ts";
-import type { TranscriptEntry } from "./placement.ts";
+import type { PlacementInput, TranscriptEntry } from "./placement.ts";
+import type { SystemSplitOptions } from "./system-blocks.ts";
+import type { TailTerms } from "./tail-audit.ts";
 import type { TtlContext } from "./ttl-policy.ts";
 import { planRequest } from "./planner.ts";
 import type { PlannedRequest } from "./planner.ts";
+
+/** Pola systemu i rozmieszczenia sterowane przez integratora; reszta pochodzi z kluczy i transkryptu. */
+type SystemHookOptions = Partial<Omit<SystemSplitOptions, "boundaryMarker" | "billingHeaderPrefix">>;
+type PlacementHookOptions = Partial<Omit<PlacementInput, "entries" | "whitespaceUnstampable">>;
 
 interface RequestHookOptions {
   querySource?: string;
   ttl?: Partial<TtlContext>;
   scopeRefused?: boolean;
   skipCacheWrite?: boolean;
+  system?: SystemHookOptions;
+  placement?: PlacementHookOptions;
+  tailTerms?: Partial<TailTerms>;
   estimate?: (text: string) => number;
 }
 
@@ -36,7 +45,10 @@ function toEntries(messages: readonly MessageParam[]): TranscriptEntry[] {
   return messages.map((message) => ({ type: message.role, message: { content: message.content } }));
 }
 
-/** Pozostałe pola żądania zostają bez zmian. */
+/**
+ * Stałe systemu, rozmieszczenia i ogona są wartościami domyślnymi; options.system/placement/tailTerms
+ * je nadpisują. Pozostałe pola żądania zostają bez zmian.
+ */
 function applyRequestPlan(
   params: MessageCreateParams,
   keys: CacheKeys,
@@ -53,20 +65,22 @@ function applyRequestPlan(
         usingOverage: false,
         ...options.ttl,
       },
-      system: { projectBlocks: new Set<string>(), globalStrategy: false },
+      system: { projectBlocks: new Set<string>(), globalStrategy: false, ...options.system },
       placement: {
         cachingEnabled: true,
-        skipCacheWrite: options.skipCacheWrite ?? false,
         canMarkApiSystem: false,
         forkCachePin: false,
         requestLevelMarker: false,
         forkPinStepBack: false,
+        ...options.placement,
+        skipCacheWrite: options.placement?.skipCacheWrite ?? options.skipCacheWrite ?? false,
       },
       tailTerms: {
         proxyDemoted: false,
         experimentalBetasDisabled: false,
         simulateProxyUsage: false,
         skipMessageCacheMarkers: false,
+        ...options.tailTerms,
       },
       ...(options.scopeRefused !== undefined ? { scopeRefused: options.scopeRefused } : {}),
       estimate: options.estimate ?? ((text) => Math.ceil(text.length / keys.charsPerToken)),
@@ -85,4 +99,4 @@ function applyRequestPlan(
 }
 
 export { applyRequestPlan };
-export type { RequestHookOptions, RequestHookResult };
+export type { PlacementHookOptions, RequestHookOptions, RequestHookResult, SystemHookOptions };

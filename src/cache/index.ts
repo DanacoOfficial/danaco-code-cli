@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -33,3 +34,5 @@ export * from "./classifier-lines.ts";
 export * from "./coverage.ts";
 export * from "./miss-diagnosis.ts";
 export * from "./request-hook.ts";
+export * from "./compact-prefix.ts";
+export * from "./port.ts";

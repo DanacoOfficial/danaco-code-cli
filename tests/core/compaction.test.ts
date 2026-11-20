@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -27,8 +28,16 @@ import {
   thrashMessage,
   thrashStep,
   toolUseIds,
+  RECENT_VERBATIM_NOTE,
+  HEAD_TRUNCATED_NOTE,
+  compactionSummaryText,
+  isUserTurnStart,
+  recentTurnStart,
+  truncateToTokens,
+  selectRestoredFiles,
+  restoredFilesText,
 } from "../../src/core/compaction.ts";
-import type { ConversationMessage, ThrashState } from "../../src/core/compaction.ts";
+import type { ConversationMessage, ThrashState, ReadFileEntry, TurnMessage } from "../../src/core/compaction.ts";
 
 const config = resolveCoreConfig({});
 
@@ -183,4 +192,64 @@ test("the context.compacted event is built for the session with a system actor a
   expect(event.payload).toEqual(payload);
   expect("correlationId" in event).toBe(false);
   expect(contextCompactedEvent("session-1", payload, "corr-9").correlationId).toBe("corr-9");
+});
+
+test("the summary text appends a continuation note by default and a verbatim note when recent turns are kept", () => {
+  const plain = compactionSummaryText("did X then Y");
+  expect(plain.startsWith("Summary of the earlier conversation:\n\ndid X then Y")).toBe(true);
+  expect(plain.endsWith("Continue the work from where it stopped.")).toBe(true);
+  const kept = compactionSummaryText("did X then Y", { keptRecentTurns: true });
+  expect(kept.endsWith(RECENT_VERBATIM_NOTE)).toBe(true);
+  expect(kept.includes("Continue the work from where it stopped.")).toBe(false);
+  const truncated = compactionSummaryText("s", { headTruncated: true, transcriptPath: "/t/history.json" });
+  expect(truncated.includes(HEAD_TRUNCATED_NOTE)).toBe(true);
+  expect(truncated.includes("/t/history.json")).toBe(true);
+});
+
+test("turn-start detection skips tool-result continuations and recentTurnStart splits off the last turns", () => {
+  const history: TurnMessage[] = [
+    { role: "user", content: "task one" },
+    { role: "assistant", content: [{ type: "tool_use" }] },
+    { role: "user", content: [{ type: "tool_result" }] },
+    { role: "assistant", content: "done one" },
+    { role: "user", content: "task two" },
+    { role: "assistant", content: "done two" },
+  ];
+  expect(isUserTurnStart(history[0]!)).toBe(true);
+  expect(isUserTurnStart(history[2]!)).toBe(false);
+  expect(isUserTurnStart(history[3]!)).toBe(false);
+  expect(recentTurnStart(history, 1)).toBe(4);
+  expect(recentTurnStart(history, 2)).toBe(0);
+  expect(recentTurnStart(history, 5)).toBe(0);
+  expect(recentTurnStart(history, 0)).toBe(history.length);
+});
+
+test("truncateToTokens trims content to the per-file token budget", () => {
+  const estimate = (text: string): number => Math.ceil(text.length / 4);
+  expect(truncateToTokens("abcd", 10, estimate)).toBe("abcd");
+  expect(truncateToTokens("a".repeat(400), 10, estimate).length).toBeLessThanOrEqual(40);
+  expect(truncateToTokens("abcd", 0, estimate)).toBe("");
+});
+
+test("selectRestoredFiles orders by recency and respects the file count and token budgets", () => {
+  const entries: ReadFileEntry[] = [
+    { path: "/a.ts", content: "a".repeat(100), readAt: 10 },
+    { path: "/b.ts", content: "b".repeat(100), readAt: 30 },
+    { path: "/c.ts", content: "c".repeat(100), readAt: 20 },
+    { path: "/img.png", content: "x".repeat(100), readAt: 40, restorable: false },
+  ];
+  const picked = selectRestoredFiles(entries, { maxFiles: 2, estimateTokens: (t) => t.length });
+  expect(picked.map((f) => f.path)).toEqual(["/b.ts", "/c.ts"]);
+  const truncated = selectRestoredFiles(entries, { perFileTokens: 10, estimateTokens: (t) => t.length });
+  expect(truncated[0]!.truncated).toBe(true);
+  expect(truncated[0]!.content.length).toBeLessThanOrEqual(10);
+  const budgeted = selectRestoredFiles(entries, { totalTokens: 100, estimateTokens: (t) => t.length });
+  expect(budgeted.length).toBe(1);
+});
+
+test("restoredFilesText wraps each file and flags truncation; an empty list yields an empty string", () => {
+  expect(restoredFilesText([])).toBe("");
+  const text = restoredFilesText([{ path: "/a.ts", content: "body", tokens: 1, truncated: true }]);
+  expect(text.includes('<file path="/a.ts" truncated="true">')).toBe(true);
+  expect(text.includes("body")).toBe(true);
 });

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -309,6 +310,152 @@ function contextCompactedEvent(sessionId: string, payload: ContextCompactedPaylo
   return { sessionId, type: "context.compacted", payload, actor: "system", ...(correlationId !== undefined && { correlationId }) };
 }
 
+// --- Streszczenie: zachowanie ostatnich tur i przywrócenie ostatnio czytanych plików ---
+
+/** Nota doklejana do streszczenia, gdy po nim zachowano ostatnie tury dosłownie (parytet 2.1.323). */
+const RECENT_VERBATIM_NOTE =
+  "The messages after this summary are the most recent messages from before compaction, kept verbatim. " +
+  "The summary was written without seeing them, so something it says has not happened yet may already have happened in them.";
+
+/** Nota o pominiętej, zbyt dużej głowie rozmowy. */
+const HEAD_TRUNCATED_NOTE =
+  "Note: part of the earlier conversation was too large to include and is NOT covered by this summary. " +
+  "If the task turns out to depend on something from that part, say so plainly rather than guessing at it.";
+
+const DEFAULT_SUMMARY_LEAD = "Summary of the earlier conversation:";
+const DEFAULT_CONTINUATION = "Continue the work from where it stopped.";
+
+/** Domyślne limity przywracania plików, zgodne z referencją (oct/rct/n3r). */
+const RESTORE_MAX_FILES = 5;
+const RESTORE_PER_FILE_TOKENS = 5000;
+const RESTORE_TOTAL_TOKENS = 50000;
+
+const DEFAULT_RESTORE_HEADER =
+  "These files were read earlier in the conversation and are restored here with their current contents:";
+
+interface SummaryTextOptions {
+  readonly lead?: string;
+  readonly continuation?: string;
+  readonly keptRecentTurns?: boolean;
+  readonly headTruncated?: boolean;
+  readonly transcriptPath?: string;
+}
+
+/**
+ * Składa treść wiadomości `user` ze streszczeniem. Gdy po streszczeniu zachowano ostatnie tury,
+ * dokleja notę `RECENT_VERBATIM_NOTE` zamiast instrukcji wznowienia.
+ */
+function compactionSummaryText(summary: string, options: SummaryTextOptions = {}): string {
+  const lead = options.lead ?? DEFAULT_SUMMARY_LEAD;
+  let text = `${lead}\n\n${summary}`;
+  if (options.headTruncated === true) text += `\n\n${HEAD_TRUNCATED_NOTE}`;
+  if (options.transcriptPath !== undefined && options.transcriptPath !== "")
+    text += `\n\nThe full transcript of the earlier conversation is at: ${options.transcriptPath}`;
+  text += options.keptRecentTurns === true ? `\n\n${RECENT_VERBATIM_NOTE}` : `\n\n${options.continuation ?? DEFAULT_CONTINUATION}`;
+  return text;
+}
+
+/** Minimalny kształt wiadomości historii potrzebny do wyznaczenia granic tur operatora. */
+interface TurnMessage {
+  readonly role: "user" | "assistant";
+  readonly content: string | readonly { readonly type: string }[];
+}
+
+/** Początek tury operatora: wiadomość `user`, która nie jest wyłącznie wynikiem narzędzia. */
+function isUserTurnStart(message: TurnMessage): boolean {
+  if (message.role !== "user") return false;
+  if (typeof message.content === "string") return true;
+  return !message.content.some((block) => block.type === "tool_result");
+}
+
+/**
+ * Indeks początku ostatnich `keepTurns` tur operatora: wiadomości przed nim podlegają streszczeniu,
+ * od niego są zachowane dosłownie. `keepTurns<=0` nie zachowuje nic; mniej tur niż żądano zachowuje całość.
+ */
+function recentTurnStart(messages: readonly TurnMessage[], keepTurns: number): number {
+  if (keepTurns <= 0) return messages.length;
+  let seen = 0;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (!isUserTurnStart(messages[i]!)) continue;
+    seen++;
+    if (seen === keepTurns) return i;
+  }
+  return 0;
+}
+
+/** Plik czytany w rozmowie, kandydat do przywrócenia po kompaktacji. */
+interface ReadFileEntry {
+  readonly path: string;
+  readonly content: string;
+  readonly readAt: number;
+  readonly restorable?: boolean;
+}
+
+/** Plik wybrany do przywrócenia, z treścią przyciętą do limitu na plik. */
+interface RestoredFile {
+  readonly path: string;
+  readonly content: string;
+  readonly tokens: number;
+  readonly truncated: boolean;
+}
+
+interface RestoreFilesOptions {
+  readonly maxFiles?: number;
+  readonly perFileTokens?: number;
+  readonly totalTokens?: number;
+  readonly estimateTokens?: (text: string) => number;
+}
+
+/** Przycięcie treści do najwyżej `maxTokens` wg podanego estymatora. */
+function truncateToTokens(text: string, maxTokens: number, estimate: (text: string) => number): string {
+  if (maxTokens <= 0) return "";
+  if (estimate(text) <= maxTokens) return text;
+  let out = text.slice(0, Math.max(1, Math.floor((maxTokens / Math.max(1, estimate(text))) * text.length)));
+  while (out.length > 0 && estimate(out) > maxTokens) out = out.slice(0, Math.floor(out.length * 0.9));
+  return out;
+}
+
+/**
+ * Wybiera ostatnio czytane pliki do przywrócenia: od najnowszego odczytu, z limitem liczby plików,
+ * przycięciem treści na plik i łącznym budżetem tokenów (parytet c3r: oct/rct/n3r).
+ */
+function selectRestoredFiles(entries: readonly ReadFileEntry[], options: RestoreFilesOptions = {}): readonly RestoredFile[] {
+  const maxFiles = options.maxFiles ?? RESTORE_MAX_FILES;
+  const perFileTokens = options.perFileTokens ?? RESTORE_PER_FILE_TOKENS;
+  const totalTokens = options.totalTokens ?? RESTORE_TOTAL_TOKENS;
+  const estimate = options.estimateTokens ?? ((text: string): number => estimateTokensByChars(text));
+  const ordered = entries
+    .filter((entry) => entry.restorable !== false)
+    .slice()
+    .sort((a, b) => b.readAt - a.readAt)
+    .slice(0, Math.max(0, maxFiles));
+  const result: RestoredFile[] = [];
+  let used = 0;
+  for (const entry of ordered) {
+    const content = truncateToTokens(entry.content, perFileTokens, estimate);
+    const tokens = estimate(content);
+    if (tokens === 0) continue;
+    if (used + tokens > totalTokens) continue;
+    used += tokens;
+    result.push({ path: entry.path, content, tokens, truncated: content.length < entry.content.length });
+  }
+  return result;
+}
+
+interface RestoredFilesTextOptions {
+  readonly header?: string;
+}
+
+/** Składa treść wiadomości `user` z przywróconymi plikami; pusta lista daje pusty napis. */
+function restoredFilesText(files: readonly RestoredFile[], options: RestoredFilesTextOptions = {}): string {
+  if (files.length === 0) return "";
+  const header = options.header ?? DEFAULT_RESTORE_HEADER;
+  const body = files
+    .map((file) => `<file path="${file.path}"${file.truncated ? ' truncated="true"' : ""}>\n${file.content}\n</file>`)
+    .join("\n\n");
+  return `${header}\n\n${body}`;
+}
+
 export {
   compactBoundary,
   isCompactBoundary,
@@ -330,6 +477,17 @@ export {
   shouldCompact,
   compactionPlan,
   contextCompactedEvent,
+  RECENT_VERBATIM_NOTE,
+  HEAD_TRUNCATED_NOTE,
+  RESTORE_MAX_FILES,
+  RESTORE_PER_FILE_TOKENS,
+  RESTORE_TOTAL_TOKENS,
+  compactionSummaryText,
+  isUserTurnStart,
+  recentTurnStart,
+  truncateToTokens,
+  selectRestoredFiles,
+  restoredFilesText,
 };
 export type {
   CompactTrigger,
@@ -349,4 +507,10 @@ export type {
   CompactionPlan,
   ContextCompactedPayload,
   ContextCompactedEvent,
+  SummaryTextOptions,
+  TurnMessage,
+  ReadFileEntry,
+  RestoredFile,
+  RestoreFilesOptions,
+  RestoredFilesTextOptions,
 };
