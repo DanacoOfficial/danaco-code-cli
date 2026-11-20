@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`GitStage` pracuje na indeksie i plikach roboczych repozytorium git. Polecenie wybiera parametr `action`: `list` (domyślne) wypisuje zmiany z identyfikatorami fragmentów `plik#numer:odcisk`; `add` i `unstage` przenoszą do indeksu i z indeksu całe ścieżki, fragmenty albo wybrane wiersze; `stash_push`, `stash_list`, `stash_apply` i `stash_drop` obsługują schowek; `restore` odrzuca zmiany robocze w dwóch krokach. Polecenia zmieniające zwracają jeden wiersz potwierdzenia, np. `dodano do indeksu: ścieżki 0, fragmenty 1 | indeks: pliki 2 +3 -2`.
+`GitStage` pracuje na indeksie i plikach roboczych repozytorium git. Polecenie wybiera parametr `action`: `list` (domyślne) wypisuje zmiany z identyfikatorami fragmentów `plik#numer:odcisk`; `add` i `unstage` przenoszą do indeksu i z indeksu całe ścieżki, fragmenty albo wybrane wiersze; `stash_push`, `stash_list`, `stash_apply` i `stash_drop` obsługują schowek; `restore` odrzuca zmiany robocze w dwóch krokach. Polecenia zmieniające zwracają jeden wiersz potwierdzenia, np. `dodano do indeksu: ścieżki 0, fragmenty 1 | indeks: pliki 1 +2 -1`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -26,7 +26,7 @@ metadata:
 | sam wykaz zmienionych plików | `GitStatus` |
 | treść zmian bez identyfikatorów | `GitDiff` |
 | zapis rewizji | `GitCommit` |
-| punkt powrotu bez zmiany plików roboczych | `GitCheckpoint` (`create`) |
+| zapis stanu do przywrócenia (rollback) bez zmiany plików roboczych | `GitCheckpoint` (`create`) |
 | cofnięcie pojedynczej operacji zapisu | `Undo` |
 | ocena zawartości indeksu przed rewizją | `GitReview` ze `scope: "staged"` |
 
@@ -76,7 +76,7 @@ Wykaz zmian roboczych:
 robocze: pliki 1 +3 -2
 M src/calc.ts +3 -2
   src/calc.ts#1:370626 @@ -2,7 +2,7 @@ export function add(a: number, b: number): number { +1 -1
-  src/calc.ts#2:53a98e @@ -15,5 +15,6 @@ export function clamp(value: number, low: number, high: number): number { +2 -1
+  src/calc.ts#2:53a98e @@ -13,5 +13,6 @@ export function clamp(value: number, low: number, high: number): number { +2 -1
 nieśledzone (dodanie przez paths): notes/todo.txt
 ```
 
@@ -87,7 +87,7 @@ Dodanie drugiego fragmentu do indeksu:
 ```
 
 ```text
-dodano do indeksu: ścieżki 0, fragmenty 1 | indeks: pliki 2 +3 -2
+dodano do indeksu: ścieżki 0, fragmenty 1 | indeks: pliki 1 +2 -1
 ```
 
 Odłożenie wszystkich zmian do schowka i ich przywrócenie:
@@ -157,19 +157,27 @@ usunięto wpis schowka: On work: eksperyment z wersją | kopia: refs/danaco/tras
 - Nic nie ginie: `restore` przed odrzuceniem zmian tworzy punkt kontrolny (`cp-N` w wyniku) i daje się cofnąć przez `Undo`; usunięty wpis schowka zostaje w koszu odwołań pod `refs/danaco/trash/stash-<skrót>` i stosuje go `stash_apply` ze skrótem.
 - `add` i `unstage` zmieniają wyłącznie indeks; odwraca je polecenie przeciwne.
 - Polecenia zmieniające są odrzucane na gałęzi chronionej (`main`, `master`, `release/*`); działają przy odłączonym HEAD i w trakcie scalania, bo `add` oznacza konflikt jako rozwiązany.
-- Pliki z poświadczeniami i ścieżki chronione nie trafiają do indeksu ani schowka (`pominięte polityką N`, `ukryte polityką N`).
+- Pliki z poświadczeniami i ścieżki chronione nie trafiają do indeksu ani schowka: `add` ze wskazaniem takiego pliku kończy się błędem (`ERR protected_path` albo `ERR permission`), `stash_push` pomija je (`pominięte polityką N`), a `list` nie pokazuje ich fragmentów (`ukryte polityką N`).
 
 ## Pułapki i typowe błędy
 
 - `GitCommit` z `files` zapisuje pełną treść roboczą pliku: fragmenty wybrane w indeksie nie zawężają rewizji. Indeks selektywny służy przeglądowi (`GitDiff` ze `staged`, `GitReview`) i rozwiązywaniu konfliktów.
 - `ERR invalid_argument: Wymagane jest pole paths albo hunks.` — `add`, `unstage` i `restore` nie działają na całym repozytorium bez wskazania.
 - `ERR not_found: Nie ma fragmentu src/calc.ts#9.` oraz `ERR stale_hunk: Fragment … zmienił się od wykazu.` — odśwież wykaz poleceniem `list`; numery zmieniają się po każdej zmianie pliku albo indeksu.
-- `ERR invalid_argument: Niepoprawny identyfikator fragmentu: zle.` — postać `plik#numer`, `plik#numer:odcisk` albo `plik#numer@3-5`.
-- `ERR no_match: Brak zmian we wskazanych ścieżkach.` / `Brak zmian do odłożenia.` / `Brak zmian roboczych do odrzucenia we wskazanym zakresie.` — nie ma czego przenieść.
-- `ERR not_found: Nie ma wpisu schowka stash@{0}.` — schowek pusty; wykaz daje `stash_list`, usunięte wpisy `GitBranch` z `trash_list`.
 - `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — utwórz gałąź roboczą przez `GitBranch`.
 - `stash_apply` przywraca zmiany do plików roboczych; podziału na indeks i zmiany robocze sprzed odłożenia nie odtwarza.
 - `restore` nie obejmuje plików nieśledzonych; usuwa je `Delete`.
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytorium.
+
+- `ERR invalid_argument: Niepoprawny identyfikator fragmentu: zle.` — postać `plik#numer`, `plik#numer:odcisk` albo `plik#numer@3-5`.
+- `ERR no_match: Brak zmian we wskazanych ścieżkach.` / `Brak zmian do odłożenia.` / `Brak zmian roboczych do odrzucenia we wskazanym zakresie.` — nie ma czego przenieść.
+- `ERR not_found: Nie ma wpisu schowka stash@{0}. Wykaz: GitStage action=stash_list.` — schowek pusty; wykaz daje `stash_list`, usunięte wpisy `GitBranch` z `trash_list`.
+- `ERR not_found: Rewizja … nie jest wpisem schowka.` — `stash_drop` przyjmuje wyłącznie wpis obecny w schowku (kopię z kosza odwołań przyjmuje tylko `stash_apply`); `ERR plan_stale: Wpisu nie ma już w schowku; plan utracił ważność.` — wpis usunięto między podglądem a wykonaniem.
+- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` albo `ERR permission: Polityka zabrania rewizji plików z poświadczeniami i ścieżek chronionych: …` — `add` wskazuje plik z poświadczeniami (np. `.env`).
+- `ERR no_match: Zakres wierszy nie obejmuje żadnego wiersza zmiany we fragmencie pliku …` — dopisek `@…` wskazuje wyłącznie wiersze kontekstu; `ERR invalid_argument: Wybór wierszy dotyczy plików zmienionych; plik nowy albo usuwany wskaż całym fragmentem: …` — wybór wierszy w pliku nowym albo usuwanym.
 
 ## Narzędzia powiązane
 

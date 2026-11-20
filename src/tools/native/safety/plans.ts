@@ -110,18 +110,29 @@ class PlanStore {
     return Object.entries(plan.files).filter(([path, print]) => fingerprint(path) !== print).map(([path]) => path);
   }
 
-  /** Wydaje plan do wykonania: sprawdza narzędzie, ważność i niezmienność plików, po czym oznacza plan jako wykorzystany. */
-  redeem<T>(id: string, tool: string): Plan<T> {
+  /** Sprawdza plan bez wykonania: narzędzie, ważność i niezmienność plików. */
+  inspect<T>(id: string, tool: string): Plan<T> {
     const plan = this.peek<T>(id);
     if (plan.tool !== tool) throw new ToolError("plan_mismatch", "Plan " + id + " należy do narzędzia " + plan.tool + ".");
     if (this.#host.clock.now() >= plan.expiresAt) throw new ToolError("plan_expired", "Plan " + id + " utracił ważność.", "Wykonaj podgląd ponownie.");
     const changed = this.changed(plan);
     if (changed.length > 0) throw new ToolError("plan_stale", "Plan " + id + " jest nieaktualny, pliki zmieniły się po podglądzie: " + changed.join(", ") + ".", "Wykonaj podgląd ponownie.");
+    return plan;
+  }
+
+  /** Oznacza plan jako wykorzystany; plan wykorzystany wcześniej jest błędem. */
+  consume(id: string): void {
     try {
       renameSync(this.#path(id), this.#path(id, true));
     } catch {
       throw new ToolError("plan_used", "Plan " + id + " został już wykonany.", "Wykonaj podgląd ponownie.");
     }
+  }
+
+  /** Wydaje plan do wykonania: sprawdza narzędzie, ważność i niezmienność plików, po czym oznacza plan jako wykorzystany. */
+  redeem<T>(id: string, tool: string): Plan<T> {
+    const plan = this.inspect<T>(id, tool);
+    this.consume(id);
     return plan;
   }
 }

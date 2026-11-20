@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń.
 | `actions` | array<object> | tak | Od 1 do 50 akcji wykonywanych kolejno; każda ma pole `action` i pola właściwe dla rodzaju akcji (tabela niżej). |
 | `screenshot_after` | boolean | nie | Wykonuje zrzut ekranu po serii do katalogu sesji; wiersz zrzutu jest dopisywany do wyniku. Domyślnie `false`. |
 | `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku (pole `image`), o ile plik ma najwyżej 3 000 000 bajtów (`DANACO_TOOLS_VM_IMAGE_LIMIT_BYTES`); większy daje dopisek `; obraz ponad limit załącznika`. Dotyczy zrzutu z `screenshot_after`. Domyślnie `false`: wynik podaje ścieżkę, wymiary i skrót. |
-| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni zrzut ekranu tej sesji maszyny) albo ścieżka pliku PNG na serwerze. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Dotyczy zrzutu z `screenshot_after`. Domyślnie brak. |
+| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni pełny zrzut ekranu tej sesji maszyny, wykonany bez `region` i `scale`) albo ścieżka pliku PNG na serwerze. Porównywany jest pełny zrzut, przed wycięciem i skalowaniem. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Dotyczy zrzutu z `screenshot_after`. Domyślnie brak. |
 | `region` | object | nie | Prostokąt obrazu do zachowania w pikselach: `width` i `height` wymagane (od 1), `x` i `y` od 0, domyślnie 0. Dotyczy zrzutu z `screenshot_after`. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia zapisanego obrazu, od 0.05 do 1. Dotyczy zrzutu z `screenshot_after`. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -50,13 +50,13 @@ Akcje puli `design-studio` (pole `action`):
 | `paste` | `text` | wklejenie tekstu, także wielowierszowego; najwyżej raz w serii |
 | `key` | `key` | klawisz, na przykład `enter`, `tab`, `esc`, `f5`; nazwa jest zamieniana na małe litery |
 | `key_combo` | `keys` | skrót z 2–5 klawiszy wciskanych razem, na przykład `["ctrl", "s"]` |
-| `pause` | `seconds` | krótka pauza między akcjami: domyślnie 1 s, najwyżej 1 s (`DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S`) |
+| `pause` | `seconds` | krótka pauza między akcjami: więcej niż 0, domyślnie 1 s, najwyżej 1 s (`DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S`) |
 
 Współrzędne `x` i `y` to liczby całkowite od 0 do 10000 w pikselach ekranu. Schemat elementu `actions` zawiera wyłącznie pola używane przez akcje tej puli: `action`, `x`, `y`, `button`, `text`, `key`, `keys`, `seconds`.
 
 ## Przykłady
 
-Po zrzucie pełnego ekranu: kliknięcie, tekst, skrót zapisu i zrzut z oceną zmiany (odpowiedź klienta z testów programu):
+Po zrzucie pełnego ekranu: kliknięcie, tekst, skrót zapisu i zrzut z oceną zmiany (odpowiedź zaślepki klienta na rejestrze narzędzi):
 
 ```json
 {"profile": "web", "actions": [{"action": "click", "x": 200, "y": 60}, {"action": "type", "text": "Nagłówek"}, {"action": "key_combo", "keys": ["ctrl", "s"]}], "screenshot_after": true, "diff_since": "last"}
@@ -64,13 +64,13 @@ Po zrzucie pełnego ekranu: kliknięcie, tekst, skrót zapisu i zrzut z oceną z
 
 ```text
 3/3 akcji
-zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-7.png 1920x1080 c815f83fde31; zmiana 0.39% w 100,50 200x40
+zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-2.png 1920x1080 5c26261255df; zmiana 0.39% w 0,0 90x90
 ```
 
 Ruch, kliknięcie prawym przyciskiem w tym miejscu, wklejenie tekstu wielowierszowego, klawisz i pauza:
 
 ```json
-{"profile": "web", "actions": [{"action": "move", "x": 300, "y": 400}, {"action": "click", "button": 3}, {"action": "paste", "text": "wiersz 1\nwiersz 2"}, {"action": "key", "key": "Return"}, {"action": "pause", "seconds": 0.5}]}
+{"profile": "web", "actions": [{"action": "move", "x": 300, "y": 400}, {"action": "click", "button": 3}, {"action": "paste", "text": "wiersz 1\nwiersz 2"}, {"action": "key", "key": "Enter"}, {"action": "pause", "seconds": 0.5}]}
 ```
 
 ```text
@@ -114,6 +114,7 @@ ERR waiting_command: Akcja pause może trwać najwyżej 1 s. Wynik kolejnego wyw
 - `ERR invalid_argument: actions[0].action: dozwolone: move, click, type, paste, key, pause, key_combo` — akcje dotyku (`tap`, `swipe`, `drag`, `scroll`) nie istnieją w tej puli; przeciągania myszą nie ma.
 - `ERR invalid_argument: Akcja type przyjmuje do 500 znaków bez znaków sterujących.` — dłuższy albo wielowierszowy tekst wyślij akcją `paste`.
 - `ERR invalid_argument: Seria akcji może zawierać jedną akcję paste.` — kolejny tekst wklej następnym wywołaniem.
+- `ERR invalid_argument: Akcja pause wymaga pola seconds większego od 0.` — schemat przyjmuje 0, ale pauza zerowa jest odrzucana; pomiń akcję albo podaj na przykład 0.5.
 - `ERR waiting_command: Akcja pause może trwać najwyżej 1 s.` — pauza służy do odstępu między akcjami, nie do czekania na wynik; na efekt długiej operacji reaguj kolejnym wywołaniem.
 - `0/N akcji potwierdzonych` z `EXIT 1 …` — klient odrzucił serię (brak sesji albo ekranu); sprawdź `VmDesignStudioStatus` i stan ekranu zrzutem.
 - Interfejs potrzebuje czasu na reakcję: zrzut z `screenshot_after` może pokazać stan sprzed zakończenia animacji; w razie wątpliwości wykonaj kolejny zrzut osobnym wywołaniem.

@@ -40,13 +40,13 @@ Podgląd zmiany nazwy z identyfikatorem planu; niczego nie zapisuje. Wymagane s�
 | `symbol` | string | nie | Nazwa albo ścieżka kwalifikowana symbolu (`Klasa.metoda`); pozycję wyznacza narzędzie. Domyślnie brak (wtedy wymagane `line` i `column`). |
 | `line` | integer ≥ 1 | nie | Wiersz symbolu od 1, gdy nie podano `symbol`. Domyślnie brak. |
 | `column` | integer ≥ 1 | nie | Kolumna symbolu od 1, gdy nie podano `symbol`. Domyślnie 1. |
-| `root` | string | nie | Korzeń projektu. Domyślnie najbliższy katalog z `.git`, a bez niego z manifestem projektu. |
+| `root` | string | nie | Korzeń projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie najbliższy katalog z `.git` nad plikiem, a bez niego najbliższy z manifestem projektu. |
 | `scope` | array<string>, do 100 | nie | Katalogi i pliki zakresu; zmiana pliku spoza zakresu wymaga potwierdzenia w `intended`. Domyślnie korzeń projektu. |
-| `analysis` | `auto`, `semantic`, `text` | nie | `semantic`: wyłącznie serwer języka; `text`: zamiana całego identyfikatora w kodzie plików tej samej rodziny języka (bez komentarzy i napisów; `total` nie trafia w `totalCount`); `auto`: serwer języka, a gdy nie obsługuje pliku albo upłynął limit, `text`. Domyślnie `auto`. |
+| `analysis` | `auto`, `semantic`, `text` | nie | `semantic`: wyłącznie serwer języka; `text`: zamiana całego identyfikatora w kodzie plików tej samej rodziny języka (bez komentarzy i napisów; `total` nie trafia w `totalCount`; dostępy do pól i klucze literałów o tej nazwie nie są zamieniane, chyba że symbol jest składową); `auto`: serwer języka, a gdy nie obsługuje pliku albo upłynął limit, `text`, o ile Operator nie wyłączył rezerwy (`DANACO_TOOLS_LSP_RENAME_TEXT=0`). Domyślnie `auto`. |
 | `include_comments` | boolean | nie | Zamienia nazwę także w komentarzach plików tej samej rodziny języka. Domyślnie `false`. |
 | `include_strings` | boolean | nie | Zamienia nazwę także w napisach plików tej samej rodziny języka. Domyślnie `false`. |
 | `diff_lines` | integer 0–2000 | nie | Liczba wierszy próbki różnic w podglądzie; pełna różnica leży w `$DANACO_SESSION/native/lsp/rename/plan-N.diff`. Domyślnie 30. |
-| `timeout_s` | number 1–600 | nie | Limit pracy serwera języka w sekundach; po limicie obowiązuje `analysis`. Domyślnie 20. |
+| `timeout_s` | number 1–600 | nie | Limit pracy serwera języka w sekundach; po limicie obowiązuje `analysis`. Domyślnie 20 (`DANACO_TOOLS_LSP_RENAME_TIMEOUT_S`). |
 
 ### `apply`
 
@@ -67,6 +67,11 @@ Elementy alarmu i ich nazwy w `intended`:
 | kolizja: nowa nazwa już występuje w kodzie zmienianego pliku | nowa nazwa (`plik::nazwa` przy wielu plikach) |
 | inna definicja o tej samej nazwie (analiza tekstowa) | ścieżka elementu (`plik::element`) |
 | zmiana serwera języka inna niż zamiana nazwy | `L<wiersz>` (`plik::L<wiersz>`) |
+| lokalna deklaracja tej samej nazwy (analiza tekstowa) | `L<wiersz>` (`plik::L<wiersz>`) |
+| plik używa nazwy bez importu symbolu (analiza tekstowa, pliki JavaScript, TypeScript i Python) | `(plik bez importu symbolu)` (`plik::(plik bez importu symbolu)`) |
+| pole albo klucz o tej samej nazwie, pominięte w zamianie (analiza tekstowa) | `L<wiersz> pole` (`plik::L<wiersz> pole`) |
+
+Dokładną wartość `intended` podaje końcowy wiersz alarmu.
 
 ## Przykłady
 
@@ -89,7 +94,7 @@ PODGLĄD plan-1: total → sumAll, plików 3, zmian 5 (serwer języka: typescrip
  
 @@ -4,3 +4,3 @@
    const square = new Square(2);
-… pominięto 21 wierszy różnicy; pełna: $DANACO_SESSION/native/lsp/rename/plan-1.diff
+… pominięto 20 wierszy różnicy; pełna: $DANACO_SESSION/native/lsp/rename/plan-1.diff
 Kontrola kompletności: pozostałe odwołania do „total”: 2 (dokumentacja 1, testy 1)
   dokumentacja: /srv/app/README.md:3 Funkcja `total` sumuje wartości.
   testy: /srv/app/tests/math.test.ts:4 [napis] test("total sumuje", () => {
@@ -128,7 +133,7 @@ PODGLĄD plan-2: total → report, plików 3, zmian 5 (analiza tekstowa bez serw
   src/math.ts 1
   tests/math.test.ts 2
   src/app.ts 2
-… pominięto 29 wierszy różnicy; pełna: $DANACO_SESSION/native/lsp/rename/plan-2.diff
+… pominięto 28 wierszy różnicy; pełna: $DANACO_SESSION/native/lsp/rename/plan-2.diff
 Kontrola kompletności: pozostałe odwołania do „total”: 2 (dokumentacja 1, testy 1)
   dokumentacja: /srv/app/README.md:3 Funkcja `total` sumuje wartości.
   testy: /srv/app/tests/math.test.ts:4 [napis] test("total sumuje", () => {
@@ -145,6 +150,7 @@ Wykonanie po potwierdzeniu alarmu, zakończone samoczynnym wycofaniem, bo zapis 
 WYCOFANO op-2: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany (plików: 3).
   /srv/app/src/app.ts:3:17 "report" has already been declared [bun]
   /srv/app/src/app.ts:1:18 Import declaration conflicts with local declaration of 'report'. [lsp]
+  /srv/app/src/app.ts:5:17 Expected 0 arguments, but got 1. [lsp]
 ```
 
 W przykładach katalog próby zapisano jako `/srv/app`.
@@ -164,13 +170,18 @@ W przykładach katalog próby zapisano jako `/srv/app`.
 
 - `ERR plan_stale: Plan plan-2 jest nieaktualny, pliki zmieniły się po podglądzie: <plik>.` — między `plan` a `apply` nie zmieniaj plików planu; wykonaj podgląd ponownie.
 - `ERR plan_used`, `ERR plan_expired`, `ERR plan_not_found` — plan wykonany, przeterminowany albo nieistniejący; wykonaj podgląd ponownie.
-- `ERR element_not_found: Brak elementu X. Dostępne: …` albo `ERR no_symbol` — `symbol` nie występuje w `file`; wybierz nazwę z wykazu albo podaj `line` i `column`.
-- `ERR invalid_argument` — brak wskazania symbolu, nowa nazwa niebędąca identyfikatorem albo równa obecnej.
-- `ERR language_server_unavailable` — `analysis: "semantic"` bez serwera dla pliku; użyj `auto` albo `text`.
-- `ERR too_many_files` (zawęź `root`), `ERR unsupported_file` (plik binarny albo zbyt duży).
+- `ERR element_not_found: Brak elementu X. Dostępne: …` albo `ERR no_symbol: Brak identyfikatora w wierszu N, kolumnie K.` — `symbol` nie występuje w `file` albo pozycja nie wskazuje identyfikatora; wybierz nazwę z wykazu albo popraw `line` i `column`.
+- `ERR language_server_unavailable` — `analysis: "semantic"` bez serwera dla pliku albo `auto` przy wyłączonej rezerwie tekstowej; użyj `auto` albo `text`.
 - Analiza tekstowa (także jako rezerwa w `auto`) zamienia każdy identyfikator o tej nazwie, również w niepowiązanych zakresach; czytaj źródło analizy w podglądzie i alarm.
 - Dokumentacja, napisy i nazwy plików nie są zmieniane: kontrola kompletności je wymienia, a poprawia się je osobno.
 - Potwierdzenie kolizji w `intended` nie chroni przed błędem kompilacji: zapis zostanie wycofany samoczynnie.
+
+## Dalsze komunikaty i uwagi
+
+- `ERR invalid_argument: Brak wskazania symbolu.`, `Nowa nazwa „1x” nie jest poprawnym identyfikatorem.`, `Nowa nazwa jest taka sama jak obecna (total).`
+- `ERR plan_mismatch: Plan plan-N należy do narzędzia Undo.` — numeracja planów jest wspólna dla narzędzi sesji; użyj identyfikatora z własnego podglądu.
+- Brak wystąpień do zmiany daje wynik `Bez zmian: brak wystąpień symbolu X do zmiany.` bez planu.
+- `ERR too_many_files` (zawęź `root`), `ERR unsupported_file` (plik binarny albo zbyt duży).
 
 ## Narzędzia powiązane
 

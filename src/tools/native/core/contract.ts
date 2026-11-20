@@ -14,6 +14,7 @@ interface JsonSchemaProperty {
   enum?: readonly (string | number | boolean | null)[];
   default?: unknown;
   minimum?: number;
+  exclusiveMinimum?: number;
   maximum?: number;
   minLength?: number;
   maxLength?: number;
@@ -444,6 +445,7 @@ function describeValue(value: unknown): string {
 
 function checkNumber(value: number, property: JsonSchemaProperty, path: string, issues: SchemaIssue[]): void {
   if (property.minimum !== undefined && value < property.minimum) issues.push({ path, message: "najmniej " + property.minimum });
+  if (property.exclusiveMinimum !== undefined && value <= property.exclusiveMinimum) issues.push({ path, message: "więcej niż " + property.exclusiveMinimum });
   if (property.maximum !== undefined && value > property.maximum) issues.push({ path, message: "najwyżej " + property.maximum });
 }
 

@@ -30,7 +30,7 @@ metadata:
 
 ## Polecenia i parametry
 
-Polecenie wybiera parametr `action` (domyślnie `update`).
+Polecenie wybiera parametr `action` (domyślnie `update`). Każde polecenie przyjmuje też `max_chars` (integer od 0, limit znaków wyniku w kontekście; domyślnie 1000).
 
 ### `update`
 
@@ -106,13 +106,17 @@ Znaczenie wartości i zależności:
 
 - Cel polecenia `update`: `taskId`, `ids` (ta sama zmiana dla wielu zadań) albo `updates` (lista elementów z `taskId` lub `ids` i własnymi polami). Pola `subject`, `description` i `expect_rev` dotyczą jednego zadania.
 - `status`: `pending`, `in_progress`, `completed`, `blocked`, `cancelled`; wartość `deleted` nie usuwa od razu, tylko zwraca plan usunięcia jak polecenie `plan`.
-- Zamknięcie zadania (`completed`) odblokowuje zadania, które na nie czekały; wynik wymienia je po słowie `odblokowane`. Zadanie ze sprawdzalnym `done_when` wymaga aktualnego dowodu.
+- Zamknięcie zadania (`completed` albo `cancelled`) zdejmuje blokadę z zadań `pending` i `blocked`, które na nie czekały; wynik wymienia je po słowie `odblokowane`. Status tych zadań się nie zmienia: zadanie `blocked` pozostaje `blocked`. Operator ukrywa człon `odblokowane` zmienną `DANACO_TOOLS_TASKS_AUTO_UNBLOCK=0`.
+- Zamknięcie (`completed`) zadania ze sprawdzalnym `done_when` wymaga aktualnego, zaliczonego dowodu z usługi verify; bez tej usługi zmiana przechodzi z wierszem `uwaga: dowody niesprawdzone (brak usługi verify): #N`. Kontrolę wyłącza Operator zmienną `DANACO_TOOLS_TASKS_REQUIRE_EVIDENCE=0`.
 - `tags` zastępuje całą listę tagów; `add_tags` i `remove_tags` zmieniają ją przyrostowo. Tak samo działają pary `addBlockedBy`/`removeBlockedBy` i `addBlocks`/`removeBlocks`.
-- `metadata`: klucze są scalane z istniejącymi, wartość `null` usuwa klucz. Pusty napis w `due`, `activeForm`, `done_when`, `parent_id` i w przypisaniu usuwa wartość; pusta lista w `write_scope` i `work_ids` oraz pusty obiekt w `budget` także.
+- `parent_id` w `TaskUpdate` przyjmuje wyłącznie numer istniejącego zadania (nazwy `ref` działają tylko we wsadzie `TaskCreate`).
+- `metadata`: klucze są scalane z istniejącymi, wartość `null` usuwa klucz; obiekt do 8192 znaków po serializacji. Pusty napis w `due`, `activeForm`, `done_when`, `parent_id` i w przypisaniu usuwa wartość; pusta lista w `write_scope` i `work_ids` oraz pusty obiekt w `budget` także.
 - `expect_rev`: rewizja zadania z karty `TaskGet` (`rev 3`); inna rewizja odrzuca zmianę błędem `conflict`.
 - `comment` trafia do historii zadania; `done_summary` (do 300 znaków) do tablicy i raportu.
+- Pozostałe błędy wejścia: `ERR invalid_argument: Pola subject, description i expect_rev dotyczą jednego zadania.` (zmiany różnych zadań podaje się w `updates`), `Zadanie #1 nie może zależeć od siebie.`, `Zadanie może mieć najwyżej 20 tagów.`
 - `plan`: `taskId` albo `ids` usuwanych zadań. `apply`: `plan_id` z podglądu oraz `intended` z numerami zadań spoza celu wymienionymi w alarmie. `restore`: `taskId` albo `ids` zadań z kosza.
-- Wynik zmiany wymienia po przejściu statusu nazwy zmienionych pól; przypisanie nosi w nim nazwę `assignee`.
+- Wynik zmiany wymienia po przejściu statusu nazwy zmienionych pól; przypisanie nosi w nim nazwę `assignee`. Zadania z tą samą zmianą stoją w jednym wierszu (`#5 #6 pending→cancelled`); zmiana bez różnic daje `#1 bez zmian`, sam komentarz `#1 komentarz`.
+- `verbosity: "quiet"` zostawia pierwszy wiersz wyniku; `format: "json"` zwraca obiekt `{updated, unblocked, rev}` (po `apply` `{deleted, unblocked, operation, mentions, rev}`); `markdown` daje ten sam tekst co `text`.
 
 ## Przykłady
 
@@ -194,7 +198,7 @@ wykonanie: TaskUpdate action=apply plan_id=plan-2
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Usunięcie ma dwa kroki. Podgląd (`plan` albo `status: "deleted"`) niczego nie zmienia; gdy inne zadania tracą zależność albo zadanie nadrzędne, wynik zaczyna się od `!!! ALARM`, a `apply` wymaga `intended` z ich numerami.
-- `apply` pyta o zgodę Code CLI, zapisuje migawkę stanu (operacja `op-N`) i przenosi zadania do kosza sesji. Plan jest jednorazowy i traci ważność po zmianie zadań, których dotyczy.
+- `apply` pyta o zgodę Code CLI, zapisuje migawkę stanu (operacja `op-N`) i przenosi zadania do kosza sesji (najwyżej 200 pozycji, zmienna `DANACO_TOOLS_TASKS_TRASH_KEEP`). Plan jest jednorazowy, ważny 900 s (zmienna `DANACO_TOOLS_SAFETY_PLAN_TTL_S`) i traci ważność po zmianie zadań, których dotyczy.
 - Cofnięcie: `restore` przywraca pojedyncze zadania z powiązaniami, `Undo` z numerem `op-N` cały stan sprzed usunięcia (przy późniejszych zmianach listy zgłasza konflikt).
 - Wsad `updates` jest transakcją: błąd jednego elementu nie zostawia żadnej zmiany.
 
@@ -204,10 +208,11 @@ wykonanie: TaskUpdate action=apply plan_id=plan-2
 - `ERR conflict: Zadanie #1 ma rewizję 2, oczekiwano 1.` — odczytaj zadanie ponownie (`TaskGet`).
 - `ERR cycle: Zależność tworzy cykl: #2 → #3 → #2.` — usuń jedną z zależności cyklu.
 - `ERR invalid_argument: Brak zmian do wykonania.` — wywołanie z samym `taskId`.
-- `ERR invalid_argument: Podaj taskId albo ids zmienianych zadań.` — brak celu.
-- `ERR not_found: Brak zadań: #88.` — numer spoza listy; `restore` zadania spoza kosza daje `Brak zadania #5 w koszu sesji`.
-- `ERR plan_not_found`, `ERR plan_used` — nieznany albo wykonany plan; wykonaj podgląd ponownie.
-- `!!! ALARM: wstrzymano, tracą zależność: #2.` — `apply` bez `intended`; ponów z numerami z alarmu.
+- `ERR invalid_argument: Podaj taskId albo ids zmienianych zadań.` — brak celu; we wsadzie `Każdy element updates wymaga taskId albo ids.`
+- `ERR not_found: Brak zadań: #88. Numery zadań podaje TaskList.` — numer spoza listy; `restore` zadania spoza kosza daje `Brak zadania #5 w koszu sesji.`
+- `ERR plan_not_found`, `ERR plan_used`, `ERR plan_expired`, `ERR plan_stale: Plan plan-2 jest nieaktualny: zadania zmieniły się po podglądzie.` — wykonaj podgląd ponownie. `ERR plan_mismatch` — plan innego narzędzia.
+- `!!! ALARM: wstrzymano, tracą zależność: #2; tracą zadanie nadrzędne: #3. Niepotwierdzone: #2 #3; ponów z intended=[2,3].` — `apply` bez `intended`; plan pozostaje ważny, ponów z numerami z alarmu.
+- `ERR permission_denied: Brak zgody na usunięcie zadań.` — Code CLI odmówił zgody; plan nie został zużyty.
 - `status: "deleted"` niczego nie usuwa bez `apply`; nie łączy się z `updates`.
 - `ERR busy` — plik stanu zapisuje inny proces sesji; ponów wywołanie.
 

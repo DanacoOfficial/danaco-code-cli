@@ -33,12 +33,12 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 |---|---|---|---|
 | `pool` | string | nie | Nazwa puli (np. `linux`, `windows`, `android`) albo nazwa grupy pul (np. `design-studio`), 1–60 znaków; wynik to opis szczegółowy. Domyślnie brak: wykaz wszystkich pul. |
 | `pools` | array<string> | nie | Od 1 do 10 nazw pul albo grup do opisu w jednym wywołaniu; łączy się z `pool`. Domyślnie brak. |
-| `include_skill` | boolean | nie | Zapisuje pełny opis i skill maszyny w pliku sesji i oznacza skill jako odczytany; działa z `pool` albo `pools`. Wartość `false` zwraca sam skrót opisu i nie zdejmuje wymogu odczytu skilla. Domyślnie `true`. |
+| `include_skill` | boolean | nie | Zapisuje pełny opis i skill maszyny w pliku sesji i oznacza skill jako odczytany; działa z `pool` albo `pools`. Wartość `false` zwraca skrót opisu zakończony wierszem `skill <nazwa>: pominięty (include_skill=false)` i nie zdejmuje wymogu odczytu skilla. Domyślnie `true`. |
 | `section` | string | nie | Fragment nagłówka sekcji skilla (bez rozróżniania wielkości liter), 1–120 znaków; wynik to treść tej sekcji zamiast opisu puli. Wymaga `pool` albo `pools`. Domyślnie brak. |
 | `occupancy` | boolean | nie | Dołącza do wykazu wolne gniazda i długość kolejki każdej puli; działa bez `pool` i `pools`. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Wiersz opisu `role (gniazda×sesja/bezczynność)` podaje dla każdej roli najwyższą liczbę gniazd, najdłuższy czas sesji i limit bezczynności puli. Plik pełnego opisu: `$DANACO_SESSION/native/vm/pools/<pula>.md`. Dla grupy pul o wspólnym skillu parametr `section` zwraca sekcję jeden raz.
+Wiersz opisu `role (gniazda×sesja/bezczynność)` podaje dla każdej roli najwyższą liczbę gniazd, najdłuższy czas sesji i limit bezczynności tej roli. Plik pełnego opisu: `$DANACO_SESSION/native/vm/pools/<pula>.md`. Dla grupy pul o wspólnym skillu parametr `section` zwraca sekcję jeden raz.
 
 ## Przykłady
 
@@ -112,7 +112,7 @@ Uwaga na dane.
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Narzędzie wyłącznie czyta wykaz i zapisuje pliki opisu w katalogu sesji; nie uruchamia ani nie zatrzymuje maszyn, więc nie ma podglądu zmiany ani cofania.
+- Narzędzie czyta wykaz i zapisuje pliki opisu w katalogu sesji; kopię wykazu i skilli w pamięci podręcznej konta odświeża najwyżej co 10 min. Nie uruchamia ani nie zatrzymuje maszyn, więc nie ma podglądu ani cofania.
 - Odczyt skilla puli jest warunkiem narzędzi Start i Exec tej puli: wywołanie z `pool` albo `pools` (bez `include_skill: false`) albo z `section` zapisuje odczyt w stanie sesji, a wykaz oznacza skill znacznikiem `(odczytany)`.
 - Wykaz obejmuje wyłącznie pule z przydziału maszyn profilu.
 - Pełny opis puli i skill maszyny trzeba przeczytać z pliku `$DANACO_SESSION/native/vm/pools/<pula>.md`; wynik podaje jego ścieżkę, rozmiar i nazwy sekcji.

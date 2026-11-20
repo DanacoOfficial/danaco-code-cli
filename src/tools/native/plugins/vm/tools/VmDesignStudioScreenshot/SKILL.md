@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń.
 | `profile` | `graphics`, `web`, `3d`, `animation`, `video` | nie | Profil sandboxa, którego dotyczy wywołanie; przy kilku sandboxach otwartych w tej samej sesji wskazuje właściwy. Domyślnie brak. |
 | `path` | string | nie | Plik PNG do zapisu na serwerze; ścieżka przechodzi kontrolę zapisu. Domyślnie `$DANACO_SESSION/native/vm/screens/design-studio-<sesja>-ekran-N.png`. |
 | `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku (pole `image`), o ile plik ma najwyżej 3 000 000 bajtów (`DANACO_TOOLS_VM_IMAGE_LIMIT_BYTES`); większy daje dopisek `; obraz ponad limit załącznika`. Domyślnie `false`: wynik podaje ścieżkę, wymiary i skrót. |
-| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni zrzut ekranu tej sesji maszyny) albo ścieżka pliku PNG na serwerze. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Domyślnie brak. |
+| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni pełny zrzut ekranu tej sesji maszyny, wykonany bez `region` i `scale`) albo ścieżka pliku PNG na serwerze. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Domyślnie brak. |
 | `region` | object | nie | Prostokąt obrazu do zachowania w pikselach: `width` i `height` wymagane (od 1), `x` i `y` od 0, domyślnie 0. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia zapisanego obrazu, od 0.05 do 1. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -44,14 +44,14 @@ Porównanie `diff_since` liczy się na pełnym obrazie, przed zastosowaniem `reg
 
 ## Przykłady
 
-Zrzut do katalogu sesji (obraz z testów programu):
+Zrzut do katalogu sesji (obraz zaślepki klienta na rejestrze narzędzi):
 
 ```json
 {"profile": "web"}
 ```
 
 ```text
-zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-3.png 1080x240 5fc36593a2a1
+zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-1.png 1920x1080 495414efb346
 ```
 
 Porównanie z poprzednim zrzutem:
@@ -61,17 +61,17 @@ Porównanie z poprzednim zrzutem:
 ```
 
 ```text
-zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-4.png 1080x240 42e74d6c1647; zmiana 3.09% w 100,50 200x40
+zrzut: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-ekran-2.png 1920x1080 5c26261255df; zmiana 0.39% w 0,0 90x90
 ```
 
 Wycinek w skali 0.5 zapisany w katalogu projektu:
 
 ```json
-{"path": "/srv/projekt/ekran.png", "region": {"x": 100, "y": 50, "width": 200, "height": 40}, "scale": 0.5}
+{"path": "/srv/projekt/ekran.png", "region": {"x": 0, "y": 0, "width": 200, "height": 40}, "scale": 0.5}
 ```
 
 ```text
-zrzut: /srv/projekt/ekran.png 100x20 af2874035c92
+zrzut: /srv/projekt/ekran.png 100x20 732fab2f865e
 ```
 
 ## Zasady działania
@@ -80,7 +80,7 @@ zrzut: /srv/projekt/ekran.png 100x20 af2874035c92
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Narzędzie zapisuje jeden plik PNG; domyślna ścieżka w katalogu sesji ma kolejny numer i niczego nie nadpisuje. Wskazany `path` jest zapisywany bez podglądu, alarmu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
-- Ostatni zrzut sesji maszyny jest zapamiętywany: służy jako odniesienie `diff_since: "last"`, a jego wymiary są granicą współrzędnych w `VmDesignStudioInput`.
+- Ostatni zrzut sesji maszyny jest zapamiętywany (także zrzut z `VmDesignStudioInput` z `screenshot_after`): ostatni pełny zrzut służy jako odniesienie `diff_since: "last"`, a rozdzielczość pełnego ekranu ostatniego zrzutu jest granicą współrzędnych w `VmDesignStudioInput`. Plik zapisany pod wskazanym `path` nie zmienia numeracji plików w katalogu sesji.
 
 ## Pułapki i typowe błędy
 

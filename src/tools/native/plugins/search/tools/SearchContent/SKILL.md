@@ -60,7 +60,7 @@ Postać wyniku:
 | `enclosing` | boolean | nie | Przed trafieniami elementu dopisuje wiersz `▸ Klasa.metoda`. Domyślnie `false`. |
 | `trim` | boolean | nie | Usuwa białe znaki z brzegów wierszy. Domyślnie `false`. |
 | `dedupe_lines` | boolean | nie | Zwija identyczne wiersze z liczbą wystąpień. Domyślnie `false`. |
-| `max_columns` | integer | nie | Długość wiersza wyniku; dłuższy jest obcinany. Domyślnie 500. |
+| `max_columns` | integer | nie | Długość wiersza wyniku, co najmniej 20; dłuższy jest obcinany. Domyślnie 500. |
 | `max_count_per_file` | integer | nie | Trafienia na plik; 0 bez limitu. Domyślnie 0. |
 | `files_without_match` | boolean | nie | Zwraca pliki bez trafień. Domyślnie `false`. |
 | `count_by` | `file`, `dir`, `ext` | nie | Liczniki grupowane według pliku, katalogu albo rozszerzenia. |
@@ -185,6 +185,7 @@ src/app.ts
 - `ERR invalid_pattern: ripgrep odrzucił wywołanie: rg: regex parse error: … Tekst dosłowny przyjmuje fixed_strings=true.` — znaki `(`, `[`, `{`, `.`, `*`, `+`, `?` są operatorami; dla tekstu dosłownego podaj `fixed_strings: true` albo poprzedź je `\`.
 - `ERR invalid_argument` — brak `pattern` i `patterns` albo wartość spoza zakresu.
 - `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.`
+- Nieistniejąca `path` daje mylący błąd `ERR invalid_pattern: ripgrep odrzucił wywołanie: kod 2. Tekst dosłowny przyjmuje fixed_strings=true.` — przy tym kodzie bez komunikatu `regex parse error` sprawdź najpierw ścieżki (`Stat`). `ERR program_missing` oznacza brak programu `rg`.
 - Brak trafień nie jest błędem: wynik to `brak trafień`.
 - `-A`, `-B`, `-C`, `-n` i `only_matching` działają wyłącznie z `output_mode: "content"`.
 - Wzorzec dopasowuje się w obrębie wiersza; dopasowanie przez kilka wierszy wymaga `multiline: true`.

@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`GitReview` sprawdza zmiany w repozytorium git i zwraca werdykt: `BLOKADA` (jest znalezisko blokujące), `UWAGI` (są wyłącznie uwagi) albo `CZYSTO`. Pierwszy wiersz ma postać `WERDYKT: blokujące N, uwagi N | pliki N +A -R`, kolejne wiersze to znaleziska `B plik:wiersz rodzaj: opis` (blokujące) i `U plik rodzaj: opis` (uwagi). Domyślnie sprawdzane są wszystkie zmiany od HEAD do stanu roboczego razem z plikami nieśledzonymi; można też sprawdzić sam indeks, same zmiany niezaindeksowane albo różnicę rewizji. Narzędzie niczego nie zmienia i niczego nie blokuje: te same kontrole `GitCommit` wykonuje sam przed zapisem.
+`GitReview` sprawdza zmiany w repozytorium git i zwraca werdykt: `BLOKADA` (jest znalezisko blokujące), `UWAGI` (są wyłącznie uwagi) albo `CZYSTO`. Pierwszy wiersz ma postać `WERDYKT: blokujące N, uwagi N | pliki N +A -R`, kolejne wiersze to znaleziska `B plik:wiersz rodzaj: opis` (blokujące) i `U plik:wiersz rodzaj: opis` (uwagi); znalezisko dotyczące całego pliku ma samą ścieżkę bez numeru wiersza. Domyślnie sprawdzane są wszystkie zmiany od HEAD do stanu roboczego razem z plikami nieśledzonymi; można też sprawdzić sam indeks, same zmiany niezaindeksowane albo różnicę rewizji. Narzędzie niczego nie zmienia i niczego nie blokuje: te same kontrole `GitCommit` wykonuje sam przed zapisem.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -50,7 +50,7 @@ Kontrole i ich znaleziska:
 | Kontrola | Rodzaj znaleziska | Waga | Co wykrywa |
 |---|---|---|---|
 | `secrets` | `sekret` | blokujące | wzorzec sekretu w dodanym wierszu (np. `token dostawcy`), z numerem wiersza |
-| `secrets` | `poświadczenia` | blokujące | zmieniony plik z poświadczeniami albo ścieżka chroniona (`.env`, `*.pem`, `*.key`, `credentials*`, `secrets.*`); treść nie jest czytana |
+| `secrets` | `poświadczenia` | blokujące | zmieniony plik z poświadczeniami albo ścieżka chroniona (m.in. `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `credentials`, `credentials.*`, `secrets.*`; bez `*.example`, `*.sample`, `*.template`, `*.pub`); treść nie jest czytana |
 | `scope` | `zakres` | blokujące | plik poza zakresem zapisu |
 | `style` | `konflikt` | blokujące | znacznik konfliktu scalania (`<<<<<<<`, `>>>>>>>`) w dodanym wierszu |
 | `style` | `białe-znaki` | uwaga | końcowe białe znaki w dodanych wierszach (poza plikami `.md`) |
@@ -58,7 +58,7 @@ Kontrole i ich znaleziska:
 | `style` | `koniec-pliku` | uwaga | brak znaku nowego wiersza na końcu pliku |
 | `tests` | `testy` | uwaga | zmieniony plik kodu bez zmiany w testach o pasującej nazwie: `brak testów do zmienionego kodu` albo `testy niezmienione: ścieżka` |
 | `message` | `komunikat` | blokujące | nagłówek niezgodny z Conventional Commits |
-| `message` | `komunikat` | uwaga | brak zakresu w nagłówku, nagłówek dłuższy niż 72 znaki, temat zakończony kropką, temat od wielkiej litery, brak pustego wiersza po nagłówku |
+| `message` | `komunikat` | uwaga | brak zakresu w nagłówku, nagłówek dłuższy niż 72 znaki (ustawienie Operatora `DANACO_TOOLS_GIT_SUBJECT_MAX`), temat zakończony kropką, temat od wielkiej litery, brak pustego wiersza po nagłówku |
 
 Pola danych: `root`, `verdict`, `blocked`, `blocking`, `warnings`, `findings` (pozycje z polami `severity` o wartości `block` albo `warn`, `type`, `file`, `line`, `detail`), `files`, `added`, `removed`. Znaleziska komunikatu mają plik `(komunikat)` i wiersz 1; znalezisko dotyczące całego pliku ma `line` równe 0.
 

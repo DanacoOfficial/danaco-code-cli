@@ -8,7 +8,7 @@ metadata:
   version: "1.1.0"
 ---
 
-# GitCheckpoint — punkty powrotu stanu roboczego poza historią
+# GitCheckpoint — punkty kontrolne stanu roboczego poza historią
 
 ## Do czego służy
 
@@ -18,7 +18,7 @@ metadata:
 
 | Zadanie | Narzędzie |
 |---|---|
-| punkt powrotu przed ryzykowną zmianą wielu plików | `GitCheckpoint` (`create`) |
+| stan do przywrócenia (rollback) przed ryzykowną zmianą wielu plików | `GitCheckpoint` (`create`) |
 | co zmieniło się od punktu kontrolnego | `GitCheckpoint` (`compare`) |
 | powrót plików do stanu z punktu | `GitCheckpoint` (`restore`, dwa kroki) |
 | cofnięcie jednej operacji zapisu albo usunięcia | `Undo` |
@@ -151,16 +151,21 @@ wykonanie: GitCheckpoint action=delete plan_id=plan-3
 
 ## Pułapki i typowe błędy
 
-- `ERR invalid_argument: checkpoint_id: wymagane` — `compare` wymaga `checkpoint_id`; wywołanie jest odrzucane przed uruchomieniem.
-- `ERR not_found: Nie ma punktu kontrolnego cp-9.` — identyfikatory podaje `list`.
-- `ERR invalid_argument: Polecenie restore wymaga pola checkpoint_id (podgląd) albo plan_id (wykonanie).`
-- `ERR invalid_argument: Polecenie delete wymaga dokładnie jednego z pól: checkpoint_ids albo keep (podgląd), albo pola plan_id (wykonanie).`
-- `ERR plan_stale: Plan plan-1 jest nieaktualny, pliki zmieniły się po podglądzie: …` — plik zmienił się między podglądem a wykonaniem; powtórz podgląd.
-- `ERR invalid_argument: Punkt kontrolny cp-N nie zawiera stanu indeksu.` — punkt utworzony przy konfliktach w indeksie; powtórz bez `index`.
+- `ERR not_found: Nie ma punktu kontrolnego cp-9. Wykaz: GitCheckpoint action=list.` — identyfikatory podaje `list`; w `delete` z `checkpoint_ids`: `ERR not_found: Nie ma punktów kontrolnych: cp-9. Wykaz: GitCheckpoint action=list.`
+- `ERR plan_stale: Plan plan-1 jest nieaktualny, pliki zmieniły się po podglądzie: …` — plik objęty planem zmienił się między podglądem a wykonaniem; zmiana innego pliku drzewa roboczego daje `ERR plan_stale: Drzewo robocze zmieniło się po podglądzie; plan utracił ważność.`, a zmiana punktów przed wykonaniem `delete` — `ERR plan_stale: Punkty kontrolne zmieniły się po podglądzie; nic nie usunięto.` W każdym przypadku powtórz podgląd.
 - Wynik `bez zmian: stan roboczy jest zgodny z cp-1` oznacza, że nie powstał plan i nie ma czego wykonywać.
 - Bez `index: true` przywracane są wyłącznie pliki: indeks zostaje taki, jaki był przed przywróceniem.
 - `restore` usuwa (do kosza) pliki utworzone po punkcie; zawężenie przez `paths` ogranicza to do wskazanych ścieżek.
 - Punkt nie jest rewizją gałęzi: `GitLog` go nie wykaże, a przełączenie gałęzi go nie usuwa.
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytorium.
+
+- `ERR invalid_argument: checkpoint_id: wymagane` — `compare` wymaga `checkpoint_id`; wywołanie jest odrzucane przed uruchomieniem.
+- `ERR invalid_argument: Polecenie restore wymaga pola checkpoint_id (podgląd) albo plan_id (wykonanie).`
+- `ERR invalid_argument: Polecenie delete wymaga dokładnie jednego z pól: checkpoint_ids albo keep (podgląd), albo pola plan_id (wykonanie).`
+- `ERR invalid_argument: Punkt kontrolny cp-N nie zawiera stanu indeksu.` — punkt utworzony przy konfliktach w indeksie; powtórz bez `index`.
 
 ## Narzędzia powiązane
 

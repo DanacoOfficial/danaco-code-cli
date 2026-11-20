@@ -164,13 +164,18 @@ Wykonanie: AgentMerge action=apply plan_id=plan-2 (plan traci ważność po zmia
 - `ERR invalid_argument: Zakres zapisu agenta #N pochodzi z jego rekordu.` — pomiń `write_scope`.
 - `ERR plan_stale: Stan worktree albo drzewa głównego zmienił się po podglądzie plan-2.` — wykonaj podgląd ponownie; tak samo po `ERR plan_expired`.
 - `ERR plan_used: Plan plan-1 został już wykonany.` — plan jest jednorazowy.
-- `ERR plan_not_found: Brak planu plan-99.` — identyfikator pochodzi z podglądu tej sesji.
-- `ERR same_tree` — `worktree` i `directory` wskazują ten sam katalog; `ERR unrelated` — drzewa bez wspólnej rewizji.
-- `ERR too_many_files` — zmiana ponad limit plików (500); przenoś częściami przez `files`.
-- `ERR scope_required`, `ERR policy_denied` — Operator wymaga zakresu zapisu albo wyłączył `on_conflict: "theirs"`.
+- `ERR plan_not_found: Brak planu plan-99.` — identyfikator pochodzi z podglądu tej sesji; polecenie `diff` zgłasza wtedy `Brak różnicy planu plan-99.`, a plik spoza planu: `ERR not_found: Plan plan-1 nie obejmuje pliku zz. Pliki planu: …`.
 - Podgląd bez zmian do przeniesienia nie tworzy planu: `Brak zmian do przeniesienia (agenta #1): … już zgodne 1`.
 - Scalenie nie tworzy rewizji i nie usuwa worktree ani gałęzi agenta; rewizję w drzewie głównym wykonuje się osobno.
 - Licznik `niezatwierdzone w worktree` oznacza pliki, których agent nie objął rewizją; `committed_only: true` je pomija.
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w plikach.
+
+- `ERR same_tree` — `worktree` i `directory` wskazują ten sam katalog; `ERR unrelated` — drzewa bez wspólnej rewizji.
+- `ERR too_many_files` — zmiana ponad limit plików (500); przenoś częściami przez `files`.
+- `ERR scope_required`, `ERR policy_denied` — Operator wymaga zakresu zapisu albo wyłączył `on_conflict: "theirs"`.
 
 ## Narzędzia powiązane
 

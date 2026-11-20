@@ -71,7 +71,7 @@ Identyfikator `id`: mała litera, potem małe litery, cyfry, `_` albo `-`, do 32
 
 Wstawki w polu `task`: `{{input}}` (parametr `input`), `{{previous}}` (wynik poprzedniego kroku potoku, przekazywany także dzieciom wachlarza i sędziom panelu), `{{node:id}}` (wynik wskazanego węzła). Wynik przekazywany dalej jest skracany do `handoff_chars` znaków ze wskazaniem pliku pełnego wyniku.
 
-Budżet: agent z własnym `budget_usd` dostaje najwyżej kwotę wolną; agent bez własnego budżetu dostaje kwotę wolną podzieloną przez liczbę agentów jeszcze nieuruchomionych. Po wyczerpaniu budżetu kolejne węzły mają stan `skipped`, a drzewo stan `budget`.
+Budżet: kwota wolna to budżet drzewa minus koszt dotychczasowy i kwoty przydzielone agentom pracującym. Agent z własnym `budget_usd` dostaje najwyżej kwotę wolną; agent bez własnego budżetu dostaje kwotę wolną podzieloną przez liczbę węzłów agentów w stanie oczekiwania, wliczając agentów, których przydział już przyznano, ale proces jeszcze nie wystartował. Dzieci wachlarza uruchamiane jednocześnie dostają przez to nierówne kwoty: przy budżecie 1 USD i dwóch dzieciach plan podaje 0.50 USD na agenta, a przebieg przydziela 0.50 USD i 0.25 USD. Po wyczerpaniu budżetu kolejne węzły mają stan `skipped`, a drzewo stan `budget`.
 
 Stany drzewa: `done`, `failed`, `stopped`, `budget`, a w `status` także `running` i `interrupted` (przebieg zapisany jako trwający, którego żaden proces już nie prowadzi). `resume` zostawia węzły `done`, a pozostałe wykonuje ponownie; koszt wcześniejszych przebiegów pozostaje w sumie.
 
@@ -196,6 +196,7 @@ wf-2 done 4/5 agentów 1.25/4.00 USD
 - `ERR not_found: Brak workflow wf-9.` — identyfikatory podaje `list`; `not_found` zwraca też nieznany węzeł w `node` i `rerun`.
 - `ERR nothing_to_resume: wf-1 jest zakończony w całości.` — wskaż węzły w `rerun`.
 - `ERR conflict: wf-1 działa w zadaniu work-2.` — `resume` drzewa, które nadal pracuje.
+- `stop` drzewa zakończonego nie jest błędem: wynik `wf-1 done: przebieg już zakończony`.
 - `ERR budget_exhausted` — wznowienie drzewa w stanie `budget` wymaga większego `budget_usd`.
 - Wymaganie wiersza `WERDYKT: TAK` albo `WERDYKT: NIE` jest dopisywane do zadania sędziego samoczynnie; `task` sędziego opisuje wyłącznie przedmiot i kryterium oceny.
 - Sędzia zatrzymany przez `early_stop` stoi w wierszu `nieudane:` z przyczyną `werdykt panelu rozstrzygnięty`; nie jest to błąd drzewa.

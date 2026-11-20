@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń.
 | `replace` | boolean | nie | Kopia lustrzana: zastępuje zawartość katalogu pracy maszyny i wysyła wszystkie wybrane pliki, także niezmienione. Domyślnie `false`. |
 | `include` | array<string> | nie | Wzorce glob plików do wysłania względem `source_dir`, do 100 pozycji; `*.apk` obejmuje tylko pliki najwyższego poziomu, `**/*.apk` także zagnieżdżone. Domyślnie wszystkie pliki. |
 | `exclude` | array<string> | nie | Wzorce glob plików pomijanych, do 100 pozycji. Domyślnie brak. |
-| `gitignore` | boolean | nie | Pomija katalog `.git` i pliki pasujące do `.gitignore` z katalogu `source_dir` (reguły negacji są ignorowane). Domyślnie `false`. |
+| `gitignore` | boolean | nie | Pomija pliki pasujące do `.gitignore` z katalogu `source_dir` (reguły negacji są ignorowane) oraz katalog `.git`; bez pliku `.gitignore` w `source_dir` nic nie jest pomijane, także `.git`. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 ## Przykłady
@@ -87,9 +87,11 @@ ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem
 - `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `source_dir` leży w obszarze chronionym.
 - `bez zmian: 0 z N plików do wysłania` — nic nie wysłano, bo treść jest ta sama co przy poprzedniej wysyłce w tej sesji maszyny; gdy plik w maszynie został usunięty albo zmieniony, wymuś wysyłkę przez `replace: true`.
 - `EXIT 1 …` z komunikatem klienta — wysyłka odrzucona (brak sesji, przekroczony limit rozmiaru); znaczniki wysłanych plików nie są zapisywane.
-- Dopisek `chronione pominięte N` oznacza pliki chronione (na przykład `.env`), których narzędzie nie wysyła; maszyna ich nie dostanie.
-- Dowiązania symboliczne i puste katalogi nie są wysyłane; liczą się tylko pliki zwykłe.
-- Instalator przyjmuje nazwę pliku z wysłanego katalogu: po wysyłce `build/` plik `build/app.apk` instaluje się jako `app.apk`.
+- Dopisek `chronione pominięte N` oznacza niewysłane pliki chronione (na przykład `.env`).
+- Wybór i porównanie obejmują pliki zwykłe; gdy wysyłane są wszystkie, klient dostaje `source_dir` w całości, inaczej kopię wybranych plików.
+- Znacznik wysyłki zależy od ścieżki względnej, nie od `source_dir`.
+- `gitignore: true` bez pliku `.gitignore` wysyła także `.git`; dodaj `exclude: [".git/**"]`.
+- Po wysyłce `build/` plik `build/app.apk` instaluje się jako `app.apk`.
 
 ## Narzędzia powiązane
 

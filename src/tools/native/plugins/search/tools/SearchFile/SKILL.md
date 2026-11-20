@@ -34,9 +34,9 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `pattern` | string | nie | Wzorzec glob: `*`, `**` (podkatalogi), `?`, `[abc]`, `{a,b}`. Wzorzec bez `**` obejmuje wyłącznie katalog startowy. |
+| `pattern` | string | nie | Wzorzec glob do 1000 znaków: `*`, `**` (podkatalogi), `?`, `[abc]`, `{a,b}`. Wzorzec bez `**` obejmuje wyłącznie katalog startowy. |
 | `patterns` | array<string> | nie | Do 10 wzorców w jednym wywołaniu; wynik w sekcjach `# wzorzec (liczba)`. |
-| `query` | string | nie | Fragment nazwy do dopasowania rozmytego (toleruje pominięte litery); zostawia wpisy pasujące i włącza `sort: "rank"`. |
+| `query` | string | nie | Fragment nazwy do 200 znaków do dopasowania rozmytego (toleruje pominięte litery); zostawia wpisy pasujące i włącza `sort: "rank"`. |
 | `path` | string | nie | Katalog startowy. Domyślnie katalog roboczy. |
 | `type` | `f`, `d`, `l` | nie | Typ wpisu: plik, katalog albo dowiązanie. Domyślnie `f`. |
 | `max_depth` | integer | nie | Największa głębokość podkatalogów; 0 bez limitu. Domyślnie 0. |
@@ -52,7 +52,7 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 | `cursor` | string | nie | Wartość `cursor=N` z pierwszego wiersza poprzedniego wyniku; zwraca kolejną stronę. |
 | `count_only` | boolean | nie | Sama liczba wpisów. Domyślnie `false`. |
 | `group_by` | `dir`, `ext`, `none` | nie | Liczniki zamiast listy: według katalogu albo rozszerzenia; `none` zwraca listę. |
-| `group_depth` | integer | nie | Głębokość grupowania katalogów dla `group_by: "dir"` i `view: "sizes"`. Domyślnie 1. |
+| `group_depth` | integer | nie | Głębokość grupowania katalogów dla `group_by: "dir"` i `view: "sizes"`, od 1 do 20. Domyślnie 1. |
 | `columns` | array<string> | nie | Kolumny po ścieżce, rozdzielone tabulatorem: `size`, `mtime`, `mode`, `type`, `lines`. Domyślnie same ścieżki. |
 | `path_style` | `absolute`, `relative`, `factored` | nie | Zapis ścieżek: bezwzględne, względem katalogu startowego albo ze wspólnym katalogiem podanym raz w pierwszym wierszu. Domyślnie `factored`. |
 | `view` | `list`, `tree`, `sizes` | nie | `list`: lista; `tree`: drzewo z licznikami plików w katalogach; `sizes`: katalogi z sumą rozmiarów i liczbą plików, od największych. Domyślnie `list`. |

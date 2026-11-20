@@ -33,15 +33,15 @@ Narzędzie nie ma poleceń.
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
-| `profile` | `graphics`, `web`, `3d`, `animation`, `video` | tak (sprawdza kod) | Profil sandboxa: wyznacza narzędzie główne na ekranie i rodzaj sandboxa. Domyślnie brak. |
-| `project` | string | tak (sprawdza kod) | Katalog projektu na serwerze udostępniany sandboxowi; ścieżka przechodzi kontrolę odczytu. Domyślnie brak. |
+| `profile` | `graphics`, `web`, `3d`, `animation`, `video` | tak | Profil sandboxa: wyznacza narzędzie główne na ekranie i rodzaj sandboxa. Domyślnie brak. |
+| `project` | string | tak | Katalog projektu na serwerze udostępniany sandboxowi; ścieżka przechodzi kontrolę odczytu. Domyślnie brak. |
 | `upload_dir` | string | nie | Katalog na serwerze wysyłany do `/praca` od razu po starcie, tak jak `VmDesignStudioUpload`; wynik dostaje wiersz wysyłki. Domyślnie brak. |
-| `ttl_min` | integer | nie | Minuty bezczynności (bez operacji innych niż `VmDesignStudioInfo` i `VmDesignStudioStatus`), po których sesja zatrzymuje się sama. Schemat przyjmuje od 1 do 1440, limit Operatora to 240 (`DANACO_TOOLS_VM_MAX_TTL_MIN`). Domyślnie brak: bez samoczynnego zatrzymania po stronie narzędzia. |
+| `ttl_min` | integer | nie | Minuty bezczynności (bez operacji innych niż `VmDesignStudioInfo` i `VmDesignStudioStatus`), po których sesja zatrzymuje się sama. Schemat przyjmuje od 1 do 1440, limit Operatora to 240 (`DANACO_TOOLS_VM_MAX_TTL_MIN`). Domyślnie brak: bez samoczynnego zatrzymania po stronie narzędzia, a przy sesji, która już działała, obowiązuje limit (z `get_on_stop` i `target_dir`) z poprzedniego startu. |
 | `get_on_stop` | array<string> | nie | Ścieżki w maszynie pobierane do `target_dir` przed samoczynnym zatrzymaniem, do 100 pozycji; wymaga `ttl_min` i `target_dir`. Domyślnie brak. |
 | `target_dir` | string | nie | Katalog docelowy na serwerze dla `get_on_stop`. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Schemat nie oznacza `profile` i `project` jako wymaganych, ale start bez któregokolwiek kończy się `ERR invalid_argument`. Rodzaje sandboxa według opisu pul z `VmDesignStudioInfo`: `graphics` i `web`, `3d` i `animation`, `video`.
+Schemat wymaga `profile` i `project`; wywołanie bez któregokolwiek jest odrzucane `ERR invalid_argument` przed utworzeniem zadania. Rodzaje sandboxa według opisu pul z `VmDesignStudioInfo`: `graphics` i `web`, `3d` i `animation`, `video`.
 
 ## Przykłady
 
@@ -64,7 +64,7 @@ Ponowny start działającej sesji niczego nie uruchamia od nowa:
 ```
 
 ```text
-gotowa: design-studio/abcd1234 po 1.2 s
+gotowa: design-studio/abcd1234 po 1.2 s, samoczynne zatrzymanie po 60 min bezczynności (limit z poprzedniego startu)
 gniazdo 2, sesja już działała — bez ponownego startu z wzorca
 ```
 
@@ -86,12 +86,13 @@ ERR invalid_argument: project: wymagane
 ## Pułapki i typowe błędy
 
 - `ERR skill_required: Skill maszyny vm-design-studio nie został odczytany w tej sesji.` — najpierw `VmDesignStudioInfo`.
-- `ERR invalid_argument: project: wymagane` albo `profile: wymagane` — schemat wymaga obu pól; podaj profil i katalog projektu.
+- `ERR invalid_argument: project: wymagane` albo `profile: wymagane` — podaj oba pola.
 - `ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora).` — schemat dopuszcza 1440, limit Operatora jest niższy.
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.
 - `ERR session_limit: Limit Operatora: najwyżej 4 sesji maszyn naraz; działają: ….` — zatrzymaj zbędną sesję.
 - `EXIT 1 …` z komunikatem klienta — start odrzucony przez usługę maszyn; sesja nie powstała.
-- Dopisek `sesja już działała — bez ponownego startu z wzorca` oznacza, że maszyna nie została odtworzona: pliki i stan z wcześniejszej pracy zostają, a zmiana profilu wymaga `VmDesignStudioProfile`.
+- Dopisek `sesja już działała — bez ponownego startu z wzorca` oznacza, że pliki i stan z wcześniejszej pracy zostają; zmianę profilu wykonuje `VmDesignStudioProfile`.
+- Stan narzędzi (`ttl_min`, `get_on_stop`, znaczniki wysyłek i pobrań, ostatni zrzut) jest prowadzony na parę pula–`vm_session`, bez profilu: drugi sandbox innego rodzaju z tym samym `vm_session` zastępuje ten stan (pierwszy traci samoczynne zatrzymanie), a Stop jednego usuwa stan obu. Drugiemu sandboxowi nadaj inny `vm_session`, na przykład z dopiskiem `-3d`.
 - `target_dir` jest sprawdzany dopiero przy samoczynnym zatrzymaniu; gdy pobranie się nie uda (także przez konflikt z istniejącym plikiem o innej treści), maszyna działa dalej i zajmuje gniazdo.
 - Błąd wysyłki `upload_dir` oznacza wynik jako błąd, choć sesja już działa; ponów samą wysyłkę przez `VmDesignStudioUpload`.
 

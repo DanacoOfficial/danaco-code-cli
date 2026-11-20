@@ -39,12 +39,12 @@ Narzędzie nie ma poleceń. Wywołanie podaje `file_path` z treścią albo list�
 | `content_from` | string | nie | Ścieżka pliku tekstowego UTF-8, którego treść zostanie zapisana. |
 | `mode` | `create`, `overwrite`, `append`, `prepend` | nie | `create` odmawia, gdy plik istnieje; `overwrite` zastępuje treść albo tworzy plik; `append` i `prepend` dopisują. Domyślnie `overwrite`. |
 | `target` | object | nie | Zapis strukturalny w istniejącym pliku: `{key}` (JSON, YAML, TOML, ścieżka `a.b[0].c`) zastępuje wartość klucza, `{section}` (Markdown, `Tytuł > Podtytuł`) całą sekcję z nagłówkiem, `{symbol}` (`Klasa.metoda`) cały element. Reszta pliku zostaje znak w znak. |
-| `files` | array<object> | nie | Wsad plików jednej transakcji: wszystkie albo żaden. Pozycja ma pola pojedynczego zapisu (`file_path`, `content` albo `content_from`, `mode`, `target`, `mkdir_parents`, `mode_octal`, `eol`, `expect_sha256`). Wyklucza `file_path` i `content` wywołania; plik nie może wystąpić dwa razy. |
+| `files` | array<object> | nie | Wsad od 1 do 100 plików jednej transakcji: wszystkie albo żaden. Pozycja ma pola pojedynczego zapisu (`file_path`, `content` albo `content_from`, `mode`, `target`, `mkdir_parents`, `mode_octal`, `eol`, `expect_sha256`). Wyklucza `file_path` i `content` wywołania; plik nie może wystąpić dwa razy. |
 | `expect_sha256` | string | nie | Oczekiwany skrót pliku, 8–64 znaki szesnastkowe; zgodny zastępuje wcześniejszy odczyt, niezgodny odrzuca zapis. |
 | `mkdir_parents` | boolean | nie | Tworzy brakujące katalogi nadrzędne. Domyślnie `false`. |
 | `mode_octal` | string | nie | Prawa pliku ósemkowo (`0644`). Domyślnie prawa istniejącego pliku; nowy plik `0644`. |
 | `eol` | `keep`, `lf`, `crlf` | nie | Końce wierszy. Domyślnie `keep`: plik istniejący zachowuje swoje, w tym CRLF. |
-| `intended` | array<string> | nie | Elementy z alarmu potwierdzone jako zamierzone: ścieżka elementu (`average`, `server.port`, `(struktura pliku)`) albo `plik::ścieżka` we wsadzie. |
+| `intended` | array<string> | nie | Najwyżej 200 elementów z alarmu potwierdzone jako zamierzone: ścieżka elementu (`average`, `server.port`, `(struktura pliku)`) albo `plik::ścieżka` we wsadzie. |
 | `validate` | `off`, `warn`, `reject` | nie | Kontrola składni po zapisie (JSON, YAML, TOML, XML, kod): `reject` wycofuje zapis z nowym błędem, `warn` zapisuje i dopisuje wiersz `UWAGA składnia: …`, `off` pomija kontrolę. Domyślnie `reject`. |
 | `dry_run` | boolean | nie | Podgląd `PODGLĄD … (nic nie zapisano)` z różnicą i wynikiem kontroli składni. Domyślnie `false`. |
 | `diff` | `none`, `stat`, `unified` | nie | Różnica w wyniku. Domyślnie `stat`; `unified` przy `dry_run`. |
@@ -94,11 +94,11 @@ Elementy poza celem: 2
 Zapis strukturalny wartości klucza ze skrótem zamiast odczytu:
 
 ```json
-{ "file_path": "settings.json", "target": { "key": "server.port" }, "content": "9090", "expect_sha256": "cc6af1f8e6dc" }
+{ "file_path": "settings.json", "target": { "key": "server.port" }, "content": "9090", "expect_sha256": "98e720932ac0" }
 ```
 
 ```text
-OK /srv/app/settings.json +1 -1 sha=f01bc111fdce op=op-3
+OK /srv/app/settings.json +1 -1 sha=cdde8ced0e84 op=op-2
 ```
 
 Wsad dwóch plików jedną operacją:
@@ -108,25 +108,26 @@ Wsad dwóch plików jedną operacją:
 ```
 
 ```text
-OK /srv/app/a/one.txt +1 -0 sha=4355a46b19d3 op=op-4
-OK /srv/app/a/two.txt +1 -0 sha=53c234e5e847 op=op-4
+OK /srv/app/a/one.txt +1 -0 sha=4355a46b19d3 op=op-3
+OK /srv/app/a/two.txt +1 -0 sha=53c234e5e847 op=op-3
 ```
 
 Podgląd bez zapisu:
 
 ```json
-{ "file_path": "settings.json", "content": "{\n  \"name\": \"demo\",\n  \"port\": 8081\n}\n", "dry_run": true }
+{ "file_path": "settings.json", "content": "{\n  \"name\": \"demo\",\n  \"server\": { \"port\": 9091, \"host\": \"localhost\" },\n  \"debug\": false\n}\n", "dry_run": true }
 ```
 
 ```text
-PODGLĄD /srv/app/settings.json +1 -1 37 B, składnia OK (nic nie zapisano)
+PODGLĄD /srv/app/settings.json +1 -1 90 B, składnia OK (nic nie zapisano)
 --- /srv/app/settings.json
 +++ /srv/app/settings.json
-@@ -1,4 +1,4 @@
+@@ -1,5 +1,5 @@
  {
    "name": "demo",
--  "port": 8080
-+  "port": 8081
+-  "server": { "port": 9090, "host": "localhost" },
++  "server": { "port": 9091, "host": "localhost" },
+   "debug": false
  }
 ```
 
@@ -137,9 +138,10 @@ Błąd składni w nowym pliku Pythona — zapis wycofany samoczynnie (początek 
 ```
 
 ```text
-WYCOFANO op-3: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany (plików: 1).
+WYCOFANO op-4: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany (plików: 1).
   /srv/app/x.py:1:7 invalid syntax [python3]
   /srv/app/x.py:1:6 "(" was not closed [pyright-langserver]
+  /srv/app/x.py:1:7 Expected parameter name [pyright-langserver]
 ```
 
 ## Zasady działania
@@ -156,9 +158,9 @@ WYCOFANO op-3: zapis wprowadził nowy błąd, przywrócono treść sprzed zmiany
 - `ERR not_read: Plik nie został odczytany w tej sesji: … Odczytaj plik narzędziem Read albo podaj expect_sha256.` — dotyczy także `dry_run`.
 - `ERR stale: Plik ma sha256 f01bc111fdce, oczekiwano 00000000` — plik zmienił się; odczytaj aktualną treść.
 - `ERR exists: Plik już istnieje` — `mode: "create"` nie nadpisuje; użyj `overwrite` albo `Edit`.
-- `ERR not_found: Brak katalogu nadrzędnego: … Podaj mkdir_parents=true.` Ten sam kod zwraca `target` na pliku nieistniejącym.
+- `ERR not_found: Brak katalogu nadrzędnego: … Podaj mkdir_parents=true.` Ten sam kod zwraca `target` na pliku nieistniejącym: `Zapis strukturalny wymaga istniejącego pliku: …`.
 - `ERR invalid_argument: Podaj dokładnie jedno z pól content i content_from.`; `Lista files wyklucza pola file_path i content.`
-- `ERR element_not_found: Brak elementu brak. Dostępne: name, port.` — `target` nie tworzy nowego klucza; dodaj go narzędziem `Edit`.
+- `ERR element_not_found: Brak elementu brak. Dostępne: name, server, server.port, server.host, debug.` — `target` nie tworzy nowego klucza; dodaj go narzędziem `Edit`.
 - `ERR permission_denied`, `ERR outside_scope`, `ERR read_only`, `ERR protected_path`, `ERR too_large` — odmowa zgody, zapis poza korzeniami Operatora, plik bez prawa zapisu, ścieżka chroniona, plik ponad limit zmiany.
 - Nadpisanie krótszą treścią uruchamia alarm; nie dopisuj `intended` odruchowo — do zmiany fragmentu służy `Edit`.
 - `content` w zapisie `target` z `section` zawiera wiersz nagłówka sekcji; z `key` samą wartość w zapisie pliku (napis JSON w cudzysłowach).

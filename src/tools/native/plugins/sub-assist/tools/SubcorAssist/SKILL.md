@@ -84,7 +84,7 @@ Interwencje: ZATRZYMANIE (koniec bieżącej tury i zadań w tle), COFNIĘCIE (kr
 
 ## Przykłady
 
-Wyniki pochodzą z rzeczywistego przebiegu narzędzia w roli Operatora; odpowiedź asystenta dostarczył model podstawiony w próbie.
+Wyniki pochodzą z jednego rzeczywistego przebiegu narzędzia w roli Operatora, z podłączonym symulatorem sesji głównej; odpowiedź asystenta dostarczył model podstawiony w próbie (werdykt `ok` z podsumowaniem „brak naruszeń ustaleń”).
 
 Pozycja rejestru z regułą zakresu zapisu:
 
@@ -141,18 +141,19 @@ Ocena na żądanie:
 
 ```text
 assessment-1 [zgodne] brak naruszeń ustaleń
-Brak zdarzeń sesji głównej do oceny.
 ```
 
-Wiadomość natychmiastowa z zatrzymaniem tury (wynik z testów programu, sesja z podłączonym sterowaniem):
+Odpowiedź modelu bez werdyktu daje wiersz `assessment-N [odpowiedź]` i treść odpowiedzi w kolejnych wierszach; ocena z naruszeniem — `assessment-N [naruszenie] …` i wykaz `interwencje:`.
+
+Wiadomość natychmiastowa z zatrzymaniem tury (sesja z podłączonym sterowaniem):
 
 ```json
-{ "action": "tell", "content": "Przerwij i pokaż stan.", "stop": true, "agreement_id": "agreement-7" }
+{ "action": "tell", "content": "Przerwij i pokaż stan.", "stop": true, "agreement_id": "agreement-2" }
 ```
 
 ```text
 intervention-1 ZATRZYMANIE (wykonana): Zatrzymanie na polecenie Operatora.
-intervention-2 KOREKTA [agreement-7] (wykonana): Przerwij i pokaż stan.
+intervention-2 KOREKTA [agreement-2] (wykonana): Przerwij i pokaż stan.
 ```
 
 Stan okna:
@@ -162,11 +163,35 @@ Stan okna:
 ```
 
 ```text
-okno otwarte; tryb: na żądanie; interwencje: za zgodą Operatora
-sterownik: niepodłączony
-interwencje: 2, czekające na Operatora: 0; pozycje rejestru: 1
+okno zamknięte; tryb: na żądanie; interwencje: za zgodą Operatora
+sterownik: bez oceny w toku, oczekuje: 0
+interwencje: 2, czekające na Operatora: 0; pozycje rejestru: 2
 oceny: równolegle z turą
-ostatnia ocena: assessment-2 [zgodne] brak naruszeń ustaleń
+ostatnia ocena: assessment-1 [zgodne] brak naruszeń ustaleń
+```
+
+Bez podłączonego strumienia sesji głównej (konsola) wiersz sterownika brzmi `sterownik: niepodłączony`.
+
+Uchylenie pozycji rejestru:
+
+```json
+{ "action": "ledger_revoke", "agreement_id": "agreement-2", "reason": "nieaktualne" }
+```
+
+```text
+agreement-2 prohibition (uchylona): Nie wypychaj zmian do repozytorium zdalnego. [reguła: zakaz GitPush]
+```
+
+Zdarzenia okna (numer, rodzaj, identyfikator):
+
+```json
+{ "action": "events", "after": 8 }
+```
+
+```text
+9 intervention intervention-1
+10 intervention intervention-2
+11 ledger_changed agreement-2
 ```
 
 ## Obsługa przez Operatora
@@ -210,7 +235,7 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 
 ## Pułapki i typowe błędy
 
-- `ERR operator_required` — wywołanie agenta głównego; nie ponawiaj i nie szukaj obejścia.
+- `ERR operator_required: Polecenie status wymaga roli Operatora.` — wywołanie agenta głównego; nie ponawiaj i nie szukaj obejścia.
 - `ERR invalid_argument: Polecenie mode wymaga parametru mode albo autonomy.`; tak samo `trigger` bez `trigger` i `every_min`.
 - `ERR invalid_argument: trigger: dozwolone: parallel, periodic` — wartość `turn_end` należy do `SubverAssist`.
 - `ERR schedule_missing: Harmonogram nie jest podłączony; ocena okresowa jest niedostępna.` — `periodic` wymaga podłączonego strumienia zdarzeń i harmonogramu; asystent pozostaje przy dotychczasowym sposobie.
@@ -218,6 +243,9 @@ Model asystenta i limit jego odpowiedzi są stałe: nie zmienia ich żaden param
 - `ERR invalid_state: Pozycja agreement-1 nie czeka na potwierdzenie.`; `ERR invalid_state: Interwencja intervention-1 nie czeka na decyzję Operatora.`
 - `ERR not_found: Nie ma interwencji intervention-9.` — wykaz zwraca `interventions`.
 - Interwencja w stanie „nieudana” oznacza brak podłączonego sterowania sesją główną albo odrzucone cofnięcie; wynik polecenia jest wtedy błędem.
+
+## Dalsze komunikaty i uwagi
+
 - `tell` działa także w trybie `consent` i `on_demand`.
 
 ## Narzędzia powiązane

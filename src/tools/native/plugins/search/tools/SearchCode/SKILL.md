@@ -35,20 +35,20 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `query` | string | nie | Nazwa albo fragment nazwy symbolu. |
-| `queries` | array<string> | nie | Kilka nazw w jednym wywołaniu; wynik w grupach `nazwa: liczba`. |
+| `queries` | array<string> | nie | Do 20 nazw w jednym wywołaniu; wynik w grupach `nazwa: liczba`. |
 | `path` | string | nie | Katalog albo plik do przeszukania. Domyślnie katalog roboczy. |
 | `kind` | string | nie | Rodzaj symbolu: `class`, `function`, `method`, `variable`, `constant`, `interface`, `type`, `enum`, `module`, `struct`, `field`. Domyślnie wszystkie. |
 | `match` | `substring`, `prefix`, `exact`, `regex`, `fuzzy` | nie | Sposób dopasowania nazwy: podciąg, przedrostek, cała nazwa, wyrażenie regularne albo dopasowanie rozmyte, które rozbija camelCase i snake_case na słowa (`fmt tot` trafia w `formatTotal`). Domyślnie `substring`. |
 | `glob` | string | nie | Wzorzec plików, np. `*.py` albo `**/*.ts`. Domyślnie wszystkie pliki źródłowe. |
 | `language` | string | nie | Język: `python`, `typescript`, `javascript`, `go`, `rust`, `c`, `cpp`, `java`, `csharp`, `php`, `kotlin`, `swift`. Zawęża pliki i kieruje zapytanie najpierw do serwera języka, gdy jest dostępny. Domyślnie wszystkie. |
-| `limit` | integer | nie | Najwyższa liczba symboli w wyniku. Domyślnie 50. |
+| `limit` | integer | nie | Najwyższa liczba symboli w wyniku, od 1 do 5000. Domyślnie 50. |
 | `with_signature` | boolean | nie | Dopisuje pod symbolem wiersz z sygnaturą definicji. Domyślnie `false`. |
 | `with_references` | boolean | nie | Dopisuje `odwołań N`: liczbę odwołań do symbolu w kodzie, dla najwyżej 20 nazw. Domyślnie `false`. |
 | `exported_only` | boolean | nie | Wyłącznie symbole publiczne: `export`, `pub`, nazwa bez podkreślnika, wielka litera w Go. Domyślnie `false`. |
 | `exclude_tests` | boolean | nie | Pomija pliki testów. Domyślnie `false`. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: sama nazwa i miejsce, bez rodzaju; `normal` i `verbose`: rodzaj, nazwa, miejsce i kontener. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | Postać wyniku; `json` zwraca obiekt z polami `analysis`, `root`, `count`, `total`, `items`. Domyślnie `text`. |
-| `fields` | array<string> | nie | Pola symbolu w postaci `json`, np. `name`, `path`, `line`; pozostałe są pomijane. Domyślnie wszystkie. |
+| `fields` | array<string> | nie | Do 20 pól symbolu w postaci `json`, np. `name`, `path`, `line`; pozostałe są pomijane. Domyślnie wszystkie. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 ## Przykłady
@@ -56,7 +56,7 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 Symbole zawierające fragment nazwy:
 
 ```json
-{ "query": "total" }
+{ "query": "total", "path": "src" }
 ```
 
 ```text
@@ -68,7 +68,7 @@ function formatTotal util/format.ts:1
 Interfejs z sygnaturą:
 
 ```json
-{ "query": "Config", "kind": "interface", "with_signature": true }
+{ "query": "Config", "kind": "interface", "with_signature": true, "path": "src" }
 ```
 
 ```text
@@ -80,7 +80,7 @@ interface Config config.ts:1
 Dwie nazwy dokładnie, z liczbą odwołań:
 
 ```json
-{ "queries": ["loadConfig", "Report"], "match": "exact", "with_references": true }
+{ "queries": ["loadConfig", "Report"], "match": "exact", "with_references": true, "path": "src" }
 ```
 
 ```text
@@ -94,7 +94,7 @@ class Report app.ts:10 odwołań 0
 Dopasowanie rozmyte po słowach nazwy:
 
 ```json
-{ "query": "fmt tot", "match": "fuzzy" }
+{ "query": "fmt tot", "match": "fuzzy", "path": "src" }
 ```
 
 ```text
@@ -105,7 +105,7 @@ function formatTotal format.ts:1
 Postać strukturalna z wybranymi polami:
 
 ```json
-{ "query": "load", "match": "prefix", "format": "json", "fields": ["name", "path", "line"] }
+{ "query": "load", "match": "prefix", "format": "json", "fields": ["name", "path", "line"], "path": "src" }
 ```
 
 ```text
@@ -126,7 +126,7 @@ Postać strukturalna z wybranymi polami:
 - `ERR invalid_argument: Wymagany parametr query albo queries.`
 - `ERR invalid_argument: query: błędne wyrażenie regularne (Invalid regular expression: missing )).` — dotyczy `match: "regex"`.
 - `ERR invalid_argument: kind: nieznany rodzaj zly. Dozwolone: class, function, method, variable, constant, interface, type, enum, module, struct, field.`
-- Brak trafień nie jest błędem: wynik to `symbole: 0 (index; pliki 4, odświeżone 0)`. Sprawdź `match` (domyślny `substring` rozróżnia fragment nazwy, nie słowa) i `path`.
+- Brak trafień nie jest błędem: wynik to `symbole: 0 (index; pliki 4, odświeżone 0) w src`. Sprawdź `match` (domyślny `substring` rozróżnia fragment nazwy, nie słowa) i `path`.
 - Domyślne dopasowanie `substring` zwraca także nazwy dłuższe (`total` trafia w `formatTotal`); jedną nazwę wskazuje `match: "exact"`.
 - `with_references` podaje liczbę odwołań policzoną w kodzie indeksu, bez miejsc; miejsca odwołań zwraca `Lsp` albo `SearchContent`.
 - Gdy serwer języka wskazany przez `language` nie obsłuży zapytania, pierwszy wiersz zawiera jego komunikat (`serwer typescript-language-server: …`), a wynik pochodzi z indeksu.

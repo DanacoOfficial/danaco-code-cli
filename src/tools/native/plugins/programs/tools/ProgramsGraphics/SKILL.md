@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`ProgramsGraphics` jest wykazem programów kategorii `graphics` katalogu programów (94 programów w 8 podkategoriach w chwili opisu): diagramy i projekty interfejsów z tekstu, edycja grafiki wektorowej i rastrowej oraz skład do druku, wektoryzacja bitmap i grafika generatywna, tworzenie i używanie krojów pisma, kolor, kontrast i profile ICC, zasoby marki, ikony i kody oraz darmowe zdjęcia i ilustracje. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
+`ProgramsGraphics` jest wykazem programów kategorii `graphics` katalogu programów (94 programy w 8 podkategoriach w chwili opisu): diagramy i projekty interfejsów z tekstu, edycja grafiki wektorowej i rastrowej oraz skład do druku, wektoryzacja bitmap i grafika generatywna, tworzenie i używanie krojów pisma, kolor, kontrast i profile ICC, zasoby marki, ikony i kody oraz darmowe zdjęcia i ilustracje. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 

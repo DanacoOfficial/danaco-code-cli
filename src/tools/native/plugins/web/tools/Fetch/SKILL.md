@@ -115,16 +115,16 @@ Zarys strony:
 ```
 
 ```text
-@ etag=df5719168a50
+@ etag=0f419fcb08b9
 tytuł: Instalacja pakietu Miara
-zn.: 589
+zn.: 545
 sekcje (zn.):
-Instalacja pakietu Miara 536
-  Instalacja 207
+Instalacja pakietu Miara 492
+  Instalacja 163
   Konfiguracja 166
   Licencja 41
 początek: Pakiet Miara mierzy czas wykonania funkcji. Wymaga środowiska Bun w wersji 1.2 albo nowszej.
-pełna treść: $DANACO_SESSION/native/web/pages/work-14.md · dalej: section, query albo find
+pełna treść: $DANACO_SESSION/native/web/pages/work-3.md · dalej: section, query albo find
 ```
 
 Wycinek odpowiedzi JSON:
@@ -148,10 +148,10 @@ Metadane strony:
 ```
 
 ```text
-@ etag=33e0f12d1205
+@ etag=d1c20cff412d
 status: 200 OK
 content_type: text/html;charset=utf-8
-length: 1056
+length: 1037
 charset: utf-8
 title: Instalacja pakietu Miara
 lang: pl
@@ -165,10 +165,10 @@ Przekierowanie bez podążania:
 ```
 
 ```text
-@ etag=1aef8e32fae3
+@ etag=5691f7d2f536
 HTTP/1.1 301 Moved Permanently
 location: /artykul.html
-date: Thu, 19 Nov 2026 22:45:56 GMT
+date: Fri, 20 Nov 2026 01:18:03 GMT
 content-length: 0
 ```
 
@@ -197,6 +197,59 @@ Dwa adresy jednym wywołaniem, z błędem jednego z nich:
 ERR not_found: HTTP 404 Not Found. Sprawdź adres.
 ```
 
+Tabele strony:
+
+```json
+{ "url": "http://127.0.0.1:48731/artykul.html", "result_format": "tables" }
+```
+
+```text
+@ etag=afd0a20fe56d
+## Tabela 1 — Konfiguracja
+
+| Opcja | Domyślnie |
+|---|---|
+| prog_ms | 250 |
+| raport | tekst |
+```
+
+Akapity pasujące do wyrażenia regularnego, bez kontekstu:
+
+```json
+{ "url": "http://127.0.0.1:48731/artykul.html", "find": "bun \\w+ miara", "find_context": 0 }
+```
+
+```text
+@ etag=f157ce4ae914
+Pakiet instaluje polecenie `bun add miara`. Po instalacji plik blokady zawiera wpis pakietu.
+
+Aktualizację wykonuje polecenie `bun update miara` w katalogu projektu.
+```
+
+Sekcja z wierszem szczegółów odpowiedzi (drugie wywołanie tego adresu, z pamięci podręcznej):
+
+```json
+{ "url": "http://127.0.0.1:48731/artykul.html", "section": "Licencja", "verbosity": "verbose" }
+```
+
+```text
+@ etag=1e17c95df7ae
+HTTP 200 · text/html · utf-8 · 1037 B · cache hit · 0 ms
+## Licencja
+
+Pakiet jest udostępniany na licencji MIT.
+```
+
+Ponowny odczyt sekcji z etagiem poprzedniego wyniku:
+
+```json
+{ "url": "http://127.0.0.1:48731/artykul.html", "section": "Konfiguracja", "unchanged_since": "3c38801462f2" }
+```
+
+```text
+= 3c38801462f2
+```
+
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania; `timeout_s` ogranicza czas pobrania.
@@ -212,12 +265,16 @@ ERR not_found: HTTP 404 Not Found. Sprawdź adres.
 
 - `ERR ssrf_blocked: Adres docelowy jest zablokowany przez politykę sieci (adres pętli zwrotnej). Nie należy szukać obejścia.` — adres lokalny albo prywatny; usług lokalnych nie pobiera się tym narzędziem.
 - `ERR invalid_argument` — brak `url` i `urls`, schemat inny niż http i https, `HEAD` bez `result_format` `headers` albo `meta`, `table` bez `result_format: "tables"`.
-- `ERR invalid_argument: Pole fields zawiera nieznane nazwy: status. Dostępne: http_status, …` — nazwy pól postaci `json` są stałe.
 - `ERR not_found: HTTP 404 Not Found.` (także 410), `ERR permission` (401, 403), `ERR limit` (429, 503), `ERR timeout` (408, 504), `ERR network` (pozostałe 5xx i błędy połączenia).
 - `ERR not_found: Adresu nie ma w pamięci podręcznej.` — `cache: "only"` bez wcześniejszego pobrania.
 - `ERR binary` — odpowiedź nie jest tekstem; dostępne są `headers` i `meta`, plik pobiera `Bash`.
 - Długa strona wraca jako zarys, a nie początek treści: następne wywołanie podaje `section` z nazwą sekcji z zarysu, `query` albo `find`, zamiast podnosić `max_chars`.
-- `section` niczego nie zawęża w odpowiedzi JSON (wraca cała treść); wycinek JSON wybiera `json_path`.
+
+## Dalsze komunikaty i uwagi
+
+- `ERR invalid_argument: Pole fields zawiera nieznane nazwy: status. Dostępne: http_status, …` — nazwy pól postaci `json` są stałe.
+- `ERR invalid_argument: Pole section działa dla odpowiedzi HTML i markdown; fragment odpowiedzi JSON wybiera pole json_path.` — wycinek JSON wybiera `json_path`.
+- `ERR no_match: Nie znaleziono sekcji o podanym nagłówku. Dostępne nagłówki: …` — podaj nagłówek z wykazu albo z zarysu.
 
 ## Narzędzia powiązane
 

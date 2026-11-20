@@ -48,7 +48,7 @@ Narzędzie nie ma poleceń; wywołanie bez parametrów zwraca 30 najnowszych rew
 | `symbol` | string | nie | Nazwa albo ścieżka elementu (funkcja, klasa, klucz): zostają rewizje zmieniające jego wiersze. Granice elementu pochodzą z pliku w rewizji końcowej zakresu. Wymaga dokładnie jednego pliku w `paths`; wyklucza `follow` i `stat`. Domyślnie brak. |
 | `stat` | boolean | nie | Dopisuje do każdej rewizji `\| pliki N +A -R`. Domyślnie `false`. |
 | `group_by` | `type`, `author`, `day` | nie | Zamiast listy zwraca wiersz `rewizje N` i liczniki malejąco: `type` według typu Conventional Commits (komunikat bez typu trafia do `inne`), `author` według autora, `day` według dnia. Liczy rewizje bieżącej strony. Domyślnie brak. |
-| `max_count` | integer | nie | Liczba rewizji na stronie, od 1 do 500. Domyślnie 30. |
+| `max_count` | integer | nie | Liczba rewizji na stronie, od 1 do 500; wartość większą niż ustawienie Operatora `DANACO_TOOLS_GIT_LOG_MAX_COUNT_MAX` (domyślnie 500) narzędzie obniża do niego. Domyślnie 30 (ustawienie `DANACO_TOOLS_GIT_LOG_MAX_COUNT_DEFAULT`). |
 | `skip` | integer | nie | Liczba pomijanych rewizji, od 0 do 1000000; wartość bierze się z wiersza `dalej: skip=N`. Domyślnie 0. |
 | `verbosity` | `quiet`, `normal`, `verbose` | nie | `quiet`: `skrót temat`; `normal`: `skrót data temat (autor) [odwołania]`; `verbose`: pełny skrót, data z godziną, autor z adresem. Domyślnie `normal`. |
 | `format` | `text`, `json` | nie | `json` zwraca dane strukturalne. Domyślnie `text`. |
@@ -131,7 +131,8 @@ fix 1
 - `ERR invalid_argument: Pole follow wymaga dokładnie jednego pliku w polu paths.` — `follow` śledzi jeden plik; katalog i lista plików są odrzucane.
 - `ERR invalid_argument: Pole symbol wyklucza pola follow i stat.` — historia elementu nie łączy się z zestawieniem liczbowym ani ze śledzeniem nazw; liczby wierszy rewizji podaje potem `GitShow` z `stat`.
 - `ERR element_not_found: Brak elementu … Dostępne: …` — elementu nie ma w pliku w rewizji końcowej zakresu; użyj nazwy z wykazu.
-- `ERR invalid_argument: Pole range nie wskazuje rewizji: nieznana.` — `range` nie wskazuje rewizji; nazwy gałęzi podaje `GitBranch`.
+- `ERR invalid_argument: Pole range nie wskazuje rewizji: nieznana. Rewizje podaje GitLog bez pola range.` — `range` nie wskazuje rewizji; nazwy gałęzi podaje `GitBranch`.
+- `ERR invalid_argument: Pole range zawiera niedozwoloną rewizję: "a b".` — rewizja zawiera znak spoza dozwolonych (litery, cyfry i `_./~^@{}+,-`) albo zaczyna się od `-`.
 - `pickaxe` przyjmuje napis dosłowny i nie wykrywa rewizji, która tylko przeniosła wiersz z napisem; do dopasowania wzorca w zmienionych wierszach służy `regex`.
 - `group_by` liczy wyłącznie rewizje bieżącej strony: przy historii dłuższej niż `max_count` podnieś `max_count` (najwyżej 500) albo zawęź okres.
 - Wiersz `dalej: skip=N` pojawia się, gdy strona jest pełna; następna strona może być pusta (`brak rewizji`).

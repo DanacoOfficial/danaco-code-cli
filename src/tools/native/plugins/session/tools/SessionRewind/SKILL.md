@@ -54,13 +54,17 @@ Polecenie wybiera parametr `action` (domyślnie `list`). Każde polecenie wymaga
 
 Punkt sprzed tury: dla tury 1 stan początkowy `cp-0`, dla tury N najnowszy punkt automatyczny tury N−1. `retry` cofa wyłącznie zmiany ostatniej tury; zmiany tur wcześniejszych zostają. `change` z turą wcześniejszą cofa tę turę i wszystkie późniejsze.
 
-Wykonanie planu przebiega w stałej kolejności: kontrola planu i zgoda bramki uprawnień; zatrzymanie tury w toku i zadań w tle zleconych od początku cofanej tury; zapis stanu bieżącego jako próby `N.k`; przywrócenie plików z kontrolą zgodności; obcięcie rozmowy od tury N; przekazanie wiadomości. W `retry` wiadomością jest pierwotna treść tury, pusty wiersz i `Wskazówka Operatora do ponownego wykonania: <hint>`.
+Wykonanie planu przebiega w stałej kolejności: kontrola planu i zgoda bramki uprawnień; zatrzymanie tury w toku i zadań w tle zleconych od początku cofanej tury; zapis stanu bieżącego jako próby `N.k`; przywrócenie plików z kontrolą zgodności; obcięcie rozmowy od tury N; przekazanie wiadomości. W `retry` wiadomością jest pierwotna treść tury, pusty wiersz i `Wskazówka Operatora do ponownego wykonania: <hint>`; bez znanej treści tury (sterowanie rozmową niepodłączone) sam wiersz wskazówki.
+
+Bez sterowania rozmową (`rozmowa niepodłączona` w `list`) tury wyznaczają punkty automatyczne: cofnięcie przywraca pliki, a wynik kończą wiersze `rozmowa: brak podłączenia sterowania rozmową — pliki cofnięte, wiadomość do ponownego wysłania:` i treść wiadomości; `adopt` zwraca `rozmowa: bez zmian`. Tura cofnięta znika wtedy z `list`, a przy podłączonej rozmowie ma wiersz `tura N bez punktu`.
 
 `adopt` przywraca pliki do punktu próby, zapisuje stan dotychczasowy jako kolejną próbę i przywraca zachowaną część rozmowy.
 
 ## Przykłady
 
-Wykaz tur (wszystkie wywołania w przykładach mają rolę Operatora):
+Wszystkie wywołania mają rolę Operatora. Przykłady z podłączoną rozmową pochodzą z próby na mocku sterowania rozmową z testów programu: tura 1 „dodaj schemat” zmieniła `form.ts` i utworzyła `schema.ts`, tura 2 „popraw walidację” zmieniła `form.ts` i utworzyła `extra.ts`; ścieżki skrócono do `/repo`.
+
+Wykaz tur:
 
 ```json
 {}
@@ -80,8 +84,8 @@ Podgląd ponownego wykonania ostatniej tury ze wskazówką:
 
 ```text
 !!! ALARM: plików zmienionych po punkcie poza narzędziami sesji: 2 — cofnięcie nadpisze te zmiany; wykonanie wymaga confirm_external=true !!!
-plan-1 cofnięcie tury 2 do cp-1: zmienione 1, utworzone 0, usunięte 1 | zadania w tle do zatrzymania 0
-wykonanie: SessionRewind action=retry plan_id=plan-1 confirm_external=true
+plan-2 cofnięcie tury 2 do cp-1: zmienione 1, utworzone 0, usunięte 1 | zadania w tle do zatrzymania 0
+wykonanie: SessionRewind action=retry plan_id=plan-2 confirm_external=true
 nowa wiadomość: popraw walidację Wskazówka Operatora do ponownego wykonania: bez zmiany schematu
 wiadomość tury 2: popraw walidację
 ! D /repo/src/extra.ts
@@ -91,7 +95,7 @@ wiadomość tury 2: popraw walidację
 Wykonanie planu:
 
 ```json
-{ "action": "retry", "plan_id": "plan-1", "confirm_external": true }
+{ "action": "retry", "plan_id": "plan-2", "confirm_external": true }
 ```
 
 ```text
@@ -100,7 +104,20 @@ poprzednia próba 2.1 zachowana w cp-3 | porównanie: SessionRewind action=compa
 rozmowa: usunięte tury: 1; wiadomość przekazana do wykonania
 ```
 
-Porównanie zachowanej próby ze stanem bieżącym:
+Wykonanie w sesji bez sterowania rozmową (plik `form.ts` zmieniony z terminala w turze 2; ścieżki pełne):
+
+```json
+{ "action": "retry", "plan_id": "plan-1", "confirm_external": true }
+```
+
+```text
+cofnięto tury 2 do cp-1: zmienione 1, utworzone 0, usunięte 0 | zgodność pełna
+poprzednia próba 2.1 zachowana w cp-3 | porównanie: SessionRewind action=compare attempt=2.1 | przywrócenie: SessionRewind action=adopt attempt=2.1
+rozmowa: brak podłączenia sterowania rozmową — pliki cofnięte, wiadomość do ponownego wysłania:
+Wskazówka Operatora do ponownego wykonania: bez zmiany schematu
+```
+
+Porównanie zachowanej próby ze stanem bieżącym (po ponownym wykonaniu tury 2):
 
 ```json
 { "action": "compare", "attempt": "2.1" }
@@ -120,24 +137,35 @@ Przyjęcie próby: podgląd i wykonanie:
 ```
 
 ```text
-plan-2 przyjęcie próby 2.1 (cp-3): zmienione 1, utworzone 1, usunięte 0
-wykonanie: SessionRewind action=adopt plan_id=plan-2
+!!! ALARM: plików zmienionych po punkcie poza narzędziami sesji: 1 — cofnięcie nadpisze te zmiany; wykonanie wymaga confirm_external=true !!!
+plan-3 przyjęcie próby 2.1 (cp-3): zmienione 1, utworzone 1, usunięte 0
+wykonanie: SessionRewind action=adopt plan_id=plan-3 confirm_external=true
 rozmowa: część rozmowy próby zostanie przywrócona
 A /repo/src/extra.ts
-M /repo/src/form.ts
+! M /repo/src/form.ts
 ```
 
 ```json
-{ "action": "adopt", "plan_id": "plan-2", "confirm_external": true }
+{ "action": "adopt", "plan_id": "plan-3", "confirm_external": true }
 ```
 
 ```text
 próba 2.1 przyjęta (cp-3): zmienione 1, utworzone 1, usunięte 0 | zgodność pełna
-stan dotychczasowy zachowany jako próba 2.2 w cp-4
+stan dotychczasowy zachowany jako próba 2.2 w cp-5
 rozmowa: część rozmowy próby przywrócona
 ```
 
-Powrót do tury 1 z nową treścią polecenia (podgląd z osobnej sesji próbnej, przed cofnięciem tury 2):
+```json
+{}
+```
+
+```text
+tur 2 | prób zachowanych 2 | rozmowa podłączona
+tura 2 cp-6 „popraw walidację” | próby: 2.1 cp-3 retry [przyjęta], 2.2 cp-5 adopt
+tura 1 cp-1 „dodaj schemat”
+```
+
+Powrót do tury 1 z nową treścią polecenia (podgląd przed cofnięciem tury 2):
 
 ```json
 { "action": "change", "turn": 1, "message": "dodaj schemat z walidacją pól" }
@@ -145,15 +173,14 @@ Powrót do tury 1 z nową treścią polecenia (podgląd z osobnej sesji próbnej
 
 ```text
 !!! ALARM: plików zmienionych po punkcie poza narzędziami sesji: 3 — cofnięcie nadpisze te zmiany; wykonanie wymaga confirm_external=true !!!
-plan-2 cofnięcie tur 1–2 do cp-0: zmienione 0, utworzone 0, usunięte 3 | zadania w tle do zatrzymania 0
-wykonanie: SessionRewind action=change plan_id=plan-2 confirm_external=true
+plan-1 cofnięcie tur 1–2 do cp-0: zmienione 1, utworzone 0, usunięte 2 | zadania w tle do zatrzymania 0
+wykonanie: SessionRewind action=change plan_id=plan-1 confirm_external=true
 nowa wiadomość: dodaj schemat z walidacją pól
 wiadomość tury 1: dodaj schemat
 ! D /repo/src/extra.ts
-! D /repo/src/form.ts
+! M /repo/src/form.ts
 ! D /repo/src/schema.ts
 ```
-
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`.
@@ -168,12 +195,12 @@ wiadomość tury 1: dodaj schemat
 
 - `ERR operator_required: Polecenie list wymaga roli Operatora.` — dotyczy każdego polecenia, także `list` i `preview`. Agent proponuje Operatorowi cofnięcie, nie wykonuje go.
 - `ERR point_missing: Brak punktu automatycznego sprzed tury N.` — punkty automatyczne wymagają trybu `turn` narzędzia `SessionCheckpoint`; turę bez punktu cofa się razem z wcześniejszą.
-- `ERR no_turn: Brak zakończonej tury do cofnięcia.` — rozmowa nie ma jeszcze tury albo sterowanie rozmową nie jest podłączone (`rozmowa niepodłączona` w `list`).
+- `ERR no_turn: Brak zakończonej tury do cofnięcia.` — rozmowa nie ma jeszcze tury, a bez sterowania rozmową nie ma jeszcze punktu automatycznego tury.
 - `ERR invalid_argument: Polecenie retry wymaga pola hint (podgląd) albo plan_id (wykonanie).` — to samo dla `change` (`turn` i `message`) i `adopt` (`attempt`); `Tura 7 nie istnieje; ostatnia tura to 2.` dla tury spoza rozmowy.
 - `ERR plan_mismatch: Plan plan-1 należy do polecenia retry.` — plan wykonuje to samo polecenie, które go utworzyło.
 - `ERR external_changes`, `plan_stale`, `plan_used`, `plan_not_found` — brak potwierdzenia alarmu, zmiana plików po podglądzie, plan wykonany, plan nieistniejący; poza pierwszym wymagają nowego podglądu.
-- `ERR not_found: Brak próby 2.1.` — identyfikatory prób podaje `list`.
-- Po cofnięciu tura N nie ma punktu aż do końca ponownego wykonania (`tura 2 bez punktu` w `list`).
+- `ERR not_found: Brak próby 9.1. Wykaz tur i prób zwraca polecenie list.` — identyfikatory prób podaje `list`.
+- Po cofnięciu tura N nie ma punktu aż do końca ponownego wykonania (`tura 2 bez punktu` w `list` przy podłączonej rozmowie).
 
 ## Narzędzia powiązane
 

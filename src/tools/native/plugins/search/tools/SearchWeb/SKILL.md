@@ -122,7 +122,7 @@ Postać zwięzła:
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Wymagane jest pole query albo queries.`
-- `ERR invalid_argument: limit: najwyżej 10` — wywołanie odrzucane przy przyjęciu; więcej wyników daje `cursor`.
+- `ERR invalid_argument: limit: najwyżej 10` — wywołanie odrzucane przy przyjęciu; więcej wyników daje `cursor`. `Pole cursor wykracza poza wyniki (N).` — pomiń `cursor`; `Pole query musi mieć od 1 do 500 znaków; podano N.`
 - `ERR invalid_argument: Pole site musi zawierać nazwę domeny, np. example.org.` — bez schematu i ścieżki. `Pole lang musi być kodem języka, np. pl albo en-US.`
 - `ERR limit: Zbyt wiele zapytań (2); najwyżej 1.` — limit zapytań ustawia Operator; `ERR limit: HTTP 429` i `ERR limit: Dostawca wyszukiwania odmówił obsługi żądania (HTTP 202).` oznaczają ograniczenie po stronie dostawcy: ponów później albo zmniejsz liczbę zapytań.
 - `ERR network: W odpowiedzi dostawcy nie rozpoznano wyników. Układ strony mógł się zmienić; użyj Fetch z adresem wyszukiwarki.`

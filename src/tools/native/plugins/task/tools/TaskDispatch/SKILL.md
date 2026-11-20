@@ -29,7 +29,7 @@ metadata:
 
 ## Polecenia i parametry
 
-Polecenie wybiera parametr `action` (domyślnie `plan`).
+Polecenie wybiera parametr `action` (domyślnie `plan`). Każde polecenie przyjmuje też `max_chars` (integer od 0, limit znaków wyniku w kontekście; domyślnie 1000).
 
 ### `plan`
 
@@ -37,7 +37,7 @@ pokazuje, które zadania zostaną przekazane i które odroczone, bez uruchamiani
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `tasks` | array<string> | nie | Numery zadań do przekazania; zadanie niegotowe trafia do odroczonych z powodem. Domyślnie wszystkie gotowe zadania. |
+| `tasks` | array<string,integer> | nie | Numery zadań do przekazania (liczby albo napisy, także z prefiksem #); zadanie niegotowe trafia do odroczonych z powodem. Domyślnie wszystkie gotowe zadania. |
 | `tags` | array<string> | nie | Przekazuje wyłącznie zadania z co najmniej jednym z tagów. Domyślnie brak filtra. |
 | `min_priority` | `low`, `normal`, `high`, `urgent` | nie | Najniższy priorytet przekazywanych zadań. Domyślnie low. |
 | `max_agents` | integer | nie | Najwyższa liczba zadań przekazanych w jednej fali, przycinana do limitu Operatora. Domyślnie limit Operatora (4). |
@@ -61,7 +61,7 @@ przekazuje zadania agentom
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `tasks` | array<string> | nie | Numery zadań do przekazania; zadanie niegotowe trafia do odroczonych z powodem. Domyślnie wszystkie gotowe zadania. |
+| `tasks` | array<string,integer> | nie | Numery zadań do przekazania (liczby albo napisy, także z prefiksem #); zadanie niegotowe trafia do odroczonych z powodem. Domyślnie wszystkie gotowe zadania. |
 | `tags` | array<string> | nie | Przekazuje wyłącznie zadania z co najmniej jednym z tagów. Domyślnie brak filtra. |
 | `min_priority` | `low`, `normal`, `high`, `urgent` | nie | Najniższy priorytet przekazywanych zadań. Domyślnie low. |
 | `max_agents` | integer | nie | Najwyższa liczba zadań przekazanych w jednej fali, przycinana do limitu Operatora. Domyślnie limit Operatora (4). |
@@ -113,29 +113,47 @@ zatrzymuje agentów przekazania i zwalnia ich zadania
 Znaczenie wartości i zależności:
 
 - Parametry wyboru (`tasks`, `tags`, `min_priority`, `max_agents`, budżety, `default_scope`, ustawienia agentów, `on_done`, `waves`) przyjmują `plan` i `run`. `run` z `plan_id` wykonuje dokładnie zapisany plan i wyklucza parametry wyboru.
-- `tasks`: numery zadań jako napisy (`"3"`), od 1 do 200 pozycji. Bez tego parametru wybierane są wszystkie zadania gotowe.
+- Granice: `tasks` 1–200 pozycji, `tags` i `default_scope` najwyżej 20, `max_agents` 1–64, `waves` 1–10, `max_turns` od 1, `instructions` do 4000 znaków, `dispatch_id` i `plan_id` w postaci `dispatch-N`.
+- `tasks`: numery zadań jako liczby albo napisy (`3`, `"3"`, `"#3"`). Bez tego parametru wybierane są wszystkie zadania gotowe. Zadania odrzucone filtrem `tasks`, `tags` albo `min_priority` są pomijane bez wpisu do odroczonych; odroczone są wyłącznie zadania wskazane w `tasks`, które nie są gotowe, oraz zadania gotowe pominięte z powodu przypisania, zakresu, budżetu albo limitu agentów.
 - Kolejność wyboru: priorytet malejąco (`urgent`, `high`, `normal`, `low`), potem numer zadania rosnąco.
 - Powody odroczenia: `nie istnieje`, `nie jest gotowe (status X)`, `przypisane: X`, `brak write_scope`, `write_scope względny: X`, `kolizja zakresu z zadaniem #N` albo `z agentem #N`, `brak budżetu zadania przy limicie łącznym`, `budżet łączny wyczerpany`, `limit agentów (N)`.
 - `type`: `rozpoznanie`, `weryfikator` i `planowanie` nie zmieniają plików, więc nie wymagają zakresu zapisu (w planie człon `bez zapisu`); `wykonawca`, `ogolny` i `orkiestrator` wymagają `write_scope` zadania albo `default_scope`.
-- `max_agents` jest przycinany do limitu Operatora (domyślnie 4); `budget_usd` i `budget_total_usd` do limitów Operatora.
+- Budżet agenta to pole `budget.cost` zadania (USD), a przy jego braku `budget_usd`. Limity Operatora: `DANACO_TOOLS_TASKS_DISPATCH_MAX_AGENTS` (domyślnie 4) przycina `max_agents`; `DANACO_TOOLS_TASKS_DISPATCH_BUDGET_USD_MAX` (domyślnie 0, brak) przycina budżet zadania i jest budżetem zadania bez budżetu; `DANACO_TOOLS_TASKS_DISPATCH_BUDGET_TOTAL_USD` (domyślnie 0, brak) przycina `budget_total_usd` i jest jego wartością domyślną; `DANACO_TOOLS_TASKS_DISPATCH_MAX_WAVES` (domyślnie 5) przycina `waves`.
+- Agent przekazania dostaje przypisanie równe swojemu numerowi (na przykład `@4` w wierszu `TaskList`).
 - `on_done`: `review` (domyślnie) zostawia zadanie w toku do przeglądu, `complete` zamyka je po deklaracji agenta. `waves` powyżej 1 wymaga `on_done: "complete"`: po zakończeniu fali narzędzie przekazuje zadania odblokowane zamknięciem poprzednich; górna granica Operatora to 5.
+- Plan bez zadań do przekazania nie ma wiersza `wykonanie:`; `run` takiego planu kończy się od razu wynikiem `dispatch-N done: 0 przekazane, …` bez uruchamiania agentów. Wynik `run` w stanie innym niż `done` jest oznaczony jako błąd.
 - Rozliczenie po końcu tury agenta: `WYNIK: WYKONANE` daje pozycję `completed` albo `review`; brak deklaracji `review`; `WYNIK: NIEWYKONANE`, błąd, zatrzymanie albo utrata agenta `blocked` (status zadania `blocked` z notatką); odmowa startu agenta `failed` (zadanie pozostaje gotowe); zatrzymanie przekazania `released` (status `pending`, przypisanie usunięte).
 - Stany przekazania: `planned`, `running`, `done` (każda pozycja `completed` albo `review`), `failed`, `stopped`, `interrupted` (przekazanie przerwane końcem procesu; wznawia je `resume`, zamyka `stop`).
+- `stop` przekazania, które nie działa, zwraca `dispatch-1 planned: przekazanie nie działa`; przekazania prowadzonego przez proces już nieistniejący — `dispatch-1 stopped: zwolniono zadania #1, #2`. `list` i `status` bez `dispatch_id` w sesji bez przekazań zwracają `brak przekazań w sesji`.
+- Pełne brzmienie `stale_plan`: `Plan dispatch-2 stracił ważność: zbiór gotowych zadań, zakres albo budżet uległy zmianie (teraz: brak).` albo `Plan dispatch-1 został już wykonany (done).`
 
 ## Przykłady
 
-Plan dla agentów wykonujących zmiany; zadanie #4 ma zakres nachodzący na zadanie #1:
+Plan dla agentów wykonujących zmiany; zadanie #1 ma `budget.cost` 0.4, zadanie #4 ma zakres nachodzący na zadanie #1, a #5 zakres względny:
 
 ```json
 { "type": "wykonawca", "budget_usd": 0.5 }
 ```
 
 ```text
-dispatch-1 plan: 2 do przekazania, 1 odroczone, budżet 0.90 USD
+dispatch-1 plan: 2 do przekazania, 2 odroczone, budżet 0.90 USD
 #1 high "Zmienić format eksportu CSV" zakres /projekt/src/export 0.40 USD
 #3 normal "Poprawić literówki w README" zakres /projekt/README.md 0.50 USD
-odroczone: #4 kolizja zakresu z zadaniem #1
+odroczone: #4 kolizja zakresu z zadaniem #1; #5 write_scope względny: src/x
 wykonanie: action=run plan_id=dispatch-1
+```
+
+Plan z budżetem łącznym:
+
+```json
+{ "budget_total_usd": 0.6, "budget_usd": 0.3, "max_agents": 1 }
+```
+
+```text
+dispatch-4 plan: 1 do przekazania, 3 odroczone, budżet 0.40 USD z 0.60 USD
+#1 high "Zmienić format eksportu CSV" zakres /projekt/src/export 0.40 USD
+odroczone: #3 budżet łączny wyczerpany; #4 kolizja zakresu z zadaniem #1; #5 write_scope względny: src/x
+wykonanie: action=run plan_id=dispatch-4
 ```
 
 Plan dla wskazanych zadań; niegotowe i nieistniejące są odraczane:
@@ -170,8 +188,10 @@ Wykaz przekazań sesji:
 ```
 
 ```text
-dispatch-1 planned: 0 przekazane, 3 odroczone
-dispatch-2 planned: 0 przekazane, 1 odroczone
+dispatch-1 planned: 0 przekazane, 2 odroczone
+dispatch-2 planned: 0 przekazane, 2 odroczone
+dispatch-3 planned: 0 przekazane, 1 odroczone
+dispatch-4 planned: 0 przekazane, 3 odroczone
 ```
 
 Zatrzymanie działającego przekazania (wynik z testów programu):
@@ -199,8 +219,8 @@ dispatch-1: zatrzymywanie; wynik doręczy zadanie work-1
 - Numery w `tasks` można podać jako liczby albo napisy, także z prefiksem `#`: `[4, 6]`, `["4", "6"]`, `["#4"]`; inna postać daje `ERR invalid_argument`.
 - `ERR invalid_argument: Parametr waves powyżej 1 wymaga on_done=complete.`
 - `ERR invalid_argument: Parametr plan_id wyklucza parametry wyboru: tags.` — plan wykonuje się bez zmian.
-- `ERR stale_plan` — plan już wykonany albo zbiór gotowych zadań, zakres lub budżet uległy zmianie; polecenie `plan` tworzy nowy.
-- `ERR not_found: Brak przekazania dispatch-9.` — `status` bez `dispatch_id` podaje wykaz.
+- `ERR stale_plan: Plan dispatch-2 stracił ważność: …` albo `… został już wykonany` — polecenie `plan` tworzy nowy.
+- `ERR not_found: Brak planu dispatch-77.` albo `Brak przekazania dispatch-9.` — nieznany `plan_id` albo `dispatch_id`.
 - `ERR invalid_state` — `resume` dotyczy wyłącznie przekazania w stanie `interrupted`.
 - `ERR permission_denied` — brak zgody na przekazanie zadań agentom.
 - Pozycja `review` nie zamyka zadania: przejrzyj wynik agenta i zamknij zadanie przez `TaskUpdate`. Zadanie ze sprawdzalnym `done_when` pozostaje `review` z powodem `zamknięcie odrzucone`, dopóki nie ma dowodu.

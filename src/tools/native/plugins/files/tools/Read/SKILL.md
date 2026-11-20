@@ -55,7 +55,7 @@ Selektory zakresu (najwyżej jeden w wywołaniu albo w celu; `offset` z `limit` 
 | `key` | string | nie | Klucz JSON, YAML albo TOML w zapisie `a.b[0].c`; wynik to wiersze pliku z numerami. |
 | `cell` | integer albo string | nie | Komórka notatnika: numer od 0 albo identyfikator. |
 | `json_path` | string | nie | Ścieżka w pliku JSON (`a.b[0].c`); wynik to wartość, nie wiersze pliku. |
-| `json_depth` | integer | nie | Głębokość podglądu JSON; 1 pokazuje klucze najwyższego poziomu. |
+| `json_depth` | integer | nie | Głębokość podglądu JSON od 0 do 20; 1 pokazuje klucze najwyższego poziomu. |
 
 Postać wyniku i porównanie z wcześniejszym odczytem:
 
@@ -86,7 +86,7 @@ Jedna funkcja z pliku kodu:
 ```
 
 ```text
-@ sha256=b1347cf28d01 w. 9–12/19 function average
+@ sha256=cad7ada574aa w. 9–12/19 function average
 9│export function average(items: number[]): number {
 10│  if (items.length === 0) return 0;
 11│  return total(items) / items.length;
@@ -100,7 +100,7 @@ Zarys pliku przed odczytem:
 ```
 
 ```text
-@ sha256=b1347cf28d01 zarys: 5, w. 19
+@ sha256=cad7ada574aa zarys: 5, w. 19
 3–7 function total
 9–12 function average
 14–19 class Report
@@ -116,7 +116,7 @@ Dwa cele z różnymi selektorami w jednym wywołaniu:
 
 ```text
 # /srv/app/
-@ app.ts sha256=b1347cf28d01 w. 1–3/19
+@ app.ts sha256=cad7ada574aa w. 1–3/19
 1│import { loadConfig } from "./config";
 2│
 3│export function total(items: number[]): number {
@@ -133,7 +133,7 @@ Klucz pliku JSON z numerem wiersza oraz wartość pod ścieżką:
 ```
 
 ```text
-@ sha256=cc6af1f8e6dc w. 3/5 key server.port
+@ sha256=98e720932ac0 w. 3/5 key server.port
 3│  "server": { "port": 8080, "host": "localhost" },
 ```
 
@@ -142,7 +142,7 @@ Klucz pliku JSON z numerem wiersza oraz wartość pod ścieżką:
 ```
 
 ```text
-@ sha256=cc6af1f8e6dc server object(2)
+@ sha256=98e720932ac0 server object(2)
 {
  "port": 8080,
  "host": "localhost"
@@ -156,7 +156,7 @@ Okolice trafień wyrażenia:
 ```
 
 ```text
-@ sha256=b1347cf28d01 w. 1–2,16–18/19 trafień: 2
+@ sha256=cad7ada574aa w. 1–2,16–18/19 trafień: 2
 1│import { loadConfig } from "./config";
 2│
 16│  render(): string {
@@ -172,31 +172,32 @@ Sam nagłówek kilku plików (wystarcza jako odczyt przed zmianą):
 
 ```text
 # /srv/app/
-@ app.ts sha256=26112d391002 lines=26 size=582B mtime=2026-11-19T22:39:01Z eol=LF encoding=utf-8
+@ app.ts sha256=cad7ada574aa lines=19 size=409B mtime=2026-11-19T22:39:01Z eol=LF encoding=utf-8
 @ config.ts sha256=b65c27cf5e1b lines=3 size=72B mtime=2026-11-19T22:39:01Z eol=LF encoding=utf-8
 ```
 
 ## Zasady działania
 
-- Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result` o tym samym identyfikatorze. Narzędzie nie ma parametru oczekiwania.
-- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Plik dłuższy niż limit, czytany bez selektora: po nagłówku stoi `# zarys (wiersze, element)`, potem `# treść`; nagłówek podaje ostatni widoczny wiersz i `next_offset` do następnego wywołania. Zamiast czytać dalej po kolei, wybierz element z zarysu selektorem `symbol`, `section` albo `ranges`.
-- Wiele celów dzieli limit znaków; cel ucięty kończy wiersz `…[+N w.; next_offset=K]`, a pełna treść wszystkich celów trafia do `$DANACO_SESSION/native/files/read-work-N.txt` (ścieżka w pierwszym wierszu wyniku).
-- Skrót `sha256` z nagłówka przyjmują `expect_sha256` narzędzi zapisu oraz `known` i `diff_since` kolejnych odczytów.
-- Narzędzie wyłącznie czyta: nie zmienia plików, nie ma podglądu zmiany ani cofania. Wiersz dłuższy niż 2000 znaków kończy `…[+N zn.]`.
+- Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`; parametru oczekiwania nie ma.
+- Do kontekstu trafia najwyżej 1000 znaków (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Plik ponad limit czytany bez selektora: po nagłówku stoi `# zarys (wiersze, element)`, potem `# treść`; nagłówek podaje ostatni widoczny wiersz i `next_offset`. Element z zarysu czytaj selektorem `symbol`, `section` albo `ranges`.
+- Wiele celów dzieli limit znaków; cel ucięty kończy wiersz `…[+N w.; next_offset=K]`, a pełna treść celów trafia do `$DANACO_SESSION/native/files/read-work-N.txt` (ścieżka w pierwszym wierszu wyniku).
+- Skrót `sha256` z nagłówka przyjmują `expect_sha256` narzędzi zapisu oraz `known` i `diff_since`.
+- Narzędzie wyłącznie czyta. Wiersz ponad 2000 znaków kończy `…[+N zn.]`.
 
 ## Pułapki i typowe błędy
 
-- `ERR invalid_argument: Podano kilka selektorów naraz: tail, symbol.` — zakres wybiera jeden selektor; kilka zakresów jednym wywołaniem przyjmuje `targets`.
-- `ERR not_found: Plik nie istnieje: …` — ścieżka względna jest liczona od katalogu roboczego wywołania; ścieżkę wskaże `SearchFile`.
-- `ERR is_directory` — katalogu nie da się odczytać; listę plików zwraca `SearchFile`.
-- `ERR element_not_found: Brak elementu nieznany. Dostępne: total, average, Report, Report.title, Report.render.` — podaj nazwę z wykazu; metoda ma zapis `Klasa.metoda`. `ERR element_ambiguous` wymaga ścieżki kwalifikowanej.
+- `ERR invalid_argument: Podano kilka selektorów naraz: tail, symbol.` — jeden selektor na cel; kilka zakresów przyjmuje `targets`.
+- `ERR not_found: Plik nie istnieje: …` — ścieżka względna liczy się od katalogu roboczego; ścieżkę wskaże `SearchFile`.
+- `ERR is_directory` — listę plików zwraca `SearchFile`.
+- `ERR element_not_found: Brak elementu nieznany. Dostępne: total, average, Report, Report.title, Report.render.` — podaj nazwę z wykazu (metoda: `Klasa.metoda`); `ERR element_ambiguous` wymaga ścieżki kwalifikowanej.
 - `ERR out_of_range: Plik ma 19 wierszy, a offset wynosi 100.`
-- `ERR unsupported_structure` — `symbol`, `section` i `key` działają w formatach o rozpoznawanej strukturze; w pozostałych zakres wskażą `around` albo `ranges`.
-- `ERR binary_file` — plik nie jest tekstem UTF-8; metadane zwraca `Stat`. `ERR too_large` — plik przekracza limit odczytu; podaj selektor zakresu.
-- `ERR no_previous_read` — `diff_since` wymaga wcześniejszego odczytu pliku w tej sesji. `ERR protected_path` — ścieżka chroniona.
-- `key` zwraca wiersze pliku zawierające klucz, a `json_path` samą wartość; do zmiany wartości potrzebny jest `key`.
-- Niezgodny `unchanged_since` albo `known` nie jest błędem: wynik zawiera pełną treść.
+- `ERR unsupported_structure` — `symbol`, `section` albo `key` w formacie bez struktury (np. `.txt`); użyj `around` albo `ranges`. `section` w JSON daje `ERR element_not_found: … Plik nie ma rozpoznanych elementów.`
+- `ERR binary_file` — plik nie jest tekstem UTF-8. `ERR too_large` — ponad 10 MB bez selektora: podaj selektor; ponad 200 MB: fragment wskaże `SearchContent`.
+- `ERR invalid_json`, `ERR invalid_notebook`, `ERR pdf_unreadable` — niepoprawny JSON przy `json_path`, uszkodzony `.ipynb`, PDF uszkodzony albo brak `pdftotext`, `pdftoppm`.
+- `ERR no_previous_read` — `diff_since` wymaga wcześniejszego odczytu w tej sesji. `ERR protected_path` — ścieżka chroniona.
+- `key` zwraca wiersze pliku z kluczem, a `json_path` samą wartość; do zmiany wartości służy `key`.
+- Niezgodny `unchanged_since` albo `known` daje pełną treść, nie błąd.
 
 ## Narzędzia powiązane
 

@@ -2,10 +2,10 @@
 // Danaco Code
 // Version: 1.1.0
 
-import { cleanOutput, formatDuration, ToolError } from "../core/index.ts";
+import { cleanOutput, errorText, formatDuration, ToolError } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
 import { openSafety } from "../safety/index.ts";
-import { clientValue, flagOf, invalid, listOf, numberOf, runClient, studioProfile, textOf } from "./call.ts";
+import { clientValue, flagOf, invalid, listOf, numberOf, profileOf, runClient, studioProfile, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
 import { describePools, syncCatalog } from "./catalog.ts";
 import { mergedOutput } from "./client.ts";
@@ -16,7 +16,7 @@ import { ANDROID_PROFILES, CLIENT_FLAGS, CLIENT_OPERATIONS, POOL_SKILLS, STUDIO_
 import { clientOutcome, failure, isRecord, parseJson, shortHash, sizeText } from "./output.ts";
 import type { Json } from "./output.ts";
 import { findMachine, forgetMachine, loadState, machineKey, newMachine, updateState } from "./state.ts";
-import { fetchPaths, uploadDirectory } from "./transfer.ts";
+import { fetchPaths, uploadDirectory, uploadSource } from "./transfer.ts";
 
 /** Liczba wierszy dziennika startu zachowywanych w wyniku. */
 const START_LOG_LINES = 3;
@@ -50,7 +50,7 @@ function ownSessions(call: Call, sessions: Json | undefined): { own: Record<stri
 }
 
 function ttlText(call: Call): string {
-  const machine = findMachine(call.context, call.pool, call.vmSession);
+  const machine = findMachine(call.context, call.pool, call.vmSession, profileOf(call));
   if (machine === undefined || machine.ttlMin === null) return "";
   return ", samoczynne zatrzymanie za " + formatDuration(Math.max(idleLeftMs(call, machine), 0));
 }
@@ -165,9 +165,21 @@ function idleNote(ttl: number | null, kept: number | null): string {
   return kept === null ? "" : ", samoczynne zatrzymanie po " + kept + " min bezczynności (limit z poprzedniego startu)";
 }
 
+/** Wysyłka po starcie; błąd wysyłki jest wierszem wyniku, a wiersz gotowości uruchomionej sesji pozostaje. */
+async function uploadAfterStart(call: Call, upload: string): Promise<ToolResult> {
+  try {
+    return await uploadDirectory(call, upload);
+  } catch (error) {
+    if (!(error instanceof ToolError)) throw error;
+    return { text: errorText(error), isError: true, data: { error: error.code } };
+  }
+}
+
 /** Start sesji z czystego wzorca; etapy kolejki i rozruchu trafiają do notatki zadania, gotowość do wyniku. */
 async function toolStart(call: Call): Promise<ToolResult> {
   const ttl = checkStartLimits(call);
+  const upload = textOf(call.input, "upload_dir");
+  if (upload !== "") uploadSource(call, upload, "upload_dir");
   const { START_QUEUE_S, START_TIMEOUT_S } = call.settings.numbers;
   const operation = [CLIENT_OPERATIONS.start, CLIENT_FLAGS.queue, String(START_QUEUE_S), ...startProfile(call)];
   call.context.emit("start sesji " + call.pool + "/" + call.vmSession + ": oczekiwanie na gniazdo");
@@ -177,9 +189,8 @@ async function toolStart(call: Call): Promise<ToolResult> {
   const kept = recordStart(call, ttl, report.resumed);
   const lines = ["gotowa: " + call.pool + "/" + call.vmSession + " po " + formatDuration(result.durationMs) + idleNote(ttl, kept), ...report.lines];
   const data: Record<string, unknown> = { pool: call.pool, vm_session: call.vmSession, state: "running", ...(report.slot === null ? {} : { slot: report.slot }), ...(report.resumed ? { resumed: true } : {}) };
-  const upload = textOf(call.input, "upload_dir");
   if (upload === "") return { text: lines.join("\n"), data };
-  const sent = await uploadDirectory(call, upload);
+  const sent = await uploadAfterStart(call, upload);
   return { text: [...lines, sent.text].join("\n"), data: { ...data, upload: sent.data }, ...(sent.isError === true ? { isError: true } : {}) };
 }
 
@@ -245,7 +256,7 @@ async function remoteHashes(call: Call, paths: readonly string[]): Promise<Map<s
  * treści policzony w maszynie: plik zmieniony po pobraniu bez zmiany rozmiaru jest niepobrany.
  */
 async function unfetched(call: Call, files: readonly RemoteFile[]): Promise<RemoteFile[]> {
-  const fetched = findMachine(call.context, call.pool, call.vmSession)?.fetched ?? {};
+  const fetched = findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.fetched ?? {};
   const sized = files.filter((file) => (fetched[file.path] ?? "").startsWith(file.bytes + ":"));
   const hashes = sized.length === 0 ? new Map<string, string>() : await remoteHashes(call, sized.map((file) => file.path));
   return files.filter((file) => {
@@ -256,7 +267,7 @@ async function unfetched(call: Call, files: readonly RemoteFile[]): Promise<Remo
 }
 
 function workedText(call: Call): string {
-  const machine = findMachine(call.context, call.pool, call.vmSession);
+  const machine = findMachine(call.context, call.pool, call.vmSession, profileOf(call));
   return machine === undefined ? "" : " po " + formatDuration(call.context.clock.now() - machine.startedAt);
 }
 
@@ -283,10 +294,19 @@ async function planStop(call: Call): Promise<ToolResult> {
   return { text: lines.join("\n"), data: { plan_id: plan.id, unfetched: pending.map((file) => file.path) } };
 }
 
-/** Wykonanie planu: kontrola aktualności wykazu, opcjonalne pobranie plików, zatrzymanie i usunięcie stanu sesji. */
+/** Oznacza plan jako wykorzystany po zatrzymaniu; plan wykorzystany równolegle nie zmienia wyniku zatrzymania. */
+function consumePlan(safety: ReturnType<typeof openSafety>, planId: string): void {
+  try {
+    safety.plans.consume(planId);
+  } catch (error) {
+    if (!(error instanceof ToolError)) throw error;
+  }
+}
+
+/** Wykonanie planu: kontrola planu i wykazu przed pobraniem plików, zatrzymanie, a po nim wykorzystanie planu i usunięcie stanu sesji. */
 async function applyStop(call: Call, planId: string): Promise<ToolResult> {
   const safety = openSafety(call.context);
-  const plan = safety.plans.peek<StopPayload>(planId);
+  const plan = safety.plans.inspect<StopPayload>(planId, call.tool);
   if (plan.payload.pool !== call.pool || plan.payload.vmSession !== call.vmSession) throw new ToolError("plan_mismatch", "Plan " + planId + " dotyczy sesji " + plan.payload.pool + "/" + plan.payload.vmSession + ".");
   if (listingHash(await listRemote(call)) !== plan.payload.listing) throw new ToolError("plan_stale", "Plan " + planId + " jest nieaktualny: pliki maszyny zmieniły się po podglądzie.", "Wykonaj podgląd ponownie.");
   const lines: string[] = [];
@@ -297,11 +317,14 @@ async function applyStop(call: Call, planId: string): Promise<ToolResult> {
     if (fetched.isError === true) return { ...fetched, text: fetched.text + "\nmaszyna NIE została zatrzymana; plan " + planId + " pozostaje ważny" };
     lines.push(fetched.text.split("\n")[0] ?? "");
   }
-  safety.plans.redeem<StopPayload>(planId, call.tool);
   const worked = workedText(call);
   const result = await runClient(call, [CLIENT_OPERATIONS.stop, ...studioProfile(call)], call.settings.numbers.STOP_TIMEOUT_S);
-  if (result.code !== 0) return failure(result);
-  forgetMachine(call.context, call.pool, call.vmSession);
+  if (result.code !== 0) {
+    const failed = failure(result);
+    return { ...failed, text: [failed.text, ...lines, "maszyna NIE została zatrzymana; plan " + planId + " pozostaje ważny"].join("\n") };
+  }
+  consumePlan(safety, planId);
+  forgetMachine(call.context, call.pool, call.vmSession, profileOf(call));
   return { text: ["zatrzymano " + call.pool + "/" + call.vmSession + worked, ...lines].join("\n"), data: { pool: call.pool, vm_session: call.vmSession, state: "stopped" } };
 }
 

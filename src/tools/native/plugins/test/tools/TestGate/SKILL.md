@@ -44,9 +44,9 @@ Uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt i zapisuj
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `path` | string | nie | Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy. |
-| `framework` | `auto`, `bun`, `vitest`, `jest`, `npm`, `pytest`, `go`, `cargo`, `custom` | nie | Framework testów; `auto` wykrywa go po plikach projektu. Domyślnie `auto`. |
+| `framework` | `auto`, `bun`, `vitest`, `jest`, `npm`, `pytest`, `go`, `cargo`, `custom` | nie | Framework testów; `auto` wykrywa go po plikach projektu jak `TestRun`. Bramka nie ma parametru `command`, więc `custom` uruchamia puste polecenie (`true`) bez przypadków. Domyślnie `auto`. |
 | `targets` | array<string>, do 200 | nie | Pliki, katalogi albo pakiety testów; wartość zaczynająca się od myślnika jest odrzucana. Domyślnie cały projekt. |
-| `coverage_file` | string | nie | Gotowy raport pokrycia (LCOV, Cobertura XML, profil Go) zamiast przebiegu testów; ścieżka względna liczona od katalogu projektu. Kontrola `tests` korzysta wtedy z ostatniego przebiegu `TestRun` o bieżącym odcisku. Domyślnie brak (testy są uruchamiane). |
+| `coverage_file` | string | nie | Gotowy raport pokrycia (LCOV, Cobertura XML, profil Go) zamiast przebiegu testów; ścieżka względna liczona od katalogu projektu. Kontrola `tests` korzysta wtedy z ostatniego przebiegu tego katalogu w sesji, o ile ma on bieżący odcisk. Domyślnie brak (testy są uruchamiane). |
 | `baseline_file` | string | nie | Raport pokrycia punktu odniesienia dla kontroli regresji. Domyślnie najwyższe pokrycie wcześniejszych bramek tego projektu w sesji. |
 | `critical` | array<string>, do 100 | nie | Wzorce glob ścieżek krytycznych (`src/core/**`, `src/pay.ts`) dodane do ścieżek polityki Operatora. Domyślnie brak. |
 | `min_coverage` | number 0–100 | nie | Próg pokrycia ogólnego w procentach, nie niższy niż w polityce. Domyślnie próg polityki (80). |
@@ -58,14 +58,14 @@ Kontrole:
 
 | Kontrola | Przekroczenie | Źródło danych |
 |---|---|---|
-| `tests` | nieudane testy albo błąd przebiegu | przebieg uruchomiony przez bramkę; przy `coverage_file` ostatni przebieg `TestRun` o bieżącym odcisku |
+| `tests` | nieudane testy albo błąd przebiegu | przebieg uruchomiony przez bramkę; przy `coverage_file` albo bez kontroli `coverage`, `critical`, `regression` ostatni przebieg katalogu, o ile ma bieżący odcisk |
 | `coverage` | pokrycie wierszy poniżej progu (80%) | raport LCOV, Cobertura XML albo profil Go |
 | `critical` | łączne pokrycie plików pasujących do wzorców krytycznych poniżej progu (90%) | wzorce polityki i parametru `critical` |
 | `regression` | spadek pokrycia ponad 2 punkty procentowe | najwyższe pokrycie wcześniejszych bramek projektu w sesji albo `baseline_file` |
 | `vulnerabilities` | podatność zależności o wadze co najmniej `high` albo nieznanej | `bun audit`, `pnpm audit`, `npm audit`, `pip-audit`, `govulncheck`, `cargo audit`, dobrane po plikach blokad |
 | `analysis` | werdykt `FAIL` pełnej analizy `CodeAnalyze` o bieżącym odcisku | rekord `an-N` |
 
-Werdykt: `PASS` (wszystkie kontrole wykonane, bez przekroczeń), `FAIL` (co najmniej jedno przekroczenie), `INCOMPLETE` (brak przekroczeń, lecz kontrola nie została wykonana: pominięta w `checks`, brak programu audytu, brak raportu pokrycia, brak analizy bieżącego kodu).
+Werdykt: `PASS` (wszystkie kontrole wykonane, bez przekroczeń), `FAIL` (co najmniej jedno przekroczenie), `INCOMPLETE` (brak przekroczeń, lecz kontrola nie została wykonana: pominięta w `checks`, brak programu audytu, jego błąd albo limit czasu, brak raportu pokrycia, brak analizy bieżącego kodu). Brak ścieżek krytycznych, brak punktu odniesienia regresji i brak plików blokad zależności dają wyłącznie wiersz `uwaga:` i nie obniżają werdyktu. Spadki pokrycia pojedynczych plików ponad limit regresji podaje wiersz `uwaga: spadki plików:`.
 
 Pomiar pokrycia uruchamiają: `bun test --coverage --coverage-reporter=lcov`, `vitest run --coverage`, `jest --coverage`, `pytest --cov=. --cov-report=lcov:<plik>` (wymaga `pytest-cov`), `go test -coverprofile=<plik>`, `cargo llvm-cov --lcov`. Dla frameworków `npm` i `custom` raport podaje się w `coverage_file`.
 
@@ -102,7 +102,7 @@ Pierwsza bramka sesji bez wcześniejszej analizy kodu:
 ```
 
 ```text
-INCOMPLETE gate-10: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | odcisk 648951de13e662cb
+INCOMPLETE gate-2: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | odcisk 730ff39ad6942eae
 niesprawdzone: analysis (brak pełnej analizy dla bieżącego kodu: CodeAnalyze)
 najsłabsze pliki: src/suma.ts 100.0% (5/5)
 uwaga: krytyczne: brak wskazanych ścieżek (parametr critical albo polityka Operatora)
@@ -110,30 +110,49 @@ uwaga: regresja: brak punktu odniesienia (pierwsza bramka sesji; baseline_file p
 uwaga: podatności: brak plików blokad zależności
 ```
 
-Bramka po wykonaniu `CodeAnalyze`, ze ścieżkami krytycznymi:
+Bramka po wykonaniu `CodeAnalyze`, ze ścieżkami krytycznymi (punkt odniesienia regresji to `gate-2`):
 
 ```json
 { "critical": ["src/**"] }
 ```
 
 ```text
-PASS gate-12: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | krytyczne 100.0% (próg 90) | regresja 0.0 pkt (limit 2) | analiza PASS | odcisk 648951de13e662cb
+PASS gate-4: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | krytyczne 100.0% (próg 90) | regresja 0.0 pkt (limit 2) | analiza PASS | odcisk 730ff39ad6942eae
 uwaga: podatności: brak plików blokad zależności
 ```
 
-Gotowy raport pokrycia z punktem odniesienia i wybranymi kontrolami:
+Ta sama bramka w innej sesji po dopisaniu nieprzetestowanej funkcji i ponownej `CodeAnalyze` (punkt odniesienia to wcześniejsza bramka `gate-2`):
+
+```json
+{ "critical": ["src/**"] }
+```
+
+```text
+FAIL gate-4: przekroczeń 3 | testy 2 ok, 0 fail | pokrycie 50.0% (próg 80) | krytyczne 50.0% (próg 90) | regresja −50.0 pkt (limit 2) | analiza PASS | odcisk b751b89df7b02b0d
+PRZEKROCZENIE: pokrycie ogólne 50.0% < 80%
+PRZEKROCZENIE: pokrycie krytyczne 50.0% < 90%: src/suma.ts 50.0%
+PRZEKROCZENIE: regresja pokrycia 50.0 pkt > 2 pkt (100.0% → 50.0%, gate-2)
+najsłabsze pliki: src/suma.ts 50.0% (5/10)
+uwaga: spadki plików: src/suma.ts 100.0% → 50.0%
+uwaga: podatności: brak plików blokad zależności
+```
+
+Wybrane kontrole z podwyższonym progiem:
+
+```json
+{ "checks": ["coverage", "regression"], "min_coverage": 95, "weakest": 2 }
+```
+
+```text
+INCOMPLETE gate-9: przekroczeń 0 | pokrycie 100.0% (próg 95) | regresja 0.0 pkt (limit 2) | odcisk 730ff39ad6942eae
+niesprawdzone: tests (pominięte w wywołaniu); critical (pominięte w wywołaniu); vulnerabilities (pominięte w wywołaniu); analysis (pominięte w wywołaniu)
+najsłabsze pliki: src/suma.ts 100.0% (5/5)
+```
+
+Gotowy raport pokrycia z punktem odniesienia (wywołanie poprawne według schematu):
 
 ```json
 { "coverage_file": "coverage/lcov.info", "baseline_file": "/abs/main-lcov.info", "checks": ["coverage", "regression"] }
-```
-
-Postać wyniku z przekroczeniami (z testów programu):
-
-```text
-FAIL gate-14: przekroczeń 2 | testy 41 ok, 0 fail | pokrycie 76.3% (próg 80) | krytyczne 91.0% (próg 90) | regresja −3.1 pkt (limit 2) | podatności 0 (≥high), wszystkich 1 | analiza PASS | odcisk 5f0c1d2a9b3e4f60
-PRZEKROCZENIE: pokrycie ogólne 76.3% < 80%
-PRZEKROCZENIE: regresja pokrycia 3.1 pkt > 2 pkt (79.4% → 76.3%, gate-9)
-najsłabsze pliki: src/io.ts 12.0% (3/25); src/cli.ts 40.0% (8/20)
 ```
 
 ## Zasady działania
@@ -151,10 +170,14 @@ najsłabsze pliki: src/io.ts 12.0% (3/25); src/cli.ts 40.0% (8/20)
 - `niesprawdzone: analysis (brak pełnej analizy dla bieżącego kodu: CodeAnalyze)` — przed bramką wykonaj `CodeAnalyze` bez `paths` i bez `changed_only`; analiza częściowa oraz analiza sprzed zmiany kodu nie liczą się.
 - `ERR policy_violation: Próg pokrycia nie może być niższy niż w polityce Operatora (80% ogólne, 90% krytyczne).` — `min_coverage` albo `min_critical` poniżej polityki; pomiń parametr albo podaj wartość wyższą.
 - `ERR not_found: Raport pokrycia nie istnieje: <ścieżka>` — błędny `coverage_file` albo `baseline_file`.
-- `ERR framework_not_found` — `path` nie wskazuje katalogu projektu z testami.
 - Zawężenie `checks` nie daje `PASS`: każda pominięta kontrola jest niesprawdzona i werdykt to `INCOMPLETE`.
 - `niesprawdzone: coverage (framework … nie zapisał raportu pokrycia: podaj coverage_file)` — framework `npm` albo brak programu pomiaru pokrycia (`pytest-cov`, `cargo-llvm-cov`).
 - `niesprawdzone: tests (brak przebiegu testów dla bieżącego kodu: TestRun)` — przy `coverage_file` wymagany jest wcześniejszy `TestRun` na niezmienionym kodzie.
+- `framework: "custom"` daje `testy 0 ok, 0 fail` bez uruchomienia testów; testy z własnym poleceniem uruchom w `TestRun`, a raport pokrycia podaj w `coverage_file`.
+
+## Dalsze komunikaty i uwagi
+
+- `ERR framework_not_found` — `path` nie wskazuje katalogu projektu z testami.
 - Uwaga `krytyczne: brak wskazanych ścieżek` nie obniża werdyktu, ale kontrola `critical` niczego wtedy nie zmierzyła.
 
 ## Narzędzia powiązane

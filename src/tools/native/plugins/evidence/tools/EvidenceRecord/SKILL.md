@@ -40,7 +40,7 @@ Wykonuje polecenie dowodowe albo wskazuje rekord i zapisuje dowód `ev-N`. Wymag
 | `command` | string, do 4000 znaków | tak, gdy brak `reference` | Wiersz poleceń bash wykonywany jako dowód w katalogu `path`. Nie może zmieniać ani usuwać plików, ani czekać na proces. |
 | `reference` | string `run-N`, `gate-N`, `an-N` | tak, gdy brak `command` | Zapisany rekord jako dowód: przebieg `TestRun`, bramka `TestGate`, analiza `CodeAnalyze`. Dowód jest potwierdzony, gdy rekord ma wynik `PASS`. |
 | `expect_exit` | integer 0–255 | nie | Oczekiwany kod wyjścia polecenia. Domyślnie 0. |
-| `expect_output` | string, do 500 znaków | nie | Wyrażenie regularne, które musi wystąpić w wyjściu polecenia. Domyślnie brak. |
+| `expect_output` | string, do 500 znaków | nie | Wyrażenie regularne JavaScript, które musi wystąpić w połączonym wyjściu standardowym i błędów polecenia; `^` i `$` dotyczą pojedynczych wierszy. Domyślnie brak. |
 | `taskId` | string, do 64 znaków | nie | Zadanie z listy zadań sesji, którego dowód dotyczy. Domyślnie brak. |
 | `name` | string, wzorzec `[A-Za-z0-9][A-Za-z0-9._-]{0,63}` | nie | Nazwa dowodu, do której odwołuje się kryterium `{ "evidence": "nazwa" }`; nowszy dowód tej samej nazwy zastępuje starszy. Domyślnie identyfikator dowodu. |
 | `path` | string | nie | Katalog projektu i katalog wykonania polecenia. Domyślnie katalog roboczy. |
@@ -79,7 +79,7 @@ Dowód z polecenia, nazwany i przypisany do zadania:
 ```
 
 ```text
-ev-2 POTWIERDZONY [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik 141530978a80 | odcisk 648951de13e662cb | zadanie 7
+ev-2 POTWIERDZONY [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik b2e19f1feb97 | odcisk 0ee09bd347bbb80d | zadanie 7
 ```
 
 Dowód negatywny: polecenie ma niczego nie znaleźć, a odcisk obejmuje wyłącznie katalog `src`:
@@ -89,7 +89,7 @@ Dowód negatywny: polecenie ma niczego nie znaleźć, a odcisk obejmuje wyłącz
 ```
 
 ```text
-ev-4 POTWIERDZONY [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk bdef7c02200243b1
+ev-4 POTWIERDZONY [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk 30138331f5c73192
 ```
 
 Dowód wskazujący zapisany przebieg testów:
@@ -99,7 +99,7 @@ Dowód wskazujący zapisany przebieg testów:
 ```
 
 ```text
-ev-3 POTWIERDZONY „przebieg testów zaliczony” | rekord run-1 | wynik 141530978a80 | odcisk 648951de13e662cb
+ev-3 POTWIERDZONY „przebieg testów zaliczony” | rekord run-1 | wynik accc4d880c57 | odcisk 0ee09bd347bbb80d
 ```
 
 Dowód niepotwierdzony (zapisany i zwrócony jako błąd):
@@ -109,7 +109,7 @@ Dowód niepotwierdzony (zapisany i zwrócony jako błąd):
 ```
 
 ```text
-ev-5 NIEPOTWIERDZONY „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk 648951de13e662cb
+ev-5 NIEPOTWIERDZONY „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk 0ee09bd347bbb80d
 wyjście: $DANACO_SESSION/native/work/work-5.1.stdout
 ```
 
@@ -121,6 +121,19 @@ Odwołanie dowodu:
 
 ```text
 ev-4 ODWOŁANY „kod nie zawiera starej nazwy”: zakres dowodu za wąski
+```
+
+Wykaz dowodów po odwołaniu:
+
+```json
+{ "action": "list" }
+```
+
+```text
+ev-5 „plik budowy istnieje” | kod 1 (oczekiwany 0) | wynik 01ba4719c80b | odcisk 0ee09bd347bbb80d | NIEPOTWIERDZONY
+ev-4 [migracja] „kod nie zawiera starej nazwy” | kod 1 (oczekiwany 1) | wynik 01ba4719c80b | odcisk 30138331f5c73192 | ODWOŁANY: zakres dowodu za wąski
+ev-3 „przebieg testów zaliczony” | rekord run-1 | wynik accc4d880c57 | odcisk 0ee09bd347bbb80d
+ev-2 [testy] „testy modułu suma przechodzą” | kod 0 (oczekiwany 0) | wynik b2e19f1feb97 | odcisk 0ee09bd347bbb80d | zadanie 7
 ```
 
 ## Zasady działania
@@ -137,13 +150,17 @@ ev-4 ODWOŁANY „kod nie zawiera starej nazwy”: zakres dowodu za wąski
 
 - `ERR invalid_argument: Podaj dokładnie jedno z: command albo reference.` — brak obu parametrów albo oba naraz.
 - `ERR destructive_command: !!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!` — polecenie dowodowe ma wyłącznie sprawdzać (np. `rm -rf dist` jest odrzucane); zmianę wykonaj innym narzędziem, a dowodem niech będzie kontrola wyniku.
-- `ERR waiting_command` — polecenie zawiera oczekiwanie (`sleep`, `wait`).
 - `ERR not_found: Brak rekordu gate-77 w tej sesji.` — `reference` wskazuje rekord spoza sesji; `Brak dowodu ev-N.` przy `revoke`.
-- `ERR invalid_argument: expect_output: niepoprawne wyrażenie regularne.`
+- `ERR invalid_argument: expect_output: niepoprawne wyrażenie regularne.` — wyrażenie jest sprawdzane przed uruchomieniem polecenia.
 - Polecenie, które ma zakończyć się kodem różnym od 0 (`grep` bez trafień daje 1), wymaga `expect_exit`; bez niego dowód jest `NIEPOTWIERDZONY`.
 - Dowód z `reference` nie jest odświeżany samoczynnie: po zmianie kodu trzeba ponowić źródło (`TestRun`, `TestGate`, `CodeAnalyze`) i zapisać nowy dowód.
 - Zbyt wąskie `paths` ukrywa zmiany: dowód pozostaje aktualny mimo zmiany plików spoza zakresu.
 - Kryterium `done_when` z poleceniem uznaje dowód tylko przy identycznym brzmieniu `command` i tym samym `expect_exit`.
+
+## Dalsze komunikaty i uwagi
+
+- `ERR waiting_command` — polecenie zawiera oczekiwanie (`sleep`, `wait`).
+- `ERR not_found: Katalog projektu nie istnieje: <ścieżka>` — błędny `path`.
 
 ## Narzędzia powiązane
 

@@ -32,11 +32,11 @@ Narzędzie nie ma poleceń. Schemat nie oznacza żadnego parametru jako wymagane
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `query` | string | nie | Słowa kluczowe zadania, tematu albo nazwy, po polsku lub angielsku (`konwersja pdf`, `ocr`). |
-| `queries` | array<string> | nie | Kilka zapytań w jednym wywołaniu; wynik każdego w osobnej grupie `# zapytanie`. |
+| `query` | string | nie | Od 2 do 200 znaków: słowa kluczowe zadania, tematu albo nazwy, po polsku lub angielsku (`konwersja pdf`, `ocr`). |
+| `queries` | array<string> | nie | Od 1 do 8 zapytań (każde 2–200 znaków) w jednym wywołaniu; wynik każdego w osobnej grupie `# zapytanie`. |
 | `category` | string | nie | Kategoria katalogu, do której zawęża się wynik (np. `documents`, `video`, `audio`, `images`, `code`, `data`). Domyślnie wszystkie kategorie przydziału profilu. |
 | `kind` | `all`, `programs`, `skills` | nie | Rodzaj wyników: programy i skille, same programy albo same skille. Domyślnie `all`. |
-| `limit` | integer | nie | Najwyższa liczba pozycji jednego zapytania. Domyślnie 15. |
+| `limit` | integer | nie | Najwyższa liczba pozycji jednego zapytania, od 1 do 60. Domyślnie 15. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 Dopisek `(nie do tego; zamiast: X)` przy pozycji oznacza, że zapytanie opisuje sytuację, do której program nie jest przeznaczony; właściwy jest program `X`.

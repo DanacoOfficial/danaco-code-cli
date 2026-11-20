@@ -70,7 +70,7 @@ Agent sprawdza, czy po raporcie końcowym nadejdzie kolejna wiadomość (polecen
 ```
 
 ```text
-oczekujące: 1, wydawanie wstrzymane
+oczekujące: 2, wydawanie wstrzymane
 ```
 
 Operator dodaje trzy pozycje:
@@ -109,11 +109,11 @@ Zamiana według numerów kolejnych:
 ```
 
 ```text
-zamieniono: prompt-4 nr 4, prompt-2 nr 1
+zamieniono: prompt-4 nr 4, prompt-3 nr 1
 Kolejka: 4, wydawanie aktywne
-1. prompt-2  Zrób rewizję zmian z opisem po polsku.
-2. prompt-3  Zaktualizuj README programu.
-3. prompt-1  Uruchom testy programu files i podaj liczbę zaliczonych.
+1. prompt-3  Zaktualizuj README programu.
+2. prompt-1  Uruchom testy programu files i podaj liczbę zaliczonych.
+3. prompt-2  Zrób rewizję zmian z opisem po polsku.
 4. prompt-4  Najpierw sprawdź stan repozytorium.
 ```
 
@@ -124,11 +124,38 @@ Podgląd pozycji:
 ```
 
 ```text
-prompt-1 nr 3: oczekuje; dodano 2026-11-19T22:38:37Z
+prompt-1 nr 2: oczekuje; dodano 2026-11-20T01:19:52Z
 Uruchom testy programu files i podaj liczbę zaliczonych.
 ```
 
-Wykaz z historią po pominięciu jednej i usunięciu dwóch pozycji:
+Pominięcie pierwszej pozycji:
+
+```json
+{ "action": "skip" }
+```
+
+```text
+pominięto: prompt-3
+Kolejka: 3, wydawanie aktywne
+1. prompt-1  Uruchom testy programu files i podaj liczbę zaliczonych.
+2. prompt-2  Zrób rewizję zmian z opisem po polsku.
+3. prompt-4  Najpierw sprawdź stan repozytorium.
+```
+
+Ponowne wstawienie usuniętej pozycji (po `remove` z `items: ["prompt-1", "prompt-2"]` i `edit` pozycji `prompt-4`):
+
+```json
+{ "action": "requeue", "item": "prompt-2" }
+```
+
+```text
+wstawiono ponownie: prompt-5 nr 2
+Kolejka: 2, wydawanie aktywne
+1. prompt-4  Sprawdź stan repozytorium i gałąź.
+2. prompt-5  Zrób rewizję zmian z opisem po polsku.
+```
+
+Wykaz z historią po wstrzymaniu wydawania (`pause`):
 
 ```json
 { "action": "list" }
@@ -139,9 +166,9 @@ Kolejka: 2, wydawanie wstrzymane
 1. prompt-4  Sprawdź stan repozytorium i gałąź.
 2. prompt-5  Zrób rewizję zmian z opisem po polsku.
 Historia: 3
-prompt-1  usunięta 2026-11-19T22:38:37Z  Uruchom testy programu files i podaj liczbę zaliczonych.
-prompt-3  usunięta 2026-11-19T22:38:37Z  Zaktualizuj README programu.
-prompt-2  pominięta 2026-11-19T22:38:37Z  Zrób rewizję zmian z opisem po polsku.
+prompt-2  usunięta 2026-11-20T01:20:01Z  Zrób rewizję zmian z opisem po polsku.
+prompt-1  usunięta 2026-11-20T01:20:01Z  Uruchom testy programu files i podaj liczbę zaliczonych.
+prompt-3  pominięta 2026-11-20T01:20:01Z  Zaktualizuj README programu.
 ```
 
 Wywołanie polecenia Operatora przez agenta (bez roli):
@@ -184,20 +211,24 @@ Reguły wydawania: jedna pozycja na turę zakończoną raportem końcowym, nieza
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (`max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Rola Operatora: wszystkie polecenia poza `count` wymagają roli, którą nadaje wyłącznie Code CLI poleceniu wpisanemu przez Operatora. Wejście narzędzia roli nie niesie, więc agent nie zmienia kolejki ani nie czyta jej treści przed wydaniem.
-- Agent widzi wyłącznie: wynik `count` oraz pozycję wydaną po swojej turze, doręczoną jako wiadomość Operatora z wierszem `[Wiadomość Operatora z kolejki, pozycja prompt-N]`. Taką wiadomość wykonuje jak każde polecenie Operatora.
+- Agent widzi wyłącznie: wynik `count` oraz pozycję wydaną po swojej turze, doręczoną jako wiadomość Operatora z wierszem `[Wiadomość Operatora z kolejki, pozycja prompt-N]` (pozycja dodana przez koordynatora: `[Wiadomość koordynatora <nazwa> z kolejki, …]`). Taką wiadomość wykonuje jak każde polecenie Operatora.
 - Stan (`$DANACO_SESSION/native/prompt-query/`) jest ścieżką chronioną: narzędzia plików i polecenia terminala kończą się na niej `ERR protected_path`.
 - Zmiana jest transakcją z zapisem atomowym; nie ma podglądu ani `Undo`. Pozycję usuniętą albo pominiętą przywraca `requeue`; historii wyczyszczonej przez `clear` nie da się odtworzyć.
 
 ## Pułapki i typowe błędy
 
 - `ERR operator_required: Polecenie list wymaga roli Operatora.` — agent ma wyłącznie `count`; nie ponawiaj i nie szukaj obejścia przez pliki ani terminal.
-- `ERR invalid_argument: role: nieznane pole` — roli nie da się podać w wejściu.
 - `ERR invalid_argument: Podaj content albo contents.` — `add` wymaga dokładnie jednego z dwóch parametrów; to samo dotyczy `item` i `items` w `remove`.
-- `ERR invalid_argument: Nowa kolejność wymienia 1 z 2 pozycji.` — `order` wymaga wszystkich pozycji kolejki.
-- `ERR not_found: Brak pozycji nr 9 w kolejce.` — numer kolejny zmienił się po wcześniejszej zmianie; używaj identyfikatora `prompt-N`.
+- `ERR invalid_argument: Nowa kolejność wymienia 1 z 3 pozycji. Podaj wszystkie pozycje kolejki.` — `order` wymaga wszystkich pozycji kolejki; `Zamiana wymaga dwóch różnych pozycji.` — `swap` z tą samą pozycją.
+- `ERR not_found: Brak pozycji nr 9 w kolejce.` — numer kolejny zmienił się po wcześniejszej zmianie; używaj identyfikatora `prompt-N`. `Brak pozycji prompt-N w historii.` — `requeue` pozycji, która nadal oczekuje.
+- `remove` z `items` jest niepodzielne: jedna pozycja spoza kolejki odrzuca całe wywołanie.
 - `ERR queue_empty` (`skip` na pustej kolejce), `ERR queue_full` (ponad 500 pozycji), `ERR content_too_long`, `ERR queue_busy` (blokada innego procesu; ponów), `ERR state_corrupt` (uszkodzony plik stanu; naprawia Operator).
-- `requeue` tworzy pozycję o nowym identyfikatorze; pierwotny wpis zostaje w historii.
 - Wstrzymanie (`pause`) nie blokuje zmian kolejki, a `count` nadal podaje liczbę pozycji.
+
+## Dalsze komunikaty i uwagi
+
+- `ERR invalid_argument: role: nieznane pole` — roli nie da się podać w wejściu.
+- `requeue` tworzy pozycję o nowym identyfikatorze; pierwotny wpis zostaje w historii.
 
 ## Narzędzia powiązane
 

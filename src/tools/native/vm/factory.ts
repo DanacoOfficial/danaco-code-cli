@@ -115,7 +115,7 @@ function pointerFields(): Properties {
     text: { type: "string", maxLength: 5000, description: "Tekst akcji type (do 500 znaków w jednym wierszu) albo paste (do 5000 znaków, także wielowierszowy). Domyślnie brak." },
     key: { type: "string", maxLength: 60, description: "Nazwa klawisza, na przykład enter, tab, esc, f5; wielkość liter bez znaczenia. Domyślnie brak." },
     keys: { type: "array", items: { type: "string", minLength: 1, maxLength: 30 }, minItems: 2, maxItems: 5, description: "Klawisze skrótu key_combo wciskane razem, na przykład [ctrl, s]. Domyślnie brak." },
-    seconds: { type: "number", minimum: 0, maximum: 60, description: "Czas akcji pause w sekundach; wartość ponad limit Operatora (zmienna DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S, domyślnie 1) jest odrzucana kodem waiting_command. Domyślnie 1." },
+    seconds: { type: "number", exclusiveMinimum: 0, maximum: 60, description: "Czas akcji pause w sekundach, większy od 0; wartość ponad limit Operatora (zmienna DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S, domyślnie 1) jest odrzucana kodem waiting_command. Domyślnie 1." },
   };
 }
 

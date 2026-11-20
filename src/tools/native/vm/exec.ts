@@ -40,12 +40,32 @@ function workDirectory(call: Call): string {
   return cwd;
 }
 
+function base64Text(text: string): string {
+  return Buffer.from(text, "utf8").toString("base64");
+}
+
+/**
+ * Polecenie PowerShell z danymi na standardowym wejściu: skrypt i dane trafiają do plików tymczasowych maszyny
+ * (treść w Base64), a proces potomny PowerShell czyta wejście z pliku przekierowaniem powłoki cmd. Programy natywne
+ * dziedziczą to wejście, a kod wyjścia procesu potomnego jest kodem polecenia.
+ */
+function windowsStdin(command: string, stdin: string): string {
+  return [
+    "$stdinPath = Join-Path $env:TEMP ('stdin-' + [guid]::NewGuid() + '.txt')",
+    "$scriptPath = [IO.Path]::ChangeExtension($stdinPath, '.ps1')",
+    "[IO.File]::WriteAllBytes($stdinPath, [Convert]::FromBase64String('" + base64Text(stdin + "\n") + "'))",
+    "[IO.File]::WriteAllBytes($scriptPath, [Convert]::FromBase64String('" + base64Text("\uFEFF" + command) + "'))",
+    "cmd /c ('powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"' + $scriptPath + '\" < \"' + $stdinPath + '\"')",
+    "$stdinCode = $LASTEXITCODE",
+    "Remove-Item -LiteralPath $stdinPath, $scriptPath -Force",
+    "exit $stdinCode",
+  ].join("; ");
+}
+
 /** Składa polecenie PowerShell z katalogiem, zmiennymi i danymi wejściowymi. */
 function wrapWindows(command: string, cwd: string, env: [string, string][], stdin: string): string {
   const prefix = (cwd === "" ? "" : "Set-Location -LiteralPath " + powershellQuote(cwd) + "; ") + env.map(([name, value]) => "$env:" + name + " = " + powershellQuote(value) + "; ").join("");
-  if (stdin === "") return prefix + command;
-  if (/(?:^|\n)'@/.test(stdin)) throw invalid("Pole stdin nie może zawierać wiersza zaczynającego się od '@.");
-  return prefix + "@'\n" + stdin + "\n'@ | & { " + command + " }";
+  return prefix + (stdin === "" ? command : windowsStdin(command, stdin));
 }
 
 /** Składa polecenie powłoki uniksowej z katalogiem, zmiennymi i danymi wejściowymi. */

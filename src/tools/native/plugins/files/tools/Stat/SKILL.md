@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`Stat` zwraca metadane od 1 do 200 ścieżek albo wzorców glob w jednym wywołaniu, bez przekazywania treści plików do kontekstu. Dla jednej ścieżki wynik to jeden wiersz `ścieżka<TAB>wartości`; dla wielu pierwszy wiersz podaje wspólny katalog, liczbę ścieżek, sumę rozmiarów, liczbę brakujących i chronionych oraz nazwy kolumn, a kolejne wiersze mają ścieżki względne. Ścieżka nieistniejąca ma wartość `missing`, chroniona `protected`; żadna z nich nie kończy wywołania błędem.
+`Stat` zwraca metadane od 1 do 200 ścieżek albo wzorców glob w jednym wywołaniu, bez przekazywania treści plików do kontekstu. Dla jednej ścieżki wynik to jeden wiersz `ścieżka<TAB>wartości`; dla wielu pierwszy wiersz podaje wspólny katalog, liczbę ścieżek, sumę rozmiarów, liczbę brakujących i chronionych oraz nazwy kolumn, a kolejne wiersze mają ścieżki względne. Ścieżka nieistniejąca ma wartość `missing` (z kolumną `exists`: `no`), chroniona `protected`; żadna z nich nie kończy wywołania błędem.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -41,7 +41,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `unchanged_since` | string | nie | Etag poprzedniego wyniku, od 6 do 64 znaków; zgodny daje potwierdzenie bez treści, niezgodny wiersz `@ etag=…` i pełny wynik. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
-Wartości kolumn: `type` to `file`, `dir` albo inny rodzaj wpisu; `size` w bajtach; `mtime` w zapisie `2026-09-28T03:21:23Z`; `mode` ósemkowo (`644`); `account` w zapisie `konto:grupa`; `git` to `clean`, `modified`, `untracked`, `ignored` albo `-` poza repozytorium.
+Wartości kolumn: `type` to `file`, `dir`, `link` (dowiązanie symboliczne, opisane bez podążania za nim) albo `other`; `symlink` to cel dowiązania albo `-`; `size` w bajtach; `mtime` w zapisie `2026-09-28T03:21:23Z`; `mode` ósemkowo (`644`); `account` w zapisie `konto:grupa`; `git` to `clean`, `modified`, `untracked`, `ignored` albo `-` poza repozytorium.
 
 ## Przykłady
 

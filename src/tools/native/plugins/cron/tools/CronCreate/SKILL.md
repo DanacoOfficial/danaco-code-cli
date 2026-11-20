@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`CronCreate` zapisuje w harmonogramie sesji zadanie z jednym harmonogramem (wyrażenie cron z pięcioma polami w czasie lokalnym serwera, interwał albo jednorazowy termin) i dokładnie jedną akcją: polecenie bash (`command`) albo przypomnienie (`message`). Wynik to wiersz `cron-3 every 10m następne 14:40`. O terminie zadanie wykonuje się samo, a jego wynik przychodzi zdarzeniem: wiersz stanu `cron-3 #12 OK 0.4 s` z wyjściem polecenia albo treść przypomnienia `cron-3: treść`. Zadanie nie uruchamia agentów.
+`CronCreate` zapisuje w harmonogramie sesji zadanie z jednym harmonogramem (wyrażenie cron z pięcioma polami w czasie lokalnym serwera, interwał albo jednorazowy termin) i dokładnie jedną akcją: polecenie bash (`command`) albo przypomnienie (`message`). Wynik to wiersz `cron-3 every 10m następne 14:40`. O terminie zadanie wykonuje się samo, a jego wynik przychodzi zdarzeniem: wiersz stanu `cron-3 #12 OK 4 ms` z wyjściem polecenia albo treść przypomnienia `cron-3: treść`. Zadanie nie uruchamia agentów.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -82,17 +82,18 @@ termin zadania zgłaszany przez zegar harmonogramu; poza terminem niczego nie ur
 Znaczenie wartości i zależności:
 
 - `create` wymaga dokładnie jednego z `schedule` i `at` oraz dokładnie jednego z `command` i `message`.
-- `schedule`: wyrażenie cron `minuta godzina dzień miesiąc dzień_tygodnia` (listy, zakresy, kroki, nazwy `jan`–`dec`, `sun`–`sat`) albo interwał `every 10m`, `30s`, `2h`, `1d`. Najkrótszy interwał to 30 s.
-- `at`: czas względny (`10m`, `2h`, `1d`) albo data ISO 8601 w przyszłości; zadanie wykonuje się raz.
-- `command` wymaga `confirm_command: true`: to jawna zgoda na wykonywanie polecenia w kolejnych terminach bez ponownego pytania. Polecenie przechodzi strażnicę terminala przy tworzeniu i przed każdym uruchomieniem.
+- `schedule`: wyrażenie cron `minuta godzina dzień miesiąc dzień_tygodnia` (listy, zakresy, kroki, nazwy `jan`–`dec`, `sun`–`sat`) albo interwał `every 10m`, `co 10m`, `30s`, `2h`, `1d` (zapisywany jako `every …`). Najkrótszy interwał to 30 s (`DANACO_TOOLS_CRON_MIN_INTERVAL_S`), najdłuższy 366 dni.
+- `at`: czas względny (`10m`, `+30m`, `2h`, `1d`) albo data ISO 8601 w przyszłości (sama data `2026-12-01` oznacza północ czasu lokalnego); zadanie wykonuje się raz.
+- `command` wymaga `confirm_command: true`: to jawna zgoda na wykonywanie polecenia w kolejnych terminach bez ponownego pytania (ponowne pytanie przed każdym uruchomieniem terminowym włącza Operator zmienną `DANACO_TOOLS_CRON_CONSENT_EACH_RUN=1`). Polecenie przechodzi strażnicę terminala przy tworzeniu i przed każdym uruchomieniem.
 - `intended`: identyfikatory wzorców z alarmu (np. `rm-recursive`, `redirect-overwrite`) uznane za zamierzone; są zapisywane w definicji zadania.
 - `deliver`: `always` (każde uruchomienie terminowe), `error` (tylko nieudane: `EXIT`, `TIMEOUT`, `STOP`, `odrzucone`), `change` (tylko gdy stan, kod wyjścia albo wyjście różni się od poprzedniego), `none` (żadne). Przypomnienie wycisza wyłącznie `none`; pozostaje wtedy wpis w `inbox.jsonl` sesji.
 - `overlap`: termin w czasie trwania poprzedniego uruchomienia jest pomijany (`skip`) albo wykonywany raz zaraz po jego zakończeniu (`queue`).
 - `max_runs` liczy uruchomienia terminowe; po ich wyczerpaniu zadanie ma stan `completed`. `expires` daje stan `expired`. Uruchomienia ręczne (`run`, `run_now`) nie zużywają `max_runs`.
-- `timeout_s`: domyślnie 900, górna granica Operatora 86400. `cwd` musi istnieć.
+- `timeout_s`: domyślnie 900 (`DANACO_TOOLS_CRON_TIMEOUT_S`), górna granica Operatora 86400 (`DANACO_TOOLS_CRON_MAX_RUNTIME_S`). `cwd` musi istnieć i jest brany pod uwagę tylko z `command`.
 - `run` wymaga `id` i uruchamia zadanie od razu; jego wynik jest doręczany zawsze, niezależnie od `deliver`.
 - `tick` zgłasza zegar harmonogramu o terminie zadania; poza terminem niczego nie uruchamia i kończy się bez zdarzenia. Agent go nie wywołuje: do uruchomienia ręcznego służy `run`.
-- Limity: 50 zadań aktywnych i wstrzymanych; termin spóźniony o ponad 120 s nie jest nadrabiany.
+- Limity: 50 zadań aktywnych i wstrzymanych (`DANACO_TOOLS_CRON_MAX_ACTIVE`); termin spóźniony o ponad 120 s (`DANACO_TOOLS_CRON_MISFIRE_S`) nie jest nadrabiany.
+- `fields` przyjmuje nazwy pól danych zadania: `id`, `name`, `state`, `schedule`, `at`, `action`, `command`, `message`, `next_run`, `last_run`, `last_exit`, `run_count`, `skipped`, `max_runs`, `expires`, `deliver`, `overlap`, `run_max_chars`, `timeout_s`, `cwd`, `running`.
 
 ## Przykłady
 
@@ -103,17 +104,17 @@ Jednorazowe przypomnienie za 45 minut:
 ```
 
 ```text
-cron-1 jednorazowo 23:27:34
+cron-1 jednorazowo 01:54:13
 ```
 
 Polecenie co 10 minut, doręczane tylko przy zmianie wyniku:
 
 ```json
-{ "schedule": "every 10m", "command": "git -C /projekt status --short | wc -l", "confirm_command": true, "deliver": "change", "name": "zmiany" }
+{ "schedule": "every 10m", "command": "ls /var/log | wc -l", "confirm_command": true, "deliver": "change", "name": "zmiany" }
 ```
 
 ```text
-cron-2 every 10m następne 22:52:34
+cron-2 every 10m następne 01:19:13
 ```
 
 Wyrażenie cron z limitem uruchomień, wygaśnięciem i uruchomieniem od razu:
@@ -123,8 +124,15 @@ Wyrażenie cron z limitem uruchomień, wygaśnięciem i uruchomieniem od razu:
 ```
 
 ```text
-cron-3 active 30 8 * * mon-fri następne 2026-11-20 08:30
-  polecenie: df -h / | tail -1 (max 5×, wygasa 2026-11-26 22:42:34, limit 60 s), uruchomienie ręczne zlecone
+cron-3 active 30 8 * * mon-fri następne 08:30
+  polecenie: df -h / | tail -1 (max 5×, wygasa 2026-11-27 01:09:15, limit 60 s), uruchomienie ręczne zlecone
+```
+
+Wynik uruchomienia ręcznego przychodzi osobnym zdarzeniem:
+
+```text
+cron-3 ręcznie OK 3 ms
+/dev/md3         30G   15G   14G  53% /
 ```
 
 Uruchomienie ręczne przypomnienia:
@@ -140,13 +148,13 @@ cron-1: Sprawdzić wynik wdrożenia na środowisku testowym
 Polecenie usuwające pliki: alarm, zadanie nie powstaje:
 
 ```json
-{ "schedule": "every 1h", "command": "rm -rf /projekt/build", "confirm_command": true }
+{ "schedule": "every 1h", "command": "rm -rf /srv/projekt/build", "confirm_command": true }
 ```
 
 ```text
 !!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA NARZĘDZIAMI EDYCJI !!!
-  - usuwanie drzewa katalogów (rm -r) [masowe]: rm -rf /projekt/build
-Cele: /projekt/build
+  - usuwanie drzewa katalogów (rm -r) [masowe]: rm -rf /srv/projekt/build
+Cele: /srv/projekt/build
 !!!
 Zadanie NIE zostało utworzone: polecenie wykonywane cyklicznie zmienia albo usuwa pliki. Kontynuacja wymaga intended=["rm-recursive"].
 ```
@@ -162,6 +170,8 @@ Zadanie NIE zostało utworzone: polecenie wykonywane cyklicznie zmienia albo usu
 ## Pułapki i typowe błędy
 
 - `ERR confirmation_required: Polecenie wykonywane cyklicznie wymaga confirm_command=true.` — dodaj `confirm_command: true`.
+- `ERR command_rejected` — strażnica terminala odrzuciła polecenie (np. ścieżka chroniona); zadanie nie powstaje.
+- `ERR invalid_argument: fields: nieznane pola …` przy `create` zwraca błąd, choć zadanie zostało już zapisane: sprawdź `CronList` przed ponowieniem.
 - `ERR invalid_argument: Wymagane jest dokładnie jedno z pól schedule i at.` — także gdy podano oba; to samo dla `command` i `message`.
 - `ERR invalid_schedule: Najkrótszy interwał to 30 s.`; `Wartość 61 poza zakresem 0–59.`; `Parametr at wskazuje chwilę, która już minęła.`; opis słowny (`co godzinę`) nie jest harmonogramem: użyj `0 * * * *` albo `every 1h`.
 - `ERR waiting_command` — `sleep` w poleceniu; odstęp wyznacza harmonogram, nie polecenie.

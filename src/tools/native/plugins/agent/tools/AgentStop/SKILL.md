@@ -116,9 +116,10 @@ Brak pracujących agentów.
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Brak wskazania agenta.` z podpowiedzią `Podaj number, numbers, work_id albo all.` — puste wywołanie.
-- `ERR not_found: Brak agenta #N w tej sesji.` — numery podaje `AgentList`.
-- `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
-- `ERR permission_denied` — brak zgody na zatrzymanie.
+- `ERR not_found: Brak agenta #N w tej sesji. Numery podaje AgentList.` — numery podaje `AgentList`.
+- `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
+- `ERR permission_denied: Brak zgody na wywołanie AgentStop.` — bramka uprawnień odrzuciła zatrzymanie.
+- Zatrzymanie agenta, którego pierwsza tura jeszcze nie wystartowała (trwa przygotowanie worktree), daje sam wiersz stanu bez wiersza `worktree:`, a zadanie `AgentStart` kończy się wierszem `błąd: Zadanie zostało zatrzymane przed uruchomieniem procesu.`
 - Zatrzymanie nie jest sposobem na odczyt wyniku: wynik tury przychodzi sam, a ponowny odczyt daje `AgentResult`.
 - Agent zakończony nie zmienia stanu na `stopped`; wynik podaje jego stan z dopiskiem `bez zmiany stanu`.
 - Agentów drzewa `AgentWorkflow` zatrzymuje się poleceniem `stop` tamtego narzędzia, a nie pojedynczo: zatrzymanie jednego węzła nie kończy drzewa.

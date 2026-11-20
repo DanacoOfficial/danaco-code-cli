@@ -37,7 +37,7 @@ Polecenie wybiera parametr `action`; domyślnie `show`. Oba polecenia mają te s
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `action` | `show`, `refresh` | nie | Polecenie. Domyślnie `show`. |
-| `root` | string | nie | Korzeń projektu. Domyślnie najbliższy katalog ze znacznikiem projektu nad katalogiem roboczym. |
+| `root` | string | nie | Korzeń projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie najbliższy katalog ze znacznikiem projektu nad katalogiem roboczym. |
 | `sections` | array, 1–6 pozycji | nie | Sekcje wyniku: `languages`, `modules`, `entry_points`, `commands`, `instructions`, `hotspots`. Domyślnie wszystkie. |
 | `limit` | integer 1–100 | nie | Najwyższa liczba pozycji w każdej sekcji; nadmiar zgłasza wiersz `… oraz N kolejnych (parametr limit)`. Domyślnie 6. |
 | `days` | integer 1–3650 | nie | Okres historii git dla ognisk zmian w dniach. Domyślnie 90. |
@@ -48,7 +48,7 @@ Polecenie wybiera parametr `action`; domyślnie `show`. Oba polecenia mają te s
 | Sekcja | Źródło |
 |---|---|
 | `languages` | rozszerzenia plików; udział liczony wśród plików kodu, formaty danych osobno |
-| `modules` | katalogi z manifestem (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle`, `composer.json`, `Gemfile`, `PROGRAM.md`), a bez manifestów poniżej korzenia katalogi najwyższego poziomu z kodem |
+| `modules` | katalogi z manifestem (`package.json`, `pyproject.toml`, `setup.py`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `composer.json`, `Gemfile`, `PROGRAM.md`) do głębokości 4, a bez manifestów poniżej korzenia katalogi najwyższego poziomu z kodem |
 | `entry_points` | `package.json` (`main`, `module`, `bin`, `exports`), `pyproject.toml` (`project.scripts`), `Cargo.toml` (`bin`), nazwy umowne (`main.py`, `main.go`, `index.ts`, `cli.ts` i podobne) |
 | `commands` | `package.json` (`scripts`, menedżer pakietów z pliku blokady), `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `tsconfig.json`, `pytest.ini`, `tox.ini`, pliki CI (`.github/workflows/*.yml`, `.gitlab-ci.yml`) |
 | `instructions` | `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.github/copilot-instructions.md`, `CONTRIBUTING.md`, `README.md`, `PROGRAM.md`, dokumenty `docs/*.md`; rozmiar i pierwszy nagłówek |
@@ -126,6 +126,8 @@ Pełny profil: $DANACO_SESSION/native/lsp/profile/f6af902ce26324ce.json
 ```
 
 W przykładach katalog próby zapisano jako `/srv/app`.
+
+Inne postaci wierszy: nagłówek poza repozytorium ma `bez repozytorium git` zamiast rewizji, a wykaz ograniczony limitem Operatora — `plików N+ (wykaz ucięty limitem Operatora)`; pusta sekcja to `<Sekcja>: brak`; punkt wejścia spoza drzewa plików ma znacznik `[brak w drzewie]`, polecenie podprojektu — `[w <katalog>]`; zmiany niezatwierdzone dopisuje wiersz `niezatwierdzone: N (plik, …)` z pięcioma pierwszymi plikami, np. `  niezatwierdzone: 1 (README.md)`.
 
 ## Zasady działania
 

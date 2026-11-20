@@ -33,7 +33,7 @@ Narzędzie nie ma poleceń.
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `path` | string | nie | Plik PNG do zapisu na serwerze; ścieżka przechodzi kontrolę zapisu. Domyślnie `$DANACO_SESSION/native/vm/screens/android-<sesja>-ekran-N.png`. |
 | `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku (pole `image`), o ile plik ma najwyżej 3 000 000 bajtów (`DANACO_TOOLS_VM_IMAGE_LIMIT_BYTES`); większy daje dopisek `; obraz ponad limit załącznika`. Domyślnie `false`: wynik podaje ścieżkę, wymiary i skrót. |
-| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni zrzut ekranu tej sesji maszyny) albo ścieżka pliku PNG na serwerze. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Domyślnie brak. |
+| `diff_since` | string | nie | Porównanie z obrazem odniesienia: `last` (ostatni pełny zrzut ekranu tej sesji maszyny, wykonany bez `region` i `scale`) albo ścieżka pliku PNG na serwerze. Wynik dostaje dopisek `; zmiana N% w x,y SZERxWYS` albo `; zmiana 0%`. Domyślnie brak. |
 | `region` | object | nie | Prostokąt obrazu do zachowania w pikselach: `width` i `height` wymagane (od 1), `x` i `y` od 0, domyślnie 0. Domyślnie cały obraz. |
 | `scale` | number | nie | Skala zmniejszenia zapisanego obrazu, od 0.05 do 1. Domyślnie 1. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
@@ -42,7 +42,7 @@ Porównanie `diff_since` liczy się na pełnym obrazie, przed zastosowaniem `reg
 
 ## Przykłady
 
-Zrzut do katalogu sesji (obraz z testów programu):
+Zrzut do katalogu sesji (obraz zaślepki klienta na rejestrze narzędzi):
 
 ```json
 {}
@@ -59,7 +59,7 @@ Porównanie z poprzednim zrzutem i zmniejszenie zapisanego obrazu o połowę:
 ```
 
 ```text
-zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-2.png 540x120 f78464fb7a00; zmiana 3.09% w 100,50 200x40
+zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-2.png 540x120 d7e149ef7aab; zmiana 1.39% w 0,0 60x60
 ```
 
 Wycinek dołączony do danych wyniku:
@@ -69,7 +69,7 @@ Wycinek dołączony do danych wyniku:
 ```
 
 ```text
-zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-3.png 400x100 338fa2b25752
+zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-3.png 400x100 1cc150444b57
 ```
 
 ## Zasady działania
@@ -78,7 +78,7 @@ zrzut: $DANACO_SESSION/native/vm/screens/android-abcd1234-ekran-3.png 400x100 33
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
 - Wywołanie liczy się jako użycie maszyny: w sesji uruchomionej z `ttl_min` odliczanie bezczynności rusza po nim od nowa.
 - Narzędzie zapisuje jeden plik PNG; domyślna ścieżka w katalogu sesji ma kolejny numer i niczego nie nadpisuje. Wskazany `path` jest zapisywany bez podglądu, alarmu i migawki, więc nie wskazuj pliku, którego treść ma zostać.
-- Ostatni zrzut sesji maszyny jest zapamiętywany: służy jako odniesienie `diff_since: "last"`, a jego wymiary są granicą współrzędnych w `VmAndroidInput`.
+- Ostatni zrzut sesji maszyny jest zapamiętywany (także zrzut z `VmAndroidInput` z `screenshot_after`): ostatni pełny zrzut służy jako odniesienie `diff_since: "last"`, a rozdzielczość pełnego ekranu ostatniego zrzutu jest granicą współrzędnych w `VmAndroidInput`.
 
 ## Pułapki i typowe błędy
 

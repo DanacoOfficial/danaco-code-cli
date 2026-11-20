@@ -40,13 +40,13 @@ Polecenie wybiera parametr `action` (domyślnie `check`).
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `action` | string | nie | Jedno z poleceń tabeli wyżej. Domyślnie `check`. |
-| `tool` | string | w `check` | Nazwa narzędzia planowanego wywołania; do 64 znaków. |
+| `tool` | string | w `check` | Nazwa narzędzia planowanego wywołania: wielka litera, potem litery i cyfry (`^[A-Z][A-Za-z0-9]*$`); do 64 znaków. |
 | `input` | object | nie | Parametry planowanego wywołania w postaci, w jakiej dostałoby je narzędzie. Domyślnie pusty obiekt. |
 | `verbose` | boolean | nie | Pokazuje także warstwy z werdyktem `allow`. Domyślnie `false` (tylko warstwy inne niż `allow`). |
 | `calls` | array<object> | w `batch` | 1–50 obiektów `{tool, input}`; `tool` jest wymagany w każdej pozycji. |
 | `paths` | array<string> | w `paths` | 1–200 ścieżek. |
 | `op` | `read`, `write` | nie | Rodzaj operacji w `paths`. Domyślnie `write`. |
-| `write_scope` | array<string> | nie | Katalogi dozwolone do zapisu przyjęte w ocenie; najwyżej 64; pusta lista oznacza brak ograniczenia. Katalog sesji jest zawsze dozwolony. Domyślnie zakres bieżącego agenta ze środowiska. |
+| `write_scope` | array<string> | nie | Katalogi dozwolone do zapisu przyjęte w ocenie; najwyżej 64; pusta lista oznacza brak ograniczenia. Katalog sesji jest zawsze dozwolony. Domyślnie zakres bieżącego agenta ze zmiennej `DANACO_WRITE_SCOPE`, `DANACO_RUNTIME_AGENTS_WRITE_SCOPE` albo `DANACO_CODE_CLI_RUNTIME_AGENTS_WRITE_SCOPE` (lista JSON albo ścieżki rozdzielone dwukropkiem). |
 | `cwd` | string | nie | Katalog, względem którego liczone są ścieżki względne; 1–4096 znaków. Domyślnie katalog roboczy sesji. |
 | `format` | `text`, `json` | nie | `json` zwraca obiekt `{tool, effects, verdict, complete, layers}`; warstwa bez danych ma w nim werdykt `unknown`. Domyślnie `text`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
@@ -66,7 +66,7 @@ Warstwy oceny w kolejności wyniku:
 
 Werdykt końcowy to najsurowszy werdykt warstw: `deny` przed `ask` przed `allow`. Znak `?` oznacza warstwę bez danych; nagłówek podaje wtedy `ocena częściowa, warstw bez oceny: N`.
 
-Parametry traktowane jako ścieżki: `file_path`, `notebook_path`, `path`, `paths`, `files`, `directory`, `cwd`, `root`, `target`, `source`, `content_from`, `repo` (zapis dla narzędzia zmieniającego treść, w pozostałych odczyt) oraz `save_to`, `destination`, `new_path`, `output_path` (zawsze zapis). W sesji z korzeniami przestrzeni roboczej wartość `alias:ścieżka` jest rozwiązywana do ścieżki w korzeniu.
+Parametry traktowane jako ścieżki: `file_path`, `notebook_path`, `path`, `paths`, `files`, `target` (zapis dla narzędzia zmieniającego treść, w pozostałych odczyt), `directory`, `cwd`, `root`, `source`, `content_from`, `repo` (zawsze odczyt) oraz `save_to`, `destination`, `new_path`, `output_path` (zawsze zapis). Cele zapisu wykryte w wierszu polecenia `Bash` albo `PowerShell` (na przykład przekierowanie) wchodzą jako parametr `command`. W sesji z korzeniami przestrzeni roboczej wartość `alias:ścieżka` jest rozwiązywana do ścieżki w korzeniu.
 
 ## Przykłady
 
@@ -116,7 +116,7 @@ allow 1, ask 0, deny 2 | ocena częściowa: 3
 Ścieżki wobec zakresu zapisu ograniczonego do jednego katalogu:
 
 ```json
-{ "action": "paths", "paths": ["src/a.ts", "/etc/hosts"], "op": "write", "write_scope": ["/srv/proba/project/src"] }
+{ "action": "paths", "paths": ["src/a.ts", "/etc/hosts"], "op": "write", "write_scope": ["/srv/sesja/src"] }
 ```
 
 ```text
@@ -139,7 +139,24 @@ allow zakres zapisu: brak ograniczenia zakresu zapisu
 ? uprawnienia: usługa podglądu uprawnień niepodłączona (skutek read)
 ```
 
-Zapis do korzenia tylko do odczytu w sesji z przestrzenią roboczą:
+Obowiązujące reguły (sesja bez korzeni przestrzeni roboczej):
+
+```json
+{ "action": "rules" }
+```
+
+```text
+zakres zapisu: bez ograniczenia; katalog sesji zawsze dozwolony
+strażnica ścieżek: katalogi Operatora $S/native/prompt-query, $S/native/sub-assist, $S/native/operator-results, $S/native/seal +4; człony .sekrety, .ssh, .gnupg, .aws; nazwy .env, .env.*, *.env, .netrc +5; drzewa /root, /etc/danaco/secrets, /etc/shadow, /etc/gshadow; wnętrze repozytorium (zapis) .git
+polecenia czekające: odrzucane (sleep, wait, watch, tail -f, read -t, pętle odpytujące)
+polecenia zmieniające pliki: 25 wzorców dających alarm przed wykonaniem
+usługi podglądu: rejestr podłączona, hooki niepodłączona, uprawnienia niepodłączona
+przestrzeń robocza: bez korzeni, zapis nie jest ograniczony do korzeni
+```
+
+W wyniku `$S` oznacza bezwzględną ścieżkę katalogu sesji.
+
+Zapis do korzenia tylko do odczytu w sesji z przestrzenią roboczą (wynik z testów programu):
 
 ```json
 { "tool": "Write", "input": { "file_path": "lib:nowy.txt", "content": "x\n" } }

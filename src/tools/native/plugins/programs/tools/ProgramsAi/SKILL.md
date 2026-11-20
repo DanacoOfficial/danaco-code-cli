@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`ProgramsAi` jest wykazem programów kategorii `ai` katalogu programów (24 programów w 3 podkategoriach w chwili opisu): lokalne modele językowe na procesorze (Bielik, PLLuM, llama.cpp), generowanie, edycja i opisywanie obrazów modelami lokalnymi oraz budowa agentów, serwery MCP i środowisko uczenia maszynowego. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
+`ProgramsAi` jest wykazem programów kategorii `ai` katalogu programów (24 programy w 3 podkategoriach w chwili opisu): lokalne modele językowe na procesorze (Bielik, PLLuM, llama.cpp), generowanie, edycja i opisywanie obrazów modelami lokalnymi oraz budowa agentów, serwery MCP i środowisko uczenia maszynowego. Bez parametrów zwraca podkategorie w wierszach `klucz (liczba programów) — opis`, z kluczem podkategorii jej programy w wierszach `nazwa [karta] — opis`, a ze słowami kluczowymi programy kategorii uporządkowane według trafności w wierszach `nazwa [kategoria][karta] — opis`. Narzędzie czyta rejestr katalogu i niczego nie uruchamia.
 
 ## Kiedy używać, a kiedy innego narzędzia
 

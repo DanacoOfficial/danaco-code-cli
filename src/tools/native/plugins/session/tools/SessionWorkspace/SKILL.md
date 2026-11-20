@@ -80,7 +80,7 @@ Reguły zapisu, gdy przestrzeń ma co najmniej jeden korzeń:
 | ścieżka poza korzeniami: katalog sesji, `$TMPDIR` albo katalog pomocniczy Operatora | zapis dozwolony |
 | pozostałe ścieżki poza korzeniami | `ERR workspace_outside` |
 
-Odczyt nie jest ograniczany przez przestrzeń. Przestrzeń bez korzeni niczego nie ogranicza. Korzenie mogą być zagnieżdżone; o trybie decyduje korzeń najgłębszy.
+Odczyt nie jest ograniczany przez przestrzeń. Przestrzeń bez korzeni niczego nie ogranicza: `list` zwraca `Przestrzeń robocza jest pusta: zapis nie jest ograniczony do korzeni.`, a `resolve` dowolnej ścieżki `zapis dozwolony`. W przestrzeni z korzeniami `resolve` ścieżki poza nimi zwraca `poza korzeniami; zapis niedozwolony (workspace_outside)`. Korzenie mogą być zagnieżdżone; o trybie decyduje korzeń najgłębszy. Napis z dwukropkiem jest adresem tylko wtedy, gdy część przed dwukropkiem jest aliasem istniejącego korzenia.
 
 ## Przykłady
 
@@ -150,7 +150,7 @@ docs: trafień 1
   docs:README.md
 ```
 
-Wspólny punkt kontrolny dwóch korzeni w trybie zapisu:
+Wspólny punkt kontrolny obu korzeni (repozytorium `backend` w trybie zapisu dostaje punkt repozytorium, katalog `docs` punkt sesji):
 
 ```json
 { "action": "checkpoint", "label": "przed zmianą" }
@@ -159,7 +159,27 @@ Wspólny punkt kontrolny dwóch korzeni w trybie zapisu:
 ```text
 wcp-1 „przed zmianą”: punktów 2 z 2
   backend: cp-1
-  dok: cp-1
+  docs: cp-1
+```
+
+Zakres zapisu ustawiony przez Operatora i adres poza nim:
+
+```json
+{ "action": "set", "alias": "backend", "write_scope": ["src"] }
+```
+
+```text
+Zmieniono backend: zakres zapisu src
+backend* [zapis] repozytorium /srv/proba/backend (zakres zapisu: src)
+```
+
+```json
+{ "action": "resolve", "address": "backend:nowy.txt" }
+```
+
+```text
+/srv/proba/backend/nowy.txt
+korzeń backend [zapis]; zapis niedozwolony (workspace_scope)
 ```
 
 Dodanie korzenia przez Operatora (wywołanie z rolą Operatora):
@@ -184,14 +204,13 @@ Adres: backend:ścieżka; zmienna terminala DANACO_WORKSPACE_BACKEND. Korzeni: 1
 
 ## Pułapki i typowe błędy
 
-- `ERR operator_required: Polecenie add wymaga roli Operatora.` — skład i tryby zmienia Operator; odrzucenie następuje w potwierdzeniu.
+- `ERR operator_required: Polecenie add wymaga roli Operatora.` (tak samo `remove` i `set`) — skład i tryby zmienia Operator; odrzucenie następuje w potwierdzeniu.
 - `ERR workspace_read_only`, `workspace_scope`, `workspace_outside` — odmowa zapisu zwracana przez narzędzia plików i terminal; komunikat podaje korzeń i polecenie Operatora, które zmienia tryb. Przed zapisem sprawdź adres poleceniem `resolve`.
 - `ERR workspace_outside: Adres backend:../x wychodzi poza korzeń backend.` — ścieżka po dwukropku jest względna wobec korzenia.
 - `ERR not_found: Przestrzeń robocza nie ma korzenia nic. Korzenie: backend.` — alias spoza przestrzeni; `ERR workspace_empty` — polecenie wymagające korzeni w pustej przestrzeni.
 - `ERR invalid_argument: Polecenie search wymaga parametru pattern albo name.`; `Polecenie set wymaga parametru mode, primary albo write_scope.`
 - `ERR exists` — alias zajęty albo katalog jest już korzeniem; `ERR primary_root` — odłączenie korzenia głównego przy innych korzeniach; `ERR too_many` — limit 16 korzeni; `ERR not_directory` — ścieżka nie jest katalogiem.
-- `checkpoint` repozytorium tylko do odczytu kończy się błędem tego korzenia (`BŁĄD Korzeń … jest w trybie tylko do odczytu`); korzeń z zakresem zapisu dostaje punkt, bo punkt zapisuje tylko w `.git`.
-- Napis z dwukropkiem jest adresem tylko wtedy, gdy część przed dwukropkiem jest aliasem istniejącego korzenia.
+- `checkpoint` repozytorium tylko do odczytu kończy się błędem tego korzenia (`BŁĄD Korzeń … jest w trybie tylko do odczytu`); korzeń z zakresem zapisu dostaje punkt, bo punkt zapisuje tylko w `.git`. Katalog bez repozytorium dostaje punkt sesji `cp-N` także w trybie tylko do odczytu.
 - Trafienia `search` w ścieżkach chronionych są pomijane; `limit` liczy się osobno dla każdego korzenia.
 
 ## Narzędzia powiązane
@@ -202,5 +221,5 @@ Adres: backend:ścieżka; zmienna terminala DANACO_WORKSPACE_BACKEND. Korzeni: 1
 - `SearchFile` — wykaz plików według nazwy w jednym drzewie.
 - `SessionCheckpoint` — punkty plików sesji; obejmuje korzenie w trybie zapisu.
 - `GitCheckpoint` — punkt kontrolny repozytorium tworzony dla korzeni będących repozytoriami.
-- `SessionPolicy` — ocena planowanego wywołania wobec listy chronionej; trybu korzeni nie ocenia.
+- `SessionPolicy` — ocena planowanego wywołania wobec listy chronionej, zakresu zapisu i (warstwa `przestrzeń robocza`) trybu oraz zakresu zapisu korzeni.
 - `SessionAttach` — kopia załącznika pod adres `alias:ścieżka`.

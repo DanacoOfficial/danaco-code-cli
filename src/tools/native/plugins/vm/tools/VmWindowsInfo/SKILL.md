@@ -31,11 +31,11 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `include_skill` | boolean | nie | Zapisuje pełny opis i skill maszyny w pliku sesji i oznacza skill jako odczytany. Wartość `false` zwraca sam skrót opisu i nie zdejmuje wymogu odczytu skilla. Domyślnie `true`. |
+| `include_skill` | boolean | nie | Zapisuje pełny opis i skill maszyny w pliku sesji i oznacza skill jako odczytany. Wartość `false` zwraca skrót opisu zakończony wierszem `skill maszyna-windows: pominięty (include_skill=false)` i nie zdejmuje wymogu odczytu skilla. Domyślnie `true`. |
 | `section` | string | nie | Fragment nagłówka sekcji skilla (bez rozróżniania wielkości liter), 1–120 znaków; wynik to treść tej sekcji zamiast opisu puli, a odczyt skilla zostaje zapisany. Domyślnie brak. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Narzędzie nie ma parametru `vm_session`: opis dotyczy puli, a nie sesji maszyny. Wiersz `role (gniazda×sesja/bezczynność)` podaje dla każdej roli najwyższą liczbę gniazd, najdłuższy czas sesji i limit bezczynności puli. Wiersz `limity` podaje najdłuższe polecenie oraz największą wysyłkę i największe pobranie.
+Narzędzie nie ma parametru `vm_session`: opis dotyczy puli, a nie sesji maszyny. Wiersz `role (gniazda×sesja/bezczynność)` podaje dla każdej roli najwyższą liczbę gniazd, najdłuższy czas sesji i limit bezczynności tej roli. Wiersz `limity` podaje najdłuższe polecenie oraz największą wysyłkę i największe pobranie.
 
 ## Przykłady
 
@@ -81,7 +81,7 @@ ERR not_found: Skill maszyna-windows nie ma sekcji „Sieć”. Sekcje: Start i 
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
-- Narzędzie wyłącznie czyta wykaz maszyn i zapisuje plik opisu w katalogu sesji; nie ma podglądu zmiany ani cofania.
+- Narzędzie czyta wykaz maszyn i zapisuje plik opisu w katalogu sesji; kopię wykazu i skilli w pamięci podręcznej konta odświeża najwyżej co 10 min. Nie ma podglądu zmiany ani cofania.
 - Odczyt skilla jest warunkiem `VmWindowsStart` i `VmWindowsExec`: zapisuje go wywołanie bez `include_skill: false` albo z `section`. Odczyt obowiązuje do końca sesji Code CLI.
 - Wynik podaje ścieżkę pliku pełnego opisu, jego rozmiar i nagłówki sekcji skilla; treść trzeba przeczytać z pliku albo pobrać parametrem `section`.
 - Wywołanie nie liczy się jako użycie maszyny: nie przesuwa terminu samoczynnego zatrzymania sesji.

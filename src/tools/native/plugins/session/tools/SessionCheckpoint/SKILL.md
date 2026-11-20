@@ -58,7 +58,7 @@ Polecenie wybiera parametr `action` (domyślnie `list`). Wymagany przez schemat 
 | `plan_id` | string | nie | Identyfikator planu z podglądu; wykonuje zaplanowaną operację. Domyślnie brak (podgląd). |
 | `confirm_external` | boolean | nie | Potwierdza nadpisanie plików zmienionych po punkcie poza narzędziami sesji, wymienionych w alarmie podglądu. Domyślnie `false`. |
 | `checkpoint_ids` | array<string> | nie | Punkty do usunięcia, 1–200; wymagane w podglądzie `remove`. |
-| `mode` | `turn`, `manual`, `off` | nie | Tryb: punkt po każdej turze, tylko ręcznie albo wyłączone. Domyślnie bez zmiany. |
+| `mode` | `turn`, `manual`, `off` | nie | Tryb: punkt po każdej turze, tylko ręcznie albo wyłączone. Domyślnie bez zmiany (tryb obowiązujący bez ustawień: `turn`). |
 | `max_points` | integer | nie | Limit liczby punktów, 1–100000. Domyślnie bez zmiany (100). |
 | `max_size_mb` | integer | nie | Limit rozmiaru magazynu w MiB, 1–1000000. Domyślnie bez zmiany (2048). |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
@@ -67,7 +67,11 @@ Rodzaje punktów: `auto` (koniec tury), `ręczny` (`create`), `bezpieczeństwa` 
 
 Znaki w wykazie plików: `M` zmieniany, `A` tworzony, `D` usuwany, `P` same prawa dostępu, `?` nieodtwarzalny (plik ponad 16 MB śledzony bez treści); `!` przed wierszem oznacza plik zmieniony poza narzędziami sesji (terminal, proces, edytor Operatora).
 
-Punkt pomija: wnętrze `.git`, nazwy `node_modules`, `.venv`, `venv`, `__pycache__`, `.cache`, `dist`, `build`, `target`, `.next` na dowolnej głębokości, ścieżki chronione oraz katalog sesji.
+Punkt obejmuje także puste katalogi i pomija: wnętrze `.git`, nazwy `node_modules`, `.venv`, `venv`, `__pycache__`, `.cache`, `dist`, `build`, `target`, `.next` na dowolnej głębokości, ścieżki chronione oraz katalog sesji. Korzenie to korzenie przestrzeni roboczej w trybie zapisu, a w przestrzeni bez korzeni katalogi ze zmiennej `DANACO_TOOLS_SESSION_CHECKPOINT_ROOTS` (rozdzielone dwukropkiem) albo katalog roboczy; przestrzeń z samymi korzeniami tylko do odczytu daje `ERR workspace_missing`.
+
+Ustawienia Operatora: przełącznik `settings` ma pierwszeństwo przed zmiennymi `DANACO_TOOLS_SESSION_CHECKPOINT_MODE` (domyślnie `turn`), `_MAX_POINTS` (100), `_MAX_SIZE_MB` (2048), `_FILE_MAX_MB` (16; większy plik jest śledzony bez treści), `_MAX_FILES` (50000) i `_EXCLUDE` (wykaz nazw pomijanych rozdzielony przecinkami).
+
+Polecenia `pin`, `label` i `remove` dotyczą punktów `cp-1` i dalszych; dla `cp-0` zwracają `ERR invalid_argument: Stan początkowy cp-0 nie podlega zmianie ani usunięciu.`
 
 ## Przykłady
 
@@ -78,21 +82,36 @@ Punkt ręczny przed zmianą; pierwszy punkt zapisuje też stan początkowy:
 ```
 
 ```text
-cp-1 tura 1 ręczny 2026-11-19 22:40 plików 0 0 B „przed refaktoryzacją”: zmienione 0, utworzone 0, usunięte 0 | od poprzedniego 0 | magazyn +0 B
+cp-1 tura 1 ręczny 2026-11-20 01:24 plików 0 0 B „przed refaktoryzacją”: zmienione 0, utworzone 0, usunięte 0 | od poprzedniego 0 | magazyn +0 B
 stan początkowy zapisany: /srv/proba/project
 ```
 
-Różnice od punktu po edycji, nowym pliku i dopisku z terminala:
+Różnice od punktu po nowym pliku zapisanym narzędziem `Write` i dopisku z terminala:
 
 ```json
 { "action": "diff", "checkpoint_id": "cp-1" }
 ```
 
 ```text
-cp-1 → stan bieżący: zmienione 2, utworzone 1, usunięte 0
+cp-1 → stan bieżący: zmienione 1, utworzone 1, usunięte 0
 M +1 −0 /srv/proba/project/README.md
-M +1 −1 /srv/proba/project/src/app.ts
 A +1 −0 /srv/proba/project/src/new.ts
+```
+
+Opis punktu utworzonego po tych zmianach:
+
+```json
+{ "action": "show", "checkpoint_id": "cp-2" }
+```
+
+```text
+cp-2 tura 1 ręczny 2026-11-20 01:24 plików 2 38 B „po zmianach”
+korzenie: /srv/proba/project
+od poprzedniego punktu 2 | pominięte: chronione 0, ponad limit rozmiaru 0, wykluczone nazwy 0
+zmienione poza narzędziami sesji 1:
+! /srv/proba/project/README.md
+M /srv/proba/project/README.md
+A /srv/proba/project/src/new.ts
 ```
 
 Podgląd przywrócenia z alarmem o pliku zmienionym poza narzędziami sesji:
@@ -103,10 +122,9 @@ Podgląd przywrócenia z alarmem o pliku zmienionym poza narzędziami sesji:
 
 ```text
 !!! ALARM: plików zmienionych po punkcie poza narzędziami sesji: 1 — cofnięcie nadpisze te zmiany; wykonanie wymaga confirm_external=true !!!
-plan-1 przywrócenie cp-1 (tura 1, „przed refaktoryzacją”): zmienione 2, utworzone 0, usunięte 1
+plan-1 przywrócenie cp-1 (tura 1, „przed refaktoryzacją”): zmienione 1, utworzone 0, usunięte 1
 wykonanie: SessionCheckpoint action=restore plan_id=plan-1 confirm_external=true
 ! M /srv/proba/project/README.md
-M /srv/proba/project/src/app.ts
 D /srv/proba/project/src/new.ts
 ```
 
@@ -117,9 +135,9 @@ Wykonanie planu z potwierdzeniem alarmu:
 ```
 
 ```text
-przywrócono cp-1: zmienione 2, utworzone 0, usunięte 1 | zgodność pełna
+przywrócono cp-1: zmienione 1, utworzone 0, usunięte 1 | zgodność pełna
 cofnięcie: SessionCheckpoint action=restore checkpoint_id=cp-3 (punkt bezpieczeństwa)
-operacje: op-3, op-4
+operacje: op-2, op-3
 ```
 
 Wykaz punktów:
@@ -129,9 +147,10 @@ Wykaz punktów:
 ```
 
 ```text
-punktów 2: ręczny 1, bezpieczeństwa 1 | przypięte 0 | magazyn 88 B z 2048.0 MB | tryb manual
-cp-3 tura 1 bezpieczeństwa 2026-11-19 22:40 plików 3 58 B „przed przywróceniem cp-1”
-cp-1 tura 1 ręczny 2026-11-19 22:40 plików 0 0 B „przed refaktoryzacją”
+punktów 3: ręczny 2, bezpieczeństwa 1 | przypięte 0 | magazyn 68 B z 2048.0 MB | tryb manual
+cp-3 tura 1 bezpieczeństwa 2026-11-20 01:24 plików 2 38 B „przed przywróceniem cp-1”
+cp-2 tura 1 ręczny 2026-11-20 01:24 plików 2 38 B „po zmianach”
+… starszych 1
 ```
 
 Usunięcie punktu: podgląd i wykonanie:
@@ -143,7 +162,15 @@ Usunięcie punktu: podgląd i wykonanie:
 ```text
 plan-2 usunięcie punktów: 1 (usunięcia nie da się cofnąć narzędziem)
 wykonanie: SessionCheckpoint action=remove plan_id=plan-2
-cp-2 tura 1 ręczny 2026-11-19 22:40 plików 3 58 B „po zmianach”
+cp-2 tura 1 ręczny 2026-11-20 01:24 plików 2 38 B „po zmianach”
+```
+
+```json
+{ "action": "remove", "plan_id": "plan-2" }
+```
+
+```text
+usunięto cp-2 | magazyn 68 B
 ```
 
 ## Zasady działania
@@ -161,7 +188,7 @@ cp-2 tura 1 ręczny 2026-11-19 22:40 plików 3 58 B „po zmianach”
 - `ERR external_changes: Plan nadpisuje 1 plików zmienionych poza narzędziami sesji.` — powtórz wywołanie z `confirm_external=true` albo zawęź przywrócenie parametrem `paths`.
 - `ERR plan_stale`, `plan_used`, `plan_expired` — pliki zmieniły się po podglądzie, plan został wykonany albo minęło 900 s; wykonaj podgląd ponownie.
 - `ERR not_found: Brak punktu kontrolnego cp-99.` — identyfikatory podaje `list`.
-- `ERR operator_required` — `settings` z parametrem zmiany, `create` z `automatic=true` albo usunięcie punktu rodzaju `próba`.
+- `ERR operator_required: Polecenie settings wymaga roli Operatora.` — `settings` z parametrem zmiany, `create` z `automatic=true` albo usunięcie punktu rodzaju `próba`.
 - `ERR pinned: Punkt cp-N jest przypięty.` — przed usunięciem zdejmij przypięcie (`pin` z `pinned=false`); `cp-0` nie podlega zmianie ani usunięciu.
 - `ERR checkpoint_disabled` — tryb `off`; `ERR too_many_files` — korzenie mają ponad 50000 plików i punkt nie powstał; `ERR content_missing` — treść w magazynie niedostępna albo uszkodzona.
 - Stan zgodny z punktem nie tworzy planu: `bez zmian: stan bieżący jest zgodny z cp-1`.

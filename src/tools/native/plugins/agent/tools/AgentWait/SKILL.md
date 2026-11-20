@@ -153,6 +153,7 @@ wait-4 met (any): 2/2 zakończonych, po 0 ms, gotowy
 - Domyślny zbiór agentów obejmuje wyłącznie pracujących w chwili rejestracji; agent uruchomiony później do bariery nie należy.
 - Agent zatrzymany albo zakończony błędem spełnia warunek tak samo jak udany. Gdy liczą się tylko wyniki udane, ustaw `success_only: true`.
 - Bariera `unreachable` oznacza, że wymaganej liczby udanych wyników już nie będzie; polecenie `status` zwraca ją jako błąd.
+- `cancel` bariery już rozstrzygniętej niczego nie zmienia i zwraca `wait-N stan: bariera już rozstrzygnięta`.
 - Zdarzenie bariery zawiera tylko pierwszy wiersz wyniku każdego agenta; pełny wynik podaje `AgentResult`.
 
 ## Narzędzia powiązane

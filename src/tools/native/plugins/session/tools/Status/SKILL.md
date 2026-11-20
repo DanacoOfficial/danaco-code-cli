@@ -46,65 +46,81 @@ Znaczenie wierszy sekcji:
 
 | Wiersz | Treść |
 |---|---|
-| `tasks: open 1, ready 1` | liczniki zadań: `open`, `in_progress`, `blocked`, `ready`, `done`, `overdue`; zera poza `open` są pomijane |
+| `tasks: open 2, in_progress 1, blocked 1` | liczniki zadań: `open`, `in_progress`, `blocked`, `ready`, `done`, `overdue`; zera poza `open` są pomijane. `blocked` liczy zadania o statusie `blocked` oraz otwarte zadania czekające na niezamknięte zadanie blokujące |
 | `work: running 0, queued 0, done 13, error 4` | zadania w tle według stanu, także `stopped` i `lost` |
 | `timers: N` | zadania z uruchomionym timerem, po wierszu na zadanie |
 | `agents: working 0` | agenci według stanu: `working`, `waiting`, `done`, `error` |
 | `activity: 17, errors 4, exited 1` | liczba zdarzeń dziennika i liczniki problemów, potem ostatnie zdarzenia `GG:MM:SS Narzędzie stan czas znaki work-N` |
 | `changes: operacji 1, plików 1 (+1 −0), do cofnięcia 1; ostatnia op-1 Write` | operacje na plikach możliwe do cofnięcia narzędziem `Undo` |
-| `budget: 0 / bez limitu` | wydatek i limit sesji |
-| `results: $DANACO_SESSION/native/results (17); raport …` | katalog pełnych wyników z liczbą plików i plik raportu, gdy istnieje |
-| `warning: …` | ostrzeżenia sesji |
+| `budget: 0 / bez limitu` | wydatek i limit sesji; przy limicie `budget: <wydatek> / <limit> <jednostka> (<procent>%)` |
+| `results: $DANACO_SESSION/native/results (4); raport …` | katalog pełnych wyników z liczbą plików i plik raportu `report.md`, gdy istnieje |
+| `warning: …` | ostrzeżenia sesji: `zadania w tle utracone: N`, `kolejka zadań w tle: N z M` (od 80% pojemności), `zadania po terminie: N`, błąd odczytu budżetu, ostrzeżenia ochrony stanu Operatora |
 
-Sekcja bez danych nie daje wiersza: `timers` bez timerów, `activity` bez zdarzeń, `changes` bez operacji. Sekcje `tasks` i `agents` są pomijane, gdy ich źródło nie jest podłączone.
+Sekcja bez danych nie daje wiersza: `timers` bez timerów, `activity` bez zdarzeń, `changes` bez operacji, `budget` bez usługi kosztu. Sekcje `tasks` i `agents` są pomijane, gdy ich źródło nie jest podłączone. Wykazy `verbose` mają najwyżej 8 pozycji na sekcję (zmienna Operatora `DANACO_TOOLS_SESSION_ITEMS_SHOWN`). Liczba `uwaga=N` obejmuje wyłącznie sekcje `agents`, `work` i `tasks` obecne w wyniku.
 
 ## Przykłady
 
-Pulpit po kilku wywołaniach, z czterema błędami zadań w tle:
+Pulpit po utworzeniu dwóch zadań (#2 czeka na #1), zapisie pliku i jednym błędzie zadania w tle:
 
 ```json
 {}
 ```
 
 ```text
-etag=ae14b89b62cf uwaga=4
-! work-15 Report.activity error
-! work-16 Report.render error
-! work-14 Report.add error
-! … +1
-tasks: open 0
-work: running 0, queued 0, done 13, error 4
+etag=78f8cd6cf36b uwaga=2
+! work-4 TaskGet error
+! zadanie 2 zablokowane: Napisać testy eksportu CSV (czeka na 1)
+tasks: open 2, in_progress 1, blocked 1
+work: running 0, queued 0, done 3, error 1
 agents: working 0
-activity: 17, errors 4, exited 1
-  22:38:39 Report.activity error 0ms 125zn work-15
-  22:38:39 Report.render error 0ms 117zn work-16
-  22:38:39 Report.render ok 1ms 72zn work-17
-changes: operacji 1, plików 1 (+1 −0), do cofnięcia 1; ostatnia op-1 Write
+activity: 4, errors 1
+  01:16:27 TaskUpdate.update ok 3ms 22zn work-2
+  01:16:27 Write ok 6ms 122zn work-3
+  01:16:27 TaskGet error 1ms 61zn work-4
+changes: operacji 1, plików 1 (+2 −0), do cofnięcia 1; ostatnia op-1 Write
 budget: 0 / bez limitu
-results: $DANACO_SESSION/native/results (17); raport $DANACO_SESSION/native/session/report/report.md
+results: $DANACO_SESSION/native/results (4)
 ```
 
 Kontrola zmiany stanu etagiem poprzedniego wyniku:
 
 ```json
-{ "unchanged_since": "1739b613aeac" }
+{ "unchanged_since": "66f413f3f13b" }
 ```
 
 ```text
-bez zmian etag=1739b613aeac
+bez zmian etag=66f413f3f13b
 ```
 
-To samo wywołanie po wykonaniu kolejnego polecenia, zawężone do dwóch sekcji:
+To samo wywołanie po zmianie zadania, zawężone do dwóch sekcji:
 
 ```json
-{ "unchanged_since": "1739b613aeac", "sections": ["work", "activity"], "activity_lines": 1 }
+{ "unchanged_since": "66f413f3f13b", "sections": ["work", "activity"], "activity_lines": 1 }
 ```
 
 ```text
-etag=e500345d5be7 uwaga=0
+etag=0b592cbbeb09 uwaga=0
 work: running 0, queued 0, done 2
 activity: 2
-  22:42:23 Bash ok 3ms 14zn work-4
+  01:17:09 TaskUpdate.update ok 3ms 22zn work-4
+```
+
+Limit dziennika ponad limit Operatora:
+
+```json
+{ "sections": ["work", "activity"], "activity_lines": 60 }
+```
+
+```text
+etag=78f8cd6cf36b uwaga=1
+! work-4 TaskGet error
+work: running 0, queued 0, done 3, error 1
+activity: 4, errors 1
+  01:16:27 TaskCreate ok 9ms 9zn work-1
+  01:16:27 TaskUpdate.update ok 3ms 22zn work-2
+  01:16:27 Write ok 6ms 122zn work-3
+  01:16:27 TaskGet error 1ms 61zn work-4
+activity_lines: 60 obniżono do limitu Operatora 50
 ```
 
 Jeden wiersz oraz wybrane pola danych:
@@ -114,7 +130,7 @@ Jeden wiersz oraz wybrane pola danych:
 ```
 
 ```text
-etag=fdfed95beb39 uwaga=0 tasks=0/0 work=0+0 agents=0/0
+etag=78f8cd6cf36b uwaga=2 tasks=2/1 work=0+0 agents=0/0
 ```
 
 ```json
@@ -122,14 +138,14 @@ etag=fdfed95beb39 uwaga=0 tasks=0/0 work=0+0 agents=0/0
 ```
 
 ```text
-{"etag":"fdfed95beb39","work":{"running":0},"results":{"dir":"/srv/sesja/native/results","files":3,"report":null}}
+{"etag":"78f8cd6cf36b","work":{"running":0},"results":{"dir":"/srv/sesja/native/results","files":7,"report":null}}
 ```
 
 ## Zasady działania
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Pulpit startuje poza kolejką zadań, więc odpowiada także wtedy, gdy kolejka jest zajęta.
 - Do kontekstu trafia najwyżej 1000 znaków (zmiana parametrem `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`. Pierwszy wiersz niesie etag i liczbę pozycji wymagających uwagi, więc ucięcie nie usuwa informacji rozstrzygającej.
-- Pozycje `!` to: agent czekający na decyzję, błąd albo utrata zadania w tle z ostatnich 30 minut, zadanie zablokowane. Wiersz `! … +N` podaje liczbę pozycji niepokazanych.
+- Pozycje `!` to: agent czekający na decyzję, błąd albo utrata zadania w tle z ostatnich 30 minut, zadanie zablokowane (status `blocked` albo otwarte zadanie czekające na niezamknięte zadanie blokujące, np. `! zadanie 2 zablokowane: … (czeka na 1)`). Wiersz `! … +N` podaje liczbę pozycji niepokazanych.
 - Etag jest liczony przed złożeniem sekcji; własne wywołania pulpitu go nie zmieniają.
 - Narzędzie wyłącznie czyta stan sesji: nie ma podglądu zmiany ani cofania.
 - Ścieżki w katalogu sesji mają zapis `$DANACO_SESSION/…`; postać bezwzględną dają `verbosity=verbose` i `format=json`.

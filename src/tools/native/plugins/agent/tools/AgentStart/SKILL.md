@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`AgentStart` uruchamia agenta w tle: osobny proces Code CLI na koncie tej sesji, który nie widzi rozmowy i zna wyłącznie treść `task`. Zadanie `work-N` wywołania trwa do końca pierwszej tury agenta, a jego wynikiem jest raport tury: nagłówek `#N stan typ czas tury koszt`, podsumowanie, wiersze `zmiany:`, `testy:`, `pytania:`, `worktree:` i `pełny wynik:`. Agent zachowuje kontekst między turami; kolejną turę rozpoczyna `AgentSend`.
+`AgentStart` uruchamia agenta w tle: osobny proces Code CLI na koncie tej sesji, który nie widzi rozmowy i zna wyłącznie treść `task`. Zadanie `work-N` wywołania trwa do końca pierwszej tury agenta, a jego wynikiem jest raport tury: nagłówek `#N stan typ czas tury koszt`, podsumowanie, wiersze `zmiany:`, `testy:`, `pytania:` i `worktree:` (każdy tylko wtedy, gdy dotyczy) oraz `pełny wynik:`, gdy pełny tekst agenta jest dłuższy niż podsumowanie. Agent zachowuje kontekst między turami; kolejną turę rozpoczyna `AgentSend`.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -137,14 +137,20 @@ ERR scope_conflict: write_scope /srv/projekt/docs nakłada się na zakres /srv/p
 
 - `ERR invalid_argument: task: wymagane od 20 do 100000 znaków.` — zadanie zbyt krótkie; opisz cel, zakres, zakazy, ścieżki bezwzględne i oczekiwany wynik.
 - `ERR invalid_argument: directory: wymagana ścieżka bezwzględna.` — ścieżka względna nie jest przyjmowana.
-- `ERR invalid_argument: worktree: katalog … nie leży w repozytorium git z rewizją.` — jawne `worktree: true` poza repozytorium; pomiń parametr albo wskaż repozytorium.
-- `ERR invalid_argument: write_scope: ścieżka … jest zbyt ogólna.` — podaj katalog projektu albo jego część.
+- `ERR invalid_argument: worktree: katalog … nie leży w repozytorium git z rewizją.` — jawne `worktree: true` poza repozytorium; pomiń parametr albo wskaż repozytorium. Numer agenta zostaje zużyty: `AgentList` pokazuje go w stanie `failed`.
 - `ERR scope_conflict` — zakres nakłada się na zakres pracującego agenta; komunikat podaje jego numer.
-- `ERR limit: W sesji pracuje już 5 agentów (limit 5).` — poczekaj na wynik albo zatrzymaj zbędnego przez `AgentStop`; `limit` zwracają też `max_turns` i `budget_usd` ponad granicę Operatora.
+- `ERR limit: W sesji pracuje już 5 agentów (limit 5).` — poczekaj na wynik albo zatrzymaj zbędnego przez `AgentStop`; `limit` zwracają też `max_turns` i `budget_usd` ponad granicę Operatora oraz wyczerpanie limitu 1000 agentów sesji.
 - `ERR budget` — budżet agentów sesji jest wyczerpany.
 - `ERR permission_denied: Agent w tle nie uruchamia kolejnych agentów w tle.`
 - Wynik niezgodny z `result_schema` jest błędem z wierszem `wynik niezgodny z result_schema: pole: przyczyna`.
 - Zadanie odwołujące się do rozmowy („jak wyżej”) jest dla agenta niezrozumiałe.
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez uruchomienia agenta.
+
+- `ERR invalid_argument: write_scope: ścieżka … jest zbyt ogólna.` — podaj katalog projektu albo jego część.
+- `ERR invalid_argument: model: wartość … jest niedostępna. Dostępne: …` — model spoza listy konta.
 
 ## Narzędzia powiązane
 

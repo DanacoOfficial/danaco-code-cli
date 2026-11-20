@@ -23,7 +23,7 @@ metadata:
 | poprawienie komunikatu albo zawartości ostatniej rewizji utworzonej w tej sesji | `GitCommit` z `amend: true` |
 | sprawdzenie zmian i komunikatu bez zapisu | `GitReview` |
 | wykaz i treść zmian przed rewizją | `GitStatus`, `GitDiff` |
-| punkt powrotu bez rewizji w historii | `GitCheckpoint` z poleceniem `create` |
+| zapis stanu do przywrócenia (rollback) bez rewizji w historii | `GitCheckpoint` z poleceniem `create` |
 | odłożenie zmian na później | `GitStage` z poleceniem `stash_push` |
 | gałąź robocza, gdy bieżąca jest chroniona | `GitBranch` z poleceniem `create` i `switch: true` |
 | potwierdzenie utworzonej rewizji | `GitLog`, `GitShow` |
@@ -116,7 +116,7 @@ da5657e docs(readme): opisz mnożenie kalkulatora | pliki 1 +1 -1 | work
 
 - Wywołanie działa w tle: potwierdzenie `work-N` wraca natychmiast, wynik przychodzi zdarzeniem `result`. Do kontekstu trafia najwyżej 1000 znaków (zmiana przez `max_chars`); pełny wynik: `$DANACO_SESSION/native/results/work-N.txt`, różnica rewizji: `$DANACO_SESSION/native/git/diffs/work-N.diff`.
 - Dwa kroki: `all: true` zwraca tylko podgląd i `plan-N`; rewizję tworzy wywołanie z `plan_id`. Plan jest jednorazowy, ważny 900 s i traci ważność po każdej zmianie zbioru zmienionych plików albo HEAD.
-- Alarm przed zapisem: sekret, plik z poświadczeniami, plik poza zakresem zapisu albo znacznik konfliktu wstrzymują rewizję blokiem `!!! ALARM`. Najpierw usuń przyczynę; parametr `intended` z kluczami z alarmu służy wyłącznie zmianom rzeczywiście zamierzonym. Uwagi nie wstrzymują: wynik dostaje dopisek `uwagi N (GitReview)`.
+- Alarm przed zapisem: sekret, plik poza zakresem zapisu albo znacznik konfliktu wstrzymują rewizję blokiem `!!! ALARM`. Najpierw usuń przyczynę; parametr `intended` z kluczami z alarmu służy wyłącznie zmianom rzeczywiście zamierzonym. Przy ustawieniu `DANACO_TOOLS_GIT_REVIEW_STRICT=1` sekretu nie da się potwierdzić. Plik z poświadczeniami nie daje alarmu, lecz błąd. Uwagi nie wstrzymują: wynik dostaje dopisek `uwagi N (GitReview)`.
 - Samoczynne wycofanie: błąd w trakcie zapisu (także odmowa haka repozytorium) przywraca indeks sprzed wywołania.
 - Odmowa `ERR permission`: gałąź chroniona (`main`, `master`, `release/*`), odłączony HEAD, operacja git w toku, niescalone konflikty, plik z poświadczeniami.
 - Haki repozytorium są wykonywane; limit czasu rewizji 120 s.
@@ -129,9 +129,15 @@ da5657e docs(readme): opisz mnożenie kalkulatora | pliki 1 +1 -1 | work
 - `ERR invalid_argument: Nagłówek komunikatu nie spełnia Conventional Commits: "Poprawka".` — użyj `typ(zakres): temat`.
 - `ERR permission: Gałąź main jest chroniona polityką repozytorium.` — utwórz gałąź: `GitBranch` z `create` i `switch: true`.
 - `ERR permission: Polityka zabrania rewizji plików z poświadczeniami i ścieżek chronionych: .env.` — przy `all: true` dopisz plik do `.gitignore`; plik taki w `files` daje `ERR protected_path`.
-- `ERR no_match: Brak zmian do rewizji we wskazanym zakresie.` — pliki z `files` nie mają zmian.
+- `ERR no_match: Brak zmian do rewizji we wskazanym zakresie.` — pliki z `files` nie mają zmian; przy `all: true` błąd brzmi `Brak zmian do rewizji.`
+
+## Pozostałe komunikaty błędów
+
+Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w repozytorium.
+
 - `ERR plan_stale`, `ERR plan_used`, `ERR plan_expired` — powtórz podgląd `all: true`.
-- `ERR permission: Pole amend dotyczy wyłącznie rewizji utworzonej w tej sesji.` — utwórz nową rewizję.
+- `ERR permission: Pole amend dotyczy wyłącznie rewizji utworzonej w tej sesji. Utwórz nową rewizję.` oraz `ERR permission: Rewizja jest już w repozytorium zdalnym; pole amend jest niedostępne.` — utwórz nową rewizję.
+- `ERR permission: HEAD jest odłączony: gałąź docelowa jest nieznana.` i `ERR permission: Repozytorium zawiera niescalone konflikty.` — utwórz gałąź albo rozwiąż konflikty (`GitStage` `add`).
 - `ERR permission: Operacja merge jest w toku: zapis jest niedostępny.` — scalenia nie da się dokończyć tym narzędziem.
 
 ## Narzędzia powiązane

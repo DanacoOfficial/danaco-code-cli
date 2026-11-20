@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -75,6 +76,11 @@ function studioProfile(call: Call): string[] {
   return value === undefined ? [] : [CLIENT_FLAGS.profile, value];
 }
 
+/** Profil sandboxa wywołania w puli studia, składnik klucza stanu maszyny; w pozostałych pulach pusty. */
+function profileOf(call: Call): string {
+  return call.pool === "design-studio" ? textOf(call.input, "profile") : "";
+}
+
 /** Wywołuje klienta dla puli i sesji wywołania; wiersze postępu trafiają do notatki zadania. */
 function runClient(call: Call, operation: string[], timeoutS: number, onOutput?: (line: string) => void): Promise<ClientResult> {
   return call.client.run(call.context, {
@@ -87,5 +93,5 @@ function runClient(call: Call, operation: string[], timeoutS: number, onOutput?:
   });
 }
 
-export { SESSION_VARIABLE, invalid, textOf, flagOf, numberOf, listOf, clientValue, serverPath, vmSessionOf, studioProfile, runClient };
+export { SESSION_VARIABLE, invalid, textOf, flagOf, numberOf, listOf, clientValue, serverPath, vmSessionOf, studioProfile, profileOf, runClient };
 export type { Call, Input };

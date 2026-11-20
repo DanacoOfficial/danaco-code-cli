@@ -33,7 +33,7 @@ Narzędzie nie ma poleceń.
 |---|---|---|---|
 | `vm_session` | string | nie | Identyfikator sesji maszyny: od 1 do 100 znaków z zakresu litery, cyfry, `.`, `_`, `@`, `-`; nie może zaczynać się od `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI. |
 | `upload_dir` | string | nie | Katalog na serwerze wysyłany do `wejscie` od razu po starcie, tak jak `VmAndroidUpload`; wynik dostaje wiersz wysyłki. Domyślnie brak. |
-| `ttl_min` | integer | nie | Minuty bezczynności (bez operacji innych niż `VmAndroidInfo` i `VmAndroidStatus`), po których sesja zatrzymuje się sama. Schemat przyjmuje od 1 do 1440, limit Operatora to 240 (`DANACO_TOOLS_VM_MAX_TTL_MIN`). Domyślnie brak: bez samoczynnego zatrzymania po stronie narzędzia. |
+| `ttl_min` | integer | nie | Minuty bezczynności (bez operacji innych niż `VmAndroidInfo` i `VmAndroidStatus`), po których sesja zatrzymuje się sama. Schemat przyjmuje od 1 do 1440, limit Operatora to 240 (`DANACO_TOOLS_VM_MAX_TTL_MIN`). Domyślnie brak: bez samoczynnego zatrzymania po stronie narzędzia, a przy sesji, która już działała, obowiązuje limit (z `get_on_stop` i `target_dir`) z poprzedniego startu. |
 | `get_on_stop` | array<string> | nie | Ścieżki w maszynie pobierane do `target_dir` przed samoczynnym zatrzymaniem, do 100 pozycji; wymaga `ttl_min` i `target_dir`. Domyślnie brak. |
 | `target_dir` | string | nie | Katalog docelowy na serwerze dla `get_on_stop`. Domyślnie brak. |
 | `profile` | `phone`, `tablet` | nie | Rodzaj urządzenia. Domyślnie `phone`. |
@@ -90,7 +90,7 @@ ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.
 - `ERR session_limit: Limit Operatora: najwyżej 4 sesji maszyn naraz; działają: ….` — zatrzymaj zbędną sesję.
 - `EXIT 1 …` z komunikatem klienta — start odrzucony przez usługę maszyn; sesja nie powstała.
-- Dopisek `sesja już działała — bez ponownego startu z wzorca` oznacza, że maszyna nie została odtworzona: pliki i stan z wcześniejszej pracy zostają.
+- Dopisek `sesja już działała — bez ponownego startu z wzorca` oznacza, że maszyna nie została odtworzona: pliki i stan z wcześniejszej pracy zostają. Bez nowego `ttl_min` obowiązuje dotychczasowy limit bezczynności, co wiersz gotowości oznacza dopiskiem `(limit z poprzedniego startu)`.
 - `target_dir` jest sprawdzany dopiero przy samoczynnym zatrzymaniu; gdy pobranie się nie uda (także przez konflikt z istniejącym plikiem o innej treści), maszyna działa dalej i zajmuje gniazdo.
 - Błąd wysyłki `upload_dir` oznacza wynik jako błąd, choć sesja już działa; ponów samą wysyłkę przez `VmAndroidUpload`.
 

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,6 +6,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ToolContext } from "../core/index.ts";
+import { profileOf } from "./call.ts";
+import type { Call } from "./call.ts";
 
 /** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/vm`. */
 const AREA = "vm";
@@ -49,8 +52,16 @@ function emptyState(): VmState {
   return { skills: {}, machines: {}, etags: {}, counter: 0 };
 }
 
-function machineKey(pool: string, vmSession: string): string {
-  return pool + "/" + vmSession;
+/** Klucz stanu maszyny: pula i sesja, a w puli studia także profil, bo każdy profil jest osobnym sandboxem. */
+function machineKey(pool: string, vmSession: string, profile = ""): string {
+  return pool + "/" + vmSession + (pool === "design-studio" && profile !== "" ? "/" + profile : "");
+}
+
+/** Klucz istniejącego wpisu; w puli studia bez profilu wskazuje jedyny otwarty sandbox sesji. */
+function resolveKey(state: VmState, pool: string, vmSession: string, profile: string): string {
+  if (pool !== "design-studio" || profile !== "") return machineKey(pool, vmSession, profile);
+  const keys = Object.keys(state.machines).filter((key) => state.machines[key]?.pool === pool && state.machines[key]?.vmSession === vmSession);
+  return keys.length === 1 && keys[0] !== undefined ? keys[0] : machineKey(pool, vmSession);
 }
 
 function loadState(context: ToolContext): VmState {
@@ -74,24 +85,30 @@ function newMachine(pool: string, vmSession: string, now: number): MachineRecord
   return { pool, vmSession, startedAt: now, usedAt: now, ttlMin: null, getOnStop: [], getTarget: "", profile: "", uploaded: {}, fetched: {}, screen: null, launchedAt: null, launchStamp: null, busy: {} };
 }
 
-function updateMachine<T>(context: ToolContext, pool: string, vmSession: string, change: (machine: MachineRecord) => T): T {
+function updateMachine<T>(context: ToolContext, pool: string, vmSession: string, change: (machine: MachineRecord) => T, profile = ""): T {
   return updateState(context, (state) => {
-    const key = machineKey(pool, vmSession);
-    const machine = state.machines[key] ?? newMachine(pool, vmSession, context.clock.now());
+    const key = resolveKey(state, pool, vmSession, profile);
+    const machine = state.machines[key] ?? { ...newMachine(pool, vmSession, context.clock.now()), profile };
     state.machines[key] = machine;
     return change(machine);
   });
 }
 
-function findMachine(context: ToolContext, pool: string, vmSession: string): MachineRecord | undefined {
-  return loadState(context).machines[machineKey(pool, vmSession)];
+/** Zmiana wpisu maszyny wywołania: pula, sesja i profil sandboxa studia. */
+function updateCallMachine<T>(call: Call, change: (machine: MachineRecord) => T): T {
+  return updateMachine(call.context, call.pool, call.vmSession, change, profileOf(call));
 }
 
-function forgetMachine(context: ToolContext, pool: string, vmSession: string): void {
+function findMachine(context: ToolContext, pool: string, vmSession: string, profile = ""): MachineRecord | undefined {
+  const state = loadState(context);
+  return state.machines[resolveKey(state, pool, vmSession, profile)];
+}
+
+function forgetMachine(context: ToolContext, pool: string, vmSession: string, profile = ""): void {
   updateState(context, (state) => {
-    delete state.machines[machineKey(pool, vmSession)];
+    delete state.machines[resolveKey(state, pool, vmSession, profile)];
   });
 }
 
-export { AREA, STATE_FILE, emptyState, machineKey, loadState, updateState, updateMachine, findMachine, forgetMachine, newMachine };
+export { AREA, STATE_FILE, emptyState, machineKey, resolveKey, loadState, updateState, updateMachine, updateCallMachine, findMachine, forgetMachine, newMachine };
 export type { VmState, MachineRecord, ScreenRecord };

@@ -349,12 +349,14 @@ timer po 1m, stan co 1m; wynik 1000 zn. (najwyżej 200000)
 - `ERR not_found: Brak zadania work-999. Wykaz: action=list.` — błędny identyfikator albo zadanie usunięte przez `purge`.
 - `ERR invalid_argument: stop wymaga work_id, work_ids, tool albo all=true.` — `stop` nie ma zadania domyślnego.
 - `ERR invalid_argument: work_id: wymagane` — `rerun` i `priority` bez `work_id`.
+- `ERR permission_denied: Brak zgody na operator:priority: polecenie Operatora wymaga roli Operatora albo kontroli uprawnień.` — odmowa kontroli uprawnień dla `pause`, `resume`, `priority` i zmian w `limits` albo `timers`; przy ustawieniu Operatora `DANACO_TOOLS_TERMINAL_WORK_OPERATOR_CONTROL=off` te polecenia dają `ERR operator_only`.
 - `ERR not_queued` — `priority` dla zadania, które już działa albo się zakończyło.
 - `ERR not_finished` — `result` dla zadania działającego; bieżące wyjście podaje `output`.
 - `ERR rerun_unavailable` — brak zapisanego wejścia zadania; wywołaj narzędzie ponownie.
 - `ERR plan_stale` — zadanie z planu `purge` znów działa; wykonaj podgląd ponownie.
 - `ERR invalid_argument: cursor: oczekiwana wartość z wiersza cursor= poprzedniego wyniku.` — `cursor` przepisuje się dosłownie.
 - `stop` zadania zakończonego zwraca `work-16 już zakończone`, nie błąd.
+- `sessions` podaje wiersz `nazwa PID stan zadanie katalog`, np. `main - IDLE work-8 /srv/app`; znak `-` w miejscu PID oznacza sesję bez działającego procesu.
 - Odpytywanie `status` w pętli jest zbędne; śledzenie wyjścia zleca się raz narzędziem `Monitor`.
 
 ## Narzędzia powiązane

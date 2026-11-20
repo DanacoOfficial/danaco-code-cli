@@ -6,13 +6,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { ToolResult } from "../core/index.ts";
-import { flagOf, invalid, numberOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
+import { flagOf, invalid, numberOf, profileOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
 import type { Call, Input } from "./call.ts";
 import { CLIENT_OPERATIONS, TOUCH_ACTIONS, VNC_ACTIONS } from "./names.ts";
 import { failure, isRecord, shortHash } from "./output.ts";
 import { decodePng, diffRasters, encodePng, pngSize, transform } from "./png.ts";
 import type { Region } from "./png.ts";
-import { AREA, findMachine, updateMachine, updateState } from "./state.ts";
+import { AREA, findMachine, updateCallMachine, updateState } from "./state.ts";
 
 /** Wartość `diff_since` oznaczająca poprzedni zrzut tej sesji maszyny. */
 const LAST = "last";
@@ -38,7 +38,7 @@ function referencePath(call: Call): string {
   const since = textOf(call.input, "diff_since");
   if (since === "") return "";
   if (since !== LAST) return serverPath(call.context, "read", since, "diff_since");
-  return findMachine(call.context, call.pool, call.vmSession)?.screen?.path ?? "";
+  return findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.screen?.path ?? "";
 }
 
 function diffText(reference: string, current: Uint8Array): string {
@@ -72,7 +72,7 @@ function reduceImage(call: Call, path: string, bytes: Uint8Array): Uint8Array {
  * obrazem odniesienia `diff_since=last` zostaje wyłącznie zrzut pełny, bo zmniejszonego nie da się porównać z ekranem.
  */
 function rememberScreen(call: Call, path: string, full: { width: number; height: number } | null, whole: boolean): void {
-  updateMachine(call.context, call.pool, call.vmSession, (machine) => {
+  updateCallMachine(call, (machine) => {
     machine.screen = { path: whole ? path : (machine.screen?.path ?? ""), width: full?.width ?? 0, height: full?.height ?? 0 };
   });
 }
@@ -112,7 +112,7 @@ function actionOf(item: unknown): Input {
 function coordinate(call: Call, item: Input, name: string): string {
   const value = item[name];
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw invalid("Akcja " + String(item["action"]) + " wymaga pola " + name + " (liczba całkowita od 0).");
-  const screen = findMachine(call.context, call.pool, call.vmSession)?.screen;
+  const screen = findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.screen;
   const limit = screen === null || screen === undefined ? 0 : name.startsWith("x") ? screen.width : screen.height;
   if (limit > 0 && value >= limit) throw invalid("Akcja " + String(item["action"]) + ": " + name + "=" + value + " poza ekranem " + screen?.width + "x" + screen?.height + ".");
   return String(value);
@@ -212,6 +212,16 @@ async function runTouch(call: Call, actions: Input[]): Promise<ToolResult> {
   return { text: commands.length + "/" + commands.length + " akcji" };
 }
 
+/** Ruch przed kliknięciem: oba pola x i y dają własny ruch, brak obu wymaga wcześniejszego ruchu, jedno pole jest błędem. */
+function clickMove(call: Call, item: Input, pointed: boolean): string[] {
+  const hasX = item["x"] !== undefined;
+  const hasY = item["y"] !== undefined;
+  if (hasX && hasY) return ["move", coordinate(call, item, "x"), coordinate(call, item, "y")];
+  if (hasX || hasY) throw invalid("Akcja click wymaga obu pól x i y albo żadnego z nich.");
+  if (!pointed) throw invalid("Akcja click wymaga pól x i y albo wcześniejszej akcji move w tej samej serii.");
+  return [];
+}
+
 /**
  * Tokeny serii akcji VNC. Kliknięcie trafia w miejsce ostatniego ruchu wskaźnika w tej samej serii,
  * więc akcja click z polami x i y dostaje własny ruch, a bez nich wymaga wcześniejszej akcji move.
@@ -222,8 +232,7 @@ function vncTokens(call: Call, actions: Input[]): string[] {
   let pastes = 0;
   for (const item of actions) {
     const kind = String(item["action"]);
-    if (kind === "click" && item["x"] !== undefined && item["y"] !== undefined) tokens.push("move", coordinate(call, item, "x"), coordinate(call, item, "y"));
-    else if (kind === "click" && !pointed) throw invalid("Akcja click wymaga pól x i y albo wcześniejszej akcji move w tej samej serii.");
+    if (kind === "click") tokens.push(...clickMove(call, item, pointed));
     if (kind === "move" || kind === "click") pointed = true;
     if (kind === "paste" && (pastes += 1) > 1) throw invalid("Seria akcji może zawierać jedną akcję paste.", "Kolejny tekst wklej następnym wywołaniem.");
     tokens.push(...vncAction(call, item));
