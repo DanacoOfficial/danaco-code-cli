@@ -1,0 +1,234 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Test całościowy potoku cache: rozmowa Code CLI z narzędziem, wznowieniem z punktem rozwidlenia,
+// kompakcją i odmową 400 na zaślepce bramy, która liczy cache z oznaczonych prefiksów jak API.
+// Sprawdza TTL i nagłówki, znaczniki, bloki systemu z granicą, ponowienie, usage, księgę i panel.
+
+import { afterEach, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { canonicalJson } from "../../../src/cache/miss-diagnosis.ts";
+import { SCOPE_BETA } from "../../../src/cache/request-hook.ts";
+import { createBuiltinRegistry } from "../../../src/commands/index.ts";
+import type { Engine } from "../../../src/engine/index.ts";
+import { runSlash } from "../../../src/launcher/slash.ts";
+import { CacheEmulator, betasOf, cacheMarkers, resumePipelineSession, startPipelineSession } from "./gateway-stub.ts";
+import type { PipelineSession, RecordedRequest, StubBlock, StubReply, StubUsage } from "./gateway-stub.ts";
+
+type Row = Record<string, unknown>;
+
+const ONE_HOUR_BETA = "extended-cache-ttl-2025-04-11";
+const BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
+const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
+const INSTRUCTIONS = "Zasady projektu: odpowiadaj krótko.";
+const REFUSED = "odmowa 400";
+const REJECTION = "messages.1.content.0.cache_control: Extra inputs are not permitted";
+const ENV = { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "", DANACO_ENGINE_AUTO_COMPACT_TOKENS: "60000", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
+
+/** Odpowiedź zaślepki: indeks żądania i usage z emulatora; odmowa 400 nie ma usage. */
+interface Answer {
+  index: number;
+  usage: StubUsage | undefined;
+}
+
+let session: PipelineSession | undefined;
+let resumed: Engine | undefined;
+
+afterEach(async () => {
+  await resumed?.close("pipeline test finished");
+  resumed = undefined;
+  await session?.close();
+  session = undefined;
+});
+
+function lastText(request: RecordedRequest): string {
+  const content = (request.body["messages"] as Row[]).at(-1)?.["content"];
+  if (typeof content === "string") return content;
+  return (content as Row[]).map((block) => (typeof block["text"] === "string" ? block["text"] : "")).join("");
+}
+
+/** Narzędzie Read w pierwszej turze, streszczenie dla kompaktacji i jedna odmowa 400 wiadomości „odmowa 400”. */
+function conversation(emulator: CacheEmulator, answers: Answer[], dir: () => string): (request: RecordedRequest) => StubReply {
+  let refused = false;
+  return (request) => {
+    const text = lastText(request);
+    if (text === REFUSED && !refused) {
+      refused = true;
+      answers.push({ index: request.index, usage: undefined });
+      return { kind: "error", status: 400, message: REJECTION };
+    }
+    const usage = emulator.usage(request);
+    answers.push({ index: request.index, usage });
+    const tool = text.startsWith("narzędzie");
+    const reply = text === COMPACT_PROMPT ? "streszczenie rozmowy" : "odpowiedź " + String(request.index);
+    const blocks: StubBlock[] = tool ? [{ type: "tool_use", id: "toolu_1", name: "Read", input: { file_path: join(dir(), "DANACO.md") } }] : [{ type: "text", text: reply }];
+    return { kind: "stream", blocks, ...(tool ? { stop: "tool_use" } : {}), startUsage: usage, deltaUsage: { output_tokens: 5, cache_read_input_tokens: 0 } };
+  };
+}
+
+function markersAt(request: RecordedRequest, where: string): number[] {
+  return cacheMarkers(request.body)
+    .filter((marker) => marker.where === where)
+    .map((marker) => marker.index);
+}
+
+function lengthOf(request: RecordedRequest, field: "messages" | "tools"): number {
+  return (request.body[field] as unknown[] | undefined)?.length ?? 0;
+}
+
+function stripped(value: unknown): string {
+  return canonicalJson(JSON.parse(JSON.stringify(value), (key, item: unknown) => (key === "cache_control" ? undefined : item)));
+}
+
+function written(usage: StubUsage | undefined): number {
+  return (usage?.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage?.cache_creation?.ephemeral_1h_input_tokens ?? 0);
+}
+
+/** Kształt drutu: znaczniki, TTL, zasięg, nagłówki bet i bloki systemu z granicą, wspólne dla każdego żądania. */
+function expectWire(request: RecordedRequest, dir: string, staticText: string): void {
+  const markers = cacheMarkers(request.body);
+  const ttls = markers.map((marker) => marker.control["ttl"]);
+  expect(markers.length).toBeLessThanOrEqual(4);
+  for (const marker of markers) expect(Object.keys(marker.control).filter((key) => key !== "type" && key !== "ttl" && key !== "scope")).toEqual([]);
+  expect(new Set(ttls).size).toBe(1);
+  expect(markers.filter((marker) => marker.control["scope"] !== undefined).map((marker) => [marker.where, marker.index, marker.control["scope"]])).toEqual([["system", 1, "global"]]);
+  expect(betasOf(request).filter((beta) => beta === ONE_HOUR_BETA)).toHaveLength(ttls[0] === "1h" ? 1 : 0);
+  expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(1);
+  expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
+  const system = request.body["system"] as Row[];
+  expect(system).toHaveLength(4);
+  expect(system[0]!["cache_control"]).toBeUndefined();
+  expect(system[1]!["text"]).toBe(staticText);
+  expect(system[2]!["text"] as string).toStartWith("Working directory: " + dir);
+  expect(system[2]!["cache_control"]).toEqual({ type: "ephemeral", ttl: ttls[0] });
+  expect(system[3]!["text"] as string).toStartWith("Project instructions:");
+  expect(system[3]!["text"] as string).toContain(INSTRUCTIONS);
+  expect(system[3]!["cache_control"]).toBeUndefined();
+}
+
+function payloads(type: string): Row[] {
+  return session!
+    .journal()
+    .filter((event) => event["type"] === type)
+    .map((event) => event["payload"] as Row);
+}
+
+function lineValue(text: string, key: string): string | undefined {
+  return text
+    .split("\n")
+    .find((line) => line.startsWith(key + ": "))
+    ?.slice(key.length + 2);
+}
+
+test("potok cache: rozmowa z narzędziem, wznowieniem z rozwidleniem, kompakcją i odmową 400 na zaślepce bramy", async () => {
+  const emulator = new CacheEmulator();
+  const answers: Answer[] = [];
+  let dir = "";
+  session = await startPipelineSession(conversation(emulator, answers, () => dir), ENV, (path) => {
+    dir = path;
+    writeFileSync(join(path, "DANACO.md"), INSTRUCTIONS + "\n");
+  });
+  const signal = new AbortController().signal;
+  expect((await session.engine.send("narzędzie: przeczytaj DANACO.md", {}, signal)).end).toBe("completed");
+  expect((await session.engine.send("druga wiadomość", {}, signal)).end).toBe("completed");
+  const forkPoint = lengthOf(session.gateway.requests.at(-1)!, "messages");
+  await session.engine.close("restart");
+  resumed = await resumePipelineSession(session);
+  expect((await resumed.send("trzecia " + "t".repeat(240000), {}, signal)).end).toBe("completed");
+  expect((await resumed.send("czwarta " + "c".repeat(10000), {}, signal)).end).toBe("completed");
+  expect((await resumed.send(REFUSED, {}, signal)).end).toBe("completed");
+
+  const requests = session.gateway.requests;
+  const find = (text: string): RecordedRequest[] => requests.filter((request) => lastText(request).startsWith(text));
+  const [third] = find("trzecia");
+  const [compaction] = find(COMPACT_PROMPT);
+  const [fourth] = find("czwarta");
+  const [refused, retried] = find(REFUSED);
+  const before = requests.filter((request) => request.index < third!.index);
+  expect(requests.at(-1)).toBe(retried!);
+  expect(requests.map((request) => request.index)).toEqual(answers.map((answer) => answer.index));
+
+  // Narzędzie: wynik wywołania i doręczenie z pracy w tle wchodzą do rozmowy przed drugą wiadomością.
+  expect(before.some((request) => JSON.stringify(request.body["messages"]).includes('"tool_use_id":"toolu_1"'))).toBe(true);
+  expect(before.some((request) => JSON.stringify(request.body["messages"]).includes("<task-notification>"))).toBe(true);
+
+  // TTL, nagłówki i bloki systemu: blok stały z zasięgiem global ma te same bajty w każdym żądaniu.
+  const staticText = (requests[0]!.body["system"] as Row[])[1]!["text"] as string;
+  for (const request of requests) expectWire(request, dir, staticText);
+  for (const request of requests) expect(cacheMarkers(request.body)[0]!.control["ttl"]).toBe(request === compaction ? "5m" : "1h");
+  const planned = payloads("cache.planned");
+  expect(planned.filter((payload) => payload["querySource"] === "repl_main_thread").every((payload) => payload["reason"] === "subscriber" && payload["systemTtl"] === "1h")).toBe(true);
+  expect(planned.filter((payload) => payload["querySource"] === "compact")).toEqual([expect.objectContaining({ systemTtl: "5m", reason: "default", subscriber: true })]);
+
+  // Rozmieszczenie: znacznik końca na ostatniej wiadomości, przypięcie rozwidlenia po wznowieniu,
+  // cofnięty znacznik kompaktacji i limit czterech znaczników (bez znacznika narzędzi przy dwóch w wiadomościach).
+  for (const request of [...before, fourth!, refused!]) {
+    expect(markersAt(request, "messages")).toEqual([lengthOf(request, "messages") - 1]);
+    expect(markersAt(request, "tools")).toEqual([lengthOf(request, "tools") - 1]);
+  }
+  expect(markersAt(third!, "messages")).toEqual([forkPoint, lengthOf(third!, "messages") - 1]);
+  expect(markersAt(third!, "tools")).toEqual([]);
+  expect(markersAt(compaction!, "messages")).toEqual([forkPoint, lengthOf(compaction!, "messages") - 2]);
+
+  // Kompakcja: prefiks wspólny z turą (system, narzędzia, wiadomości) czyta cache tury.
+  expect(stripped(compaction!.body["system"])).toBe(stripped(third!.body["system"]));
+  expect(stripped(compaction!.body["tools"])).toBe(stripped(third!.body["tools"]));
+  expect(stripped((compaction!.body["messages"] as unknown[]).slice(0, lengthOf(third!, "messages")))).toBe(stripped(third!.body["messages"]));
+  const usageOf = (request: RecordedRequest): StubUsage => answers.find((answer) => answer.index === request.index)!.usage!;
+  const thirdUsage = usageOf(third!);
+  const compactionUsage = usageOf(compaction!);
+  expect(compactionUsage.cache_read_input_tokens).toBe(thirdUsage.cache_read_input_tokens! + written(thirdUsage));
+  expect(compactionUsage.cache_read_input_tokens! / (compactionUsage.input_tokens + compactionUsage.cache_read_input_tokens! + written(compactionUsage))).toBeGreaterThan(0.95);
+  expect(payloads("cache.compact")).toEqual([{ mode: "shared" }]);
+
+  // Odmowa 400: jedno ponowienie z tą samą treścią bez znacznika końca promptu.
+  expect(markersAt(retried!, "messages")).toEqual([]);
+  expect(stripped(retried!.body)).toBe(stripped(refused!.body));
+  expect(payloads("cache.degraded").map((payload) => payload["action"])).toEqual(["retry:prompt-end-mark", "retry-succeeded"]);
+
+  // Usage: klatki scalone maksimum, zapis policzony z koszyków TTL, jedna normalizacja w dzienniku.
+  const answered = answers.filter((answer) => answer.usage !== undefined);
+  const usages = payloads("usage.settled").map((payload) => payload["usage"] as Row);
+  const settled = payloads("cache.settled");
+  expect(usages).toHaveLength(answered.length);
+  expect(settled).toHaveLength(answered.length);
+  answered.forEach((answer, position) => {
+    const stub = answer.usage!;
+    expect(usages[position]).toMatchObject({ output_tokens: 5, cache_read_input_tokens: stub.cache_read_input_tokens, cache_creation_input_tokens: written(stub), cache_creation: { ephemeral_5m_input_tokens: stub.cache_creation?.ephemeral_5m_input_tokens ?? 0, ephemeral_1h_input_tokens: stub.cache_creation?.ephemeral_1h_input_tokens ?? 0 } });
+    expect(settled[position]!["usage"]).toMatchObject({ inputTokens: stub.input_tokens, outputTokens: 5, cacheReadTokens: stub.cache_read_input_tokens, cacheCreationTokens: written(stub) });
+  });
+
+  // Księga: zimny start, trafienia, ciągłość po wznowieniu, oczekiwany spadek po kompaktacji.
+  const lanes = settled.map((payload, position) => [answered[position]!.index, payload["lane"], payload["outcome"]]);
+  const main = settled.filter((payload) => payload["lane"] === "main");
+  const outcomeOf = (request: RecordedRequest): unknown => lanes.find(([index]) => index === request.index)?.[2];
+  expect(outcomeOf(requests[0]!)).toBe("cold");
+  for (const request of before.slice(1)) expect(outcomeOf(request)).toBe("hit");
+  expect(outcomeOf(third!)).toBe("hit");
+  expect((settled[answered.findIndex((answer) => answer.index === third!.index)]!["summary"] as Row)["requests"]).toBe(before.length + 1);
+  expect(lanes.find(([index]) => index === compaction!.index)?.[1]).toBe("compact");
+  expect(outcomeOf(fourth!)).toBe("expected");
+  expect(settled.find((payload) => payload["lane"] === "compact")!["tail"]).toMatchObject({ reason: "fork_tail_skip_cache_write" });
+  expect(settled.at(-1)).toMatchObject({ lane: "main", outcome: "miss", tail: { reason: "no_message_markers" } });
+
+  // Panel /cache: liczby z dziennika, wynik ostatniego żądania z księgi i znaczniki ostatniego żądania.
+  const outcome = await runSlash({ engine: resumed, registry: createBuiltinRegistry(), version: "1.1.0", cwd: dir }, "/cache");
+  const text = outcome?.kind === "text" ? outcome.text : "";
+  const reads = answered.reduce((sum, answer) => sum + (answer.usage!.cache_read_input_tokens ?? 0), 0);
+  const writes = answered.reduce((sum, answer) => sum + written(answer.usage), 0);
+  const writes1h = answered.reduce((sum, answer) => sum + (answer.usage!.cache_creation?.ephemeral_1h_input_tokens ?? 0), 0);
+  expect(text.split("\n")[0]).toStartWith("Prompt cache (main): " + String(main.length) + " requests · ");
+  expect(lineValue(text, "Żądania")).toBe(String(answered.length));
+  expect(lineValue(text, "Odczyt")).toBe(String(reads));
+  expect(lineValue(text, "Zapis")).toBe(String(writes) + " (1h: " + String(writes1h) + ")");
+  expect(lineValue(text, "Wynik ostatniego żądania")).toBe(String(main.at(-1)!["outcome"]));
+  expect(lineValue(text, "Wybór TTL")).toBe("1h (subscriber, repl_main_thread)");
+  expect(lineValue(text, "Degradacja")).toBe("retry-succeeded → spent");
+  expect(lineValue(text, "Kompaktacja")).toBe("shared");
+  const last = cacheMarkers(retried!.body);
+  expect(text).toContain("Znaczniki ostatniego żądania (" + String(last.length) + "):");
+  for (const marker of last) expect(text).toContain("\n  " + marker.where + "[" + String(marker.index) + "] · " + String(marker.control["ttl"]));
+});
