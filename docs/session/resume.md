@@ -181,9 +181,9 @@ pozostałe zakresy używają ich bez zmiany kształtu:
 | Typ | Pola |
 |---|---|
 | `SessionLaunch` | `{ kind: "new"; sessionId?: string; persist: boolean }` albo `{ kind: "resume"; target: { sessionId: string } \| { path: string }; fork: boolean; newSessionId?: string; resumeAt?: string; dropsTurn?: string; persist: boolean }` |
-| `SessionStore` | `id`, `dir`, `transcriptPath`, `persist`, `restored: LoadedTranscript \| undefined`, `kernel: SessionKernel`, `record(entry)`, `sync(history, turns)`, `compacted(preTokens)`, `cut(leafUuid, reason)`, `close()` |
+| `SessionStore` | `id`, `dir`, `transcriptPath`, `persist`, `restored: LoadedTranscript \| undefined`, `kernel: SessionKernel`, `record(entry)`, `sync(history, turns)`, `compacted(preTokens)`, `cut(leafUuid, reason)`, `restore(leafUuid, messages)` (przejście liścia na gałąź spoza bieżącego łańcucha, wpis `last-prompt` z `reason: "restore"`), `close()` (obraz jądra sesji `ImagePort.seal`, zwolnienie blokady) |
 | `LoadedTranscript` | `sessionId`, `cwd`, `model`, `title`, `messages: MessageParam[]`, `turns: TurnRecord[]`, `entries` (łańcuch), `leafUuid`, `permissionMode`, `pendingPermissions`, `lastActivity` (ms) |
-| `ImagePort` | `latest(sessionId): SessionImage \| undefined`, `store: ContentStore`, `afterTurn(kernel, turn)`, `fork(parent: SessionKernel, newId: string, bus: EventBus): SessionKernel` |
+| `ImagePort` | `latest(sessionId): SessionImage \| undefined`, `store: ContentStore`, `afterTurn(kernel, turn)`, `seal(kernel)`, `fork(parent: SessionKernel, newId: string, bus: EventBus): SessionKernel`; porty z zapisem na dysk tworzy `diskPorts(keys, env)` z `$REPO/src/session/store.ts`, a magazyn sesji używa obrazów wyłącznie przy `persist: true` |
 | `LockPort` | `acquire(dir, sessionId): void` (błąd przy sesji otwartej w żywym procesie), `release(): void` |
 
 ---
@@ -205,6 +205,7 @@ o liczbę nowych wpisów.
 | `DANACO_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS` | number | `0` | `0` bez limitu; liczba dodatnia: limit w ms; wartość ujemna albo nieliczbowa daje `3600000` | przerwana tura starsza niż limit nie jest kontynuowana | `transcript` (wpis), `inSession` (użycie) |
 | `DANACO_ENGINE_REWIND_REQUEST_MAX_AGE_MS` | number | `1800000` | liczba całkowita ≥ 0; `0` wyłącza limit | żądanie `rewind_conversation` przechowane dłużej niż limit jest odrzucane z powodem `expired` | `transcript` (wpis), `inSession` (użycie) |
 | `DANACO_SNAPSHOT_EVERY_N_TURNS` | number | `10` | liczba całkowita ≥ 0; `0` wyłącza obrazy okresowe | co tyle tur jądro sesji zapisuje obraz w magazynie treści sesji | `agents-identity` |
+| `DANACO_SNAPSHOT_INCREMENTAL` | boolean | `true` | `true` albo `false` | `true`: obraz bez zmian magazynów stanu od poprzedniego obrazu sesji nie jest zapisywany | `agents-identity` |
 
 ### 2.2 Flagi wiersza poleceń
 
@@ -349,7 +350,7 @@ Odwzorowanie: `session_start` z `transition: "migrated"`, `source: "history.json
 | `resume` po `sessionId` | `$ROOT/<id>` istnieje i ma transkrypt albo `history.json` | wczytanie, zdarzenie `session.transitioned` z `kind: "resume"`, `fromId` = `toId` = id |
 | `resume` po `sessionId` | brak katalogu albo plików | błąd `No conversation found with session ID: <id>`, kod 1, żaden katalog nie powstaje |
 | `resume` po `path` | plik `*.jsonl` istnieje | identyfikator sesji z pola `sessionId` wpisu `session_start`; zapis dopisuje do tego pliku |
-| `resume` z `fork: true` | — | nowy katalog `$ROOT/<newSessionId albo nowy UUID>`; `session_start` z `transition: "fork"`, `parentSessionId`, `parentLeafUuid`; kopia wpisów łańcucha z polami źródłowymi `uuid` i `sessionId` oraz polem `forkedFrom: {sessionId, messageUuid}`; jądro sesji docelowej przez `ImagePort.fork` (rozdział 3.11); transkrypt źródłowy bez zmian |
+| `resume` z `fork: true` | — | nowy katalog `$ROOT/<newSessionId albo nowy UUID>`; `session_start` z `transition: "fork"` (po `/branch`: `"branch"`, opcja `transition` w `SessionStoreOptions`), `parentSessionId`, `parentLeafUuid`; kopia wpisów łańcucha z polami źródłowymi `uuid` i `sessionId` oraz polem `forkedFrom: {sessionId, messageUuid}`; jądro sesji docelowej przez `ImagePort.fork` (rozdział 3.11); transkrypt źródłowy bez zmian |
 | `resume` z `resumeAt` | wpis istnieje w łańcuchu | wpis `last-prompt` z `leafUuid` = `resumeAt`, `reason: "resume_at"` |
 | `resume` z `dropsTurn` | odcinany zakres po `resumeAt` spełnia warunki | otwarcie jak wyżej |
 | `resume` z `dropsTurn` | warunek niespełniony | błąd z powodem: `declared turn id is not a UUID: <uuid>`, `range does not start with the declared turn prompt`, `declared turn id names a non-prompt user entry`, `range contains a compaction summary`, `range contains a user entry not attributable to the declared turn`, `range contains an unrecognized entry`; kod 1 |

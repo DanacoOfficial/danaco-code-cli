@@ -237,11 +237,18 @@ function loadEntries(parsed: ParsedTranscript, path: string, leaf: string | unde
   };
 }
 
+/** Wpisy bez treści tury na początku odcinanego zakresu: wpisy `system` i techniczne wpisy `user` bez numeru tury. */
+function isFurniture(entry: ConversationEntry): boolean {
+  return entry.type === "system" || (entry.type === "user" && entry.isMeta === true && entry.turn === undefined);
+}
+
 function droppedTurnRefusal(range: readonly ConversationEntry[], declared: ConversationEntry | undefined, turnId: string): string | undefined {
   if (!UUID_PATTERN.test(turnId)) return `declared turn id is not a UUID: ${turnId}`;
+  const start = range.findIndex((entry) => !isFurniture(entry));
+  if (start === -1) return undefined;
   if (declared?.type === "user" && declared.turn === undefined) return "declared turn id names a non-prompt user entry";
-  if (range[0]?.uuid !== turnId) return "range does not start with the declared turn prompt";
-  for (const entry of range.slice(1)) {
+  if (range[start]?.uuid !== turnId) return "range does not start with the declared turn prompt";
+  for (const entry of range.slice(start + 1)) {
     if (entry.type === "user" && entry.isCompactSummary === true) return "range contains a compaction summary";
     if (entry.type === "user" && entry.turn !== undefined) return "range contains a user entry not attributable to the declared turn";
     if (entry.type === "system" && !KNOWN_SUBTYPES.includes(entry.subtype)) return "range contains an unrecognized entry";

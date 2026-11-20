@@ -83,7 +83,7 @@ import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts"
 import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
-import { openSessionStore } from "../session/store.ts";
+import { diskPorts, openSessionStore } from "../session/store.ts";
 import type { SessionEntrypoint, SessionLaunch } from "../session/types.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
@@ -339,6 +339,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     cwd: options.cwd,
     model: options.model ?? keys.model,
     ...(options.entrypoint === undefined ? {} : { entrypoint: options.entrypoint }),
+    ...diskPorts(keys, options.env),
   });
   const session = { id: store.id, dir: store.dir };
   configureWorkflow({

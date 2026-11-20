@@ -77,8 +77,8 @@ interface TurnStart {
   content: string | ContentBlockParam[];
   operator: string[];
   batch?: DeliveryBatch;
-  /** Kontynuacja tury przerwanej: treść dołącza do ostatniej wiadomości `user`, a numer tury zostaje. */
-  continued?: boolean;
+  /** Kontynuacja tury przerwanej: liczba bloków kontynuacji na początku treści; treść dołącza do ostatniej wiadomości `user`, a numer tury zostaje. */
+  continuation?: number;
 }
 
 const NOTHING: LoopResult = { end: "completed", turns: 0, last: undefined };
@@ -144,7 +144,7 @@ class TurnDriver {
         return NOTHING;
       }
       const added = prompt === undefined ? content : [...content, ...blocks(prompt.content)];
-      return this.#run({ origin: "delivery", text: text ?? "", content: added, operator: text === undefined ? [] : [text], continued: true }, events, linked);
+      return this.#run({ origin: "delivery", text: text ?? "", content: added, operator: text === undefined ? [] : [text], continuation: content.length }, events, linked);
     });
   }
 
@@ -232,9 +232,10 @@ class TurnDriver {
   async #run(start: TurnStart, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
     const host = this.#host;
     const record = this.#open(start);
-    if (start.continued === true) this.#extend(blocks(start.content));
+    if (start.continuation !== undefined) this.#extend(blocks(start.content));
     else host.history.push({ role: "user", content: start.content });
-    host.signals.emit({ type: "turn_start", turn: record.number, at: host.now(), origin: start.origin, text: start.text });
+    const continuation = start.continuation === undefined ? {} : { continuation: start.continuation };
+    host.signals.emit({ type: "turn_start", turn: record.number, at: host.now(), origin: start.origin, text: start.text, ...continuation });
     if (start.batch !== undefined) this.#announce(start.batch);
     else if (start.operator.length > 0) host.signals.emit({ type: "operator_message", turn: record.number, at: host.now(), text: start.text });
     let result: LoopResult = { end: "aborted", turns: 0, last: undefined };

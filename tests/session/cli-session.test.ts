@@ -8,10 +8,27 @@
 // Pozycje `test.todo` to kryteria odbioru zakresów wdrożenia; zakres zamienia swoje pozycje w testy.
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, writeFileSync, writeSync } from "node:fs";
+import { hostname } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { systemClock } from "../../src/shared/index.ts";
+import { VirtualClock } from "../../src/core/clock.ts";
+import { EventBus } from "../../src/core/event-bus.ts";
+import { openJournal } from "../../src/core/journal.ts";
+import { resolveCoreConfig } from "../../src/core/keys.ts";
+import { SessionKernel } from "../../src/core/session-kernel.ts";
+import { historyStore, sessionIdentityStore } from "../../src/core/history.ts";
+import type { HistoryState, SessionIdentityState } from "../../src/core/history.ts";
 import { eventLines, eventText } from "../../src/hooks/danaco/control-base.ts";
+import { danacoMessages } from "../../src/hooks/danaco/messages-source.ts";
+import { SessionRole } from "../../src/hooks/danaco/work-mode/session-role.ts";
+import { IMAGE_EVENT, IMAGES_DIRECTORY, SessionImages } from "../../src/session/images.ts";
+import { LOCK_FILE } from "../../src/session/lock.ts";
+import { loadEntries, readTranscriptFile } from "../../src/session/transcript-reader.ts";
+import { AgentRun } from "../../src/tools/agents/runner.ts";
+import { AgentStore, readAgentsSettings } from "../../src/tools/agents/index.ts";
+import type { AgentRecord } from "../../src/tools/agents/index.ts";
 import {
   fileMode,
   messageTexts,
@@ -165,7 +182,19 @@ describe("transcript", () => {
     expect(resumed[1]).toBe("user: second question");
   }, 60_000);
 
-  test.todo("a session title from /rename or from a hook is appended as a custom-title row and read back on resume");
+  test("a session title from /rename or from a hook is appended as a custom-title row and read back on resume", async () => {
+    const service = await runService(sandbox, [], [userRow("first question"), userRow("/rename Release notes")]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    const path = transcriptFile(sandbox, id);
+    const title = readJsonl(path).find((row) => row["type"] === "custom-title");
+    const terminal = await runTerminal(sandbox, ["--resume", id], ["/exit"]);
+
+    expect(service.code).toBe(0);
+    expect(title).toMatchObject({ customTitle: "Release notes", source: "user", sessionId: id });
+    expect(loadEntries(readTranscriptFile(path), path).title).toBe("Release notes");
+    expect(terminal.code).toBe(0);
+    expect(screen(terminal.stdout)).toContain(`Resumed session ${id} (Release notes).`);
+  }, 60_000);
 
   test("the start of an Operator turn appends a file-history-snapshot row referring to the SessionCheckpoint point before the turn", async () => {
     await runCli(sandbox, ["-p", "first question"]);
@@ -200,7 +229,21 @@ describe("transcript", () => {
     expect(fileMode(transcriptFile(sandbox, id))).toBe(0o600);
   }, 60_000);
 
-  test.todo("--no-session-persistence in print mode leaves no session directory and is refused outside print mode");
+  test("--no-session-persistence in print mode leaves no session directory and is refused outside print mode", async () => {
+    const print = await runCli(sandbox, ["--no-session-persistence", "-p", "first question"]);
+    const service = await runService(sandbox, ["--no-session-persistence"], [userRow("hello")]);
+    const terminal = await runTerminal(sandbox, ["--no-session-persistence"], []);
+    const init = service.rows.find((row) => row["type"] === "system" && row["subtype"] === "init");
+
+    expect([print.code, service.code]).toEqual([0, 0]);
+    expect(print.stdout.trim()).toBe("reply 1");
+    expect(String(init?.["session_id"])).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(sessionIds(sandbox)).toEqual([]);
+    expect(readdirSync(sandbox.root).filter((name) => name.startsWith("danaco-code-session-"))).toEqual([]);
+    expect(terminal.code).toBe(1);
+    expect(screen(terminal.stdout)).toContain("Error: --no-session-persistence can only be used with --print mode.");
+    expect(sandbox.gateway.bodies).toHaveLength(2);
+  }, 60_000);
 
   test("hooks receive transcript_path of transcript.jsonl and read the last assistant text from it", async () => {
     await runCli(sandbox, ["-p", "first question"]);
@@ -528,8 +571,113 @@ describe("inSession", () => {
 });
 
 describe("agents-identity", () => {
-  test.todo("the session identity and the turn history are rebuilt from events.jsonl on resume by the session kernel");
-  test.todo("a fork records the parent session in the events journal and in the first transcript rows");
-  test.todo("an agent worker started with --session-id and resumed with --resume keeps one session identifier");
-  test.todo("resuming a session held by a live process is refused unless --fork-session is given");
+  const config = resolveCoreConfig({});
+
+  /** Jądro sesji odtworzone z dziennika `events.jsonl`, a przy `fromImage` z najnowszego obrazu i zdarzeń po nim. */
+  async function rebuilt(id: string, fromImage: boolean): Promise<{ kernel: SessionKernel; imageSeq: number | undefined }> {
+    const journal = openJournal("jsonl", join(sessionDir(sandbox, id), "events.jsonl"));
+    await journal.load();
+    const kernel = new SessionKernel(id, new EventBus(journal, new VirtualClock("wall", systemClock), "block", 100), config);
+    kernel.register(sessionIdentityStore);
+    kernel.register(historyStore);
+    const images = new SessionImages(sandbox.sessionsRoot, config);
+    const image = fromImage ? images.latest(id) : undefined;
+    if (image !== undefined) kernel.restore(image, images.store);
+    kernel.replay(journal.replay((image?.seq ?? 0) + 1));
+    return { kernel, imageSeq: image?.seq };
+  }
+
+  const identityOf = (kernel: SessionKernel): SessionIdentityState => kernel.state<SessionIdentityState>(sessionIdentityStore.id);
+  const turnIdsOf = (kernel: SessionKernel): string[] => kernel.state<HistoryState>(historyStore.id).turns.map((turn) => turn.turnId);
+  const promptIds = (id: string): string[] => readJsonl(transcriptFile(sandbox, id)).filter((row) => row["origin"] === "operator").map((row) => String(row["uuid"]));
+
+  test("the session identity and the turn history are rebuilt from events.jsonl on resume by the session kernel", async () => {
+    const env = { DANACO_SNAPSHOT_EVERY_N_TURNS: "1" };
+    await runCli(sandbox, ["-p", "first question"], { env });
+    const id = sessionIds(sandbox)[0] ?? "";
+    const closed = await rebuilt(id, false);
+    const run = await runCli(sandbox, ["--resume", id, "-p", "second question"], { env });
+    const full = await rebuilt(id, false);
+    const fromImage = await rebuilt(id, true);
+    const events = readJsonl(join(sessionDir(sandbox, id), "events.jsonl"));
+    const transitioned = events.find((row) => row["type"] === "session.transitioned");
+
+    expect(run.code).toBe(0);
+    expect(identityOf(closed.kernel).id).toBe(id);
+    expect(turnIdsOf(closed.kernel)).toEqual(promptIds(id).slice(0, 1));
+    expect(turnIdsOf(full.kernel)).toEqual(promptIds(id));
+    expect(closed.kernel.state<HistoryState>(historyStore.id).turns).toEqual(full.kernel.state<HistoryState>(historyStore.id).turns.slice(0, 1));
+    expect(transitioned?.["payload"]).toMatchObject({ kind: "resume", fromId: id, toId: id });
+    expect(fromImage.imageSeq).toBeGreaterThan(0);
+    expect(existsSync(join(sessionDir(sandbox, id), IMAGES_DIRECTORY))).toBe(true);
+    expect(identityOf(fromImage.kernel)).toEqual(identityOf(full.kernel));
+    expect(turnIdsOf(fromImage.kernel)).toEqual(turnIdsOf(full.kernel));
+    expect(full.kernel.invariants().ok).toBe(true);
+  }, 120_000);
+
+  test("a fork records the parent session in the events journal and in the first transcript rows", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const parent = sessionIds(sandbox)[0] ?? "";
+    const forked = await runCli(sandbox, ["--resume", parent, "--fork-session", "-p", "forked question"]);
+    const child = sessionIds(sandbox).find((id) => id !== parent) ?? "";
+    const first = readJsonl(join(sessionDir(sandbox, child), "events.jsonl"))[0];
+    const afterFork = await rebuilt(child, true);
+    const resumed = await runCli(sandbox, ["--resume", child, "-p", "after the fork"]);
+    const afterResume = await rebuilt(child, true);
+    const role = new SessionRole({ notice: { messages: danacoMessages(), modernize: (text: string) => text }, env: {}, configFile: "", peerPrefix: "", markers: null, password: null, transcript: null, uidAccount: () => "" });
+
+    expect([forked.code, resumed.code]).toEqual([0, 0]);
+    expect(first).toMatchObject({ type: IMAGE_EVENT, sessionId: child, payload: { parentSessionId: parent } });
+    expect(identityOf(afterFork.kernel)).toMatchObject({ id: child, kind: "fork", parentId: parent });
+    expect(identityOf(afterResume.kernel)).toMatchObject({ id: child, kind: "fork", parentId: parent });
+    expect(readJsonl(transcriptFile(sandbox, child))[0]).toMatchObject({ subtype: "session_start", transition: "fork", parentSessionId: parent });
+    expect(role.forkParent(transcriptFile(sandbox, child), child)).toBe(parent);
+    expect(role.forkParent(transcriptFile(sandbox, parent), parent)).toBe("");
+  }, 120_000);
+
+  test("an agent worker started with --session-id and resumed with --resume keeps one session identifier", async () => {
+    const parent = randomUUID();
+    const env = { ...sandbox.env, USER: "tester", DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE: join(sandbox.root, "agents", "{user}") };
+    const store = new AgentStore(readAgentsSettings(env), parent, "tester");
+    const record: AgentRecord = {
+      number: 1, id: randomUUID(), session: parent, type: "ogolny", model: "", description: "task", task: "task", state: "starting",
+      startedAt: new Date().toISOString(), endedAt: null, systemAccount: "tester", modelAccount: null, workingDirectory: "",
+      lastStep: "", result: "", error: "", turns: 0, runnerPid: null, processPid: null, role: "", roleName: "", effort: "",
+      maxTurns: 0, budgetUsd: 0, writeScope: [], worktree: false, totalCostUsd: 0, notify: "finish", resumes: 0, cliSession: "",
+      cliSessionCreated: false, channelKey: "channel", lastRequest: null,
+    };
+    store.save(record);
+    const agent = new AgentRun(store, record, readAgentsSettings(env), systemClock, env);
+    const work = async (text: string): Promise<number> => {
+      const args = agent.record.cliSessionCreated ? ["--resume", agent.record.cliSession] : ["--session-id", agent.record.id];
+      const run = await runService(sandbox, args, [userRow(text)], { env: agent.cliEnvironment() });
+      for (const row of run.rows) agent.handleLine(JSON.stringify(row));
+      return run.code;
+    };
+    const codes = [await work("first task"), await work("second task")];
+    const rows = readJsonl(transcriptFile(sandbox, record.id));
+
+    expect(codes).toEqual([0, 0]);
+    expect(sessionIds(sandbox)).toEqual([record.id]);
+    expect(agent.record.cliSession).toBe(record.id);
+    expect(rows.filter((row) => row["origin"] === "operator").map((row) => row["turn"])).toEqual([1, 2]);
+    expect(rows[0]).toMatchObject({ subtype: "session_start", sessionKind: "bg", parentSessionId: parent });
+    expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first task", "assistant: reply 1", "user: second task"]);
+  }, 120_000);
+
+  test("resuming a session held by a live process is refused unless --fork-session is given", async () => {
+    await runCli(sandbox, ["-p", "first question"]);
+    const id = sessionIds(sandbox)[0] ?? "";
+    const lock = { pid: process.pid, startedAt: new Date().toISOString(), hostname: hostname(), sessionId: id };
+    writeFileSync(join(sessionDir(sandbox, id), LOCK_FILE), JSON.stringify(lock) + "\n", { mode: 0o600 });
+    const refused = await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const forked = await runCli(sandbox, ["--resume", id, "--fork-session", "-p", "forked question"]);
+
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain(`Error: Session ${id} is open in process ${process.pid}.`);
+    expect(forked.code).toBe(0);
+    expect(sessionIds(sandbox)).toHaveLength(2);
+    expect(sandbox.gateway.bodies).toHaveLength(2);
+    expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: forked question"]);
+  }, 120_000);
 });

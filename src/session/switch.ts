@@ -13,7 +13,7 @@ import type { EnvSource } from "../config/index.ts";
 import { readEngineKeys } from "../engine/keys.ts";
 import { readSession, sessionPlace, sessionsOfDirectory, sessionsTitled } from "./locate.ts";
 import type { SessionPlace, SessionSummary } from "./locate.ts";
-import { openSessionStore } from "./store.ts";
+import { diskPorts, openSessionStore } from "./store.ts";
 
 interface SessionListing {
   sessionId: string;
@@ -31,8 +31,8 @@ interface SessionDirectory {
 /** Sesje katalogu roboczego, rozwidlenie sesji i tura w tle w sesji rozwidlonej. */
 interface SessionSwitcher {
   directory(): SessionDirectory;
-  /** Nowa sesja z kopią łańcucha sesji `source`; zwraca jej identyfikator. */
-  fork(source: string): Promise<string>;
+  /** Nowa sesja z kopią łańcucha sesji `source` i przejściem `transition` we wpisie `session_start`; zwraca jej identyfikator. */
+  fork(source: string, transition: "fork" | "branch"): Promise<string>;
   startTurn(sessionId: string, prompt: string): boolean;
 }
 
@@ -103,7 +103,7 @@ function resumeSwitch(switcher: SessionSwitcher, current: string, value: string 
 }
 
 async function forkSwitch(switcher: SessionSwitcher, current: string, prompt: string | undefined): Promise<SwitchOutcome> {
-  const forked = await switcher.fork(current);
+  const forked = await switcher.fork(current, "fork");
   if (prompt === undefined) return { text: forkedText(forked), error: false };
   const started = switcher.startTurn(forked, prompt);
   const note = started ? "The prompt runs in the forked session in the background." : "The prompt could not be started in the forked session.";
@@ -113,7 +113,7 @@ async function forkSwitch(switcher: SessionSwitcher, current: string, prompt: st
 async function branchSwitch(switcher: SessionSwitcher, current: string, requested: string | undefined): Promise<SwitchOutcome> {
   const directory = switcher.directory();
   const title = branchTitle(directory.find(current)[0]?.title, requested, directory.titles());
-  const branched = await switcher.fork(current);
+  const branched = await switcher.fork(current, "branch");
   return { text: branchedText(title, branched, current), error: false, open: { sessionId: branched, title } };
 }
 
@@ -149,8 +149,9 @@ function createSessionSwitcher(env: EnvSource, cwd: string): SessionSwitcher {
   const keys = readEngineKeys(env);
   return {
     directory: () => sessionDirectory(sessionPlace(keys), cwd),
-    async fork(source) {
-      const store = await openSessionStore(keys, { kind: "resume", target: { sessionId: source }, fork: true, persist: true }, { env, cwd, model: keys.model });
+    async fork(source, transition) {
+      const launch = { kind: "resume" as const, target: { sessionId: source }, fork: true, persist: true };
+      const store = await openSessionStore(keys, launch, { env, cwd, model: keys.model, transition, ...diskPorts(keys, env) });
       await store.close();
       return store.id;
     },

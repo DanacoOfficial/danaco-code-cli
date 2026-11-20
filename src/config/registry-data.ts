@@ -3719,6 +3719,29 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_SNAPSHOT_EVERY_N_TURNS",
+    kind: "number",
+    fallback: 10,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Co ile zakończonych tur jądro sesji Code CLI zapisuje obraz stanu tożsamości sesji i historii tur w katalogu images katalogu sesji. Liczba całkowita nieujemna; wartość 0 wyłącza obrazy okresowe, a obraz przy rozwidleniu i przy zamknięciu sesji powstaje nadal. Wznowienie odtwarza stan z najnowszego obrazu i dalszych zdarzeń dziennika events.jsonl.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Obrazy zapisane wcześniej pozostają w katalogu sesji i są używane przy wznowieniu.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_SNAPSHOT_INCREMENTAL",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Pomija zapis obrazu jądra sesji Code CLI, gdy żaden magazyn stanu nie zmienił się od poprzedniego obrazu tej sesji. Wartość false zapisuje każdy obraz okresowy i obraz przy zamknięciu sesji.",
+    effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_STORE_LOCK_TIMEOUT_MINUTES",
     kind: "number",
     fallback: 10,

@@ -36,6 +36,7 @@ import { bootSession } from "./launcher/boot.ts";
 import { runSlash } from "./launcher/slash.ts";
 import type { SlashOutcome } from "./launcher/slash.ts";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { permissionEntry } from "./session/resume.ts";
 import type { PermissionEntry } from "./session/resume.ts";
 import { hostApproved } from "./session/rewind.ts";
@@ -389,8 +390,17 @@ async function serviceMode(
     onClassifierPort: classifier.bind,
     hooks,
     applicationServers,
+    ...sideQuestionFork(argv, options),
     ...(options.attachServe && options.socket ? { serveSocket: options.socket } : {}),
   });
+}
+
+/**
+ * Pytanie poboczne `/btw` biegnie w osobnym procesie Code CLI z flagami bieżącego wywołania; treść wiadomości
+ * podana w argumentach zastąpiłaby pytanie z wejścia, dlatego wtedy proces dostaje wyłącznie flagi rozwidlenia.
+ */
+function sideQuestionFork(argv: readonly string[], options: CliOptions): { forkCommand: string[]; forkArguments: readonly string[] } {
+  return { forkCommand: [process.execPath, fileURLToPath(import.meta.url)], forkArguments: options.prompt === undefined ? argv : [] };
 }
 
 /** Flagi sesji: sesja terminala rozstrzyga brak sesji i wybór z wykazu inaczej niż tryb wydruku i usługi. */

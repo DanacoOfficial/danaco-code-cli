@@ -15,6 +15,7 @@ import type {
   EntryBase,
   FileHistorySnapshotEntry,
   LastPromptFields,
+  LoadedTranscript,
   RecordedMetadata,
   SystemEntry,
   SystemFields,
@@ -102,6 +103,12 @@ function itemOf(entry: ConversationEntry, kind: ChainKind): ChainItem {
   return item;
 }
 
+/** Pozycje łańcucha wczytanej rozmowy: pierwszy wpis każdej wiadomości, jej rozszerzenia i wpisy `system`. */
+function chainItems(restored: Pick<LoadedTranscript, "entries" | "anchors">): ChainItem[] {
+  const firsts = new Set(restored.anchors.map((anchor) => anchor.first));
+  return restored.entries.map((entry) => itemOf(entry, entry.type === "system" ? "system" : firsts.has(entry.uuid) ? "message" : "extension"));
+}
+
 function lastPrompt(items: readonly ChainItem[]): string {
   return [...items].reverse().find((item) => item.prompt !== undefined)?.prompt ?? "";
 }
@@ -168,6 +175,18 @@ class TranscriptChain {
   cutTo(position: number, reason: CutReason): void {
     for (const item of this.#items.slice(position + 1)) this.#positions.delete(item.uuid);
     this.#items = this.#items.slice(0, position + 1);
+    this.#markLeaf(reason);
+  }
+
+  /** Łańcuch przechodzi na gałąź `items` tego samego pliku; bieżące wpisy zostają w pliku poza łańcuchem. */
+  switchTo(items: readonly ChainItem[], reason: CutReason): void {
+    this.#items = [];
+    this.#positions.clear();
+    for (const item of items) this.#index(item);
+    this.#markLeaf(reason);
+  }
+
+  #markLeaf(reason: CutReason): void {
     const leaf = this.leaf;
     if (leaf !== undefined) this.metadata({ type: "last-prompt", leafUuid: leaf, explicit: true, reason, lastPrompt: lastPrompt(this.#items) });
   }
@@ -182,6 +201,7 @@ export {
   CODE_CLI_VERSION,
   TranscriptChain,
   blockCount,
+  chainItems,
   contentBlocks,
   contentText,
   conversationEntry,

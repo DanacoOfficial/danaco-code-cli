@@ -4,12 +4,14 @@
 // Version: 1.1.0
 //
 // Testy potoku sesji na zaślepce bramy: jądro sesji jako tożsamość sesji, tytuł z hooka, ścieżka
-// transkryptu dla hooków, sesja bez zapisu, rozwidlenie po kompakcji i przerwanie procesu w turze.
+// transkryptu dla hooków, sesja bez zapisu, rozwidlenie po kompakcji, przywrócenie gałęzi rozmowy
+// i przerwanie procesu w turze.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createEngine } from "../../src/engine/index.ts";
+import { conversationFor } from "../../src/engine/conversation.ts";
 import type { Engine } from "../../src/engine/index.ts";
 import { readEngineKeys } from "../../src/engine/keys.ts";
 import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
@@ -159,7 +161,39 @@ test("the uuid chain stays whole after a compaction and after a fork, and the fo
   expect(rows.some((row) => row["subtype"] === "compact_boundary" && row["parentUuid"] === null)).toBe(true);
   expect(loaded.turns.map((turn) => [turn.number, turn.index])).toEqual([[1, null], [2, 1]]);
   expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})[1]).toBe("user: second question");
-  expect(eventsOf(forkId).find((event) => event["type"] === "session.identified")?.["payload"]).toEqual({ id: forkId, parentId });
+  expect(eventsOf(forkId)[0]).toMatchObject({ type: "session.image", sessionId: forkId, payload: { parentSessionId: parentId } });
+  expect(eventsOf(forkId).some((event) => event["type"] === "session.identified")).toBe(false);
+}, 60_000);
+
+test("restoring a branch moves the leaf with a last-prompt row of reason restore and keeps the turn history of the branch", async () => {
+  const engine = await engineFor();
+  const id = engine.session.id;
+  const signal = new AbortController().signal;
+  for (const text of ["one", "two", "three"]) await engine.send(text, {}, signal, { follow: false });
+  const control = conversationFor(id);
+  const cut = await control?.truncate(2);
+  await engine.send("another two", {}, signal, { follow: false });
+  const written = readJsonl(transcriptFile(sandbox, id)).length;
+  const restored = await control?.restore(cut?.branch ?? "");
+  const afterRestore = readJsonl(transcriptFile(sandbox, id));
+  await engine.send("four", {}, signal, { follow: false });
+  const history = engine.turns().map((turn) => turn.message);
+  await engine.close("test finished");
+  const store = await openSessionStore(readEngineKeys(sandbox.env), resumeOf(id), { env: sandbox.env, cwd: sandbox.cwd, model: "m" });
+  const turnIds = store.kernel.state<HistoryState>("history").turns.map((turn) => turn.turnId);
+  await store.close();
+  const rows = readJsonl(transcriptFile(sandbox, id));
+  const prompts = (text: string): Row[] => rows.filter((row) => row["origin"] === "operator" && (row["message"] as Row)["content"] === text);
+
+  expect(restored?.restored).toBe(true);
+  expect(afterRestore.slice(written)).toEqual([expect.objectContaining({ type: "last-prompt", leafUuid: cut?.branch, reason: "restore", lastPrompt: "three" })]);
+  expect(prompts("two")).toHaveLength(1);
+  expect(prompts("three")).toHaveLength(1);
+  expect(prompts("four")[0]).toMatchObject({ turn: 4, parentUuid: cut?.branch });
+  expect(history).toEqual(["one", "two", "three", "four"]);
+  expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})).toEqual(["user: one", "assistant: reply 1", "user: two", "assistant: reply 2", "user: three", "assistant: reply 3", "user: four"]);
+  expect(store.restored?.turnIds).toEqual(["one", "two", "three", "four"].map((text) => String(prompts(text)[0]?.["uuid"])));
+  expect(turnIds).toEqual(store.restored?.turnIds ?? []);
 }, 60_000);
 
 test("a process killed during a turn leaves a transcript that is resumed with the rows written before the kill", async () => {

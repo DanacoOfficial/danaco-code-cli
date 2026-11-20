@@ -174,6 +174,8 @@ interface ImagePort {
   latest(sessionId: string): SessionImage | undefined;
   store: ContentStore;
   afterTurn(kernel: SessionKernel, turn: number): void;
+  /** Obraz przy zamknięciu sesji. */
+  seal(kernel: SessionKernel): void;
   fork(parent: SessionKernel, newId: string, bus: EventBus): SessionKernel;
 }
 
@@ -196,6 +198,8 @@ interface SessionStore {
   sync(history: MessageParam[], turns: readonly TurnRecord[]): void;
   compacted(preTokens: number): void;
   cut(leafUuid: string, reason: CutReason): void;
+  /** Liść przechodzi na gałąź `leafUuid` spoza bieżącego łańcucha; `messages` to jej wiadomości w historii rozmowy. */
+  restore(leafUuid: string, messages: readonly MessageParam[]): void;
   /** Nasłuch sygnałów tur; wynik dokłada zapis transkryptu do zdarzeń pętli rozmowy. */
   follow(signals: LoopSignals, history: MessageParam[], turns: readonly TurnRecord[]): (events: LoopEvents) => LoopEvents;
   close(): Promise<void>;
