@@ -105,7 +105,7 @@ Pełna analiza projektu:
 ```
 
 ```text
-PASS an-1: błędy 0, ostrzeżenia 1, informacje 0 | pliki 3 | lint ruff 0, format ruff 1, złożoność max 1 (próg 15, funkcji 3), duplikacja 0.0% (próg 5) | 0.01s | odcisk 000245608f6183e0
+PASS an-1: błędy 0, ostrzeżenia 1, informacje 0 | pliki 3 | lint ruff 0, format ruff 1, złożoność max 1 (próg 15, funkcji 3), duplikacja 0.0% (próg 5) | 0.01s | odcisk <odcisk-1>
 W narzedzia.py [ruff] plik wymaga formatowania
 uwaga: types: projekt nie ma skonfigurowanego narzędzia
 ```
@@ -147,7 +147,7 @@ Analiza częściowa wybranych kontroli w katalogu `src`:
 ```
 
 ```text
-PASS an-7: błędy 0, ostrzeżenia 0, informacje 0 | pliki 1 (zakres częściowy) | złożoność max 1 (próg 15, funkcji 1), duplikacja 0.0% (próg 5) | 0.00s | odcisk 000245608f6183e0
+PASS an-7: błędy 0, ostrzeżenia 0, informacje 0 | pliki 1 (zakres częściowy) | złożoność max 1 (próg 15, funkcji 1), duplikacja 0.0% (próg 5) | 0.00s | odcisk <odcisk-1>
 ```
 
 Wykaz narzędzi projektu:
@@ -170,7 +170,7 @@ Projekt TypeScript z błędem typu i konfiguracją prettier:
 ```
 
 ```text
-FAIL an-1: błędy 1, ostrzeżenia 3, informacje 0 | pliki 5 | typy tsc 1, format prettier 3, złożoność max 1 (próg 15, funkcji 1), duplikacja 0.0% (próg 5) | 0.17s | odcisk 1792e71602c695ff
+FAIL an-1: błędy 1, ostrzeżenia 3, informacje 0 | pliki 5 | typy tsc 1, format prettier 3, złożoność max 1 (próg 15, funkcji 1), duplikacja 0.0% (próg 5) | 0.17s | odcisk <odcisk-2>
 E src/typy.ts:1:14 [tsc TS2322] Type 'string' is not assignable to type 'number'.
 W package.json [prettier] plik wymaga formatowania
 W src/brzydki.ts [prettier] plik wymaga formatowania
@@ -185,7 +185,7 @@ Próg ostrzeżeń w projekcie Python (ten sam stan co w pierwszym przykładzie):
 ```
 
 ```text
-FAIL an-1: błędy 0, ostrzeżenia 1, informacje 0 | pliki 3 | lint ruff 0, format ruff 1, złożoność max 1 (próg 15, funkcji 3), duplikacja 0.0% (próg 5) | 0.02s | odcisk 000245608f6183e0
+FAIL an-1: błędy 0, ostrzeżenia 1, informacje 0 | pliki 3 | lint ruff 0, format ruff 1, złożoność max 1 (próg 15, funkcji 3), duplikacja 0.0% (próg 5) | 0.02s | odcisk <odcisk-1>
 W narzedzia.py [ruff] plik wymaga formatowania
 uwaga: types: projekt nie ma skonfigurowanego narzędzia
 ```

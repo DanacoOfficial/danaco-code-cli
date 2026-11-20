@@ -85,7 +85,7 @@ Ogniska zmian (git, 90 dni) (6):
   src/math.ts 1
   tests/math.test.ts 1
   tsconfig.json 1
-Pełny profil: $DANACO_SESSION/native/lsp/profile/f6af902ce26324ce.json
+Pełny profil: $DANACO_SESSION/native/lsp/profile/<skrót-1>.json
 ```
 
 Wybrane sekcje z limitem pozycji (drugi odczyt w sesji):
@@ -107,7 +107,7 @@ Ogniska zmian (git, 90 dni) (6):
   README.md 1
   src/app.ts 1
   … oraz 3 kolejnych (parametr limit)
-Pełny profil: $DANACO_SESSION/native/lsp/profile/f6af902ce26324ce.json
+Pełny profil: $DANACO_SESSION/native/lsp/profile/<skrót-1>.json
 ```
 
 Odczyt bieżący wybranych sekcji:
@@ -122,7 +122,7 @@ Punkty wejścia (1):
   src/app.ts ← package.json:main
 Instrukcje (1):
   README.md (41 B) App
-Pełny profil: $DANACO_SESSION/native/lsp/profile/f6af902ce26324ce.json
+Pełny profil: $DANACO_SESSION/native/lsp/profile/<skrót-1>.json
 ```
 
 W przykładach katalog próby zapisano jako `/srv/app`.
