@@ -30,9 +30,12 @@ interface InboxEnvelope extends InboxMessage {
   payload?: string;
 }
 
+/** Nazwy nadawców, które nie są agentami zespołu. */
 const NON_SENDER: readonly string[] = ["user", "system"];
+/** Nazwa prowadzącego zespół agentów. */
 const TEAM_LEAD = "team-lead";
 
+/** Sygnatura funkcji zwracającej bieżący czas w milisekundach. */
 type Now = () => number;
 
 /**

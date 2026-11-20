@@ -18,7 +18,9 @@ import { defineGroup, groupNames, readGroup } from "../config/index.ts";
 import type { EnvSource, Values } from "../config/index.ts";
 import type { TeamMember, TeamState } from "./shared-types.ts";
 
+/** Wersja formatu dokumentu zespołu zapisywanego na dysku. */
 const TEAM_VERSION = 1;
+/** Nazwa pliku dokumentu zespołu. */
 const TEAM_FILE_NAME = "zespol.json";
 
 /** Grupa konfiguracji zespołu: okres parkowania po rozwiązaniu zespołu, okres odpytywania skrzynki, sesja zdalna oraz limit rozsyłania. */
@@ -89,6 +91,7 @@ function stringOr(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 
+/** Sprawdza, czy wartość jest dokumentem zespołu o obsługiwanej wersji i z polem stanu. */
 function isNativeTeamDoc(value: unknown): value is NativeTeamDoc {
   if (typeof value !== "object" || value === null) return false;
   const doc = value as Record<string, unknown>;

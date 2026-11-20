@@ -15,6 +15,7 @@
 import type { AgentCompletion, AgentLauncher, AgentToolInput, ContextApi, ContextHandle } from "./shared-types.ts";
 import type { AgentId, AgentSpec } from "./types.ts";
 
+/** Stan uchwytu kontekstu agenta. */
 type ContextStatus = ContextHandle["status"];
 
 /**

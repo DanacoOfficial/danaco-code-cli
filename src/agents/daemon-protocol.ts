@@ -482,11 +482,13 @@ function parseDaemonOp(raw: unknown, maxCells: number): Result<DaemonOp, DanacoE
 /** Klasa błędu nadzorcy: ponowne uruchamianie, nieosiągalność, zacięcie, odłączenie albo inna. */
 type DaemonErrorClass = "respawning" | "unreachable" | "stalled" | "kicked" | "other";
 
+/** Komunikat zamknięcia połączenia, gdy sesja została otwarta w innym oknie. */
 const SESSION_OPENED_ELSEWHERE = "Session opened in another window";
 
 /** Kod odmowy ponownego uruchomienia przez wznowienie rozmowy otwartej w innym procesie Code CLI. */
 const RESUME_SESSION_LIVE_ELSEWHERE = "resume_session_live_elsewhere";
 
+/** Szczegółowy komunikat odmowy, gdy rozmowa jest już otwarta w innym uruchomionym procesie. */
 const SESSION_LIVE_ELSEWHERE_DETAIL =
   "This conversation is already open in another running Danaco Code session — use that one, or close it and try again";
 
