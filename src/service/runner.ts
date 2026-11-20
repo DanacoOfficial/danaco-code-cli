@@ -15,7 +15,10 @@ import type { Delivered } from "../tools/bridge/contract.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 import { toolDeliveryRow } from "./tool-events.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
+import { contextSnapshot } from "../commands/index.ts";
 import type { CommandEffect } from "../commands/index.ts";
+import type { SessionContext } from "../engine/engine.ts";
+import type { CompactRequest, CompactionOutcome } from "../engine/compactor.ts";
 import type { Usage } from "../sdk/types.ts";
 import type { PermissionDecision, PermissionRequest } from "../tools/tool.ts";
 import type { ViewModel } from "../view/index.ts";
@@ -88,7 +91,10 @@ interface ServiceEngine {
   reloadSkills?(): string;
   /** Instrukcje projektu: pliki dla `/memory` i przeładowanie po zmianie katalogu. */
   instructions?: Pick<InstructionsView, "files" | "setCwd" | "addDirectory">;
+  context?(): SessionContext;
+  setAutoCompact?(tokens: number): string;
   memory?: Pick<AutoMemory, "run">;
+  compact?(request: CompactRequest, events: ServiceTurnEvents, signal: AbortSignal): Promise<CompactionOutcome>;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -186,6 +192,41 @@ function userText(row: UserInputRow): string {
     .join("\n");
 }
 
+/** Wiersz `compact_boundary` protokołu usługi z metadanych granicy kompakcji. */
+function boundaryRow(outcome: CompactionOutcome, uuid: string, sessionId: string): Record<string, unknown> {
+  const metadata = outcome.boundary.compactMetadata;
+  return {
+    type: "system",
+    subtype: "compact_boundary",
+    compact_metadata: {
+      trigger: metadata.trigger === "manual" ? "manual" : "auto",
+      pre_tokens: metadata.preTokens,
+      ...(metadata.postTokens !== undefined && { post_tokens: metadata.postTokens }),
+      ...(metadata.durationMs !== undefined && { duration_ms: metadata.durationMs }),
+    },
+    uuid,
+    session_id: sessionId,
+  };
+}
+
+/** Odpowiedź `get_context_usage` z raportu sesji w kształcie pierwowzoru; bez raportu tylko zużycie ostatniej odpowiedzi. */
+function contextUsageRow(report: SessionContext | undefined, fallback: { totalTokens: number; maxTokens: number; model: string }): Record<string, unknown> {
+  if (report === undefined) return fallback;
+  const enabled = report.thresholds.enabled;
+  return {
+    totalTokens: report.usedTokens,
+    maxTokens: report.contextWindow,
+    rawMaxTokens: report.autoCompactWindow,
+    percentage: report.contextWindow > 0 ? Math.round((report.usedTokens / report.contextWindow) * 100) : 0,
+    model: report.model,
+    ...(enabled && { autoCompactThreshold: report.thresholds.compactAt }),
+    isAutoCompactEnabled: enabled,
+    autocompactSource: report.source,
+    level: report.level.level,
+    ...(report.indicator !== undefined && { indicator: report.indicator }),
+  };
+}
+
 /** Przekłada wynik pętli na sposób zakończenia tury z limitem tur z ustawień. */
 function endOf(result: LoopResult, maxTurns: number): TurnEnd {
   if (result.end === "max_turns") return { kind: "max_turns", maxTurns };
@@ -280,6 +321,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
 
   const commandContext = () => ({
+    ...sessionContextFields(),
     model: state.model,
     permissionMode: state.permissionMode,
     cwd: options.cwd,
@@ -295,9 +337,14 @@ async function runService(options: ServiceOptions): Promise<number> {
     models: [{ code: state.model, label: state.model }],
     costUsd: sessionUsage.costUsd,
     turns: 0,
-    contextTokens: lastContextTokens,
-    contextLimit: options.limits(state.model).contextWindow,
   });
+
+  /** Zajętość kontekstu z raportu sesji; sesja bez raportu podaje zużycie ostatniej odpowiedzi. */
+  const sessionContextFields = () => {
+    const report = engine.context?.();
+    if (report === undefined) return { contextTokens: lastContextTokens, contextLimit: options.limits(state.model).contextWindow };
+    return { contextTokens: report.usedTokens, contextLimit: report.contextWindow, context: contextSnapshot(report) };
+  };
 
   /** Efekty katalogów: katalog dodany do uprawnień i przeładowanie instrukcji projektu. */
   const applyDirectoryEffect = (effect: CommandEffect): boolean => {
@@ -350,6 +397,29 @@ async function runService(options: ServiceOptions): Promise<number> {
     return operator.command(effect).text;
   };
 
+  /** Kompakcja na żądanie w kolejce usługi: wiersz granicy przed wynikiem polecenia, błąd jako tekst wyniku. */
+  const runCompaction = async (instructions: string): Promise<string> => {
+    if (engine.compact === undefined) return "Compaction is not available in this session.";
+    const controller = new AbortController();
+    current = { controller, toolUseId: "" };
+    try {
+      const events: ServiceTurnEvents = { compacted: (outcome) => writer.write(boundaryRow(outcome, options.newUuid(), sessionId)) };
+      const outcome = await engine.compact(instructions === "" ? {} : { instructions }, events, controller.signal);
+      return `Conversation compacted: ${outcome.preTokens} → ${outcome.postTokens} tokens.`;
+    } catch (failure) {
+      return failure instanceof Error ? failure.message : String(failure);
+    } finally {
+      current = undefined;
+    }
+  };
+
+  /** Efekty kontekstu: okno autokompakcji sesji i kompakcja; komunikat sesji zastępuje tekst polecenia. */
+  const runContextEffect = async (effect: CommandEffect | undefined): Promise<string | undefined> => {
+    if (effect?.kind === "compact") return runCompaction(effect.instructions);
+    if (effect?.kind !== "setAutoCompact") return undefined;
+    return engine.setAutoCompact?.(effect.tokens) ?? "The auto-compact window cannot be set in this session.";
+  };
+
   /** Panel zadań w tle; akcję sterującą wykonuje wyłącznie wiersz wejścia Operatora. */
   const runPanelEffect = (effect: CommandEffect | undefined, row: UserInputRow): { text: string; view?: ViewModel } | undefined => {
     const action = workPanelAction(effect);
@@ -380,7 +450,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     writer.write({
       type: "system",
       subtype: "local_command_output",
-      content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? (await runMemoryEffect(outcome.effect, outcome.text)) ?? outcome.text,
+      content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? (await runContextEffect(outcome.effect)) ?? (await runMemoryEffect(outcome.effect, outcome.text)) ?? outcome.text,
       ...(panel?.view === undefined ? {} : { view: panel.view }),
       uuid: options.newUuid(),
       session_id: sessionId,
@@ -448,19 +518,7 @@ async function runService(options: ServiceOptions): Promise<number> {
         });
       },
       compacted(outcome) {
-        const metadata = outcome.boundary.compactMetadata;
-        writer.write({
-          type: "system",
-          subtype: "compact_boundary",
-          compact_metadata: {
-            trigger: metadata.trigger === "manual" ? "manual" : "auto",
-            pre_tokens: metadata.preTokens,
-            ...(metadata.postTokens !== undefined && { post_tokens: metadata.postTokens }),
-            ...(metadata.durationMs !== undefined && { duration_ms: metadata.durationMs }),
-          },
-          uuid: options.newUuid(),
-          session_id: sessionId,
-        });
+        writer.write(boundaryRow(outcome, options.newUuid(), sessionId));
       },
       message(message) {
         const spent = options.cost?.(message.model, message.usage) ?? 0;
@@ -593,11 +651,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     setModel: (model) => engine.setModel?.(model),
     setPermissionMode: (mode) => permissions.setMode(mode),
     setMcpOverride: (server, mode) => permissions.setMcpOverride(server, mode),
-    contextUsage: () => ({
-      totalTokens: lastContextTokens,
-      maxTokens: options.limits(state.model).contextWindow,
-      model: state.model,
-    }),
+    contextUsage: () => contextUsageRow(engine.context?.(), { totalTokens: lastContextTokens, maxTokens: options.limits(state.model).contextWindow, model: state.model }),
     sessionCost: () => ({
       total_cost_usd: sessionUsage.costUsd,
       input_tokens: sessionUsage.input,

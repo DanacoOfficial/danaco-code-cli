@@ -35,6 +35,7 @@ function ports(env: Record<string, string> = {}, cwd = project): { options: Inst
     env: { HOME: home, DANACO_MEMORY_DIR: join(root, "memory"), ...env },
     cwd,
     model: () => "danaco-haiku-4-5",
+    window: () => 200000,
     sessionId: () => "s-1",
     hook: async (target, payload) => {
       recorded.hooks.push({ target, payload });

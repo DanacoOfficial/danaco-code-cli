@@ -29,6 +29,7 @@ interface CompactMetadata {
   readonly durationMs?: number;
   readonly preservedSegment?: PreservedSegment;
   readonly precomputed?: boolean;
+  readonly preCompactDiscoveredTools?: readonly string[];
 }
 
 interface CompactBoundary {
@@ -51,6 +52,7 @@ interface CompactBoundaryOptions {
   readonly durationMs?: number;
   readonly preservedSegment?: PreservedSegment;
   readonly precomputed?: boolean;
+  readonly preCompactDiscoveredTools?: readonly string[];
 }
 
 function measuredMetadata(options: CompactBoundaryOptions): Partial<CompactMetadata> {
@@ -59,6 +61,7 @@ function measuredMetadata(options: CompactBoundaryOptions): Partial<CompactMetad
     ...(options.durationMs !== undefined && { durationMs: options.durationMs }),
     ...(options.preservedSegment !== undefined && { preservedSegment: options.preservedSegment }),
     ...(options.precomputed === true && { precomputed: true }),
+    ...(options.preCompactDiscoveredTools !== undefined && options.preCompactDiscoveredTools.length > 0 && { preCompactDiscoveredTools: options.preCompactDiscoveredTools }),
   };
 }
 

@@ -54,14 +54,3 @@ test("odpowiedź prompt is too long ma treść rozpoznawaną wyrażeniem pierwow
   expect(reply.status).toBe(400);
   expect(match?.slice(1, 3)).toEqual(["210000", "200000"]);
 });
-
-test.todo("D1 context: okna i limity wyjścia rodzin modeli Code CLI bez katalogu modeli zgodne z tabelą pierwowzoru");
-test.todo("D2 context: jedno źródło okna modelu loadModelCatalog dla instrukcji, kompakcji i usługi");
-test.todo("D3 context: /context i get_context_usage z poziomami ok, warn, compact, blocked i wskaźnikiem do autokompakcji");
-test.todo("D4 context: /compact w terminalu i usłudze wykonuje kompakcję ręczną z wierszem compact_boundary trigger manual");
-test.todo("D5 context: /autocompact ustawia okno autokompakcji sesji w obu trybach, a zmienna środowiska ma pierwszeństwo");
-test.todo("D6 context: po bezczynności powyżej 3900 s żądanie niesie context_management clear_tool_uses_20250919 i betę");
-test.todo("D7 context: odrzucenie strategii przez model albo pola przez API wyłącza context_management i ponawia żądanie");
-test.todo("D8 context: mikrokompakcja czasowa zastępuje stare wyniki narzędzi przy oszczędności co najmniej 20000 tokenów");
-test.todo("D9 context: executor.compacted z narzędziami zachowanych wiadomości, preCompactDiscoveredTools i liczba pominiętych");
-test.todo("D10 context: reakcje po kompakcji w jednym miejscu, w tym ponowne pliki zagnieżdżone z load_reason compact");
