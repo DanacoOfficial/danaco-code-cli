@@ -8,6 +8,7 @@
 
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
+import type { OperatorHost } from "../operator/host.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
 
 interface SlashRegistry {
@@ -28,6 +29,8 @@ interface SlashHost {
   cwd: string;
   permissionMode?: string;
   permissions?: Pick<PermissionRuntime, "mode" | "setMode" | "leavePlan" | "addDirectory">;
+  /** Wejście Operatora terminala; wiersz polecenia wpisany w terminalu jest kanałem atestowanym. */
+  operator?: Pick<OperatorHost, "command">;
 }
 
 function snapshot(host: SlashHost): CommandContext {
@@ -72,6 +75,7 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
   const permitted = applyPermissionEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
+  if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);
     return { kind: "text", text: `Model set to ${effect.model}.` };

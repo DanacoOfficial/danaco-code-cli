@@ -28,6 +28,8 @@ interface NativeLink {
   background(): number;
   compacted(): void;
   turnEnded(turn: FinishedTurn): Promise<void>;
+  /** Kolejka wiadomości Operatora wydaje pozycję wyłącznie przy `final` równym `true`. */
+  release(turnId: string, final: boolean): Promise<void>;
   close(reason?: string): Promise<void>;
 }
 
@@ -65,6 +67,9 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     attached = { session, detach };
     return session;
   };
+  const release = async (turnId: string, final: boolean): Promise<void> => {
+    await attach().native.promptRelease.turnEnded({ turn_id: turnId, final_report: final });
+  };
   return {
     attach,
     watch(listener) {
@@ -79,10 +84,8 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     compacted() {
       attached?.session.native.executor.compacted();
     },
-    /** Kolejka wiadomości Operatora wydaje pozycję dopiero po raporcie końcowym tury. */
-    async turnEnded(turn) {
-      await attach().native.promptRelease.turnEnded({ turn_id: turn.id, final_report: turn.final });
-    },
+    turnEnded: (turn) => release(turn.id, turn.final),
+    release,
     async close(reason) {
       const session = attached?.session;
       attached?.detach();

@@ -12,6 +12,7 @@ Dokument opisuje, jak Danaco Code CLI (repozytorium `/danaco-nexus/danaco-projec
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/turns.ts` | `TurnDriver`: tura z wiadomości Operatora (`send`), tura ze zdarzeń (`resume`), tury do wyczerpania zadań w tle (`settle`), port wybudzeń `wake`, wykaz tur, przerwanie, odcięcie końca rozmowy |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/signals.ts` | `LoopSignals` i `loopSignals(identyfikator sesji)`: typowane sygnały pętli |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/native-link.ts` | `createNativeLink`: otwarcie narzędzi sesji, kanał doręczeń do skrzynki, liczba zadań w tle, kompakcja, koniec tury, zamknięcie |
+| `/danaco-nexus/danaco-projects/danaco-code/src/engine/operator-link.ts` | `connectOperator`: sesja Operatora (`/danaco-nexus/danaco-projects/danaco-code/src/operator/session.ts`) dostaje sygnały pętli, wejście wiadomości (`LoopPort`), model sesji (`ModelPort`) i wydanie kolejki poza końcem tury |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/conversation.ts` | sterowanie rozmową dla `SessionRewind` (interfejs `conversation`) |
 | `/danaco-nexus/danaco-projects/danaco-code/src/engine/engine.ts` | złożenie: `Engine.send`, `resume`, `settle`, `wake`, `signals`, `turns`, `close` |
 | `/danaco-nexus/danaco-projects/danaco-code/src/tools/bindings/loop.ts` | opcja `turnSignal` i interfejs `conversation` dla `createNative` |
@@ -97,6 +98,22 @@ Narzędzie `ScheduleWakeup` równoległej przebudowy ma wykonawcę na tym samym 
 
 Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punkt `SessionCheckpoint` z rolą Operatora), `native.promptRelease.turnEnded({ turn_id, final_report })`. `final_report` ma wartość `true`, gdy tura zakończyła się raportem, żadne zadanie agenta nie działa w tle i żadne zdarzenie nie czeka; dopiero wtedy kolejka `PromptQuery` wydaje następną pozycję.
 
+### Połączenie z sesją Operatora
+
+`createEngine` podłącza sesję Operatora katalogu sesji wywołaniem `connectOperator`:
+
+| Element | Działanie |
+|---|---|
+| `session.listen(sygnały)` | sesja Operatora dostaje każdy sygnał pętli; z nich powstaje strumień `sub_assist_main_stream` |
+| `LoopPort.message(tekst, pochodzenie)` | `executor.operatorMessage` z identyfikatorem `<pochodzenie>-<n>`; zdarzenie `operator` wchodzi do trwającej tury przy najbliższym kroku, a między turami zaczyna turę Operatora |
+| `LoopPort.stopTurn(powód)` | `TurnDriver.interrupt`: przerywa turę w toku i tury czekające |
+| `LoopPort.context()` | rozmowa z historii sesji według ról (`operator`, `agent`, `tool`, `system` dla powiadomień i przypomnień), katalog roboczy, działające zadania agenta, instrukcje projektu |
+| `ModelPort` | `stream` klienta bramy sesji, model sesji i limit tokenów |
+| `sideEffects(narzędzie)` | skutki uboczne z rejestru narzędzi sesji |
+| `session.onQueueChange(odbiorca)` | zmiana kolejki przy braku trwającej tury wydaje pozycję od razu (`turn_id` o postaci `idle-<czas>-<n>`), o ile żadne zadanie agenta nie działa w tle i żadne zdarzenie nie czeka |
+
+Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji Operatora (`operatorSessions.get(katalog sesji)?.operatorEvent(zdarzenie)` w `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/session.ts`).
+
 ## 6. Zamknięcie, wznowienie, kompakcja, zapis
 
 | Zdarzenie | Działanie |
@@ -120,4 +137,5 @@ Sterowanie rozmową (`conversation`): `turns()`, `stop(powód)` (przerywa turę 
 | sesja złożona przez `createEngine` na zastępczym serwerze modelu: narzędzie w tle, tura ze zdarzenia, wykaz startowy, transkrypt, dziennik żądań, zamknięcie (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/session.test.ts` |
 | sygnały (4 testy), sterowanie rozmową i połączenie `loop` (8 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/signals.test.ts`, `conversation.test.ts` |
 | tryb usługi: tura ze zdarzeń w bezczynności i po turze, zamknięcie narzędzi, wiersz `tool_delivery` (3 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/service/runner.test.ts` |
+| połączenie z sesją Operatora: wiadomość między turami, kontekst, role rozmowy, sygnały i kolejka (4 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/operator-link.test.ts` |
 | zamknięcie sesji terminala (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/launcher/boot.test.ts` |
