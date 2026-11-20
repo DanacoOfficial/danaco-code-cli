@@ -36,9 +36,13 @@ const NOT_APPROVED_MESSAGE = "DANACO_OAUTH_BASE_URL is not an approved endpoint.
 
 // Zatwierdzone wartości domyślne usługi OAuth: identyfikator klienta, adres autoryzacji, adres
 // przekierowania oraz zestaw zakresów stosowanych, gdy konfiguracja nie wskazuje innych wartości.
+/** Identyfikator klienta OAuth dopuszczonego do przepływu logowania. */
 const SANCTIONED_OAUTH_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
+/** Adres autoryzacji OAuth dopuszczony do przepływu logowania. */
 const SANCTIONED_OAUTH_AUTHORIZE_URL = "https://platform.claude.com/oauth/authorize";
+/** Adres przekierowania OAuth dopuszczony do przepływu logowania. */
 const SANCTIONED_OAUTH_REDIRECT_URL = "https://platform.claude.com/oauth/code/callback";
+/** Zakresy uprawnień OAuth żądane w przepływie logowania. */
 const SANCTIONED_OAUTH_SCOPES: readonly string[] = ["org:create_api_key", "user:profile", "user:inference"];
 
 /**

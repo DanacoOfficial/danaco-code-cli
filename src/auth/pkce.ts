@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: pkce (sektor auth Danaco Code).
 // Odpowiedzialność: moduł realizuje mechanizm Proof Key for Code Exchange zgodny z dokumentem
-//   RFC 7636: wytwarza weryfikator kodu, wyznacza wyzwanie metodą S256, generuje wartość stanu
+//   RFC 7636: wytwarza weryfikator kodu, wyznacza wyzwanie metodą skrótu SHA-256, generuje wartość stanu
 //   zabezpieczającą przed fałszerstwem żądania oraz buduje adres autoryzacji przepływu OAuth.
 // Zależności: brak zależności zewnętrznych; moduł korzysta z wbudowanych interfejsów kryptografii
 //   oraz kodowania środowiska uruchomieniowego.
@@ -32,7 +32,7 @@ function generateVerifier(random: (length: number) => Uint8Array = (length) => c
 }
 
 /**
- * Wyznacza wyzwanie kodu metodą S256 dla podanego weryfikatora.
+ * Wyznacza wyzwanie kodu metodą skrótu SHA-256 zgodnie z RFC 7636 dla podanego weryfikatora.
  *
  * @param verifier Weryfikator kodu przepływu PKCE.
  * @returns Wyzwanie kodu, czyli skrót SHA-256 weryfikatora zakodowany w wariancie base64url.
