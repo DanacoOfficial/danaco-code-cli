@@ -20,7 +20,7 @@ import type { ExecutionTransport, SpawnRequest as TransportRequest } from "../..
 import type { SshTargetDescriptor } from "../../../config/targets.ts";
 import type { Clock } from "./clock.ts";
 import { ToolError } from "./contract.ts";
-import type { SpawnOutcome, SpawnRequest } from "./contract.ts";
+import type { SpawnOutcome, SpawnRequest, ToolContext } from "./contract.ts";
 import { openSinks } from "./process.ts";
 import type { SessionStore } from "./session.ts";
 import type { CoreSettings } from "./settings.ts";
@@ -182,6 +182,20 @@ async function bindTarget(transport: ExecutionTransport, localCwd: string, polic
 }
 
 /**
+ * Prosi o zgodę na odczyt z celu zdalnego. Odczyt z hosta zewnętrznego przechodzi przez kontrolę uprawnień, która
+ * klasyfikuje go jako działanie sieciowe z hostem celu; na hoście lokalnym funkcja niczego nie robi.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param input Wejście wywołania narzędzia przekazywane kontroli uprawnień.
+ * @throws ToolError klasy `permission_denied`, gdy kontrola uprawnień nie udzieliła zgody.
+ */
+async function authorizeRemoteRead(context: ToolContext, input: Record<string, unknown>): Promise<void> {
+  if (!isRemoteTransport(context.transport)) return;
+  const decision = await context.permission({ tool: context.call.tool, sideEffects: "read", input, target: describeTransport(context.transport) });
+  if (decision.behavior !== "allow") throw new ToolError("permission_denied", "Brak zgody na odczyt z celu zdalnego" + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
+}
+
+/**
  * Składa kaskadę transportów SSH: kolejne ogniwa są osiągane z poprzedniego hosta, a ostatni element jest
  * celem wykonania. Klucze i znane hosty kolejnych ogniw muszą istnieć na hoście poprzedzającym.
  *
@@ -284,7 +298,7 @@ function replay(onLine: NonNullable<SpawnRequest["onLine"]>, stdout: string, std
   }
 }
 
-export { CONNECTION_FAILURE_EXIT, bindTarget, cascadeTransport, describeTransport, isRemoteTransport, localTarget, remoteSpawn };
+export { CONNECTION_FAILURE_EXIT, authorizeRemoteRead, bindTarget, cascadeTransport, describeTransport, isRemoteTransport, localTarget, remoteSpawn };
 export type { ReconnectPolicy, RemoteHost, TargetBinding };
 
 // -----------------------------------------------------------------------------

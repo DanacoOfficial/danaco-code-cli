@@ -54,7 +54,7 @@ export { ISOLATION_PROGRAM_VARIABLE, Isolation, hideArguments, isolatedCommand, 
 export type { IsolationStatus, IsolationOptions, Mechanism as IsolationMechanism } from "./isolation.ts";
 export { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_SENDER } from "./executor.ts";
 export type { ExecutorOptions, SubmitOptions, OperatorLimits } from "./executor.ts";
-export { CONNECTION_FAILURE_EXIT, bindTarget, cascadeTransport, describeTransport, isRemoteTransport, localTarget, remoteSpawn } from "./remote.ts";
+export { CONNECTION_FAILURE_EXIT, authorizeRemoteRead, bindTarget, cascadeTransport, describeTransport, isRemoteTransport, localTarget, remoteSpawn } from "./remote.ts";
 export type { ReconnectPolicy, RemoteHost, TargetBinding } from "./remote.ts";
 export type { ExecutionTransport, FileStat, TransportFs, TransportKind } from "../../../transport/transport.ts";
 export type { SshTargetDescriptor, TargetDescriptor, TargetKind } from "../../../config/targets.ts";

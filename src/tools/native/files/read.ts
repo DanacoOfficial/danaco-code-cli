@@ -14,7 +14,7 @@
 // -----------------------------------------------------------------------------
 
 import { basename } from "node:path";
-import { ToolError, defineTool, errorText } from "../core/index.ts";
+import { ToolError, authorizeRemoteRead, defineTool, errorText } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { unifiedDiff } from "../safety/index.ts";
 import { SHARED_PROPERTIES, charLimit, commonDirectory, flagOf, formatSize, formatTime, invalid, isRemote, listOf, pickFields, textOf, wantsJson } from "./common.ts";
@@ -325,6 +325,7 @@ function expectedFor(input: Input, target: Target, single: boolean): string | un
  * @throws Błąd narzędzia, gdy odczyt pojedynczego celu zakończy się niepowodzeniem.
  */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
+  await authorizeRemoteRead(context, input);
   const settings = readFilesSettings(context.env);
   const targets = targetsOf(input);
   const limit = charLimit(input, context);

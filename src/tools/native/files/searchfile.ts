@@ -15,7 +15,7 @@
 
 import { readFileSync, statSync } from "node:fs";
 import { extname } from "node:path";
-import { ToolError, defineTool } from "../core/index.ts";
+import { ToolError, authorizeRemoteRead, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { CURSOR_PROPERTY, SHARED_PROPERTIES, charLimit, commonDirectory, finishResult, flagOf, formatSize, formatTime, integerOf, invalid, isRemote, listOf, pageOf, pageOffset, parseTimeSpec, plural, textOf } from "./common.ts";
 import type { Input } from "./common.ts";
@@ -339,6 +339,7 @@ function renderPatterns(input: Input, found: readonly Found[], settings: FilesSe
  * @throws Błąd argumentu, gdy połączenie widoku i typu wpisu jest niedozwolone.
  */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
+  await authorizeRemoteRead(context, input);
   const settings = readFilesSettings(context.env);
   const patterns = patternsOf(input);
   const query = await queryOf(input, context, settings, patterns);

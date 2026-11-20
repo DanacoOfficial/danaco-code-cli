@@ -19,7 +19,7 @@ import { createReadStream, readFileSync } from "node:fs";
 import type { Stats } from "node:fs";
 import { lstat, readFile, readlink } from "node:fs/promises";
 import { dirname, posix, relative, resolve } from "node:path";
-import { defineTool } from "../core/index.ts";
+import { authorizeRemoteRead, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { decodeText, outline, sha256 } from "../safety/index.ts";
 import { SHARED_PROPERTIES, commonDirectory, finishResult, flagOf, formatSize, formatTime, invalid, isRemote, listOf, plural, textOf } from "./common.ts";
@@ -251,6 +251,7 @@ function columnsOf(input: Input): string[] {
  * @returns Obietnica rozwiązywana wynikiem narzędzia z tekstem i danymi strukturalnymi metadanych.
  */
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
+  await authorizeRemoteRead(context, input);
   const settings = readFilesSettings(context.env);
   const columns = columnsOf(input);
   const expanded = await expandPaths(context, listOf(input, "paths"), settings);

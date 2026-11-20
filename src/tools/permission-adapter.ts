@@ -24,7 +24,7 @@ type Evaluate = (request: GateRequest, context: GateContext) => Promise<GateDeci
 
 type PermissionFunction = (request: PermissionRequest) => Promise<GatedDecision>;
 
-/** Decyzja narzędzia z danymi dla hosta; `firm` oznacza pytanie twarde. */
+/** Rozstrzygnięcie dla narzędzia z danymi dla hosta; `firm` oznacza pytanie twarde. */
 interface GatedDecision extends PermissionDecision {
   reasonType?: PermissionReasonType;
   mode?: string;
@@ -64,15 +64,24 @@ function mapRequest(request: PermissionRequest): GateRequest {
     input: request.input,
     sideEffects: request.sideEffects,
     ...(typeof command === "string" ? { command } : {}),
-    ...(request.target !== undefined ? { content: request.target } : {}),
+    // Działanie na celu zdalnym jest sieciowe, więc reguły domen widzą host celu; polecenie zostaje w polu `command`.
+    ...(request.remote !== undefined ? { content: request.remote.host } : request.target !== undefined ? { content: request.target } : {}),
   };
+}
+
+/** Kontekst bramki z opisem celu zdalnego w kontekście klasyfikatora; bez celu zdalnego kontekst zostaje bez zmian. */
+function withTarget(context: GateContext, remote: PermissionRequest["remote"]): GateContext {
+  if (remote === undefined) return context;
+  const base = context.classifierContext;
+  const target = { kind: remote.kind, host: remote.host, cwd: remote.cwd };
+  return { ...context, classifierContext: () => ({ ...(base?.() ?? {}), target }) as ReturnType<NonNullable<GateContext["classifierContext"]>> };
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-/** Decyzja passthrough staje się pytaniem; powód to szczegół powodu albo jego rodzaj. */
+/** Rozstrzygnięcie passthrough staje się pytaniem; powód to szczegół powodu albo jego rodzaj. */
 function mapDecision(decision: GateDecision): GatedDecision {
   const behavior = decision.behavior === "passthrough" ? "ask" : decision.behavior;
   const updated = asRecord(decision.updatedInput);
@@ -104,7 +113,7 @@ async function nativeDecision(request: PermissionRequest, definition: NativeDefi
   const scope = currentWorkScope();
   if (scope !== undefined) {
     scope.gate = context;
-    const settled = mapDecision(await evaluateFn(mapRequest(request), context));
+    const settled = mapDecision(await evaluateFn(mapRequest(request), withTarget(context, request.remote)));
     if (settled.behavior === "ask") scope.ledger.awaiting(scope.entry, settled.reason);
     return settled;
   }

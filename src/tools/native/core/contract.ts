@@ -90,6 +90,20 @@ interface PermissionRequest {
   sideEffects: SideEffects;
   input: Record<string, unknown>;
   target?: string;
+  /**
+   * Cel zdalny, na którym narzędzie wykona działanie: rodzaj, host, katalog na hoście i pierwotny rodzaj skutku.
+   * Pole ustawia warstwa łącząca narzędzia z uprawnieniami po klasyfikacji działania jako sieciowego; narzędzie
+   * go nie podaje.
+   */
+  remote?: RemoteFacts;
+}
+
+/** Cel zdalny działania w żądaniu uprawnienia: rodzaj celu, host, katalog roboczy na celu i pierwotny rodzaj skutku. */
+interface RemoteFacts {
+  kind: "ssh" | "cloud";
+  host: string;
+  cwd: string;
+  underlying: SideEffects;
 }
 
 /** Rozstrzygnięcie o uprawnieniu: zezwolenie, zapytanie albo odmowa, z opcjonalnym uzasadnieniem i zmienionym wejściem. */

@@ -18,6 +18,9 @@ import type { ConsentEntry, WorkScope } from "../../permissions/consent.ts";
 import { defaultGateHost, gateContextFromConfig } from "../../permissions/context.ts";
 import type { GateContext } from "../../permissions/gate.ts";
 import { createProtectedPaths } from "../../permissions/protected-paths.ts";
+import { classifyForTarget, remoteClassificationFromConfig } from "../../permissions/remote.ts";
+import type { RemoteClassification } from "../../permissions/remote.ts";
+import { selectionOf } from "./target.ts";
 import { markdown, viewModel } from "../../view/index.ts";
 import { AuditLog, SessionStore, isUnder, readSettings, systemClock } from "../native/core/index.ts";
 import type { PermissionDecision, PermissionRequest } from "../native/core/index.ts";
@@ -85,15 +88,30 @@ function auditWriter(context: BindingContext): AuditWriter {
   return (event) => log.append({ event: AUDIT_EVENT, ...event });
 }
 
+/**
+ * Klasyfikuje prośbę względem celu sesji: działanie narzędzia z listy REMOTE_TOOLS na celu zdalnym staje się działaniem
+ * sieciowym z hostem celu, a pierwotny rodzaj skutku zostaje w polu `remote`. Odmowy niezależne od celu (cel Operatora, zakres
+ * zapisu) oceniane są na prośbie pierwotnej, więc klasyfikacja ich nie omija.
+ */
+function classifiedForTarget(context: BindingContext, settings: RemoteClassification, request: PermissionRequest): PermissionRequest {
+  const info = selectionOf(context.session.dir)?.info();
+  if (info === undefined || info.kind === "local") return request;
+  const classified = classifyForTarget(settings, request, { kind: info.kind, host: info.host, cwd: info.cwd });
+  if (classified.sideEffects !== "network" || classified.host === undefined) return request;
+  return { ...request, sideEffects: "network", remote: { kind: info.kind, host: classified.host, cwd: info.cwd, underlying: classified.underlying ?? request.sideEffects } };
+}
+
 /** Prośba narzędzia działającego już jako zadanie w tle: pętla agenta nie czeka na odpowiedź Operatora. */
 function workPermission(context: BindingContext, session: PermissionSession, audit: AuditWriter) {
   const scope = agentWriteScope(context);
-  return async (request: PermissionRequest): Promise<PermissionDecision> => {
+  const remote = remoteClassificationFromConfig(context.env);
+  return async (original: PermissionRequest): Promise<PermissionDecision> => {
+    const request = classifiedForTarget(context, remote, original);
     const record = (decision: PermissionDecision): PermissionDecision => {
       audit({ tool: request.tool, effects: request.sideEffects, decision: decision.behavior, reason: decision.reason ?? "", target: (request.target ?? "").slice(0, TARGET_LIMIT) });
       return decision;
     };
-    const refusal = outsideAgentScope(request, scope) ? AGENT_SCOPE_REASON : nativeRefusal(request);
+    const refusal = outsideAgentScope(original, scope) ? AGENT_SCOPE_REASON : nativeRefusal(original);
     if (refusal !== undefined) return record({ behavior: "deny", reason: refusal });
     const work: WorkScope = { ledger: session.ledger, entry: session.ledger.open(request) };
     let decision: PermissionDecision;
