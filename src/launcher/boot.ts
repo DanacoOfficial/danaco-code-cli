@@ -4,7 +4,7 @@
 // Version: 1.1.0
 //
 // Rozruch sesji: tworzy Code CLI przez `createEngine` i zwraca uchwyt z idempotentnym zamknięciem
-// bramy oraz procesów programów, także po sygnale zakończenia.
+// bramy, procesów programów i narzędzi sesji, także po sygnale zakończenia.
 
 import { createEngine } from "../engine/index.ts";
 import type { Engine, EngineOptions } from "../engine/index.ts";
@@ -12,6 +12,8 @@ import type { Engine, EngineOptions } from "../engine/index.ts";
 interface BootedSession {
   engine: Engine;
   close(): void;
+  /** Zamknięcie z oczekiwaniem na rozliczenie zadań w tle i procesów usługowych narzędzi. */
+  shutdown(reason?: string): Promise<void>;
 }
 
 type StopSignal = "SIGTERM" | "SIGHUP";
@@ -30,14 +32,19 @@ interface BootOptions extends EngineOptions {
 const SIGNALS: StopSignal[] = ["SIGTERM", "SIGHUP"];
 
 /** Błąd jednego zasobu nie blokuje zwolnienia pozostałych. */
-function releaseEngine(engine: Engine): void {
-  for (const release of [() => engine.programs.close(), () => engine.gateway.close()]) {
+function releaseEngine(engine: Engine, reason = "session closed"): Promise<void> {
+  let tools: Promise<void> = Promise.resolve();
+  const stopTools = (): void => {
+    tools = engine.close(reason).catch(() => undefined);
+  };
+  for (const release of [stopTools, () => engine.programs.close(), () => engine.gateway.close()]) {
     try {
       release();
     } catch {
       continue;
     }
   }
+  return tools;
 }
 
 async function bootSession(options: BootOptions): Promise<BootedSession> {
@@ -45,23 +52,28 @@ async function bootSession(options: BootOptions): Promise<BootedSession> {
   const engine = await create(engineOptions);
   let closed = false;
   const handlers: Array<{ signal: StopSignal; handler: () => void }> = [];
-  const close = (): void => {
+  let released: Promise<void> = Promise.resolve();
+  const close = (reason?: string): void => {
     if (closed) return;
     closed = true;
     for (const { signal, handler } of handlers) signals?.off(signal, handler);
-    releaseEngine(engine);
+    released = releaseEngine(engine, reason);
+  };
+  const shutdown = (reason?: string): Promise<void> => {
+    close(reason);
+    return released;
   };
   if (signals) {
     for (const signal of SIGNALS) {
       const handler = (): void => {
-        close();
+        close("signal " + signal);
         onSignal?.(signal);
       };
       handlers.push({ signal, handler });
       signals.once(signal, handler);
     }
   }
-  return { engine, close };
+  return { engine, close: () => close(), shutdown };
 }
 
 export { bootSession, releaseEngine };
