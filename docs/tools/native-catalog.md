@@ -103,14 +103,15 @@ Pomiar `measureStart(env, registry.wire())` na 126 narzędziach oferowanych mode
 | stosunek `startChars / fullWireChars` | 18,28% |
 | wariant odrzucony: opisy krótkie w polu `tools` ze schematem otwartym (`shortWireChars`) | 58 557 |
 
-Całe pole `tools` rejestru (135 narzędzi: 126 natywnych i 9 pozostających narzędzi Code CLI z pełnymi schematami) ma 25 377 znaków po `catalogWire` wobec 69 638 znaków przed nim; 9 pozostających narzędzi zajmuje 11 081 znaków. Wykaz z odesłaniami jest o 2853 znaki większy od wariantu z opisami w polu `tools`; pominięcie pola `description` w deklaracjach zmniejszyłoby go o około 7200 znaków.
+Rejestr `createBuiltinRegistry` ma 135 narzędzi: 126 natywnych i 9 pozostających narzędzi Code CLI. Pierwsze żądanie sesji z ustawieniami domyślnymi (próba na zastępczym serwerze modelu, 20 listopada 2026) ma w polu `tools` 149 definicji: 126 natywnych z odesłaniem i schematem `{"type":"object"}` oraz 23 narzędzia Code CLI dokładane przy starcie (prymitywy przebudowy, skille, pluginy, MCP), razem 29 315 znaków JSON. Wykaz z odesłaniami jest o 2853 znaki większy od wariantu z opisami w polu `tools`; pominięcie pola `description` w deklaracjach zmniejszyłoby go o około 7200 znaków.
 
 ## 7. Pluginy i skille w mechanizmie Code CLI
 
 | Element | Zachowanie |
 |---|---|
 | Wykrywanie | `buildSources` dodaje `builtinDirs: [BUILTIN_PLUGINS_DIRECTORY]`; `discoverCandidates` podaje pluginy tego kontenera jako pierwsze, z pochodzeniem `builtin` |
-| Włączenie | `decideEnable`: pochodzenie `builtin` jest włączone bez listy `DANACO_PLUGINS_ENABLED`; wyłącznik grupy `PLUGINS` wyłącza wykrywanie w całości |
+| Włączenie | `decideEnable`: pochodzenie `builtin` jest włączone bez wpisu na liście `DANACO_PLUGINS_ENABLED`, a wpis `-<plugin>` albo `!<plugin>` je wyłącza; wyłącznik grupy `PLUGINS` (`DANACO_CODE_CLI_PLUGINS=false`) wyłącza wykrywanie w całości |
+| Zestaw narzędzi sesji | `createEngine` podaje `startCatalog` nazwy załadowanych pluginów `builtin` z rejestru pluginów (`loadedBuiltinPlugins`); narzędzia natywne innych pluginów znikają z rejestru sesji (`withholdUnloaded`), z wykazu startowego i z pola `tools`, więc nie dostają też definicji ani skilla |
 | Manifest | `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json` generowany przez `bun scripts/tools-import.ts` (`skills: "tools"`); treści nie są kopiowane |
 | `ListPlugins` | 19 pluginów z wersją i źródłem `builtin` |
 | Skille | `loadSkills` przyjmuje katalog pojedynczego skilla (plik `SKILL.md` w katalogu z listy), więc katalogi `components.skillDirs` pluginów są ładowane; 130 skilli z polem `tool` |
@@ -121,18 +122,16 @@ Poprawka usterki zgłoszonej w etapie podstawy: `loadSkills` traktował każdy k
 
 ## 8. Połączenie w pętli sesji
 
-Funkcje są gotowe i sprawdzone testem na `runLoop`; wywołanie w `/danaco-nexus/danaco-projects/danaco-code/src/engine/engine.ts` należy do agenta `loop`:
+Wywołanie w `src/engine/engine.ts` jest włączone:
 
 ```ts
-import { catalogWire, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
-
-const toolCatalog = startCatalog(options.env);
+const toolCatalog = startCatalog(options.env, loadedBuiltinPlugins(pluginHost.registry()));
 // w wywołaniu runLoop:
 system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions),
 tools: catalogWire(wireTools(registry), toolCatalog),
 ```
 
-Do czasu tej zmiany model dostaje narzędzia natywne z opisem krótkim i schematem otwartym w polu `tools` (58 557 znaków), bez wykazu w konfiguracji systemowej. Obie zmiany wchodzą razem: `catalogWire` usuwa opisy z pola `tools`, więc bez `withStartCatalog` model nie miałby opisów.
+Model dostaje opisy krótkie wyłącznie w wykazie startowym konfiguracji systemowej; pole `tools` niesie dla narzędzia natywnego odesłanie „Wykaz narzędzi wbudowanych, plugin <plugin>.” i schemat `{"type":"object"}`. Wykaz jest ustalany przy otwarciu sesji; przeładowanie pluginów (`reloadPlugins`) go nie zmienia, aby przedrostek objęty pamięcią podręczną był stały.
 
 ## 9. Kontrole
 
