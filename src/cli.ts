@@ -3,9 +3,20 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Punkt wejścia Danaco Code CLI: odczytuje argumenty i środowisko procesu, tworzy sesję i
-// prowadzi rozmowę w terminalu. Obsługuje jedną wiadomość w trybie wydruku albo sesję
-// interaktywną, a z flagami formatu wejścia i wyjścia tryb usługi z protokołem wierszy JSON.
+// Moduł: cli.
+// Odpowiedzialność: Punkt wejścia Danaco Code CLI: odczytuje argumenty i środowisko procesu, tworzy sesję i
+//   prowadzi rozmowę w terminalu. Obsługuje jedną wiadomość w trybie wydruku albo sesję
+//   interaktywną, a z flagami formatu wejścia i wyjścia tryb usługi z protokołem wierszy JSON.
+// Zależności: moduły engine/index, tools/tool, tools/permission-adapter, permissions/context,
+//   engine/classifier-port, config/first-run, config/index, hooks/engine-hooks, view/index, engine/keys,
+//   service/cli-args, service/start, session/launch, session/types, session/locate, launcher/start,
+//   launcher/profiles, launcher/keys, launcher/boot, launcher/slash, session/resume, session/rewind,
+//   session/switch, launcher/terminal-prompt, engine/interaction, operator/host, launcher/login,
+//   commands/index, programs/index, programs/serve-runtime, auth/access-key-command; biblioteka standardowa
+//   (node:crypto, node:fs, node:os, node:readline/promises, node:url).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { createInterface } from "node:readline/promises";
 import type { Interface } from "node:readline/promises";
@@ -674,3 +685,11 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
 }
 
 process.exit(await main(process.argv.slice(2), process.env));
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
