@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -19,6 +20,7 @@ import {
   rekeyHold,
   respawnGate,
   restartingSoonNotice,
+  resumeConflict,
   stripPlacementFlags,
 } from "../../src/agents/worker-launch.ts";
 import type {
@@ -111,6 +113,28 @@ test("a later attempt resumes a saved transcript, otherwise starts a new session
   expect(buildWorkerArgs(BASE, resumed)).toEqual(["--resume", "/t.jsonl"]);
   const changed = plan({ attempt: 2, sessionId: "session-2", respawnFlags: ["--x"] });
   expect(buildWorkerArgs(BASE, changed)).toEqual(["--session-id", "session-2", "--x"]);
+});
+
+test("a respawn resumes the transcript.jsonl of the session directory and a forking dispatch names the new session", () => {
+  const transcript = "/home/tester/.danaco/sessions/0b7c3f4e-8f61-4c1e-9a55-2d7c1f0a9b13/transcript.jsonl";
+  const respawned = plan({ attempt: 2, hasMessages: true, sessionId: "0b7c3f4e-8f61-4c1e-9a55-2d7c1f0a9b13", transcriptPath: transcript });
+  expect(buildWorkerArgs(BASE, respawned)).toEqual(["--resume", transcript]);
+  const launch = { mode: "resume" as const, sessionId: "0b7c3f4e-8f61-4c1e-9a55-2d7c1f0a9b13", transcriptPath: transcript, fork: true, flagArgs: [] };
+  expect(buildWorkerArgs({ ...BASE, launch }, plan({}))).toEqual(["--session-id", "session-1", "--fork-session", "--resume", transcript]);
+  expect(buildWorkerArgs({ ...BASE, launch: { ...launch, fork: false } }, plan({}))).toEqual(["--resume", transcript]);
+});
+
+test("a respawn that would resume a transcript held by a live process is refused with resume_session_live_elsewhere", () => {
+  const held = plan({ attempt: 2, hasMessages: true, transcriptPath: "/t.jsonl", holderPid: 4242 });
+  expect(resumeConflict(BASE, held)).toEqual({
+    errorCode: "resume_session_live_elsewhere",
+    error: "This conversation is already open in another running Danaco Code session — use that one, or close it and try again",
+    holderPid: 4242,
+  });
+  expect(resumeConflict(BASE, plan({ attempt: 2, hasMessages: true, transcriptPath: "/t.jsonl" }))).toBeUndefined();
+  expect(resumeConflict(BASE, { ...held, attempt: 1 })).toBeUndefined();
+  expect(resumeConflict(BASE, { ...held, hasMessages: false })).toBeUndefined();
+  expect(resumeConflict({ ...BASE, launch: { mode: "exec", cmd: "ls", args: [] } }, held)).toBeUndefined();
 });
 
 test("a first attempt uses the prompt arguments or the resume declaration of the dispatch", () => {

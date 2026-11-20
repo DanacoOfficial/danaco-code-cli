@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -11,6 +12,7 @@ import { createSignal } from "../shared/index.ts";
 import type { Clock, Signal } from "../shared/index.ts";
 import { REPLY_ON_RESUME } from "./control-server.ts";
 import type { Attacher, HandleRecord, WorkerHandle } from "./control-server.ts";
+import { formatDaemonError } from "./daemon-protocol.ts";
 import type { Dispatch, KillSignal } from "./daemon-protocol.ts";
 import { createExecTracker, repeatEvery } from "./exec-tracker.ts";
 import type { ExecTracker } from "./exec-tracker.ts";
@@ -41,6 +43,7 @@ import {
   outcomeFromDisk,
   rekeyHold,
   respawnGate,
+  resumeConflict,
 } from "./worker-launch.ts";
 import type { RespawnStep, RestartNeed, ResumePlan } from "./worker-launch.ts";
 import {
@@ -1141,6 +1144,7 @@ class JobWorker implements WorkerHandle {
         sessionId,
         transcriptPath: lookup.hasMessages ? lookup.path : undefined,
         respawnFlags,
+        ...(lookup.holderPid !== undefined && { holderPid: lookup.holderPid }),
       },
       cwd,
       interactiveLineage: job?.interactiveLineage === true,
@@ -1172,9 +1176,8 @@ class JobWorker implements WorkerHandle {
       this.followUpCrashNotice(NOT_RESTARTED_NO_TRANSCRIPT);
       return this.settleAsOnDisk(settled.row);
     }
-    if (resume.sourceMissing !== undefined) {
-      return this.crashWith("source session " + resume.sourceMissing + " not found");
-    }
+    const blocked = resumeRefusal(dispatch, resume);
+    if (blocked !== undefined) return this.crashWith(blocked);
     const spawn = this.deps.spawnTerminal;
     if (!spawn) return this.crashWith(TERMINAL_UNAVAILABLE_DETAIL);
     const args = buildWorkerArgs(dispatch, resume.plan);
@@ -1626,6 +1629,13 @@ interface ResumeState {
   cwd: string;
   interactiveLineage: boolean;
   sourceMissing: string | undefined;
+}
+
+/** Brak sesji źródłowej albo sesja otwarta w innym procesie kończy uruchomienie ze szczegółem. */
+function resumeRefusal(dispatch: Dispatch, resume: ResumeState): string | undefined {
+  if (resume.sourceMissing !== undefined) return "source session " + resume.sourceMissing + " not found";
+  const conflict = resumeConflict(dispatch, resume.plan);
+  return conflict === undefined ? undefined : formatDaemonError(conflict.errorCode, undefined, conflict.error);
 }
 
 export { JobWorker };
