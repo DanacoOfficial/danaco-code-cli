@@ -103,7 +103,7 @@ Pierwsza bramka sesji bez wcześniejszej analizy kodu:
 ```
 
 ```text
-INCOMPLETE gate-2: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | odcisk 730ff39ad6942eae
+INCOMPLETE gate-2: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | odcisk <odcisk-1>
 niesprawdzone: analysis (brak pełnej analizy dla bieżącego kodu: CodeAnalyze)
 najsłabsze pliki: src/suma.ts 100.0% (5/5)
 uwaga: krytyczne: brak wskazanych ścieżek (parametr critical albo polityka Operatora)
@@ -118,7 +118,7 @@ Bramka po wykonaniu `CodeAnalyze`, ze ścieżkami krytycznymi (punkt odniesienia
 ```
 
 ```text
-PASS gate-4: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | krytyczne 100.0% (próg 90) | regresja 0.0 pkt (limit 2) | analiza PASS | odcisk 730ff39ad6942eae
+PASS gate-4: przekroczeń 0 | testy 2 ok, 0 fail | pokrycie 100.0% (próg 80) | krytyczne 100.0% (próg 90) | regresja 0.0 pkt (limit 2) | analiza PASS | odcisk <odcisk-1>
 uwaga: podatności: brak plików blokad zależności
 ```
 
@@ -129,7 +129,7 @@ Ta sama bramka w innej sesji po dopisaniu nieprzetestowanej funkcji i ponownej `
 ```
 
 ```text
-FAIL gate-4: przekroczeń 3 | testy 2 ok, 0 fail | pokrycie 50.0% (próg 80) | krytyczne 50.0% (próg 90) | regresja −50.0 pkt (limit 2) | analiza PASS | odcisk b751b89df7b02b0d
+FAIL gate-4: przekroczeń 3 | testy 2 ok, 0 fail | pokrycie 50.0% (próg 80) | krytyczne 50.0% (próg 90) | regresja −50.0 pkt (limit 2) | analiza PASS | odcisk <odcisk-2>
 PRZEKROCZENIE: pokrycie ogólne 50.0% < 80%
 PRZEKROCZENIE: pokrycie krytyczne 50.0% < 90%: src/suma.ts 50.0%
 PRZEKROCZENIE: regresja pokrycia 50.0 pkt > 2 pkt (100.0% → 50.0%, gate-2)
@@ -145,7 +145,7 @@ Wybrane kontrole z podwyższonym progiem:
 ```
 
 ```text
-INCOMPLETE gate-9: przekroczeń 0 | pokrycie 100.0% (próg 95) | regresja 0.0 pkt (limit 2) | odcisk 730ff39ad6942eae
+INCOMPLETE gate-9: przekroczeń 0 | pokrycie 100.0% (próg 95) | regresja 0.0 pkt (limit 2) | odcisk <odcisk-1>
 niesprawdzone: tests (pominięte w wywołaniu); critical (pominięte w wywołaniu); vulnerabilities (pominięte w wywołaniu); analysis (pominięte w wywołaniu)
 najsłabsze pliki: src/suma.ts 100.0% (5/5)
 ```

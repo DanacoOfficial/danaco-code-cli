@@ -60,7 +60,7 @@ Ponawia wyłącznie nieudane testy wskazanego przebiegu i zapisuje nowy przebieg
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `run_id` | string `run-N` | nie | Przebieg źródłowy. Domyślnie najnowszy przebieg z awariami dla katalogu `path`, którego nie ponowiono później; przebieg ponowiony zastępuje jego ponowienie. Przebieg bez awarii daje wynik `run-N: brak nieudanych testów do ponowienia`. |
+| `run_id` | string `run-N` | nie | Przebieg źródłowy. Domyślnie najnowszy przebieg z awariami dla katalogu `path`, którego nie ponowiono po tej awarii; przebieg ponowiony zastępuje jego ponowienie. Przebieg bez awarii daje wynik `run-N: brak nieudanych testów do ponowienia`. |
 | `path` | string | nie | Katalog projektu, w którym szukany jest ostatni przebieg z awariami, gdy brak `run_id`. Domyślnie katalog roboczy. |
 | `timeout_s` | integer 1–86400 | nie | Jak w `run`. |
 
@@ -93,7 +93,7 @@ Cały projekt z wykryciem frameworka i dwoma najwolniejszymi testami:
 ```
 
 ```text
-FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk 299de9d75ce1a416
+FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk <odcisk-1>
 FAIL src/suma.test.ts > iloraz dzieli liczby
   AssertionError: expect(received).toBe(expected)
   Expected: 3
@@ -111,7 +111,7 @@ Ponowienie nieudanych testów po poprawce (nowy przebieg obejmuje wyłącznie po
 
 ```text
 ponowiono 1 z run-1: nadal nieudane 0
-PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d
+PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk <odcisk-2>
 naprawione (1): src/suma.test.ts > iloraz dzieli liczby
 ```
 
@@ -122,7 +122,7 @@ Odczyt ostatniego przebiegu ze wszystkimi przypadkami:
 ```
 
 ```text
-PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d
+PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk <odcisk-2>
 polecenie: bun test src/suma.test.ts --reporter=junit --reporter-outfile=$DANACO_SESSION/native/verify/reports/run-2.xml -t (?:iloraz dzieli liczby)$
 PASS src/suma.test.ts > iloraz dzieli liczby
 wyjście: $DANACO_SESSION/native/work/work-2.1.stdout
@@ -135,8 +135,8 @@ Wykaz przebiegów:
 ```
 
 ```text
-PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d | ponowienie run-1 | /home/user/projekt
-FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk 299de9d75ce1a416 | /home/user/projekt
+PASS run-2 bun: 1 ok, 0 fail, 0 skip w 0.01s | kod 0 | odcisk <odcisk-2> | ponowienie run-1 | /home/user/projekt
+FAIL run-1 bun: 1 ok, 1 fail, 0 skip w 0.01s | kod 1 | odcisk <odcisk-1> | /home/user/projekt
 ```
 
 Własny wiersz poleceń zakończony błędem bez rozpoznanych przypadków:
@@ -146,7 +146,7 @@ Własny wiersz poleceń zakończony błędem bez rozpoznanych przypadków:
 ```
 
 ```text
-ERROR run-5 custom: liczniki nieznane w 0.00s | kod 2 | odcisk 0ee09bd347bbb80d
+ERROR run-5 custom: liczniki nieznane w 0.00s | kod 2 | odcisk <odcisk-2>
   brak modułu x
 wyjście: $DANACO_SESSION/native/work/work-5.1.stdout | błędy: $DANACO_SESSION/native/work/work-5.1.stderr
 ```
@@ -158,7 +158,7 @@ Wzorzec nazwy z przerwaniem po pierwszej awarii (przypadek spoza wzorca jest lic
 ```
 
 ```text
-PASS run-6 bun: 1 ok, 0 fail, 1 skip w 0.01s | kod 0 | odcisk 0ee09bd347bbb80d
+PASS run-6 bun: 1 ok, 0 fail, 1 skip w 0.01s | kod 0 | odcisk <odcisk-2>
 ```
 
 Inne poprawne wywołania:
@@ -187,7 +187,7 @@ Inne poprawne wywołania:
 - `ERR invalid_argument: targets: wartość „-x” zaczyna się od myślnika…` — opcji programu nie przekazuje się w `targets`; wzorzec nazwy podaje `filter`.
 - `ERR waiting_command` — `command` zawiera oczekiwanie (`sleep`, `wait`); usuń je, wynik przyjdzie sam.
 - `ERR destructive_command` — `command` zmienia albo usuwa pliki; sprzątanie wykonaj osobno.
-- `ERR not_found: Brak rekordu przebiegu: run-99.` albo `Brak przebiegu z awariami dla <katalog>.` — identyfikator spoza sesji albo `failed` bez wcześniejszej awarii w tym katalogu.
+- `ERR not_found: Brak rekordu przebiegu: run-99.` albo `Brak przebiegu z awariami dla <katalog>.` — identyfikator spoza sesji albo `failed` bez wcześniejszej awarii dla wskazanego katalogu.
 - `failed` bez `run_id` pomija przebieg, którego ponowienie już przeszło; gdy wszystkie awarie naprawiono ponowieniem, wynik to `ERR not_found: Brak przebiegu z awariami …`.
 - `ERROR` zamiast `FAIL` oznacza, że proces nie dał rozpoznanych przypadków (błąd składni, brak zależności, limit czasu); przyczynę pokazuje koniec wyjścia w wyniku.
 
