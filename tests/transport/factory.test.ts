@@ -4,7 +4,7 @@
 // Version: 1.1.0
 
 import { expect, test } from "bun:test";
-import { LocalTransport, SshTransport, TargetUnavailableError, transportFor, transportFromEnv } from "../../src/transport/index.ts";
+import { CloudTransport, LocalTransport, SshTransport, transportFor, transportFromEnv } from "../../src/transport/index.ts";
 import type { TargetDescriptor } from "../../src/config/targets.ts";
 
 test("factory: cel lokalny buduje transport lokalny", () => {
@@ -33,8 +33,18 @@ test("factory: cel SSH buduje transport SSH z deskryptorem", () => {
   expect(transport.descriptor).toBe(descriptor);
 });
 
-test("factory: cel chmury zgłasza niedostępność", () => {
-  expect(() => transportFor({ kind: "cloud", address: "cloud.example", port: 0, environment: "linux" })).toThrow(TargetUnavailableError);
+test("factory: cel chmury buduje transport chmury z deskryptorem", () => {
+  const descriptor: TargetDescriptor = { kind: "cloud", environment: "linux", environmentId: undefined, profile: undefined };
+  const transport = transportFor(descriptor);
+  expect(transport).toBeInstanceOf(CloudTransport);
+  expect(transport.kind).toBe("cloud");
+  expect(transport.descriptor).toBe(descriptor);
+});
+
+test("factory: transport z konfiguracji środowiska rozpoznaje cel chmury", () => {
+  const transport = transportFromEnv({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ENVIRONMENT: "studio" });
+  expect(transport.kind).toBe("cloud");
+  expect(transport.descriptor).toMatchObject({ kind: "cloud", environment: "studio" });
 });
 
 test("factory: transport z konfiguracji środowiska wybiera cel lokalny domyślnie", () => {

@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // Moduł: config/targets (sektor konfiguracji Danaco Code).
 // Odpowiedzialność: moduł rozstrzyga cel wykonania pracy bieżącej sesji — host lokalny, host
-//   dostępny przez protokół SSH albo maszynę chmury Danaco — wyłącznie na podstawie zmiennych
+//   dostępny przez protokół SSH albo środowisko chmury Danaco — wyłącznie na podstawie zmiennych
 //   konfiguracji z grupy DANACO_REMOTE_*. Moduł nie nawiązuje żadnego połączenia ani nie uruchamia
 //   procesów; dostarcza opisowy deskryptor celu konsumowany przez warstwę wykonania.
 // Zależności: pomocnicze procedury grup konfiguracji (config/group) oraz typ źródła zmiennych
@@ -18,8 +18,8 @@ import type { Values } from "./group.ts";
 
 /**
  * Rodzaj celu wykonania pracy. Wartość `local` oznacza host, na którym uruchomiono Code CLI;
- * wartość `ssh` oznacza host osiągany przez protokół SSH; wartość `cloud` oznacza maszynę puli
- * chmury Danaco osiąganą połączeniem sieciowym.
+ * wartość `ssh` oznacza host osiągany przez protokół SSH; wartość `cloud` oznacza środowisko
+ * chmury Danaco osiągane przez bramę Danaco.
  */
 type TargetKind = "local" | "ssh" | "cloud";
 
@@ -71,17 +71,19 @@ interface SshTargetDescriptor {
 }
 
 /**
- * Deskryptor celu w chmurze Danaco.
+ * Deskryptor celu w chmurze Danaco. Praca w środowisku chmurowym przechodzi przez bramę Danaco, której
+ * adres wynika z konfiguracji `DANACO_API_GATEWAY_URL`, dlatego deskryptor nie zawiera adresu maszyny.
  *
- * Pole `address` zawiera adres sieciowy maszyny puli chmury. Pole `port` zawiera numer portu usługi
- * zdalnej albo wartość zero, gdy port nie został skonfigurowany. Pole `environment` nazywa środowisko
- * chmury (na przykład `linux`, `windows`, `android` lub `studio`).
+ * Pole `environment` nazywa rodzaj środowiska chmury (na przykład `linux`, `windows`, `android` lub
+ * `studio`). Pole `environmentId` zawiera identyfikator konkretnego środowiska albo wartość
+ * `undefined`, gdy brama ma przydzielić środowisko samodzielnie. Pole `profile` zawiera nazwę profilu
+ * środowiska albo wartość `undefined`, gdy ma obowiązywać profil domyślny.
  */
 interface CloudTargetDescriptor {
   readonly kind: "cloud";
-  readonly address: string;
-  readonly port: number;
   readonly environment: string;
+  readonly environmentId: string | undefined;
+  readonly profile: string | undefined;
 }
 
 /**
@@ -155,9 +157,9 @@ const REMOTE = defineGroup("REMOTE", {
   SSH_CONNECT_TIMEOUT_S: { kind: "number", fallback: DEFAULT_CONNECT_TIMEOUT_S },
   SSH_ALIVE_INTERVAL_S: { kind: "number", fallback: DEFAULT_ALIVE_INTERVAL_S },
   SSH_PROGRAM: { kind: "string", fallback: "ssh" },
-  CLOUD_ADDRESS: { kind: "optional" },
-  CLOUD_PORT: { kind: "number", fallback: 0 },
   CLOUD_ENVIRONMENT: { kind: "string", fallback: "linux" },
+  CLOUD_ENVIRONMENT_ID: { kind: "optional" },
+  CLOUD_PROFILE: { kind: "optional" },
   PROVISION_ENABLE: { kind: "boolean", fallback: false },
   PROVISION_INSTALL_DIR: { kind: "string", fallback: DEFAULT_INSTALL_DIR },
   PROVISION_BINARY_NAME: { kind: "string", fallback: DEFAULT_BINARY_NAME },
@@ -184,7 +186,7 @@ type RawRemote = Values<typeof REMOTE.members>;
 /**
  * Rozstrzyga rodzaj celu na podstawie jawnej zmiennej `DANACO_REMOTE_TARGET` oraz obecności adresów
  * pomocniczych. Wartość `auto` wybiera cel SSH, gdy wskazano host zdalny, cel chmury, gdy wskazano
- * adres chmury, a w przeciwnym razie cel lokalny.
+ * identyfikator środowiska chmury, a w przeciwnym razie cel lokalny.
  *
  * @param raw Odczytane wartości grupy konfiguracji zdalnej.
  * @returns Rozpoznany rodzaj celu wykonania.
@@ -194,7 +196,7 @@ function resolveKind(raw: RawRemote): TargetKind {
   if (declared === "local" || declared === "ssh" || declared === "cloud") return declared;
   if (declared === "auto" || declared === "") {
     if (raw.SSH_HOST !== undefined) return "ssh";
-    if (raw.CLOUD_ADDRESS !== undefined) return "cloud";
+    if (raw.CLOUD_ENVIRONMENT_ID !== undefined) return "cloud";
     return "local";
   }
   return "local";
@@ -219,9 +221,13 @@ function buildSshDescriptor(raw: RawRemote): SshTargetDescriptor {
 }
 
 function buildCloudDescriptor(raw: RawRemote): CloudTargetDescriptor {
-  if (raw.CLOUD_ADDRESS === undefined)
-    throw new TargetConfigError("cel chmury wymaga wskazania adresu przez zmienną DANACO_REMOTE_CLOUD_ADDRESS");
-  return { kind: "cloud", address: raw.CLOUD_ADDRESS, port: raw.CLOUD_PORT, environment: raw.CLOUD_ENVIRONMENT };
+  const environment = raw.CLOUD_ENVIRONMENT.toLowerCase().trim();
+  return {
+    kind: "cloud",
+    environment: environment === "" ? "linux" : environment,
+    environmentId: raw.CLOUD_ENVIRONMENT_ID,
+    profile: raw.CLOUD_PROFILE,
+  };
 }
 
 function buildDescriptor(kind: TargetKind, raw: RawRemote): TargetDescriptor {

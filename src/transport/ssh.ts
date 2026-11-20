@@ -3,8 +3,10 @@
 // Moduł: transport/ssh (sektor warstwy wykonania Danaco Code).
 // Odpowiedzialność: moduł realizuje jednolitą abstrakcję wykonania pracy na hoście osiąganym przez
 //   protokół SSH. Procesy uruchamia jako polecenia powłoki zdalnej przekazywane przez klienta SSH, a
-//   operacje plikowe wykonuje standardowymi programami powłoki na hoście docelowym. Transport jest
-//   niezależny od warstwy maszyn wirtualnych i korzysta z klienta SSH jako procesu systemowego.
+//   operacje plikowe wykonuje standardowymi programami powłoki na hoście docelowym. Moduł udostępnia
+//   także budowę operacji plikowych z dowolnego wykonawcy poleceń powłoki zgodnej z POSIX, z której
+//   korzysta również transport środowiska chmurowego. Transport jest niezależny od warstwy maszyn
+//   wirtualnych i korzysta z klienta SSH jako procesu systemowego.
 // Zależności: transport hosta lokalnego uruchamiający klienta SSH (transport/local), definicje typów
 //   i błędów warstwy wykonania (transport/transport) oraz deskryptor celu SSH (config/targets).
 //   Poświadczenia oraz polityka klucza hosta pochodzą z konfiguracji DANACO_REMOTE_* przekazanej w
@@ -51,11 +53,91 @@ interface SshTransportOptions {
   sshProgram?: string;
 }
 
+/**
+ * Opcje uruchomienia pojedynczego polecenia powłoki przez wykonawcę poleceń: tekst standardowego
+ * wejścia, limit czasu w milisekundach, sygnał przerwania oraz nasłuch wierszy wyjścia.
+ */
 interface RunOptions {
   stdin?: string;
   timeoutMs?: number;
   signal?: AbortSignal;
   onLine?: SpawnRequest["onLine"];
+}
+
+/**
+ * Wykonawca poleceń powłoki zgodnej z POSIX na celu wykonania. Przyjmuje tekst polecenia oraz opcje
+ * uruchomienia i zwraca wynik wykonania procesu.
+ */
+type ShellRunner = (command: string, options?: RunOptions) => Promise<SpawnOutcome>;
+
+/**
+ * Buduje operacje plikowe celu wykonania z wykonawcy poleceń powłoki zgodnej z POSIX. Operacje
+ * korzystają ze standardowych programów `cat`, `stat`, `ls`, `rm`, `mkdir`, `test` oraz `readlink`
+ * obecnych na celu.
+ *
+ * @param run Wykonawca poleceń powłoki na celu wykonania.
+ * @returns Operacje plikowe celu wykonania.
+ */
+function createPosixFs(run: ShellRunner): TransportFs {
+  return {
+    async readFile(path: string): Promise<string> {
+      const outcome = await run("cat -- " + quotePosix(path));
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_READ", "odczyt pliku zdalnego nie powiódł się: " + path + " " + outcome.stderr.trim());
+      return outcome.stdout;
+    },
+    async writeFile(path: string, content: string): Promise<void> {
+      const outcome = await run("cat > " + quotePosix(path), { stdin: content });
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_WRITE", "zapis pliku zdalnego nie powiódł się: " + path + " " + outcome.stderr.trim());
+    },
+    async stat(path: string): Promise<FileStat> {
+      const outcome = await run("stat -c '%s|%Y|%f|%F' -- " + quotePosix(path));
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_STAT", "odczyt metadanych zdalnych nie powiódł się: " + path + " " + outcome.stderr.trim());
+      const parts = outcome.stdout.trim().split("|");
+      const size = Number(parts[0] ?? "0");
+      const mtime = Number(parts[1] ?? "0");
+      const modeHex = parts[2] ?? "0";
+      const type = parts[3] ?? "";
+      return {
+        path,
+        size: Number.isFinite(size) ? size : 0,
+        isDirectory: type === "directory",
+        isFile: type.includes("regular"),
+        mode: parseInt(modeHex, 16) & 0o7777,
+        modifiedMs: (Number.isFinite(mtime) ? mtime : 0) * 1000,
+      };
+    },
+    async list(path: string): Promise<string[]> {
+      const outcome = await run("ls -1A -- " + quotePosix(path));
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_LIST", "odczyt katalogu zdalnego nie powiódł się: " + path + " " + outcome.stderr.trim());
+      return outcome.stdout.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+    },
+    async remove(path: string, options?: RemoveOptions): Promise<void> {
+      const command = (options?.recursive === true ? "rm -rf -- " : "rm -f -- ") + quotePosix(path);
+      const outcome = await run(command);
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_REMOVE", "usunięcie wpisu zdalnego nie powiodło się: " + path + " " + outcome.stderr.trim());
+    },
+    async mkdir(path: string, options?: MkdirOptions): Promise<void> {
+      const command = (options?.recursive === true ? "mkdir -p -- " : "mkdir -- ") + quotePosix(path);
+      const outcome = await run(command);
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_MKDIR", "utworzenie katalogu zdalnego nie powiodło się: " + path + " " + outcome.stderr.trim());
+    },
+    async exists(path: string): Promise<boolean> {
+      const outcome = await run("test -e " + quotePosix(path));
+      return outcome.exitCode === 0;
+    },
+    async realpath(path: string): Promise<string> {
+      const outcome = await run("readlink -f -- " + quotePosix(path));
+      if (outcome.exitCode !== 0)
+        throw new TransportError("ERR_TRANSPORT_FS_REALPATH", "rozwiązanie ścieżki zdalnej nie powiodło się: " + path + " " + outcome.stderr.trim());
+      return outcome.stdout.trim();
+    },
+  };
 }
 
 /**
@@ -79,7 +161,7 @@ class SshTransport implements ExecutionTransport {
     this.descriptor = options.target;
     this.#host = options.host ?? new LocalTransport();
     this.#sshProgram = options.sshProgram ?? "ssh";
-    this.fs = this.#buildFs();
+    this.fs = createPosixFs((command, runOptions) => this.#runShell(command, runOptions));
   }
 
   #connectionArgs(): string[] {
@@ -164,69 +246,6 @@ class SshTransport implements ExecutionTransport {
     });
   }
 
-  #buildFs(): TransportFs {
-    const run = (command: string, options?: RunOptions): Promise<SpawnOutcome> => this.#runShell(command, options);
-    return {
-      async readFile(path: string): Promise<string> {
-        const outcome = await run("cat -- " + quotePosix(path));
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_READ", "odczyt pliku zdalnego nie powiódł się: " + path + " " + outcome.stderr.trim());
-        return outcome.stdout;
-      },
-      async writeFile(path: string, content: string): Promise<void> {
-        const outcome = await run("cat > " + quotePosix(path), { stdin: content });
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_WRITE", "zapis pliku zdalnego nie powiódł się: " + path + " " + outcome.stderr.trim());
-      },
-      async stat(path: string): Promise<FileStat> {
-        const outcome = await run("stat -c '%s|%Y|%f|%F' -- " + quotePosix(path));
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_STAT", "odczyt metadanych zdalnych nie powiódł się: " + path + " " + outcome.stderr.trim());
-        const parts = outcome.stdout.trim().split("|");
-        const size = Number(parts[0] ?? "0");
-        const mtime = Number(parts[1] ?? "0");
-        const modeHex = parts[2] ?? "0";
-        const type = parts[3] ?? "";
-        return {
-          path,
-          size: Number.isFinite(size) ? size : 0,
-          isDirectory: type === "directory",
-          isFile: type.includes("regular"),
-          mode: parseInt(modeHex, 16) & 0o7777,
-          modifiedMs: (Number.isFinite(mtime) ? mtime : 0) * 1000,
-        };
-      },
-      async list(path: string): Promise<string[]> {
-        const outcome = await run("ls -1A -- " + quotePosix(path));
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_LIST", "odczyt katalogu zdalnego nie powiódł się: " + path + " " + outcome.stderr.trim());
-        return outcome.stdout.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-      },
-      async remove(path: string, options?: RemoveOptions): Promise<void> {
-        const command = (options?.recursive === true ? "rm -rf -- " : "rm -f -- ") + quotePosix(path);
-        const outcome = await run(command);
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_REMOVE", "usunięcie wpisu zdalnego nie powiodło się: " + path + " " + outcome.stderr.trim());
-      },
-      async mkdir(path: string, options?: MkdirOptions): Promise<void> {
-        const command = (options?.recursive === true ? "mkdir -p -- " : "mkdir -- ") + quotePosix(path);
-        const outcome = await run(command);
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_MKDIR", "utworzenie katalogu zdalnego nie powiodło się: " + path + " " + outcome.stderr.trim());
-      },
-      async exists(path: string): Promise<boolean> {
-        const outcome = await run("test -e " + quotePosix(path));
-        return outcome.exitCode === 0;
-      },
-      async realpath(path: string): Promise<string> {
-        const outcome = await run("readlink -f -- " + quotePosix(path));
-        if (outcome.exitCode !== 0)
-          throw new TransportError("ERR_TRANSPORT_FS_REALPATH", "rozwiązanie ścieżki zdalnej nie powiodło się: " + path + " " + outcome.stderr.trim());
-        return outcome.stdout.trim();
-      },
-    };
-  }
-
   /**
    * Zwalnia zasoby transportu klienta. Transport SSH nie utrzymuje połączenia trwałego, dlatego
    * metoda deleguje zamknięcie do transportu klienta.
@@ -236,8 +255,8 @@ class SshTransport implements ExecutionTransport {
   }
 }
 
-export { SshTransport, quotePosix };
-export type { SshTransportOptions };
+export { SshTransport, quotePosix, createPosixFs };
+export type { SshTransportOptions, RunOptions, ShellRunner };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
