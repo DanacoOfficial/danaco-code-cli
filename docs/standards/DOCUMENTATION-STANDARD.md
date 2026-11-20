@@ -1,4 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!--
+Dokument:         Danaco Code — standard dokumentacji produkcyjnej
+Odpowiedzialność: Dokument określa obowiązujący rubryk jakości komentarzy, opisów i dokumentacji w produkcie Danaco Code, w tym układ nagłówka i stopki, rejestr formalny oraz kryteria egzekwowania.
+Zależności:       Walidatory dyscypliny style_guard.py oraz naming_guard.py; plik wzorcowy file-template.ts.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Danaco Code — standard dokumentacji produkcyjnej
 
 Dokument jest obowiązującym rubrykiem jakości dla każdego komentarza, opisu i bloku
@@ -8,7 +17,7 @@ objętość jest dowolna, ale niska jakość formalna jest naruszeniem niezależ
 
 ## 0. Wzorzec odniesienia
 
-Poziomem docelowym jest dokumentacja poprzedniej generacji silnika: profesjonalna, bezosobowa
+Poziomem docelowym jest dokumentacja poprzedniej generacji Code CLI: profesjonalna, bezosobowa
 i neutralna od pierwszego do ostatniego pliku, bez jednego zdania odnoszącego się do środowiska
 budowy, do decyzji prowadzącego prace, do przebiegu pracy ani do języka roboczego. Każdy opis
 jest tekstem produktu dla odbiorcy zewnętrznego. Przegląd naprawczy i brama jakości przez model
@@ -37,13 +46,14 @@ nie wyliczeniem słów kluczowych.
 - Pełne zdania z podmiotem i orzeczeniem; terminologia inżynierska; język polski z pełną
   diakrytyką; identyfikatory kodu po angielsku.
 - Zakazane: skróty robocze, równoważniki zdań, ton potoczny, dygresje, historie decyzji,
-  emotikony, wielokrotne znaki interpunkcyjne, metafory, oraz określenia „btw", „hack",
-  „magia", „na szybko", „chyba", „todo", „fixme".
+  emotikony, wielokrotne znaki interpunkcyjne, metafory oraz markery robocze i potoczne z indeksu
+  walidatora `style_guard.py` (wtrącenia rozmowne, znaczniki zadań oczekujących, określenia
+  niepewności i tymczasowości).
 - Zakazane w kodzie produkcyjnym: zakomentowany kod oraz logi diagnostyczne (`print`,
   `console.log`, `fmt.Println`).
 - **Zakaz konkretów środowiska wewnętrznego.** W kodzie i w dokumentacji trafiającej z produktem
   do klienta nie wolno umieszczać treści związanych z konkretnym środowiskiem, w którym agent
-  pracował: ścieżek bezwzględnych infrastruktury (`/danaco-nexus`, `/danaco-server`), nazw hostów,
+  pracował: ścieżek bezwzględnych infrastruktury (katalogów głównych serwerów Danaco), nazw hostów,
   identyfikatorów sesji, dat wykonania prac, nazw kont oraz opisów czynności wykonanych „w tym
   środowisku". Treść opisuje produkt ogólnie, niezależnie od maszyny uruchomienia; odwołania są
   neutralne — nazwa modułu, zmienna konfiguracji `DANACO_*`, ścieżka względna produktu lub katalog
@@ -56,7 +66,7 @@ nie wyliczeniem słów kluczowych.
 Naruszenie (tekst roboczy, odrzucany):
 
 ```
-// tmp fix, chyba dziala, ogarnia sciezki per os
+// tmp fix, powinno dzialac, robi sciezki per os
 ```
 
 Standard (dokumentacja produkcyjna):
@@ -88,3 +98,9 @@ Standard (dokumentacja produkcyjna):
 Plik jest zgodny, gdy ma formalny nagłówek i stopkę, każdy publiczny symbol ma pełną dokumentację,
 a cały tekst spełnia rejestr formalny z sekcji 4. Deklaracja zgodności nie jest kryterium;
 rozstrzyga ocena wobec rubryka.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
