@@ -15,7 +15,9 @@ import { METADATA_MAX_CHARS, PRIORITIES, STATUSES, cleanId } from "./model.ts";
 import type { DoneWhen } from "./model.ts";
 import type { CreateSpec, TaskFields, UpdateFields } from "./mutations.ts";
 
+/** Odwzorowanie nazw parametrów na definicje właściwości schematu. */
 type Properties = Record<string, JsonSchemaProperty>;
+/** Surowe, niezwalidowane dane wejściowe wywołania narzędzia. */
 type Raw = Record<string, unknown>;
 
 const ID_PATTERN = "^#?[0-9]{1,9}$";
@@ -23,10 +25,23 @@ const LINK_PATTERN = "^(#?[0-9]{1,9}|[A-Za-z][A-Za-z0-9_.-]{0,30})$";
 const TAG_PATTERN = "^[\\w.:/#+@-]{1,40}$";
 const DUE_PATTERN = "^$|^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?Z?)?$";
 
+/**
+ * Buduje definicję schematu parametru zawierającego identyfikator zadania.
+ *
+ * @param description Opis parametru w schemacie.
+ * @returns Definicja właściwości schematu akceptująca identyfikator tekstowy lub liczbowy.
+ */
 function idProperty(description: string): JsonSchemaProperty {
   return { type: ["string", "integer"], pattern: ID_PATTERN, minimum: 1, description };
 }
 
+/**
+ * Buduje definicję schematu parametru zawierającego listę identyfikatorów zadań, ograniczoną do 200 pozycji.
+ *
+ * @param description Opis parametru w schemacie.
+ * @param pattern Wzorzec dopuszczalnego identyfikatora; domyślnie wzorzec identyfikatora zadania.
+ * @returns Definicja właściwości schematu typu tablica.
+ */
 function idList(description: string, pattern = ID_PATTERN): JsonSchemaProperty {
   return { type: "array", maxItems: 200, items: { type: ["string", "integer"], pattern, minimum: 1 }, description };
 }
@@ -78,6 +93,7 @@ const OUTPUT: Properties = {
   format: { type: "string", enum: ["text", "compact", "json", "markdown"], description: "Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text." },
 };
 
+/** Wykaz pól schematu parametrów tworzenia zadania. */
 const CREATE_FIELDS: Properties = {
   subject: { type: "string", minLength: 1, maxLength: 300, description: "Temat zadania; z parametrem template przedrostek tematów szablonu. Domyślnie brak (wymagany, gdy tasks i template są pominięte)." },
   ...DESCRIPTIVE,
@@ -88,6 +104,7 @@ const CREATE_FIELDS: Properties = {
   ref: { type: "string", pattern: "^[A-Za-z][A-Za-z0-9_.-]{0,30}$", description: "Lokalna nazwa zadania we wsadzie (litera, potem litery, cyfry, _ . -). Domyślnie brak." },
 };
 
+/** Wykaz pól schematu parametrów zmiany zadania. */
 const UPDATE_FIELDS: Properties = {
   status: { type: "string", enum: [...STATUSES, "deleted"], description: "Nowy status; deleted nie usuwa od razu, tylko zwraca plan usunięcia do wykonania poleceniem apply. Domyślnie bez zmiany." },
   subject: { type: "string", minLength: 1, maxLength: 300, description: "Nowy temat (jedno zadanie). Domyślnie bez zmiany." },

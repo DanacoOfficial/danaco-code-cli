@@ -11,8 +11,10 @@
 
 import type { Clock } from "../../core/index.ts";
 
+/** Stan agenta: w toku, zakończony, zakończony błędem, zatrzymany albo utracony. */
 type AgentState = "running" | "done" | "error" | "stopped" | "lost";
 
+/** Żądanie uruchomienia agenta: zadanie, opis, typ, rola, model, wysiłek i pozostałe parametry uruchomienia. */
 interface AgentRequest {
   task: string;
   description?: string;
@@ -28,6 +30,7 @@ interface AgentRequest {
   tasks?: string[];
 }
 
+/** Migawka stanu agenta: numer, stan, opis, koszt w dolarach, liczba tur i wynik. */
 interface AgentSnapshot {
   number: number;
   state: AgentState;
@@ -48,8 +51,10 @@ interface AgentsPort {
   subscribe(listener: (snapshot: AgentSnapshot) => void): () => void;
 }
 
+/** Priorytet zadania widziany przez przekazywanie zadań, od niskiego do pilnego. */
 type TaskPriority = "low" | "normal" | "high" | "urgent";
 
+/** Karta zadania udostępniana przez program zadań: identyfikator, temat, opis, status, priorytet, znaczniki i pozostałe pola. */
 interface TaskCard {
   id: string;
   subject: string;
@@ -63,6 +68,7 @@ interface TaskCard {
   budget_usd: number;
 }
 
+/** Zmiana zadania zgłaszana programowi zadań: status, przypisanie i uwaga. */
 interface TaskChange {
   status?: string;
   owner?: string;
@@ -81,13 +87,22 @@ interface TasksPort {
   update(change: TaskUpdate): void;
 }
 
+/** Nazwa usługi programu agentów wyszukiwanej w kontekście narzędzia. */
 const AGENTS_SERVICE = "agents";
+/** Nazwa usługi programu zadań wyszukiwanej w kontekście narzędzia. */
 const TASKS_SERVICE = "tasks";
 
+/**
+ * Rozstrzyga, czy agent zakończył pracę.
+ *
+ * @param snapshot Migawka stanu agenta.
+ * @returns `true`, gdy stan agenta jest inny niż „running”.
+ */
 function isFinished(snapshot: AgentSnapshot): boolean {
   return snapshot.state !== "running";
 }
 
+/** Opcje oczekiwania na zakończenie agenta: sygnał przerwania, zegar, czas na zatrzymanie i powód zatrzymania. */
 interface FinishOptions {
   signal: AbortSignal;
   clock: Clock;
@@ -131,10 +146,23 @@ function scopesOverlap(left: string, right: string): boolean {
   return first === second || first.startsWith(second + "/") || second.startsWith(first + "/");
 }
 
+/**
+ * Formatuje kwotę w dolarach z dwoma miejscami po przecinku.
+ *
+ * @param amount Kwota.
+ * @returns Tekst w postaci „12.50 USD”.
+ */
 function usd(amount: number): string {
   return amount.toFixed(2) + " USD";
 }
 
+/**
+ * Zwraca pierwszy niepusty wiersz tekstu po obcięciu białych znaków i ograniczeniu długości.
+ *
+ * @param text Tekst wejściowy.
+ * @param limit Największa liczba znaków wyniku.
+ * @returns Pierwszy niepusty wiersz albo pusty tekst, gdy takiego wiersza brak.
+ */
 function firstLine(text: string, limit: number): string {
   const line = text.split("\n").find((item) => item.trim() !== "") ?? "";
   return line.trim().slice(0, limit);

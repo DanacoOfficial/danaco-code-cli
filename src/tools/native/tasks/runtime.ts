@@ -31,20 +31,24 @@ interface EvidenceItem {
   command?: string;
 }
 
+/** Usługa programu weryfikacji udostępniająca dowody powiązane z zadaniem. */
 interface VerifyService {
   evidence(taskId: string): EvidenceItem[] | Promise<EvidenceItem[]>;
 }
 
+/** Opis agenta przypisanego do zadania: identyfikator, stan i opcjonalna uwaga. */
 interface AgentInfo {
   id: string;
   state: string;
   note?: string;
 }
 
+/** Usługa programu agentów udostępniająca opis agenta o wskazanym przypisaniu. */
 interface AgentsService {
   describe(assignee: string): AgentInfo | null | Promise<AgentInfo | null>;
 }
 
+/** Nazwa pliku tablicy zadań w postaci tekstowej. */
 const BOARD_FILE = "tasks.md";
 
 /** Usługa innego programu albo `null`, gdy integrator jej nie podłączył. */

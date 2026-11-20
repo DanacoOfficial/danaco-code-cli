@@ -55,6 +55,13 @@ function renderDispatch(record: DispatchRecord, interrupted = false): string {
   return [headLine(record, interrupted), ...record.assignments.map(assignmentLine), ...deferredLine(record.deferred)].join("\n");
 }
 
+/**
+ * Składa wiersz wykazu dla przekazania zadań.
+ *
+ * @param record Zapis przekazania.
+ * @param interrupted Znacznik przekazania przerwanego, prowadzonego wcześniej przez proces, który już nie działa.
+ * @returns Wiersz wykazu.
+ */
 function listLine(record: DispatchRecord, interrupted: boolean): string {
   return headLine(record, interrupted);
 }

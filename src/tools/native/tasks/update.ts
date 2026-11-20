@@ -218,6 +218,9 @@ const TARGETS = {
   ids: idList("Dodatkowe numery zadań objętych tym samym poleceniem. Domyślnie brak."),
 };
 
+/**
+ * Definicja narzędzia TaskUpdate, które zmienia status, pola i zależności zadań sesji oraz zwraca potwierdzenie z listą odblokowanych zadań. Usunięcie zadania wymaga planu zwracanego w pierwszym kroku. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym jest zapis zmian w magazynie sesji.
+ */
 const taskUpdate = defineCommandTool({
   name: TOOL_UPDATE,
   description:

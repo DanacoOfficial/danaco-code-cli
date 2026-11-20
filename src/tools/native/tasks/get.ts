@@ -122,6 +122,9 @@ async function run(input: Raw, context: ToolContext): Promise<ToolResult> {
   return finish(input["format"], [cards.join(compact ? "\n" : "\n\n")], { rev: state.rev, tasks: views }, store.takeWarnings());
 }
 
+/**
+ * Definicja narzędzia TaskGet, które zwraca kartę zadania bez pustych pól: wiersz główny z rewizją, opis, kryterium ukończenia, zadania blokujące i czekające oraz ostatni wpis historii, a na żądanie dowody i zadania w tle. Narzędzie jest tylko do odczytu.
+ */
 const taskGet = defineTool<Raw>({
   name: "TaskGet",
   description:

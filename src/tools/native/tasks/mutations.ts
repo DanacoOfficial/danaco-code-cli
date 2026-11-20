@@ -35,6 +35,7 @@ interface TaskFields {
   work_ids?: string[];
 }
 
+/** Specyfikacja zadania tworzonego wsadem: temat, opcjonalne odwołanie do elementu wsadu oraz listy zadań blokujących i blokowanych. */
 interface CreateSpec extends TaskFields {
   subject: string;
   ref?: string;
@@ -42,6 +43,7 @@ interface CreateSpec extends TaskFields {
   blocks: string[];
 }
 
+/** Pola zmieniane w zadaniu: dodawane i usuwane znaczniki oraz zależności, komentarz i podsumowanie ukończenia. */
 interface UpdateFields extends TaskFields {
   add_tags?: string[];
   remove_tags?: string[];
@@ -53,17 +55,20 @@ interface UpdateFields extends TaskFields {
   done_summary?: string;
 }
 
+/** Pojedyncza zmiana: identyfikatory zadań, zmieniane pola i opcjonalnie oczekiwana rewizja magazynu. */
 interface UpdateChange {
   ids: string[];
   fields: UpdateFields;
   expect_rev?: number;
 }
 
+/** Limity stosowane przy zmianach: największa liczba zadań i liczba zachowywanych wpisów historii. */
 interface MutationLimits {
   max: number;
   historyKeep: number;
 }
 
+/** Opis utworzonego zadania: identyfikator, status, odwołanie we wsadzie i znacznik, czy zadanie już istniało. */
 interface CreatedItem {
   id: string;
   status: Status;
@@ -71,6 +76,7 @@ interface CreatedItem {
   existing: boolean;
 }
 
+/** Opis zmienionego zadania: identyfikator, zmienione pola, status przed zmianą i po niej oraz znacznik dodanego komentarza. */
 interface UpdatedItem {
   id: string;
   fields: string[];
@@ -79,6 +85,7 @@ interface UpdatedItem {
   commented?: boolean;
 }
 
+/** Wynik zmiany zadań: zmienione zadania oraz zadania odblokowane w jej następstwie. */
 interface UpdateOutcome {
   updated: UpdatedItem[];
   unblocked: string[];

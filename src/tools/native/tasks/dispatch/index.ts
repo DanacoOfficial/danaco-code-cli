@@ -12,6 +12,7 @@
 import type { ToolDefinition } from "../../core/index.ts";
 import { taskDispatch } from "./dispatch.ts";
 
+/** Niezmienna tablica definicji narzędzi podprogramu przekazywania zadań: TaskDispatch. */
 const tools: readonly ToolDefinition[] = [taskDispatch];
 
 export { tools, taskDispatch };
