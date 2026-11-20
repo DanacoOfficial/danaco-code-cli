@@ -1,10 +1,11 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Zmienne konfiguracji sektora cache odczytywane razem z bazową grupą CACHE w jeden obiekt.
 
-import { CACHE, defineGroup, readGroup } from "../config/index.ts";
+import { CACHE, defineGroup, groupNames, memberName, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
 type Ttl = "5m" | "1h";
@@ -31,6 +32,9 @@ const CACHE_POLICY = defineGroup("CACHE", {
   TTL_MAIN: { kind: "optional" },
   TTL_SUBAGENT: { kind: "optional" },
   TTL_MESSAGES: { kind: "optional" },
+  AGENT_TTL: { kind: "optional" },
+  QUERY_SOURCE: { kind: "optional" },
+  SUBAGENT_EVICT: { kind: "boolean", fallback: false },
   ENABLE_1H: { kind: "boolean", fallback: false },
   ONE_HOUR_SOURCES: { kind: "list", fallback: ["repl_main_thread*", "sdk", "auto_mode", "memdir_relevance"] },
   WHITESPACE_UNSTAMPABLE: { kind: "boolean", fallback: true },
@@ -74,7 +78,10 @@ interface CacheKeys {
   ttlForce5m: boolean;
   ttlMain: Ttl | undefined;
   ttlSubagent: Ttl | undefined;
-  ttlMessages: Ttl | undefined;
+  ttlMessages: "5m" | undefined;
+  agentTtl: Ttl | undefined;
+  querySource: string | undefined;
+  subagentEvict: boolean;
   enable1h: boolean;
   oneHourSources: string[];
   whitespaceUnstampable: boolean;
@@ -141,7 +148,10 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
     ttlForce5m: policy.TTL_FORCE_5M,
     ttlMain: asOptionalTtl(policy.TTL_MAIN),
     ttlSubagent: asOptionalTtl(policy.TTL_SUBAGENT),
-    ttlMessages: asOptionalTtl(policy.TTL_MESSAGES),
+    ttlMessages: policy.TTL_MESSAGES === "5m" ? "5m" : undefined,
+    agentTtl: asOptionalTtl(policy.AGENT_TTL),
+    querySource: policy.QUERY_SOURCE,
+    subagentEvict: policy.SUBAGENT_EVICT,
     enable1h: policy.ENABLE_1H,
     oneHourSources: policy.ONE_HOUR_SOURCES,
     whitespaceUnstampable: policy.WHITESPACE_UNSTAMPABLE,
@@ -164,5 +174,14 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
   };
 }
 
-export { CACHE_POLICY, resolveCacheKeys };
+/** Zmienna z TTL definicji agenta, ustawiana procesowi agenta w tle przy starcie. */
+const AGENT_TTL_VARIABLE = memberName("CACHE", "AGENT_TTL");
+
+/** Zmienne cache dziedziczone przez proces agenta w tle; źródło zapytania wyznacza sam proces. */
+function inheritedCacheVariables(): string[] {
+  const own = memberName("CACHE", "QUERY_SOURCE");
+  return groupNames(CACHE_POLICY).filter((name) => name !== own);
+}
+
+export { AGENT_TTL_VARIABLE, CACHE_POLICY, inheritedCacheVariables, resolveCacheKeys };
 export type { CacheKeys, HashName, PolicyMode, Ttl };

@@ -131,6 +131,7 @@ function applyDefinition(spec: AgentSpec, definition: AgentDefinition): void {
   if (definition.disallowedTools !== undefined) spec.disallowedTools = definition.disallowedTools;
   if (definition.omitDanacoMd !== undefined) spec.omitDanacoMd = definition.omitDanacoMd;
   if (definition.modelInheritCap !== undefined) spec.modelInheritCap = definition.modelInheritCap;
+  if (definition.cacheTtl !== undefined) spec.cacheTtl = definition.cacheTtl;
 }
 
 function resolveSpecEffort(toolInput: AgentToolInput, parentEffort: Effort, definition: AgentDefinition | undefined): Effort | undefined {
