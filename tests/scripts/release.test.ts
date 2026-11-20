@@ -17,6 +17,7 @@ import {
   MANIFEST_FILE,
   ReleaseError,
   applyVersion,
+  buildPublishArguments,
   buildUnsignedManifest,
   bumpVersion,
   collectArtifacts,
@@ -24,6 +25,7 @@ import {
   main,
   parseCommit,
   prepareRelease,
+  publishRelease,
   resolveNextVersion,
   signReleaseManifest,
   suggestLevel,
@@ -91,7 +93,16 @@ function deps(secrets: Record<string, string> = { [KEY_NAME]: keys.privateKeyPem
   return { runner: fakeRunner, keychain: memoryKeychain(secrets), signKeyId: KEY_NAME, root, write: () => undefined };
 }
 
-const OPTIONS = { dist: "dist", out: "out", channel: "stable", baseUrl: undefined, bump: "auto", help: false };
+const OPTIONS = {
+  dist: "dist",
+  out: "out",
+  channel: "stable",
+  baseUrl: undefined,
+  repo: "DanacoGroup/danaco-code",
+  publish: false,
+  dryRun: false,
+  help: false,
+};
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "danaco-release-test-"));
@@ -255,6 +266,92 @@ test("the command line bumps the version and prepares the release or reports usa
   const noKey = { ...base };
   delete (noKey as { signKeyId?: string }).signKeyId;
   expect(await main(["--dist", "dist"], {}, noKey)).toBe(EXIT_FAILED);
+});
+
+interface Recorded {
+  command: string;
+  args: string[];
+}
+
+function publishDeps(options: { dirty?: boolean; pushed?: boolean; existing?: boolean; failGh?: boolean } = {}) {
+  const calls: Recorded[] = [];
+  const output: string[] = [];
+  const runner: Runner = (command, args, cwd) => {
+    calls.push({ command, args: [...args] });
+    if (command === "gh" && args[0] === "release" && args[1] === "view") {
+      if (options.existing === true) return "istnieje";
+      throw new Error("release not found");
+    }
+    if (command === "gh") {
+      if (options.failGh === true) throw new Error("gh zakończyło się błędem");
+      return "https://github.example.test/wydanie\n";
+    }
+    if (args[0] === "status") return options.dirty === true ? " M plik.ts\n" : "";
+    if (args[0] === "branch") return options.pushed === false ? "" : "  origin/main\n";
+    return fakeRunner(command, args, cwd);
+  };
+  return { calls, output, deps: { ...deps(), runner, write: (text: string) => void output.push(text) } };
+}
+
+const PUBLISH = OPTIONS;
+
+test("the default mode is a dry run that plans the publication and runs no remote command", async () => {
+  const { calls, output, deps: injected } = publishDeps();
+  const prepared = await prepareRelease(PUBLISH, injected);
+  const args = publishRelease(prepared, PUBLISH, injected);
+  expect(calls.some((call) => call.command === "gh")).toBe(false);
+  expect(output.join("")).toContain("Tryb próbny");
+  expect(args.slice(0, 5)).toEqual(["release", "create", "v1.3.0", "--repo", "DanacoGroup/danaco-code"]);
+  expect(args).toContain("--latest=true");
+  expect(args).toContain(`${"f".repeat(40)}`);
+  expect(args.at(-1)).toBe(prepared.manifestPath);
+  expect(args.filter((argument) => argument.includes("danaco-code-"))).toHaveLength(3);
+});
+
+test("publication runs the release command only with the explicit flag and after the checks", async () => {
+  const { calls, deps: injected } = publishDeps();
+  const prepared = await prepareRelease(PUBLISH, injected);
+  publishRelease(prepared, { ...PUBLISH, publish: true }, injected);
+  const gh = calls.filter((call) => call.command === "gh");
+  expect(gh.map((call) => call.args.slice(0, 2))).toEqual([
+    ["release", "view"],
+    ["release", "create"],
+  ]);
+  expect(gh[1]?.args).toContain(prepared.notesPath);
+});
+
+test("publication is refused for a dirty tree, an unpushed commit, an existing release or a failing command", async () => {
+  const cases: Array<[Parameters<typeof publishDeps>[0], string]> = [
+    [{ dirty: true }, "niezatwierdzone"],
+    [{ pushed: false }, "nie jest wypchnięty"],
+    [{ existing: true }, "już istnieje"],
+    [{ failGh: true }, "publikacja wydania nie powiodła się"],
+  ];
+  for (const [flags, message] of cases) {
+    const { deps: injected } = publishDeps(flags);
+    const prepared = await prepareRelease(PUBLISH, injected);
+    expect(() => publishRelease(prepared, { ...PUBLISH, publish: true }, injected)).toThrow(message);
+  }
+});
+
+test("a prerelease or a non-stable channel is not marked as the latest release", async () => {
+  const { deps: injected } = publishDeps();
+  const prepared = await prepareRelease(PUBLISH, injected);
+  const beta = buildPublishArguments(prepared, { ...PUBLISH, channel: "beta" });
+  expect(beta).toContain("--latest=false");
+  const candidate = buildPublishArguments({ ...prepared, version: "2.0.0-rc.1" }, PUBLISH);
+  expect(candidate).toContain("--prerelease");
+  expect(candidate).toContain("--latest=false");
+});
+
+test("the command line rejects a combination of the dry run and publication flags", async () => {
+  expect(await main(["--publish", "--dry-run"], {}, deps())).toBe(EXIT_USAGE);
+  const { calls, deps: injected } = publishDeps();
+  expect(await main(["--dry-run"], {}, injected)).toBe(EXIT_OK);
+  expect(await main([], {}, injected)).toBe(EXIT_OK);
+  expect(calls.some((call) => call.command === "gh")).toBe(false);
+  expect(await main(["--publish"], {}, injected)).toBe(EXIT_OK);
+  expect(calls.filter((call) => call.command === "gh" && call.args[1] === "create")).toHaveLength(1);
 });
 
 // -----------------------------------------------------------------------------
