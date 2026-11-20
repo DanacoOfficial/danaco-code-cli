@@ -93,12 +93,14 @@ test("specFromDefinition carries definition metadata onto the spec", () => {
     tools: ["read"],
     disallowedTools: ["write"],
     effort: "high",
+    cacheTtl: "5m",
     omitDanacoMd: true,
   });
   const spec = specFromDefinition(def, "find auth", { launchMode: "nested", isolation: "inherit", parentId: "p1" });
   expect(spec.role).toBe("Explore");
   expect(spec.modelCode).toBe("inherit");
   expect(spec.modelInheritCap).toBe("opus");
+  expect(spec.cacheTtl).toBe("5m");
   expect(spec.disallowedTools).toEqual(["write"]);
   expect(spec.whenToUse).toBe("Explore agent");
   expect(spec.prompt).toBe("find auth");

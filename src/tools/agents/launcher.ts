@@ -58,6 +58,7 @@ function toStartParameters(spec: AgentSpec, input: AgentToolInput, runtime: Agen
     budgetUsd: spec.budget?.costUsd ?? 0,
     writeScope: normalizeScope(input.writeScope, directory, runtime.settings, runtime.env),
     worktree: input.isolation === "worktree" || WORKTREE_ROLES.includes(role),
+    ...(spec.cacheTtl !== undefined && { cacheTtl: spec.cacheTtl }),
   };
 }
 
