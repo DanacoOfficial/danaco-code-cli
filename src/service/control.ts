@@ -45,6 +45,10 @@ interface ControlContext {
   dropQueued(): string[];
   endSession(): void;
   setModel(model: string): void;
+  /** Przełącza cel wykonania narzędzi sesji; wynik zawiera opis nowego celu albo przyczynę odmowy. */
+  setTarget?(name: string): Result<Record<string, unknown>, string>;
+  /** Wykaz celów wykonania narzędzi sesji z oznaczeniem celu bieżącego. */
+  targets?(): Record<string, unknown>;
   setPermissionMode?(mode: string): Result<PermissionMode, ModeChangeError>;
   setMcpOverride?(server: string, mode: string | null): Result<void, UpdateError>;
   contextUsage(): Record<string, unknown>;
@@ -242,6 +246,20 @@ function setModel(model: unknown, context: ControlContext): ControlResult {
 }
 
 /**
+ * Przełącza cel wykonania narzędzi sesji. Przełączenie obejmuje kolejne wywołania narzędzi; wywołania trwające dokończą
+ * pracę na dotychczasowym celu.
+ *
+ * @param target Nazwa zarejestrowanego celu albo `local`; wartość pusta skutkuje odmową.
+ * @param context Kontekst obsługi żądań sterujących.
+ * @returns Wynik przełączenia z opisem nowego celu albo odmowa z przyczyną.
+ */
+function setTarget(target: unknown, context: ControlContext): ControlResult {
+  if (typeof target !== "string" || target === "" || context.setTarget === undefined) return refuse("set_target failed", "internal_error");
+  const switched = context.setTarget(target);
+  return switched.ok ? accept(switched.value) : refuse(switched.error, "invalid_request");
+}
+
+/**
  * Przerywa trwającą turę i opcjonalnie odrzuca kolejkę oczekujących wiadomości.
  *
  * @param request Żądanie przerwania tury.
@@ -416,6 +434,10 @@ function handleControlRequest(
       return setPermissionMode(body.mode, context);
     case "set_model":
       return setModel(body.model, context);
+    case "set_target":
+      return setTarget(body.target, context);
+    case "get_targets":
+      return context.targets === undefined ? refuse("get_targets failed", "internal_error") : accept(context.targets());
     case "set_max_thinking_tokens":
       context.state.maxThinkingTokens = body.max_thinking_tokens ?? null;
       context.state.thinkingDisplay = body.thinking_display ?? null;

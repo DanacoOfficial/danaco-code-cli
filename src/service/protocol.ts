@@ -398,6 +398,17 @@ interface SetModelRequest {
   model?: string;
 }
 
+/** Żądanie przełączenia celu wykonania narzędzi sesji na zarejestrowany cel o podanej nazwie (`local` to host lokalny). */
+interface SetTargetRequest {
+  subtype: "set_target";
+  target?: string;
+}
+
+/** Żądanie wykazu celów wykonania narzędzi sesji wraz z celem bieżącym. */
+interface GetTargetsRequest {
+  subtype: "get_targets";
+}
+
 /** Żądanie ustawienia budżetu myślenia oraz sposobu jego prezentacji. */
 interface SetMaxThinkingTokensRequest {
   subtype: "set_max_thinking_tokens";
@@ -510,6 +521,8 @@ type ControlRequestBody =
   | EndSessionRequest
   | SetPermissionModeRequest
   | SetModelRequest
+  | SetTargetRequest
+  | GetTargetsRequest
   | SetMaxThinkingTokensRequest
   | HookCallbackRequest
   | McpMessageRequest
@@ -679,6 +692,8 @@ export type {
   EndSessionRequest,
   SetPermissionModeRequest,
   SetModelRequest,
+  SetTargetRequest,
+  GetTargetsRequest,
   SetMaxThinkingTokensRequest,
   HookCallbackRequest,
   McpMessageRequest,

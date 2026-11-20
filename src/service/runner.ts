@@ -12,7 +12,9 @@
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
+import { err, ok } from "../shared/index.ts";
 import type { Clock } from "../shared/index.ts";
+import { selectionOf } from "../tools/bindings/target.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
 import type { WakePort } from "../engine/turns.ts";
 import type { InstructionsView } from "../engine/instructions.ts";
@@ -863,6 +865,19 @@ async function runService(options: ServiceOptions): Promise<number> {
       queue.length = 0;
     },
     setModel: (model) => engine.setModel?.(model),
+    setTarget: (name) => {
+      const selection = selectionOf(engine.session.dir);
+      if (selection === undefined) return err("session has no execution target selection");
+      try {
+        return ok({ target: selection.select(name) });
+      } catch (failure) {
+        return err(failure instanceof Error ? failure.message : String(failure));
+      }
+    },
+    targets: () => {
+      const selection = selectionOf(engine.session.dir);
+      return { targets: selection?.list() ?? [], current: selection?.info() ?? null };
+    },
     rewind: rewindConversation,
     rewindFiles: rewindFiles,
     setPermissionMode: (mode) => {
