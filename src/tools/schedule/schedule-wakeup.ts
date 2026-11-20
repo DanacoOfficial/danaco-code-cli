@@ -1,11 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzie ScheduleWakeup: zleca wybudzenie sesji po czasie albo zdarzeniu. Narzędzie tylko
-// planuje (buduje ScheduleRequest i ogranicza termin do okna konfiguracji), a wykonanie realizuje
-// port WakeupScheduler powiązany z podsystemem cron albo z obserwatorem zdarzeń hooków.
+/**
+ * Moduł: tools/schedule/schedule-wakeup — narzędzie ScheduleWakeup.
+ *
+ * Odpowiedzialność: moduł definiuje narzędzie ScheduleWakeup, które zleca wybudzenie sesji po
+ * upływie czasu albo po zdarzeniu. Narzędzie wyłącznie planuje: buduje żądanie, ogranicza termin do
+ * okna konfiguracji, a wykonanie realizuje port WakeupScheduler powiązany z podsystemem cron albo z
+ * obserwatorem zdarzeń hooków.
+ *
+ * Zależności: moduł korzysta z konfiguracji harmonogramu oraz z typów narzędzi Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { err, newId, ok } from "../../shared/index.ts";
 import type { RandomBytes, Result } from "../../shared/index.ts";
@@ -244,3 +251,9 @@ export {
   createScheduleWakeupTool,
 };
 export type { WakeupScheduler, WakeupResolver, WakeupCommand, ClampedDelay, CronWakeupSpec };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
