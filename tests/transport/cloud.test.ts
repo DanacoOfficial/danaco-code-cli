@@ -13,7 +13,7 @@
 // -----------------------------------------------------------------------------
 
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CloudTransport, GATEWAY_URL_NOT_CONFIGURED } from "../../src/transport/cloud.ts";
@@ -28,12 +28,14 @@ const TARGET: CloudTargetDescriptor = { kind: "cloud", environment: "linux", env
 let gateway: GatewayHandle;
 const transports: CloudTransport[] = [];
 
-function envFor(handle: GatewayHandle, token: string | undefined = GATEWAY_TOKEN): Record<string, string | undefined> {
-  return { DANACO_API_GATEWAY_URL: handle.url, DANACO_AUTH_TOKEN: token };
+const EMPTY_HOME = join(tmpdir(), "cloud-test-bez-magazynu-kluczy");
+
+function envFor(handle: GatewayHandle, key: string | undefined = GATEWAY_TOKEN): Record<string, string | undefined> {
+  return { DANACO_API_GATEWAY_URL: handle.url, DANACO_ACCESS_KEY: key };
 }
 
 function open(handle: GatewayHandle, env: Record<string, string | undefined> = envFor(handle)): CloudTransport {
-  const transport = new CloudTransport({ target: TARGET, env });
+  const transport = new CloudTransport({ target: TARGET, env, credentialDeps: { home: () => EMPTY_HOME } });
   transports.push(transport);
   return transport;
 }
@@ -212,37 +214,48 @@ test("cloud: nieprawidłowy token kończy się błędem uwierzytelnienia", async
   expect(error.message).not.toContain("token-niewlasciwy");
 });
 
-test("cloud: brak poświadczeń użytkownika kończy się jawnym błędem bez kontaktu z bramą", async () => {
+test("cloud: brak klucza dostępu konta kończy się jawnym błędem bez kontaktu z bramą", async () => {
   const handle = startGateway();
   try {
     const transport = open(handle, { DANACO_API_GATEWAY_URL: handle.url });
     const error = await failure(transport.spawn({ argv: ["true"] }));
     expect(error.code).toBe("ERR_TRANSPORT_CLOUD_AUTH_MISSING");
+    expect(error.message).toContain("DANACO_ACCESS_KEY");
     expect(handle.requests).toHaveLength(0);
   } finally {
     await handle.stop();
   }
 });
 
-test("cloud: klucz API dostawcy nie jest wysyłany, a tożsamość użytkownika idzie wyłącznie jako Bearer", async () => {
+test("cloud: klucz dostępu konta idzie wyłącznie jako Bearer, a poświadczenia dostawcy modelu są pomijane", async () => {
   const handle = startGateway();
   try {
-    const env = { ...envFor(handle), DANACO_AUTH_API_KEY: "klucz-dostawcy-modelu" };
+    const env = {
+      ...envFor(handle),
+      DANACO_AUTH_API_KEY: "klucz-dostawcy-modelu",
+      DANACO_AUTH_TOKEN: "token-dostawcy-modelu",
+    };
     const outcome = await open(handle, env).spawn({ argv: ["true"] });
     expect(outcome.exitCode).toBe(0);
+    expect(handle.requests.length).toBeGreaterThan(0);
     for (const request of handle.requests) {
       expect(request.headers.get("authorization")).toBe("Bearer " + GATEWAY_TOKEN);
       expect(request.headers.get("x-api-key")).toBeNull();
+      expect(JSON.stringify(request.body)).not.toContain("dostawcy-modelu");
     }
   } finally {
     await handle.stop();
   }
 });
 
-test("cloud: sam klucz API dostawcy nie wystarcza do uwierzytelnienia w bramie", async () => {
+test("cloud: same poświadczenia dostawcy modelu nie wystarczają do uwierzytelnienia w bramie", async () => {
   const handle = startGateway();
   try {
-    const env = { DANACO_API_GATEWAY_URL: handle.url, DANACO_AUTH_API_KEY: "klucz-dostawcy-modelu" };
+    const env = {
+      DANACO_API_GATEWAY_URL: handle.url,
+      DANACO_AUTH_API_KEY: "klucz-dostawcy-modelu",
+      DANACO_AUTH_TOKEN: "token-dostawcy-modelu",
+    };
     const error = await failure(open(handle, env).spawn({ argv: ["true"] }));
     expect(error.code).toBe("ERR_TRANSPORT_CLOUD_AUTH_MISSING");
     expect(handle.requests).toHaveLength(0);
@@ -251,8 +264,24 @@ test("cloud: sam klucz API dostawcy nie wystarcza do uwierzytelnienia w bramie",
   }
 });
 
+test("cloud: klucz dostępu konta może pochodzić z pliku albo z aliasu dawnej zmiennej", async () => {
+  const handle = startGateway();
+  const root = await mkdtemp(join(tmpdir(), "cloud-klucz-"));
+  try {
+    const file = join(root, "klucz");
+    await writeFile(file, GATEWAY_TOKEN + "\n");
+    const fromFile = await open(handle, { DANACO_API_GATEWAY_URL: handle.url, DANACO_ACCESS_KEY_FILE: file }).spawn({ argv: ["true"] });
+    expect(fromFile.exitCode).toBe(0);
+    const fromAlias = await open(handle, { DANACO_API_GATEWAY_URL: handle.url, DANACO_USER_TOKEN: GATEWAY_TOKEN }).spawn({ argv: ["true"] });
+    expect(fromAlias.exitCode).toBe(0);
+  } finally {
+    await handle.stop();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("cloud: brak adresu bramy zgłasza błąd GATEWAY_URL_NOT_CONFIGURED", async () => {
-  const transport = new CloudTransport({ target: TARGET, env: { DANACO_AUTH_TOKEN: GATEWAY_TOKEN } });
+  const transport = new CloudTransport({ target: TARGET, env: { DANACO_ACCESS_KEY: GATEWAY_TOKEN }, credentialDeps: { home: () => EMPTY_HOME } });
   const spawnError = await failure(transport.spawn({ argv: ["true"] }));
   expect(spawnError.code).toBe("GATEWAY_URL_NOT_CONFIGURED");
   expect(spawnError.code).toBe(GATEWAY_URL_NOT_CONFIGURED);

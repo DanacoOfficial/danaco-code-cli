@@ -5,12 +5,12 @@
 //   Danaco osiąganym przez bramę Danaco. Transport otwiera sesję środowiska, uruchamia procesy ze
 //   strumieniowaniem wyjścia i kodem wyjścia, przesyła pliki w obu kierunkach oraz zamyka sesję,
 //   posługując się protokołem opisanym w module transport/cloud-protocol. Adres bramy pochodzi z
-//   konfiguracji DANACO_API_GATEWAY_URL, a uwierzytelnienie następuje tokenem tożsamości użytkownika Danaco
-//   rozstrzyganym tak samo jak w sektorze SDK i wysyłanym wyłącznie jako Authorization: Bearer; klucze
-//   dostawcy modelu nie są wysyłane do bramy. Token nigdy nie trafia do komunikatów błędów.
+//   konfiguracji DANACO_API_GATEWAY_URL, a uwierzytelnienie następuje wyłącznie kluczem dostępu konta Danaco
+//   wysyłanym w nagłówku Authorization: Bearer; poświadczenia dostawcy modelu nie są rozpatrywane.
+//   Klucz nigdy nie trafia do komunikatów błędów ani do wyjścia procesów.
 // Zależności: definicje typów i błędów warstwy wykonania (transport/transport), protokół chmury
 //   (transport/cloud-protocol), operacje plikowe powłoki POSIX (transport/ssh), konfiguracja sektora
-//   SDK (sdk/keys, sdk/gateway), wybór źródła uwierzytelnienia (auth/sources), typ źródła zmiennych
+//   SDK (sdk/keys, sdk/gateway), klucz dostępu konta (auth/user-credential), typ źródła zmiennych
 //   środowiskowych (config/env) oraz deskryptor celu chmury (config/targets).
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
@@ -30,7 +30,7 @@ import {
 } from "./cloud-protocol.ts";
 import { baseUrlFor } from "../sdk/gateway.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
-import { resolveAuth } from "../auth/sources.ts";
+import { resolveUserCredential } from "../auth/user-credential.ts";
 import type {
   BundledCodeCliSource,
   ExecutionTransport,
@@ -41,7 +41,7 @@ import type {
 } from "./transport.ts";
 import type { CloudEndFrame, CloudRequest, CloudSessionResult } from "./cloud-protocol.ts";
 import type { SectorKeys } from "../sdk/keys.ts";
-import type { ResolvedAuth } from "../auth/sources.ts";
+import type { DanacoUserCredential, UserCredentialDeps } from "../auth/user-credential.ts";
 import type { EnvSource } from "../config/env.ts";
 import type { CloudTargetDescriptor } from "../config/targets.ts";
 
@@ -57,11 +57,14 @@ type CloudFetch = (input: string, init: RequestInit) => Promise<Response>;
  * Pole `target` zawiera deskryptor celu chmury. Pole `env` zawiera źródło zmiennych środowiskowych,
  * z którego wynikają adres bramy i uwierzytelnienie; pominięcie powoduje użycie `process.env`. Pole
  * `fetch` zawiera funkcję wykonującą żądania HTTP; pominięcie powoduje użycie globalnej funkcji `fetch`.
+ * Pole `credentialDeps` dostarcza zależności wyboru źródła klucza dostępu (katalog domowy i odczyt
+ * pliku); pominięcie powoduje użycie wartości domyślnych.
  */
 interface CloudTransportOptions {
   target: CloudTargetDescriptor;
   env?: EnvSource;
   fetch?: CloudFetch;
+  credentialDeps?: Omit<UserCredentialDeps, "env">;
 }
 
 /**
@@ -127,7 +130,8 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
   readonly #env: EnvSource;
   readonly #fetch: CloudFetch | undefined;
   #keys: SectorKeys | undefined;
-  #auth: Extract<ResolvedAuth, { kind: "token" }> | null | undefined;
+  readonly #credentialDeps: Omit<UserCredentialDeps, "env">;
+  #credential: DanacoUserCredential | null | undefined;
   #session: Promise<CloudSessionResult> | undefined;
   #secrets: string[] = [];
   #closed = false;
@@ -143,6 +147,7 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
     this.descriptor = options.target;
     this.#env = options.env ?? process.env;
     this.#fetch = options.fetch;
+    this.#credentialDeps = options.credentialDeps ?? {};
     const posix = createPosixFs((command, runOptions) =>
       this.spawn({
         argv: [SHELL_PROGRAM, "-c", command],
@@ -190,31 +195,32 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
   }
 
   /**
-   * Buduje wartość nagłówka `Authorization` z tokenem tożsamości użytkownika Danaco. Źródło tokenu jest
-   * rozstrzygane tak jak w sektorze SDK, lecz z pominięciem klucza API i polecenia apiKeyHelper, które są
-   * poświadczeniami dostawcy modelu: transport nigdy nie wysyła ich do bramy ani nagłówkiem `x-api-key`,
-   * ani jako Bearer.
+   * Ustala klucz dostępu konta Danaco, jedyne poświadczenie transportu wobec bramy. Źródła klucza
+   * (zmienna DANACO_ACCESS_KEY, plik DANACO_ACCESS_KEY_FILE, magazyn kluczy) rozstrzyga moduł
+   * user-credential. Poświadczenia dostawcy modelu nie są rozpatrywane. Klucz jest rejestrowany do
+   * maskowania w komunikatach i w wyjściu procesów.
    *
-   * @throws TransportError, gdy nie wskazano tokenu tożsamości użytkownika Danaco.
+   * @throws TransportError, gdy żadne źródło nie zawiera klucza dostępu konta Danaco.
    */
-  async #authorization(): Promise<string> {
-    if (this.#auth === undefined) {
-      const resolved = resolveAuth({ ...this.#keysFor(), apiKey: undefined });
-      this.#auth = resolved !== null && resolved.kind === "token" ? resolved : null;
-    }
-    const auth = this.#auth;
-    if (auth === null)
+  async #accessKey(): Promise<string> {
+    if (this.#credential === undefined)
+      this.#credential = await resolveUserCredential(this.#keysFor(), { ...this.#credentialDeps, env: this.#env });
+    if (this.#credential === null)
       throw new TransportError(
         "ERR_TRANSPORT_CLOUD_AUTH_MISSING",
-        "brak tokenu tożsamości użytkownika Danaco do uwierzytelnienia w bramie (klucz API dostawcy nie jest wysyłany)",
+        "brak klucza dostępu konta Danaco: ustaw zmienną DANACO_ACCESS_KEY, DANACO_ACCESS_KEY_FILE albo zapisz klucz w magazynie kluczy",
       );
-    const token = await auth.provider.getToken();
-    if (!this.#secrets.includes(token)) this.#secrets.push(token);
-    return "Bearer " + token;
+    const key = await this.#credential.getToken();
+    if (!this.#secrets.includes(key)) this.#secrets.push(key);
+    return key;
   }
 
-  #invalidateAuth(): void {
-    this.#auth?.provider.invalidate();
+  /**
+   * Buduje wartość nagłówka `Authorization` typu Bearer z kluczem dostępu konta Danaco. Klucz jest
+   * wysyłany do bramy wyłącznie w tym nagłówku.
+   */
+  async #authorization(): Promise<string> {
+    return "Bearer " + (await this.#accessKey());
   }
 
   /**
@@ -249,7 +255,6 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
       throw new TransportError("ERR_TRANSPORT_CLOUD_CONNECT", this.#mask("połączenie z bramą Danaco nie powiodło się: " + String(cause)), { cause });
     }
     if (response.status === 401 || response.status === 403) {
-      this.#invalidateAuth();
       throw new TransportError("ERR_TRANSPORT_CLOUD_AUTH", "brama Danaco odrzuciła uwierzytelnienie (status " + response.status + ")");
     }
     if (!response.ok) {

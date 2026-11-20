@@ -44,7 +44,8 @@ function connect(options: GatewayOptions): CloudTransport {
   gateway = startGateway(options);
   transport = new CloudTransport({
     target: { kind: "cloud", environment: "linux", environmentId: undefined, profile: undefined },
-    env: { DANACO_API_GATEWAY_URL: gateway.url, DANACO_AUTH_TOKEN: GATEWAY_TOKEN },
+    env: { DANACO_API_GATEWAY_URL: gateway.url, DANACO_ACCESS_KEY: GATEWAY_TOKEN },
+    credentialDeps: { home: () => join(root, "dom") },
   });
   return transport;
 }
