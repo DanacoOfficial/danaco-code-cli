@@ -33,46 +33,11 @@ import { metaTools } from "./meta/index.ts";
 import { reviewTools } from "./review/index.ts";
 import { mcpTools } from "./mcp/index.ts";
 import { deferredTools } from "./bridge/catalog.ts";
-import { deliveryTools } from "./delivery/index.ts";
-import type { SendFileDeps } from "./delivery/index.ts";
-import { lifecycleTools } from "./lifecycle/index.ts";
-import type { LifecycleToolDeps } from "./lifecycle/index.ts";
-import { createTriggerHost } from "./trigger/host.ts";
-import type { TriggerHost } from "./trigger/host.ts";
-
-/**
- * Porty sesji, z którymi działają narzędzia dostarczania, cyklu życia rozmowy i wyzwalaczy zdalnych.
- * Rejestr wbudowany tworzy te narzędzia bez portów, a sesja Code CLI podmienia je na warianty
- * z portami hosta: odbiorcą plików użytkownika, odbiorcami zdarzeń cyklu życia i wykonawcą wyzwalaczy.
- */
-interface SessionToolPorts {
-  /** Zależności narzędzi dostarczania plików i wiadomości. */
-  delivery?: SendFileDeps;
-  /** Zależności narzędzi cyklu życia rozmowy. */
-  lifecycle?: LifecycleToolDeps;
-  /** Gospodarz wyzwalaczy zdalnych sesji; bez niego powstaje gospodarz niezdolny do wykonania zgłoszeń. */
-  trigger?: TriggerHost;
-}
-
-/**
- * Narzędzia wiązane z portami sesji: SendUserMessage, SendFile, SendUserFile, ProposeGoal, WrapUp,
- * EndConversation oraz RemoteTrigger.
- *
- * @param env   Mapa zmiennych środowiskowych sesji.
- * @param ports Porty sesji; pominięte porty oznaczają zachowanie domyślne narzędzi.
- * @returns     Definicje narzędzi w kolejności rejestracji.
- */
-function sessionPortTools(env: EnvSource, ports: SessionToolPorts = {}): ToolDefinition[] {
-  const trigger = ports.trigger ?? createTriggerHost(env);
-  return [...deliveryTools(ports.delivery), ...lifecycleTools(ports.lifecycle), trigger.tool];
-}
 
 /**
  * Narzędzia i prymitywy Code CLI pozostające obok narzędzi natywnych. ToolSearch zwraca definicje narzędzi
  * natywnych z wykazu startowego, a zasoby MCP sesja podmienia na warianty z połączeniami serwerów.
  * AskUserQuestion, EnterPlanMode i ExitPlanMode rejestruje sesja Code CLI wyłącznie z portami interakcji.
- * Narzędzia dostarczania, cyklu życia i wyzwalaczy zdalnych są tu zarejestrowane bez portów, a sesja
- * podmienia je na warianty z portami hosta.
  */
 function remainingToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
   let deferred: ReturnType<typeof deferredTools> | undefined;
@@ -83,7 +48,6 @@ function remainingToolDefinitions(env: EnvSource, sessions: NativeSessions = nat
     ...metaTools({ catalog: () => (deferred ??= deferredTools(env)) }),
     ...reviewTools(),
     ...mcpTools(),
-    ...sessionPortTools(env),
   ];
 }
 
@@ -157,8 +121,8 @@ async function runBuiltinTool(
   return registry.call(name, input, context);
 }
 
-export { builtinToolDefinitions, createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool, sessionPortTools };
-export type { SessionToolPorts, ToolContextOptions };
+export { builtinToolDefinitions, createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool };
+export type { ToolContextOptions };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

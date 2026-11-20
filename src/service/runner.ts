@@ -53,12 +53,6 @@ import { createPermissionGate, sectorPort } from "./permissions.ts";
 import { clientInteraction } from "./interaction.ts";
 import type { AskHandler } from "../tools/interaction/index.ts";
 import type { PlanController } from "../tools/plan/index.ts";
-import type { RemoteUploader } from "../tools/delivery/transport.ts";
-import type { LifecycleToolDeps } from "../tools/lifecycle/index.ts";
-import type { TriggerDispatcher } from "../tools/trigger/index.ts";
-import { clientUploader } from "./delivery.ts";
-import { serviceLifecycle } from "./lifecycle.ts";
-import { serviceTriggerDispatcher, triggerRow } from "./triggers.ts";
 import { createPermissionRuntime, defaultGateHost } from "../permissions/context.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
 import { parseExternalMode } from "../permissions/modes.ts";
@@ -138,12 +132,6 @@ interface EngineHooks {
   /** Pytania użytkownika oraz zatwierdzenie planu kierowane do klienta żądaniem `can_use_tool`. */
   ask?: AskHandler;
   plan?: PlanController;
-  /** Odbiorca plików użytkownika: żądanie `user_delivery` kierowane do klienta. */
-  uploader?: RemoteUploader;
-  /** Odbiorcy zdarzeń cyklu życia rozmowy: propozycja celu, podsumowanie pracy i zakończenie rozmowy. */
-  lifecycle?: LifecycleToolDeps;
-  /** Wykonawca zgłoszeń wyzwalaczy zdalnych: zgłoszenie staje się turą sesji. */
-  trigger?: TriggerDispatcher;
 }
 
 /** Wywołanie narzędzia na żądanie klienta: nazwa, wejście, sygnał, rozstrzyganie uprawnień i kanał widoków. */
@@ -357,42 +345,8 @@ async function runService(options: ServiceOptions): Promise<number> {
     engine.record?.({ type: "permission-mode", permissionMode: mode });
     state.permissionMode = sessionMode();
   });
-  // Zakończenie rozmowy przez narzędzie EndConversation zamyka sesję po bieżącej turze, aby wynik narzędzia dotarł do klienta.
-  let endAfterTurn = false;
-  const lifecycle = serviceLifecycle({
-    emit: (event, payload) =>
-      writer.write({
-        type: "system",
-        subtype: "conversation_lifecycle",
-        event,
-        tool_use_id: current?.toolUseId ?? "",
-        payload,
-        uuid: options.newUuid(),
-        session_id: sessionId,
-      }),
-    endAfterTurn: () => {
-      endAfterTurn = true;
-    },
-  });
-  // Zgłoszenie wyzwalacza zdalnego jest ogłaszane klientowi i ustawiane w kolejce jako tura sesji.
-  const trigger = serviceTriggerDispatcher({
-    announce: (event) => writer.write(triggerRow(event, options.newUuid(), sessionId)),
-    enqueue: (text) =>
-      schedule({
-        uuid: options.newUuid(),
-        text,
-        row: { type: "user", message: { role: "user", content: text }, parent_tool_use_id: null, origin: { kind: "remote_trigger" } },
-      }),
-  });
   try {
-    engine = await options.createEngine({
-      permission: gate,
-      emit: emitView,
-      ...interaction,
-      uploader: clientUploader(requests, () => current?.toolUseId ?? ""),
-      lifecycle,
-      trigger,
-    });
+    engine = await options.createEngine({ permission: gate, emit: emitView, ...interaction });
   } catch (failure) {
     const message = failure instanceof Error ? failure.message : `${failure}`;
     writer.write(startupFailureResult(message, sessionId, options.newUuid()));
@@ -787,7 +741,6 @@ async function runService(options: ServiceOptions): Promise<number> {
     drain = drain.then(async () => {
       const next = queue.shift();
       if (next && !state.endRequested) await runTurn(next);
-      if (endAfterTurn && !state.endRequested) context.endSession();
       wakeAgent();
     });
   };
@@ -1119,62 +1072,47 @@ async function runService(options: ServiceOptions): Promise<number> {
   }
 
   let fatal: string | undefined;
+  try {
+    for await (const line of readInputLines(options.input, options.config)) {
+      const parsed = parseInputLine(line, options.config);
+      if (parsed.kind === "fatal") {
+        fatal = parsed.message;
+        break;
+      }
+      if (parsed.kind === "unknown-type") {
+        options.logError(`Ignoring unknown message type: ${parsed.description}\n`);
+      } else if (parsed.kind === "dropped") {
+        options.logError(`[service] ${parsed.reason}\n`);
+      } else if (parsed.kind === "environment") {
+        onEnvironment(parsed.variables, parsed.requestId);
+      } else if (parsed.kind === "invalid-environment") {
+        if (parsed.requestId) respond(parsed.requestId, { ok: false, error: parsed.error });
+      } else if (parsed.kind === "row") {
+        const row = parsed.row;
+        if (row.type === "user") {
+          const text = userText(row);
+          const stop = stopText(text);
+          const queued = stop === undefined ? row : { ...row, priority: "now" as const };
+          schedule({ uuid: row.uuid ?? options.newUuid(), text: stop ?? text, row: queued });
+        } else if (row.type === "control_request") onControlRequest(row);
+        else if (row.type === "control_response") requests.receive(row);
+      }
+      if (state.endRequested) break;
+    }
+  } catch (failure) {
+    if (!(failure instanceof InputFatalError)) {
+      keepAlive?.();
+      throw failure;
+    }
+    fatal = failure.message;
+  }
+  requests.closeInput();
   // Żądania trwające przy końcu wejścia: ich błąd kończy usługę, choć same znikają z wykazu po rozstrzygnięciu.
-  let inFlight: Promise<unknown[]> | undefined;
-  const closeInput = (): Promise<unknown[]> => {
-    if (inFlight === undefined) {
-      requests.closeInput();
-      inFlight = Promise.all([...pendingTools]);
-      inFlight.catch(() => undefined);
-    }
-    return inFlight;
-  };
-  const consumeInput = async (): Promise<void> => {
-    try {
-      for await (const line of readInputLines(options.input, options.config)) {
-        const parsed = parseInputLine(line, options.config);
-        if (parsed.kind === "fatal") {
-          fatal = parsed.message;
-          break;
-        }
-        if (parsed.kind === "unknown-type") {
-          options.logError(`Ignoring unknown message type: ${parsed.description}\n`);
-        } else if (parsed.kind === "dropped") {
-          options.logError(`[service] ${parsed.reason}\n`);
-        } else if (parsed.kind === "environment") {
-          onEnvironment(parsed.variables, parsed.requestId);
-        } else if (parsed.kind === "invalid-environment") {
-          if (parsed.requestId) respond(parsed.requestId, { ok: false, error: parsed.error });
-        } else if (parsed.kind === "row") {
-          const row = parsed.row;
-          if (row.type === "user") {
-            const text = userText(row);
-            const stop = stopText(text);
-            const queued = stop === undefined ? row : { ...row, priority: "now" as const };
-            schedule({ uuid: row.uuid ?? options.newUuid(), text: stop ?? text, row: queued });
-          } else if (row.type === "control_request") onControlRequest(row);
-          else if (row.type === "control_response") requests.receive(row);
-        }
-        if (state.endRequested) break;
-      }
-    } catch (failure) {
-      if (!(failure instanceof InputFatalError)) {
-        keepAlive?.();
-        throw failure;
-      }
-      fatal = failure.message;
-    }
-    closeInput();
-  };
-  // Zakończenie sesji z wnętrza (narzędzie EndConversation) nie czeka na kolejny wiersz klienta, który może nie nadejść.
-  const sessionEnded = new Promise<void>((resolve) => closing.signal.addEventListener("abort", () => resolve(), { once: true }));
-  const consuming = consumeInput();
-  consuming.catch(() => undefined);
-  await Promise.race([consuming, sessionEnded]);
-  closeInput();
+  const inFlight = Promise.all([...pendingTools]);
+  inFlight.catch(() => undefined);
   try {
     await settleBackground(fatal === undefined);
-    await closeInput();
+    await inFlight;
     if (fatal !== undefined) {
       current?.controller.abort(new DOMException("shutdown", "AbortError"));
       queue.length = 0;
