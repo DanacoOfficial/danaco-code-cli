@@ -1,11 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Narzędzie ReportFindings: werdykt przeglądu kodu. Model zgłasza listę ustaleń (plik, wiersz,
-// kategoria, scenariusz awarii, werdykt), a narzędzie waliduje je wobec schematu referencji,
-// buduje widok tabeli dla operatora i przekazuje raport do portu hosta.
+/**
+ * Moduł: tools/review/report-findings — narzędzie ReportFindings.
+ *
+ * Odpowiedzialność: moduł definiuje narzędzie ReportFindings, czyli werdykt przeglądu kodu. Model
+ * zgłasza listę ustaleń (plik, wiersz, kategoria, scenariusz awarii, werdykt), a narzędzie waliduje
+ * je wobec schematu referencji, buduje widok tabeli dla Operatora i przekazuje raport do portu
+ * hosta.
+ *
+ * Zależności: moduł korzysta z typów narzędzi i widoków Code CLI.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { panel, table, viewModel } from "../../view/index.ts";
 import type { TableCell, ViewNode } from "../../view/index.ts";
@@ -18,16 +25,25 @@ const REPORT_FINDINGS = "ReportFindings";
 /** Poziom wysiłku, na którym przebiegł przegląd. */
 type ReviewLevel = "low" | "medium" | "high" | "xhigh" | "max";
 
+/**
+ * Dopuszczalne poziomy przeglądu w kolejności rosnącej.
+ */
 const REVIEW_LEVELS: readonly ReviewLevel[] = ["low", "medium", "high", "xhigh", "max"];
 
 /** Werdykt pojedynczego ustalenia po weryfikacji. */
 type Verdict = "CONFIRMED" | "PLAUSIBLE";
 
+/**
+ * Dopuszczalne werdykty ustalenia.
+ */
 const VERDICTS: readonly Verdict[] = ["CONFIRMED", "PLAUSIBLE"];
 
 /** Skutek po zastosowaniu poprawki (tylko przy ponownym zgłoszeniu). */
 type Outcome = "fixed" | "skipped" | "no_change_needed";
 
+/**
+ * Dopuszczalne skutki zastosowania poprawki.
+ */
 const OUTCOMES: readonly Outcome[] = ["fixed", "skipped", "no_change_needed"];
 
 /** Pojedyncze ustalenie przeglądu; `file`, `summary` i `failure_scenario` są obowiązkowe. */
@@ -205,3 +221,9 @@ const REVIEW_TOOLS: readonly ToolDefinition[] = [createReportFindingsTool()];
 
 export { REPORT_FINDINGS, REPORT_FINDINGS_DESCRIPTION, REPORT_FINDINGS_SCHEMA, REVIEW_LEVELS, VERDICTS, OUTCOMES, createReportFindingsTool, REVIEW_TOOLS, parseReport };
 export type { Finding, ReviewReport, ReviewLevel, Verdict, Outcome, FindingsSink, ReportFindingsDeps };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
