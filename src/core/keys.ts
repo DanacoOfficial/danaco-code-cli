@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -40,7 +41,7 @@ const MODEL = defineGroup("MODEL", {
   PRICING_REFRESH_S: { kind: "number", fallback: 3600 },
   CACHE_DISABLED_FAMILIES: { kind: "list", fallback: [] },
   CACHE_DISABLED_MODELS: { kind: "list", fallback: [] },
-  UNKNOWN_WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
+  UNKNOWN_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
   STANDARD_WINDOW_TOKENS: { kind: "number", fallback: 200000 },
   OUTPUT_DEFAULT_TOKENS: { kind: "number", fallback: 32000 },
   OUTPUT_UPPER_TOKENS: { kind: "number", fallback: 128000 },
@@ -52,8 +53,6 @@ const MODEL = defineGroup("MODEL", {
 });
 
 const CONTEXT = defineGroup("CONTEXT", {
-  WINDOW_TOKENS: { kind: "number", fallback: 1000000 },
-  COMPACT_TRIGGER_RATIO: { kind: "number", fallback: 0.85 },
   PIN_MAX: { kind: "number", fallback: 64 },
   AUTO_COMPACT_WINDOW: { kind: "optional" },
   AUTO_COMPACT_PCT: { kind: "optional" },
@@ -80,6 +79,12 @@ const CONTEXT = defineGroup("CONTEXT", {
   BARE_THOUSANDS_MAX: { kind: "number", fallback: 1000 },
   WINDOW_ENV_PREVIEW_CHARS: { kind: "number", fallback: 32 },
   PRECOMPUTE_ARM_TOKENS: { kind: "optional" },
+  COMPACT_ENABLED: { kind: "boolean", fallback: true },
+  COMPACT_PTL_RETRIES: { kind: "number", fallback: 3 },
+  COMPACT_FAILURE_LIMIT: { kind: "number", fallback: 3 },
+  COMPACT_RESTORE_FILES: { kind: "number", fallback: 5 },
+  COMPACT_RESTORE_FILE_TOKENS: { kind: "number", fallback: 5000 },
+  COMPACT_RESTORE_TOTAL_TOKENS: { kind: "number", fallback: 50000 },
 });
 
 const HISTORY = defineGroup("HISTORY", {
@@ -127,8 +132,6 @@ interface CoreConfig {
   modelLegacySmallOutputTokens: number;
   modelLegacyMediumOutputModels: string[];
   modelLegacyMediumOutputTokens: number;
-  contextWindowTokens: number;
-  contextCompactTriggerRatio: number;
   contextPinMax: number;
   autoCompactWindow: string | undefined;
   autoCompactPct: string | undefined;
@@ -155,6 +158,12 @@ interface CoreConfig {
   bareThousandsMax: number;
   windowEnvPreviewChars: number;
   precomputeArmTokens: string | undefined;
+  compactEnabled: boolean;
+  compactPtlRetries: number;
+  compactFailureLimit: number;
+  compactRestoreFiles: number;
+  compactRestoreFileTokens: number;
+  compactRestoreTotalTokens: number;
   historyRetentionTurns: number;
   recorderRetention: number;
   sagaTimeoutMs: number;
@@ -201,8 +210,6 @@ function resolveCoreConfig(env: EnvSource): CoreConfig {
     modelLegacySmallOutputTokens: model.LEGACY_SMALL_OUTPUT_TOKENS,
     modelLegacyMediumOutputModels: model.LEGACY_MEDIUM_OUTPUT_MODELS,
     modelLegacyMediumOutputTokens: model.LEGACY_MEDIUM_OUTPUT_TOKENS,
-    contextWindowTokens: context.WINDOW_TOKENS,
-    contextCompactTriggerRatio: context.COMPACT_TRIGGER_RATIO,
     contextPinMax: context.PIN_MAX,
     autoCompactWindow: context.AUTO_COMPACT_WINDOW,
     autoCompactPct: context.AUTO_COMPACT_PCT,
@@ -229,6 +236,12 @@ function resolveCoreConfig(env: EnvSource): CoreConfig {
     bareThousandsMax: context.BARE_THOUSANDS_MAX,
     windowEnvPreviewChars: context.WINDOW_ENV_PREVIEW_CHARS,
     precomputeArmTokens: context.PRECOMPUTE_ARM_TOKENS,
+    compactEnabled: context.COMPACT_ENABLED,
+    compactPtlRetries: Math.max(0, context.COMPACT_PTL_RETRIES),
+    compactFailureLimit: Math.max(1, context.COMPACT_FAILURE_LIMIT),
+    compactRestoreFiles: Math.max(0, context.COMPACT_RESTORE_FILES),
+    compactRestoreFileTokens: Math.max(0, context.COMPACT_RESTORE_FILE_TOKENS),
+    compactRestoreTotalTokens: Math.max(0, context.COMPACT_RESTORE_TOTAL_TOKENS),
     historyRetentionTurns: history.RETENTION_TURNS,
     recorderRetention: recorder.RETENTION,
     sagaTimeoutMs: core.SAGA_TIMEOUT_MS,

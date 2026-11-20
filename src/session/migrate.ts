@@ -93,7 +93,7 @@ function writeCompactedTurns(writer: LegacyWriter, turns: readonly TurnRecord[])
     writer.message({ role: "user", content: record.message }, record, false);
     writer.ended(record, 0);
   }
-  writer.chain.compactBoundary(0, compacted.length);
+  writer.chain.compactBoundary({ trigger: "auto", preTokens: 0, messagesSummarized: compacted.length });
   return true;
 }
 

@@ -261,6 +261,8 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
     DANACO_AUTH_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
     DANACO_AUTH_ACCOUNTS_DIR: join(dir, "accounts"),
+    // Wyciąg pamięci po turze dokłada żądania w tle, które zmieniałyby liczbę żądań i księgę cache.
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };
   const merged = { ...base, ...env };
   const engine = await createEngine({ env: merged, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), ...(querySource !== undefined ? { querySource } : {}) });
@@ -278,10 +280,10 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
   return { dir, env: merged, gateway, engine, journal, close };
 }
 
-/** Druga sesja Code CLI wznawia sesję potoku w tym samym katalogu, z jej środowiskiem i zaślepką bramy. */
-function resumePipelineSession(session: PipelineSession): Promise<Awaited<ReturnType<typeof createEngine>>> {
+/** Druga sesja Code CLI wznawia sesję potoku w tym samym katalogu, z jej środowiskiem, uzupełnionym o `env`, i zaślepką bramy. */
+function resumePipelineSession(session: PipelineSession, env: Record<string, string> = {}): Promise<Awaited<ReturnType<typeof createEngine>>> {
   const launch = { kind: "resume" as const, target: { sessionId: session.engine.session.id }, fork: false, persist: true };
-  return createEngine({ env: session.env, cwd: session.dir, launch, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  return createEngine({ env: { ...session.env, ...env }, cwd: session.dir, launch, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
 }
 
 export { CacheEmulator, DEFAULT_USAGE, betasOf, cacheMarkers, quietHooks, resumePipelineSession, startGatewayStub, startPipelineSession };

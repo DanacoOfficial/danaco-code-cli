@@ -8,7 +8,7 @@
 
 export * from "./keys.ts";
 export * from "./instructions.ts";
+export * from "./nested.ts";
 export * from "./memory-file.ts";
 export * from "./memory-store.ts";
 export * from "./search.ts";
-export * from "./session.ts";

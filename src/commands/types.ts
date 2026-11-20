@@ -18,7 +18,7 @@ type CommandKind = "local" | "prompt";
 type CommandEffect =
   | { kind: "none" }
   | { kind: "clear" }
-  | { kind: "compact" }
+  | { kind: "compact"; instructions: string }
   | { kind: "quit" }
   | { kind: "setModel"; model: string }
   | { kind: "setPermissionMode"; mode: string }
@@ -28,7 +28,6 @@ type CommandEffect =
   | { kind: "setEffort"; level: string }
   | { kind: "setAutoCompact"; tokens: number }
   | { kind: "rename"; title: string }
-  | { kind: "init" }
   | { kind: "addDir"; path: string }
   | { kind: "setCwd"; path: string }
   | { kind: "export"; path: string }
@@ -51,7 +50,14 @@ type CommandEffect =
   | { kind: "importFile"; path: string }
   | { kind: "manageMcp"; action: string; server: string }
   | { kind: "editMemory"; scope: string }
-  | { kind: "operatorTool"; tool: string; input: Record<string, unknown>; window?: string };
+  | { kind: "operatorTool"; tool: string; input: Record<string, unknown>; window?: string }
+  | { kind: "memory"; action: MemoryAction };
+
+type MemoryAction =
+  | { kind: "show" }
+  | { kind: "add"; scope: "project" | "user" | "session"; text: string; type?: string }
+  | { kind: "forget"; id: string }
+  | { kind: "mode"; mode: "on" | "off" | "pause" | "resume" | "toggle" };
 
 interface CommandResult {
   text: string;
@@ -108,6 +114,17 @@ interface CommandContext {
   contextTokens: number;
   contextLimit: number;
   cache?: CacheInspection | undefined;
+  context?: ContextSnapshot;
+}
+
+interface ContextSnapshot {
+  autoCompactWindow: number;
+  source: string;
+  threshold: number;
+  autoCompactEnabled: boolean;
+  level: "ok" | "warn" | "compact" | "blocked";
+  indicator: string | undefined;
+  notice: string | undefined;
 }
 
 interface Command {
@@ -124,9 +141,11 @@ export type {
   CommandEffect,
   CommandResult,
   CommandContext,
+  ContextSnapshot,
   Command,
   McpServerInfo,
   HookConfigInfo,
+  MemoryAction,
   MemoryFileInfo,
   RewindMode,
   SkillInfo,

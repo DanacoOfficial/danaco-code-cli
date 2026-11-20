@@ -117,7 +117,7 @@ test("a session compaction rewrites a large transcript, records transcript.compa
   store.sync(history, []);
   const before = statSync(store.transcriptPath).size;
   history.splice(0, history.length, { role: "user", content: "Summary of the earlier conversation" });
-  store.compacted(before);
+  store.compacted({ boundary: { compactMetadata: { trigger: "auto", preTokens: before, messagesSummarized: 2 } }, summary: history[0] });
   await store.close();
   const events = readFileSync(join(store.dir, "events.jsonl"), "utf8")
     .split("\n")

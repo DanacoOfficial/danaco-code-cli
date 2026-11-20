@@ -10,6 +10,7 @@ import type { ContentBlockParam, MessageParam } from "../sdk/types.ts";
 import type { EntrySink } from "./transcript-writer.ts";
 import type {
   AssistantEntry,
+  CompactMetadata,
   ConversationEntry,
   CutReason,
   EntryBase,
@@ -155,14 +156,14 @@ class TranscriptChain {
   }
 
   /** Granica kompakcji bez rodzica zaczyna nowy łańcuch; `logicalParentUuid` wskazuje poprzedni liść. */
-  compactBoundary(preTokens: number, messagesSummarized: number): ConversationEntry {
+  compactBoundary(metadata: CompactMetadata): ConversationEntry {
     const fields: ConversationFields = {
       type: "system",
       subtype: "compact_boundary",
       content: COMPACT_CONTENT,
       level: "info",
       ...(this.leaf === undefined ? {} : { logicalParentUuid: this.leaf }),
-      compactMetadata: { trigger: "auto", preTokens, messagesSummarized },
+      compactMetadata: { trigger: metadata.trigger, preTokens: metadata.preTokens, messagesSummarized: metadata.messagesSummarized },
     };
     const entry = conversationEntry(this.context, fields, null);
     this.#sink.append([entry]);

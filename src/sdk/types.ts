@@ -120,6 +120,22 @@ interface MessageCreateParams {
   output_config?: OutputConfig;
   /** Pole wycofane: przenoszone do `output_config.format` przed wysłaniem. */
   output_format?: Record<string, unknown>;
+  context_management?: ContextManagement;
+}
+
+/** Edycja kontekstu po stronie serwera (beta `context-management-2025-06-27`). */
+type ContextEdit =
+  | {
+      type: "clear_tool_uses_20250919";
+      trigger: { type: "tool_uses"; value: number };
+      keep: { type: "tool_uses"; value: number };
+      clear_at_least: { type: "input_tokens"; value: number };
+      exclude_tools: string[];
+    }
+  | { type: "clear_thinking_20251015"; keep: "all" };
+
+interface ContextManagement {
+  edits: ContextEdit[];
 }
 
 /** Ustawienia odpowiedzi; `format` opisuje wymuszony format odpowiedzi (np. schemat JSON). */
@@ -204,6 +220,8 @@ export type {
   ThinkingConfig,
   Metadata,
   MessageCreateParams,
+  ContextEdit,
+  ContextManagement,
   CacheCreation,
   Usage,
   TextBlock,

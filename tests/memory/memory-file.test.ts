@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -9,12 +10,13 @@ import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { resolveMemoryConfig } from "../../src/memory/keys.ts";
-import { formatIndexEntry, parseIndex, parseMemoryFile, readMemoryDirectory, saveMemoryEntry, serializeMemoryFile, truncateIndex, validateEntryContent, validateEntryPath, writeAtomic } from "../../src/memory/memory-file.ts";
+import { formatIndexEntry, memoryManifest, parseIndex, parseMemoryFile, readMemoryDirectory, removeMemoryEntry, saveMemoryEntry, serializeMemoryFile, truncateIndex, validateEntryContent, validateEntryPath, writeAtomic } from "../../src/memory/memory-file.ts";
 
 const config = resolveMemoryConfig({});
 
 test("memory files round-trip through frontmatter and reject unknown types or missing frontmatter", () => {
   const text = serializeMemoryFile({ name: "Role", description: "who the user is", type: "user" }, "The user is a data scientist.");
+  expect(text).toBe("---\nname: Role\ndescription: who the user is\nmetadata:\n  node_type: memory\n  type: user\n---\n\nThe user is a data scientist.\n");
   const parsed = parseMemoryFile("user_role.md", text);
   expect(parsed.ok && parsed.value.frontmatter).toEqual({ name: "Role", description: "who the user is", type: "user" });
   expect(parsed.ok && parsed.value.body.trim()).toBe("The user is a data scientist.");
@@ -79,6 +81,24 @@ test("a failed atomic write leaves no temporary file behind", async () => {
     await mkdir(join(dir, "target.md"));
     await expect(writeAtomic(join(dir, "target.md"), "text")).rejects.toThrow();
     expect((await readdir(dir)).filter((name) => name.endsWith(".tmp"))).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("removing an entry deletes the topic file and only its pointer, and the manifest lists type, file, time and description", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "danaco-memory-"));
+  try {
+    await saveMemoryEntry(dir, "feedback_tests.md", { name: "Tests", description: "real database in tests", type: "feedback" }, "Use a real database.", config);
+    await saveMemoryEntry(dir, "user_role.md", { name: "Role", description: "data scientist", type: "user" }, "The user is a data scientist.", config);
+    const manifest = await memoryManifest(dir, config);
+    expect(manifest.split("\n")).toHaveLength(2);
+    expect(manifest).toMatch(/^- \[feedback\] feedback_tests\.md \(\d{4}-\d{2}-\d{2}T[\d:.]+Z\): real database in tests\n- \[user\] user_role\.md \(.+\): data scientist$/);
+    expect(await removeMemoryEntry(dir, "feedback_tests.md", config)).toEqual({ ok: true, value: join(dir, "feedback_tests.md") });
+    expect((await readdir(dir)).sort()).toEqual(["MEMORY.md", "user_role.md"]);
+    expect(await readFile(join(dir, "MEMORY.md"), "utf8")).toBe("- [Role](user_role.md) — data scientist\n");
+    expect(await removeMemoryEntry(dir, "../outside.md", config)).toEqual({ ok: false, error: "invalid_path" });
+    expect(await memoryManifest(join(dir, "missing"), config)).toBe("");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

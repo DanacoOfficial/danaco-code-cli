@@ -22,8 +22,11 @@ type Row = Record<string, unknown>;
 const CACHE_REJECTION = "messages.0.content.0.cache_control: Extra inputs are not permitted";
 const SCOPE_REJECTION = "Unexpected value(s) `" + SCOPE_BETA + "` for the `anthropic-beta` header. Please consult our documentation.";
 const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
-/** Próg autokompaktacji 49 980 tokenów: 5,1% okna 980 000 modelu domyślnego po odjęciu rezerwy wyjścia. */
-const COMPACT_ENV = { DANACO_CONTEXT_AUTO_COMPACT_PCT: "5.1", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
+/**
+ * Próg autokompakcji 40 000 tokenów: 50% okna efektywnego 80 000 (okno 100 000 ze zmiennej minus rezerwa
+ * wyjścia). Kompakcja biegnie przed żądaniem tury i zachowuje ostatnią grupę rund.
+ */
+const COMPACT_ENV = { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "50", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
 
 let session: PipelineSession | undefined;
 
@@ -193,7 +196,7 @@ test("C resilience: księga cache klasyfikuje kolejne żądania jako cold, hit, 
     2: text("dwa", usage(100, 30000, 200)),
     3: text("trzy", usage(100, 1000, 29500)),
     4: text("cztery", usage(100, 31000, 25000)),
-    5: text("streszczenie rozmowy", usage(100, 31000, 0)),
+    5: text("<summary>streszczenie rozmowy</summary>", usage(100, 31000, 0)),
     6: text("sześć", usage(2000, 25000, 1000)),
   };
   session = await start((request) => replies[request.index], COMPACT_ENV);
@@ -222,7 +225,7 @@ test("C resilience: kompakcja wysyła prefiks identyczny z turą (system, tools,
     if (request.index === 2) return text("duża odpowiedź", usage(100, 20000, 40000));
     if (request.index !== 3) return undefined;
     const hit = sharesPrefix(session!.gateway.requests[1]!, request);
-    return text("streszczenie rozmowy", usage(100, hit ? 60000 : 0, hit ? 0 : 60000));
+    return text("<summary>streszczenie rozmowy</summary>", usage(100, hit ? 60000 : 0, hit ? 0 : 60000));
   }, COMPACT_ENV);
   await send("pierwsza");
   await send("druga");
@@ -231,8 +234,8 @@ test("C resilience: kompakcja wysyła prefiks identyczny z turą (system, tools,
   expect(session.gateway.requests).toHaveLength(4);
   expect(sharesPrefix(turn!, compaction!)).toBe(true);
   const compactionMessages = compaction!.body["messages"] as Row[];
-  expect(compactionMessages).toHaveLength((turn!.body["messages"] as unknown[]).length + 2);
-  expect(stripped(compactionMessages.at(-1))).toBe(stripped({ role: "user", content: [{ type: "text", text: COMPACT_PROMPT }] }));
+  expect(compactionMessages).toHaveLength((turn!.body["messages"] as unknown[]).length + 1);
+  expect(JSON.stringify(compactionMessages.at(-1))).toContain(COMPACT_PROMPT);
   expect(messageMarkers(compaction!)).toEqual([compactionMessages.length - 2]);
   expect(payloads("cache.planned").map((event) => event["querySource"])).toContain("compact");
   const lanes = payloads("cache.settled").map((event) => [event["lane"], (event["usage"] as Row)["cacheReadTokens"], (event["tail"] as Row)["reason"]]);
@@ -248,17 +251,18 @@ test("C resilience: kompakcja wraca do żądania samodzielnego po błędzie i po
     if (request.index === 2 || request.index === 5) return text("duża odpowiedź", usage(100, 20000, 40000));
     if (request.index === 3) return { kind: "error", status: 500, errorType: "api_error", message: "upstream failure" };
     if (request.index === 6) return { kind: "stream", blocks: [{ type: "tool_use", id: "tool-1", name: "Read", input: {} }], stop: "tool_use" };
-    if (request.index === 4 || request.index === 7) return text("streszczenie samodzielne");
+    if (request.index === 4 || request.index === 7) return text("<summary>streszczenie samodzielne</summary>");
     return undefined;
   }, COMPACT_ENV);
   await send("pierwsza");
   await send("druga");
+  await send("trzecia");
   const standalone = session.gateway.requests[3]!;
   expect(session.gateway.requests[2]!.body["tools"]).toBeDefined();
   expect(standalone.body["tools"]).toBeUndefined();
-  expect(stripped((standalone.body["messages"] as Row[]).at(-1))).toBe(stripped({ role: "user", content: [{ type: "text", text: COMPACT_PROMPT }] }));
-  await send("trzecia");
-  expect(session.gateway.requests).toHaveLength(7);
+  expect(JSON.stringify((standalone.body["messages"] as Row[]).at(-1))).toContain(COMPACT_PROMPT);
+  await send("czwarta");
+  expect(session.gateway.requests).toHaveLength(8);
   expect(session.gateway.requests[6]!.body["tools"]).toBeUndefined();
   expect(payloads("cache.compact")).toEqual([
     { mode: "fallback", reason: "error" },

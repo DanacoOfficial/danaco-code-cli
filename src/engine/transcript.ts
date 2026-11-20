@@ -17,7 +17,7 @@ import type { TurnEndSignal, TurnStartSignal } from "./signals.ts";
 import { blockCount, chainItems, contentBlocks, contentText } from "../session/entries.ts";
 import type { TranscriptChain } from "../session/entries.ts";
 import type { SessionLedger } from "../session/kernel.ts";
-import type { CutReason, LoadedTranscript, MessageAnchor, UserEntry } from "../session/types.ts";
+import type { CompactedConversation, CutReason, LoadedTranscript, MessageAnchor, TurnEnd, UserEntry } from "../session/types.ts";
 
 interface PendingReply {
   message: Message;
@@ -33,6 +33,11 @@ interface WrittenResults {
 
 function hasToolResult(message: MessageParam): boolean {
   return typeof message.content !== "string" && message.content.some((block) => block.type === "tool_result");
+}
+
+/** Koniec tury przez kontrolę kontekstu (blokada, wyłącznik, `prompt is too long`) zapisuje się jako `failed`. */
+function turnEnd(end: TurnEndSignal["end"]): TurnEnd {
+  return end === "completed" || end === "max_turns" || end === "aborted" ? end : "failed";
 }
 
 function sameContent(reply: Message, message: MessageParam): boolean {
@@ -94,7 +99,7 @@ class TranscriptRecorder {
     this.sync(history, turns);
     const record = turns.find((turn) => turn.number === signal.turn);
     const durationMs = Math.max(0, signal.at - (record?.startedAt ?? signal.at));
-    this.#chain.append({ type: "system", subtype: "turn_duration", turn: signal.turn, end: signal.end, durationMs, messageCount: history.length }, "system");
+    this.#chain.append({ type: "system", subtype: "turn_duration", turn: signal.turn, end: turnEnd(signal.end), durationMs, messageCount: history.length }, "system");
     this.#ledger.end(this.#openTurn, signal.turn);
   }
 
@@ -124,14 +129,19 @@ class TranscriptRecorder {
     written.blocks.push(block);
   }
 
-  /** Historia jest już zastąpiona streszczeniem; odpowiedź sprzed niej idzie z pamięci. */
-  compacted(preTokens: number): void {
+  /**
+   * Historia jest już zastąpiona wynikiem kompakcji; odpowiedź sprzed niej idzie z pamięci. Po granicy
+   * nowy łańcuch dostaje streszczenie i wiadomości zachowane dosłownie, z początkami tur po przeindeksowaniu.
+   */
+  compacted(outcome: CompactedConversation): void {
     this.#flush();
     this.#results = undefined;
-    const summarized = this.#chain.items.filter((item) => item.kind === "message").length;
-    this.#chain.compactBoundary(preTokens, summarized);
-    const summary = this.#history[0];
-    if (summary !== undefined) this.#track(summary, this.#chain.append({ type: "user", message: summary, isCompactSummary: true }, "message").uuid);
+    const { trigger, preTokens, messagesSummarized } = outcome.boundary.compactMetadata;
+    this.#chain.compactBoundary({ trigger: trigger === "manual" ? "manual" : "auto", preTokens, messagesSummarized });
+    this.#history.forEach((message, index) => {
+      if (message === outcome.summary) this.#track(message, this.#chain.append({ type: "user", message, isCompactSummary: true }, "message").uuid);
+      else this.#write(message, index);
+    });
     this.#ledger.compacted(this.#openTurn);
   }
 

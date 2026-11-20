@@ -93,13 +93,19 @@ test("permissions rejects an unknown mode and accepts a known one", async () => 
 test("clear and compact return their effects", async () => {
   const registry = createBuiltinRegistry();
   expect((await registry.find("clear")!.run("", context)).effect).toEqual({ kind: "clear" });
-  expect((await registry.find("compact")!.run("", context)).effect).toEqual({ kind: "compact" });
+  expect((await registry.find("compact")!.run("", context)).effect).toEqual({ kind: "compact", instructions: "" });
+  expect((await registry.find("compact")!.run(" skup się na testach ", context)).effect).toEqual({ kind: "compact", instructions: "skup się na testach" });
 });
 
 test("cost and context render values from the snapshot", async () => {
   const registry = createBuiltinRegistry();
   expect((await registry.find("cost")!.run("", context)).text).toContain("0.1234");
   expect((await registry.find("context")!.run("", context)).text).toContain("25%");
+  const snapshot = { autoCompactWindow: 200000, source: "auto", threshold: 167000, autoCompactEnabled: true, level: "warn" as const, indicator: "84% context used", notice: undefined };
+  const text = (await registry.find("context")!.run("", { ...context, contextTokens: 150000, context: snapshot })).text;
+  expect(text.split("\n")).toEqual(["Kontekst: 150000 z 200000 tokenów (75%).", "Autokompakcja: okno 200000 tokenów (źródło auto), próg 167000 tokenów.", "Poziom: warn.", "84% context used"]);
+  const disabled = (await registry.find("context")!.run("", { ...context, context: { ...snapshot, autoCompactEnabled: false, level: "ok", indicator: undefined } })).text;
+  expect(disabled).toContain("Autokompakcja wyłączona.");
 });
 
 test("mcp and memory list the loaded resources", async () => {
@@ -130,6 +136,8 @@ test("effort accepts a known level and rejects others", async () => {
 test("autocompact parses a positive token count", async () => {
   const registry = createBuiltinRegistry();
   expect((await registry.find("autocompact")!.run("500000", context)).effect).toEqual({ kind: "setAutoCompact", tokens: 500000 });
+  expect((await registry.find("autocompact")!.run("150k", context)).effect).toEqual({ kind: "setAutoCompact", tokens: 150000 });
+  expect((await registry.find("autocompact")!.run("1m", context)).effect).toEqual({ kind: "setAutoCompact", tokens: 1000000 });
   expect((await registry.find("autocompact")!.run("zero", context)).effect).toBeUndefined();
 });
 

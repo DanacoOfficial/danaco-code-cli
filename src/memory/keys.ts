@@ -3,8 +3,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Klucze sektora pamięci: grupa MEMORY i jej odczyt ze wstrzykiwanego środowiska.
+// Klucze sektora pamięci: grupa MEMORY, jej odczyt ze środowiska sesji i katalog pamięci automatycznej.
 
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
@@ -103,5 +105,48 @@ function resolveMemoryConfig(env: EnvSource): MemoryConfig {
   };
 }
 
-export { MEMORY, resolveMemoryConfig };
+function gitRootOf(start: string): string | undefined {
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".git"))) return dir;
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+/** Ścieżka z pierwszego wiersza `<klucz>: <ścieżka>` pliku, względem jego katalogu. */
+function pointer(file: string, prefix: string): string {
+  const text = readFileSync(file, "utf8").trim();
+  return resolve(dirname(file), text.startsWith(prefix) ? text.slice(prefix.length).trim() : text);
+}
+
+/**
+ * Kanoniczny korzeń repozytorium git jak w pierwowzorze: pierwszy katalog w górę z `.git`, a dla
+ * dodatkowego drzewa roboczego katalog repozytorium głównego wskazany przez `commondir`, o ile
+ * plik `gitdir` repozytorium wskazuje z powrotem to drzewo; `undefined` poza repozytorium.
+ */
+function canonicalGitRoot(start: string): string | undefined {
+  const root = gitRootOf(resolve(start));
+  if (root === undefined) return undefined;
+  try {
+    if (statSync(join(root, ".git")).isDirectory()) return root;
+    const gitdir = pointer(join(root, ".git"), "gitdir:");
+    const common = resolve(gitdir, readFileSync(join(gitdir, "commondir"), "utf8").trim());
+    if (dirname(gitdir) !== join(common, "worktrees") || pointer(join(gitdir, "gitdir"), "") !== join(root, ".git")) return root;
+    return basename(common) === ".git" ? dirname(common) : common;
+  } catch {
+    return root;
+  }
+}
+
+/**
+ * Katalog pamięci automatycznej: `DANACO_MEMORY_DIR` albo `<HOME>/<katalog konfiguracji>/projects/<klucz>/memory`,
+ * gdzie klucz to kanoniczny korzeń repozytorium git katalogu projektu (poza repozytorium sam katalog)
+ * ze znakami spoza `[A-Za-z0-9]` zamienionymi na `-`.
+ */
+function autoMemoryDirectory(config: MemoryConfig, home: string, projectRoot: string): string {
+  if (config.dir.trim() !== "") return resolve(config.dir);
+  const key = (canonicalGitRoot(projectRoot) ?? resolve(projectRoot)).replace(/[^A-Za-z0-9]/g, "-");
+  return join(home, config.configDirName, "projects", key, "memory");
+}
+
+export { MEMORY, autoMemoryDirectory, resolveMemoryConfig };
 export type { MemoryConfig };

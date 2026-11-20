@@ -139,13 +139,14 @@ test("a session without persistence writes no session file, also when it continu
 }, 60_000);
 
 test("the uuid chain stays whole after a compaction and after a fork, and the fork leaves the parent transcript unchanged", async () => {
-  // Próg autokompaktacji 1 tokenu: 0,0002% okna 980 000 modelu domyślnego.
-  const parent = await engineFor(undefined, quietHooks(), { DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.0002" });
+  // Okno ze zmiennej i próg 8 tokenów: kompakcja przed żądaniem drugiej tury zachowuje ostatnią grupę rund.
+  const compacting = { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.01" };
+  const parent = await engineFor(undefined, quietHooks(), compacting);
   const parentId = parent.session.id;
   await talk(parent, "first question");
   const before = readFileSync(transcriptFile(sandbox, parentId), "utf8");
   const parentLoaded = loadEntries(readTranscriptFile(transcriptFile(sandbox, parentId)), transcriptFile(sandbox, parentId));
-  const fork = await engineFor(resumeOf(parentId, true));
+  const fork = await engineFor(resumeOf(parentId, true), quietHooks(), compacting);
   const forkId = fork.session.id;
   await talk(fork, "second question");
   const rows = readJsonl(transcriptFile(sandbox, forkId));
@@ -162,8 +163,8 @@ test("the uuid chain stays whole after a compaction and after a fork, and the fo
   expect(copies[0]?.["parentUuid"]).toBe(rows[0]?.["uuid"] as string);
   for (const row of rows) if (typeof row["uuid"] === "string" && row["parentUuid"] !== null) expect(uuids.has(String(row["parentUuid"]))).toBe(true);
   expect(rows.some((row) => row["subtype"] === "compact_boundary" && row["parentUuid"] === null)).toBe(true);
-  expect(loaded.turns.map((turn) => [turn.number, turn.index])).toEqual([[1, null], [2, 1]]);
-  expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})[1]).toBe("user: second question");
+  expect(loaded.turns.map((turn) => [turn.number, turn.index])).toEqual([[1, null], [2, 2]]);
+  expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {}).slice(1)).toEqual(["assistant: reply 1", "user: second question"]);
   expect(eventsOf(forkId)[0]).toMatchObject({ type: "session.image", sessionId: forkId, payload: { parentSessionId: parentId } });
   expect(eventsOf(forkId).some((event) => event["type"] === "session.identified")).toBe(false);
 }, 60_000);
