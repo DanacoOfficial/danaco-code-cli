@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { createEventHandler } from "../../../src/hooks/danaco/work-mode/event-wiring-main.ts";
+import type { SessionMarkers } from "../../../src/hooks/danaco/work-mode/session-role.ts";
 import { buildSteps, normalize, resolveEvent } from "./event-wiring-steps.ts";
 
 interface RecordedStep {
@@ -26,6 +27,9 @@ const recorded = JSON.parse(gunzipSync(readFileSync(join(import.meta.dir, "fixtu
 const root = mkdtempSync(join(tmpdir(), "wm-wiring-"));
 const codeDirectory = join(root, "server", "hooks", "work-mode");
 const stateDirectory = join(root, "state");
+const unlocksDirectory = join(root, "unlocks");
+/** Konto sesji z nagrania; test nie czyta konta rzeczywistego procesu. */
+const RECORDED_ACCOUNT = "danaco-official";
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -36,6 +40,16 @@ function prepare(): void {
   writeFileSync(join(stateDirectory, "klucz"), Buffer.alloc(32, 0x4b));
   chmodSync(join(stateDirectory, "klucz"), 0o600);
 }
+
+/**
+ * Znacznik zakresu sesji z nagrania: konto sesji i odblokowanie ważne przez cały test. Stan
+ * odblokowania i roli pochodzi z tego znacznika, a nie z rzeczywistego stanu hosta.
+ */
+const RECORDED_MARKERS: SessionMarkers = {
+  MODE_MARKER: "znacznik",
+  decision: () => ({ mode: "znacznik", marker: { account: RECORDED_ACCOUNT, unlocked_until: Number.MAX_SAFE_INTEGER } }),
+  unlockedByMarker: () => true,
+};
 
 function snapshot(directory: string): Record<string, string> {
   const result: Record<string, string> = {};
@@ -64,7 +78,14 @@ async function runStep(mode: string, event: Record<string, unknown>): Promise<{ 
       DANACO_WORK_OBSERVER: "0",
       DANACO_SUPERVISOR_PROCESS: "0",
       DANACO_MCP_DIRECTORY: join(root, "mcp"),
+      DANACO_PASSWORD_DIRECTORY: join(root, "password"),
+      DANACO_PASSWORD_UNLOCKS_DIRECTORY: unlocksDirectory,
+      DANACO_SESSION_MARKER_DIRECTORY: join(root, "markers"),
+      DANACO_SESSION_MARKER_PROC_ROOT: join(root, "proc"),
+      DANACO_ACCOUNTS_FILE: join(root, "accounts.conf"),
     },
+    account: () => RECORDED_ACCOUNT,
+    sessionMarkers: RECORDED_MARKERS,
     codeDirectory,
     random: () => 0.5,
     io: {
