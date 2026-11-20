@@ -147,7 +147,7 @@ forma cloud dostępna: wywołaj VmWindowsExec ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `ERR skill_required: Skill maszyny maszyna-windows nie został odczytany w tej sesji. Najpierw wywołaj VmWindowsInfo.` — wykonaj `VmWindowsInfo` i ponów.
+- `ERR skill_required: Skill maszyny maszyna-windows nie został odczytany … Najpierw wywołaj VmWindowsInfo.` — wykonaj `VmWindowsInfo` i ponów.
 - `ERR waiting_command: Polecenie czekające (…) jest odrzucane.` — usuń czekanie; wynik przyjdzie sam.
 - `ERR invalid_argument: Podaj dokładnie jedno z pól: command albo commands.` — podano oba pola albo żadne.
 - `ERR invalid_argument: Pole cwd musi być ścieżką względną wobec katalogu pracy maszyny, bez „..”.`

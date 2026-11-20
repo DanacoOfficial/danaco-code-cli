@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmAndroidInfo` zwraca skrócony opis puli `android` (emulator Android 15): system, gniazda, zasoby, limity, role i katalog pracy, a pełny opis razem ze skillem maszyny `android-emulator` zapisuje w pliku `$DANACO_SESSION/native/vm/pools/android.md`. Odczyt oznacza skill jako znany w tej sesji; bez niego `VmAndroidStart` i `VmAndroidExec` są odrzucane. Narzędzie czyta wyłącznie wykaz maszyn na serwerze: nie uruchamia urządzenia i nie zajmuje gniazda. Zapisuje też dokumentację środowiska `android` dla formy z pola `form` (bez pola: obu form) w `$DANACO_SESSION/native/vm/guides/android[-<forma>].md` i podaje stan obu form.
+`VmAndroidInfo` zwraca skrócony opis puli `android` (emulator Android 15): system, gniazda, zasoby, limity, role i katalog pracy, a pełny opis razem ze skillem maszyny `android-emulator` zapisuje w pliku `$DANACO_SESSION/native/vm/pools/android.md`. Odczyt oznacza skill jako znany w bieżącej sesji; bez niego `VmAndroidStart` i `VmAndroidExec` są odrzucane. Narzędzie czyta wyłącznie wykaz maszyn na serwerze: nie uruchamia urządzenia i nie zajmuje gniazda. Zapisuje też dokumentację środowiska `android` dla formy z pola `form` (bez pola: obu form) w `$DANACO_SESSION/native/vm/guides/android[-<forma>].md` i podaje stan obu form.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -71,7 +71,7 @@ katalog pracy: wejscie
 opis pełny i skill android-emulator: $DANACO_SESSION/native/vm/pools/android.md (422 zn.)
 sekcje skilla (parametr section): Start i praca; Pułapki
 dokumentacja środowiska android (local, cloud): $DANACO_SESSION/native/vm/guides/android.md (91479 zn.)
-formy pracy: local dostępna (host nexus, runtime docker (/usr/bin/docker), cpus 16, memory_mb 64216, disk_free_gb 412, state_dir /home/danaco/.local/share/danaco-code/vm/android); cloud dostępna (połączenie unix:///run/danaco-vm-broker/api.sock)
+formy pracy: local dostępna (host <nazwa hosta>, runtime docker (<ścieżka programu>), cpus <liczba>, memory_mb <liczba>, disk_free_gb <liczba>, state_dir <katalog stanu>/android); cloud dostępna (połączenie unix:///run/danaco-vm-broker/api.sock)
 forma wywołania: local (wartość domyślna)
 ```
 

@@ -133,7 +133,7 @@ forma cloud dostępna: wywołaj VmDesignStudioStart ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `ERR skill_required: Skill maszyny vm-design-studio nie został odczytany w tej sesji.` — najpierw `VmDesignStudioInfo`.
+- `ERR skill_required: Skill maszyny vm-design-studio nie został odczytany …` — najpierw `VmDesignStudioInfo`.
 - `ERR invalid_argument: project: wymagane` albo `profile: wymagane` — podaj oba pola.
 - `ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora).` — schemat dopuszcza 1440, limit Operatora jest niższy.
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.

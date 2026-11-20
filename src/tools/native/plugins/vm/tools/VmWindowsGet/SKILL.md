@@ -36,7 +36,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `paths` | array<string> | tak | Od 1 do 100 ścieżek plików albo katalogów względem katalogu pracy maszyny; gwiazdka dozwolona; wartość nie może zaczynać się od `-`. |
 | `target_dir` | string | tak | Katalog docelowy na serwerze (do 4096 znaków); pliki zachowują ścieżki względne. Ścieżka względna jest liczona od katalogu roboczego wywołania. |
 | `replace` | boolean | nie | Pozwala nadpisać pliki o innej treści; poprzednia treść trafia do migawki sesji (operacja `op-N`). Domyślnie `false`. |
-| `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w tej sesji maszyny. Domyślnie `false`. |
+| `newer_only` | boolean | nie | Pomija pliki niezmienione od poprzedniego pobrania w bieżącej sesji maszyny. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Uwagi w wierszu podsumowania: `nadpisano N (op-N)`, `identyczne N`, `bez zmian od poprzedniego pobrania N`, `chronione pominięte N`, `pominięte przez maszynę: …`. Skrót to 12 pierwszych znaków sha256 treści.

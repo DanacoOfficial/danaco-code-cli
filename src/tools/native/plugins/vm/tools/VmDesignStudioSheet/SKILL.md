@@ -70,7 +70,7 @@ Sam stan arkusza (odpowiedź klienta z testów programu):
 ```
 
 ```text
-arkusz 20261119-150000-abcdef: ocena {ostrosc=0.9}
+arkusz RRRRMMDD-150000-abcdef: ocena {ostrosc=0.9}
 czas: 15:00
 profil: strony
 ```
@@ -82,7 +82,7 @@ Arkusz jednego pliku z obrazem w danych wyniku:
 ```
 
 ```text
-arkusz 20261119-150000-abcdef: ocena {ostrosc=0.9}
+arkusz RRRRMMDD-150000-abcdef: ocena {ostrosc=0.9}
 czas: 15:00
 profil: strony
 plik: $DANACO_SESSION/native/vm/screens/design-studio-abcd1234-arkusz-5.png 1600x900 83dedc10b8f6
@@ -95,7 +95,7 @@ Zapis do pliku projektu z porównaniem do ostatniego zrzutu ekranu:
 ```
 
 ```text
-arkusz 20261119-150000-abcdef: ocena {ostrosc=0.9}
+arkusz RRRRMMDD-150000-abcdef: ocena {ostrosc=0.9}
 czas: 15:00
 profil: strony
 plik: /srv/projekt/arkusz.png 1600x900 83dedc10b8f6; zmiana 100% w 0,0 1600x900
@@ -118,7 +118,7 @@ Ta sama operacja w formie chmury (`form: "cloud"`); wynik ma ten sam kształt co
 ```
 
 ```text
-arkusz 20261119-150000-abcdef: ocena {ostrosc=0.9}
+arkusz RRRRMMDD-150000-abcdef: ocena {ostrosc=0.9}
 czas: 15:00
 profil: strony
 ```
@@ -149,7 +149,7 @@ forma cloud dostępna: wywołaj VmDesignStudioSheet ponownie z form="cloud"
 
 - `ERR invalid_argument: Pole state=true wyklucza pola target, attach i diff_since.` — sam stan jest zachowaniem domyślnym; `state` pomiń.
 - `diff_since: "last"` porównuje arkusz z ostatnim zrzutem ekranu z `VmDesignStudioScreenshot`, nie z poprzednim arkuszem; różne obrazy dają `zmiana 100%`. Do porównania arkuszy podaj w `diff_since` ścieżkę poprzedniego pliku arkusza.
-- `…; brak poprzedniego zrzutu do porównania` — `last` bez wcześniejszego zrzutu ekranu w tej sesji maszyny.
+- `…; brak poprzedniego zrzutu do porównania` — `last` bez wcześniejszego zrzutu ekranu w bieżącej sesji maszyny.
 - `EXIT 1 …` z komunikatem klienta — brak sandboxa albo arkusz jeszcze nie istnieje; sprawdź `VmDesignStudioStatus` i zapisz pracę w `/praca`.
 - Gdy klient odpowie tekstem zamiast danych (na przykład `arkusz w budowie`), wynik zawiera ten tekst; arkusz może opisywać stan sprzed ostatniego zapisu, więc ponów wywołanie po kolejnym kroku pracy.
 - `plik: klient nie zapisał pliku …` — klient nie utworzył obrazu pod wskazaną ścieżką; wynik jest błędem.

@@ -136,7 +136,7 @@ forma cloud dostępna: wywołaj VmLinuxStart ponownie z form="cloud"
 
 ## Pułapki i typowe błędy
 
-- `ERR skill_required: Skill maszyny maszyna-linux nie został odczytany w tej sesji. Najpierw wywołaj VmLinuxInfo.` — wykonaj `VmLinuxInfo` i ponów.
+- `ERR skill_required: Skill maszyny maszyna-linux nie został odczytany … Najpierw wywołaj VmLinuxInfo.` — wykonaj `VmLinuxInfo` i ponów.
 - `ERR session_limit: Limit Operatora: najwyżej 4 sesji maszyn naraz; działają: …` — zatrzymaj zbędną sesję narzędziem Stop jej puli.
 - `ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora).` — schemat dopuszcza 1440, limit Operatora jest niższy.
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.

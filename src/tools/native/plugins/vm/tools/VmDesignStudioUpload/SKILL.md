@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`VmDesignStudioUpload` wysyła zawartość katalogu serwera `source_dir` do katalogu `/praca` maszyny puli `design-studio`. Narzędzie pamięta skróty treści plików wysłanych w tej sesji maszyny i przy kolejnym wywołaniu wysyła tylko pliki zmienione; pliki chronione nie są wysyłane. Wynik to jeden wiersz: `wysłano N plików (rozmiar) w <czas>`, dopiski o plikach bez zmian i pominiętych oraz ścieżka wykazu wysłanych plików w katalogu sesji.
+`VmDesignStudioUpload` wysyła zawartość katalogu serwera `source_dir` do katalogu `/praca` maszyny puli `design-studio`. Narzędzie pamięta skróty treści plików wysłanych w bieżącej sesji maszyny i przy kolejnym wywołaniu wysyła tylko pliki zmienione; pliki chronione nie są wysyłane. Wynik to jeden wiersz: `wysłano N plików (rozmiar) w <czas>`, dopiski o plikach bez zmian i pominiętych oraz ścieżka wykazu wysłanych plików w katalogu sesji.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -138,7 +138,7 @@ forma cloud dostępna: wywołaj VmDesignStudioUpload ponownie z form="cloud"
 - `ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem: ….` — `source_dir` musi być katalogiem; pojedynczy plik wskaż przez katalog nadrzędny i `include`.
 - `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy pliki wybrane po `include`, `exclude` i `gitignore`; zawęź wybór tymi polami albo wskaż węższy `source_dir`.
 - `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `source_dir` leży w obszarze chronionym.
-- `bez zmian: 0 z N plików do wysłania` — nic nie wysłano, bo treść jest ta sama co przy poprzedniej wysyłce w tej sesji maszyny; gdy plik w maszynie został usunięty albo zmieniony, wymuś wysyłkę przez `replace: true`.
+- `bez zmian: 0 z N plików do wysłania` — nic nie wysłano, bo treść jest ta sama co przy poprzedniej wysyłce w bieżącej sesji maszyny; gdy plik w maszynie został usunięty albo zmieniony, wymuś wysyłkę przez `replace: true`.
 - `EXIT 1 …` z komunikatem klienta — wysyłka odrzucona (brak sesji, przekroczony limit rozmiaru); znaczniki wysłanych plików nie są zapisywane.
 - Dopisek `chronione pominięte N` oznacza niewysłane pliki chronione (na przykład `.env`).
 - Wybór i porównanie obejmują pliki zwykłe; gdy wysyłane są wszystkie, klient dostaje `source_dir` w całości, inaczej kopię wybranych plików.
