@@ -130,7 +130,8 @@ interface Engine {
   settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake: WakePort;
   /** Zdarzenia doręczenia kontekstu agenta w chwili nadejścia, dla warstwy prezentacji. */
-  onDelivery(listener: (delivered: Delivered) => void): () => void;
+  /** `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
+  onDelivery(listener: (delivered: Delivered, inContext: boolean) => void): () => void;
   signals: LoopSignals;
   turns(): readonly TurnRecord[];
   /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */

@@ -6,7 +6,7 @@
 // Kontrakt między pętlą agenta a funkcjami Operatora: sygnały tury, sterowanie sesją główną, atestacja kanału.
 
 import { DanacoError } from "../shared/index.ts";
-import type { LoopEnd, ToolCall, ToolOutcome } from "../engine/loop.ts";
+import type { LoopSignal } from "../engine/signals.ts";
 import type { MessageStreamResult } from "../sdk/messages.ts";
 import type { MessageCreateParams } from "../sdk/types.ts";
 import type { MainEvent, MainListener, MainSessionContext, MainSessionStream } from "../tools/native/sub-assist/index.ts";
@@ -44,22 +44,7 @@ interface MessageOrigin {
 
 type SideEffects = NonNullable<MainEvent["side_effects"]>;
 
-interface SignalBase {
-  turn: number;
-  at: number;
-}
-
-/** Sygnał pętli agenta głównego w kształcie wspólnego typu `LoopSignal` modułu `src/engine/signals.ts`. */
-type LoopSignal =
-  | (SignalBase & { type: "turn_start"; origin: string; text: string })
-  | (SignalBase & { type: "operator_message"; text: string })
-  | (SignalBase & { type: "tool_call"; call: ToolCall })
-  | (SignalBase & { type: "tool_result"; call: ToolCall; outcome: ToolOutcome })
-  | (SignalBase & { type: "agent_text"; text: string; final: boolean })
-  | (SignalBase & { type: "delivery"; text: string; events: number })
-  | (SignalBase & { type: "turn_end"; origin: string; end: LoopEnd; report: string; steps: number; background: number });
-
-/** Źródło sygnałów pętli; spełnia je klasa `LoopSignals` pętli agenta. */
+/** Źródło sygnałów pętli we wspólnym typie `LoopSignal`; spełnia je klasa `LoopSignals` pętli agenta. */
 interface SignalSource {
   onAny(listener: (signal: LoopSignal) => void): () => void;
 }

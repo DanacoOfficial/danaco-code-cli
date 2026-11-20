@@ -74,7 +74,7 @@ interface ServiceEngine {
   /** Tura ze zdarzeń doręczenia narzędzi w tle; `undefined`, gdy nic nie czeka na agenta. */
   resume?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake?: WakePort;
-  onDelivery?(listener: (delivered: Delivered) => void): () => void;
+  onDelivery?(listener: (delivered: Delivered, inContext: boolean) => void): () => void;
   close?(reason?: string): Promise<void>;
   setModel?(model: string): void;
   accountControl?: AccountsPort;
@@ -519,7 +519,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   };
   const stopWake = engine.wake?.subscribe(wakeAgent);
   // Wiersz `tool_delivery` trafia do klienta także między turami, gdy widok narzędzia nie ma tury, do której należy.
-  const stopDeliveries = engine.onDelivery?.((delivered) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId })));
+  const stopDeliveries = engine.onDelivery?.((delivered, inContext) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId, inContext })));
   const closing = new AbortController();
 
   /**

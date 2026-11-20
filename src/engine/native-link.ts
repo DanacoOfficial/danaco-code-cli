@@ -23,8 +23,8 @@ interface NativeLinkOptions {
 interface NativeLink {
   /** Zadania utracone przy wznowieniu wchodzą do skrzynki. */
   attach(): NativeSession;
-  /** Odbiorca dostaje każde zdarzenie kontekstu agenta w chwili doręczenia, także między turami. */
-  watch(listener: (delivered: Delivered) => void): () => void;
+  /** Odbiorca dostaje każde zdarzenie w chwili doręczenia, także między turami; `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
+  watch(listener: DeliveryWatcher): () => void;
   background(): number;
   compacted(): void;
   turnEnded(turn: FinishedTurn): Promise<void>;
@@ -33,12 +33,14 @@ interface NativeLink {
   close(reason?: string): Promise<void>;
 }
 
+type DeliveryWatcher = (delivered: Delivered, inContext: boolean) => void;
+
 const ACTIVE = new Set(["queued", "running"]);
 
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
   let reviewing = 0;
-  const watchers = new Set<(delivered: Delivered) => void>();
+  const watchers = new Set<DeliveryWatcher>();
   let order: Promise<void> = Promise.resolve();
   /** Wynik czekający na hooki zatrzymuje za sobą późniejsze zdarzenia, więc kolejność doręczenia zostaje. */
   const enter = (delivered: Delivered): void => {
@@ -58,12 +60,19 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     attached?.detach();
     const collect = (): void => {
       for (const delivered of session.drain()) {
-        for (const watcher of [...watchers]) watcher(delivered);
+        for (const watcher of [...watchers]) watcher(delivered, true);
         enter(delivered);
       }
     };
     collect();
-    const detach = session.subscribe(collect);
+    const stopContext = session.subscribe(collect);
+    const stopOperator = session.subscribeOperator((delivered) => {
+      for (const watcher of [...watchers]) watcher(delivered, false);
+    });
+    const detach = (): void => {
+      stopContext();
+      stopOperator();
+    };
     attached = { session, detach };
     return session;
   };
@@ -98,4 +107,4 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
 }
 
 export { createNativeLink };
-export type { NativeLink, NativeLinkOptions };
+export type { DeliveryWatcher, NativeLink, NativeLinkOptions };

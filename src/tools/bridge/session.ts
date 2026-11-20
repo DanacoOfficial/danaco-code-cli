@@ -25,6 +25,8 @@ interface NativeSession {
   /** Zdarzenia dla kontekstu agenta od ostatniego odbioru; odbiór opróżnia kolejkę. */
   drain(): Delivered[];
   subscribe(listener: Listener): () => void;
+  /** Zdarzenia wyłącznie dla Operatora: eskalacje oraz zadania Operatora i okien asystentów. */
+  subscribeOperator(listener: Listener): () => void;
   shutdown(reason?: string): Promise<void>;
 }
 
@@ -43,6 +45,7 @@ function agentProcessDefaults(env: EnvSource): EnvSource {
 function openSession(context: BindingContext): NativeSession {
   const pending: Delivered[] = [];
   const listeners = new Set<Listener>();
+  const operatorListeners = new Set<Listener>();
   const composed = composeBindings(context);
   let native: Native | undefined;
   /** Eskalacje oraz zdarzenia zadań Operatora i okien asystentów trafiają do widoku, nie do kontekstu agenta. */
@@ -54,7 +57,10 @@ function openSession(context: BindingContext): NativeSession {
   const deliver = (event: DeliveryEvent): void => {
     const delivered = toDelivered(event);
     context.emit(delivered.view);
-    if (forOperator(event)) return void operatorSessions.get(context.session.dir)?.operatorEvent(event);
+    if (forOperator(event)) {
+      for (const listener of operatorListeners) listener(delivered);
+      return void operatorSessions.get(context.session.dir)?.operatorEvent(event);
+    }
     pending.push(delivered);
     for (const listener of listeners) listener(delivered);
   };
@@ -75,6 +81,10 @@ function openSession(context: BindingContext): NativeSession {
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    subscribeOperator(listener) {
+      operatorListeners.add(listener);
+      return () => void operatorListeners.delete(listener);
     },
     shutdown: (reason) => created.shutdown(reason),
   };
