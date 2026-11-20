@@ -308,6 +308,20 @@ describe("session commands in the other mode", () => {
     }
   }, 120_000);
 
+  test("/rename in service mode appends a custom-title row that names the session resumed in the terminal", async () => {
+    const sandbox = openSandbox();
+    try {
+      await runService(sandbox, [], [userRow("first question"), userRow("/rename build fixes")]);
+      const id = sessionIds(sandbox)[0] ?? "";
+      const run = await runTerminal(sandbox, ["--resume", id], ["/exit"]);
+
+      expect(readJsonl(transcriptFile(sandbox, id)).find((row) => row["type"] === "custom-title")).toMatchObject({ customTitle: "build fixes", source: "user" });
+      expect(screen(run.stdout)).toContain("Resumed session " + id + " (build fixes).");
+    } finally {
+      sandbox.close();
+    }
+  }, 120_000);
+
   test("print mode joins the message to the continuation of an interrupted turn in one request", async () => {
     const sandbox = openSandbox();
     try {
