@@ -28,6 +28,8 @@ import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../too
 import type { StreamSettings } from "./cli-args.ts";
 import { readServiceConfig } from "./keys.ts";
 import type { InputSource } from "./ndjson.ts";
+import { startupFailureResult } from "./results.ts";
+import type { SessionLaunch } from "../session/types.ts";
 import { loadCostMeter } from "./pricing.ts";
 import type { PermissionMode } from "./protocol.ts";
 import { runService } from "./runner.ts";
@@ -36,6 +38,7 @@ import type { ServiceOptions, ToolRunOutcome, ToolRunRequest } from "./runner.ts
 import type { AccountsPort } from "./accounts.ts";
 import { operatorHost } from "../operator/host.ts";
 import type { OperatorHost } from "../operator/host.ts";
+import { createSessionSwitcher } from "../session/switch.ts";
 
 /**
  * Zależności uruchomienia: środowisko, katalog, wejście i ujścia wyjścia oraz kontrola ustawień.
@@ -48,7 +51,7 @@ interface StartOptions {
   prompt: string | undefined;
   model: string | undefined;
   sessionId: string | undefined;
-  resume?: string;
+  launch: SessionLaunch;
   defaultMaxTurns: number;
   stdin: InputSource;
   forkCommand?: readonly string[];
@@ -126,9 +129,16 @@ function createForkRunner(command: readonly string[], env: EnvSource, cwd: strin
   };
 }
 
-/** Zwraca źródło wejścia z jedną wiadomością użytkownika w postaci wiersza strumienia. */
-async function* promptInput(prompt: string): AsyncGenerator<string> {
-  const message = { role: "user", content: prompt };
+async function readText(source: InputSource): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const chunk of source) text += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+  return text + decoder.decode();
+}
+
+/** Wiersz strumienia z jedną wiadomością użytkownika; bez treści w argumentach treścią jest wejście procesu. */
+async function* promptInput(prompt: string | undefined, stdin: InputSource): AsyncGenerator<string> {
+  const message = { role: "user", content: prompt ?? (await readText(stdin)) };
   const row = { type: "user", message, parent_tool_use_id: null };
   yield JSON.stringify(row) + "\n";
 }
@@ -164,8 +174,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   const stream = settings.outputFormat === "stream-json";
   const capture = captureResult();
   const meter = await loadCostMeter(options.env);
-  const prompt = options.prompt ?? "";
-  const stdinInput = settings.inputFormat === "stream-json" ? options.stdin : promptInput(prompt);
+  const stdinInput = settings.inputFormat === "stream-json" ? options.stdin : promptInput(options.prompt, options.stdin);
   const mode: PermissionMode = parseExternalMode(options.permissions.mode()) ?? "default";
   for (const note of options.permissions.notes) options.stderr(`[permissions] ${note}\n`);
   const filter = chatFilter(options.env);
@@ -198,17 +207,19 @@ async function startPrintMode(options: StartOptions): Promise<number> {
     runTool: toolRunner(options),
     announceAtStart: settings.inputFormat === "stream-json",
     commands: createBuiltinCommands(),
+    sessions: createSessionSwitcher(options.env, options.cwd),
     applicationServers: options.applicationServers ?? null,
     ...(options.forkArguments ? { forkArguments: options.forkArguments } : {}),
     ...(forkRunner ? { forkRunner } : {}),
     ...(filter ? { outputFilter: filter } : {}),
-    createEngine: async (hooks) => {
+    createEngine: async (hooks, launch = options.launch) => {
       const danaco = options.hooks;
       const permission = hooks.permission;
       // Usługa startuje bez konta, bo klient okienkowy loguje użytkownika po starcie. Tura bez
       // konta kończy się wynikiem błędu, a proces działa dalej.
       const shared = {
-        ...(options.resume !== undefined ? { resume: options.resume } : {}),
+        launch,
+        entrypoint: "service" as const,
         env: options.env,
         cwd: options.cwd,
         permission,
@@ -255,5 +266,12 @@ async function startPrintMode(options: StartOptions): Promise<number> {
   return result.is_error === true ? 1 : code;
 }
 
-export { startPrintMode };
+/** Odmowa otwarcia sesji przed startem pętli: komunikat na wyjście błędów, w strumieniu także wiersz wyniku. */
+function refuseServiceLaunch(message: string, settings: StreamSettings, stdout: (text: string) => void, stderr: (text: string) => void): number {
+  stderr(`${message}\n`);
+  if (settings.outputFormat === "stream-json") stdout(`${JSON.stringify(startupFailureResult(message, randomUUID(), randomUUID()))}\n`);
+  return 1;
+}
+
+export { refuseServiceLaunch, startPrintMode };
 export type { StartOptions };

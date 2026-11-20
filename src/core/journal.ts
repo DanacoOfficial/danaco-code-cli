@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -33,12 +34,12 @@ class JsonlFileSink implements JournalSink {
     this.#path = path;
   }
   async #ensure(): Promise<void> {
-    this.#ready ??= mkdir(dirname(this.#path), { recursive: true }).then(() => undefined);
+    this.#ready ??= mkdir(dirname(this.#path), { recursive: true, mode: 0o700 }).then(() => undefined);
     await this.#ready;
   }
   async append(line: string): Promise<void> {
     await this.#ensure();
-    await appendFile(this.#path, line + "\n", "utf8");
+    await appendFile(this.#path, line + "\n", { encoding: "utf8", mode: 0o600 });
   }
   async readAll(): Promise<string[]> {
     await this.#ensure();
@@ -49,6 +50,15 @@ class JsonlFileSink implements JournalSink {
       if ((failure as NodeJS.ErrnoException).code === "ENOENT") return [];
       throw failure;
     }
+  }
+}
+
+function parseEvent(line: string): EnvelopedEvent | undefined {
+  try {
+    const event = JSON.parse(line) as EnvelopedEvent | null;
+    return typeof event?.seq === "number" ? event : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -90,12 +100,13 @@ class AppendOnlyJournal {
     return this.#events.find((event) => event.seq === seq);
   }
 
+  /** Wiersz urwany przez przerwanie procesu w trakcie zapisu jest pomijany. */
   async load(): Promise<number> {
     const lines = await this.#sink.readAll();
     let loaded = 0;
     for (const line of lines) {
-      const event = JSON.parse(line) as EnvelopedEvent;
-      if (event.seq <= this.#lastSeq) continue;
+      const event = parseEvent(line);
+      if (event === undefined || event.seq <= this.#lastSeq) continue;
       this.#events.push(event);
       this.#lastSeq = event.seq;
       loaded++;

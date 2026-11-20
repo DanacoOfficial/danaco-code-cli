@@ -122,13 +122,13 @@ Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji 
 | Wznowienie sesji | narzędzia sesji otwiera pierwsza tura; zadania utracone z poprzednim procesem rdzeń zgłasza zdarzeniem `result` ze stanem `lost`, które wchodzi do rozmowy w pierwszym kroku tej tury |
 | Kompakcja | zdarzenia czekające w skrzynce pozostają i wchodzą do rozmowy po streszczeniu; `executor.compacted()` zeruje stan załadowania definicji narzędzi; tury sprzed kompakcji nie dają się odciąć |
 | Hooki wyniku zadania w tle | zdarzenie `result` przed wejściem do skrzynki przechodzi przez `EngineHooks.delivered` (`PostToolUse` albo `PostToolUseFailure` z `tool_use_id` równym `work-N`); teksty zwrócone przez hooki wchodzą do rozmowy za wynikiem w znaczniku `<system-reminder>`; późniejsze zdarzenia czekają na zakończenie hooków, więc kolejność zostaje, a wynik w trakcie hooków liczy się jako zadanie w tle |
-| Transkrypt | `history.json` zawiera wiadomości ze zdarzeń, pole `turns` (numer, wiadomość, czasy, pozycja w historii) oraz łańcuch wpisów `entries` (uuid, parentUuid), granice kompakcji, tożsamość sesji i tytuł; zapis bez tych pól jest nadal odczytywany |
+| Transkrypt | `transcript.jsonl` katalogu sesji: wpisy rozmowy (`user`, `assistant`, `system`) połączone polami `uuid` i `parentUuid` oraz wpisy metadanych (tytuł, model, tryb uprawnień, migawki historii plików); wpisy są dopisywane w trakcie tury, a numery i granice tur odtwarza odczyt łańcucha. Sesja zapisana w `history.json` (wersja 1 albo 2) dostaje transkrypt przy pierwszym wznowieniu |
 | Dziennik żądań | tura ze zdarzeń zapisuje zużycie zdarzeniem `usage.settled` tak jak tura Operatora |
 | Pamięć podręczna promptu | zdarzenia są dopisywane wyłącznie na końcu rozmowy, do wiadomości, która nie była jeszcze wysłana, albo jako nowa wiadomość |
 
-Sterowanie rozmową (`conversation`): `turns()`, `stop(powód)` (przerywa turę w toku i czeka na jej koniec), `truncate(tura)` (odcięta część trafia do `<katalog sesji>/branches/branch-<czas>-<n>.json`), `inject(wiadomość)` (wiadomość Operatora przez `executor.operatorMessage`), `restore(gałąź)`.
+Sterowanie rozmową (`conversation`): `turns()`, `stop(powód)` (przerywa turę w toku i czeka na jej koniec), `truncate(tura)` (odcięta część zostaje w transkrypcie poza łańcuchem, a wynikiem jest `uuid` dawnego liścia), `inject(wiadomość)` (wiadomość Operatora przez `executor.operatorMessage`), `restore(gałąź)` (liść wraca na wskazany wpis; gałęzie sesji sprzed transkryptu JSONL są czytane z `<katalog sesji>/branches`).
 
-Polecenie `/rewind` (`Engine.rewind`) odcina tą samą drogą (`TurnDriver.truncate`) ostatnią zakończoną turę; tura streszczona przez kompakcję nie daje się odciąć. `/fork` zapisuje historię i tury do nowej sesji, a `/resume <id>` wczytuje historię i tury wskazanej sesji.
+Polecenie `/rewind` bez argumentu wypisuje tury z punktami kontrolnymi, a `/rewind <tura> [both|conversation|code]` odcina rozmowę tą samą drogą (`TurnDriver.truncate`) i przywraca pliki narzędziem `SessionCheckpoint`; tura streszczona przez kompakcję nie daje się odciąć. `/fork` i `/branch` kopiują łańcuch rozmowy do nowej sesji (`/branch` przechodzi do niej), a `/resume <id albo tytuł>` przechodzi do wskazanej sesji.
 
 ## 7. Kontrole
 

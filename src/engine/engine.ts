@@ -7,10 +7,8 @@
 // uprawnień, plan cache i historię rozmowy. Hooki działają przy starcie sesji, każdej wiadomości
 // oraz przed i po każdym narzędziu.
 
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { homedir, userInfo } from "node:os";
-import { randomUUID } from "node:crypto";
 import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveAuth } from "../auth/sources.ts";
@@ -25,8 +23,6 @@ import { createCacheRequestContext, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { ModelCatalog, catalogDefaults, createAutoCompactor, resolveCoreConfig, windowInfoFor } from "../core/index.ts";
 import type { CoreConfig, ModelWindowInfo, WindowSetting } from "../core/index.ts";
-import { createSessionOps } from "./session-ops.ts";
-import type { SessionOpsRuntime } from "./session-ops.ts";
 import { createMemorySession, mergeInstructions } from "../memory/index.ts";
 import type { EventInput } from "../core/event.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
@@ -57,7 +53,11 @@ import type { HostOutcome, HostWorks } from "./host-work.ts";
 import { createNativeLink } from "./native-link.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
-import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { conversationFor, createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { nativeCall, readChain, sessionPorts, transcriptLedger } from "../session/rewind.ts";
+import type { Rewinder } from "../session/rewind.ts";
+import { resumeConversation, resumeInput, sessionModel } from "../session/resume.ts";
+import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
 import { createCacheInspector } from "../cache/inspection.ts";
@@ -93,8 +93,6 @@ import {
 import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts";
 import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
-import { createTranscriptChain, loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
-import type { TranscriptEntryMeta } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { composeSystemPrompt } from "../cache/system-blocks.ts";
 import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
@@ -109,9 +107,9 @@ import {
 } from "../output-styles/index.ts";
 import type { OutputStyle } from "../output-styles/index.ts";
 import { danacoProgramPorts } from "../hooks/danaco/program-ports.ts";
-import { openJournal } from "../core/journal.ts";
+import { diskPorts, openSessionStore } from "../session/store.ts";
+import type { SessionEntrypoint, SessionLaunch } from "../session/types.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
-import type { JournalBackend } from "../core/keys.ts";
 import { createCacheSession } from "../cache/session-ledger.ts";
 import { BASELINE_FILE } from "../cache/baseline.ts";
 import { settledUsage } from "../cache/usage.ts";
@@ -141,14 +139,9 @@ interface EngineOptions {
   // starcie.
   allowNoAuth?: boolean;
   agents?: AgentRegistry;
-  // Identyfikator sesji do wznowienia; historia rozmowy jest wtedy wczytywana z katalogu sesji.
-  resume?: string;
-  // Wznowienie zapisuje do nowej sesji (rozwidlenie), nie nadpisując źródła.
-  forkSession?: boolean;
-  // Wyłącza zapis transkryptu (sesja nietrwała).
-  sessionPersistence?: boolean;
-  // Wznowienie od wskazanego wpisu transkryptu (uuid): historia jest przycinana do niego włącznie.
-  resumeSessionAt?: string;
+  // Sposób otwarcia sesji; domyślnie nowa sesja z zapisem na dysk.
+  launch?: SessionLaunch;
+  entrypoint?: SessionEntrypoint;
   group?: string;
   // Źródło zapytania wątku głównego w łańcuchu TTL cache; tryb usługi podaje `sdk`.
   querySource?: string;
@@ -171,8 +164,11 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  /** Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`. */
-  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions): Promise<LoopResult>;
+  /**
+   * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`.
+   * `uuid` to identyfikator wiersza klienta usługi, którym żądanie `rewind_conversation` wskazuje turę.
+   */
+  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions & { uuid?: string }): Promise<LoopResult>;
   /** Jedna tura ze zdarzeń doręczenia czekających na agenta; `undefined`, gdy nic nie czeka. */
   resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
@@ -188,36 +184,16 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
-  // Sterowanie sesją (polecenia /rewind, /fork, /resume): zwracają komunikat dla operatora.
-  rewind(): string;
-  fork(): string;
-  resumeSession(sessionId: string): string;
   // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla operatora.
   setOutputStyle(style: string): string;
   /** Cache promptu sesji dla Operatora: stan z dziennika i panel liczony na żądanie. */
   cache(): CacheInspection;
-}
-
-// Katalog nadrzędny sesji; wznowienie wczytuje transkrypt z podkatalogu o identyfikatorze sesji.
-function sessionRootOf(keys: EngineKeys): string {
-  return keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
-}
-
-// Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
-// ponownym uruchomieniu komputera. Identyfikator ma postać UUID, jak w hookach sesji serwera.
-function createForkSession(keys: EngineKeys): { id: string; dir: string } {
-  const id = randomUUID();
-  const dir = join(sessionRootOf(keys), id);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return { id, dir };
-}
-
-function prepareSession(keys: EngineKeys, resume: string | undefined): { id: string; dir: string } {
-  const id = resume ?? randomUUID();
-  const root = sessionRootOf(keys);
-  const dir = resume === undefined && keys.sessionDir !== undefined ? keys.sessionDir : join(root, id);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return { id, dir };
+  /** Stan wznowienia sesji; `undefined` dla sesji nowej. */
+  readonly restored: RestoredSession | undefined;
+  /** Kontynuacja tury przerwanej końcem poprzedniego procesu, raz; tekst Operatora dołącza do tej samej tury. */
+  continueInterrupted(events: LoopEvents, signal: AbortSignal, text?: string): Promise<LoopResult | undefined>;
+  rewind: Rewinder;
+  record(entry: SessionRecord): void;
 }
 
 function clip(text: string, max: number): string {
@@ -442,7 +418,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     keys: cacheKeys,
     accounts: gateway,
     group,
-    resumed: options.resume !== undefined,
+    resumed: options.launch?.kind === "resume",
     ...(options.querySource !== undefined ? { mainSource: options.querySource } : {}),
     journal: () => ({ journal, sessionId: session.id }),
     selectMarkers: cachePlanner.select,
@@ -450,9 +426,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const withheldNotice = describeWithheld(loadedInstructions);
   if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
-  // Rozwidlenie wznowienia: nowy katalog sesji; transkrypt źródłowy pozostaje nietknięty.
-  const forking = options.forkSession === true && options.resume !== undefined;
-  const session = forking ? createForkSession(keys) : prepareSession(keys, options.resume);
+  const store = await openSessionStore(keys, options.launch ?? { kind: "new", persist: true }, {
+    env: options.env,
+    cwd: options.cwd,
+    model: options.model ?? keys.model,
+    ...(options.entrypoint === undefined ? {} : { entrypoint: options.entrypoint }),
+    ...diskPorts(keys, options.env),
+  });
+  const session = { id: store.id, dir: store.dir };
   // Pamięć A3: pliki instrukcji w kolejności scalania, zdarzenia załadowania i ponowne ładowanie.
   const memorySession = await createMemorySession({ cwd: options.cwd, home: homedir(), env: options.env, sessionId: session.id });
   configureWorkflow({
@@ -468,40 +449,20 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       }),
     ),
   });
-  const historyFile = transcriptPath(session.dir, keys.transcriptFile);
-  // Źródło wznowienia to transkrypt sesji `resume`; przy rozwidleniu różni się od pliku zapisu.
-  const sourceFile = options.resume === undefined ? undefined : transcriptPath(join(sessionRootOf(keys), options.resume), keys.transcriptFile);
-  const restored = sourceFile === undefined ? undefined : loadTranscript(sourceFile);
-  let model = options.model ?? restored?.model ?? keys.model;
+  const restored = store.restored;
+  let model = sessionModel(options.model, options.env, restored?.model, keys.model);
   const history: MessageParam[] = restored ? [...restored.messages] : [];
-  const turnRecords: TurnRecord[] = restored?.turns ? [...restored.turns] : [];
-  // Wznowienie od wpisu: przycina historię do wpisu o danym uuid włącznie (parytet --resume-session-at).
-  if (options.resumeSessionAt !== undefined && restored?.entries !== undefined) {
-    const cut = restored.entries.findIndex((entry) => entry.uuid === options.resumeSessionAt);
-    if (cut >= 0) {
-      const keep = restored.entries.slice(0, cut + 1).filter((entry) => entry.type === "user" || entry.type === "assistant").length;
-      if (keep < history.length) history.splice(keep, history.length - keep);
-      const kept = turnRecords.filter((turn) => turn.index === null || turn.index < history.length);
-      turnRecords.splice(0, turnRecords.length, ...kept);
-    }
-  }
+  const turnRecords: TurnRecord[] = restored ? [...restored.turns] : [];
+  if (restored?.model !== model) store.record({ type: "model", model });
   options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
-  // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
-  const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
-  await journal.load();
-  // Operacje sesji A2: tożsamość fork/root i rozwidlenie; granice tur prowadzi TurnDriver.
-  const sessionOps: SessionOpsRuntime = createSessionOps({ sessionId: session.id, resume: options.resume, cwd: options.cwd, config: coreConfig });
-  // Łańcuch wpisów transkryptu (uuid/parentUuid) zasilany ziarnem wznowienia; tytuł z hooka sesji.
-  const chain = createTranscriptChain({ entries: restored?.entries ?? [], boundaries: restored?.compactBoundaries ?? [] });
-  let chainedCount = (restored?.entries ?? []).filter((entry: TranscriptEntryMeta) => entry.type === "user" || entry.type === "assistant").length;
-  let sessionTitle: string | undefined = restored?.title;
-  const syncChain = (): void => {
-    while (chainedCount < history.length) {
-      const message = history[chainedCount];
-      if (message !== undefined) chain.append(message);
-      chainedCount++;
-    }
-  };
+  // Dziennik zdarzeń jądra sesji jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
+  const journal = store.journal;
+  const persist = (): void => store.sync(history, turnRecords);
+  // Wznowienie: wyniki zastępcze, wycofanie zgód zakończonego procesu i treść tury kontynuacji.
+  const forked = options.launch?.kind === "resume" && options.launch.fork;
+  const resumeOptions = { now: Date.now(), maxAgeMs: keys.resumeInterruptedTurnMaxAgeMs, prompt: keys.resumePrompt };
+  const resumed = restored === undefined ? undefined : resumeConversation(resumeInput(store.id, restored, forked), resumeOptions, { history, record: (entry) => store.record(entry) });
+  if (resumed !== undefined) persist();
   // Zdarzenia dziennika z wejść bez numeracji (pamięć); numer i znaczniki czasu nadaje dziennik.
   const appendInputs = (events: readonly EventInput[]): void => {
     for (const input of events) {
@@ -514,24 +475,6 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   // Okno modelu A4 dla bieżącego modelu; `windowSetting` nieustawione → zachowanie `auto`.
   const windowFor = (name: string): ModelWindowInfo => windowInfoFor({ contextWindow: catalog.contextWindowOf(name), maxOutputTokens: catalog.maxOutputOf(name).default }, coreConfig);
   const windowSetting: WindowSetting = undefined;
-  // Cel zapisu transkryptu; polecenie /resume przełącza go na katalog wznawianej sesji.
-  let saveTarget = historyFile;
-  const persist = (): void => {
-    if (options.sessionPersistence === false) return;
-    syncChain();
-    saveTranscript(saveTarget, {
-      sessionId: session.id,
-      model,
-      cwd: options.cwd,
-      savedAt: new Date().toISOString(),
-      messages: history,
-      entries: [...chain.entries()],
-      compactBoundaries: [...chain.boundaries()],
-      identity: sessionOps.identityView(),
-      ...(sessionTitle !== undefined ? { title: sessionTitle } : {}),
-      turns: turnRecords,
-    });
-  };
   // Każda odpowiedź modelu, także na żądanie kompaktacji, zapisuje znormalizowane zużycie jako
   // `usage.settled` (z niego księga kosztów odtwarza koszt) i wynik cache jako zdarzenia `cache.*`.
   // Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
@@ -572,7 +515,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const hooks =
     options.hooks ??
     createEngineHooks({ env: options.env, cwd: options.cwd, configurationDirectory: accountConfigDir, extraPorts });
-  hooks.attachTranscript(historyFile);
+  if (store.persist) hooks.attachTranscript(store.transcriptPath);
   hooks.bind(session);
   // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
   // (polecenia) należy do sektora hooków i bramki uprawnień, dlatego domyślny runner przepuszcza.
@@ -590,7 +533,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   registerPluginHookSpecs();
   const notify = (text: string): void => options.emit?.(viewModel(markdown(text), { source: "hooks" }));
   const title = (text: string): void => {
-    sessionTitle = text;
+    store.record({ type: "custom-title", customTitle: text, source: "hook" });
     options.emit?.(viewModel(markdown(text), { source: "session-title" }));
   };
   const confirm = async (call: ToolCall, reason: string): Promise<boolean> => {
@@ -613,6 +556,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   });
   const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify });
   const signals = loopSignals(session.id);
+  const recorded = store.follow(signals, history, turnRecords);
   const inbox = new DeliveryInbox({
     batchEvents: keys.deliveryBatchEvents,
     batchChars: keys.deliveryBatchChars,
@@ -665,7 +609,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       recovery: cacheSession.recovery,
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
-      events: {
+      events: recorded({
         ...events,
         request(sent) {
           events.request?.(sent);
@@ -681,7 +625,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
           const now = Date.now();
           journal.append({ seq: journal.lastSeq + 1, logicalTs: now, wallTs: now, sessionId: session.id, type: "context.compacted", actor: "model", payload: autoCompactor.compacted(before, 0, 0, "") });
         },
-      },
+      }),
       deliveries: () => driver.step(),
       signal,
     });
@@ -730,18 +674,29 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     now: () => Date.now(),
   });
   // Wznowienie otwiera narzędzia sesji od razu: zadania utracone i odtworzone wybudzają agenta bez wiadomości Operatora.
-  if (options.resume !== undefined) native.attach();
+  if (restored !== undefined) native.attach();
   let injected = 0;
   registerConversation(
     session.id,
     createConversation({
       driver,
+      ledger: transcriptLedger(store, persist),
       dir: () => session.dir,
       inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
-      saved: persist,
-      now: () => Date.now(),
     }),
   );
+  const ports = sessionPorts({
+    signals,
+    driver,
+    conversation: () => conversationFor(session.id),
+    call: nativeCall(() => native.attach()),
+    entries: () => {
+      persist();
+      return readChain(store)?.entries ?? [];
+    },
+    maxAgeMs: keys.rewindRequestMaxAgeMs,
+  });
+  let continuation = resumed?.continuation;
   return {
     get model() {
       return model;
@@ -765,6 +720,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     gateway,
     cache: () => cacheInspector.inspect(journal.replay()),
     setModel(next) {
+      if (next !== model) store.record({ type: "model", model: next });
       model = next;
     },
     reloadPlugins() {
@@ -777,56 +733,27 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       skills = buildSkillTools();
       return `Reloaded ${skills.length} skill(s).`;
     },
-    rewind() {
-      const last = [...driver.turns()].reverse().find((turn) => turn.endedAt !== null);
-      if (last === undefined) return "No completed turn to rewind.";
-      const cut = driver.truncate(last.number);
-      if (cut === undefined) return "The last turn was summarized by compaction and cannot be rewound.";
-      persist();
-      return cut.index === 0 ? "Rewound to the start of the conversation." : "Rewound the conversation by one turn.";
-    },
-    fork() {
-      try {
-        sessionOps.recordMessages(history);
-        const { newSessionId, replay } = sessionOps.fork();
-        const dir = join(sessionRootOf(keys), newSessionId);
-        mkdirSync(dir, { recursive: true, mode: 0o700 });
-        saveTranscript(transcriptPath(dir, keys.transcriptFile), {
-          sessionId: newSessionId,
-          model,
-          cwd: options.cwd,
-          savedAt: new Date().toISOString(),
-          messages: [...replay],
-          identity: sessionOps.identityView(),
-          turns: turnRecords.map((turn) => ({ ...turn })),
-        });
-        return `Forked session ${newSessionId}; resume it with --resume ${newSessionId}.`;
-      } catch (failure) {
-        return `Fork failed: ${String(failure)}`;
-      }
-    },
-    resumeSession(sessionId) {
-      try {
-        const loaded = loadTranscript(transcriptPath(join(sessionRootOf(keys), sessionId), keys.transcriptFile));
-        history.splice(0, history.length, ...loaded.messages);
-        turnRecords.splice(0, turnRecords.length, ...(loaded.turns ?? []));
-        session.id = sessionId;
-        session.dir = join(sessionRootOf(keys), sessionId);
-        saveTarget = transcriptPath(session.dir, keys.transcriptFile);
-        if (loaded.model) model = loaded.model;
-        return `Resumed session ${sessionId}.`;
-      } catch (failure) {
-        return `Cannot resume ${sessionId}: ${String(failure)}`;
-      }
-    },
     setOutputStyle(style) {
       outputStyle = selectOutputStyle(outputStyleRegistry, style);
       return `Output style set to ${outputStyle?.name ?? DEFAULT_STYLE_NAME}.`;
     },
     async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
-      return driver.send(text, events, signal, sendOptions);
+      const release = sendOptions?.uuid === undefined ? undefined : ports.rowTurn(sendOptions.uuid);
+      try {
+        return await driver.send(text, events, signal, sendOptions);
+      } finally {
+        release?.();
+      }
     },
+    restored: resumed?.restored,
+    continueInterrupted(events, signal, text) {
+      const content = continuation;
+      continuation = undefined;
+      return content === undefined ? Promise.resolve(undefined) : driver.continueTurn(content, text, events, signal);
+    },
+    rewind: ports.rewind,
+    record: (entry) => store.record(entry),
     resume: (events, signal) => driver.resume(events, signal),
     settle: (events, signal) => driver.settle(events, signal),
     wake: driver.wake,
@@ -840,6 +767,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await native.close(reason);
       releaseLoopSignals(session.id);
       releaseConversation(session.id);
+      await store.close();
     },
   };
 }

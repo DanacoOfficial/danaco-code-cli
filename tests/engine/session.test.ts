@@ -9,7 +9,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createEngine, loadTranscript, transcriptPath } from "../../src/engine/index.ts";
+import { createEngine } from "../../src/engine/index.ts";
+import { loadEntries, readTranscriptFile } from "../../src/session/transcript-reader.ts";
 import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
 import { nativeSessions } from "../../src/tools/bridge/session.ts";
 
@@ -123,9 +124,10 @@ test("a session runs a built-in tool in the background, is woken by its result a
   expect(engine.wake.pending()).toBe(false);
   expect(engine.turns().map((turn) => [turn.number, turn.message])).toEqual([[1, "run the tool"]]);
 
-  const saved = loadTranscript(transcriptPath(engine.session.dir, "history.json"));
+  const path = join(engine.session.dir, "transcript.jsonl");
+  const saved = loadEntries(readTranscriptFile(path), path);
   expect(saved.messages).toHaveLength(6);
-  expect(saved.turns?.map((turn) => turn.number)).toEqual([1]);
+  expect(saved.turns.map((turn) => turn.number)).toEqual([1]);
   const journalTypes = readFileSync(join(engine.session.dir, "events.jsonl"), "utf8")
     .trim()
     .split("\n")

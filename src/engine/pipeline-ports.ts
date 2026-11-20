@@ -3,34 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy portów potoku sesji: operacje sesji, pamięć, autokompaktacja i transkrypt.
+// Typy portów potoku sesji: pamięć i autokompaktacja.
 
-import type { MessageParam } from "../sdk/types.ts";
-import type {
-  ContextCompactedPayload,
-  ContextLevelReport,
-  CoreConfig,
-  ModelWindowInfo,
-  SessionIdentityView,
-  SessionImage,
-  Turn,
-  WindowSetting,
-} from "../core/index.ts";
+import type { ContextCompactedPayload, ContextLevelReport, CoreConfig, ModelWindowInfo, WindowSetting } from "../core/index.ts";
 import type { ContentLimitReport, InstructionFile, InstructionsLoadedPayload, LoadReason } from "../memory/index.ts";
 import type { EventInput } from "../core/event.ts";
-
-// A2 SESJA.
-interface SessionOps {
-  identityView(): SessionIdentityView;
-  beginTurn(startedSeq: number): Turn;
-  endTurn(requestIds: readonly string[], compacted: boolean): Turn;
-  fork(atTurnId?: string): { newSessionId: string; replay: MessageParam[] };
-  rewindTo(turnId: string): { replay: MessageParam[] };
-  snapshot(): SessionImage;
-  restore(imageHash: string): { replay: MessageParam[] };
-}
-
-type SessionOpsFactory = (input: { sessionId: string; resume: string | undefined; cwd: string; config: CoreConfig }) => SessionOps;
 
 // A3 PAMIĘĆ.
 interface MemorySession {
@@ -53,27 +30,4 @@ interface AutoCompactor {
 
 type AutoCompactorFactory = (input: { model: string; window: ModelWindowInfo; setting: WindowSetting; config: CoreConfig }) => AutoCompactor;
 
-// A5 TRANSKRYPT.
-interface TranscriptEntryMeta {
-  uuid: string;
-  parentUuid: string | null;
-  type: "user" | "assistant" | "system" | "compact_boundary";
-}
-
-interface RichTranscriptExtras {
-  entries?: TranscriptEntryMeta[];
-  title?: string;
-  compactBoundaries?: string[];
-  identity?: SessionIdentityView;
-}
-
-export type {
-  AutoCompactor,
-  AutoCompactorFactory,
-  MemorySession,
-  MemorySessionFactory,
-  RichTranscriptExtras,
-  SessionOps,
-  SessionOpsFactory,
-  TranscriptEntryMeta,
-};
+export type { AutoCompactor, AutoCompactorFactory, MemorySession, MemorySessionFactory };

@@ -91,18 +91,20 @@ test("set_mcp_permission_mode_override reaches the permission sector and reports
   expect(ctx.state.mcpPermissionOverrides).toEqual({ files: "plan" });
 });
 
-test("rewind_conversation delegates to the engine and is unsupported without it", () => {
-  const seen: string[] = [];
-  const rewind = (request: { target: string }): boolean => {
-    seen.push(request.target);
-    return request.target === "m1";
+test("rewind_conversation answers with the session response, refusals included, and is unsupported without it", async () => {
+  const seen: unknown[] = [];
+  const rewind = async (request: { target: string; expiresAt?: unknown }): Promise<Record<string, unknown>> => {
+    seen.push(request);
+    return request.target === "m1"
+      ? { rewound: true, prefillText: "first", precedingAssistantUuid: null }
+      : { rewound: false, prefillText: null, precedingAssistantUuid: null, error: "target not found", reason: "target_not_found" };
   };
   const ctx = context({ rewind });
-  const first = { subtype: "rewind_conversation", target_message_uuid: "m1" } as const;
-  expect(handleControlRequest(first, ctx)).toEqual({ ok: true });
-  expect(seen).toEqual(["m1"]);
+  const first = { subtype: "rewind_conversation", target_message_uuid: "m1", expires_at: "2026-01-01T00:00:00Z" } as const;
+  expect(await handleControlRequest(first, ctx)).toEqual({ ok: true, response: { rewound: true, prefillText: "first", precedingAssistantUuid: null } });
+  expect(seen).toEqual([{ target: "m1", expiresAt: "2026-01-01T00:00:00Z" }]);
   const missing = { subtype: "rewind_conversation", target_message_uuid: "x" } as const;
-  expect(sync(handleControlRequest(missing, ctx)).ok).toBe(false);
+  expect(await handleControlRequest(missing, ctx)).toMatchObject({ ok: true, response: { rewound: false, reason: "target_not_found" } });
   const noHook = { subtype: "rewind_conversation", target_message_uuid: "m1" } as const;
   expect(handleControlRequest(noHook, context())).toEqual({
     ok: false,
@@ -110,7 +112,17 @@ test("rewind_conversation delegates to the engine and is unsupported without it"
     code: "unsupported_request",
   });
   const badShape = { subtype: "rewind_conversation" } as never;
-  expect(sync(handleControlRequest(badShape, ctx)).ok).toBe(false);
+  expect(sync(handleControlRequest(badShape, ctx))).toEqual({ ok: false, error: "rewind_conversation: target_message_uuid must be a string" });
+});
+
+test("rewind_files answers a preview, refuses a failed restore and is unsupported without the session port", async () => {
+  const rewindFiles = async (request: { messageId: string; dryRun: boolean }) =>
+    request.messageId === "m1" ? { canRewind: true, filesChanged: ["/w/a.txt"] } : { canRewind: false, filesChanged: [], error: "The selected snapshot was not found" };
+  const ctx = context({ rewindFiles });
+  expect(await handleControlRequest({ subtype: "rewind_files", user_message_id: "m1" }, ctx)).toEqual({ ok: true, response: { canRewind: true, filesChanged: ["/w/a.txt"] } });
+  expect(await handleControlRequest({ subtype: "rewind_files", user_message_id: "x", dry_run: true }, ctx)).toMatchObject({ ok: true, response: { canRewind: false } });
+  expect(await handleControlRequest({ subtype: "rewind_files", user_message_id: "x" }, ctx)).toEqual({ ok: false, error: "The selected snapshot was not found" });
+  expect(handleControlRequest({ subtype: "rewind_files", user_message_id: "m1" }, context())).toMatchObject({ ok: false, code: "unsupported_request" });
 });
 
 test("mcp_read_resource and mcp_call delegate to the MCP client", async () => {

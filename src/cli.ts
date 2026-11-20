@@ -17,20 +17,30 @@ import type { PermissionRuntime } from "./permissions/context.ts";
 import { lateClassifierPort } from "./engine/classifier-port.ts";
 import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "./config/index.ts";
 import type { EnvSource } from "./config/index.ts";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { createEngineHooks, permissionHookPort } from "./hooks/engine-hooks.ts";
 import type { ViewModel } from "./view/index.ts";
 import { homedir, userInfo } from "node:os";
 import { readEngineKeys } from "./engine/keys.ts";
-import type { EngineKeys } from "./engine/keys.ts";
-import { checkStreamOptions, parseCliArguments, permissionFlags, usesServiceFlags } from "./service/cli-args.ts";
-import { startPrintMode } from "./service/start.ts";
+import { checkStreamOptions, parseCliArguments, permissionFlags, sessionFlagEnd, usesServiceFlags } from "./service/cli-args.ts";
+import type { CliOptions } from "./service/cli-args.ts";
+import { refuseServiceLaunch, startPrintMode } from "./service/start.ts";
+import { NOTHING_TO_RESUME, sessionLaunchFrom } from "./session/launch.ts";
+import type { LaunchPlan } from "./session/launch.ts";
+import type { SessionLaunch } from "./session/types.ts";
+import { sessionPlace } from "./session/locate.ts";
 import { prepareProfileLaunch } from "./launcher/start.ts";
 import { localServer } from "./launcher/profiles.ts";
 import { readLauncherConfig } from "./launcher/keys.ts";
 import { bootSession } from "./launcher/boot.ts";
 import { runSlash } from "./launcher/slash.ts";
+import type { SlashOutcome } from "./launcher/slash.ts";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { permissionEntry } from "./session/resume.ts";
+import type { PermissionEntry } from "./session/resume.ts";
+import { hostApproved } from "./session/rewind.ts";
+import { createSessionSwitcher, resumedText } from "./session/switch.ts";
 import { promptOrWake } from "./launcher/terminal-prompt.ts";
 import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
@@ -79,70 +89,34 @@ interface CliArguments {
   version: boolean;
   print: string | undefined;
   model: string | undefined;
-  resume: string | undefined;
-  continueSession: boolean;
-  forkSession: boolean;
-  noSessionPersistence: boolean;
-  resumeSessionAt: string | undefined;
   login: boolean;
   loginName: string | undefined;
 }
 
-/** Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku. */
+/**
+ * Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku,
+ * a flagi sesji odczytuje parser wspólny z trybem usługi.
+ */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = {
-    version: false,
-    print: undefined,
-    model: undefined,
-    resume: undefined,
-    continueSession: false,
-    forkSession: false,
-    noSessionPersistence: false,
-    resumeSessionAt: undefined,
-    login: false,
-    loginName: undefined,
-  };
+  const result: CliArguments = { version: false, print: undefined, model: undefined, login: false, loginName: undefined };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
-    if (value === "--version" || value === "-v") result.version = true;
+    const next = argv[index + 1];
+    const sessionEnd = sessionFlagEnd(argv, index);
+    if (sessionEnd !== undefined) index = sessionEnd;
+    else if (value === "--version" || value === "-v") result.version = true;
     else if (value === "--model") result.model = argv[++index];
-    else if (value === "--resume" || value === "-r") result.resume = argv[++index];
-    else if (value === "--continue" || value === "-c") result.continueSession = true;
-    else if (value === "--fork-session") result.forkSession = true;
-    else if (value === "--no-session-persistence") result.noSessionPersistence = true;
-    else if (value === "--resume-session-at") result.resumeSessionAt = argv[++index];
     else if (value === "--login") {
       result.login = true;
-      const next = argv[index + 1];
       if (next !== undefined && !next.startsWith("-")) result.loginName = argv[++index];
-    } else if (value === "-p" || value === "--print") result.print = argv[++index] ?? "";
-    else rest.push(value);
+    } else if (value === "-p" || value === "--print") {
+      result.print = "";
+      if (next !== undefined && !next.startsWith("-")) rest.push(argv[++index] ?? "");
+    } else rest.push(value);
   }
-  if (result.print === undefined && rest.length > 0) result.print = rest.join(" ");
+  if (rest.length > 0) result.print = rest.join(" ");
   return result;
-}
-
-/** Identyfikator sesji o najnowszym transkrypcie w katalogu sesji; `undefined`, gdy brak sesji. */
-function mostRecentSessionId(keys: EngineKeys): string | undefined {
-  const root = keys.sessionsRoot ?? join(homedir(), ".danaco", "sessions");
-  let newest: { id: string; mtimeMs: number } | undefined;
-  let entries: string[];
-  try {
-    entries = readdirSync(root);
-  } catch {
-    return undefined;
-  }
-  for (const id of entries) {
-    try {
-      const stat = statSync(join(root, id, keys.transcriptFile));
-      if (!stat.isFile()) continue;
-      if (newest === undefined || stat.mtimeMs > newest.mtimeMs) newest = { id, mtimeMs: stat.mtimeMs };
-    } catch {
-      continue;
-    }
-  }
-  return newest?.id;
 }
 
 /** Kolory terminala; puste napisy, gdy wyjście nie jest terminalem. */
@@ -197,20 +171,36 @@ function hookNotices(tty: boolean): (view: ViewModel) => void {
   };
 }
 
+/** Zapis pytań o zgodę w transkrypcie sesji i identyfikator wywołania narzędzia w toku. */
+interface PermissionLog {
+  record(entry: PermissionEntry): void;
+  toolUseId(): string;
+}
+
+/** Pytanie i odpowiedź trafiają do transkryptu: pytanie bez odpowiedzi wycofuje wznowienie sesji. */
+async function askOperator(request: PermissionRequest, reason: string | undefined, ask: (question: string) => Promise<string>, log: PermissionLog | undefined): Promise<boolean> {
+  const pending = { requestId: randomUUID(), toolUseId: log?.toolUseId() ?? "", tool: request.tool };
+  log?.record(permissionEntry(pending, "asked"));
+  const target = request.target ? ` on ${request.target}` : "";
+  const why = reason ? ` (${reason})` : "";
+  const answer = await ask(`Allow ${request.tool}${target}${why}? [y/N] `);
+  log?.record(permissionEntry(pending, "answered"));
+  return answer.trim().toLowerCase().startsWith("y");
+}
+
 /**
  * Kontrola uprawnień sesji terminala: decyzję wydaje sektor uprawnień razem z hookiem zgody, pytanie
- * rozstrzyga operator odpowiedzią tak/nie, a bez terminala (tryb wydruku) sektor odmawia sam.
+ * rozstrzyga operator odpowiedzią tak/nie, a bez terminala (tryb wydruku) sektor odmawia sam. Plan
+ * przywrócenia zlecony poleceniem `/rewind` ma zgodę udzieloną tym poleceniem.
  */
-function terminalPermission(runtime: PermissionRuntime, ask: ((question: string) => Promise<string>) | undefined): PermissionFn {
+function terminalPermission(runtime: PermissionRuntime, ask: ((question: string) => Promise<string>) | undefined, log?: PermissionLog): PermissionFn {
   const gate = permissionFromRuntime(runtime);
   return async (request: PermissionRequest): Promise<PermissionDecision> => {
+    if (hostApproved(request)) return { behavior: "allow", reason: "Approved by the operator command." };
     const decision = await gate(request);
     if (decision.behavior !== "ask") return decision;
     if (!ask) return { behavior: "deny", reason: "No operator is available to approve this call in print mode." };
-    const target = request.target ? ` on ${request.target}` : "";
-    const why = decision.reason ? ` (${decision.reason})` : "";
-    const answer = await ask(`Allow ${request.tool}${target}${why}? [y/N] `);
-    const approved = answer.trim().toLowerCase().startsWith("y");
+    const approved = await askOperator(request, decision.reason, ask, log);
     runtime.context.autoMode.recordOperatorDecision(approved);
     return approved
       ? { behavior: "allow", reason: "Approved by the operator." }
@@ -218,24 +208,48 @@ function terminalPermission(runtime: PermissionRuntime, ask: ((question: string)
   };
 }
 
-/** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia. */
+/** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia; przerwana tura wznowionej sesji przyjmuje wiadomość jako swój dalszy ciąg. */
 async function printMode(engine: Engine, text: string, tty: boolean): Promise<number> {
   const controller = new AbortController();
   process.once("SIGINT", () => controller.abort());
-  const result = await engine.send(text, terminalEvents((chunk) => process.stdout.write(chunk), tty), controller.signal);
+  const events = terminalEvents((chunk) => process.stdout.write(chunk), tty);
+  const continued = engine.restored?.state.continued === true ? await engine.continueInterrupted(events, controller.signal, text) : undefined;
+  const result = continued ?? (await engine.send(text, events, controller.signal));
   process.stdout.write("\n");
   process.stderr.write(summary(result) + "\n");
   return result.end === "completed" ? 0 : 1;
 }
 
+/** Otwiera wskazaną sesję w miejsce bieżącej i zwraca jej obiekt. */
+type SessionOpener = (sessionId: string) => Promise<Engine>;
+
+/**
+ * Po otwarciu sesji: tryb planu wznowionej sesji wraca bez flagi `--permission-mode`, tryb trafia do
+ * transkryptu, a wywołanie narzędzia w toku wskazuje pytania o zgodę.
+ */
+function attachSession(engine: Engine, runtime: PermissionRuntime, pinned: boolean, calls: { current: string }): void {
+  if (engine.restored?.planMode === true && !pinned) runtime.setMode("plan");
+  engine.record({ type: "permission-mode", permissionMode: runtime.mode() });
+  engine.signals.on("tool_call", (signal) => void (calls.current = signal.call.id));
+  engine.signals.on("tool_result", () => void (calls.current = ""));
+}
+
+function sessionLine(engine: Engine): void {
+  const color = palette(true);
+  process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
+}
+
 /**
  * Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. Tura kończy się raportem
  * agenta bez oczekiwania na zadania w tle; ich zdarzenia zaczynają turę same, także przy znaku zachęty.
+ * Przerwana tura wznowionej sesji biegnie dalej po banerze; `/resume` i `/branch` wymieniają sesję.
  */
-async function interactiveMode(engine: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>): Promise<number> {
+async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>, open: SessionOpener): Promise<number> {
   const color = palette(true);
+  let engine = start;
   process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
-  process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
+  sessionLine(engine);
+  if (engine.restored !== undefined) process.stdout.write(`${color.dim}${resumedText(engine.session.id, engine.restored.title)}${color.reset}\n`);
   process.stdout.write(`${color.dim}Type a message, /login <name> to add an account, /exit to quit.${color.reset}\n`);
   const events = terminalEvents((chunk) => process.stdout.write(chunk), true);
   /** Jedna tura z przerwaniem klawiszem; zwraca `false`, gdy tura nie powstała albo skończyła się błędem. */
@@ -254,6 +268,20 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
       reader.off("SIGINT", onInterrupt);
     }
   };
+  const continueInterrupted = async (): Promise<void> => {
+    if (engine.restored?.state.continued === true) await turn((signal) => engine.continueInterrupted(events, signal));
+  };
+  const switchTo = async (outcome: Extract<SlashOutcome, { kind: "switch" }>): Promise<void> => {
+    const next = await open(outcome.sessionId).catch((failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))));
+    if (next instanceof Error) return void process.stdout.write(`${color.red}${next.message}${color.reset}\n`);
+    engine = next;
+    host.engine = next;
+    if (outcome.title !== undefined) next.record({ type: "custom-title", customTitle: outcome.title, source: "branch" });
+    process.stdout.write(`${outcome.text}\n`);
+    sessionLine(next);
+    await continueInterrupted();
+  };
+  await continueInterrupted();
   let typed = "";
   // Po nieudanej turze ze zdarzeń wybudzenie czeka na wiersz Operatora, aby nie powtarzać jej bez końca.
   let wakes = true;
@@ -267,25 +295,31 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
       continue;
     }
     wakes = true;
-    const text = asked.text.trim();
-    if (text === "") continue;
-    if (text === "/exit" || text === "/quit") return 0;
-    if (text === "/login" || text.startsWith("/login ")) {
-      const note = await login(text.slice("/login".length).trim()).catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
-      process.stdout.write(`${note}\n`);
-      continue;
-    }
-    let message = text;
-    const slash = await runSlash(host, text).catch((failure: unknown) => ({
-      kind: "text" as const,
-      text: failure instanceof Error ? failure.message : String(failure),
-    }));
-    if (slash?.kind === "quit") return 0;
-    if (slash?.kind === "text") process.stdout.write(`${slash.text}\n`);
-    if (slash?.kind === "text" || slash?.kind === "none") continue;
-    if (slash?.kind === "prompt") message = slash.text;
-    await turn((signal) => engine.send(message, events, signal, { follow: false }));
+    const line = await terminalLine(asked.text.trim(), host, login);
+    if (line.kind === "quit") return 0;
+    if (line.kind === "switch") await switchTo(line);
+    if (line.kind === "prefill") typed = line.prefill;
+    if (line.kind === "message") await turn((signal) => engine.send(line.text, events, signal, { follow: false }));
   }
+}
+
+type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "prefill" }>;
+
+/** Wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
+async function terminalLine(text: string, host: SlashHost, login: (name: string) => Promise<string>): Promise<TerminalLine> {
+  if (text === "") return { kind: "skip" };
+  if (text === "/exit" || text === "/quit") return { kind: "quit" };
+  if (text === "/login" || text.startsWith("/login ")) {
+    const note = await login(text.slice("/login".length).trim()).catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
+    process.stdout.write(`${note}\n`);
+    return { kind: "skip" };
+  }
+  const slash = await runSlash(host, text).catch((failure: unknown) => ({ kind: "text" as const, text: failure instanceof Error ? failure.message : String(failure) }));
+  if (slash === undefined) return { kind: "message", text };
+  if (slash.kind === "prompt") return { kind: "message", text: slash.text };
+  if (slash.kind === "quit" || slash.kind === "switch") return slash;
+  if (slash.kind === "text" || slash.kind === "prefill") process.stdout.write(`${slash.text}\n`);
+  return slash.kind === "prefill" ? slash : { kind: "skip" };
 }
 
 /** Odczytuje całe standardowe wejście jako tekst UTF-8 (treść wiadomości przekazana potokiem). */
@@ -322,8 +356,11 @@ async function serviceMode(
   }
   const cwd = process.cwd();
   const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
-  // `--continue`/-c w trybie usługi wznawia najnowszą sesję, gdy nie podano jawnego `--resume`.
-  const resume = options.resume ?? (options.continueSession ? mostRecentSessionId(readEngineKeys(effectiveEnv)) : undefined);
+  const plan = planLaunch(options, effectiveEnv, cwd, false, options.print);
+  if (plan.kind !== "open") {
+    const message = plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME;
+    return refuseServiceLaunch(message, checked.settings, (text) => process.stdout.write(text), (text) => process.stderr.write(text));
+  }
   const profile = effectiveEnv["DANACO_PROFILE"] ?? "";
   const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile });
   const classifier = lateClassifierPort();
@@ -344,7 +381,7 @@ async function serviceMode(
     prompt: options.prompt,
     model: options.model,
     sessionId: options.sessionId,
-    ...(resume !== undefined ? { resume } : {}),
+    launch: plan.launch,
     defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
     stdin: process.stdin,
     stdout: (text) => process.stdout.write(text),
@@ -353,8 +390,45 @@ async function serviceMode(
     onClassifierPort: classifier.bind,
     hooks,
     applicationServers,
+    ...sideQuestionFork(argv, options),
     ...(options.attachServe && options.socket ? { serveSocket: options.socket } : {}),
   });
+}
+
+/**
+ * Pytanie poboczne `/btw` biegnie w osobnym procesie Code CLI z flagami bieżącego wywołania; treść wiadomości
+ * podana w argumentach zastąpiłaby pytanie z wejścia, dlatego wtedy proces dostaje wyłącznie flagi rozwidlenia.
+ */
+function sideQuestionFork(argv: readonly string[], options: CliOptions): { forkCommand: string[]; forkArguments: readonly string[] } {
+  return { forkCommand: [process.execPath, fileURLToPath(import.meta.url)], forkArguments: options.prompt === undefined ? argv : [] };
+}
+
+/** Flagi sesji: sesja terminala rozstrzyga brak sesji i wybór z wykazu inaczej niż tryb wydruku i usługi. */
+function planLaunch(options: CliOptions, env: EnvSource, cwd: string, terminal: boolean, print: boolean): LaunchPlan {
+  return sessionLaunchFrom(options, { terminal, print, cwd, place: sessionPlace(readEngineKeys(env)) });
+}
+
+/** Wykaz sesji katalogu roboczego z pytaniem o numer; brak wyboru kończy program kodem 0. */
+async function pickSession(plan: Extract<LaunchPlan, { kind: "pick" }>, ask: (question: string) => Promise<string>): Promise<SessionLaunch | number> {
+  process.stdout.write("Sessions of this directory:\n");
+  plan.sessions.forEach((session, index) => {
+    const when = new Date(session.lastActivity || session.modified).toISOString();
+    process.stdout.write(`${String(index + 1).padStart(3)}. ${session.sessionId}  ${when}  ${session.title ?? ""}\n`);
+  });
+  const answer = (await ask(`Resume which session? [1-${plan.sessions.length}]\n> `)).trim();
+  const chosen = /^\d+$/.test(answer) ? plan.sessions[Number(answer) - 1] : undefined;
+  if (chosen !== undefined) return plan.open(chosen.sessionId);
+  process.stdout.write("No session selected.\n");
+  return 0;
+}
+
+/** Sposób otwarcia sesji z flag; odmowa albo rezygnacja z wyboru daje kod wyjścia bez tworzenia sesji. */
+async function resolveLaunch(argv: string[], env: EnvSource, cwd: string, ask: ((question: string) => Promise<string>) | undefined): Promise<SessionLaunch | number> {
+  const plan = planLaunch(parseCliArguments(argv), env, cwd, ask !== undefined, ask === undefined);
+  if (plan.kind === "open") return plan.launch;
+  if (plan.kind === "pick" && ask !== undefined) return pickSession(plan, ask);
+  process.stderr.write(`${plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME}\n`);
+  return 1;
 }
 
 /** Opcje launchera stoją przed argumentami Code CLI, więc profil rozpoznaje się po pierwszym tokenie. */
@@ -422,6 +496,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const ask = reader ? (question: string) => reader.question(question) : undefined;
   let booted: Awaited<ReturnType<typeof bootSession>> | undefined;
   try {
+    const launch = await resolveLaunch(argv, effectiveEnv, cwd, ask);
+    if (typeof launch === "number") return launch;
     const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile: effectiveEnv["DANACO_PROFILE"] ?? "" });
     const classifier = lateClassifierPort();
     const runtime = createPermissionRuntime(effectiveEnv, {
@@ -434,32 +510,47 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       classifierPort: classifier.port,
     });
     for (const note of runtime.notes) process.stderr.write(`[permissions] ${note}\n`);
-    const permission = terminalPermission(runtime, ask);
+    const calls = { current: "" };
+    const permission = terminalPermission(runtime, ask, { record: (entry) => booted?.engine.record(entry), toolUseId: () => calls.current });
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind };
-    // `--continue`/-c wznawia najnowszą sesję, gdy nie podano jawnego `--resume`.
-    const resume = args.resume ?? (args.continueSession ? mostRecentSessionId(readEngineKeys(effectiveEnv)) : undefined);
+    const pinned = parseCliArguments(argv).permissionMode !== undefined;
     booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
-      ...(resume === undefined ? {} : { resume }),
-      ...(args.forkSession ? { forkSession: true } : {}),
-      ...(args.noSessionPersistence ? { sessionPersistence: false } : {}),
-      ...(args.resumeSessionAt === undefined ? {} : { resumeSessionAt: args.resumeSessionAt }),
+      launch,
+      entrypoint: reader ? "terminal" : "print",
       onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
     });
     const engine = booted.engine;
+    attachSession(engine, runtime, pinned, calls);
     if (reader) {
-      const operator = operatorHost({ env: effectiveEnv, cwd, session: engine.session, permission, emit: options.emit }, "terminal");
-      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator };
+      const terminalOperator = (session: Engine["session"]) => operatorHost({ env: effectiveEnv, cwd, session, permission, emit: options.emit }, "terminal");
+      const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then((answer) => answer.trim().toLowerCase().startsWith("y"));
+      const sessions = createSessionSwitcher(effectiveEnv, cwd);
+      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm, sessions };
+      const open: SessionOpener = async (sessionId) => {
+        const previous = booted;
+        booted = await bootSession({
+          ...options,
+          ...(args.model === undefined ? {} : { model: args.model }),
+          launch: { kind: "resume", target: { sessionId }, fork: false, persist: true },
+          entrypoint: "terminal",
+          onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
+        });
+        await previous?.shutdown("session switched");
+        attachSession(booted.engine, runtime, pinned, calls);
+        slashHost.operator = terminalOperator(booted.engine.session);
+        return booted.engine;
+      };
       const login = (name: string): Promise<string> =>
         runLogin({
           env: effectiveEnv,
           name: name === "" ? "default" : name,
           io: { write: (text) => process.stdout.write(text), prompt: (question) => reader.question(question) },
         }).then((outcome) => outcome.message);
-      return await interactiveMode(engine, reader, slashHost, login);
+      return await interactiveMode(engine, reader, slashHost, login, open);
     }
-    const text = args.print ?? (await readPipedInput());
+    const text = args.print || (await readPipedInput());
     if (text.trim() === "") {
       process.stderr.write("No message given: pass it with -p, as arguments or on standard input.\n");
       return 2;

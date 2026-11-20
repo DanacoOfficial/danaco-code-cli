@@ -80,7 +80,9 @@ async function send(message: string): Promise<string> {
   return result.end;
 }
 
-function resume(): Promise<Engine> {
+/** Sesja otwarta w procesie jest zablokowana, więc wznowienie następuje po jej zamknięciu. */
+async function resume(): Promise<Engine> {
+  await session!.engine.close("restart");
   return resumePipelineSession(session!);
 }
 
