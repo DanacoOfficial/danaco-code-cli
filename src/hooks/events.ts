@@ -19,6 +19,7 @@ type HookEvent =
   | "StopFailure"
   | "PermissionRequest"
   | "PreCompact"
+  | "PostCompact"
   | "Notification"
   | "InstructionsLoaded"
   | "CwdChanged"
@@ -40,6 +41,7 @@ const HOOK_EVENTS: readonly HookEvent[] = [
   "StopFailure",
   "PermissionRequest",
   "PreCompact",
+  "PostCompact",
   "Notification",
   "InstructionsLoaded",
   "CwdChanged",

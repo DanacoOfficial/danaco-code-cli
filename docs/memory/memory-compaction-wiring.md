@@ -516,6 +516,26 @@ C „compact-core” (faza 1)
 | C12 | `compacted(outcome)` niesie `boundary` z `compactBoundary` (`trigger`, `preTokens`, `messagesSummarized`, `postTokens`, `durationMs`); terminal wypisuje wiersz z liczbami; usługa wysyła `compact_boundary` z `pre_tokens`, `post_tokens`, `duration_ms`; dziennik `context.compacted` (`contextCompactedEvent`). |
 | C13 | `engine.compact({ instructions: "skup się na testach" })` wykonuje kompakcję ręczną w kolejce tur (`TurnDriver`) z `trigger: "manual"` i instrukcjami w „Additional Instructions”. |
 
+Stan wdrożenia C (gałąź `danacotools-memory-memory-compact`, test
+`/danaco-nexus/danaco-projects/danaco-code/tests/memory/pipeline/compact-core.test.ts`, 18 testów
+dla C1–C13, blok `test.todo` C usunięty z `pipeline.test.ts`):
+
+| element | stan po wdrożeniu |
+|---|---|
+| pliki nowe | `src/engine/compactor.ts` (zajętość, próg, wyłączniki, streszczenie w tle, kompakcja po PTL, ręczna i częściowa), `src/engine/compact-run.ts` (jeden przebieg: `session.compact`, PreCompact, żądanie wspólne z powrotem, ponowienia PTL, walidacja, pliki, SessionStart, PostCompact, granica), `src/engine/compact-prompt.ts` (teksty `_de`, `jxn`, `h_s`, `Sde`, `Fxn` pierwowzoru; wynik `summaryPrompt` i `partialSummaryPrompt` porównany przy wdrożeniu z `579w:101510-101798` dla pięciu przypadków: równy co do znaku) |
+| usunięte | `compactHistory`, `compactIfNeeded`, `contextTokens`, `CompactionOptions` (`loop.ts`), `AUTO_COMPACT_TOKENS` (`keys.ts (engine)`), wpis rejestru `DANACO_ENGINE_AUTO_COMPACT_TOKENS`; `DANACO_ENGINE_COMPACT_PROMPT` ma wartość domyślną pustą (treść pierwowzoru) |
+| `loop.ts` | `LoopOptions` rozszerza `RequestBase {model, system, tools, history, send, prepare?(params, hint?: PrepareHint), signal}`; `LoopCompaction {started, before, observed, continued, overflow}`, `CompactStep {outcome?, stop?: {end, notice}}`; `LoopEnd` dodatkowo `blocking_limit`, `rapid_refill_breaker`, `prompt_too_long`; `LoopResult.notice`; `requestTurn` bez zmian, PTL obsługuje `requestWithOverflow` |
+| `CompactionOutcome` (korekta 6.3) | `summary: MessageParam \| undefined` (brak przy zastąpieniu przez hook, wtedy `kept` to wiadomości hooka); pole `keptRange {from, to, at}`, z którego `TurnDriver` przelicza `TurnRecord.index`; typ w `compact-run.ts`, ponowny eksport z `compactor.ts` |
+| `CompactMetadata` | pola opcjonalne `postTokens`, `durationMs`, `preservedSegment {anchorIndex, headIndex, tailIndex}` (pozycje w historii po kompakcji, bo `MessageParam` nie ma uuid), `precomputed` |
+| kompakcja na żądanie | `Engine.compact(request: CompactRequest {instructions?, turn?, direction?}, events, signal)` → `TurnDriver.compact` (kolejka tur) → `TurnHost.compact(request, index, signal)` → `Compactor.manual` |
+| usługa | `endOf` (`runner.ts`) daje `error_during_execution` z treścią `notice`; wiersz `compact_boundary` niesie `trigger`, `pre_tokens`, `post_tokens`, `duration_ms` |
+| dziennik sesji | `context.compacted`, `context.compact.failed {trigger, reason, message}`, `context.compact.partial_failed {reason, direction, message}`, `context.compact.ptl_retry`, `context.compact.precomputed {kind: started\|applied\|failed\|discarded}`, `context.compact.breaker {kind: rapid_refill\|failures}`, `context.compact.replaced_by_hook`, `context.compact.skipped`, `context.compact.after_prompt_too_long`, `context.blocked`, `context.window_notice {notice}` (wartość `DANACO_CONTEXT_AUTO_COMPACT_WINDOW` spoza zakresu; ten sam tekst `windowVariableNotice` dostaje Operator), `cache.compact {mode, reason?}` |
+| korekta C1 | zajętość przed żądaniem obejmuje szacunek nowej wiadomości (`Kf`); test podaje `usage` 166998 i 166999 z wiadomością „abcd” (1 token), co daje zajętość 166999 i 167000, i wyłącza streszczenie w tle zmienną `DANACO_CONTEXT_PRECOMPUTE_BUFFER_FRACTION=0` (przy 166998 próg przygotowania 144000 jest przekroczony) |
+| korekta C4 | równość prefiksu `messages` dotyczy kompakcji pełnej (źródło okna `auto`); przy oknie ze zmiennej żądanie streszczenia obejmuje historię bez ostatniej grupy rund |
+| korekta C7 | odcięcie grupy złożonej z jednej wiadomości nie zmniejsza liczby wiadomości, bo na początek trafia „[earlier conversation truncated for compaction retry]”; test sprawdza brak najstarszych tur w kolejnych żądaniach; każda próba to żądanie wspólne i samodzielne, jak `DNn` |
+| korekta C11 | kolejność pierwowzoru: przebieg pełny `session.compact`, PreCompact, żądanie streszczenia, SessionStart `compact`, PostCompact (`cLe` przed `Ren` w `tmo`); zastąpienie przez hook `session.compact`, PostCompact z pustym `compact_summary`, SessionStart (`S_s`) |
+| dla D | okno i limit wyjścia `Compactor` czyta z `ModelCatalog.load` (miejsce zastąpienia przez `loadModelCatalog`); ustawienie okna sesji (`/autocompact`) wchodzi jako argument `setting` w `#facts` (obecnie `undefined`); reakcja `compacted` w `engine.ts` bez zmian (`native.compacted()`) |
+
 B „memory-auto” (faza 2)
 
 | id | kryterium |

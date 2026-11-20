@@ -20,7 +20,7 @@ import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
-import type { Message, MessageParam, ToolDefinition as WireToolDefinition, Usage } from "../sdk/types.ts";
+import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
@@ -46,6 +46,8 @@ import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
 import { createContextManagement } from "./context-management.ts";
+import { openCompactor } from "./compactor.ts";
+import type { CompactRequest, CompactionOutcome } from "./compactor.ts";
 import { DeliveryInbox } from "./deliveries.ts";
 import { createHostWorks, fixedInput, withoutFixed } from "./host-work.ts";
 import type { HostOutcome, HostWorks } from "./host-work.ts";
@@ -91,7 +93,7 @@ import { catalogWindowInfo, contextReport, loadModelCatalog, resolveCoreConfig }
 import type { ContextReport, WindowSetting } from "../core/index.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
-import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
+import type { LoopEvents, LoopOptions, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
 
@@ -155,6 +157,8 @@ interface Engine {
   /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
   close(reason?: string): Promise<void>;
   setModel(model: string): void;
+  /** Kompakcja na żądanie w kolejce tur: pełna z instrukcjami albo częściowa od tury `turn` w kierunku `direction`. */
+  compact(request: CompactRequest, events: LoopEvents, signal: AbortSignal): Promise<CompactionOutcome>;
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
@@ -190,11 +194,6 @@ function nativeToolsIn(messages: readonly MessageParam[], registry: ToolRegistry
     }
   }
   return [...names];
-}
-
-/** Zajętość kontekstu odpowiedzi: wejście, zapis i odczyt cache oraz wyjście. */
-function usageTokens(usage: Usage): number {
-  return usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + usage.output_tokens;
 }
 
 /** Koniec ostatniej zakończonej tury wczytanej sesji; brak tur daje `undefined`. */
@@ -517,29 +516,42 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   if (models.error !== undefined) notify(models.error.message);
   // Okno autokompakcji ustawione poleceniem `/autocompact` (źródło `settings`) do końca sesji.
   let autoCompactSetting: WindowSetting = undefined;
-  let observedUsage: Usage | undefined;
+  const compactor = await openCompactor({
+    env: options.env,
+    cwd: options.cwd,
+    sessionId: session.id,
+    hooks,
+    record: (input) => {
+      const now = Date.now();
+      journal.append({ ...input, seq: journal.lastSeq + 1, logicalTs: now, wallTs: now });
+    },
+    notify,
+    now: () => Date.now(),
+    maxTokens: keys.compactMaxTokens,
+    promptBody: keys.compactPrompt,
+    catalog: models.catalog,
+    setting: () => autoCompactSetting,
+    beforeRequest: (name) => contextManagement.beforeRequest(name),
+    discoveredTools: () => native.definitions(),
+  });
   const sessionContext = (): SessionContext => {
     const config = resolveCoreConfig(options.env);
-    const usedTokens = observedUsage === undefined ? 0 : usageTokens(observedUsage);
-    const report = contextReport({ usedTokens, model: catalogWindowInfo(models.catalog, model, config), setting: autoCompactSetting, compactEnabled: true }, config);
-    return { ...report, model, compactEnabled: true };
+    const input = { usedTokens: compactor.usedTokens(history), model: catalogWindowInfo(models.catalog, model, config), setting: autoCompactSetting, compactEnabled: config.compactEnabled };
+    return { ...contextReport(input, config), model, compactEnabled: config.compactEnabled };
   };
   // Jedyna reakcja po kompakcji: definicje narzędzi natywnych użytych w zachowanych wiadomościach
   // wracają od razu, pozostałe są odnotowane jako zdjęte, instrukcje wczytują się ponownie z przyczyną
   // `compact`, a stan czyszczenia wyników wygasa.
-  const afterCompaction = (kept: readonly MessageParam[]): void => {
-    const redeliver = nativeToolsIn(kept, registry);
+  const afterCompaction = (outcome: CompactionOutcome | undefined): void => {
+    const redeliver = nativeToolsIn(outcome?.kept ?? [], registry);
     const dropped = native.compacted(redeliver).filter((name) => !redeliver.includes(name));
     if (dropped.length > 0) recordEvent("context.tools_dropped_at_compaction", { dropped: dropped.length, tools: dropped });
     instructions.compacted();
     contextManagement.compacted();
-    observedUsage = undefined;
   };
-  const loop = async (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+  const loopOptions = (events: LoopEvents, signal: AbortSignal): LoopOptions => {
     native.attach();
-    await instructions.refresh();
-    contextManagement.beforeRequest(model);
-    return runLoop({
+    return {
       model,
       maxTokens: keys.maxTokens,
       maxTurns: keys.maxTurns,
@@ -548,12 +560,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       history,
       send: (params, abort) => contextManagement.send(params, (next) => client.messages.stream(next, { signal: abort })),
       execute,
-      prepare: (params) => contextManagement.decorate(applyRequestPlan(params, cacheKeys).params),
-      compaction: {
-        thresholdTokens: keys.autoCompactTokens,
-        maxTokens: keys.compactMaxTokens,
-        prompt: keys.compactPrompt,
-      },
+      prepare: (params, hint) => contextManagement.decorate(applyRequestPlan(params, cacheKeys).params, hint),
+      compaction: compactor,
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
       events: {
@@ -561,12 +569,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         message(message, requestId) {
           events.message?.(message, requestId);
           recordUsage(message, requestId);
-          observedUsage = message.usage;
         },
       },
       deliveries: () => driver.step(),
       signal,
-    });
+    };
+  };
+  // Instrukcje są porównywane z dyskiem przed każdą turą, więc prompt systemowy tury ma ich bieżącą treść.
+  const loop = async (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+    await instructions.refresh();
+    return runLoop(loopOptions(events, signal));
   };
   // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
   const finished = async (turn: FinishedTurn, signal: AbortSignal): Promise<void> => {
@@ -594,7 +606,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await journal.flush();
     },
     background: () => native.background(),
-    compacted: () => afterCompaction([]),
+    compact: (request, index, signal) => compactor.manual(request, loopOptions({}, signal), index),
+    compacted: afterCompaction,
   });
   // Sesja Operatora dostaje sygnały tur, wejście wiadomości, model sesji i wydawanie kolejki poza końcem tury.
   const operatorDirectory = session.dir;
@@ -651,6 +664,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     setModel(next) {
       model = next;
     },
+    compact: (request, events, signal) => driver.compact(request, events, signal),
     reloadPlugins() {
       const next = pluginHost.reload();
       registerPluginHookSpecs();
@@ -681,6 +695,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     turns: () => driver.turns(),
     async close(reason) {
       disconnectOperator();
+      compactor.close();
       operatorSessions.close(operatorDirectory);
       hostWorks.close();
       await native.close(reason);
