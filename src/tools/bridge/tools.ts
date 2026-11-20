@@ -40,7 +40,7 @@ function operatorCommands(tool: NativeDefinition): string[] {
 /** `loaded`: pluginy załadowane przez Code CLI. */
 function offeredNativeTools(env: EnvSource, loaded?: ReadonlySet<string>): { catalog: ToolCatalog; tools: NativeDefinition[] } {
   const registry = createRegistry(env);
-  const catalog = new ToolCatalog(registry, NATIVE_PLUGINS_DIRECTORY);
+  const catalog = new ToolCatalog(registry);
   const tools = registry.list().filter((tool) => !Object.hasOwn(NATIVE_WITHHELD, tool.name) && !operatorOnly(tool) && (loaded === undefined || loaded.has(catalog.plugin(tool.name))));
   return { catalog, tools };
 }
