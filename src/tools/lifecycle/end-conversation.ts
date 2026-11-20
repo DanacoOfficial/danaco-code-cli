@@ -11,7 +11,7 @@
 import { viewModel } from "../../view/index.ts";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolDefinition, ToolResult } from "../tool.ts";
-import { entriesView, MAX_TEXT_LIMIT, optionalText, resolveTextLimit } from "./common.ts";
+import { entriesView, MAX_TEXT_LIMIT, optionalText, resolveEndEnabled, resolveTextLimit } from "./common.ts";
 
 /** Nazwa narzędzia w układzie PascalCase. */
 const END_CONVERSATION = "EndConversation";
@@ -90,6 +90,8 @@ function createEndConversationTool(deps: EndConversationDeps = {}): ToolDefiniti
     sideEffects: "read",
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async run(input, context): Promise<ToolResult> {
+      if (!resolveEndEnabled(context.env))
+        throw new ToolError("disabled", "Ending the conversation is disabled.", "Set DANACO_LIFECYCLE_END_ENABLE to true to allow it.");
       const end = parseEnd(input, resolveTextLimit(context.env));
       deps.sink?.(end);
       const view = viewModel(

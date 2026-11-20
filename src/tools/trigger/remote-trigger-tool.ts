@@ -73,7 +73,7 @@ function requireText(input: Record<string, unknown>, field: string, action: Trig
 
 /** Wymaga zgody bramki uprawnień na działanie modyfikujące stan. */
 async function requirePermission(context: ToolContext, input: Record<string, unknown>, target: string): Promise<void> {
-  const decision = await context.permission({ tool: REMOTE_TRIGGER, sideEffects: "write", input, target });
+  const decision = await context.permission({ tool: REMOTE_TRIGGER, sideEffects: "network", input, target });
   if (decision.behavior === "deny") throw new ToolError("permission_denied", decision.reason ?? "Permission denied for " + REMOTE_TRIGGER + ".");
   if (decision.behavior === "ask")
     throw new ToolError("permission_required", decision.reason ?? "Operator approval is required for " + REMOTE_TRIGGER + ".", "Ask the operator to approve the action.");
@@ -149,7 +149,7 @@ function runLog(store: TriggerStore, input: Record<string, unknown>): ToolResult
  * Tworzy definicję narzędzia RemoteTrigger powiązaną z magazynem wyzwalaczy.
  *
  * Działanie `create` zwraca sekret w postaci jawnej tylko w wyniku tego wywołania. Działania `create`
- * i `delete` wymagają zgody bramki uprawnień (efekt uboczny `write`), a działania `list` i `log` jedynie
+ * i `delete` wymagają zgody bramki uprawnień (efekt uboczny `network`), a działania `list` i `log` jedynie
  * odczytują stan. Błędy walidacji i magazynu są zgłaszane jako {@link ToolError} z kodami
  * `invalid_argument`, `duplicate_name`, `limit_reached` i `not_found`, a odmowa zgody jako
  * `permission_denied` albo `permission_required`.
@@ -164,7 +164,7 @@ function createRemoteTriggerTool(store: TriggerStore): ToolDefinition {
     description:
       "Manage webhook triggers. Action create registers a trigger and returns its URL and a one-time secret; list shows triggers; delete removes a trigger; log shows the run log of a trigger.",
     inputSchema: INPUT_SCHEMA,
-    sideEffects: "write",
+    sideEffects: "network",
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async run(input, context): Promise<ToolResult> {
       const action = input["action"] as TriggerAction;

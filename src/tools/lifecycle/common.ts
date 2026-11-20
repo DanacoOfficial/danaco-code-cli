@@ -11,11 +11,15 @@
 
 import { keyValue, panel } from "../../view/index.ts";
 import type { KeyValueEntry, ViewNode } from "../../view/index.ts";
+import { envBoolean } from "../../config/index.ts";
 import type { EnvSource } from "../../config/index.ts";
 import { ToolError } from "../tool.ts";
 
 /** Nazwa zmiennej konfiguracji określającej maksymalną długość pojedynczego pola tekstowego. */
 const LIFECYCLE_TEXT_LIMIT_ENV = "DANACO_LIFECYCLE_TEXT_LIMIT";
+
+/** Nazwa zmiennej konfiguracji zezwalającej narzędziu EndConversation na zakończenie rozmowy. */
+const LIFECYCLE_END_ENABLE_ENV = "DANACO_LIFECYCLE_END_ENABLE";
 
 /** Domyślna maksymalna długość pojedynczego pola tekstowego, wyrażona w znakach. */
 const DEFAULT_TEXT_LIMIT = 2000;
@@ -42,6 +46,17 @@ function resolveTextLimit(env: EnvSource): number {
   if (raw === undefined || !/^\d+$/.test(raw.trim())) return DEFAULT_TEXT_LIMIT;
   const parsed = Number(raw.trim());
   return parsed >= MIN_TEXT_LIMIT && parsed <= MAX_TEXT_LIMIT ? parsed : DEFAULT_TEXT_LIMIT;
+}
+
+/**
+ * Rozstrzyga, czy narzędzie EndConversation może zakończyć rozmowę, na podstawie zmiennej
+ * DANACO_LIFECYCLE_END_ENABLE. Wartość nieustawiona albo nierozpoznana oznacza zgodę na zakończenie.
+ *
+ * @param env Mapa zmiennych środowiskowych, z której odczytywane jest ustawienie.
+ * @returns `true`, gdy zakończenie rozmowy jest dozwolone.
+ */
+function resolveEndEnabled(env: EnvSource): boolean {
+  return envBoolean(env, LIFECYCLE_END_ENABLE_ENV, true);
 }
 
 /**
@@ -130,6 +145,7 @@ function bulletList(items: readonly string[]): string {
 
 export {
   DEFAULT_TEXT_LIMIT,
+  LIFECYCLE_END_ENABLE_ENV,
   LIFECYCLE_TEXT_LIMIT_ENV,
   MAX_LIST_ITEMS,
   MAX_TEXT_LIMIT,
@@ -138,6 +154,7 @@ export {
   entriesView,
   optionalText,
   requiredText,
+  resolveEndEnabled,
   resolveTextLimit,
   textList,
 };

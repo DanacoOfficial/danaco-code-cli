@@ -34,18 +34,25 @@ const OPERATOR_ONLY = ["SessionRewind", "SubcorAssist", "SubpromAssist", "Subver
 const REMAINING = [
   "Agent",
   "AgentControl",
+  "EndConversation",
   "ListMcpResources",
+  "ProposeGoal",
   "ReadMcpResource",
   "ReadMcpResourceDir",
+  "RemoteTrigger",
   "ReportFindings",
   "ScheduleWakeup",
+  "SendFile",
   "SendMessage",
+  "SendUserFile",
+  "SendUserMessage",
   "SubagentHandback",
   "TeamCreate",
   "TeamStatus",
   "TeamTeardown",
   "ToolSearch",
   "Workflow",
+  "WrapUp",
 ];
 
 let dir = "";

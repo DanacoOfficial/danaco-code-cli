@@ -30,6 +30,10 @@ import type { PermissionRuntime } from "../permissions/context.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
 import { parseExternalMode } from "../permissions/modes.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
+import { resolveDeliveryConfig } from "../tools/delivery/config.ts";
+import { createLocalFileTransport } from "../tools/delivery/transport.ts";
+import { createTriggerHost } from "../tools/trigger/host.ts";
+import { clientFileTransport } from "./delivery.ts";
 import type { StreamSettings } from "./cli-args.ts";
 import { readServiceConfig } from "./keys.ts";
 import type { InputSource } from "./ndjson.ts";
@@ -251,7 +255,23 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const permission = hooks.permission;
       // Usługa startuje bez konta, bo klient okienkowy loguje użytkownika po starcie. Tura bez
       // konta kończy się wynikiem błędu, a proces działa dalej.
+      // Katalog sesji jest znany dopiero po jej utworzeniu; wcześniejsze dostarczenie pliku używa katalogu roboczego.
+      let sessionDirectory = options.cwd;
+      const delivery =
+        hooks.uploader === undefined
+          ? undefined
+          : {
+              transport: clientFileTransport({
+                uploader: hooks.uploader,
+                env: options.env,
+                local: () => createLocalFileTransport(resolveDeliveryConfig(options.env, options.cwd, sessionDirectory).outboxDirectory),
+              }),
+            };
+      const trigger = hooks.trigger === undefined ? undefined : createTriggerHost(options.env, { dispatcher: hooks.trigger });
       const shared = {
+        ...(delivery === undefined ? {} : { delivery }),
+        ...(hooks.lifecycle === undefined ? {} : { lifecycle: hooks.lifecycle }),
+        ...(trigger === undefined ? {} : { trigger }),
         launch,
         entrypoint: "service" as const,
         env: options.env,
@@ -268,6 +288,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       const engine = await createEngine(
         options.model === undefined ? base : { ...base, model: options.model },
       );
+      sessionDirectory = engine.session.dir;
       const registry = { registry: engine.accounts, group: engine.group };
       const context = oauth ? { ...registry, oauth } : registry;
       const accountControl: AccountsPort = (request) => handleAccountControl(request, context);
