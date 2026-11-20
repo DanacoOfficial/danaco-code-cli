@@ -24,7 +24,7 @@ import type { SideEffects, ToolContext, ToolDefinition, ToolResult } from "../to
 import { flatSchema, requirePermission, runtimeOf } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
 import type { AgentsSettings } from "./config.ts";
-import { FILES, FINAL_STATES, WORKING_STATES, isoNow, processAlive } from "./store.ts";
+import { FILES, FINAL_STATES, QUEUED_STATES, WORKING_STATES, isoNow, processAlive } from "./store.ts";
 import type { AgentRecord } from "./store.ts";
 import { launchRunner, stopAgent, terminateRunner } from "./runner.ts";
 import { DAEMON_VERBS, DEFAULT_VERB_LIMITS, executeVerbRequest, normalizeVerbRequest } from "../../agents/daemon-verbs.ts";
@@ -36,7 +36,7 @@ const READ_VERBS: readonly DaemonVerb[] = ["logs", "attach"];
 
 /** Zależności wymienne operacji na procesach: uruchomienie, sygnał do grupy procesu i zatrzymanie. */
 interface ControlDeps {
-  launch: (directory: string, env: EnvSource) => number;
+  launch: (directory: string, env: EnvSource, remote?: boolean) => number;
   killGroup: (pid: number, signal: VerbSignal) => void;
   stop: (runtime: AgentsRuntime, record: AgentRecord, clock: Clock) => Promise<void>;
 }
@@ -102,7 +102,7 @@ function targetOf(runtime: AgentsRuntime, token: string, nowMs: number): VerbTar
   const record = runtime.store.peek(number);
   if (record === null) return undefined;
   const running = WORKING_STATES.includes(record.state) && processAlive(record.runnerPid);
-  return { token, name: "agent-" + String(number), number, running, final: FINAL_STATES.includes(record.state) || !running };
+  return { token, name: "agent-" + String(number), number, running, final: FINAL_STATES.includes(record.state) || (!running && !QUEUED_STATES.includes(record.state)) };
 }
 
 /**
@@ -119,7 +119,7 @@ async function respawn(runtime: AgentsRuntime, target: VerbTarget, deps: Control
   const number = target.number ?? 0;
   const record = runtime.store.load(number, clock.now());
   runtime.store.removeMarker(number, FILES.stopMarker);
-  const pid = deps.launch(runtime.store.agentDir(number), runtime.env);
+  const pid = deps.launch(runtime.store.agentDir(number), runtime.env, record.remote === true);
   runtime.store.save({ ...record, runnerPid: pid, state: "working", endedAt: null, resumes: record.resumes + 1 });
   return "respawned as pid " + String(pid);
 }

@@ -23,9 +23,11 @@ import type { ToolContext, ToolResult } from "../tool.ts";
 import { agentDescription, MAIN_AGENT } from "./describe.ts";
 import { booleanArgument, choiceArgument, numberArgument, requirePermission, runtimeOf, textArgument } from "./common.ts";
 import type { AgentsRuntime } from "./common.ts";
-import { launchRunner } from "./runner.ts";
-import { WORKING_STATES, countRunningOnServer, isoNow, makeDir, truncate } from "./store.ts";
-import type { AgentRecord, AgentStore } from "./store.ts";
+import { launchRunner, prepareRunner, spawnQueuedRunner } from "./runner.ts";
+import { promoteQueued, queuePosition, remoteAdmission } from "./remote-queue.ts";
+import { describeRemoteTarget } from "./remote.ts";
+import { LIVE_STATES, WORKING_STATES, countRunningOnServer, isoNow, makeDir, truncate } from "./store.ts";
+import type { AgentRecord, AgentStore, RemoteState } from "./store.ts";
 import type { AgentsSettings } from "./config.ts";
 import { URIS, agentView, directoryLink } from "./views.ts";
 import type { ResultLink } from "./views.ts";
@@ -109,7 +111,7 @@ function normalizeScope(scope: unknown, cwd: string, settings: AgentsSettings, e
  */
 function scopeCollision(scope: string[], agents: AgentRecord[]): string | null {
   for (const agent of agents) {
-    if (!WORKING_STATES.includes(agent.state)) continue;
+    if (!LIVE_STATES.includes(agent.state)) continue;
     for (const theirs of agent.writeScope) for (const mine of scope) if (overlap(mine, theirs))
       return mine + " overlaps " + theirs + " of agent #" + String(agent.number) + " (" + (agent.roleName || agent.type) + ")";
   }
@@ -209,13 +211,19 @@ function checkLimits(runtime: AgentsRuntime, parameters: StartParameters, nowMs:
  * @param parameters Zweryfikowane parametry uruchomienia.
  * @param settings Ustawienia podsystemu agentów.
  * @param nowMs Bieżący czas w milisekundach.
- * @returns Nowy wpis agenta w stanie rozpoczynania.
+ * @param queued Wartość prawdziwa, gdy agent zdalny trafia do kolejki oczekujących zamiast startować od razu.
+ * @param target Etykieta celu zdalnego zapisywana w stanie zdalnym agenta zdalnego.
+ * @returns Nowy wpis agenta w stanie rozpoczynania albo oczekiwania w kolejce.
  */
-function buildRecord(store: AgentStore, number: number, parameters: StartParameters, settings: AgentsSettings, nowMs: number): AgentRecord {
+function buildRecord(store: AgentStore, number: number, parameters: StartParameters, settings: AgentsSettings, nowMs: number, queued = false, target = ""): AgentRecord {
   const description = parameters.description.length > 0 ? parameters.description : parameters.task;
+  const remoteState: RemoteState | undefined = parameters.remote === true
+    ? { target, stage: queued ? "queued" : "connecting", binaryPath: "", reconnects: 0, lastError: "", updatedAt: isoNow(nowMs) }
+    : undefined;
   return {
+    ...(remoteState !== undefined ? { remoteState } : {}),
     number, id: randomUUID(), session: store.session, type: parameters.type, model: parameters.model,
-    description: truncate(description, settings.GOAL_LIMIT), task: parameters.task, state: "starting",
+    description: truncate(description, settings.GOAL_LIMIT), task: parameters.task, state: queued ? "queued" : "starting",
     startedAt: isoNow(nowMs), endedAt: null, systemAccount: store.account, modelAccount: null,
     workingDirectory: parameters.directory, lastStep: "", result: "", error: "", turns: 0, runnerPid: null, processPid: null,
     role: parameters.role, roleName: parameters.role, effort: parameters.effort, maxTurns: parameters.maxTurns,
@@ -236,16 +244,25 @@ function buildRecord(store: AgentStore, number: number, parameters: StartParamet
  */
 function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: number): AgentRecord {
   const { store, settings, env } = runtime;
+  promoteQueued(store, settings, nowMs, spawnQueuedRunner);
   checkLimits(runtime, parameters, nowMs);
+  const admission = parameters.remote === true ? remoteAdmission(store.all(nowMs), settings) : { decision: "start" as const };
+  if (admission.decision === "reject")
+    throw new ToolError("limit", admission.message ?? "Remote agent limit reached.", "Wait for a remote agent to finish (AgentResult) or stop one (AgentStop), or raise the matching DANACO_TOOLS_AGENTS_REMOTE limit.");
+  const queued = admission.decision === "queue";
   makeDir(store.sessionDir());
   const number = (store.numbers().at(-1) ?? 0) + 1;
-  const record = buildRecord(store, number, parameters, settings, nowMs);
+  const record = buildRecord(store, number, parameters, settings, nowMs, queued, parameters.remote === true ? describeRemoteTarget(env) : "");
   store.save(record);
   try {
     store.appendMessage(number, MAIN_AGENT, parameters.task, nowMs);
-    const pid = launchRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl), record.remote === true);
-    const current = store.peek(number) ?? record;
-    store.save({ ...current, runnerPid: current.runnerPid ?? pid });
+    if (queued) {
+      prepareRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl), true);
+    } else {
+      const pid = launchRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl), record.remote === true);
+      const current = store.peek(number) ?? record;
+      store.save({ ...current, runnerPid: current.runnerPid ?? pid });
+    }
   } catch (failure) {
     store.remove(number);
     throw new ToolError("internal", "Starting the background process failed (" + (failure instanceof Error ? failure.message : String(failure)) + ").");
@@ -304,7 +321,7 @@ async function follow(runtime: AgentsRuntime, record: AgentRecord, text: string,
       return text + "\n\nCall cancelled: agent #" + String(record.number) + " stopped.";
     }
     const final = await runResult(runtime, { number: record.number, wait_s: runtime.settings.FOLLOW_STEP_S }, context, runtime.settings.FOLLOW_STEP_S);
-    if (!WORKING_STATES.includes(final.record.state)) return text + "\n\n--- result of agent #" + String(record.number) + " ---\n" + final.text;
+    if (!LIVE_STATES.includes(final.record.state)) return text + "\n\n--- result of agent #" + String(record.number) + " ---\n" + final.text;
   }
 }
 
@@ -328,6 +345,8 @@ async function runStart(input: Record<string, unknown>, context: ToolContext): P
   const nowMs = context.clock.now();
   let text = agentDescription(record, store, settings, nowMs, { withResult: false, withTask: true });
   if (WORKING_STATES.includes(record.state)) text += "\nWork runs in the background; result: AgentResult, further order: AgentSend.";
+  else if (record.state === "queued")
+    text += "\nThe remote agent waits in the queue at position " + String(queuePosition(store.all(nowMs), record.number)) + " and starts when a remote slot frees; result: AgentResult, cancel: AgentStop.";
   if (settings.FOLLOW) text = await follow(runtime, record, text, context);
   return { view: agentView(record, settings, nowMs), data: { agent: record, links: startLinks(store, record.number) }, text };
 }

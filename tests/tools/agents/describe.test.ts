@@ -102,7 +102,7 @@ test("a sent message is rendered with sender and UTC clock in the description", 
 });
 
 test("state labels and list filters match the original tables", () => {
-  expect(STATE_LABELS).toEqual({ starting: "starting", working: "working", ready: "ready (waiting for a message)", finished: "finished", error: "error", stopped: "stopped" });
+  expect(STATE_LABELS).toEqual({ queued: "queued (waiting for a remote slot)", starting: "starting", working: "working", ready: "ready (waiting for a message)", finished: "finished", error: "error", stopped: "stopped" });
   const records = [sample({ number: 1, state: "working", runnerPid: process.pid }), sample({ number: 2, state: "finished" }), sample({ number: 3, state: "error" }), sample({ number: 4, state: "stopped" }), sample({ number: 5, state: "ready" })];
   expect(selectAgents(records, "all").length).toBe(5);
   expect(selectAgents(records, "working").map((record) => record.number)).toEqual([1]);

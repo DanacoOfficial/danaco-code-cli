@@ -16,11 +16,12 @@ import type { EnvSource, Values } from "../../config/index.ts";
 /**
  * Definicja grupy zmiennych środowiskowych TOOLS_AGENTS wraz z wartością domyślną każdej zmiennej.
  * Grupa obejmuje szablon katalogu stanu, granice długości argumentów, limity liczby i współbieżności
- * agentów, czasy oczekiwania i odpytywania, granice objętości wyniku oraz polecenie i argumenty Code
- * CLI uruchamiające proces agenta w tle.
+ * agentów, limity agentów zdalnych (współbieżność, kolejka oczekujących, wznowienia połączenia),
+ * czasy oczekiwania i odpytywania, granice objętości wyniku oraz polecenie i argumenty Code CLI
+ * uruchamiające proces agenta w tle.
  */
 const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
-  BASE_DIR_TEMPLATE: { kind: "string", fallback: "/{host}/danaco-cache/accounts/{user}/agenci-w-tle" },
+  BASE_DIR_TEMPLATE: { kind: "string", fallback: "{data}/agents/{user}" },
   TASK_MIN_CHARS: { kind: "number", fallback: 20 },
   TASK_MAX_CHARS: { kind: "number", fallback: 100000 },
   DESCRIPTION_MAX_CHARS: { kind: "number", fallback: 120 },
@@ -32,6 +33,10 @@ const TOOLS_AGENTS = defineGroup("TOOLS_AGENTS", {
   MAX_BUDGET_USD: { kind: "number", fallback: 1000 },
   MAX_SCOPE_DIRS: { kind: "number", fallback: 10 },
   RUNNING_LIMIT: { kind: "number", fallback: 5 },
+  REMOTE_RUNNING_LIMIT: { kind: "number", fallback: 2 },
+  REMOTE_QUEUE_LIMIT: { kind: "number", fallback: 16 },
+  REMOTE_RESUME_MAX: { kind: "number", fallback: 3 },
+  REMOTE_RESUME_DELAY_S: { kind: "number", fallback: 5 },
   TOTAL_LIMIT: { kind: "number", fallback: 1000 },
   WAIT_MAX_S: { kind: "number", fallback: 3 },
   RESULT_WAIT_MAX_S: { kind: "number", fallback: 1800 },

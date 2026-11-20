@@ -5261,11 +5261,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE",
     kind: "string",
-    fallback: "/{host}/danaco-cache/accounts/{user}/agenci-w-tle",
+    fallback: "{data}/agents/{user}",
     tab: "Code CLI / Miejsca",
     program: "danaco-code-cli",
     description:
-      "Szablon katalogu bazowego, w którym narzędzia agentów w tle przechowują stan agentów konta. W szablonie symbol {host} zastępowany jest nazwą hosta bez domeny, a symbol {user} nazwą konta systemowego.",
+      "Szablon katalogu bazowego, w którym narzędzia agentów w tle przechowują stan agentów konta. W szablonie symbol {data} zastępowany jest katalogiem danych produktu właściwym dla systemu operacyjnego, symbol {host} nazwą hosta bez domeny, a symbol {user} nazwą konta systemowego.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
@@ -5482,6 +5482,54 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     program: "danaco-code-cli",
     description:
       "Domyślny tryb powiadomienia o zmianie stanu agenta w tle, stosowany, gdy argument notify nie został podany. Argument przyjmuje wartości none (bez powiadomienia), finish (zakończenie, błąd i zatrzymanie) oraz error (wyłącznie błąd).",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_REMOTE_QUEUE_LIMIT",
+    kind: "number",
+    fallback: 16,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba agentów zdalnych oczekujących w kolejce na wolne miejsce w jednej sesji. Po jej osiągnięciu uruchomienie kolejnego agenta zdalnego jest odrzucane z błędem limitu. Wartość 0 wyłącza kolejkę: agent ponad limit współbieżności jest odrzucany.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_REMOTE_RESUME_DELAY_S",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Limity czasu",
+    program: "danaco-code-cli",
+    description:
+      "Czas oczekiwania w sekundach przed każdą próbą wznowienia połączenia agenta z celem zdalnym po utracie połączenia.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_REMOTE_RESUME_MAX",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba automatycznych wznowień połączenia z celem zdalnym po jego utracie w trakcie pracy agenta. Wznowienie kontynuuje sesję Code CLI agenta. Po wyczerpaniu liczby agent przechodzi w stan błędu. Wartość 0 wyłącza wznowienia.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia agenta.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_AGENTS_REMOTE_RUNNING_LIMIT",
+    kind: "number",
+    fallback: 2,
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba jednocześnie pracujących agentów w tle uruchamianych na celu zdalnym (izolacja remote) w jednej sesji. Po jej osiągnięciu kolejny agent zdalny trafia do kolejki oczekujących i startuje, gdy któryś agent zdalny zakończy pracę. Wartość 0 wyłącza ograniczenie.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",

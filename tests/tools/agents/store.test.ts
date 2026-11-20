@@ -12,6 +12,8 @@ import { join } from "node:path";
 import { ToolError } from "../../../src/tools/tool.ts";
 import { AgentStore, FILES, duration, fromDisk, isoNow, processAlive, safeSession, secondsOf, toDisk, truncate } from "../../../src/tools/agents/store.ts";
 import type { AgentRecord } from "../../../src/tools/agents/store.ts";
+import { dataHome } from "../../../src/config/platform.ts";
+import { readAgentsSettings } from "../../../src/tools/agents/config.ts";
 import { makeTestEnv } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
 
@@ -122,4 +124,23 @@ test("the result file is written atomically with mode 0600 and markers can be se
   expect(store.hasMarker(1, FILES.stopMarker)).toBe(false);
   store.remove(1);
   expect(store.numbers()).toEqual([]);
+});
+
+test("domyślny katalog stanu agentów jest neutralny i zależy od katalogu danych produktu", () => {
+  const defaults = readAgentsSettings({});
+  expect(defaults.BASE_DIR_TEMPLATE).toBe("{data}/agents/{user}");
+  const store = new AgentStore(defaults, "s-default", "tester");
+  expect(store.sessionDir().startsWith(dataHome())).toBe(true);
+  expect(store.sessionDir()).toContain(join("agents", "tester"));
+});
+
+test("oczekujący w kolejce agent nie jest uznawany za martwy, a skrzynka odrzuconego agenta jest opróżniana", () => {
+  const store = new AgentStore(env.settings, "s-queue", "tester");
+  store.save(sample(1, { state: "queued", runnerPid: null, remote: true }));
+  store.appendMessage(1, "main", "task text that is long enough", Date.now());
+  expect(store.load(1, Date.now()).state).toBe("queued");
+  expect(store.hasPendingMessage(1)).toBe(true);
+  expect(store.discardPending(1)).toBe(1);
+  expect(store.hasPendingMessage(1)).toBe(false);
+  expect(store.discardPending(2)).toBe(0);
 });

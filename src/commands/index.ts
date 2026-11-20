@@ -21,6 +21,7 @@ import { moreCommands } from "./builtin/more.ts";
 import { operatorCommands } from "./builtin/operator.ts";
 import { cacheCommands } from "./builtin/cache.ts";
 import { updateCommands } from "./builtin/update.ts";
+import { hostCommands } from "./builtin/host.ts";
 
 /**
  * Buduje tekst pomocy wypisujący polecenia uporządkowane po nazwie, z podpowiedzią argumentów i
@@ -54,7 +55,7 @@ function createBuiltinCommands(): Command[] {
     kind: "local",
     run: () => ({ text: formatHelp(commands) }),
   };
-  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands(), ...updateCommands());
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands(), ...updateCommands(), ...hostCommands());
   return commands;
 }
 

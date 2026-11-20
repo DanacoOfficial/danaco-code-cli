@@ -79,6 +79,7 @@ function makeTestEnv(mode = "echo"): AgentsTestEnv {
     DANACO_TOOLS_AGENTS_STOP_WAIT_S: "1.5",
     DANACO_TOOLS_AGENTS_STOP_POLL_MS: "40",
     DANACO_TOOLS_AGENTS_STOP_GRACE_S: "1.6",
+    DANACO_TOOLS_AGENTS_REMOTE_RESUME_DELAY_S: "0.02",
   };
   activeEnv = env;
   return { root, cli, env, settings: readAgentsSettings(env), cleanup: () => { activeEnv = {}; rmSync(root, { recursive: true, force: true }); } };

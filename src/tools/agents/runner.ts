@@ -34,9 +34,14 @@ import { targetVariableNames } from "../../config/targets.ts";
 import { TransportError } from "../../transport/index.ts";
 import { openRemoteSession, remoteEnvironment } from "./remote.ts";
 import type { RemoteDeps, RemoteSession } from "./remote.ts";
+import { promoteQueued } from "./remote-queue.ts";
+import type { RemoteStage, RemoteState } from "./store.ts";
 
 /** Zmienne hosta przekazywane procesowi w tle (lista dozwolona). */
 const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "SSH_AUTH_SOCK"];
+
+/** Zmienne z adresem bramy Danaco, których transport chmury agenta zdalnego wymaga do nawiązania sesji środowiska. */
+const CLOUD_GATEWAY_VARIABLES = ["DANACO_API_GATEWAY_URL", "DANACO_AUTH_API_URL"];
 
 /** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
 const RUNNER_MAIN = fileURLToPath(import.meta.url);
@@ -53,7 +58,8 @@ const CLI_STDERR = "stderr.log";
 /**
  * Buduje środowisko procesu agenta w tle: ogranicza zmienne do listy dozwolonej uzupełnionej o
  * zmienne grup agentów i pamięci podręcznej, ustawia konto systemowe oraz znacznik procesu
- * podagenta. Dla agenta uruchamianego zdalnie lista dozwolona obejmuje także zmienne konfiguracji celu
+ * podagenta. Dla agenta uruchamianego zdalnie lista dozwolona obejmuje także zmienne z adresem bramy
+ * Danaco, wymagane przez transport chmury, oraz zmienne konfiguracji celu
  * wykonania DANACO_REMOTE_*.
  *
  * @param env Źródło zmiennych środowiskowych.
@@ -61,7 +67,7 @@ const CLI_STDERR = "stderr.log";
  * @returns Mapa zmiennych środowiskowych procesu agenta w tle.
  */
 function runnerEnvironment(env: EnvSource, remote = false): Record<string, string> {
-  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables(), ...(remote ? targetVariableNames() : [])]);
+  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables(), ...(remote ? [...targetVariableNames(), ...CLOUD_GATEWAY_VARIABLES] : [])]);
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) if (value !== undefined && allowed.has(key)) out[key] = value;
   out["USER"] = systemAccount(env);
@@ -95,8 +101,47 @@ function readRunnerEnvironment(directory: string): Record<string, string> | null
  * @throws Błąd, gdy uruchomienie procesu nie zwróci identyfikatora.
  */
 function launchRunner(directory: string, env: EnvSource, remote = false): number {
+  const childEnv = prepareRunner(directory, env, remote);
+  return spawnRunner(directory, childEnv);
+}
+
+/**
+ * Zapisuje środowisko procesu agenta w tle w katalogu agenta bez uruchamiania procesu. Zapisane
+ * środowisko pozwala uruchomić proces po zwolnieniu miejsca w kolejce agentów zdalnych.
+ *
+ * @param directory Katalog agenta.
+ * @param env Źródło zmiennych środowiskowych.
+ * @param remote Wartość prawdziwa, gdy agent pracuje na celu zdalnym; domyślnie fałsz.
+ * @returns Środowisko zapisane w katalogu agenta.
+ */
+function prepareRunner(directory: string, env: EnvSource, remote = false): Record<string, string> {
   const childEnv = runnerEnvironment(env, remote);
   writeJson(join(directory, FILES.environment), childEnv);
+  return childEnv;
+}
+
+/**
+ * Uruchamia proces agenta w tle z wcześniej przygotowanym środowiskiem zapisanym w katalogu agenta.
+ *
+ * @param directory Katalog agenta z zapisanym środowiskiem.
+ * @returns Identyfikator uruchomionego procesu.
+ * @throws Błąd, gdy środowisko nie zostało zapisane albo uruchomienie procesu nie zwróci identyfikatora.
+ */
+function spawnQueuedRunner(directory: string): number {
+  const childEnv = readRunnerEnvironment(directory);
+  if (childEnv === null) throw new Error("the saved environment of the agent is missing");
+  return spawnRunner(directory, childEnv);
+}
+
+/**
+ * Uruchamia proces agenta w tle w nowej grupie procesu z podanym środowiskiem.
+ *
+ * @param directory Katalog agenta.
+ * @param childEnv Środowisko procesu agenta w tle.
+ * @returns Identyfikator uruchomionego procesu.
+ * @throws Błąd, gdy uruchomienie procesu nie zwróci identyfikatora.
+ */
+function spawnRunner(directory: string, childEnv: Record<string, string>): number {
   const log = openSync(join(directory, FILES.runnerLog), "a", 0o600);
   try {
     const child = spawn(process.execPath, [RUNNER_MAIN, directory], { detached: true, stdio: ["ignore", log, log], env: childEnv });
@@ -193,6 +238,7 @@ class AgentRun {
   readonly #directory: string;
   readonly #remoteDeps: RemoteDeps;
   #remote: RemoteSession | undefined;
+  #inflight: string[] = [];
   record: AgentRecord;
   lastEventAt: number;
   hadResult = false;
@@ -239,6 +285,7 @@ class AgentRun {
     } else if (type === "result") {
       this.turnResult = event;
       this.hadResult = true;
+      this.#inflight = [];
       const isError = event["is_error"] === true;
       const text = String(event["result"] ?? "");
       const cost = Number(event["total_cost_usd"] ?? 0);
@@ -298,9 +345,12 @@ class AgentRun {
   async runRemoteProcess(args: string[]): Promise<number> {
     this.#remote ??= openRemoteSession(this.#env, this.#remoteDeps);
     const remote = this.#remote;
+    this.noteRemote({ target: remote.label, stage: this.record.remoteState?.stage === "reconnecting" ? "reconnecting" : "connecting" });
     const binary = await remote.engine();
-    const pending: string[] = [];
+    this.noteRemote({ stage: "running", binaryPath: binary });
+    const pending: string[] = [...this.#inflight];
     this.feedMailbox((text) => { pending.push(text); });
+    this.#inflight = [...pending];
     const stderrPath = join(this.#directory, CLI_STDERR);
     writeFileSync(stderrPath, "", { mode: 0o600 });
     const abort = new AbortController();
@@ -334,6 +384,58 @@ class AgentRun {
     if (result.exitCode === SSH_CONNECTION_FAILURE && !this.hadResult)
       throw new TransportError("ERR_TRANSPORT_CONNECT", "connection to the remote target failed: " + result.stderr.trim());
     return result.exitCode ?? 1;
+  }
+
+  /**
+   * Zapisuje zmianę stanu zdalnego agenta w jego wpisie: nakłada zmiany na dotychczasowy stan, ustawia
+   * czas zmiany i zachowuje pozostałe pola.
+   *
+   * @param changes Zmieniane pola stanu zdalnego.
+   * @returns Wartość pusta po zapisaniu wpisu.
+   */
+  noteRemote(changes: Partial<Omit<RemoteState, "updatedAt">>): void {
+    const base: RemoteState = this.record.remoteState ?? { target: "", stage: "connecting", binaryPath: "", reconnects: 0, lastError: "", updatedAt: "" };
+    this.save({ remoteState: { ...base, ...changes, updatedAt: isoNow(this.#clock.now()) } });
+  }
+
+  /**
+   * Ustawia końcowy etap stanu zdalnego, gdy agent pracuje na celu zdalnym; dla agenta lokalnego nie
+   * wykonuje żadnej operacji.
+   *
+   * @param stage Końcowy etap połączenia.
+   * @returns Wartość pusta po zapisaniu etapu.
+   */
+  finishRemote(stage: RemoteStage): void {
+    if (this.record.remote === true) this.noteRemote({ stage });
+  }
+
+  /**
+   * Uruchamia Code CLI na celu zdalnym ze wznawianiem po utracie połączenia. Utrata połączenia, w tym
+   * jego przerwanie w trakcie tury, jest ponawiana do skonfigurowanej liczby razy z kontynuacją sesji
+   * Code CLI agenta i ponownym przekazaniem wiadomości, na które agent nie zdążył odpowiedzieć. Błąd
+   * prowisjonowania i błąd konfiguracji celu nie są ponawiane.
+   *
+   * @param buildArgs Funkcja budująca argumenty Code CLI dla bieżącego stanu sesji agenta.
+   * @returns Kod wyjścia procesu zdalnego.
+   * @throws Błąd ostatniej próby, gdy liczba wznowień została wyczerpana albo błąd nie podlega ponowieniu.
+   */
+  async runRemoteResumable(buildArgs: () => string[]): Promise<number> {
+    const limit = this.#settings.REMOTE_RESUME_MAX;
+    let attempts = 0;
+    for (;;) {
+      try {
+        return await this.runRemoteProcess(buildArgs());
+      } catch (failure) {
+        if (!(failure instanceof TransportError) || failure.code === "ERR_TRANSPORT_TARGET_UNAVAILABLE" || attempts >= limit) throw failure;
+        attempts += 1;
+        this.noteRemote({ stage: "reconnecting", reconnects: (this.record.remoteState?.reconnects ?? 0) + 1, lastError: truncate(failure.message, this.#settings.ERROR_LIMIT) });
+        await sleep(this.#settings.REMOTE_RESUME_DELAY_S * 1000, this.#clock);
+        if (this.#store.hasMarker(this.record.number, FILES.stopMarker)) {
+          this.stopped = true;
+          return 0;
+        }
+      }
+    }
   }
 
   /** Zwalnia zasoby sesji zdalnej, jeżeli przebieg ją otworzył. */
@@ -437,16 +539,20 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
     while (run.mailboxPending()) {
       if (run.record.maxTurns > 0 && run.record.turns >= run.record.maxTurns) {
         run.save({ state: "finished", endedAt: isoNow(clock.now()) });
+        run.finishRemote("finished");
         return 0;
       }
-      const resume = run.record.cliSessionCreated && run.record.cliSession.length > 0;
-      const args = [...settings.CLI_ARGS, ...(resume ? ["--resume", run.record.cliSession] : ["--session-id", run.record.id])];
+      const buildArgs = (): string[] => {
+        const resume = run.record.cliSessionCreated && run.record.cliSession.length > 0;
+        return [...settings.CLI_ARGS, ...(resume ? ["--resume", run.record.cliSession] : ["--session-id", run.record.id])];
+      };
       run.save({ modelAccount: "gateway", state: "working" });
       run.hadResult = false;
       run.turnResult = null;
-      const code = run.record.remote === true ? await run.runRemoteProcess(args) : await run.runProcess(args);
+      const code = run.record.remote === true ? await run.runRemoteResumable(buildArgs) : await run.runProcess(buildArgs());
       if (run.stopped) {
         run.save({ state: "stopped", endedAt: isoNow(clock.now()) });
+        run.finishRemote("stopped");
         return 0;
       }
       if (code !== 0 && !run.hadResult) throw new Error(run.exitFailure(code));
@@ -455,13 +561,16 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
         await sleep(settings.MAILBOX_RECHECK_MS, clock);
       }
     }
+    run.finishRemote("finished");
     return 0;
   } catch (failure) {
     const message = failure instanceof Error ? failure.name + ": " + failure.message : String(failure);
     run.save({ state: "error", error: truncate(message, settings.ERROR_LIMIT), endedAt: isoNow(clock.now()) });
+    run.finishRemote("failed");
     return 1;
   } finally {
     await run.close();
+    if (run.record.remote === true) promoteQueued(store, settings, clock.now(), spawnQueuedRunner);
   }
 }
 
@@ -482,7 +591,7 @@ async function main(argv: string[]): Promise<number> {
 
 if (import.meta.main) process.exitCode = await main(process.argv);
 
-export { AgentRun, RUNNER_MAIN, eventDescription, launchRunner, main, readRunnerEnvironment, runAgent, runnerEnvironment, stopAgent, terminateRunner };
+export { AgentRun, RUNNER_MAIN, eventDescription, launchRunner, main, prepareRunner, readRunnerEnvironment, runAgent, runnerEnvironment, spawnQueuedRunner, spawnRunner, stopAgent, terminateRunner };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;

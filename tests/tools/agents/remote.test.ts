@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { runAgent as runToolAgent } from "../../../src/tools/agents/agent-tool.ts";
 import type { AgentToolDeps } from "../../../src/tools/agents/agent-tool.ts";
 import { toStartParameters } from "../../../src/tools/agents/launcher.ts";
-import { remoteEnvironment, resolveRemoteExecution } from "../../../src/tools/agents/remote.ts";
+import { describeRemoteTarget, openRemoteSession, remoteEnvironment, resolveRemoteExecution } from "../../../src/tools/agents/remote.ts";
 import { runAgent as runBackgroundAgent, runnerEnvironment } from "../../../src/tools/agents/runner.ts";
 import { FILES } from "../../../src/tools/agents/store.ts";
 import type { AgentRecord } from "../../../src/tools/agents/store.ts";
@@ -119,16 +119,35 @@ test("resolveRemoteExecution reports an undefined target instead of degrading si
   expect(() => resolveRemoteExecution({ DANACO_AGENT_REMOTE_ENABLE: "true" }, true)).toThrow("no remote execution target is defined");
 });
 
-test("resolveRemoteExecution reports an incomplete ssh target and an unsupported cloud target", () => {
+test("resolveRemoteExecution reports an incomplete ssh target", () => {
   expect(() => resolveRemoteExecution({ DANACO_REMOTE_TARGET: "ssh" }, true)).toThrow("DANACO_REMOTE_SSH_HOST");
-  expect(() => resolveRemoteExecution({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ADDRESS: "pool.example" }, true)).toThrow("cloud target");
+});
+
+test("resolveRemoteExecution accepts a cloud target and labels targets without credentials", () => {
+  const cloud = resolveRemoteExecution({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ENVIRONMENT: "linux", DANACO_REMOTE_CLOUD_ENVIRONMENT_ID: "env-7" }, true);
+  expect(cloud.target.kind).toBe("cloud");
+  expect(describeRemoteTarget({ DANACO_REMOTE_TARGET: "cloud", DANACO_REMOTE_CLOUD_ENVIRONMENT: "linux", DANACO_REMOTE_CLOUD_ENVIRONMENT_ID: "env-7" })).toBe("cloud:linux/env-7");
+  expect(describeRemoteTarget({ ...REMOTE_TARGET, DANACO_REMOTE_SSH_KEY_FILE: "/secret/key" })).toBe("ci@build.example:22");
+  expect(describeRemoteTarget({ DANACO_REMOTE_TARGET: "ssh" })).toBe("");
+  expect(openRemoteSession({ DANACO_REMOTE_TARGET: "cloud" }).label).toBe("cloud:linux");
+  expect(() => openRemoteSession({ DANACO_REMOTE_TARGET: "local" })).toThrow("SSH albo chmury");
+});
+
+test("the runner environment of a remote agent carries the gateway address required by the cloud transport", () => {
+  const source = { PATH: "/bin", DANACO_API_GATEWAY_URL: "https://gateway.example", DANACO_AUTH_API_URL: "https://auth.example", DANACO_OTHER: "x" };
+  expect(runnerEnvironment(source, true)["DANACO_API_GATEWAY_URL"]).toBe("https://gateway.example");
+  expect(runnerEnvironment(source, true)["DANACO_AUTH_API_URL"]).toBe("https://auth.example");
+  expect(runnerEnvironment(source, true)["DANACO_OTHER"]).toBeUndefined();
+  expect(runnerEnvironment(source)["DANACO_API_GATEWAY_URL"]).toBeUndefined();
 });
 
 test("resolveRemoteExecution returns the ssh descriptor and the provisioning settings of the configured target", () => {
   const execution = resolveRemoteExecution({ ...REMOTE_TARGET, DANACO_REMOTE_SSH_PORT: "2222", DANACO_REMOTE_PROVISION_ENABLE: "true" }, true);
-  expect(execution.target.host).toBe("build.example");
-  expect(execution.target.port).toBe(2222);
-  expect(execution.target.user).toBe("ci");
+  const target = execution.target;
+  if (target.kind !== "ssh") throw new Error("an ssh target was expected");
+  expect(target.host).toBe("build.example");
+  expect(target.port).toBe(2222);
+  expect(target.user).toBe("ci");
   expect(execution.settings.provision.enable).toBe(true);
 });
 
