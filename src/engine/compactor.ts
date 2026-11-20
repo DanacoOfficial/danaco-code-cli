@@ -7,6 +7,7 @@
 // bufor, wyłącznik szybkiego ponownego zapełnienia i wyłącznik niepowodzeń, streszczenie wstępnie
 // liczone w tle, kompakcja po `prompt is too long` w turze oraz kompakcja ręczna i częściowa.
 
+import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import type { EnvSource } from "../config/index.ts";
 import { autoCompactThreshold, modelContextLevel, resolveAutoCompactWindow, shouldPrecompute } from "../core/autocompact.ts";
@@ -18,7 +19,7 @@ import type { EventInput } from "../core/event.ts";
 import { resolveCoreConfig } from "../core/keys.ts";
 import type { CoreConfig } from "../core/keys.ts";
 import { ModelCatalog, catalogDefaults } from "../core/model-catalog.ts";
-import { resolveMemoryConfig } from "../memory/keys.ts";
+import { autoMemoryDirectory, resolveMemoryConfig } from "../memory/keys.ts";
 import type { Message, MessageParam } from "../sdk/types.ts";
 import { NOT_ENOUGH_MESSAGES, PROMPT_TOO_LONG_NOTICE, partialSummaryPrompt, summaryPrompt } from "./compact-prompt.ts";
 import type { PartialDirection } from "./compact-prompt.ts";
@@ -75,12 +76,12 @@ async function loadCatalog(config: CoreConfig): Promise<ModelCatalog> {
   return loaded.ok ? loaded.value : new ModelCatalog([], defaults);
 }
 
-/** Pliki instrukcji i pamięci nie wracają jako ostatnio czytane pliki po kompakcji. */
-function memoryFiles(env: EnvSource): (path: string) => boolean {
+/** Pliki instrukcji i katalogu pamięci automatycznej nie wracają jako ostatnio czytane pliki po kompakcji. */
+function memoryFiles(env: EnvSource, cwd: string): (path: string) => boolean {
   const memory = resolveMemoryConfig(env);
   const names = new Set([memory.instructionsFile, memory.localInstructionsFile, memory.indexFile, ...memory.extraInstructionFiles]);
-  const dir = memory.dir === "" ? undefined : resolve(memory.dir) + sep;
-  return (path) => names.has(basename(path)) || (dir !== undefined && path.startsWith(dir));
+  const dir = autoMemoryDirectory(memory, env["HOME"]?.trim() || homedir(), resolve(cwd)) + sep;
+  return (path) => names.has(basename(path)) || path.startsWith(dir);
 }
 
 function startsWith(history: readonly MessageParam[], prefix: readonly MessageParam[]): boolean {
@@ -117,7 +118,7 @@ class SessionCompactor implements Compactor {
       config,
       maxTokens: options.maxTokens,
       promptBody: options.promptBody,
-      excluded: memoryFiles(options.env),
+      excluded: memoryFiles(options.env, options.cwd),
     };
   }
 
