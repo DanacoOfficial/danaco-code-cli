@@ -46,6 +46,11 @@ async function listTasks(input: Record<string, unknown>, context: ToolContext): 
   return present(input, rows, [...lines, ...scheduler.unarmed.map((problem) => "UWAGA: termin nieustawiony — " + problem)]);
 }
 
+/**
+ * Definicja narzędzia CronList, które wyświetla zadania harmonogramu sesji wraz z ich stanem,
+ * terminem następnego uruchomienia i ostrzeżeniami o terminach, których nie udało się ustawić.
+ * Narzędzie jest tylko do odczytu i nie zmienia stanu harmonogramu.
+ */
 const cronList = defineTool({
   name: "CronList",
   description:

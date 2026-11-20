@@ -19,8 +19,11 @@ import type { CronSettings } from "./settings.ts";
 import { CronStore, statusOf } from "./store.ts";
 import type { TaskDefinition, TaskRuntime } from "./store.ts";
 
+/** Nazwa narzędzia, w imieniu którego zegar Code CLI zgłasza uruchomienia zadań harmonogramu. */
 const RUN_TOOL = "CronCreate";
+/** Nazwa polecenia narzędzia odpowiadającego ręcznemu uruchomieniu zadania. */
 const RUN_COMMAND = "run";
+/** Nazwa polecenia narzędzia odpowiadającego terminowi zgłoszonemu przez zegar. */
 const TICK_COMMAND = "tick";
 const AREA = "cron";
 const TASK_RECORD = /^cron-[0-9]+$/;

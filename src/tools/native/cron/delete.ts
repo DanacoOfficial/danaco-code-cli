@@ -137,6 +137,12 @@ function switchTasks(input: Record<string, unknown>, context: ToolContext, pause
   return present(input, rows(changed, scheduler, now), [lines.filter((line) => line !== "").join("\n")]);
 }
 
+/**
+ * Definicja narzędzia CronDelete, które usuwa, wstrzymuje albo wznawia zadania harmonogramu sesji
+ * wskazane identyfikatorami. Wynikiem jest zestawienie zadań, których stan został zmieniony, oraz
+ * zadań pozostawionych bez zmian. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym
+ * jest modyfikacja magazynu harmonogramu i przestawienie terminów zegara.
+ */
 const cronDelete = defineCommandTool({
   name: TOOL,
   description:
