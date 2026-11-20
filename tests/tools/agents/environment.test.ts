@@ -9,12 +9,11 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ToolRegistry } from "../../../src/tools/tool.ts";
 import type { ToolResult } from "../../../src/tools/tool.ts";
-import { agentsToolsFromEnv } from "../../../src/tools/agents/index.ts";
 import type { AgentRecord } from "../../../src/tools/agents/index.ts";
 import { readRunnerEnvironment, runnerEnvironment } from "../../../src/tools/agents/runner.ts";
-import { expandHome, normalizeScope } from "../../../src/tools/agents/start.ts";
+import { expandHome, normalizeScope, runStart } from "../../../src/tools/agents/start.ts";
+import { runStop } from "../../../src/tools/agents/stop.ts";
 import { systemAccount } from "../../../src/tools/agents/store.ts";
 import { TASK, applyEnv, makeContext, makeTestEnv, sessionStore, waitUntil } from "./helpers.ts";
 import type { AgentsTestEnv } from "./helpers.ts";
@@ -32,13 +31,9 @@ afterEach(async () => {
   env.cleanup();
 });
 
-/** Wywołuje narzędzie z rejestru zbudowanego ze środowiska testu. */
-async function call(name: string, input: Record<string, unknown>): Promise<ToolResult> {
-  const registry = new ToolRegistry();
-  for (const tool of agentsToolsFromEnv(env.env)) registry.register(tool);
-  const outcome = await registry.call(name, input, makeContext(SESSION));
-  if (!outcome.ok) throw outcome.error;
-  return outcome.value;
+/** Wykonuje uruchomienie albo zatrzymanie agenta w kontekście środowiska testu. */
+async function call(name: "AgentStart" | "AgentStop", input: Record<string, unknown>): Promise<ToolResult> {
+  return (name === "AgentStart" ? runStart : runStop)(input, makeContext(SESSION));
 }
 
 test("systemAccount prefers USER from the injected environment and falls back to the passwd entry of the process uid", () => {
