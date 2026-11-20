@@ -12,8 +12,8 @@
 // -----------------------------------------------------------------------------
 
 /**
- * Segment trwałości, do którego przypisany jest blok promptu. Wartość `T0` oznacza segment
- * najbardziej stabilny, `T1` segment pośredni, a `T2` segment najbardziej zmienny.
+ * Segment trwałości, do którego przypisany jest blok promptu. Kolejne wartości typu oznaczają
+ * segment najbardziej stabilny, segment pośredni oraz segment najbardziej zmienny.
  */
 type Segment = "T0" | "T1" | "T2";
 
@@ -61,3 +61,9 @@ export type { Block, BlockInput, BlockKind, Segment };
 // Kontakt wsparcia: support@danaco-group.pl.
 // Koniec pliku.
 // -----------------------------------------------------------------------------
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
