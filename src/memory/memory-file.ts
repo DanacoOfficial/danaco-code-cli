@@ -27,10 +27,12 @@ interface MemoryFile {
   readonly body: string;
 }
 
+/** Postać pierwowzoru (`ACo`): rodzaj i typ wpisu w polu `metadata`, treść po pustym wierszu. */
 function serializeMemoryFile(frontmatter: MemoryFrontmatter, body: string): string {
-  return ["---", `name: ${frontmatter.name}`, `description: ${frontmatter.description}`, `type: ${frontmatter.type}`, "---", body.trim(), ""].join("\n");
+  return ["---", `name: ${frontmatter.name}`, `description: ${frontmatter.description}`, "metadata:", "  node_type: memory", `  type: ${frontmatter.type}`, "---", "", body.trim(), ""].join("\n");
 }
 
+/** Pole `type` jest czytane z `metadata` albo z najwyższego poziomu frontmatter. */
 function parseMemoryFile(fileName: string, text: string): Result<MemoryFile, Error> {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
   if (!match) return err(new Error(`${fileName}: memory file has no frontmatter`));
