@@ -27,6 +27,9 @@ import type { MemoryConfig } from "./keys.ts";
 /** Zakresy: projekt (katalog roboczy), użytkownik (między projektami) i sesja (ulotny). */
 type MemoryScope = "project" | "user" | "session";
 
+/**
+ * Zbiór dopuszczalnych zakresów wpisów pamięci.
+ */
 const MEMORY_SCOPES: readonly MemoryScope[] = ["project", "user", "session"];
 
 /** Przypięcie chroni wpis przed czyszczeniem. */
@@ -42,6 +45,9 @@ interface MemoryEntry {
   readonly updatedSeq: number;
 }
 
+/**
+ * Tryb pamięci: włączona, wyłączona albo wstrzymana.
+ */
 type MemoryMode = "on" | "off" | "paused";
 
 /** Przyczyny przeładowania instrukcji po zmianie trybu pamięci automatycznej. */
@@ -58,6 +64,10 @@ interface MemoryState {
   readonly entryMaxChars: number;
 }
 
+/**
+ * Zdarzenia magazynu pamięci: dodanie, edycja, usunięcie i przypięcie wpisu, zmiana trybu,
+ * zmiana przełącznika pamięci automatycznej, wyciąg wpisów oraz wyczyszczenie pamięci.
+ */
 type MemoryEvent =
   | (StoreEvent<Omit<MemoryEntry, "createdSeq" | "updatedSeq">> & { type: "memory.entry.added" })
   | (StoreEvent<{ id: string; text?: string; tags?: readonly string[]; kind?: MemoryType }> & { type: "memory.entry.edited" })
@@ -68,6 +78,11 @@ type MemoryEvent =
   | (StoreEvent<{ added: number; written: number; durationMs: number }> & { type: "memory.auto.extracted" })
   | (StoreEvent<{ scope: MemoryScope | "all" }> & { type: "memory.cleared" });
 
+/**
+ * Komendy magazynu pamięci odpowiadające zdarzeniom magazynu: dodanie, edycja, usunięcie
+ * i przypięcie wpisu, ustawienie trybu, ustawienie pamięci automatycznej, wyciąg wpisów
+ * oraz wyczyszczenie pamięci.
+ */
 type MemoryCommand =
   | (StoreCommand<Omit<MemoryEntry, "createdSeq" | "updatedSeq" | "pinned"> & { pinned?: boolean }> & { type: "memory.add" })
   | (StoreCommand<{ id: string; text?: string; tags?: readonly string[]; kind?: MemoryType }> & { type: "memory.edit" })
@@ -78,6 +93,10 @@ type MemoryCommand =
   | (StoreCommand<{ entries: readonly Omit<MemoryEntry, "createdSeq" | "updatedSeq" | "pinned" | "source">[]; written?: number; durationMs?: number }> & { type: "memory.autoExtract" })
   | (StoreCommand<{ scope: MemoryScope | "all" }> & { type: "memory.clear" });
 
+/**
+ * Widok modelu pamięci: tryb, przełącznik pamięci automatycznej, liczby wpisów ogółem,
+ * przypiętych oraz według zakresu i rodzaju, a także lista wpisów.
+ */
 interface MemoryView extends ViewModel {
   readonly kind: "memory";
   readonly mode: MemoryMode;
@@ -90,6 +109,14 @@ interface MemoryView extends ViewModel {
   readonly autoExtractions: number;
 }
 
+/**
+ * Sprawdza poprawność wpisu pamięci: niepusty identyfikator, niepusta treść w granicach limitu,
+ * dopuszczalny zakres oraz dopuszczalny rodzaj.
+ *
+ * @param entry Wpis do sprawdzenia.
+ * @param state Stan pamięci z limitem długości wpisu.
+ * @returns Błąd opisujący naruszenie albo undefined, gdy wpis jest poprawny.
+ */
 function validateEntry(entry: { id: string; scope: MemoryScope; kind: MemoryType; text: string }, state: MemoryState): Error | undefined {
   if (entry.id === "") return new Error("memory entry id must not be empty");
   if (entry.text.trim() === "") return new Error("memory entry text must not be empty");
@@ -99,6 +126,12 @@ function validateEntry(entry: { id: string; scope: MemoryScope; kind: MemoryType
   return undefined;
 }
 
+/**
+ * Ustala, czy stan pamięci przyjmuje zapisy; zapisy są przyjmowane wyłącznie w trybie włączonym.
+ *
+ * @param state Stan pamięci.
+ * @returns Wartość true, gdy tryb pamięci jest włączony.
+ */
 function writable(state: MemoryState): boolean {
   return state.mode === "on";
 }
@@ -245,3 +278,9 @@ function createMemoryStore(memory: MemoryConfig): StateStore<MemoryState, Memory
 
 export { createMemoryStore, MEMORY_SCOPES, validateEntry, writable };
 export type { MemoryScope, MemoryEntry, MemoryMode, MemoryModeReason, MemoryState, MemoryEvent, MemoryCommand, MemoryView };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

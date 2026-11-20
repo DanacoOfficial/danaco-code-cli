@@ -2,7 +2,7 @@
 /**
  * Moduł: memory/search — wyszukiwanie pełnotekstowe w pamięci.
  *
- * Odpowiedzialność: moduł udostępnia indeks wyszukiwania w modelu BM25 za abstrakcyjnym
+ * Odpowiedzialność: moduł udostępnia indeks wyszukiwania w probabilistycznym modelu rankingowym Okapi za abstrakcyjnym
  * interfejsem retrievera, co pozwala w przyszłości zastąpić go wyszukiwaniem wektorowym bez zmiany
  * punktów wywołania. Indeks obsługuje dodawanie i usuwanie dokumentów, zapytania z rankingiem
  * trafień oraz wyznaczanie fragmentów podświetlonych wokół dopasowanych tokenów.
@@ -14,18 +14,28 @@
  * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
  */
 
+/**
+ * Dokument indeksu wyszukiwania: identyfikator, tekst oraz opcjonalne pola nazwane.
+ */
 interface SearchDocument {
   readonly id: string;
   readonly text: string;
   readonly fields?: Readonly<Record<string, string>>;
 }
 
+/**
+ * Trafienie wyszukiwania: identyfikator dokumentu, wynik rankingowy oraz fragmenty z wyróżnieniem.
+ */
 interface SearchHit {
   readonly id: string;
   readonly score: number;
   readonly highlights: readonly string[];
 }
 
+/**
+ * Abstrakcja indeksu wyszukiwania udostępniająca dodawanie i usuwanie dokumentów, wyszukiwanie
+ * oraz liczbę dokumentów w indeksie.
+ */
 interface Retriever {
   add(document: SearchDocument): void;
   remove(id: string): boolean;
@@ -33,6 +43,9 @@ interface Retriever {
   readonly size: number;
 }
 
+/**
+ * Parametry rankingu Okapi: współczynnik nasycenia częstości terminu oraz współczynnik normalizacji długości.
+ */
 interface Bm25Params {
   readonly k1: number;
   readonly b: number;
@@ -41,9 +54,21 @@ interface Bm25Params {
 /** Wartości literaturowe: k1 = 1.2, b = 0.75. */
 const DEFAULT_BM25: Bm25Params = { k1: 1.2, b: 0.75 };
 
+/**
+ * Domyślna największa liczba trafień zwracanych przez wyszukiwanie.
+ */
 const DEFAULT_LIMIT = 10;
+/**
+ * Liczba znaków kontekstu po obu stronach dopasowania we fragmencie z wyróżnieniem.
+ */
 const SNIPPET_RADIUS = 40;
 
+/**
+ * Dzieli tekst na terminy złożone z liter i cyfr, sprowadzone do małych liter.
+ *
+ * @param text Tekst do podziału.
+ * @returns Lista terminów; dla tekstu bez liter i cyfr lista pusta.
+ */
 function tokenize(text: string): readonly string[] {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
@@ -130,3 +155,9 @@ function highlight(text: string, terms: readonly string[]): readonly string[] {
 
 export { tokenize, Bm25Index, highlight, DEFAULT_BM25, DEFAULT_LIMIT, SNIPPET_RADIUS };
 export type { SearchDocument, SearchHit, Retriever, Bm25Params };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

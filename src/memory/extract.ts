@@ -43,6 +43,9 @@ interface ExtractionPort {
 
 const EXTRACT_SOURCE = "extract_memories";
 
+/**
+ * Wpis pamięci zapisany przez wyciąg: identyfikator, zakres, rodzaj i treść.
+ */
 interface SavedEntry {
   readonly id: string;
   readonly scope: "project" | "user";
@@ -50,6 +53,10 @@ interface SavedEntry {
   readonly text: string;
 }
 
+/**
+ * Wynik zapisu pliku pamięci przez wyciąg: powodzenie wraz z zapisanym wpisem albo
+ * niepowodzenie wraz z komunikatem o przyczynie.
+ */
 type WriteOutcome = { ok: true; entry: SavedEntry | undefined } | { ok: false; message: string };
 
 /** Strona pamięci automatycznej widziana przez wyciąg. */
@@ -63,6 +70,11 @@ interface ExtractionHost {
   notify(text: string): void;
 }
 
+/**
+ * Ustawienia wyciągu wpisów pamięci: przełącznik włączenia, częstotliwość uruchamiania
+ * wyrażona liczbą tur, największa liczba analizowanych tur oraz czas oczekiwania na przebiegi
+ * w toku.
+ */
 interface ExtractionSettings {
   enabled: boolean;
   everyTurns: number;
@@ -329,3 +341,9 @@ class MemoryExtractor {
 
 export { MemoryExtractor, wroteToMemory };
 export type { ExtractionHost, ExtractionPort, ExtractionSettings, SavedEntry, TurnRequest, WriteOutcome };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

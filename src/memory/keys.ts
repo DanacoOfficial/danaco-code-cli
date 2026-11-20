@@ -82,6 +82,12 @@ interface MemoryConfig {
   withheldReportLimit: number;
 }
 
+/**
+ * Rozwiązuje konfigurację pamięci na podstawie zmiennych środowiskowych.
+ *
+ * @param env Źródło zmiennych środowiskowych, z którego odczytywane są klucze konfiguracji.
+ * @returns Konfiguracja pamięci z nazwami plików i katalogów instrukcji oraz limitami wpisów.
+ */
 function resolveMemoryConfig(env: EnvSource): MemoryConfig {
   const values = readGroup(MEMORY, env);
   return {
@@ -160,3 +166,9 @@ function autoMemoryDirectory(config: MemoryConfig, home: string, projectRoot: st
 
 export { MEMORY, autoMemoryDirectory, resolveMemoryConfig };
 export type { MemoryConfig };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

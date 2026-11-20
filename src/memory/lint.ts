@@ -14,23 +14,36 @@
  * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
  */
 
+/**
+ * Wywołujący kontrolę zapisu: tryb interaktywny odrzuca niedozwoloną treść, a tryb tła ją oczyszcza.
+ */
 type LintCaller = "interactive" | "background";
 
+/**
+ * Ustalenia kontroli treści: obecność znaków niewidocznych oraz obecność znaczników kontekstu.
+ */
 interface LintFindings {
   readonly hidden: boolean;
   readonly tags: boolean;
 }
 
+/**
+ * Rozstrzygnięcie kontroli zapisu: treść dozwolona, treść oczyszczona wraz z ustaleniami albo
+ * zapis odrzucony wraz z komunikatem i ustaleniami.
+ */
 type LintVerdict =
   | { readonly action: "allowed"; readonly content: string }
   | { readonly action: "stripped"; readonly content: string; readonly findings: LintFindings }
   | { readonly action: "refused"; readonly message: string; readonly findings: LintFindings };
 
-/** ZWNJ, ZWJ i selektory wariantu VS15/VS16 są częścią pisma. */
+/** ZWNJ, ZWJ i selektory wariantu tekstowego i graficznego są częścią pisma. */
 const KEPT_CODE_POINTS: ReadonlySet<number> = new Set([0x200c, 0x200d, 0xfe0e, 0xfe0f]);
 const HIDDEN_CLASS = /^[\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Default_Ignorable_Code_Point}]$/u;
 const PATH_BREAKS = /[\p{Cc}\u2028\u2029]/u;
 
+/**
+ * Nazwy znaczników kontekstu Code CLI, których obecność w treści zapisu podlega kontroli.
+ */
 const CONTEXT_TAGS: readonly string[] = [
   "system-reminder",
   "system_reminder",
@@ -121,3 +134,9 @@ function lintMemoryWrite(path: string, content: string, caller: LintCaller): Lin
 
 export { CONTEXT_TAGS, lintMemoryWrite, stripContent };
 export type { LintCaller, LintFindings, LintVerdict };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
