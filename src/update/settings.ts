@@ -16,6 +16,7 @@ import { API_GATEWAY, normalizeGatewayUrl } from "../config/config.ts";
 import type { EnvSource } from "../config/env.ts";
 import { UpdateError } from "./errors.ts";
 
+/** Grupa zmiennych aktualizacji: adres, kanał, ścieżka manifestu oraz identyfikator klucza. */
 const UPDATE = defineGroup("UPDATE", {
   URL: { kind: "optional" },
   CHANNEL: { kind: "string", fallback: "stable" },
