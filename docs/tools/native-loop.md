@@ -1,24 +1,33 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!--
+Dokument:         Pętla agenta i doręczanie zdarzeń narzędzi wbudowanych w Danaco Code CLI
+Odpowiedzialność: Dokument opisuje prowadzenie tur rozmowy przy narzędziach wykonywanych w tle: przyjęcie wywołania, wejście zdarzeń do rozmowy, sygnały pętli, zamknięcie i wznowienie sesji.
+Zależności:       Moduły src/engine, src/tools oraz src/session.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Pętla agenta i doręczanie zdarzeń narzędzi wbudowanych w Danaco Code CLI
 
-Dokument opisuje, jak Danaco Code CLI (repozytorium `/danaco-nexus/danaco-projects/danaco-code`) prowadzi tury rozmowy przy narzędziach wykonywanych w tle: przyjęcie wywołania, wejście zdarzeń do rozmowy, rozpoczęcie tury zdarzeniem, sygnały pętli, zamknięcie i wznowienie sesji. Wszystkie ścieżki są bezwzględne. Liczby pochodzą z uruchomień z 19.11.2026 (Bun 1.4.2, TypeScript 7.0.2).
+Dokument opisuje, jak Danaco Code CLI (repozytorium produktu) prowadzi tury rozmowy przy narzędziach wykonywanych w tle: przyjęcie wywołania, wejście zdarzeń do rozmowy, rozpoczęcie tury zdarzeniem, sygnały pętli, zamknięcie i wznowienie sesji. Ścieżki bez przedrostka odnoszą się do katalogu głównego repozytorium. Liczby pochodzą z uruchomień testów i kontroli typów.
 
 ## 1. Moduły
 
 | Moduł | Zawartość |
 |---|---|
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/loop.ts` | `runLoop`: żądanie do modelu, wykonanie wywołań, wstrzyknięcie zdarzeń przed każdym żądaniem (`injectDeliveries`), kompakcja |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/deliveries.ts` | `DeliveryInbox`: kolejka zdarzeń doręczenia, łączenie w jedną wiadomość, limity, wybudzenie |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/turns.ts` | `TurnDriver`: tura z wiadomości Operatora (`send`), tura ze zdarzeń (`resume`), tury do wyczerpania zadań w tle (`settle`), port wybudzeń `wake`, wykaz tur, przerwanie, odcięcie końca rozmowy |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/signals.ts` | `LoopSignals` i `loopSignals(identyfikator sesji)`: typowane sygnały pętli |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/native-link.ts` | `createNativeLink`: otwarcie narzędzi sesji, kanał doręczeń do skrzynki, liczba zadań w tle, kompakcja, koniec tury i wydanie kolejki Operatora, zamknięcie |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/operator-link.ts` | `connectOperator`: sesja Operatora (`/danaco-nexus/danaco-projects/danaco-code/src/operator/session.ts`) dostaje sygnały pętli, wejście wiadomości (`LoopPort`), model sesji (`ModelPort`) i wydanie kolejki poza końcem tury |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/conversation.ts` | sterowanie rozmową dla `SessionRewind` (interfejs `conversation`) |
-| `/danaco-nexus/danaco-projects/danaco-code/src/engine/engine.ts` | złożenie: `Engine.send`, `resume`, `settle`, `wake`, `signals`, `turns`, `close` |
-| `/danaco-nexus/danaco-projects/danaco-code/src/tools/bindings/loop.ts` | opcja `turnSignal` i interfejs `conversation` dla `createNative` |
-| `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/session.ts` | sesja narzędzi; zdarzenie trafia do odbiorców (`subscribe`), a bez odbiorcy do kolejki `drain()` |
-| `/danaco-nexus/danaco-projects/danaco-code/src/launcher/boot.ts` | `BootedSession.shutdown(powód)`: zamknięcie z oczekiwaniem na rozliczenie narzędzi |
-| `/danaco-nexus/danaco-projects/danaco-code/src/service/runner.ts` | tryb usługi: tura ze zdarzeń w kolejce tur, dokończenie po końcu wejścia, `engine.close` |
+| `src/engine/loop.ts` | `runLoop`: żądanie do modelu, wykonanie wywołań, wstrzyknięcie zdarzeń przed każdym żądaniem (`injectDeliveries`), kompakcja |
+| `src/engine/deliveries.ts` | `DeliveryInbox`: kolejka zdarzeń doręczenia, łączenie w jedną wiadomość, limity, wybudzenie |
+| `src/engine/turns.ts` | `TurnDriver`: tura z wiadomości Operatora (`send`), tura ze zdarzeń (`resume`), tury do wyczerpania zadań w tle (`settle`), port wybudzeń `wake`, wykaz tur, przerwanie, odcięcie końca rozmowy |
+| `src/engine/signals.ts` | `LoopSignals` i `loopSignals(identyfikator sesji)`: typowane sygnały pętli |
+| `src/engine/native-link.ts` | `createNativeLink`: otwarcie narzędzi sesji, kanał doręczeń do skrzynki, liczba zadań w tle, kompakcja, koniec tury i wydanie kolejki Operatora, zamknięcie |
+| `src/engine/operator-link.ts` | `connectOperator`: sesja Operatora (`src/operator/session.ts`) dostaje sygnały pętli, wejście wiadomości (`LoopPort`), model sesji (`ModelPort`) i wydanie kolejki poza końcem tury |
+| `src/engine/conversation.ts` | sterowanie rozmową dla `SessionRewind` (interfejs `conversation`) |
+| `src/engine/engine.ts` | złożenie: `Engine.send`, `resume`, `settle`, `wake`, `signals`, `turns`, `close` |
+| `src/tools/bindings/loop.ts` | opcja `turnSignal` i interfejs `conversation` dla `createNative` |
+| `src/tools/bridge/session.ts` | sesja narzędzi; zdarzenie trafia do odbiorców (`subscribe`), a bez odbiorcy do kolejki `drain()` |
+| `src/launcher/boot.ts` | `BootedSession.shutdown(powód)`: zamknięcie z oczekiwaniem na rozliczenie narzędzi |
+| `src/service/runner.ts` | tryb usługi: tura ze zdarzeń w kolejce tur, dokończenie po końcu wejścia, `engine.close` |
 
 ## 2. Wywołanie narzędzia i koniec tury
 
@@ -52,9 +61,9 @@ work-3 Stat [done, 4 ms]
 </task-notification>
 ```
 
-Znacznik `<task-notification>` jest tym samym, po którym hooki Code CLI (`/danaco-nexus/danaco-projects/danaco-code/src/hooks/danaco/work-mode/session-role.ts`, `control-base.ts`, `session/session-hook/title.ts`) rozpoznają treść służbową, więc tura ze zdarzeń nie jest liczona jako wiadomość człowieka. Kolejność zdarzeń w bloku jest kolejnością doręczenia.
+Znacznik `<task-notification>` jest tym samym, po którym hooki Code CLI (`src/hooks/danaco/work-mode/session-role.ts`, `control-base.ts`, `session/session-hook/title.ts`) rozpoznają treść służbową, więc tura ze zdarzeń nie jest liczona jako wiadomość człowieka. Kolejność zdarzeń w bloku jest kolejnością doręczenia.
 
-Limity (zmienne `DANACO_ENGINE_…`, odczyt w `/danaco-nexus/danaco-projects/danaco-code/src/engine/keys.ts`):
+Limity (zmienne `DANACO_ENGINE_…`, odczyt w `src/engine/keys.ts`):
 
 | Zmienna | Domyślnie | Działanie |
 |---|---|---|
@@ -71,14 +80,14 @@ Mechanizm jest jeden: port `Engine.wake` i metody `Engine.resume` oraz `Engine.s
 
 | Host | Działanie |
 |---|---|
-| Terminal (`/danaco-nexus/danaco-projects/danaco-code/src/cli.ts`), tryb wydruku i interaktywny | `Engine.send(tekst, zdarzenia, sygnał)` prowadzi turę Operatora, a po niej tury ze zdarzeń, dopóki działają zadania agenta w tle albo zdarzenia czekają; przerwanie sygnałem kończy oczekiwanie i zostawia zadania w tle |
-| Tryb usługi (`/danaco-nexus/danaco-projects/danaco-code/src/service/runner.ts`) | `send(…, { follow: false })` kończy się po jednej turze; `wake.subscribe` i kontrola po każdej turze ustawiają w kolejce turę ze zdarzeń (`resume`), z własnym wierszem `result`; po końcu wejścia sesja trwa do rozliczenia zadań w tle (`wake.next`) |
+| Terminal (`src/cli.ts`), tryb wydruku i interaktywny | `Engine.send(tekst, zdarzenia, sygnał)` prowadzi turę Operatora, a po niej tury ze zdarzeń, dopóki działają zadania agenta w tle albo zdarzenia czekają; przerwanie sygnałem kończy oczekiwanie i zostawia zadania w tle |
+| Tryb usługi (`src/service/runner.ts`) | `send(…, { follow: false })` kończy się po jednej turze; `wake.subscribe` i kontrola po każdej turze ustawiają w kolejce turę ze zdarzeń (`resume`), z własnym wierszem `result`; po końcu wejścia sesja trwa do rozliczenia zadań w tle (`wake.next`) |
 
-Tryb usługi zapisuje każde zdarzenie kontekstu agenta wierszem `system` / `tool_delivery` (`/danaco-nexus/danaco-projects/danaco-code/src/service/tool-events.ts`) w chwili doręczenia, także między turami; źródłem jest `Engine.onDelivery`.
+Tryb usługi zapisuje każde zdarzenie kontekstu agenta wierszem `system` / `tool_delivery` (`src/service/tool-events.ts`) w chwili doręczenia, także między turami; źródłem jest `Engine.onDelivery`.
 
 Oczekiwanie odbywa się po stronie hosta między turami; model w tym czasie nie ma otwartego żądania. Zadania Operatora, okna asystentów, procesy usługowe i zadania odroczone nie przedłużają sesji.
 
-Narzędzie `ScheduleWakeup` równoległej przebudowy ma wykonawcę na tym samym mechanizmie (`nativeWakeupResolver` w `/danaco-nexus/danaco-projects/danaco-code/src/tools/schedule/native-wakeup.ts`, agent `agents`): wybudzenie czasowe jest jednorazowym przypomnieniem harmonogramu natywnego, które nadchodzi zdarzeniem kanału doręczeń i zaczyna turę przez skrzynkę. Rejestr (`/danaco-nexus/danaco-projects/danaco-code/src/tools/registry.ts`, funkcja `remainingToolDefinitions`) tworzy narzędzie wywołaniem `createScheduleWakeupTool()` bez argumentu, czyli z wykonawcą pamięciowym `InMemoryWakeupScheduler`, który zapisuje uchwyt i niczego nie wybudza; do podłączenia pozostaje przekazanie `nativeWakeupResolver()`.
+Narzędzie `ScheduleWakeup` równoległej przebudowy ma wykonawcę na tym samym mechanizmie (`nativeWakeupResolver` w `src/tools/schedule/native-wakeup.ts`, agent `agents`): wybudzenie czasowe jest jednorazowym przypomnieniem harmonogramu natywnego, które nadchodzi zdarzeniem kanału doręczeń i zaczyna turę przez skrzynkę. Rejestr (`src/tools/registry.ts`, funkcja `remainingToolDefinitions`) tworzy narzędzie wywołaniem `createScheduleWakeupTool()` bez argumentu, czyli z wykonawcą pamięciowym `InMemoryWakeupScheduler`, który zapisuje uchwyt i niczego nie wybudza; do podłączenia pozostaje przekazanie `nativeWakeupResolver()`.
 
 ## 5. Sygnały pętli
 
@@ -119,7 +128,7 @@ Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punk
 | `sideEffects(narzędzie)` | skutki uboczne z rejestru narzędzi sesji |
 | `session.onQueueChange(odbiorca)` | zmiana kolejki przy braku trwającej tury wywołuje `NativeLink.queueChanged()`: sygnał z `turn_id` ostatniej tury zakończonej raportem wydaje pozycję od razu, także gdy zadania agenta działają w tle; tura, która już wydała pozycję, nie wyda drugiej (`turn_used`), a pozycja wydana i czekająca w skrzynce wstrzymuje wydanie |
 
-Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji Operatora (`operatorSessions.get(katalog sesji)?.operatorEvent(zdarzenie)` w `/danaco-nexus/danaco-projects/danaco-code/src/tools/bridge/session.ts`).
+Zdarzenia zadań Operatora i okien asystentów sesja narzędzi przekazuje sesji Operatora (`operatorSessions.get(katalog sesji)?.operatorEvent(zdarzenie)` w `src/tools/bridge/session.ts`).
 
 ## 6. Zamknięcie, wznowienie, kompakcja, zapis
 
@@ -142,11 +151,17 @@ Polecenie `/rewind` bez argumentu wypisuje tury z punktami kontrolnymi, a `/rewi
 
 | Kontrola | Plik |
 |---|---|
-| skrzynka: kolejność, łączenie, limity, przepełnienie, wybudzenie (13 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/deliveries.test.ts` |
-| tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora (także przy zadaniu w tle), blokada hooka, hooki wyniku, przerwanie, zamknięcie, zadanie utracone (14 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/turns.test.ts` |
-| powiązanie z narzędziami natywnymi: `attach` po zamknięciu, zamknięcie sesji narzędzi wszystkich katalogów połączenia, wydanie kolejki po zmianie przy bezczynnym modelu w ramach ostatniej tury z raportem, pozycja czekająca w skrzynce, pozycja odłożona za wynikiem w ocenie hooków, wydania po kolei (6 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/native-link.test.ts` |
-| sesja złożona przez `createEngine` na zastępczym serwerze modelu: narzędzie w tle, tura ze zdarzenia, wykaz startowy, transkrypt, dziennik żądań, zamknięcie (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/session.test.ts` |
-| sygnały (4 testy), sterowanie rozmową i połączenie `loop` (8 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/signals.test.ts`, `conversation.test.ts` |
-| tryb usługi: tura ze zdarzeń w bezczynności i po turze, zamknięcie narzędzi, wiersz `tool_delivery` (3 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/service/runner.test.ts` |
-| połączenie z sesją Operatora: wiadomość między turami, wiadomość koordynatora, kontekst, role rozmowy, sygnały i kolejka (5 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/operator-link.test.ts` |
-| zamknięcie sesji terminala (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/launcher/boot.test.ts` |
+| skrzynka: kolejność, łączenie, limity, przepełnienie, wybudzenie (13 testów) | `tests/engine/deliveries.test.ts` |
+| tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora (także przy zadaniu w tle), blokada hooka, hooki wyniku, przerwanie, zamknięcie, zadanie utracone (14 testów) | `tests/engine/turns.test.ts` |
+| powiązanie z narzędziami natywnymi: `attach` po zamknięciu, zamknięcie sesji narzędzi wszystkich katalogów połączenia, wydanie kolejki po zmianie przy bezczynnym modelu w ramach ostatniej tury z raportem, pozycja czekająca w skrzynce, pozycja odłożona za wynikiem w ocenie hooków, wydania po kolei (6 testów) | `tests/engine/native-link.test.ts` |
+| sesja złożona przez `createEngine` na zastępczym serwerze modelu: narzędzie w tle, tura ze zdarzenia, wykaz startowy, transkrypt, dziennik żądań, zamknięcie (1 test) | `tests/engine/session.test.ts` |
+| sygnały (4 testy), sterowanie rozmową i połączenie `loop` (8 testów) | `tests/engine/signals.test.ts`, `conversation.test.ts` |
+| tryb usługi: tura ze zdarzeń w bezczynności i po turze, zamknięcie narzędzi, wiersz `tool_delivery` (3 testy) | `tests/service/runner.test.ts` |
+| połączenie z sesją Operatora: wiadomość między turami, wiadomość koordynatora, kontekst, role rozmowy, sygnały i kolejka (5 testów) | `tests/engine/operator-link.test.ts` |
+| zamknięcie sesji terminala (1 test) | `tests/launcher/boot.test.ts` |
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
