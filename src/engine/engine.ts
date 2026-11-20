@@ -54,6 +54,10 @@ import type { LoopSignals } from "./signals.ts";
 import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
+import { createCacheInspector } from "../cache/inspection.ts";
+import type { CacheInspection } from "../cache/inspection.ts";
+import { createMarkerSelector, plannerName } from "../cache/planner-select.ts";
+import { SNAPSHOT_FILE } from "../cache/request-snapshot.ts";
 import { TurnDriver } from "./turns.ts";
 import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
 import { connectPrograms } from "../programs/connectors.ts";
@@ -157,6 +161,8 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Cache promptu sesji dla Operatora: stan z dziennika i panel liczony na żądanie. */
+  cache(): CacheInspection;
 }
 
 // Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
@@ -336,6 +342,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const cachePlanner = createMarkerSelector(plannerName(options.env), cacheKeys);
   const cacheRequest = createCacheRequestContext({
     env: options.env,
     cwd: options.cwd,
@@ -344,6 +351,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     group,
     resumed: options.resume !== undefined,
     journal: () => ({ journal, sessionId: session.id }),
+    selectMarkers: cachePlanner.select,
   });
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
@@ -401,7 +409,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   const recordUsage = (message: Message, requestId: string): void =>
     record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
-  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay() });
+  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay(), planner: cachePlanner.name });
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
@@ -466,6 +474,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
+  const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: cachePlanner.name, file: () => join(session.dir, SNAPSHOT_FILE) });
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
     return runLoop({
@@ -475,7 +484,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions, cacheKeys.boundaryMarker),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
-      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(next, { signal: abort })),
+      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(cacheInspector.observe(next), { signal: abort })),
       execute,
       prepare: cacheRequest.prepare,
       compaction: {
@@ -579,6 +588,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     accounts,
     group,
     gateway,
+    cache: () => cacheInspector.inspect(journal.replay()),
     setModel(next) {
       model = next;
     },

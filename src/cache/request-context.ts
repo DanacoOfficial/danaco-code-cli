@@ -27,6 +27,7 @@ interface JournalPort {
 interface CacheRequestOptions extends TtlSourceOptions {
   resumed: boolean;
   journal(): JournalPort;
+  selectMarkers?: RequestHookOptions["selectMarkers"];
 }
 
 /** Wskazówka wywołującego, na przykład źródło `compact` i pominięcie zapisu przy kompaktacji. */
@@ -68,7 +69,13 @@ function createCacheRequestContext(options: CacheRequestOptions): CacheRequestCo
       const querySource = hint.querySource ?? source.querySource;
       const ttl: TtlContext = { ...source.context(params.model), querySource };
       const caching = ttl.cachingDisabledForModel !== true && !source.keys.simulateProxy;
-      const hookOptions: RequestHookOptions & { requestLevelMarker: boolean } = { ...hint, querySource, ttl, requestLevelMarker: evict.active && caching };
+      const hookOptions: RequestHookOptions & { requestLevelMarker: boolean } = {
+        ...hint,
+        querySource,
+        ttl,
+        requestLevelMarker: evict.active && caching,
+        ...(options.selectMarkers !== undefined ? { selectMarkers: options.selectMarkers } : {}),
+      };
       const { params: planned, plan } = applyRequestPlan(params, source.keys, hookOptions);
       const next = evict.apply(planned, resolveMessagesTtl(source.keys, plan.systemTtl.ttl, true), caching);
       record(plannedPayload(ttl, plan, next));

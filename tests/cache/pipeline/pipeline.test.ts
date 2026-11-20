@@ -42,6 +42,3 @@ test("zaślepka rejestruje żądanie sesji ze znacznikami cache, betami i zapise
   expect(usage["cache_read_input_tokens"]).toBe(3000);
   expect(usage["output_tokens"]).toBe(7);
 });
-
-test.todo("D operator: polecenie /cache zwraca panel z księgą, planem znaczników, wyjaśnieniem unieważnienia i symulacją");
-test.todo("D operator: DANACO_CACHE_PLANNER=allocator zmienia planistę, a domyślny planista jest zgodny z pierwowzorem");

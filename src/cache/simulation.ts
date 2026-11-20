@@ -1,8 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Porównanie scenariuszy (przypięcia, polityka) z planem bazowym bez wpływu na stan allocatora.
+// Porównanie scenariuszy (przypięcia, polityka) i planu z żądania z planem bazowym allocatora.
 
 import type { Allocator, AllocatorInput, CachePlan } from "./allocator.ts";
 import type { PolicyMode } from "./keys.ts";
@@ -26,26 +27,27 @@ interface Simulation {
   rows: SimulationRow[];
 }
 
+function row(label: string, plan: CachePlan, baseline: CachePlan): SimulationRow {
+  return {
+    label,
+    breakpoints: plan.breakpoints.length,
+    expectedGain: plan.expectedGain,
+    deltaGain: plan.expectedGain - baseline.expectedGain,
+    ttls: plan.breakpoints.map((b) => b.ttl).join(","),
+  };
+}
+
 /** Nieprawidłowy plan bazowy daje undefined, a scenariusz z błędem jest pomijany. */
-function simulate(allocator: Allocator, input: AllocatorInput, scenarios: readonly Scenario[]): Simulation | undefined {
+function simulate(allocator: Allocator, input: AllocatorInput, scenarios: readonly Scenario[], observed?: { label: string; plan: CachePlan }): Simulation | undefined {
   const base = allocator.plan(input);
   if (!base.ok) return undefined;
   const rows = scenarios.flatMap((scenario) => {
     const pins = scenario.pins ?? input.pins;
     const policy = scenario.policy ?? input.policy;
     const result = allocator.plan({ blocks: input.blocks, ...(pins !== undefined ? { pins } : {}), ...(policy !== undefined ? { policy } : {}) });
-    if (!result.ok) return [];
-    return [
-      {
-        label: scenario.label,
-        breakpoints: result.value.breakpoints.length,
-        expectedGain: result.value.expectedGain,
-        deltaGain: result.value.expectedGain - base.value.expectedGain,
-        ttls: result.value.breakpoints.map((b) => b.ttl).join(","),
-      },
-    ];
+    return result.ok ? [row(scenario.label, result.value, base.value)] : [];
   });
-  return { baseline: base.value, rows };
+  return { baseline: base.value, rows: observed === undefined ? rows : [row(observed.label, observed.plan, base.value), ...rows] };
 }
 
 export { simulate };

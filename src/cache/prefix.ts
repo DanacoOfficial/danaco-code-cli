@@ -1,9 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Hash bloku i łańcuch hashy prefiksów; wynika z niego, od którego bloku prefiks przestał być
-// stabilny.
+// Hash bloku i łańcuch hashy prefiksów.
 
 import type { Block } from "./block.ts";
 import type { HashName } from "./keys.ts";
@@ -55,9 +55,5 @@ function prefixChain(hasher: Hasher, blocks: readonly Block[]): PrefixNode[] {
   return chain;
 }
 
-function prefixHashAt(chain: readonly PrefixNode[], index: number): string | undefined {
-  return chain[index]?.prefixHash;
-}
-
-export { blockHash, canonical, createHasher, prefixChain, prefixHashAt };
+export { blockHash, createHasher, prefixChain };
 export type { Hasher, PrefixNode };

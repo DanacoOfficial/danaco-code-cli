@@ -19,13 +19,10 @@ const CACHE_POLICY = defineGroup("CACHE", {
   POLICY: { kind: "string", fallback: "balanced" },
   T1_MIN_AGE_TURNS: { kind: "number", fallback: 3 },
   FORECAST_ALPHA: { kind: "number", fallback: 0.3 },
-  STABILITY_WINDOW: { kind: "number", fallback: 20 },
   STABILITY_T0: { kind: "number", fallback: 0.95 },
   STABILITY_T1: { kind: "number", fallback: 0.8 },
   STABILITY_T2: { kind: "number", fallback: 0.4 },
-  LEDGER_RETENTION: { kind: "number", fallback: 1000 },
   ESTIMATOR_CHARS_PER_TOKEN: { kind: "number", fallback: 3.6 },
-  PANEL_REFRESH_MS: { kind: "number", fallback: 500 },
   EXPLAIN: { kind: "boolean", fallback: true },
   HASH: { kind: "string", fallback: "sha256" },
   TTL_FORCE_5M: { kind: "boolean", fallback: false },
@@ -68,11 +65,8 @@ interface CacheKeys {
   policy: PolicyMode;
   t1MinAgeTurns: number;
   forecastAlpha: number;
-  stabilityWindow: number;
   stability: { T0: number; T1: number; T2: number };
-  ledgerRetention: number;
   charsPerToken: number;
-  panelRefreshMs: number;
   explain: boolean;
   hash: HashName;
   ttlForce5m: boolean;
@@ -138,11 +132,8 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
     policy: asPolicy(policy.POLICY),
     t1MinAgeTurns: policy.T1_MIN_AGE_TURNS,
     forecastAlpha: policy.FORECAST_ALPHA,
-    stabilityWindow: policy.STABILITY_WINDOW,
     stability: { T0: policy.STABILITY_T0, T1: policy.STABILITY_T1, T2: policy.STABILITY_T2 },
-    ledgerRetention: policy.LEDGER_RETENTION,
     charsPerToken: policy.ESTIMATOR_CHARS_PER_TOKEN,
-    panelRefreshMs: policy.PANEL_REFRESH_MS,
     explain: policy.EXPLAIN,
     hash: asHash(policy.HASH),
     ttlForce5m: policy.TTL_FORCE_5M,

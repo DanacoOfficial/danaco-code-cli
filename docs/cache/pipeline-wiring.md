@@ -369,7 +369,11 @@ Allocator zostaje i jest wpięty jako planista alternatywny wybierany zmienną `
    wykazana, dlatego domyślnym planistą jest `prototype`. D dostarcza test porównawczy na zaślepce (10 tur, suma
    `cache_read_input_tokens` liczona przez zaślepkę z najdłuższego wspólnego oznaczonego prefiksu); jeżeli `allocator`
    przegrywa, panel symulacji pokazuje różnicę, a ustawienie pozostaje opcją Operatora.
-
+4. Wynik testu porównawczego (`tests/cache/pipeline/operator.test.ts`, zaślepka liczy odczyt z najdłuższego zapisanego
+   prefiksu w oknie 20 bloków przed znacznikiem, 4 znaki na token, 10 tur po 6000 znaków wiadomości i odpowiedzi):
+   `prototype` 295 904 tokenów odczytu, `allocator` 261 192 (−11,7 %). Allocator nie stawia znacznika wiadomości w
+   pierwszym żądaniu (prognoza bez odstępu daje jeden odczyt i ujemny zysk zapisu), a od szóstej tury stawia go na
+   granicy T1/T2 zamiast na ostatniej wiadomości. Domyślnym planistą pozostaje `prototype`.
 ## 6. Szkielet testu potoku
 
 - `tests/cache/pipeline/gateway-stub.ts`:
