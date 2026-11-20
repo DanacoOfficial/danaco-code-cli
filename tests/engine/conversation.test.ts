@@ -13,6 +13,8 @@ import { DeliveryInbox, LoopSignals, TurnDriver, conversationFor, createConversa
 import type { ConversationControl, LoopEvents, LoopResult } from "../../src/engine/index.ts";
 import type { MessageParam } from "../../src/sdk/types.ts";
 import { loopBinding } from "../../src/tools/bindings/loop.ts";
+import { compactBoundary } from "../../src/core/compaction.ts";
+import type { CompactionOutcome } from "../../src/engine/compactor.ts";
 import { say, until } from "./helpers.ts";
 
 let dir = "";
@@ -24,6 +26,12 @@ let behavior: (events: LoopEvents, signal: AbortSignal) => Promise<LoopResult>;
 let driver: TurnDriver;
 let conversation: ConversationControl;
 const signal = (): AbortSignal => new AbortController().signal;
+
+/** Kompakcja pełna bez wiadomości zachowanych. */
+function compactionStub(): CompactionOutcome {
+  const boundary = compactBoundary("auto", 900_000, { messagesSummarized: 2 }, "boundary-1", "2026-01-01T00:00:00.000Z");
+  return { boundary, summary: { role: "user", content: "summary" }, kept: [], attachments: [], trigger: "auto", preTokens: 900_000, postTokens: 10, usage: undefined, ptlAttempts: 0, replacedByHook: false, keptRange: undefined };
+}
 
 /** Pętla zastępcza: odpowiedź modelu trafia do historii bez żądania. */
 async function reply(): Promise<LoopResult> {
@@ -117,7 +125,7 @@ test("stopping interrupts the turn in progress and returns after it has ended", 
 test("a compaction makes the earlier turns impossible to truncate and reports itself to the tools", async () => {
   await driver.send("one", {}, signal());
   behavior = async (events) => {
-    events.compacted?.(900_000);
+    events.compacted?.(compactionStub());
     return reply();
   };
   await driver.send("two", {}, signal());

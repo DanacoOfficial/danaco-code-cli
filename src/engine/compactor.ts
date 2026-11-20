@@ -1,0 +1,400 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Kompakcja w potoku sesji: zajętość kontekstu przed każdym żądaniem tury, próg z okna modelu minus
+// bufor, wyłącznik szybkiego ponownego zapełnienia i wyłącznik niepowodzeń, streszczenie wstępnie
+// liczone w tle, kompakcja po `prompt is too long` w turze oraz kompakcja ręczna i częściowa.
+
+import { basename, resolve, sep } from "node:path";
+import type { EnvSource } from "../config/index.ts";
+import { autoCompactThreshold, modelContextLevel, resolveAutoCompactWindow, shouldPrecompute } from "../core/autocompact.ts";
+import type { ContextLevelReport, ModelWindowInfo, WindowSource } from "../core/autocompact.ts";
+import { afterCompaction, contextCompactedEvent, liveTokens, nextTurn, roundGroups, thrashMessage, thrashStep, usageTokens } from "../core/compaction.ts";
+import type { ThrashState, UsageAnchor } from "../core/compaction.ts";
+import { modelWindowInfo } from "../core/context-window.ts";
+import type { EventInput } from "../core/event.ts";
+import { resolveCoreConfig } from "../core/keys.ts";
+import type { CoreConfig } from "../core/keys.ts";
+import { ModelCatalog, catalogDefaults } from "../core/model-catalog.ts";
+import { resolveMemoryConfig } from "../memory/keys.ts";
+import type { Message, MessageParam } from "../sdk/types.ts";
+import { NOT_ENOUGH_MESSAGES, PROMPT_TOO_LONG_NOTICE, partialSummaryPrompt, summaryPrompt } from "./compact-prompt.ts";
+import type { PartialDirection } from "./compact-prompt.ts";
+import { CompactFailure, compactSite, finishRun, replaceByHook, requestSummary, runCompaction } from "./compact-run.ts";
+import type { CompactPlan, CompactPorts, CompactRun, CompactionOutcome, HookPort, RunContext, SummaryReply } from "./compact-run.ts";
+import type { CompactStep, LoopCompaction, RequestBase } from "./loop.ts";
+
+/** Kompakcja na żądanie: instrukcje dodatkowe, a dla kompakcji częściowej numer tury i kierunek. */
+interface CompactRequest {
+  instructions?: string;
+  turn?: number;
+  direction?: PartialDirection;
+}
+
+interface Compactor extends LoopCompaction {
+  /** `index` to pozycja pierwszej wiadomości tury `request.turn` w historii. */
+  manual(request: CompactRequest, base: RequestBase, index?: number): Promise<CompactionOutcome>;
+  close(): void;
+}
+
+interface CompactorOptions {
+  env: EnvSource;
+  cwd: string;
+  sessionId: string;
+  hooks: HookPort;
+  record(event: EventInput): void;
+  notify(text: string): void;
+  now(): number;
+  maxTokens: number;
+  promptBody: string;
+}
+
+interface Facts {
+  info: ModelWindowInfo;
+  source: WindowSource;
+  used: number;
+  threshold: number;
+  level: ContextLevelReport["level"];
+  auto: boolean;
+}
+
+/** Streszczenie migawki historii liczone w tle; `snapshot` kończy się przed ostatnią odpowiedzią. */
+interface Precompute {
+  model: string;
+  snapshot: MessageParam[];
+  promise: Promise<void>;
+  reply?: SummaryReply;
+  failure?: string;
+}
+
+async function loadCatalog(config: CoreConfig): Promise<ModelCatalog> {
+  const defaults = catalogDefaults(config);
+  const loaded = await ModelCatalog.load(config.modelCatalogPath, defaults);
+  return loaded.ok ? loaded.value : new ModelCatalog([], defaults);
+}
+
+/** Pliki instrukcji i pamięci nie wracają jako ostatnio czytane pliki po kompakcji. */
+function memoryFiles(env: EnvSource): (path: string) => boolean {
+  const memory = resolveMemoryConfig(env);
+  const names = new Set([memory.instructionsFile, memory.localInstructionsFile, memory.indexFile, ...memory.extraInstructionFiles]);
+  const dir = memory.dir === "" ? undefined : resolve(memory.dir) + sep;
+  return (path) => names.has(basename(path)) || (dir !== undefined && path.startsWith(dir));
+}
+
+function startsWith(history: readonly MessageParam[], prefix: readonly MessageParam[]): boolean {
+  return prefix.length <= history.length && prefix.every((message, index) => history[index] === message);
+}
+
+function failureOf(failure: unknown): CompactFailure {
+  if (failure instanceof CompactFailure) return failure;
+  return new CompactFailure("api_error", failure instanceof Error ? failure.message : String(failure));
+}
+
+class SessionCompactor implements Compactor {
+  readonly #options: CompactorOptions;
+  readonly #config: CoreConfig;
+  readonly #catalog: ModelCatalog;
+  readonly #ports: CompactPorts;
+  readonly #background = new AbortController();
+  #anchor: UsageAnchor | undefined;
+  #thrash: ThrashState | undefined;
+  #failures = 0;
+  #breakerOpen = false;
+  #precompute: Precompute | undefined;
+
+  constructor(options: CompactorOptions, config: CoreConfig, catalog: ModelCatalog) {
+    this.#options = options;
+    this.#config = config;
+    this.#catalog = catalog;
+    this.#ports = {
+      hooks: options.hooks,
+      journal: (type, payload) => this.#record(type, payload),
+      notify: options.notify,
+      now: options.now,
+      cwd: options.cwd,
+      config,
+      maxTokens: options.maxTokens,
+      promptBody: options.promptBody,
+      excluded: memoryFiles(options.env),
+    };
+  }
+
+  started(): void {
+    this.#thrash = undefined;
+  }
+
+  continued(): void {
+    if (this.#thrash !== undefined) this.#thrash = nextTurn(this.#thrash);
+  }
+
+  async before(base: RequestBase): Promise<CompactStep> {
+    const facts = this.#facts(base);
+    if (!facts.auto || facts.used < facts.threshold) return this.#blocking(facts);
+    const step = thrashStep(this.#thrash, this.#config);
+    if (step.action === "trip") return this.#tripped(step.consecutiveRapidRefills);
+    const outcome = await this.#autoCompact(base, facts, step.consecutiveRapidRefills);
+    return outcome !== undefined ? { outcome } : this.#blocking(facts);
+  }
+
+  observed(message: Message, base: RequestBase): void {
+    const anchor = { tokens: usageTokens(message.usage), index: base.history.length - 1 };
+    this.#anchor = anchor;
+    if (this.#precompute !== undefined) return;
+    const facts = this.#facts(base);
+    if (!facts.auto || anchor.tokens >= facts.threshold) return;
+    if (shouldPrecompute(anchor.tokens, facts.info, undefined, this.#effective())) this.#startPrecompute(base, anchor.tokens);
+  }
+
+  /** `prompt is too long` w żądaniu tury: jedna kompakcja z zachowaniem ostatniej grupy rund. */
+  async overflow(base: RequestBase): Promise<CompactionOutcome | undefined> {
+    if (!this.#config.compactEnabled || roundGroups(base.history).length < 2) return undefined;
+    this.#record("context.compact.after_prompt_too_long", { messages: base.history.length });
+    try {
+      const run = await runCompaction(this.#context(base, base.signal), this.#plan(base, "auto", undefined, true));
+      return this.#applied(base, run);
+    } catch (failure) {
+      if (base.signal.aborted) throw failure;
+      this.#failed("auto", failureOf(failure));
+      return undefined;
+    }
+  }
+
+  async manual(request: CompactRequest, base: RequestBase, index?: number): Promise<CompactionOutcome> {
+    if (!this.#config.compactEnabled) throw new CompactFailure("disabled", "Compaction is turned off: DANACO_CONTEXT_COMPACT_ENABLED is false.");
+    const partial = request.direction !== undefined && index !== undefined;
+    try {
+      const run = await this.#manualRun(request, base, partial ? index : undefined);
+      this.#discard("post_compact_cleanup");
+      return this.#applied(base, run);
+    } catch (failure) {
+      const compact = failureOf(failure);
+      if (base.signal.aborted) throw failure;
+      if (partial) this.#record("context.compact.partial_failed", { reason: compact.reason, direction: request.direction ?? null, message: compact.message });
+      else this.#failed("manual", compact);
+      throw compact;
+    }
+  }
+
+  close(): void {
+    this.#background.abort(new DOMException("session closed", "AbortError"));
+    this.#precompute = undefined;
+  }
+
+  async #manualRun(request: CompactRequest, base: RequestBase, index: number | undefined): Promise<CompactRun> {
+    const context = this.#context(base, base.signal);
+    const site = await compactSite(context, "manual", request.instructions);
+    if (site.kind === "skip") throw new CompactFailure("hook_blocked", `Compaction skipped by a hook: ${site.reason}`);
+    if (site.kind === "replace") return replaceByHook(context, "manual", this.#used(base), site.messages);
+    if (index !== undefined && request.direction !== undefined) return runCompaction(context, this.#partialPlan(base, request, index, request.direction));
+    if (base.history.length === 0) throw new CompactFailure("not_enough_messages", NOT_ENOUGH_MESSAGES);
+    return runCompaction(context, this.#plan(base, "manual", request.instructions, false));
+  }
+
+  #effective(): CoreConfig {
+    const auto = this.#config.compactEnabled && this.#config.autoCompactEnabled && !this.#breakerOpen;
+    return auto === this.#config.autoCompactEnabled ? this.#config : { ...this.#config, autoCompactEnabled: auto };
+  }
+
+  #facts(base: RequestBase): Facts {
+    const config = this.#effective();
+    const info = modelWindowInfo(this.#catalog.contextWindowOf(base.model), this.#catalog.maxOutputOf(base.model).default, base.model, {});
+    const used = this.#used(base);
+    return {
+      info,
+      source: resolveAutoCompactWindow(info, undefined, config).source,
+      used,
+      threshold: autoCompactThreshold(info, undefined, config),
+      level: modelContextLevel(used, info, undefined, config).level,
+      auto: config.autoCompactEnabled,
+    };
+  }
+
+  #used(base: RequestBase): number {
+    return liveTokens(base.history, this.#anchor);
+  }
+
+  /** Poziom blokady kończy turę bez żądania, gdy kompakcja automatyczna nie może jej zapobiec. */
+  #blocking(facts: Facts): CompactStep {
+    if (facts.level !== "blocked" || (facts.auto && facts.source === "auto")) return {};
+    this.#record("context.blocked", { used: facts.used });
+    this.#options.notify(PROMPT_TOO_LONG_NOTICE);
+    return { stop: { end: "blocking_limit", notice: PROMPT_TOO_LONG_NOTICE } };
+  }
+
+  #tripped(rapid: number): CompactStep {
+    const notice = thrashMessage(this.#config);
+    this.#record("context.compact.breaker", { kind: "rapid_refill", consecutiveRapidRefills: rapid });
+    this.#options.notify(notice);
+    return { stop: { end: "rapid_refill_breaker", notice } };
+  }
+
+  async #autoCompact(base: RequestBase, facts: Facts, rapid: number): Promise<CompactionOutcome | undefined> {
+    try {
+      const run = await this.#autoRun(base, facts);
+      if (run === undefined) return undefined;
+      this.#failures = 0;
+      this.#thrash = afterCompaction(run.outcome.boundary.uuid, rapid);
+      return this.#applied(base, run);
+    } catch (failure) {
+      if (base.signal.aborted) throw failure;
+      this.#failed("auto", failureOf(failure));
+      return undefined;
+    }
+  }
+
+  /** Źródło okna inne niż `auto` (zmienna, ustawienie) zachowuje ostatnią grupę rund, jak w pierwowzorze. */
+  async #autoRun(base: RequestBase, facts: Facts): Promise<CompactRun | undefined> {
+    if (roundGroups(base.history).length < 2) return undefined;
+    const context = this.#context(base, base.signal);
+    const site = await compactSite(context, "auto", undefined);
+    if (site.kind === "skip") {
+      this.#record("context.compact.skipped", { trigger: "auto", reason: site.reason });
+      return undefined;
+    }
+    if (site.kind === "replace") {
+      this.#discard("hook_rewrite");
+      return replaceByHook(context, "auto", facts.used, site.messages);
+    }
+    const precomputed = await this.#takePrecomputed(base, facts.used);
+    if (precomputed !== undefined) return precomputed;
+    return runCompaction(context, this.#plan(base, "auto", undefined, facts.source !== "auto"));
+  }
+
+  #plan(base: RequestBase, trigger: "auto" | "manual", instructions: string | undefined, keep: boolean): CompactPlan {
+    const history = [...base.history];
+    const after = keep ? (roundGroups(history).at(-1) ?? []) : [];
+    const summarized = history.slice(0, history.length - after.length);
+    const range = after.length > 0 ? { from: summarized.length, to: history.length, at: 1 } : undefined;
+    return {
+      trigger,
+      instructions,
+      prompt: (merged) => summaryPrompt(merged, this.#ports.promptBody),
+      history,
+      summarized: keep ? summarized : history,
+      before: [],
+      after,
+      resume: trigger === "auto",
+      preTokens: this.#used(base),
+      keptRange: range,
+    };
+  }
+
+  /** `from` streszcza turę `index` i późniejsze, zachowując początek; `up_to` streszcza początek. */
+  #partialPlan(base: RequestBase, request: CompactRequest, index: number, direction: PartialDirection): CompactPlan {
+    const history = [...base.history];
+    const head = history.slice(0, index);
+    const tail = history.slice(index);
+    if (head.length === 0 || tail.length === 0) throw new CompactFailure("not_enough_messages", NOT_ENOUGH_MESSAGES);
+    const from = direction === "from";
+    return {
+      trigger: "manual",
+      instructions: request.instructions,
+      prompt: (merged) => partialSummaryPrompt(merged, direction),
+      history,
+      summarized: from ? history : head,
+      before: from ? head : [],
+      after: from ? [] : tail,
+      resume: false,
+      preTokens: this.#used(base),
+      keptRange: from ? { from: 0, to: index, at: 0 } : { from: index, to: history.length, at: 1 },
+    };
+  }
+
+  #context(base: RequestBase, signal: AbortSignal): RunContext {
+    return { ports: this.#ports, base, signal, started: this.#options.now() };
+  }
+
+  #applied(base: RequestBase, run: CompactRun): CompactionOutcome {
+    base.history.splice(0, base.history.length, ...run.history);
+    this.#anchor = undefined;
+    const { outcome } = run;
+    const metadata = outcome.boundary.compactMetadata;
+    this.#options.record(
+      contextCompactedEvent(this.#options.sessionId, {
+        trigger: outcome.trigger,
+        preTokens: outcome.preTokens,
+        postTokens: outcome.postTokens,
+        messagesSummarized: metadata.messagesSummarized,
+        summaryId: outcome.boundary.uuid,
+      }),
+    );
+    return outcome;
+  }
+
+  /** Kolejne niepowodzenia kompakcji automatycznej do limitu wyłączają ją do końca sesji. */
+  #failed(trigger: "auto" | "manual", failure: CompactFailure): void {
+    this.#record("context.compact.failed", { trigger, reason: failure.reason, message: failure.message });
+    if (trigger === "manual") return;
+    this.#options.notify(failure.message);
+    if (failure.reason === "hook_blocked") return;
+    this.#failures += 1;
+    if (this.#failures < this.#config.compactFailureLimit) return;
+    this.#breakerOpen = true;
+    this.#record("context.compact.breaker", { kind: "failures", consecutiveFailures: this.#failures });
+    this.#options.notify(`Autocompact is turned off for the rest of this session after ${this.#failures} consecutive failures. Use /compact to compact manually.`);
+  }
+
+  #startPrecompute(base: RequestBase, tokens: number): void {
+    const snapshot = base.history.slice(0, -1);
+    if (snapshot.length === 0) return;
+    const context = this.#context({ ...base, history: snapshot }, this.#background.signal);
+    const entry: Precompute = { model: base.model, snapshot, promise: Promise.resolve() };
+    const prompt = summaryPrompt(undefined, this.#ports.promptBody);
+    entry.promise = requestSummary(context, snapshot, prompt).then(
+      (reply) => void (entry.reply = reply),
+      (failure: unknown) => void (entry.failure = failureOf(failure).reason),
+    );
+    this.#precompute = entry;
+    this.#record("context.compact.precomputed", { kind: "started", tokens, messages: snapshot.length });
+  }
+
+  #discard(reason: string): void {
+    if (this.#precompute === undefined) return;
+    this.#precompute = undefined;
+    this.#record("context.compact.precomputed", { kind: "discarded", reason });
+  }
+
+  /** Gotowe albo trwające przygotowanie zastępuje żądanie streszczenia; migawka musi być aktualna. */
+  async #takePrecomputed(base: RequestBase, used: number): Promise<CompactRun | undefined> {
+    const entry = this.#precompute;
+    if (entry === undefined) return undefined;
+    if (entry.model !== base.model) return void this.#discard("model_switch");
+    if (!startsWith(base.history, entry.snapshot)) return void this.#discard("covered_messages_changed");
+    this.#precompute = undefined;
+    await entry.promise;
+    if (entry.reply === undefined) {
+      this.#record("context.compact.precomputed", { kind: "failed", reason: entry.failure ?? "unknown" });
+      return undefined;
+    }
+    const history = [...base.history];
+    const after = history.slice(entry.snapshot.length);
+    const plan: CompactPlan = {
+      ...this.#plan(base, "auto", undefined, false),
+      summarized: entry.snapshot,
+      after,
+      preTokens: used,
+      keptRange: after.length > 0 ? { from: entry.snapshot.length, to: history.length, at: 1 } : undefined,
+      precomputed: true,
+    };
+    const run = await finishRun(this.#context(base, base.signal), plan, entry.reply);
+    this.#record("context.compact.precomputed", { kind: "applied", kept: after.length });
+    return run;
+  }
+
+  #record(type: string, payload: Record<string, unknown>): void {
+    if (this.#background.signal.aborted) return;
+    this.#options.record({ sessionId: this.#options.sessionId, type, payload, actor: "system" });
+  }
+}
+
+/** Katalog modeli daje okno i limit wyjścia modelu; pusty katalog daje wartości domyślne rdzenia. */
+async function openCompactor(options: CompactorOptions): Promise<Compactor> {
+  const config = resolveCoreConfig(options.env);
+  return new SessionCompactor(options, config, await loadCatalog(config));
+}
+
+export { openCompactor };
+export type { CompactRequest, Compactor, CompactorOptions };
+export type { CompactionOutcome, KeptRange } from "./compact-run.ts";
