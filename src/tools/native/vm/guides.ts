@@ -7,12 +7,14 @@
 // Odpowiedzialność: moduł odnajduje i odczytuje pliki dokumentacji właściwe dla puli i formy, zapisuje
 // dokumentację w obszarze sesji, składa opis i dane wyniku oraz wyodrębnia nagłówki i rozdziały
 // dokumentacji na potrzeby nawigacji.
-// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z typu ToolError
+// Zależności: moduł korzysta z funkcji systemu plików środowiska wykonawczego, z loadera zasobów
+// `readResource` sektora core Code CLI, z typu ToolError
 // rdzenia narzędzi, ze zbioru form i typu formy, z odczytu pola wejścia i typu wywołania, z typu Pool,
 // z typu ustawień oraz z nazwy obszaru sesji.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readResource } from "../../../core/resources.ts";
 import { ToolError } from "../core/index.ts";
 import { FORMS } from "./backend.ts";
 import type { VmForm } from "./backend.ts";
@@ -22,8 +24,8 @@ import type { Pool } from "./names.ts";
 import type { VmSettings } from "./settings.ts";
 import { AREA } from "./state.ts";
 
-/** Katalog dokumentacji dołączony do programu, w tym do kopii programu wbudowanej w Code CLI. */
-const PROGRAM_GUIDES = join(import.meta.dir, "guides");
+/** Ścieżka logiczna katalogu dokumentacji dołączonej do programu, odczytywanej loaderem zasobów. */
+const PROGRAM_GUIDES = "tools/native/vm/guides";
 const GUIDES_AREA = AREA + "/guides/";
 const HEADING = /^(#{2,3}) +(.+?)\s*$/;
 const CONTENTS = "Spis treści";
@@ -37,25 +39,17 @@ interface GuideRecord {
 }
 
 /**
- * Wyznacza katalog dokumentacji na podstawie ustawień.
- *
- * @param settings Ustawienia pakietu.
- * @returns Katalog wskazany w ustawieniach albo katalog dołączony do programu, gdy ustawienie jest puste.
- */
-function guidesDir(settings: VmSettings): string {
-  return settings.guidesDir === "" ? PROGRAM_GUIDES : settings.guidesDir;
-}
-
-/**
- * Składa ścieżkę pliku dokumentacji właściwego dla puli i formy.
+ * Składa ścieżkę dokumentacji właściwej dla puli i formy.
  *
  * @param settings Ustawienia pakietu.
  * @param environment Pula maszyny.
  * @param form Forma wykonania.
- * @returns Ścieżka pliku dokumentacji w katalogu dokumentacji.
+ * @returns Ścieżka pliku w katalogu wskazanym w ustawieniach albo, gdy ustawienie jest puste,
+ *   ścieżka logiczna zasobu dołączonego do programu.
  */
 function guidePath(settings: VmSettings, environment: Pool, form: VmForm): string {
-  return join(guidesDir(settings), environment + "-" + form + ".md");
+  const name = environment + "-" + form + ".md";
+  return settings.guidesDir === "" ? PROGRAM_GUIDES + "/" + name : join(settings.guidesDir, name);
 }
 
 /**
@@ -70,7 +64,7 @@ function guidePath(settings: VmSettings, environment: Pool, form: VmForm): strin
 function readGuide(settings: VmSettings, environment: Pool, form: VmForm): string {
   const path = guidePath(settings, environment, form);
   try {
-    return readFileSync(path, "utf8");
+    return settings.guidesDir === "" ? readResource(path) : readFileSync(path, "utf8");
   } catch {
     throw new ToolError("guide_unavailable", "Dokumentacja środowiska " + environment + " w formie " + form + " jest nieczytelna (" + path + ").", "Sprawdź DANACO_TOOLS_VM_GUIDES_DIR.");
   }

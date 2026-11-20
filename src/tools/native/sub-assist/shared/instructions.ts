@@ -4,21 +4,25 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readResource } from "../../../../core/resources.ts";
 import { ToolError } from "../../core/index.ts";
 import type { AssistantProfile } from "./profile.ts";
 
 const PROGRAM_DIRECTORY = join(import.meta.dir, "..");
+/** Ścieżka logiczna katalogu plików sterujących asystentami, odczytywanych loaderem zasobów. */
+const RESOURCE_DIRECTORY = "tools/native/sub-assist";
 
 interface Instructions {
   system: string;
   skill: string;
 }
 
-function readPart(directory: string, relative: string): string {
-  const path = join(directory, relative);
+/** Odczytuje plik sterujący z podanego katalogu albo, gdy katalog nie jest wskazany, z zasobów programu. */
+function readPart(directory: string | undefined, relative: string): string {
+  const path = directory === undefined ? `${RESOURCE_DIRECTORY}/${relative}` : join(directory, relative);
   let text: string;
   try {
-    text = readFileSync(path, "utf8");
+    text = directory === undefined ? readResource(path) : readFileSync(path, "utf8");
   } catch {
     throw new ToolError("instructions_missing", "Brak pliku sterującego asystentem: " + path + ".");
   }
@@ -26,8 +30,8 @@ function readPart(directory: string, relative: string): string {
   return text.trim();
 }
 
-/** Prompt systemowy i skill asystenta czytane z plików profilu przy każdym żądaniu. */
-function loadInstructions(profile: AssistantProfile, directory: string = PROGRAM_DIRECTORY): Instructions {
+/** Prompt systemowy i skill asystenta czytane z plików profilu przy każdym żądaniu; bez katalogu z zasobów programu. */
+function loadInstructions(profile: AssistantProfile, directory?: string): Instructions {
   return { system: readPart(directory, profile.systemFile), skill: readPart(directory, profile.skillFile) };
 }
 

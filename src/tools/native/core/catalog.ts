@@ -15,6 +15,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { tryReadResource } from "../../../core/resources.ts";
 import { ToolError } from "./contract.ts";
 import type { JsonSchemaObject, SideEffects, ToolDefinition } from "./contract.ts";
 import { family } from "./naming.ts";
@@ -45,8 +46,10 @@ const SKILL_SECTIONS: readonly string[] = ["Do czego służy", "Kiedy używać, 
 /** Sekcje części zasadniczej skilla doręczanej do kontekstu; pozostałe zostają w pliku. */
 const ESSENTIAL_SECTIONS: readonly string[] = ["Do czego służy", "Zasady działania", "Pułapki i typowe błędy"];
 
-/** Katalog pluginów rozwiązywany względem położenia modułu w czasie uruchomienia. */
+/** Katalog pluginów wbudowanych; jego pliki są odczytywane loaderem zasobów, a nie z dysku. */
 const DEFAULT_ROOT = join(import.meta.dir, "..", PLUGINS_DIRECTORY);
+/** Ścieżka logiczna katalogu pluginów wbudowanych w loaderze zasobów. */
+const PLUGINS_RESOURCES = "tools/native/" + PLUGINS_DIRECTORY;
 
 /** Pozycja narzędzia w manifeście pluginu: nazwa, opis krótki, program, ścieżka, efekty uboczne, rola Operatora i polecenia. */
 interface PluginToolEntry {
@@ -216,11 +219,21 @@ function serialize(value: unknown): string {
   return JSON.stringify(value, null, 2) + "\n";
 }
 
+/** Rozbiera treść JSON; zwraca `null`, gdy treści brak lub jest niepoprawna. */
+function parseJson(text: string | null): unknown {
+  if (text === null) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 /** Odczytuje i rozbiera plik JSON ze wskazanej ścieżki; zwraca `null`, gdy plik nie istnieje lub jest niepoprawny. */
 function readJson(path: string): unknown {
   if (!existsSync(path)) return null;
   try {
-    return JSON.parse(readFileSync(path, "utf8")) as unknown;
+    return parseJson(readFileSync(path, "utf8"));
   } catch {
     return null;
   }
@@ -334,8 +347,20 @@ class ToolCatalog {
     return join(this.root, this.plugin(name), TOOLS_DIRECTORY, name);
   }
 
+  /** Treść pliku pluginu o ścieżce względnej wobec katalogu pluginów; wartość pusta, gdy plik nie istnieje. */
+  #text(relative: string): string | null {
+    if (this.root === DEFAULT_ROOT) return tryReadResource(`${PLUGINS_RESOURCES}/${relative}`);
+    const path = join(this.root, relative);
+    if (!existsSync(path)) return null;
+    try {
+      return readFileSync(path, "utf8");
+    } catch {
+      return null;
+    }
+  }
+
   #manifest(plugin: string): PluginManifest | null {
-    if (!this.#manifests.has(plugin)) this.#manifests.set(plugin, readJson(join(this.root, plugin, PLUGIN_FILE)) as PluginManifest | null);
+    if (!this.#manifests.has(plugin)) this.#manifests.set(plugin, parseJson(this.#text(`${plugin}/${PLUGIN_FILE}`)) as PluginManifest | null);
     return this.#manifests.get(plugin) ?? null;
   }
 
@@ -362,11 +387,10 @@ class ToolCatalog {
   load(name: string): LoadedDefinition {
     const tool = this.#registry.get(name);
     if (tool === undefined) throw new ToolError("unknown_tool", "Narzędzie " + name.slice(0, 80) + " nie jest zarejestrowane.");
-    const directory = this.toolDirectory(name);
-    const stored = readJson(join(directory, SCHEMA_FILE)) as SchemaDocument | null;
+    const directory = `${this.plugin(name)}/${TOOLS_DIRECTORY}/${name}`;
+    const stored = parseJson(this.#text(`${directory}/${SCHEMA_FILE}`)) as SchemaDocument | null;
     const usable = stored !== null && typeof stored === "object" && stored.tool === name && stored.input_schema?.type === "object";
-    const skillPath = join(directory, SKILL_FILE);
-    const raw = existsSync(skillPath) ? readFileSync(skillPath, "utf8") : "";
+    const raw = this.#text(`${directory}/${SKILL_FILE}`) ?? "";
     const ready = raw.trim() !== "" && !raw.includes(SKELETON_MARKER);
     const skill = ready ? parseSkill(raw) : null;
     return {
@@ -377,7 +401,7 @@ class ToolCatalog {
       schema: usable ? stored : schemaDocument(tool),
       schemaSource: usable ? "plugin" : "code",
       skill: skill?.body ?? null,
-      skillPath: skill === null ? null : skillPath,
+      skillPath: skill === null ? null : join(this.toolDirectory(name), SKILL_FILE),
       essential: skill === null ? "" : essentialSkill(skill),
     };
   }

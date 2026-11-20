@@ -19,6 +19,8 @@
     "version:print": "bun src/cli.ts --version",
     "typecheck": "tsc -p tsconfig.json",
     "test": "bun test",
+    "embed:resources": "bun scripts/embed-resources.ts > src/generated/embedded-resources.ts",
+    "embed:check": "bun scripts/embed-resources.ts --check",
     "build:exe": "bun scripts/build-exe.ts",
     "format": "biome format --write ."
   },

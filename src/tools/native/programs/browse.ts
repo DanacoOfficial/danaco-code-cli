@@ -12,13 +12,14 @@
 // -----------------------------------------------------------------------------
 
 import { readFileSync } from "node:fs";
+import { readResource } from "../../../core/resources.ts";
 import { defineTool, ToolError } from "../core/index.ts";
 import type { ToolAnnotations, ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { openAccess, withWarning } from "./access.ts";
 import { readMarks } from "./cards.ts";
 import { categoriesList, categoryList, hitLine } from "./listing.ts";
 import type { ListingOptions } from "./listing.ts";
-import EMBEDDED_CATEGORY_NAMES from "./data/categories.json" with { type: "json" };
+import { DATA_RESOURCES } from "./settings.ts";
 
 const CATEGORY_QUERY_LIMIT = 30;
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -97,12 +98,12 @@ const catalogTool = defineTool<CatalogInput>({
  * Wczytuje tabelę nazw narzędzi kategorii odwzorowującą klucz kategorii na człon nazwy narzędzia
  * i opis. Tabela jest jedynym miejscem definiującym aliasy nazw kategorii.
  *
- * @param file Ścieżka pliku tabeli nazw kategorii; domyślnie tabela osadzona w pliku wykonywalnym.
+ * @param file Ścieżka pliku tabeli nazw kategorii; domyślnie zasób danych grupy programów odczytywany loaderem zasobów.
  * @returns Odwzorowanie klucza kategorii na wpis tabeli nazw.
  */
 function categoryNames(file?: string): Record<string, CategoryName> {
-  if (file === undefined) return EMBEDDED_CATEGORY_NAMES as Record<string, CategoryName>;
-  return JSON.parse(readFileSync(file, "utf8")) as Record<string, CategoryName>;
+  const text = file === undefined ? readResource(`${DATA_RESOURCES}/categories.json`) : readFileSync(file, "utf8");
+  return JSON.parse(text) as Record<string, CategoryName>;
 }
 
 /**

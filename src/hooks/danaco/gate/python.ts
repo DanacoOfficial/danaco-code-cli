@@ -7,6 +7,7 @@
 // kodowych, `posixpath`, `fnmatch`, `glob` z jednym poziomem i odczyt plików.
 
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readResource } from "../../../core/resources.ts";
 import { compareCodePoints } from "../../../shared/python-json.ts";
 import { pythonRepr } from "../hook-run.ts";
 import { PYTHON_SPACE_CLASS } from "../python-format.ts";
@@ -494,6 +495,11 @@ function loadJson(path: string): PyValue {
   return parsePythonJson(readText(path));
 }
 
+/** Wartość zasobu JSON o podanej ścieżce logicznej, odczytanego loaderem zasobów jak `loadJson`. */
+function loadJsonResource(logicalPath: string): PyValue {
+  return parsePythonJson(readResource(logicalPath).replace(/\r\n?/g, "\n"));
+}
+
 function eventValue(event: unknown): unknown {
   return typeof event === "string" ? parsePythonJson(event) : event;
 }
@@ -543,6 +549,7 @@ export {
   readText,
   readTextReplacing,
   loadJson,
+  loadJsonResource,
   eventValue,
   isOsError,
   isValueError,
