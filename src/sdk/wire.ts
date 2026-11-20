@@ -11,6 +11,7 @@
 import type { MessageCreateParams } from "./types.ts";
 
 // Kolejność najwyższego poziomu: prefiks cache tools → system → messages.
+/** Kanoniczna kolejność kluczy treści żądania w postaci serializowanej. */
 const BODY_ORDER = [
   "model",
   "max_tokens",
@@ -28,6 +29,7 @@ const BODY_ORDER = [
 ] as const;
 
 // Kolejność kluczy w blokach; spoza listy alfabetycznie.
+/** Kanoniczna kolejność kluczy bloków treści w postaci serializowanej. */
 const BLOCK_ORDER = [
   "type",
   "role",
@@ -54,6 +56,7 @@ const BLOCK_ORDER = [
   "url",
 ] as const;
 
+/** Dowolna wartość możliwa do zapisu w formacie JSON. */
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 function rank(order: readonly string[], keyName: string): number {
@@ -67,6 +70,10 @@ function orderedKeys(value: Record<string, unknown>, order: readonly string[]): 
     .sort((a, b) => rank(order, a) - rank(order, b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
+/**
+ * Zwraca kopię wartości z kluczami obiektów ułożonymi w kanonicznej kolejności; tablice
+ * przetwarza rekurencyjnie.
+ */
 function canonical(value: unknown, order: readonly string[]): JsonValue {
   if (value === null || typeof value !== "object") return value as JsonValue;
   if (Array.isArray(value)) return value.map((item) => canonical(item, BLOCK_ORDER));
@@ -77,15 +84,21 @@ function canonical(value: unknown, order: readonly string[]): JsonValue {
 }
 
 // Bez pola betas — trafia do nagłówka.
+/**
+ * Buduje kanoniczną treść żądania z parametrów, pomijając pole `betas`, które jest przekazywane
+ * w nagłówku.
+ */
 function wireBody(params: MessageCreateParams): Record<string, JsonValue> {
   const { betas: _betas, ...body } = params;
   return canonical(body, BODY_ORDER) as Record<string, JsonValue>;
 }
 
+/** Serializuje treść żądania do tekstu JSON w kanonicznej kolejności kluczy. */
 function serializeBody(params: MessageCreateParams): string {
   return JSON.stringify(wireBody(params));
 }
 
+/** Koduje treść żądania jako bajty UTF-8. */
 function encodeBody(params: MessageCreateParams): Uint8Array {
   return new TextEncoder().encode(serializeBody(params));
 }

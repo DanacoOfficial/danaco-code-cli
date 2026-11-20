@@ -20,12 +20,16 @@ interface AppHeaderContext {
   toolNames?: readonly string[];
 }
 
+/** Największa liczba narzędzi ujmowanych w nagłówku aplikacji. */
 const TOOLS_MAX_ENTRIES = 64;
 
+/** Największy rozmiar w bajtach listy narzędzi w nagłówku aplikacji. */
 const TOOLS_MAX_BYTES = 7168;
 
+/** Największy rozmiar w bajtach nazwy pojedynczego narzędzia w nagłówku aplikacji. */
 const TOOL_NAME_MAX_BYTES = 256;
 
+/** Zastępuje znaki spoza zestawu ASCII sekwencjami zapisu szesnastkowego. */
 function escapeNonAscii(text: string): string {
   return text.replace(/[\u007f-\uffff]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 }

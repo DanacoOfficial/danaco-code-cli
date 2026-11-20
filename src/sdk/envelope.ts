@@ -19,6 +19,7 @@ interface EnvelopedEvent {
   event: StreamEvent;
 }
 
+/** Kontekst koperty zdarzenia: identyfikator żądania, model, model dostawcy i numer próby. */
 interface EnvelopeContext {
   requestId: string;
   model: string;
@@ -26,6 +27,7 @@ interface EnvelopeContext {
   attempt: number;
 }
 
+/** Opakowuje zdarzenie strumienia w kopertę zawierającą kontekst żądania. */
 function envelope(context: EnvelopeContext, event: StreamEvent): EnvelopedEvent {
   return { request_id: context.requestId, model: context.model, model_upstream: context.modelUpstream, attempt: context.attempt, event };
 }

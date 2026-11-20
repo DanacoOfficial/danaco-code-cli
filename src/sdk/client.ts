@@ -80,6 +80,10 @@ function fingerprint(secret: string): string {
   return `${secret.length}:${hash.toString(16)}`;
 }
 
+/**
+ * Wyznacza tożsamość uwierzytelniania klienta na podstawie rodzaju poświadczenia, bez ujawniania
+ * jego wartości.
+ */
 async function authIdentity(auth: ClientAuth): Promise<AuthIdentity> {
   if (auth.kind === "accounts") return { kind: "accounts", source: "account-registry", fingerprint: "", url: auth.url };
   if (auth.kind === "apiKeyHelper") return { kind: "apiKeyHelper", source: "api-key-helper", fingerprint: "", url: auth.url };

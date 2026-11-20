@@ -41,6 +41,7 @@ class StreamSuspendedError extends DanacoError {
   }
 }
 
+/** Ogranicza liczbę do przedziału domkniętego między wartością najmniejszą i największą. */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
@@ -68,6 +69,10 @@ function firstByteTimeoutMs(keys: SectorKeys): number {
   return explicit === undefined ? streamIdleTimeoutMs(keys) : clamp(explicit, keys.timeoutMinSeconds, keys.streamIdleMaxSeconds) * 1000;
 }
 
+/**
+ * Dane sprawdzenia uśpienia procesu: chwile uzbrojenia według zegara monotonicznego i ściennego
+ * oraz okres bezczynności.
+ */
 interface SuspendCheck {
   armedAtMonotonic: number;
   armedAtWall: number;
@@ -87,6 +92,7 @@ function detectSuspend(clock: Clock, check: SuspendCheck): { lateMs: number; sle
   return { lateMs, sleptMs, suspended: lateMs < -check.idleMs / 2 && sleptMs > check.idleMs / 2 };
 }
 
+/** Opcje czuwaka bezczynności strumienia: okres bezczynności, stopnie zwłoki i zegar. */
 interface WatchdogOptions {
   idleMs: number;
   stallStepsMs: readonly number[];

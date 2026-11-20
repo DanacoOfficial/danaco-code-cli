@@ -9,6 +9,7 @@
 //   z identyfikatorami żądania, a w pozostałych przypadkach treść tekstową.
 // Zależności: brak zależności modułowych; moduł operuje wyłącznie na typach standardowych.
 
+/** Opcje parsowania odpowiedzi: tryb strumienia oraz odpowiedź binarna. */
 interface ParseOptions {
   stream?: boolean;
   binaryResponse?: boolean;
@@ -25,6 +26,7 @@ interface RequestResult<O extends ParseOptions = ParseOptions> {
   attempt: number;
 }
 
+/** Sprawdza, czy typ zawartości oznacza dane JSON. */
 function isJsonContentType(contentType: string | null): boolean {
   const base = contentType?.split(";")[0]?.trim() ?? "";
   return base.includes("application/json") || base.endsWith("+json");
@@ -42,6 +44,11 @@ function attachResponseIds<T>(value: T, response: Response): T {
   return value;
 }
 
+/**
+ * Parsuje odpowiedź zależnie od opcji i typu zawartości: strumień lub dane binarne zwraca bez
+ * zmian, status 204 daje `null`, JSON jest dekodowany, pozostałe odpowiedzi są zwracane jako
+ * tekst.
+ */
 async function parseResponse(response: Response, options: ParseOptions): Promise<unknown> {
   if (options.stream || options.binaryResponse) return response;
   if (response.status === 204) return null;

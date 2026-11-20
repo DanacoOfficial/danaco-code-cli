@@ -15,8 +15,10 @@ import type { ServerSentEvent } from "./sse.ts";
 import { isKnownEventType } from "./stream-events.ts";
 import type { Logger } from "./log.ts";
 
+/** Komunikat błędu zgłaszanego przy ponownej iteracji strumienia, który został już zużyty. */
 const CONSUMED_STREAM_MESSAGE = "Cannot iterate over a consumed stream, use `.tee()` to split the stream.";
 
+/** Fabryka iteratora asynchronicznego tworząca nowy iterator elementów strumienia. */
 type IteratorFactory<T> = () => AsyncIterator<T>;
 
 /** Strumień nad fabryką iteratora; pierwsza iteracja oznacza go jako zużyty, przerwanie kończy iterację cicho. */
