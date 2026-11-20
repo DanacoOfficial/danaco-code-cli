@@ -9,7 +9,7 @@
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { randomUUID } from "node:crypto";
 import type { EnvSource } from "../config/index.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
@@ -49,6 +49,7 @@ import { connectPrograms } from "../programs/connectors.ts";
 import type { ProgramConnectors } from "../programs/connectors.ts";
 import { registryTools, scopedRoots } from "../programs/index.ts";
 import type { McpToolsRuntime } from "../programs/index.ts";
+import { mcpTools } from "../tools/mcp/index.ts";
 import {
   loadSkills,
   skillTool,
@@ -74,6 +75,17 @@ import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { createTranscriptChain, loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import type { TranscriptEntryMeta } from "./transcript.ts";
 import { assembleSystemBlocks, buildSystemPrompt, describeWithheld, loadSystemInstructions } from "./instructions.ts";
+import {
+  DEFAULT_STYLE_NAME,
+  buildOutputStyleRegistry,
+  loadOutputStyleDirectory,
+  outputStylePrompt,
+  resolveOutputStyleConfig,
+  selectOutputStyle,
+  shouldKeepCodingInstructions,
+} from "../output-styles/index.ts";
+import type { OutputStyle } from "../output-styles/index.ts";
+import { danacoProgramPorts } from "../hooks/danaco/program-ports.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
@@ -135,6 +147,8 @@ interface Engine {
   rewind(): string;
   fork(): string;
   resumeSession(sessionId: string): string;
+  // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla operatora.
+  setOutputStyle(style: string): string;
 }
 
 // Katalog nadrzędny sesji; wznowienie wczytuje transkrypt z podkatalogu o identyfikatorze sesji.
@@ -215,9 +229,29 @@ function systemPrompt(keys: EngineKeys, cwd: string, instructions = ""): string 
   return instructions.trim() === "" ? base : `${base}\n\nProject instructions:\n\n${instructions}`;
 }
 
-/** Prefiks stały promptu (prompt bazowy, katalog roboczy, platforma) do granicy statyczny/dynamiczny. */
-function systemPromptBase(keys: EngineKeys, cwd: string): string {
-  return `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+/**
+ * Prefiks stały promptu z uwzględnieniem stylu odpowiedzi do granicy statyczny/dynamiczny: styl spoza
+ * domyślnego może zdjąć instrukcje kodu (shouldKeepCodingInstructions) i dodać własny prompt
+ * (outputStylePrompt). Styl domyślny (null) daje prompt bazowy, katalog roboczy i platformę bez zmian.
+ */
+function styledSystemBase(keys: EngineKeys, cwd: string, style: OutputStyle | null): string {
+  const coding = shouldKeepCodingInstructions(style) ? keys.systemPrompt : "";
+  const stylePrompt = outputStylePrompt(style) ?? "";
+  const head = [coding, stylePrompt].filter((part) => part.trim() !== "").join("\n\n");
+  return `${head}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+}
+
+/** Buduje rejestr stylów odpowiedzi z warstw konta i projektu i wybiera styl ze zmiennej wyboru. */
+function resolveOutputStyle(env: EnvSource, cwd: string, accountConfigDir: string): {
+  registry: ReturnType<typeof buildOutputStyleRegistry>;
+  style: OutputStyle | null;
+} {
+  const config = resolveOutputStyleConfig(env);
+  const registry = buildOutputStyleRegistry({
+    user: loadOutputStyleDirectory(join(accountConfigDir, config.directory), "user").styles,
+    project: loadOutputStyleDirectory(join(cwd, config.directory), "project").styles,
+  });
+  return { registry, style: selectOutputStyle(registry, config.selected) };
 }
 
 /** Katalog modeli z pliku konfiguracji (jak w wycenie trybu usługi); bez pliku katalog pusty. */
@@ -260,6 +294,12 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const registered = createBuiltinRegistry(options.env);
   if (!registered.ok) throw registered.error;
   const registry = registered.value;
+  // Katalog konfiguracji konta: miejsce stanu hooków, portów programów i warstwy stylów odpowiedzi konta.
+  const accountConfigDir = join(homedir(), ".danaco");
+  // Styl odpowiedzi: rejestr z warstw konta i projektu oraz wybór ze zmiennej; polecenie /output-style go zmienia.
+  const outputStyleResolved = resolveOutputStyle(options.env, options.cwd, accountConfigDir);
+  const outputStyleRegistry = outputStyleResolved.registry;
+  let outputStyle = outputStyleResolved.style;
   // Pluginy: odkrycie katalogów i kontenerów, rejestr i komponenty; wyłącznik grupy wyłącza odkrywanie.
   const pluginFs = nodePluginFs();
   const pluginValues = readGroup(PLUGINS, options.env);
@@ -310,6 +350,11 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
   };
   for (const tool of registryTools(programsRuntime)) registry.register(tool);
+  // Zasoby MCP: podmiana wariantów domyślnych (pusty provider) na warianty z realnym providerem połączeń.
+  for (const tool of mcpTools(programs.provider)) {
+    registry.unregister(tool.name);
+    registry.register(tool);
+  }
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const coreConfig: CoreConfig = resolveCoreConfig(options.env);
   const catalog = await loadModelCatalog(options.env);
@@ -427,7 +472,26 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     };
     journal.append(event);
   };
-  const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
+  // Porty programów hooków (bramy zasobów i agenci Stop) z zasobami zbudowanymi przez integratora;
+  // katalogi pochodne wylicza środowisko. Zestaw minimalny: katalog konfiguracji, plik ról, konto
+  // procesu i katalog zapasowy stanu. Porty rejestrują się tylko dla programów obecnych w katalogu hooków.
+  const extraPorts = danacoProgramPorts({
+    gate: { configurationDirectory: accountConfigDir },
+    stop: {
+      roleFile: join(accountConfigDir, "developer-roles.json"),
+      processAccount: () => {
+        try {
+          return userInfo().username;
+        } catch {
+          return null;
+        }
+      },
+      stateFallbackDirectory: join(accountConfigDir, "work-state"),
+    },
+  });
+  const hooks =
+    options.hooks ??
+    createEngineHooks({ env: options.env, cwd: options.cwd, configurationDirectory: accountConfigDir, extraPorts });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
   // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
@@ -546,6 +610,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         return `Cannot resume ${sessionId}: ${String(failure)}`;
       }
     },
+    setOutputStyle(style) {
+      outputStyle = selectOutputStyle(outputStyleRegistry, style);
+      return `Output style set to ${outputStyle?.name ?? DEFAULT_STYLE_NAME}.`;
+    },
     async send(text, events, signal) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
       const prompt = await hooks.prompt(text, signal, { notify, title });
@@ -558,7 +626,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       // Pamięć A3: ponowne ładowanie instrukcji po zmianie plików/katalogu (dryf prefiksu cache).
       if (memorySession.reloadForCwd(options.cwd)) appendInputs(memorySession.loadedEvents("file_changed"));
       // Granica promptu A6: system jako bloki statyczny/dynamiczny ze znacznikiem granicy plannera A1.
-      const parts = buildSystemPrompt(systemPromptBase(keys, options.cwd), memorySession, { withheld: loadedInstructions.withheld });
+      const parts = buildSystemPrompt(styledSystemBase(keys, options.cwd, outputStyle), memorySession, { withheld: loadedInstructions.withheld });
       const systemBlocks: TextBlockParam[] = assembleSystemBlocks(parts, cacheKeys.boundaryMarker);
       // Autokompaktacja A4: próg z okna bieżącego modelu zamiast stałej 750000.
       const autoCompactor = createAutoCompactor({ model, window: windowFor(model), setting: windowSetting, config: coreConfig });

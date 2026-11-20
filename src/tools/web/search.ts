@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -189,6 +190,36 @@ function buildQuery(args: Args, settings: WebSettings): [string, string] {
   return ["site:" + host + " " + query, query];
 }
 
+/** Lista nazw domen z pola tablicowego; każdą sprawdza wzorcem nazwy domeny. */
+function domainList(args: Args, name: string): string[] {
+  const value = args[name];
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new ToolError("invalid_argument", "Field " + name + " must be an array of domain names.");
+  const domains: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") throw new ToolError("invalid_argument", "Field " + name + " must contain only domain names.");
+    const host = hostOf(item.includes("//") ? item : "http://" + item.trim());
+    if (!host || !SITE_PATTERN.test(host)) throw new ToolError("invalid_argument", "Field " + name + " must contain domain names, e.g. example.org.");
+    domains.push(host);
+  }
+  return domains;
+}
+
+/** Host należy do domeny, gdy jest nią albo jej poddomeną. */
+function hostMatchesDomain(host: string, domain: string): boolean {
+  return host === domain || host.endsWith("." + domain);
+}
+
+/** Filtruje wyniki listami domen: dozwolone zawężają (gdy niepuste), zablokowane usuwają. */
+function filterByDomains(rows: SearchHit[], allowed: readonly string[], blocked: readonly string[]): SearchHit[] {
+  if (allowed.length === 0 && blocked.length === 0) return rows;
+  return rows.filter((row) => {
+    const host = hostOf(row.url);
+    if (allowed.length > 0 && !allowed.some((domain) => hostMatchesDomain(host, domain))) return false;
+    return !blocked.some((domain) => hostMatchesDomain(host, domain));
+  });
+}
+
 /**
  * Adres żądania do dostawcy: parametr `q` oraz (dla znanego języka) region `kl`; nic poza tym.
  */
@@ -217,6 +248,8 @@ async function searchHandler(args: Args, context: ToolContext, deps: SearchDeps)
   const limit = integerArgument(args, "limit", settings.SEARCH_DEFAULT_LIMIT, 1, settings.SEARCH_MAX_LIMIT);
   const lang = textArgument(args, "lang", false, 1, 10);
   if (lang && !LANG_PATTERN.test(lang)) throw new ToolError("invalid_argument", "Field lang must be a language code, e.g. pl or en-US.");
+  const allowed = domainList(args, "allowed_domains");
+  const blocked = domainList(args, "blocked_domains");
   const preview = previewSettings(settings, context);
   const fail = (error: ToolError): ToolError => {
     emitWeb(preview, SEARCH, "error", query, error.message);
@@ -235,9 +268,10 @@ async function searchHandler(args: Args, context: ToolContext, deps: SearchDeps)
   if (failure) throw fail(failure);
   if (resp.status === 202) throw fail(new ToolError("limit", "The search provider refused to serve the request (HTTP 202).", "Retry the query later."));
   const [html] = decodeBody(resp.body, resp.headers["content-type"] ?? "", "", settings.CHARSET_SNIFF_BYTES);
-  const rows = parseResults(html, resp.url || url, settings.SEARCH_MAX_SNIPPET).slice(0, limit);
-  if (rows.length === 0 && !html.includes("no-results") && !html.includes("No results"))
+  const parsed = parseResults(html, resp.url || url, settings.SEARCH_MAX_SNIPPET);
+  if (parsed.length === 0 && !html.includes("no-results") && !html.includes("No results"))
     throw fail(new ToolError("network", "No results were recognized in the provider response.", "The page layout may have changed; use Fetch with the search engine address."));
+  const rows = filterByDomains(parsed, allowed, blocked).slice(0, limit);
   emitWeb(preview, SEARCH, "ok", query, rows.length + " results", { hits: { count: rows.length, first: rows.slice(0, settings.SEARCH_FIRST_HITS).map((row) => row.url) } });
   const text = resultsText(rows);
   const data = { query, count: rows.length, results: rows, provider: hostOf(url), etag: etagOf(text, settings.ETAG_LENGTH) };
@@ -256,6 +290,7 @@ const SEARCH_DESCRIPTION = `Searches the web and returns a list of results: titl
 - Only the query (with the site: operator when site is given) and, when lang is given, the region and language reach the provider.
 - The content of a found page is fetched by Fetch with the result address; SearchWeb returns only titles, addresses and snippets.
 - limit restricts the number of results (1–10; the provider returns one page); site narrows the search to a domain.
+- allowed_domains keeps only results from the given domains (or their subdomains); blocked_domains drops results from the given domains.
 
 Do NOT use to fetch a known address; Fetch serves that purpose. Do NOT put passwords, tokens or confidential data in the query.
 
@@ -268,6 +303,8 @@ function searchProperties(settings: WebSettings): Record<string, JsonSchemaPrope
     limit: { type: "integer", minimum: 1, maximum: settings.SEARCH_MAX_LIMIT, description: "Largest number of results (1–" + settings.SEARCH_MAX_LIMIT + "). Default: " + settings.SEARCH_DEFAULT_LIMIT + "." },
     site: { type: "string", description: "Domain the search is narrowed to (example.org). Default: whole web." },
     lang: { type: "string", description: "Language of results as a code (pl, en, en-US). Default: provider setting." },
+    allowed_domains: { type: "array", items: { type: "string" }, description: "Only results whose domain matches one of these (or a subdomain) are kept. Default: all domains." },
+    blocked_domains: { type: "array", items: { type: "string" }, description: "Results whose domain matches one of these (or a subdomain) are dropped. Default: none." },
   };
 }
 
@@ -293,5 +330,5 @@ function searchEnabled(env: EnvSource): boolean {
   return readWebSettings(env).SEARCH_ENABLED;
 }
 
-export { SEARCH, SEARCH_DESCRIPTION, SITE_PATTERN, LANG_PATTERN, searchTool, searchEnabled, parseResults, resolveTarget, buildQuery, requestAddress, resultsText };
+export { SEARCH, SEARCH_DESCRIPTION, SITE_PATTERN, LANG_PATTERN, searchTool, searchEnabled, parseResults, resolveTarget, buildQuery, requestAddress, resultsText, domainList, filterByDomains, hostMatchesDomain };
 export type { SearchHit, SearchDeps };

@@ -26,8 +26,19 @@ import { TASK_STOP, TASKS_TOOLS } from "./tasks/index.ts";
 import { visibleVmTools } from "./vm/index.ts";
 import { webTools } from "./web/index.ts";
 import { workflowTool } from "./workflow/workflow-tool.ts";
+import { metaTools } from "./meta/index.ts";
+import { interactionTools } from "./interaction/index.ts";
+import { planTools } from "./plan/index.ts";
+import { worktreeTools } from "./worktree/index.ts";
+import { memoryTools } from "./memory/index.ts";
+import { reviewTools } from "./review/index.ts";
+import { mcpTools } from "./mcp/index.ts";
 
-/** Definicje wszystkich wbudowanych narzędzi ze środowiska env. */
+/**
+ * Definicje wszystkich wbudowanych narzędzi ze środowiska env. Grupy z portem wstrzykiwanym
+ * (meta, interakcja, plan, worktree, pamięć, przegląd, zasoby MCP) wchodzą z wartościami domyślnymi
+ * i degradują się bezpiecznie; integrator zasila realne zależności po stronie engine/usługi.
+ */
 function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
   return [
     ...FILES_TOOLS,
@@ -44,6 +55,13 @@ function builtinToolDefinitions(env: EnvSource): ToolDefinition[] {
     ...SESSION_TOOLS,
     ...createCronTools(env),
     ...visibleVmTools(env),
+    ...metaTools(),
+    ...interactionTools(),
+    ...planTools(),
+    ...worktreeTools(),
+    ...memoryTools(),
+    ...reviewTools(),
+    ...mcpTools(),
   ];
 }
 

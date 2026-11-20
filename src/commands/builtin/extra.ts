@@ -61,7 +61,7 @@ const theme: Command = {
 
 const rename: Command = {
   name: "rename",
-  aliases: [],
+  aliases: ["name"],
   description: "Zmienia nazwę bieżącej sesji.",
   argumentHint: "<nazwa>",
   kind: "local",
@@ -127,7 +127,7 @@ const init: Command = {
 
 const tasks: Command = {
   name: "tasks",
-  aliases: [],
+  aliases: ["bashes"],
   description: "Otwiera widok zadań działających w tle.",
   argumentHint: "",
   kind: "local",

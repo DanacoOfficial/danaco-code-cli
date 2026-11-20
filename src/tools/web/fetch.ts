@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -52,7 +53,11 @@ Example: url "https://example.org/", result_format "markdown", section "Installa
 interface FetchDeps {
   env?: EnvSource;
   resolver?: Resolver;
+  extract?: FetchExtractor;
 }
+
+/** Ekstrakcja treści strony przez model wg instrukcji `prompt`; wstrzykiwana przez integratora. */
+type FetchExtractor = (request: { prompt: string; url: string; content: string; title: string }) => Promise<string>;
 
 /** Największa strona: limit wyniku rdzenia pomniejszony o miejsce na linię sterującą. */
 function pageLimit(settings: WebSettings): number {
@@ -98,6 +103,7 @@ function fetchProperties(settings: WebSettings): Record<string, JsonSchemaProper
     charset: stringField("Forced character encoding of the content (iso-8859-2). Default: detected."),
     headers: { type: "object", additionalProperties: true, description: "Additional request headers {name: value} from the allowed list. Default: none." },
     unchanged_since: stringField("Etag of the previous result; when it matches, the result has no content. Default: none."),
+    prompt: stringField("Instruction describing what to extract from the page; when an extractor is configured the result is the model extraction, otherwise the page content. Default: none."),
   };
   if (settings.FETCH_BATCH) props["urls"] = { type: "array", items: { type: "string" }, description: "Additional addresses fetched in parallel together with url, in one result. Default: none." };
   return props;
@@ -209,6 +215,7 @@ function singleResult(url: string, args: Args, resp: WebResponse, output: Render
     etag,
   };
   if (resp.redirects.length > 0) data["final_url"] = resp.url;
+  if (typeof args["prompt"] === "string" && args["prompt"].trim() !== "") data["prompt"] = args["prompt"].trim();
   if (unchangedSince && unchangedSince === etag) {
     data["unchanged"] = true;
     return { view: viewModel(panel(FETCH, "unchanged: " + etag)), data, text: "= " + etag };
@@ -217,6 +224,21 @@ function singleResult(url: string, args: Args, resp: WebResponse, output: Render
   const content = contentView(fmt, page.chunk, output.title);
   const view = viewModel({ ...content, children: [...(content.children ?? []), ...(control.length > 0 ? [log(control)] : [])] }, { source: FETCH + " " + url, createdAtMs: run.context.clock.now() });
   return { view, data, text };
+}
+
+/** Wynik ekstrakcji treści strony przez model wg instrukcji `prompt`; zwraca tylko wyciąg. */
+async function extractionResult(url: string, prompt: string, resp: WebResponse, output: Rendered, run: Run, extract: FetchExtractor): Promise<ToolResult> {
+  const extracted = await extract({ prompt, url, content: output.text, title: output.title });
+  const data = {
+    url,
+    prompt,
+    http_status: resp.status,
+    content_type: (resp.headers["content-type"] ?? "").split(";")[0]?.trim() ?? "",
+    title: output.title,
+    extracted,
+  };
+  const view = viewModel({ ...panel(output.title || FETCH), children: [markdown(extracted)] }, { source: FETCH + " " + url, createdAtMs: run.context.clock.now() });
+  return { view, data, text: extracted };
 }
 
 /** Obsługa `Fetch`: walidacja pól, kontrola uprawnień, pobranie pojedyncze albo wsadowe. */
@@ -237,6 +259,8 @@ async function fetchHandler(args: Args, context: ToolContext, deps: FetchDeps): 
     return batch(url, extra, request, run, maxBytes);
   }
   const [resp, output] = await fetchOne(url, request, run, true);
+  const prompt = textArgument(args, "prompt", false, 1, settings.FIND_MAX_LENGTH);
+  if (prompt !== "" && deps.extract !== undefined) return extractionResult(url, prompt, resp, output, run, deps.extract);
   return singleResult(url, args, resp, output, mode[1], run, maxBytes, offset);
 }
 
@@ -258,4 +282,4 @@ function fetchTool(deps: FetchDeps = {}): ToolDefinition {
 }
 
 export { FETCH, FETCH_DESCRIPTION, fetchTool, fetchProperties, pageLimit, pageDefault, progressMessage };
-export type { FetchDeps };
+export type { FetchDeps, FetchExtractor };

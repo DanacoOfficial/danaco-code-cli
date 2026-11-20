@@ -46,7 +46,7 @@ const model: Command = {
 
 const permissions: Command = {
   name: "permissions",
-  aliases: ["permission"],
+  aliases: ["permission", "allowed-tools"],
   description: "Pokazuje tryb uprawnień albo ustawia nowy po podaniu nazwy; zapis manual oznacza default.",
   argumentHint: "[tryb]",
   kind: "local",

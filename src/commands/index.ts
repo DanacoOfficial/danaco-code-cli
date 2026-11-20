@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -42,3 +43,4 @@ function createBuiltinRegistry() {
 export { createBuiltinCommands, createBuiltinRegistry, createCommandRegistry, formatHelp, isCommandInput };
 export type { Command } from "./types.ts";
 export type { CommandContext, CommandEffect, CommandResult, CommandKind } from "./types.ts";
+export type { McpServerInfo, HookConfigInfo, MemoryFileInfo, SkillInfo } from "./types.ts";

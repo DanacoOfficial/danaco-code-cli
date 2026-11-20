@@ -42,12 +42,39 @@ type CommandEffect =
   | { kind: "review" }
   | { kind: "setColor"; color: string }
   | { kind: "setRenderer"; renderer: string }
-  | { kind: "importFile"; path: string };
+  | { kind: "importFile"; path: string }
+  | { kind: "manageMcp"; action: string; server: string }
+  | { kind: "editMemory"; scope: string };
 
 interface CommandResult {
   text: string;
   view?: unknown;
   effect?: CommandEffect;
+}
+
+interface McpServerInfo {
+  name: string;
+  status: string;
+  scope?: string;
+  toolCount?: number;
+}
+
+interface HookConfigInfo {
+  event: string;
+  command: string;
+  source?: string;
+  matcher?: string;
+}
+
+interface MemoryFileInfo {
+  path: string;
+  scope: string;
+}
+
+interface SkillInfo {
+  name: string;
+  source?: string;
+  description?: string;
 }
 
 /** Migawka stanu sesji tylko do odczytu; zmianę stanu zleca się przez efekt. */
@@ -64,6 +91,10 @@ interface CommandContext {
   mcpServers: { name: string; status: string }[];
   memoryFiles: string[];
   hooks: string[];
+  mcpServersConfigured?: McpServerInfo[];
+  hooksConfigured?: HookConfigInfo[];
+  memoryFilesManaged?: MemoryFileInfo[];
+  skillsManaged?: SkillInfo[];
   models: { code: string; label: string }[];
   costUsd: number;
   turns: number;
@@ -80,4 +111,14 @@ interface Command {
   run(args: string, context: CommandContext): CommandResult | Promise<CommandResult>;
 }
 
-export type { CommandKind, CommandEffect, CommandResult, CommandContext, Command };
+export type {
+  CommandKind,
+  CommandEffect,
+  CommandResult,
+  CommandContext,
+  Command,
+  McpServerInfo,
+  HookConfigInfo,
+  MemoryFileInfo,
+  SkillInfo,
+};

@@ -76,6 +76,8 @@ interface ServiceEngine {
   rewind?(): string;
   fork?(): string;
   resumeSession?(sessionId: string): string;
+  // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla klienta.
+  setOutputStyle?(style: string): string;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -272,6 +274,12 @@ async function runService(options: ServiceOptions): Promise<number> {
     mcpServers: state.sdkMcpServers.map((name) => ({ name, status: "connected" })),
     memoryFiles: [],
     hooks: Object.keys(state.hooks),
+    // Serwery MCP skonfigurowane: liczba narzędzi wyliczona z prefiksu mcp__<serwer>__.
+    mcpServersConfigured: state.sdkMcpServers.map((name) => {
+      const toolCount = engine.toolNames.filter((tool) => tool.startsWith("mcp__" + name + "__")).length;
+      return { name, status: "connected", ...(toolCount > 0 ? { toolCount } : {}) };
+    }),
+    skillsManaged: state.skills.map((name) => ({ name })),
     models: [{ code: state.model, label: state.model }],
     costUsd: sessionUsage.costUsd,
     turns: 0,
@@ -315,6 +323,12 @@ async function runService(options: ServiceOptions): Promise<number> {
         effect.kind === "rewind" ? engine.rewind?.() : effect.kind === "resume" ? engine.resumeSession?.(effect.sessionId) : engine.fork?.();
       if (message !== undefined) {
         if (effect.kind === "resume") sessionId = engine.session.id;
+        writer.write({ type: "system", subtype: "session_control", content: message, uuid: options.newUuid(), session_id: sessionId });
+      }
+    } else if (effect.kind === "setOutputStyle") {
+      // Styl odpowiedzi: zapis wyboru i przebudowa aktywnego stylu; wynik trafia do klienta jako wiersz systemowy.
+      const message = engine.setOutputStyle?.(effect.style);
+      if (message !== undefined) {
         writer.write({ type: "system", subtype: "session_control", content: message, uuid: options.newUuid(), session_id: sessionId });
       }
     }
