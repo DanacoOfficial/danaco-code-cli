@@ -29,7 +29,8 @@ import {
   parseSessionResult,
 } from "./cloud-protocol.ts";
 import { baseUrlFor } from "../sdk/gateway.ts";
-import { generateError } from "../sdk/errors.ts";
+import { gatewayAccessError } from "../sdk/gateway-access.ts";
+import { inheritAccessKey } from "../auth/access-key-inherit.ts";
 import type { ApiError } from "../sdk/errors.ts";
 import { readSectorKeys } from "../sdk/keys.ts";
 import { resolveUserCredential } from "../auth/user-credential.ts";
@@ -242,7 +243,7 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource, Remote
     } catch {
       body = text;
     }
-    return generateError(response.status, body, response.headers);
+    return gatewayAccessError(response.status, body, response.headers);
   }
 
   /**
@@ -457,7 +458,8 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource, Remote
     try {
       const session = await this.#ensureSession(signal);
       const env: Record<string, string> = {};
-      for (const [name, value] of Object.entries(request.env ?? {})) if (value !== undefined) env[name] = value;
+      // Klucz dostępu konta jest przekazywany instancji w środowisku procesu, także wtedy, gdy lokalnie pochodzi z pliku albo magazynu.
+      for (const [name, value] of Object.entries((await inheritAccessKey(request.env, this.#env)) ?? {})) if (value !== undefined) env[name] = value;
       const frame = await this.#exchange(
         {
           op: "exec",

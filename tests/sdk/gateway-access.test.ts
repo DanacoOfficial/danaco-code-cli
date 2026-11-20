@@ -9,8 +9,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { createClient } from "../../src/sdk/client.ts";
-import { ApiError } from "../../src/sdk/errors.ts";
-import { GatewayAccessError, gatewayAccessError, isGatewayAccessStatus } from "../../src/sdk/gateway-access.ts";
+import { ApiError, AuthenticationError } from "../../src/sdk/errors.ts";
+import type { GatewayAccessError } from "../../src/sdk/gateway-access.ts";
+import { GatewayKeyRejectedError, gatewayAccessError, isGatewayAccessError, isGatewayAccessStatus } from "../../src/sdk/gateway-access.ts";
 import { readSectorKeys } from "../../src/sdk/keys.ts";
 import type { AuthSource } from "../../src/sdk/transport.ts";
 import type { Logger } from "../../src/sdk/log.ts";
@@ -73,7 +74,9 @@ describe("gateway access denials", () => {
   test("401 means an unknown or revoked key: explicit code, instruction, one attempt only", async () => {
     const { client, calls, source } = await deniedClient(401, { error: { type: "authentication_error", message: "bad key" } }, { "x-should-retry": "true" });
     const error = await failure(client.messages.create(request));
-    expect(error).toBeInstanceOf(GatewayAccessError);
+    expect(isGatewayAccessError(error)).toBe(true);
+    expect(error).toBeInstanceOf(GatewayKeyRejectedError);
+    expect(error).toBeInstanceOf(AuthenticationError);
     expect(error).toBeInstanceOf(ApiError);
     expect(error.code).toBe("GATEWAY_ACCESS_KEY_REJECTED");
     expect(error.status).toBe(401);
