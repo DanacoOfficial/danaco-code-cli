@@ -20,25 +20,18 @@ const IMPORT_RECORD = join(import.meta.dir, "..", "..", "src", "tools", "native"
 const REMAINING = [
   "Agent",
   "AgentControl",
-  "EndConversation",
   "ListMcpResources",
-  "ProposeGoal",
   "ReadMcpResource",
   "ReadMcpResourceDir",
-  "RemoteTrigger",
   "ReportFindings",
   "ScheduleWakeup",
-  "SendFile",
   "SendMessage",
-  "SendUserFile",
-  "SendUserMessage",
   "SubagentHandback",
   "TeamCreate",
   "TeamStatus",
   "TeamTeardown",
   "ToolSearch",
   "Workflow",
-  "WrapUp",
 ];
 /** Narzędzia natywne dodane w Code CLI, których nie ma w zapisie przeniesienia z repozytorium narzędzi. */
 const OWN_NATIVE = ["SessionTarget"];
