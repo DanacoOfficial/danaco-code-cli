@@ -8,6 +8,8 @@
 
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Usage } from "../sdk/types.ts";
+import { normalizeUsage } from "../cache/usage.ts";
 
 const FILE_NAME = "usage-ledger.json";
 const VERSION = 1;
@@ -33,16 +35,19 @@ function countable(value: unknown): value is number {
 }
 
 /**
- * Wartości tokenów nie są zgadywane: liczą się tylko pola będące nieujemnymi liczbami
- * całkowitymi.
+ * Zużycie bez żadnego licznika będącego nieujemną liczbą całkowitą jest nieznane. Pozostałe
+ * przechodzi przez wspólną normalizację sektora cache: wadliwe pola liczą się jako zero, a zapis
+ * cache bez pola zbiorczego jest sumą koszyków 5m i 1h.
  */
-function normalizeUsage(usage: Readonly<Record<string, unknown>> | null | undefined): Partial<Record<Counter, number>> {
-  const result: Partial<Record<Counter, number>> = {};
-  for (const field of USAGE_FIELDS) {
-    const value = usage?.[field];
-    if (countable(value)) result[field] = value;
-  }
-  return result;
+function countedUsage(usage: Readonly<Record<string, unknown>> | null | undefined): Partial<Record<Counter, number>> {
+  if (!USAGE_FIELDS.some((field) => countable(usage?.[field]))) return {};
+  const normalized = normalizeUsage(usage as unknown as Usage);
+  return {
+    input_tokens: normalized.inputTokens,
+    output_tokens: normalized.outputTokens,
+    cache_read_input_tokens: normalized.cacheReadTokens,
+    cache_creation_input_tokens: normalized.cacheCreationTokens,
+  };
 }
 
 /**
@@ -106,7 +111,7 @@ class UsageLedger {
 
   /** Żądanie bez konta nie jest liczone; zwracane jest zużycie, które trafiło do licznika. */
   record(account: string | null | undefined, usage: Readonly<Record<string, unknown>> | null | undefined, model?: string | null): Partial<Record<Counter, number>> {
-    const counted = normalizeUsage(usage);
+    const counted = countedUsage(usage);
     if (!account) return counted;
     const row = ((this.#days[dayKey(this.#clock())] ??= {})[account] ??= {})[model || UNKNOWN_MODEL] ??= emptyRow();
     row.requests += 1;
@@ -185,4 +190,4 @@ class UsageLedger {
   }
 }
 
-export { COUNTERS as LEDGER_COUNTERS, USAGE_FIELDS, UsageLedger, dayKey, normalizeUsage };
+export { COUNTERS as LEDGER_COUNTERS, USAGE_FIELDS, UsageLedger, dayKey };

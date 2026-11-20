@@ -28,8 +28,14 @@ test("every usage component is priced per million tokens and summed into the tot
 
 test("cache write tokens are split into 5m and 1h windows and clamped to the reported total", () => {
   expect(cacheWriteSplit(usage({ cache_creation_input_tokens: 500, cache_creation: { ephemeral_5m_input_tokens: 900, ephemeral_1h_input_tokens: 100 } }))).toEqual({ fiveMinute: 400, oneHour: 100 });
-  expect(cacheWriteSplit(usage({ cache_creation_input_tokens: 300 }))).toEqual({ fiveMinute: 0, oneHour: 0 });
+  expect(cacheWriteSplit(usage({ cache_creation_input_tokens: 300 }))).toEqual({ fiveMinute: 300, oneHour: 0 });
   expect(cacheWriteSplit(usage({ cache_creation_input_tokens: 50, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 500 } }))).toEqual({ fiveMinute: 0, oneHour: 50 });
+});
+
+test("a cache write reported only in the TTL buckets is priced as the sum of the buckets", () => {
+  const bucketsOnly = usage({ input_tokens: 0, output_tokens: 0, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 500 } });
+  expect(cacheWriteSplit(bucketsOnly)).toEqual({ fiveMinute: 0, oneHour: 500 });
+  expect(priceUsage(opus, bucketsOnly, "catalog").cacheWrite1hUsd).toBeCloseTo(0.01, 9);
 });
 
 test("cache writes without a 1h rate are all billed at the 5m rate even when 1h tokens are reported", () => {

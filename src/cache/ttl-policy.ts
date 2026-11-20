@@ -1,9 +1,9 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Wybór czasu życia znacznika (5 minut albo 1 godzina) według łańcucha decyzji z pierwowzoru:
-// wymuszenie, zmienne, ustawienia, agent, subskrypcja, lista dozwolonych źródeł.
+// Wybór TTL znacznika (5m albo 1h) według łańcucha decyzji z pierwowzoru.
 
 import type { CacheKeys, Ttl } from "./keys.ts";
 
@@ -69,24 +69,11 @@ function resolveTtl(keys: CacheKeys, context: TtlContext): TtlDecision {
   return { ttl: "1h", reason: "subscriber" };
 }
 
-/** Nadpisanie z konfiguracji wygrywa, a przy systemie 1h wiadomości dostają 5m. */
+/** TTL systemu, który konfiguracja może skrócić do 5m. */
 function resolveMessagesTtl(keys: CacheKeys, systemTtl: Ttl, markersEnabled: boolean): Ttl | undefined {
   if (!markersEnabled) return undefined;
-  if (keys.ttlMessages !== undefined) return keys.ttlMessages;
-  return systemTtl === "1h" ? "5m" : systemTtl;
+  return keys.ttlMessages ?? systemTtl;
 }
 
-/**
- * Transkrypt z 5m przy systemie 1h zachowuje 5m; system 1h daje 1h, w innym razie brak pola ttl.
- */
-function transcriptMarkerTtl(systemTtl: Ttl, transcriptTtl: Ttl | undefined): Ttl | undefined {
-  if (transcriptTtl === "5m" && systemTtl === "1h") return "5m";
-  return systemTtl === "1h" ? "1h" : undefined;
-}
-
-function requiresOneHourBeta(ttl: Ttl): boolean {
-  return ttl === "1h";
-}
-
-export { cachingDisabledForModel, isMainThreadSource, matchesSource, requiresOneHourBeta, resolveMessagesTtl, resolveTtl, transcriptMarkerTtl };
+export { cachingDisabledForModel, isMainThreadSource, matchesSource, resolveMessagesTtl, resolveTtl };
 export type { TtlContext, TtlDecision, TtlReason };

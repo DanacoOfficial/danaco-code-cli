@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,7 +6,7 @@
 // Rozmieszczanie znaczników cache w transkrypcie według reguł pierwowzoru: które wiadomości mogą
 // nieść znacznik, gdzie stoi ostatni i drugi znacznik oraz jak znacznik nakłada się na treść.
 
-import type { CacheControl, ContentBlockParam, TextBlockParam } from "../sdk/types.ts";
+import type { CacheControl, ContentBlockParam } from "../sdk/types.ts";
 
 type EntryType = "user" | "assistant" | "api_system";
 
@@ -157,21 +158,5 @@ function applyAssistantMarker(content: string | ContentBlockParam[], control: Ca
   return markLast([...content], control);
 }
 
-type ToolDeltaBlock =
-  | TextBlockParam
-  | { type: "tool_removal"; tool: { type: "tool_reference"; name: string }; cache_control?: CacheControl }
-  | { type: "tool_addition"; tool: { type: "tool_reference"; name: string }; cache_control?: CacheControl };
-
-function toolDeltaBlocks(text: string, additions: readonly string[], removals: readonly string[], control: CacheControl | undefined, additionsFirst = false): ToolDeltaBlock[] {
-  const textBlocks: ToolDeltaBlock[] = text ? [{ type: "text", text }] : [];
-  const deltas: ToolDeltaBlock[] = [
-    ...removals.map((name) => ({ type: "tool_removal" as const, tool: { type: "tool_reference" as const, name } })),
-    ...additions.map((name) => ({ type: "tool_addition" as const, tool: { type: "tool_reference" as const, name } })),
-  ];
-  const ordered = additionsFirst ? [...deltas, ...textBlocks] : [...textBlocks, ...deltas];
-  if (control !== undefined && ordered.length > 0) ordered[ordered.length - 1] = { ...ordered[ordered.length - 1]!, cache_control: control };
-  return ordered;
-}
-
-export { EMPTY_TEXT_PLACEHOLDER, applyAssistantMarker, applyUserMarker, isStampableBlock, isStampableEntry, selectMarkerIndices, toolDeltaBlocks, trimTrailingEmptyText };
-export type { Placement, PlacementInput, ToolDeltaBlock, TranscriptEntry };
+export { EMPTY_TEXT_PLACEHOLDER, applyAssistantMarker, applyUserMarker, isStampableBlock, isStampableEntry, selectMarkerIndices, trimTrailingEmptyText };
+export type { Placement, PlacementInput, TranscriptEntry };

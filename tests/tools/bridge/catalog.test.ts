@@ -12,8 +12,6 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { applyRequestPlan, resolveCacheKeys } from "../../../src/cache/index.ts";
-import { resolveCoreConfig } from "../../../src/core/keys.ts";
-import { assemble, promptAssemblyStore } from "../../../src/core/prompt-assembly.ts";
 import { runLoop } from "../../../src/engine/index.ts";
 import type { MessageStreamResult } from "../../../src/sdk/messages.ts";
 import type { ContentBlock, Message, MessageCreateParams, MessageParam, StopReason, ToolDefinition } from "../../../src/sdk/types.ts";
@@ -24,7 +22,7 @@ import { pluginModelTools } from "../../../src/plugins/model-tools.ts";
 import { catalogTools } from "../../../src/skills/catalog-tools.ts";
 import { loadSkills } from "../../../src/skills/loader.ts";
 import { skillTool } from "../../../src/skills/tool.ts";
-import { SECTION_NAME, catalogSection, catalogWire, measureStart, startCatalog, withStartCatalog } from "../../../src/tools/bridge/catalog.ts";
+import { catalogWire, measureStart, startCatalog, withStartCatalog } from "../../../src/tools/bridge/catalog.ts";
 import type { Delivered } from "../../../src/tools/bridge/contract.ts";
 import { NativeSessions } from "../../../src/tools/bridge/session.ts";
 import { NATIVE_PLUGINS_DIRECTORY } from "../../../src/tools/bridge/tools.ts";
@@ -170,17 +168,8 @@ test("a tool driven only by the Operator is left out and a tool with Operator co
   expect(start.text).toContain("Polecenia wyłącznie dla Operatora: add, remove.");
 });
 
-test("the catalog sits in the stable part of the system prompt and is identical between requests", () => {
+test("the catalog sits in the stable part of the system prompt before the working directory and is identical between requests", () => {
   const start = startCatalog(env());
-  const recorded = catalogSection(start, (text) => Math.ceil(text.length / 4));
-  expect(recorded.name).toBe(SECTION_NAME);
-  const config = resolveCoreConfig({});
-  const events = promptAssemblyStore.apply(promptAssemblyStore.init(config), { type: "prompt.recordSection", payload: recorded, actor: "system" }, config);
-  expect(events.ok).toBe(true);
-  const dynamic = { name: "cwd", section: { text: "Working directory: " + dir, tokens: 4, segment: "T2" as const, stable: false } };
-  const assembled = assemble({ sections: { [recorded.name]: recorded.section, cwd: dynamic.section }, order: [recorded.name, "cwd"], epoch: 0, lastInvalidationReason: undefined });
-  expect(assembled.stablePart).toBe(start.text);
-  expect(assembled.dynamicPart).not.toContain("Narzędzia wbudowane");
   const system = withStartCatalog("base", start) + "\n\nWorking directory: " + dir;
   expect(system.startsWith("base\n\nNarzędzia wbudowane: " + start.tools + " w " + start.plugins.length + " pluginach.")).toBe(true);
   const tools = catalogWire(wire(), start);

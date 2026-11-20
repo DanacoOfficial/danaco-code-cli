@@ -99,6 +99,12 @@ function ratelimitWindows(headers: LowerHeaders): Map<string, RateWindow> {
   return windows;
 }
 
+/** Limit odrzucony przy dozwolonym rozliczeniu ponad limit oznacza pracę w trybie overage. */
+function usingOverage(headers: LowerHeaders): boolean {
+  const overage = (headers[RATELIMIT_PREFIX + "overage-status"] ?? "").trim().toLowerCase();
+  return overallStatus(headers) === "rejected" && (overage === "allowed" || overage === "allowed_warning");
+}
+
 function usageConfirmed(headers: LowerHeaders): boolean {
   if (overallStatus(headers) === "rejected") return true;
   for (const entry of ratelimitWindows(headers).values())
@@ -262,5 +268,6 @@ export {
   rejectionReason,
   retryAfterUntil,
   usageConfirmed,
+  usingOverage,
 };
 export type { Exclusion, ExclusionKind, ExclusionOptions, LowerHeaders, RateWindow };

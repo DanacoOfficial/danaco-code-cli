@@ -58,8 +58,8 @@ Narzędzia wbudowane: 126 w 18 pluginach. Wykaz podaje nazwę i opis krótki ka�
 | Narzędzie Operatora | pominięte w wykazie i w rejestrze Code CLI (punkt 5) |
 | Polecenia Operatora | dopisek `Polecenia wyłącznie dla Operatora: <polecenia>.` przy `MediaVoice`, `SessionAttach`, `SessionWorkspace` |
 | Miejsce | `withStartCatalog(keys.systemPrompt, catalog)`: zaraz po stałej treści systemowej, przed katalogiem roboczym i instrukcjami projektu |
-| Pamięć podręczna | treść jest stała w sesji; pole `tools` i pole `system` leżą przed wiadomościami, a plan żądania (`applyRequestPlan`) stawia znacznik `cache_control` na ostatnim narzędziu i na ostatniej wiadomości, więc wykaz jest w przedrostku objętym pamięcią podręczną |
-| Magazyn składania promptu | `catalogSection(catalog, estimate)` daje sekcję `native-tools` (`segment: "T0"`, `stable: true`) dla polecenia `prompt.recordSection` magazynu `/danaco-nexus/danaco-projects/danaco-code/src/core/prompt-assembly.ts`; sekcja trafia do części stabilnej, przed markerem części dynamicznej |
+| Pamięć podręczna | treść jest stała w sesji; pole `tools` i pole `system` leżą przed wiadomościami, a plan żądania (`applyRequestPlan`) stawia znacznik `cache_control` z zasięgiem `global` na bloku statycznym `system` (z wykazem) i znacznik na ostatniej wiadomości, więc wykaz jest w przedrostku objętym pamięcią podręczną; definicje narzędzi nie niosą znacznika, jak w pierwowzorze |
+| Marker granicy | wykaz leży przed markerem `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` (`composeSystemPrompt`, `/danaco-nexus/danaco-projects/danaco-code/src/cache/system-blocks.ts`); plan żądania zdejmuje marker przed wysłaniem |
 | Kompakcja | wykaz jest w polu `system`, więc kompakcja historii go nie usuwa |
 
 ## 4. Definicja na żądanie
