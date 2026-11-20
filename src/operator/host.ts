@@ -6,7 +6,7 @@
  * narzędziami natywnymi sesji hosta i wykonuje wywołania narzędzi oraz polecenia asystentów z
  * atestacją kanału.
  *
- * Zależności: moduł korzysta z typów poleceń i powiązań narzędzi Code CLI, z mostu sesji narzędzi
+ * Zależności: moduł korzysta z typów poleceń i powiązań narzędzi Code CLI, z modułu sesji narzędzi
  * natywnych oraz z modułów `session` i `signals` sektora Operatora.
  *
  * Autor: Danaco Official — Danaco Agent.
