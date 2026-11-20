@@ -59,5 +59,3 @@ test.todo("C resilience: usage z klatek message_start i message_delta jest scala
 test.todo("C resilience: księga cache klasyfikuje kolejne żądania jako cold, hit, miss z przyczyną i expected po kompaktacji");
 test.todo("C resilience: kompakcja wysyła prefiks identyczny z turą (system, tools, messages) i wraca do żądania samodzielnego po błędzie");
 test.todo("C resilience: detektor pokrycia ostrzega po trzech żądaniach bez cache przy wejściu powyżej 20000 tokenów");
-test.todo("D operator: polecenie /cache zwraca panel z księgą, planem znaczników, wyjaśnieniem unieważnienia i symulacją");
-test.todo("D operator: DANACO_CACHE_PLANNER=allocator zmienia planistę, a domyślny planista jest zgodny z pierwowzorem");

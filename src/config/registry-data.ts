@@ -1182,6 +1182,19 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CACHE_PLANNER",
+    kind: "string",
+    fallback: "prototype",
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Planista znaczników cache na wiadomościach. Wartość prototype stosuje reguły rozmieszczenia zgodne z pierwowzorem: znacznik na ostatniej wiadomości, która może go nieść, drugi znacznik przy rozbieżności historii i przypięcie punktu rozwidlenia. Wartość allocator wybiera pozycje w tym samym budżecie znaczników modelem kosztu i stabilności segmentów, z prognozą odstępów między żądaniami. Znaczniki promptu systemowego i narzędzi, czas życia i bety nie zależą od planisty. Panel /cache pokazuje aktywnego planistę i symulację polityk allocatora obok planu z ostatniego żądania.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nieznana jest traktowana jak prototype.",
+    execution: "brak",
+    allowed: ["prototype", "allocator"],
+  },
+  {
     name: "DANACO_CACHE_POLICY",
     kind: "string",
     fallback: "balanced",
