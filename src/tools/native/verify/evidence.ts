@@ -27,6 +27,7 @@ const EVIDENCE = "evidence";
 const REVOCATIONS = "revocations";
 const REFERENCE_KINDS: Record<string, string> = { run: "runs", gate: "gates", an: "analyses" };
 
+/** Stan dowodu względem bieżącego stanu projektu: aktualny, nieaktualny, niepotwierdzony, odwołany albo naruszony. */
 type EvidenceStatus = "AKTUALNY" | "NIEAKTUALNY" | "NIEPOTWIERDZONY" | "ODWOŁANY" | "NARUSZONY";
 
 /** Twierdzenie o pracy z dowodem; rekord jest niezmienny i opieczętowany skrótem treści. */
@@ -54,12 +55,14 @@ interface Evidence {
   seal: string;
 }
 
+/** Zapis odwołania dowodu: identyfikator, chwila odwołania i uzasadnienie. */
 interface Revocation {
   id: string;
   at: number;
   reason: string;
 }
 
+/** Dowód wraz z oceną stanu: status, pliki zmienione od zapisu oraz znacznik, czy wykaz zmian jest znany. */
 interface EvidenceState {
   evidence: Evidence;
   status: EvidenceStatus;
@@ -68,6 +71,7 @@ interface EvidenceState {
   changedKnown: boolean;
 }
 
+/** Opis polecenia zapisującego dowód: twierdzenie, nazwa, zadanie, polecenie, katalog, zakres ścieżek oraz oczekiwany kod i wynik. */
 interface CommandSpec {
   claim: string;
   name: string | null;
@@ -212,6 +216,7 @@ function revoke(context: ToolContext, id: string, reason: string): Evidence {
   return evidence;
 }
 
+/** Filtr wykazu dowodów: identyfikator, nazwa, zadanie oraz ograniczenie do najnowszego dowodu każdej nazwy. */
 interface EvidenceFilter {
   id?: string | undefined;
   name?: string | undefined;

@@ -32,8 +32,10 @@ const RUNS = "runs";
 const MESSAGE_MAX = 4000;
 const HISTORY_DEPTH = 20;
 
+/** Stan zakończonego przebiegu testów: zaliczony, niezaliczony albo zakończony błędem uruchomienia. */
 type RunStatus = "pass" | "fail" | "error";
 
+/** Liczniki przypadków przebiegu testów: zaliczone, niezaliczone, pominięte i razem. */
 interface RunCounts {
   passed: number;
   failed: number;
@@ -70,6 +72,7 @@ interface RunRecord {
   notes: string[];
 }
 
+/** Żądanie przebiegu testów: katalog, framework, cele, filtr, zatrzymanie po błędzie, przypadki do ponowienia, polecenie własne, limit czasu i pomiar pokrycia. */
 interface RunRequest {
   dir: string;
   framework: FrameworkId | null;
@@ -265,6 +268,7 @@ function headline(record: RunRecord): string {
   return record.status.toUpperCase() + " " + record.id + " " + record.framework + ": " + tally + " w " + seconds(record.durationMs) + " | " + exit + " | odcisk " + record.fingerprint.id;
 }
 
+/** Opcje opisu przebiegu: liczba pokazywanych awarii, liczba najwolniejszych przypadków i liczba wierszy komunikatu. */
 interface RenderOptions {
   failures: number;
   slowest: number;

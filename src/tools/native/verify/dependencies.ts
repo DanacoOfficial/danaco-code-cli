@@ -22,6 +22,7 @@ import type { VulnerabilityLevel } from "./common.ts";
 
 const AUDIT_TIMEOUT_MS = 300_000;
 
+/** Podatność wykryta w zależności: pakiet, identyfikator ogłoszenia, waga i tytuł. */
 interface Vulnerability {
   package: string;
   id: string;
@@ -29,11 +30,13 @@ interface Vulnerability {
   title: string;
 }
 
+/** Polecenie audytu zależności: nazwa programu oraz lista jego argumentów. */
 interface AuditCommand {
   tool: string;
   argv: string[];
 }
 
+/** Wynik audytu zależności: program, stan wykonania (poprawny, niedostępny albo nieudany), wykryte podatności i uwaga. */
 interface AuditOutcome {
   tool: string;
   status: "ok" | "unavailable" | "failed";

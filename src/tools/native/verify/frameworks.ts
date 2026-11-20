@@ -23,9 +23,12 @@ import { commandLineArgv, findProgram, readJson } from "./common.ts";
 /** Obsługiwane frameworki testowe wraz z trybem własnego polecenia, w kolejności pierwszeństwa wykrycia. */
 const FRAMEWORKS = ["bun", "vitest", "jest", "npm", "pytest", "go", "cargo", "custom"] as const;
 
+/** Identyfikator obsługiwanego frameworka testowego albo polecenia własnego. */
 type FrameworkId = (typeof FRAMEWORKS)[number];
+/** Wynik pojedynczego przypadku testowego: zaliczony, niezaliczony albo pominięty. */
 type CaseStatus = "pass" | "fail" | "skip";
 
+/** Pojedynczy przypadek testowy z kluczem porównania, nazwą, grupą, plikiem, wynikiem, czasem trwania i komunikatem. */
 interface TestCase {
   /** Klucz porównania między przebiegami: plik, grupa i nazwa. */
   id: string;
@@ -37,6 +40,7 @@ interface TestCase {
   message: string;
 }
 
+/** Żądanie zaplanowania przebiegu testów: framework, katalog, środowisko, cele, filtr, zatrzymanie po pierwszym błędzie i przypadki do ponowienia. */
 interface PlanRequest {
   framework: FrameworkId;
   dir: string;
@@ -53,6 +57,7 @@ interface PlanRequest {
   command: string | null;
 }
 
+/** Plan przebiegu testów: framework, argumenty polecenia, plik raportu, plik pokrycia, uwagi oraz zmienne środowiska. */
 interface TestPlan {
   framework: FrameworkId;
   argv: string[];
@@ -64,6 +69,7 @@ interface TestPlan {
   env?: Record<string, string>;
 }
 
+/** Odczytane pola manifestu pakietu istotne dla rozpoznania frameworka testowego. */
 interface PackageManifest {
   scripts?: Record<string, string>;
   dependencies?: Record<string, string>;
