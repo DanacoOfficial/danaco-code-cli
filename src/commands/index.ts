@@ -8,8 +8,8 @@
 // polecenie pomocy wypisujące wszystkie polecenia oraz udostępnia funkcje budujące listę poleceń
 // i ich rejestr; polecenie pomocy powstaje w tym module, ponieważ wymaga pełnej listy poleceń.
 // Zależności: moduł korzysta z typu Command i funkcji rejestru poleceń oraz z modułów grup poleceń
-// wbudowanych: informacyjnych, sterujących, zasobów, uzupełniających, rozszerzających, Operatora i
-// cache.
+// wbudowanych: informacyjnych, sterujących, zasobów, uzupełniających, rozszerzających, Operatora,
+// cache i samoaktualizacji.
 
 import type { Command } from "./types.ts";
 import { createCommandRegistry, isCommandInput } from "./registry.ts";
@@ -20,6 +20,7 @@ import { extraCommands } from "./builtin/extra.ts";
 import { moreCommands } from "./builtin/more.ts";
 import { operatorCommands } from "./builtin/operator.ts";
 import { cacheCommands } from "./builtin/cache.ts";
+import { updateCommands } from "./builtin/update.ts";
 
 /**
  * Buduje tekst pomocy wypisujący polecenia uporządkowane po nazwie, z podpowiedzią argumentów i
@@ -53,7 +54,7 @@ function createBuiltinCommands(): Command[] {
     kind: "local",
     run: () => ({ text: formatHelp(commands) }),
   };
-  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands());
+  commands.push(help, ...infoCommands(), ...controlCommands(), ...resourceCommands(), ...extraCommands(), ...moreCommands(), ...operatorCommands(), ...cacheCommands(), ...updateCommands());
   return commands;
 }
 
