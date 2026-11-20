@@ -21,7 +21,9 @@ import { containerRunning, ensureImage, labelArguments, labelMap, publishArgumen
 import { lockTemplate, purgeDirectory, readTemplateMeta, reclaimDirectory, TEMPLATE_META, waitUntil } from "./machine.ts";
 import { runChecked, StackError } from "./runtime.ts";
 import { argumentsOf, settingsOf, STATE_MODE } from "./settings.ts";
-import { ensureSshKey, KEY_MODE, sshAnswers } from "./ssh.ts";
+import { ensureSshKey, KEY_MODE, sshAnswers } from "./access.ts";
+import type { SshTarget } from "./access.ts";
+import { windowsArguments } from "./acceleration.ts";
 import type { LocalContext } from "./stack.ts";
 import { accountFile, encodedScript, environmentArguments, oemDir, windowsTemplateDir } from "./windows-settings.ts";
 import type { WindowsSettings } from "./windows-settings.ts";
@@ -131,10 +133,10 @@ async function installTemplate(local: LocalContext, windows: WindowsSettings, wo
   const volumes = ["-v", working + ":" + windows.STORAGE_MOUNT, "-v", oem + ":" + windows.OEM_MOUNT + ":ro"];
   await runChecked(local.runtime, settingsOf(local), "start instalacji Windows", [
     "run", "-d", "--name", container, ...labels, ...ports, ...environmentArguments(local, windows), "--env-file", ensureAccount(local, windows),
-    "--device", settingsOf(local).KVM_DEVICE, ...argumentsOf(windows.RUN_ARGS), ...volumes, windows.IMAGE,
+    ...windowsArguments(settingsOf(local), local.host.acceleration), ...argumentsOf(windows.RUN_ARGS), ...volumes, windows.IMAGE,
   ]);
   const web = await publishedPort(local, container, String(windows.WEB_PORT));
-  const target = { host: settingsOf(local).BIND_ADDRESS, port: await publishedPort(local, container, String(windows.SSH_PORT)), user: windows.USER, knownHosts: join(working, "known_hosts") };
+  const target: SshTarget = { host: settingsOf(local).BIND_ADDRESS, port: await publishedPort(local, container, String(windows.SSH_PORT)), user: windows.USER, knownHosts: join(working, "known_hosts"), shell: "raw" };
   local.call.progress("Instalacja Windows 11 do wzorca; podgląd http://" + settingsOf(local).BIND_ADDRESS + ":" + web);
   const installed = await waitUntil(local, {
     timeoutMs: windows.TEMPLATE_TIMEOUT_S * 1000,

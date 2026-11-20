@@ -21,7 +21,8 @@ import type { AndroidSettings } from "./android-settings.ts";
 import { labelArguments, labelMap, removeContainer, shortHash, STATE_HASH_CHARS } from "./containers.ts";
 import type { LabelKey } from "./containers.ts";
 import { pause as machinePause } from "./machine.ts";
-import { hostIdentity, kvmArguments, tail } from "./runtime.ts";
+import { containerArguments, emulatorArguments } from "./acceleration.ts";
+import { hostIdentity, tail } from "./runtime.ts";
 import { filled, settingsOf, signalOf } from "./settings.ts";
 import type { LocalSettings } from "./settings.ts";
 import type { LocalContext, RuntimeOptions } from "./stack.ts";
@@ -273,14 +274,14 @@ function emulatorRunArgs(local: LocalContext, settings: AndroidSettings, spec: C
   };
   return [
     "run", "-d", "--name", spec.name, "--hostname", "android", ...labels,
-    ...identityArgs(local), ...kvmArguments(local.runtime, settingsOf(local)),
+    ...identityArgs(local), ...containerArguments(local.runtime, settingsOf(local), local.host.acceleration),
     "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", String(settings.PIDS_LIMIT),
     ...(spec.publishPort > 0 ? ["-p", settingsOf(local).BIND_ADDRESS + ":" + spec.publishPort + ":" + settings.ADB_SERVER_PORT] : []),
     ...Object.entries(variables).flatMap(([key, value]) => ["-e", key + "=" + value]),
     ...mounts,
     settings.IMAGE,
     sdk + "/emulator/emulator", "-avd", AVD_NAME, "-no-window", "-no-audio", "-no-boot-anim", "-gpu", settings.GPU_MODE, "-no-metrics",
-    "-ports", settings.CONSOLE_PORT + "," + (settings.CONSOLE_PORT + 1), "-no-snapshot",
+    "-ports", settings.CONSOLE_PORT + "," + (settings.CONSOLE_PORT + 1), "-no-snapshot", ...emulatorArguments(local.host.acceleration),
   ];
 }
 

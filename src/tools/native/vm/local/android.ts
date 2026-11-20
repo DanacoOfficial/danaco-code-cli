@@ -276,7 +276,7 @@ const ANDROID_STACK: LocalStack = {
   environment: "android",
   requirements: (env) => {
     const settings = readAndroidSettings(env);
-    return { kvm: true, cpus: settings.CPUS, memoryMb: settings.MEMORY_MB, diskGb: settings.DISK_GB, programs: [] };
+    return { accelerated: true, cpus: settings.CPUS, memoryMb: settings.MEMORY_MB, diskGb: settings.DISK_GB, programs: [] };
   },
   execute: executeAndroid,
 };

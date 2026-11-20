@@ -19,6 +19,7 @@ import { accessSync, constants, existsSync, statfsSync } from "node:fs";
 import { availableParallelism, hostname, totalmem } from "node:os";
 import { dirname } from "node:path";
 import type { EnvSource } from "../../core/index.ts";
+import { readAccelerationSettings, selectAcceleration } from "./acceleration.ts";
 import { findProgram } from "./runtime.ts";
 import { MEGABYTE } from "./settings.ts";
 import type { LocalSettings } from "./settings.ts";
@@ -108,10 +109,13 @@ function kvmProblem(device: string, accountAccess = true): string {
  * @param stateDir Katalog stanu, którego wolne miejsce jest mierzone.
  * @param programs Lista nazw wymaganych programów.
  * @param kvmAccount Wartość prawda wymaga prawa odczytu i zapisu urządzenia akceleracji; domyślnie prawda.
- * @returns Wynik pomiaru hosta wraz z listą brakujących programów i przyczyną niedostępności akceleracji.
+ * @param platform Nazwa systemu hosta; domyślnie system bieżącego procesu.
+ * @returns Wynik pomiaru hosta wraz z listą brakujących programów, wybraną akceleracją i przyczyną niedostępności
+ *   urządzenia akceleracji.
  */
-function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, programs: readonly string[], kvmAccount = true): HostMeasure {
-  const problem = kvmProblem(settings.KVM_DEVICE, kvmAccount);
+function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, programs: readonly string[], kvmAccount = true, platform: string = process.platform): HostMeasure {
+  const problem = platform === "linux" ? kvmProblem(settings.KVM_DEVICE, kvmAccount) : "";
+  const acceleration = selectAcceleration({ platform, mode: readAccelerationSettings(env).ACCEL, deviceProblem: problem, containerized: true });
   const found: Record<string, string> = {};
   const missing: string[] = [];
   for (const name of programs) {
@@ -119,12 +123,25 @@ function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, 
     if (path === null) missing.push(name);
     else found[name] = path;
   }
-  const host: HostResources = { cpus: availableParallelism(), memoryMb: Math.floor(totalmem() / MEGABYTE), diskFreeGb: diskSpace(stateDir).freeGb, kvm: problem === "", programs: found };
+  const host: HostResources = { cpus: availableParallelism(), memoryMb: Math.floor(totalmem() / MEGABYTE), diskFreeGb: diskSpace(stateDir).freeGb, acceleration, programs: found };
   return { host, missing, kvmProblem: problem };
 }
 
 /**
- * Wyprowadza listę przyczyn, dla których host nie obsłuży stosu; pusta lista oznacza zdolność hosta.
+ * Wyprowadza ostrzeżenie o braku akceleracji sprzętowej wymaganej przez stos; brak akceleracji nie wyklucza hosta,
+ * lecz oznacza emulację programową.
+ *
+ * @param requirements Wymagania stosu wobec hosta.
+ * @param measure Wynik pomiaru hosta.
+ * @returns Treść ostrzeżenia albo ciąg pusty, gdy ostrzeżenie nie jest potrzebne.
+ */
+function accelerationWarning(requirements: StackRequirements, measure: HostMeasure): string {
+  return requirements.accelerated && !measure.host.acceleration.hardware ? measure.host.acceleration.warning : "";
+}
+
+/**
+ * Wyprowadza listę przyczyn, dla których host nie obsłuży stosu; pusta lista oznacza zdolność hosta. Brak
+ * akceleracji sprzętowej nie jest przyczyną niezdolności.
  *
  * @param requirements Wymagania stosu wobec hosta.
  * @param measure Wynik pomiaru hosta.
@@ -134,7 +151,6 @@ function measureHost(env: EnvSource, settings: LocalSettings, stateDir: string, 
 function requirementReasons(requirements: StackRequirements, measure: HostMeasure, stateDir: string): string[] {
   const { host } = measure;
   const reasons: string[] = [];
-  if (requirements.kvm && !host.kvm) reasons.push("wirtualizacja KVM niedostępna: " + measure.kvmProblem);
   if (host.cpus < requirements.cpus) reasons.push("za mało wątków procesora: host " + host.cpus + ", wymagane " + requirements.cpus);
   if (host.memoryMb < requirements.memoryMb) reasons.push("za mało pamięci: host " + host.memoryMb + " MB, wymagane " + requirements.memoryMb + " MB");
   if (host.diskFreeGb < requirements.diskGb) reasons.push("za mało wolnego miejsca w " + stateDir + ": " + host.diskFreeGb + " GB, wymagane " + requirements.diskGb + " GB");
@@ -164,10 +180,10 @@ function allocate(host: HostResources, settings: LocalSettings, bounds: Resource
  * @returns Odwzorowanie nazw pól opisu na ich wartości tekstowe.
  */
 function hostDetails(host: HostResources, runtime: string, stateDir: string): Record<string, string> {
-  return { host: hostname(), runtime, cpus: String(host.cpus), memory_mb: String(host.memoryMb), disk_free_gb: String(host.diskFreeGb), state_dir: stateDir };
+  return { host: hostname(), runtime, cpus: String(host.cpus), memory_mb: String(host.memoryMb), disk_free_gb: String(host.diskFreeGb), state_dir: stateDir, acceleration: host.acceleration.kind };
 }
 
-export { GIGABYTE, existingAncestor, diskSpace, kvmProblem, measureHost, requirementReasons, allocate, hostDetails };
+export { GIGABYTE, existingAncestor, diskSpace, kvmProblem, measureHost, accelerationWarning, requirementReasons, allocate, hostDetails };
 export type { HostMeasure, ResourceBounds, Allocation };
 
 // -----------------------------------------------------------------------------

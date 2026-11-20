@@ -26,8 +26,9 @@ import { activeSession, jsonResult, poolResult, purgeDirectory, runHelper, sessi
 import type { ActiveSession, SessionFile, SessionPlace } from "./machine.ts";
 import { outcomeText, StackError } from "./runtime.ts";
 import { argumentsOf, readLocalSettings, settingsOf, signalOf, transferLimits } from "./settings.ts";
-import { powershellQuote, sshAnswers, sshRun } from "./ssh.ts";
-import type { SshTarget } from "./ssh.ts";
+import { windowsArguments } from "./acceleration.ts";
+import { powershellQuote, sshAnswers, sshRun } from "./access.ts";
+import type { SshTarget } from "./access.ts";
 import type { LocalContext, LocalStack } from "./stack.ts";
 import { actionsProblem, readVncSettings, vncInput, vncScreenshot } from "./vnc.ts";
 import type { VncCapture, VncReplay, VncTarget } from "./vnc.ts";
@@ -74,7 +75,7 @@ function sharedOf(dir: string): string {
 function targetOf(local: LocalContext, windows: WindowsSettings, dir: string, file: SessionFile): SshTarget {
   const port = file.ports[String(windows.SSH_PORT)];
   if (port === undefined) throw new StackError("sesja nie publikuje portu SSH");
-  return { host: settingsOf(local).BIND_ADDRESS, port, user: windows.USER, knownHosts: join(dir, "known_hosts") };
+  return { host: settingsOf(local).BIND_ADDRESS, port, user: windows.USER, knownHosts: join(dir, "known_hosts"), shell: "raw" };
 }
 
 /**
@@ -205,7 +206,7 @@ function windowsStart(local: LocalContext, windows: WindowsSettings): Promise<Vm
     resolve: visible,
     prepare: (place) => prepareSession(local, windows, place),
     runArguments: (place) => [
-      ...environmentArguments(local, windows), "--env-file", accountFile(local), "--device", settingsOf(local).KVM_DEVICE, ...argumentsOf(windows.RUN_ARGS),
+      ...environmentArguments(local, windows), "--env-file", accountFile(local), ...windowsArguments(settingsOf(local), local.host.acceleration), ...argumentsOf(windows.RUN_ARGS),
       "-v", storageOf(place.dir) + ":" + windows.STORAGE_MOUNT, "-v", windowsTemplateDir(local) + ":" + windows.TEMPLATE_MOUNT + ":ro",
       "-v", oemDir(local) + ":" + windows.OEM_MOUNT + ":ro", "-v", sharedOf(place.dir) + ":" + windows.SHARED_MOUNT, windows.IMAGE,
     ],
@@ -496,7 +497,7 @@ function createWindowsStack(vnc: VncClient = { screenshot: vncScreenshot, input:
     requirements(env) {
       const windows = readWindowsSettings(env);
       const local = readLocalSettings(env);
-      return { kvm: true, cpus: windows.MIN_CPUS, memoryMb: windows.MIN_MEMORY_MB, diskGb: windows.MIN_DISK_GB, programs: [local.SSH_PROGRAM, local.SSH_KEYGEN_PROGRAM] };
+      return { accelerated: true, cpus: windows.MIN_CPUS, memoryMb: windows.MIN_MEMORY_MB, diskGb: windows.MIN_DISK_GB, programs: [local.SSH_PROGRAM, local.SSH_KEYGEN_PROGRAM] };
     },
     execute: (local) => windowsOperation(local, readWindowsSettings(local.call.context.env), vnc),
   };

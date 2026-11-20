@@ -21,7 +21,7 @@ import type { AndroidRun } from "./android-device.ts";
 import type { AndroidSettings } from "./android-settings.ts";
 import { BUILD_STEP, networkRefusal } from "./containers.ts";
 import { argumentsOf } from "./settings.ts";
-import { unixQuote } from "./ssh.ts";
+import { unixQuote } from "./access.ts";
 
 /**
  * Składa przepis obrazu kontenera stosu Android, obejmujący biblioteki emulatora bez okna oraz — ponieważ

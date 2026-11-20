@@ -29,7 +29,7 @@ import { systemImageParts } from "./android-template.ts";
 import type { Slot } from "./android-slots.ts";
 import { uiElements } from "./android-ui.ts";
 import { argumentsOf, settingsOf, signalOf, transferLimits } from "./settings.ts";
-import { unixQuote } from "./ssh.ts";
+import { unixQuote } from "./access.ts";
 
 /** Wynik operacji urządzenia przed złożeniem w wynik maszyny, bez pola czasu trwania. */
 type Outcome = Omit<VmResult, "durationMs">;

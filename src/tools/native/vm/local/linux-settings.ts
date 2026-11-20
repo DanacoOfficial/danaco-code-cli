@@ -19,6 +19,8 @@ import { join } from "node:path";
 import type { EnvSource, SpawnOutcome } from "../../core/index.ts";
 import { LOCAL_PREFIX, readBranch } from "../branches.ts";
 import type { Branch } from "../branches.ts";
+import { qemuValues } from "./acceleration.ts";
+import type { Acceleration } from "./acceleration.ts";
 import { allocate } from "./host.ts";
 import type { Allocation } from "./host.ts";
 import { runHelper } from "./machine.ts";
@@ -35,7 +37,7 @@ const LINUX = {
   RUN_ARGS: "--cap-drop ALL --security-opt no-new-privileges --pids-limit 512",
   QEMU_PROGRAM: "qemu-system-x86_64",
   QEMU_ARGS:
-    "-machine q35,accel=kvm -cpu host -smp {cpus} -m {memory_mb}M -device virtio-balloon-pci,free-page-reporting=on -drive file={disk},if=virtio,discard=unmap,detect-zeroes=unmap -nic user,model=virtio-net-pci{network} -object rng-random,id=los,filename=/dev/urandom -device virtio-rng-pci,rng=los -display none -monitor none -serial file:{console}",
+    "-machine q35,accel={accel} -cpu {cpu} -smp {cpus} -m {memory_mb}M -device virtio-balloon-pci,free-page-reporting=on -drive file={disk},if=virtio,discard=unmap,detect-zeroes=unmap -nic user,model=virtio-net-pci{network} -object rng-random,id=los,filename=/dev/urandom -device virtio-rng-pci,rng=los -display none -monitor none -serial file:{console}",
   QEMU_IMG_PROGRAM: "qemu-img",
   TEMPLATE_MOUNT: "/wzorzec",
   SESSION_MOUNT: "/sesja",
@@ -113,16 +115,18 @@ function linuxAllocation(local: LocalContext, linux: LinuxSettings): Allocation 
 
 /**
  * Składa argumenty uruchomienia maszyny Linux, uzupełniając wzorzec argumentów wartościami przydziału zasobów,
- * ścieżką dysku, konfiguracją sieci oraz ścieżką pliku konsoli w przestrzeni kontenera.
+ * ścieżką dysku, konfiguracją sieci, ścieżką pliku konsoli w przestrzeni kontenera oraz mechanizmem akceleracji
+ * z modelem procesora.
  *
  * @param linux Ustawienia stosu Linux wskazujące wzorzec argumentów oraz ścieżki kontenera.
  * @param allocation Przydział zasobów maszyny.
  * @param disk Ścieżka dysku maszyny w przestrzeni kontenera.
  * @param network Fragment konfiguracji sieci maszyny.
+ * @param acceleration Wybrana akceleracja maszyny.
  * @returns Lista argumentów uruchomienia maszyny.
  */
-function qemuArguments(linux: LinuxSettings, allocation: Allocation, disk: string, network: string): string[] {
-  return argumentsOf(linux.QEMU_ARGS, { cpus: allocation.cpus, memory_mb: allocation.memoryMb, disk, network, console: linux.SESSION_MOUNT + "/" + linux.CONSOLE_FILE });
+function qemuArguments(linux: LinuxSettings, allocation: Allocation, disk: string, network: string, acceleration: Acceleration): string[] {
+  return argumentsOf(linux.QEMU_ARGS, { cpus: allocation.cpus, memory_mb: allocation.memoryMb, disk, network, console: linux.SESSION_MOUNT + "/" + linux.CONSOLE_FILE, ...qemuValues(acceleration) });
 }
 
 /**

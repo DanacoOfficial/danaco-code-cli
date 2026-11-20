@@ -57,7 +57,7 @@ const CLOUD = {
  * pliku tokenu oraz pliku certyfikatów przejmują wartości wspólne.
  */
 const ENVIRONMENT = {
-  ENDPOINT: "unix:///run/danaco-vm-broker/api.sock",
+  ENDPOINT: "",
   TOKEN_FILE: "",
   TLS_CA_FILE: "",
   TLS_SERVER_NAME: "",

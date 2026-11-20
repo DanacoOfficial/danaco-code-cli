@@ -19,13 +19,17 @@ import { join } from "node:path";
 import type { ToolContext } from "../../core/index.ts";
 import type { BackendCall, FormCapability, VmBackend, VmResult } from "../backend.ts";
 import type { Pool } from "../names.ts";
-import { hostDetails, measureHost, requirementReasons } from "./host.ts";
+import { probeHostCapabilities } from "../../../../core/host-capabilities.ts";
+import { localCatalogDir, syncTransports } from "../catalog-location.ts";
+import { accelerationWarning, hostDetails, measureHost, requirementReasons } from "./host.ts";
 import type { HostMeasure } from "./host.ts";
+import { describePlan, planProvision } from "./provision.ts";
+import type { ProvisionInput } from "./provision.ts";
 import { chooseRuntime, createRuntime, runtimeOrder } from "./runtime.ts";
 import type { RuntimeChoice } from "./runtime.ts";
-import { privateDirectory, readLocalSettings, settingsOf, storageRoot } from "./settings.ts";
+import { privateDirectory, readCatalogSettings, readLocalSettings, settingsOf, storageRoot } from "./settings.ts";
 import type { LocalSettings } from "./settings.ts";
-import type { LocalContext, LocalStack } from "./stack.ts";
+import type { LocalContext, LocalStack, StackRequirements } from "./stack.ts";
 import { LOCAL_STACKS } from "./stacks.ts";
 
 /** Odwzorowanie identyfikatora puli na definicję jej stosu uruchomieniowego. */
@@ -54,6 +58,21 @@ function messageOf(error: unknown): string {
 }
 
 /**
+ * Składa dane planowania przygotowania hosta: raport zdolności hosta (tylko odczyt, z uwzględnieniem ścieżki
+ * wyszukiwania wywołania), wybraną akcelerację oraz stan katalogu wzorców.
+ *
+ * @param context Kontekst narzędzia dostarczający środowisko.
+ * @param measure Wynik pomiaru hosta.
+ * @param requirements Wymagania stosu wobec hosta.
+ * @returns Dane planowania przygotowania hosta.
+ */
+function provisionInput(context: ToolContext, measure: HostMeasure, requirements: StackRequirements): ProvisionInput {
+  const catalog = { catalog: readCatalogSettings(context.env) };
+  const report = probeHostCapabilities({ which: (binary) => Bun.which(binary, { PATH: context.env["PATH"] ?? "" }) });
+  return { report, acceleration: requirements.accelerated ? measure.host.acceleration : null, platform: process.platform, catalogPresent: localCatalogDir(catalog, context.env) !== undefined, catalogTransports: syncTransports(catalog, context.env).length };
+}
+
+/**
  * Ocenia zdolność hosta do zbudowania maszyny danej puli, uwzględniając dostępność środowiska kontenerów oraz
  * spełnienie wymagań stosu.
  *
@@ -71,7 +90,13 @@ async function assess(stacks: LocalStacks, environment: Pool, context: ToolConte
   const measure = measureHost(context.env, settings, stateDir, requirements.programs, kind !== "docker");
   const reasons = [...(choice.available ? [] : choice.reasons), ...requirementReasons(requirements, measure, stateDir)];
   const available = reasons.length === 0;
-  const details = available ? hostDetails(measure.host, choice.kind + " (" + choice.program + ")", stateDir) : {};
+  const warning = accelerationWarning(requirements, measure);
+  const plan = planProvision(provisionInput(context, measure, requirements));
+  const details: Record<string, string> = {
+    ...(available ? hostDetails(measure.host, choice.kind + " (" + choice.program + ")", stateDir) : {}),
+    ...(warning === "" ? {} : { acceleration_warning: warning }),
+    ...(plan.steps.length === 0 ? {} : { provision: describePlan(plan) }),
+  };
   return { capability: { form: "local", environment, available, reasons, details }, choice, measure, stateDir, settings };
 }
 
