@@ -41,13 +41,30 @@ test("a message passed by the Operator session between turns starts a turn of th
   benches.push(created);
   await created.driver.send("first", created.events, created.signal);
   const port = loopPort(linkOptions(created, new OperatorSession({ dir: created.dir }), []));
-  await port.message("correct the last step", { source: "assistant", label: "subcor" });
+  await port.message("correct the last step", { source: "voice" });
   expect(await created.driver.wake.next(created.signal)).toBe(true);
   await created.driver.resume(created.events, created.signal);
   const starts = created.signals.filter((signal) => signal.type === "turn_start");
   expect(starts.map((signal) => (signal.type === "turn_start" ? signal.origin : ""))).toEqual(["operator", "operator"]);
-  expect(textsOf(created.history.at(-2)).join("\n")).toContain("correct the last step");
+  expect(textsOf(created.history.at(-2)).join("\n")).toContain("Operator voice-1\ncorrect the last step");
   expect(created.driver.turns().map((turn) => turn.number)).toEqual([1, 2]);
+});
+
+test("a message of the coordinating assistant reaches the agent as an assistant event with the coordinator heading, never as the Operator", async () => {
+  const created = createBench({ model: (_params, request) => say("report " + String(request)) });
+  benches.push(created);
+  await created.driver.send("first", created.events, created.signal);
+  const seen: string[] = [];
+  created.link.watch((delivered) => void seen.push(delivered.event.type + ": " + delivered.text));
+  const port = loopPort(linkOptions(created, new OperatorSession({ dir: created.dir }), []));
+  await port.message("correct the last step", { source: "assistant", label: "subcor" });
+  expect(seen).toEqual(["assistant: Asystent subcor assistant-1\ncorrect the last step"]);
+  expect(await created.driver.wake.next(created.signal)).toBe(true);
+  await created.driver.resume(created.events, created.signal);
+  const starts = created.signals.filter((signal) => signal.type === "turn_start");
+  expect(starts.map((signal) => (signal.type === "turn_start" ? signal.origin : ""))).toEqual(["operator", "delivery"]);
+  expect(textsOf(created.history.at(-2)).join("\n")).not.toContain("Operator assistant-1");
+  expect(mainConversation(created.history).some((entry) => entry.role === "operator" && entry.text.includes("correct the last step"))).toBe(false);
 });
 
 test("the context for the assistants carries the conversation by role, the working directory, the running work and the instructions", async () => {

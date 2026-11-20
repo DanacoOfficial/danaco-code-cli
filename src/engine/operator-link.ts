@@ -56,10 +56,13 @@ function mainConversation(history: readonly MessageParam[]): MainMessage[] {
 function loopPort(options: OperatorLinkOptions): LoopPort {
   let sent = 0;
   return {
-    /** Wiadomość wchodzi przez kanał Operatora rdzenia: w turze przy najbliższym kroku, między turami zaczyna turę. */
+    /** W turze przy najbliższym kroku, między turami zaczyna turę; wiadomość koordynatora nigdy nie jest wiadomością Operatora. */
     message(text: string, origin: MessageOrigin) {
       const id = origin.source + "-" + String(++sent);
-      options.native().executor.operatorMessage({ id, text, data: { origin: origin.source, ...(origin.label === undefined ? {} : { label: origin.label }) } });
+      const message = { id, text, data: { origin: origin.source, ...(origin.label === undefined ? {} : { label: origin.label }) } };
+      const executor = options.native().executor;
+      if (origin.source === "assistant") executor.assistantMessage({ ...message, actor: origin.label ?? origin.source });
+      else executor.operatorMessage(message);
     },
     stopTurn: (reason) => options.driver.interrupt(reason),
     context: () => ({
