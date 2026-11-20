@@ -76,12 +76,21 @@ test("the children of the Agent primitive are read without changing the Code CLI
   expect(new AgentStore(readAgentsSettings(session.env), SESSION_ID, "tester").peek(3)?.state).toBe("working");
 });
 
-test("tools that steer agents see only the agents of the native store", async () => {
+test("AgentList shows the agents of the Code CLI store next to the native ones, AgentWait steers only native agents", async () => {
   saveChild(1, "pracuje", 0);
   const list = await session.run("AgentList", {});
-  expect(list.text).not.toContain("sub-1");
+  expect(list.text).toContain("sub-1 · running · ogolny · child-model · przegląd testów");
   const waiting = await session.run("AgentWait", {});
   expect(waiting.text).toContain("no_agents");
+});
+
+test("AgentResult with a sub-N number reads the child of the Agent primitive from the Code CLI store at once", async () => {
+  saveChild(2, "gotowy", 0);
+  const result = await session.call("AgentResult", { number: "sub-2" });
+  expect(result.isError).not.toBe(true);
+  expect(result.text).toContain("subagent: #2 | type: ogolny");
+  const missing = await session.call("AgentResult", { number: "sub-9" }).catch((failure: unknown) => failure);
+  expect(missing instanceof Error || (missing as { isError?: boolean }).isError === true).toBe(true);
 });
 
 test("the agents binding provides the agents and usage interfaces exactly once in the composed bindings", () => {
