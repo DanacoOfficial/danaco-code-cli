@@ -3,7 +3,7 @@
  * Moduł: tools/bindings/catalog — połączenie obszaru „catalog”.
  *
  * Odpowiedzialność: moduł deklaruje połączenie obszaru „catalog”: wykaz startowy narzędzi, definicje
- * na żądanie oraz wtyczki i umiejętności narzędzi w mechanizmie Code CLI.
+ * na żądanie oraz pluginy i umiejętności narzędzi w mechanizmie Code CLI.
  *
  * Zależności: moduł korzysta z typu połączenia z modułu `index`.
  *
