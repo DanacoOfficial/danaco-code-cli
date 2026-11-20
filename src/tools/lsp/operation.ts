@@ -107,7 +107,7 @@ function resolveFile(file: string, deps: OperationDeps): string {
 function resolveLanguage(file: string, requested: string): string {
   const language = requested || (file ? languageFor(file) ?? "" : "");
   if (file && !language) throw new ToolError("invalid_argument", "Unsupported file extension: " + (path.extname(file) || "(none)") + ".", "Supported: " + SUPPORTED_EXTENSIONS.join(", ") + ".");
-  if (language && !(language in LANGUAGES)) throw new ToolError("invalid_argument", "Unknown language: " + language + ".", "Available: " + LANGUAGE_NAMES.join(", ") + ".");
+  if (language && !Object.hasOwn(LANGUAGES, language)) throw new ToolError("invalid_argument", "Unknown language: " + language + ".", "Available: " + LANGUAGE_NAMES.join(", ") + ".");
   return language;
 }
 

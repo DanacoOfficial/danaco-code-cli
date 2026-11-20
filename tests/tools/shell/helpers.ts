@@ -109,5 +109,10 @@ function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export { tempDir, testEnv, makeHarness, waitUntil, pause };
+/** Liczba otwartych deskryptorów bieżącego procesu (Linux); służy do wykrywania wycieków. */
+function openDescriptors(): number {
+  return fs.readdirSync("/proc/self/fd").length;
+}
+
+export { tempDir, testEnv, makeHarness, waitUntil, pause, openDescriptors };
 export type { Harness, Called };

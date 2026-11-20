@@ -39,6 +39,13 @@ describe("Stat", () => {
     expect(await fixture.errorCode("Stat", { paths: [path], columns: ["no-such-column"] })).toBe("invalid_argument");
   });
 
+  test("a path named like a property of Object.prototype is not treated as a known hash", async () => {
+    fixture.put("constructor", "x\n");
+    const result = await fixture.call("Stat", { paths: ["constructor"], columns: ["size"] });
+    expect(result.text).toBe("constructor\t2");
+    expect(((result.data as Record<string, unknown>)["entries"] as Record<string, unknown>[])[0]).not.toHaveProperty("sha256");
+  });
+
   test("protected paths get a protected row without metadata, a single protected path is an error and a link to a protected target is refused", async () => {
     const pub = fixture.put("public.txt", "public content\n");
     const secret = fixture.put(".sekrety/key.txt", "SECRET");

@@ -153,6 +153,11 @@ test("toggles return a toggle effect with the feature name", async () => {
   expect((await registry.find("pause-memory")!.run("", context)).effect).toEqual({ kind: "toggle", feature: "memory" });
 });
 
+test("the pause-memory message reports a toggle instead of a fixed paused state", async () => {
+  const registry = createBuiltinRegistry();
+  expect((await registry.find("pause-memory")!.run("", context)).text).toBe("Przełączono wstrzymanie korzystania z pamięci.");
+});
+
 test("tui accepts only known renderers", async () => {
   const registry = createBuiltinRegistry();
   expect((await registry.find("tui")!.run("fullscreen", context)).effect).toEqual({ kind: "setRenderer", renderer: "fullscreen" });

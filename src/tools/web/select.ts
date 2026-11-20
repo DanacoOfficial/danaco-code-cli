@@ -95,7 +95,7 @@ function pathStep(values: unknown[], match: RegExpExecArray): unknown[] {
     } else if (index !== undefined) {
       const position = Number(index);
       if (Array.isArray(value) && -value.length <= position && position < value.length) selected.push(value.at(position));
-    } else if (typeof value === "object" && value !== null && !Array.isArray(value) && key in value) selected.push((value as Record<string, unknown>)[key]);
+    } else if (typeof value === "object" && value !== null && !Array.isArray(value) && Object.hasOwn(value, key)) selected.push((value as Record<string, unknown>)[key]);
   }
   return selected;
 }

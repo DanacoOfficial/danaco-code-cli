@@ -39,12 +39,21 @@ Agenci i przepływ:
 - `workflow/` — orkiestracja: drzewo węzłów, pętle, warunki stopu, wznowienie, kontrola jakości.
 - `view/` — kontrakt widoku i model widoku interfejsu.
 
+Powłoka i integracje:
+- `engine/` — składanie sektorów w sesję: ustawienia, logowanie, klient API, narzędzia z kontrolą uprawnień, plan cache, historia rozmowy i pętla tury.
+- `gateway/` — brama lokalna wbudowana w CLI: rejestr kont, pula z rotacją, limity, pomiar zużycia i dzienniki.
+- `launcher/` — rozruch: plik uruchomienia, profile, argumenty wiersza poleceń, katalog sesji, host poleceń „/” i konfiguracja systemowa sesji.
+- `service/` — tryb usługi: protokół NDJSON, żądania, wyniki, uprawnienia i sterowanie sesją.
+- `commands/` — rejestr i wbudowane polecenia „/”.
+- `skills/` — wczytywanie umiejętności (katalogi z plikiem `SKILL.md`) i narzędzie `Skill`.
+- `programs/` — połączenia z programami Danaco: konfiguracja, klient stdio i konektory.
+
 Narzędzia wbudowane (`src/tools/`): `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core` — wspólna warstwa narzędzi (polityka ścieżek chronionych, maskowanie sekretów, nadwyżka wyniku, środowisko wykonania).
 
 Punkt wejścia: `src/cli.ts`.
 
 ## Stan
-Silnik jest złożony w uruchamialne CLI. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: rozruch bramy lokalnej, utworzenie silnika, montaż narzędzi w rejestrze, wiązanie hooków, podłączenie widoku i poleceń „/” oraz most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem (`--version`, tryby, polecenia „/”, wznowienie `--resume <id>`). Potok API wstrzykuje sankcjonowaną tożsamość w pierwszy blok `system` na torze subskrypcyjnym (niezmiennik bajtowy) i egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony.
+Silnik jest złożony w uruchamialne CLI. Wszystkie sektory są zaimplementowane jako biblioteki wraz z testami, a launcher składa je w całość: rozruch bramy lokalnej, utworzenie silnika, montaż narzędzi w rejestrze, wiązanie hooków, podłączenie widoku i poleceń „/” oraz most MCP do programów Danaco. Punkt wejścia `src/cli.ts` prowadzi sesję ponad launcherem (`--version`, tryby, polecenia „/”, wznowienie `--resume <id>`). Potok API wstrzykuje sankcjonowaną tożsamość w pierwszy blok `system` na torze subskrypcyjnym (niezmiennik bajtowy) i egzekwuje kontrakt wersji API. Kontrola typów przechodzi bez błędów, a pełny zestaw testów jest zielony z jednym znanym wyjątkiem: scenariusz „session scenario” w `tests/hooks/work-mode/event-wiring.test.ts` zależy od środowiska sesji i może kończyć się niepowodzeniem.
 
 ## Wymagania
 - Bun ≥ 1.4.0 (środowisko uruchomieniowe i menedżer pakietów)

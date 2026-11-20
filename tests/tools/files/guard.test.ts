@@ -6,13 +6,13 @@
 // podsystemu files (przypadki wspólne 1–9, 39 oraz logika pomocnicza).
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync, symlinkSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { SNAPSHOTS } from "../../../src/tools/files/common.ts";
 import { checkPath, exclusionGlobs, isProtected, maskResult } from "../../../src/tools/files/guard.ts";
 import { SnapshotStore, etag, fitLines, isUnchanged, pageItems } from "../../../src/tools/files/paging.ts";
 import { readFilesSettings } from "../../../src/tools/files/settings.ts";
-import { ReadRegistry, clearRegistryMemory, mergeSpans } from "../../../src/tools/files/state.ts";
+import { ReadRegistry, atomicWriteText, clearRegistryMemory, mergeSpans } from "../../../src/tools/files/state.ts";
 import { Fixture } from "./helpers.ts";
 
 let fixture: Fixture;
@@ -188,5 +188,16 @@ describe("read registry", () => {
     expect(registry.loadSnapshot(paths[2]!)).toEqual(["aa", "text"]);
     expect(registry.saveSnapshot(paths[0]!, "aa", "x".repeat(2000), 1024)).toBe(false);
     expect(mergeSpans([[5, 6], [1, 2], [3, 4]])).toEqual([[1, 6]]);
+  });
+
+  test("atomicWriteText writes a private file and leaves no temporary file after a failed replacement", () => {
+    const target = join(fixture.work, "state.json");
+    atomicWriteText(target, "{}");
+    expect(readFileSync(target, "utf-8")).toBe("{}");
+    expect(statSync(target).mode & 0o777).toBe(0o600);
+    const blocked = join(fixture.work, "blocked");
+    mkdirSync(join(blocked, "inner"), { recursive: true });
+    expect(() => atomicWriteText(blocked, "x")).toThrow();
+    expect(readdirSync(fixture.work).filter((name) => name.startsWith(".tmp-"))).toEqual([]);
   });
 });

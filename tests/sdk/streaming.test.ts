@@ -28,7 +28,7 @@ async function collect(stream: ReadableStream<Uint8Array>) {
 
 test("SseDecoder strips a BOM from every line, keeps comments only in raw, ignores unknown fields and lets the last event name win", () => {
   const decoder = new SseDecoder();
-  expect(decoder.decode("﻿event: a")).toBeNull();
+  expect(decoder.decode("\ufeffevent: a")).toBeNull();
   expect(decoder.decode(": comment")).toBeNull();
   expect(decoder.decode("id: 7")).toBeNull();
   expect(decoder.decode("event: b")).toBeNull();

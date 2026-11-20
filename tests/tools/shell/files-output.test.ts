@@ -12,7 +12,7 @@ import { atomicWrite, fileLines, formatCursor, parseCursor, readChunk, readWindo
 import { composeOutput, defaultOutputOptions, outputPercent } from "../../../src/tools/shell/output.ts";
 import type { OutputOptions } from "../../../src/tools/shell/output.ts";
 import { readShellSettings } from "../../../src/tools/shell/settings.ts";
-import { tempDir } from "./helpers.ts";
+import { openDescriptors, tempDir } from "./helpers.ts";
 
 /** Ustawienia z wartościami domyślnymi. */
 const settings = readShellSettings({});
@@ -73,6 +73,13 @@ test("fileLines counts a final line without a newline and an empty file as zero"
   fs.writeFileSync(file, "a\nb");
   expect(fileLines(file)).toBe(2);
   expect(fileLines(path.join(root, "missing"))).toBe(0);
+});
+
+test("fileLines releases the file handle when reading the last byte fails", () => {
+  const directory = tempDir("lines-handle");
+  const before = openDescriptors();
+  for (let attempt = 0; attempt < 5; attempt++) expect(fileLines(directory)).toBe(0);
+  expect(openDescriptors()).toBe(before);
 });
 
 test("atomicWrite writes through a temporary file with 0600 permissions and leaves no temp file after failure", () => {

@@ -51,6 +51,8 @@ test("isProtected flags paths under protected roots or with protected segments, 
   expect(isProtected(path.join(root, "secrets", "key"), custom, {})).toBe(true);
   expect(isProtected(path.join(root, "link", "key"), custom, {})).toBe(true);
   expect(isProtected(path.join(root, "open"), custom, {})).toBe(false);
+  expect(isProtected(path.join(root, "secrets", "..hidden", "key"), custom, {})).toBe(true);
+  expect(isProtected(path.join(root, "secrets", ".."), custom, {})).toBe(false);
   expect(isProtected("/home/user/.ssh/id_rsa", settings, {})).toBe(true);
   expect(isProtected("/etc/danaco/secrets/x", settings, {})).toBe(true);
   expect(checkPath(path.join(root, "open"), custom, {})).toBe(path.join(root, "open"));

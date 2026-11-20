@@ -113,6 +113,7 @@ describe("operations without a language server", () => {
     expect(extension.hint).toContain(".py");
     const language = await expectCode("invalid_argument", { name: "hover", file: project.module, language: "cobol" });
     expect(language.hint).toContain("python");
+    await expectCode("invalid_argument", { name: "hover", file: project.module, language: "constructor" });
     await expectCode("not_found", { name: "workspace_symbols", query: "x", root: path.join(project.root, "none") });
   });
 

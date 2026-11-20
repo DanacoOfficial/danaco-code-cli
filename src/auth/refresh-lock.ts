@@ -22,8 +22,9 @@ interface RefreshLockOptions {
 }
 
 /**
- * Blokadą jest katalog (jego utworzenie jest niepodzielne także na dyskach sieciowych), odnawiany
- * co 5 s; starszy niż 60 s jest porzucony. Po próbie i pięciu ponowieniach wynik to `lock_busy`.
+ * Blokadą jest katalog (niepodzielny także na dyskach sieciowych), odnawiany co 5 s przez
+ * trzymający go proces; starszy niż 60 s jest porzucony. Po próbie i pięciu ponowieniach
+ * wynik to `lock_busy`.
  */
 async function acquireRefreshLock(directory: string, options: RefreshLockOptions = {}): Promise<LockOutcome> {
   const staleMs = options.staleMs ?? 60_000;

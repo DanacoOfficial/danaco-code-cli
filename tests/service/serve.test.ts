@@ -6,9 +6,8 @@
 // i odsyła je tym samym gniazdem, a plik gniazda znika po zakończeniu.
 
 import { expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { connect } from "node:net";
-import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serveOverSocket } from "../../src/service/serve.ts";
@@ -36,4 +35,24 @@ test("the service reads lines from the socket and writes replies back", async ()
   expect(received.join("")).toContain("hello");
   expect(fromServer.join("")).toContain("ready");
   expect(existsSync(path)).toBe(false);
+});
+
+test("the connection is ended for the client when the service finishes without closing it", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), "serve-")), "service.sock");
+  const served = serveOverSocket(path, async (connection) => {
+    connection.write("done\n");
+    return 3;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const client = connect(path);
+  const fromServer: string[] = [];
+  client.on("data", (data) => fromServer.push(data.toString("utf8")));
+  const ended = new Promise<boolean>((resolve) => {
+    client.on("end", () => resolve(true));
+    setTimeout(() => resolve(false), 1000);
+  });
+  expect(await served).toBe(3);
+  expect(await ended).toBe(true);
+  expect(fromServer.join("")).toContain("done");
+  client.destroy();
 });

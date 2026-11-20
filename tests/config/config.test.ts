@@ -67,6 +67,15 @@ test("group: every member kind and invalid values", () => {
   expect(readGroup(group).COUNT).toBe(3);
 });
 
+test("group: a numeric value made of whitespace only is treated as missing and gives the default", () => {
+  const group = defineGroup("TEST", { COUNT: { kind: "number", fallback: 3 } });
+  expect(readGroup(group, { DANACO_TEST_COUNT: " " }).COUNT).toBe(3);
+  expect(readGroup(group, { DANACO_TEST_COUNT: "\t \n" }).COUNT).toBe(3);
+  expect(readGroup(group, { DANACO_TEST_COUNT: "0" }).COUNT).toBe(0);
+  expect(readGroup(group, { DANACO_TEST_COUNT: " 7 " }).COUNT).toBe(7);
+  expect(resolveConfig({ DANACO_API_GATEWAY_PORT: " " }).gateway.port).toBe(18480);
+});
+
 test("the head variable of a group is readable and switches the whole group on or off", () => {
   expect(readHead(CACHE, {})).toBeUndefined();
   expect(readHead(CACHE, { DANACO_CODE_CLI_CACHE: "off" })).toBe("off");

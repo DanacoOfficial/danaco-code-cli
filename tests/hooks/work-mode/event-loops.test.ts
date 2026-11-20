@@ -16,7 +16,7 @@ import {
   armDebuggerSafely, armObserverSafely, armSupervisorSafely, armWhenSupervisionEnabled, handleDebugger, handleObserver, handleSupervisor, lockFree, reprOsError,
 } from "../../../src/hooks/danaco/work-mode/event-loops.ts";
 import type { LockFile, LoopDeps, LoopStore } from "../../../src/hooks/danaco/work-mode/event-loops.ts";
-import { openFlockLock, realLoopSystem } from "../../../src/hooks/danaco/work-mode/event-loops-system.ts";
+import { openFlockLock, realLoopSystem, spawnDetachedLauncher } from "../../../src/hooks/danaco/work-mode/event-loops-system.ts";
 import { resolveLoopSettings, secondsFrom } from "../../../src/hooks/danaco/work-mode/event-loops-settings.ts";
 import { deepCopy, parsePythonJson } from "../../../src/hooks/danaco/work-mode/python-value.ts";
 import type { PyDict } from "../../../src/hooks/danaco/work-mode/python-value.ts";
@@ -233,4 +233,21 @@ test("a system error is described like the original exception for the common err
   expect(reprOsError(osFailure("EAGAIN", -11, "x"))).toBe("BlockingIOError(11, 'Resource temporarily unavailable')");
   expect(reprOsError(osFailure("ENOENT", -2, "x"))).toBe("FileNotFoundError(2, 'No such file or directory')");
   expect(reprOsError(osFailure("EACCES", -13, "x"))).toBe("PermissionError(13, 'Permission denied')");
+});
+
+test("the detached launcher rejects with the system error when the program does not exist", async () => {
+  const launcher = spawnDetachedLauncher(() => ["/nonexistent-danaco-program/launcher"]);
+  const failure = await Promise.resolve(launcher.launch("observer", {}, null)).then(() => null, (error: unknown) => error);
+  expect((failure as NodeJS.ErrnoException | null)?.code).toBe("ENOENT");
+  expect(reprOsError(failure)).toContain("FileNotFoundError");
+});
+
+test("the detached launcher starts an existing program and resolves after it has been spawned", async () => {
+  const launcher = spawnDetachedLauncher((kind) => ["cat", kind]);
+  await expect(Promise.resolve(launcher.launch("nadzor", { event: "x" }, 7))).resolves.toBeUndefined();
+});
+
+test("the detached launcher refuses an empty command synchronously", () => {
+  const launcher = spawnDetachedLauncher(() => []);
+  expect(() => launcher.launch("debug", {}, null)).toThrow("Brak polecenia");
 });
