@@ -226,6 +226,10 @@ const DEFAULT_IMAGE_TOKENS = 2000;
 /** Procedura szacowania liczby tokenów treści; gdy podana, zastępuje szacunek liczony po blokach. */
 type TokenEstimator = (content: string | readonly ContentBlock[]) => number;
 
+/**
+ * Szacuje liczbę tokenów treści jako długość tekstu podzieloną przez cztery, z zaokrągleniem w
+ * górę.
+ */
 const estimateTokensByChars: TokenEstimator = (content) => Math.ceil(textOf(content).length / 4);
 
 /**
@@ -269,6 +273,7 @@ function hasMedia(content: string | readonly ContentBlock[]): boolean {
   return typeof content !== "string" && content.some((block) => block.type === "image" || block.type === "document");
 }
 
+/** Zwraca znaczniki, które występują w treści i muszą zostać zachowane przy kompaktowaniu. */
 function preservedLines(content: string | readonly ContentBlock[], markers: readonly string[]): readonly string[] {
   if (typeof content === "string") return markers.filter((marker) => content.includes(marker));
   return markers.filter((marker) => content.some((block) => block.type === "text" && block.text.includes(marker)));
