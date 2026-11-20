@@ -102,8 +102,8 @@ Po każdej turze: hook `Stop`, sygnał `turn_end` (opcja `turnSignal` zleca punk
 |---|---|
 | Tura bez raportu | tura przerwana, zakończona limitem kroków albo błędem wysyła `final_report: false`; nic nie jest wydawane |
 | Jedna pozycja na turę | `turn_id` tury jest stały; ponowny sygnał tej samej tury rdzeń kończy powodem `turn_used` |
-| Pozycja wydana, która jeszcze czeka | gdy pozycja wydana wcześniej nie weszła jeszcze do rozmowy (zdarzenie `PromptQuery` / `release` w skrzynce), tura wysyła `final_report: false`; następna pozycja wychodzi po turze, którą zaczęła pozycja czekająca |
-| Kolejność sygnałów | wydania po końcu tury i po zmianie kolejki wykonują się po kolei, więc drugie widzi w skrzynce pozycję wydaną przez pierwsze |
+| Pozycja wydana, która jeszcze czeka | gdy pozycja wydana wcześniej nie weszła jeszcze do rozmowy (zdarzenie `PromptQuery` / `release` w skrzynce albo odłożone za wynikiem zadania w tle, który oceniają hooki `PostToolUse`), tura wysyła `final_report: false`; następna pozycja wychodzi po turze, którą zaczęła pozycja czekająca |
+| Kolejność sygnałów | wydania po końcu tury i po zmianie kolejki wykonują się po kolei, więc drugie widzi pozycję wydaną przez pierwsze: w skrzynce albo odłożoną w kolejce doręczeń do końca oceny hooków |
 
 ### Połączenie z sesją Operatora
 
@@ -144,7 +144,7 @@ Polecenie `/rewind` bez argumentu wypisuje tury z punktami kontrolnymi, a `/rewi
 |---|---|
 | skrzynka: kolejność, łączenie, limity, przepełnienie, wybudzenie (13 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/deliveries.test.ts` |
 | tury na zaślepce modelu z prawdziwymi narzędziami: zadanie długie nie wstrzymuje tury, wynik bez wywołania, timer, tura po turze, kolejność i łączenie, limit, sygnały, kolejka Operatora (także przy zadaniu w tle), blokada hooka, hooki wyniku, przerwanie, zamknięcie, zadanie utracone (14 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/turns.test.ts` |
-| powiązanie z narzędziami natywnymi: `attach` po zamknięciu, wydanie kolejki po zmianie przy bezczynnym modelu w ramach ostatniej tury z raportem, pozycja czekająca w skrzynce, wydania po kolei (4 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/native-link.test.ts` |
+| powiązanie z narzędziami natywnymi: `attach` po zamknięciu, wydanie kolejki po zmianie przy bezczynnym modelu w ramach ostatniej tury z raportem, pozycja czekająca w skrzynce, pozycja odłożona za wynikiem w ocenie hooków, wydania po kolei (5 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/native-link.test.ts` |
 | sesja złożona przez `createEngine` na zastępczym serwerze modelu: narzędzie w tle, tura ze zdarzenia, wykaz startowy, transkrypt, dziennik żądań, zamknięcie (1 test) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/session.test.ts` |
 | sygnały (4 testy), sterowanie rozmową i połączenie `loop` (8 testów) | `/danaco-nexus/danaco-projects/danaco-code/tests/engine/signals.test.ts`, `conversation.test.ts` |
 | tryb usługi: tura ze zdarzeń w bezczynności i po turze, zamknięcie narzędzi, wiersz `tool_delivery` (3 testy) | `/danaco-nexus/danaco-projects/danaco-code/tests/service/runner.test.ts` |

@@ -60,6 +60,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
   let closed = false;
   let reviewing = 0;
+  let heldReleases = 0;
   const watchers = new Set<DeliveryWatcher>();
   let order: Promise<void> = Promise.resolve();
   const adapted = async (delivered: Delivered, adaptation: ResultAdaptation | undefined): Promise<Delivered> => {
@@ -74,14 +75,19 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     const adaptation = delivered.event.type === "result" ? session?.adaptation(delivered.event.id) : undefined;
     const review = delivered.event.type === "result" ? options.review : undefined;
     if (adaptation === undefined && review === undefined && reviewing === 0) return options.inbox.accept(delivered);
+    const held = queueRelease(delivered.event) ? 1 : 0;
     reviewing += 1;
+    heldReleases += held;
     order = order
       .then(async () => {
         const final = await adapted(delivered, adaptation);
         const notes = review === undefined ? [] : await review(final).catch(() => []);
         options.inbox.accept(notes.length === 0 ? final : { event: final.event, text: [final.text, ...notes].join("\n\n") });
       })
-      .finally(() => void (reviewing -= 1));
+      .finally(() => {
+        reviewing -= 1;
+        heldReleases -= held;
+      });
   };
   const attach = (): NativeSession => {
     if (closed) throw new DanacoError("ERR_ENGINE_SESSION", "The session is closed.");
@@ -109,13 +115,13 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
   /** Ponowny sygnał tej samej tury rdzeń kończy powodem `turn_used`, więc tura, która już wydała pozycję, nie wyda drugiej. */
   let reported: string | undefined;
   let releasing: Promise<unknown> = Promise.resolve();
-  // Wydania idą po kolei, więc pozycja wydana wcześniej jest już w skrzynce, gdy następne wydanie sprawdza, co czeka.
+  // Wydania idą po kolei; pozycja wydana wcześniej czeka w skrzynce albo w łańcuchu `order` za wynikiem w ocenie hooków.
   const serial = (run: () => Promise<unknown>): Promise<void> => {
     const next = releasing.then(run);
     releasing = next.catch(() => undefined);
     return next.then(() => undefined);
   };
-  const waiting = (): boolean => options.inbox.contains(queueRelease);
+  const waiting = (): boolean => heldReleases > 0 || options.inbox.contains(queueRelease);
   const release = (turnId: string, final: boolean): Promise<unknown> => attach().native.promptRelease.turnEnded({ turn_id: turnId, final_report: final });
   return {
     attach,
