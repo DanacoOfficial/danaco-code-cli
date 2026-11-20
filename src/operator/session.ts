@@ -1,10 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Funkcje Operatora jednej sesji: sygnały pętli dla asystentów bocznych i głosu, wywołania narzędzi z rolą Operatora
-// oraz zdarzenia dla okien klienta.
+/**
+ * Moduł: operator/session — sesja Operatora.
+ *
+ * Odpowiedzialność: moduł prowadzi funkcje Operatora jednej sesji: sygnały pętli dla asystentów
+ * bocznych i głosu, wywołania narzędzi z rolą Operatora oraz zdarzenia dla okien klienta. Moduł
+ * przechowuje sesje według katalogu sesji.
+ *
+ * Zależności: moduł korzysta z pętli agenta Code CLI, z narzędzi natywnych, portów mediów i rejestru
+ * załączników sesji oraz z modułu `signals` sektora Operatora.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolCall } from "../engine/loop.ts";
 import type { DeliveryEvent, Receipt } from "../tools/native/core/index.ts";
@@ -24,8 +32,15 @@ type OperatorEvent =
   | { channel: "attach"; event: AttachEvent }
   | { channel: "voice"; event: VoiceEvent };
 
+/**
+ * Odbiorca zdarzeń sesji Operatora przeznaczonych dla okien klienta.
+ */
 type OperatorListener = (event: OperatorEvent) => void;
 
+/**
+ * Połączenia sesji Operatora z pozostałymi częściami hosta: pętlą agenta, portem modelu, narzędziami
+ * natywnymi sesji, klientem głosu oraz wyznaczaniem skutków ubocznych narzędzi.
+ */
 interface Connections {
   loop?: LoopPort;
   model?: ModelPort;
@@ -63,6 +78,10 @@ function rejected(tool: string, text: string): Receipt {
   return { ...REJECTED, tool, command: null, text, error: { code: "service_missing", message: text, hint: "" } };
 }
 
+/**
+ * Sesja Operatora jednego katalogu sesji. Klasa prowadzi strumień zdarzeń sesji głównej, rejestr
+ * przesłanych plików, odbiorców zdarzeń, wejścia głosu oraz wywołania narzędzi z rolą Operatora.
+ */
 class OperatorSession {
   readonly dir: string;
   readonly stream: MainStream;
@@ -293,7 +312,16 @@ class OperatorSessions {
   }
 }
 
+/**
+ * Wspólny zbiór sesji Operatora procesu, indeksowany katalogiem sesji.
+ */
 const operatorSessions = new OperatorSessions();
 
 export { OPERATOR_TOOLS, OperatorSession, OperatorSessions, operatorSessions };
 export type { Connections, OperatorEvent, OperatorListener };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

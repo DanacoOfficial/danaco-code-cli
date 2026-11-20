@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Wejście Operatora w hoście Code CLI.
+/**
+ * Moduł: operator/host — wejście Operatora w hoście Code CLI.
+ *
+ * Odpowiedzialność: moduł tworzy host odbierający wejście Operatora, który wiąże sesję Operatora z
+ * narzędziami natywnymi sesji hosta i wykonuje wywołania narzędzi oraz polecenia asystentów z
+ * atestacją kanału.
+ *
+ * Zależności: moduł korzysta z typów poleceń i powiązań narzędzi Code CLI, z mostu sesji narzędzi
+ * natywnych oraz z modułów `session` i `signals` sektora Operatora.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { CommandEffect } from "../commands/types.ts";
 import type { BindingContext } from "../tools/bindings/index.ts";
@@ -15,8 +24,14 @@ import type { OperatorSession } from "./session.ts";
 import { attestOperatorChannel } from "./signals.ts";
 import type { OperatorChannel } from "./signals.ts";
 
+/**
+ * Skutek polecenia wywołującego narzędzie Operatora.
+ */
 type OperatorToolEffect = Extract<CommandEffect, { kind: "operatorTool" }>;
 
+/**
+ * Host wejścia Operatora: sesja Operatora, wywołanie narzędzia po nazwie oraz wykonanie skutku polecenia.
+ */
 interface OperatorHost {
   session: OperatorSession;
   run(tool: string, input: Record<string, unknown>, window?: string): Receipt;
@@ -35,3 +50,9 @@ function operatorHost(context: BindingContext, channel: OperatorChannel): Operat
 
 export { operatorHost };
 export type { OperatorHost, OperatorToolEffect };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
