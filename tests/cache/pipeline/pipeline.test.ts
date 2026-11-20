@@ -42,20 +42,3 @@ test("zaślepka rejestruje żądanie sesji ze znacznikami cache, betami i zapise
   expect(usage["cache_read_input_tokens"]).toBe(3000);
   expect(usage["output_tokens"]).toBe(7);
 });
-
-test("stan wyjściowy: błąd 400 dotyczący cache_control kończy turę bez ponowienia", async () => {
-  session = await startPipelineSession(() => ({
-    kind: "error",
-    status: 400,
-    message: "messages.0.content.0.cache_control: Extra inputs are not permitted",
-  }));
-  const sent = session.engine.send("wiadomość", {}, new AbortController().signal);
-  await expect(sent).rejects.toThrow(/400/);
-  expect(session.gateway.requests).toHaveLength(1);
-});
-
-test.todo("C resilience: 400 dotyczący cache_control daje jedno ponowienie bez znacznika końca promptu, a drugi 400 kończy turę");
-test.todo("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy");
-test.todo("C resilience: księga cache klasyfikuje kolejne żądania jako cold, hit, miss z przyczyną i expected po kompaktacji");
-test.todo("C resilience: kompakcja wysyła prefiks identyczny z turą (system, tools, messages) i wraca do żądania samodzielnego po błędzie");
-test.todo("C resilience: detektor pokrycia ostrzega po trzech żądaniach bez cache przy wejściu powyżej 20000 tokenów");

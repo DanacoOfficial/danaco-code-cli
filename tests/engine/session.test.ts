@@ -126,7 +126,12 @@ test("a session runs a built-in tool in the background, is woken by its result a
   const saved = loadTranscript(transcriptPath(engine.session.dir, "history.json"));
   expect(saved.messages).toHaveLength(6);
   expect(saved.turns?.map((turn) => turn.number)).toEqual([1]);
-  expect(readFileSync(join(engine.session.dir, "events.jsonl"), "utf8").trim().split("\n").filter((line) => line.includes('"usage.settled"'))).toHaveLength(3);
+  const journalTypes = readFileSync(join(engine.session.dir, "events.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => (JSON.parse(line) as Row)["type"]);
+  expect(journalTypes.filter((type) => type === "usage.settled")).toHaveLength(3);
+  expect(journalTypes.filter((type) => type === "cache.settled")).toHaveLength(3);
   expect(existsSync(join(engine.session.dir, "native", "results"))).toBe(true);
 
   expect(nativeSessions.get(engine.session.dir)).toBeDefined();
