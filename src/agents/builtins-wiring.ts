@@ -44,7 +44,7 @@ function builtinDefinitions(enabled: boolean): AgentDefinition[] {
   return enabled ? BUILTIN_AGENTS.map(builtinToDefinition) : [];
 }
 
-// Dla "inherit" bierzemy model rodzica, ale nie wyższy niż pułap rodziny, gdy definicja go ustawia.
+// Dla wartości "inherit" przyjmowany jest model rodzica, nie wyższy niż pułap rodziny, o ile definicja go ustawia.
 function resolveDefinitionModel(definition: AgentDefinition, parentModelCode: string, parentRanksAboveCap: boolean): string {
   const model = definition.model ?? "inherit";
   return resolveInheritedModel(model, parentModelCode, definition.modelInheritCap, parentRanksAboveCap);

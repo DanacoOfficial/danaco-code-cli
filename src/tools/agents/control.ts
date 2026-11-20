@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Narzędzie AgentControl: czasowniki demona (logs, attach, stop, kill, respawn, rm) na agentach w
 // tle tej sesji, wsadowo na liście celów, pod bramką uprawnień. Operacje na procesach są
 // wstrzykiwalne, aby logika dała się sprawdzić bez uruchamiania procesów.
@@ -20,7 +21,7 @@ import type { AgentsSettings } from "./config.ts";
 import { FILES, FINAL_STATES, WORKING_STATES, isoNow, processAlive } from "./store.ts";
 import type { AgentRecord } from "./store.ts";
 import { launchRunner, stopAgent, terminateRunner } from "./runner.ts";
-import { DAEMON_VERBS, executeVerbRequest, normalizeVerbRequest } from "../../agents/daemon-verbs.ts";
+import { DAEMON_VERBS, DEFAULT_VERB_LIMITS, executeVerbRequest, normalizeVerbRequest } from "../../agents/daemon-verbs.ts";
 import type { VerbBackend, VerbSignal, VerbTarget } from "../../agents/daemon-verbs.ts";
 import type { DaemonVerb } from "../../agents/shared-types.ts";
 
@@ -142,8 +143,8 @@ async function runControl(input: Record<string, unknown>, context: ToolContext):
   return result;
 }
 
-/** Definicja `AgentControl`. */
-function agentControlTool(settings: AgentsSettings): ToolDefinition {
+/** Definicja narzędzia `AgentControl`; limity żądania (cele, liczba wierszy dziennika) pochodzą z `DEFAULT_VERB_LIMITS`. */
+function agentControlTool(_settings: AgentsSettings): ToolDefinition {
   return {
     name: "AgentControl",
     title: "Control background agents",
@@ -151,8 +152,8 @@ function agentControlTool(settings: AgentsSettings): ToolDefinition {
     inputSchema: flatSchema(
       {
         verb: { type: "string", enum: [...DAEMON_VERBS], description: "Daemon verb: logs, attach, stop, kill, respawn or rm. Default: none (required)." },
-        targets: { type: "array", items: { type: ["integer", "string"] }, description: "Agent numbers of this session; many targets run in one batch, at most " + String(settings.REQUEST_MAX) + ". Default: none (required)." },
-        tailLines: { type: "integer", minimum: 1, maximum: 2000, description: "For logs: number of trailing log lines. Default: 40." },
+        targets: { type: "array", items: { type: ["integer", "string"] }, description: "Agent numbers of this session; many targets run in one batch, at most " + String(DEFAULT_VERB_LIMITS.maxTargets) + ". Default: none (required)." },
+        tailLines: { type: "integer", minimum: 1, maximum: DEFAULT_VERB_LIMITS.maxTailLines, description: "For logs: number of trailing log lines. Default: " + String(DEFAULT_VERB_LIMITS.defaultTailLines) + "." },
         signal: { type: "string", enum: ["TERM", "INT", "HUP", "KILL"], description: "Signal for stop and kill. Default: TERM for stop, KILL for kill." },
       },
       ["verb", "targets"],

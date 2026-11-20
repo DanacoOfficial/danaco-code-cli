@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { expect, test } from "bun:test";
 import { parseSkillFrontmatter } from "../../src/skills/frontmatter.ts";
 import { asBoolean, asString, asToolList, buildSkill, firstBodyLine } from "../../src/skills/metadata.ts";

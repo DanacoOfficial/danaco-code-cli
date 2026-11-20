@@ -23,7 +23,7 @@ import { createContextApi } from "../../src/agents/context-api.ts";
 import type { ContextReader } from "../../src/agents/context-api.ts";
 import type { AgentCompletion, AgentLauncher } from "../../src/agents/shared-types.ts";
 
-/** Skrzynka ze stałym zegarem, aby czasy w testach były przewidywalne. */
+/** Skrzynka z zegarem rosnącym o jedną jednostkę przy każdym odczycie, aby czasy w testach były przewidywalne. */
 function mailbox(): MemoryMailbox {
   let tick = 1000;
   return new MemoryMailbox({ now: () => (tick += 1) });
@@ -51,6 +51,15 @@ test("append keeps an existing kind and defaults to message, and an unknown ack 
   expect(stored.kind).toBe("message");
   box.ack("b", "does-not-exist");
   expect(box.pending("b")).toBe(1);
+});
+
+test("an acknowledgement applies only to the addressed target when identifiers collide", () => {
+  const box = mailbox();
+  box.append({ id: "same", from: "a", to: "b", text: "for b", ts: 1, direction: "agent-to-agent" });
+  box.append({ id: "same", from: "a", to: "c", text: "for c", ts: 2, direction: "agent-to-agent" });
+  box.ack("b", "same");
+  expect(box.pending("b")).toBe(0);
+  expect(box.pending("c")).toBe(1);
 });
 
 test("pollOnce acknowledges handled messages and leaves rejected ones pending", () => {

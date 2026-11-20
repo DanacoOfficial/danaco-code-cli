@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Testy limitów narzędzia Agent: odczyt grupy AGENT, egzekwowanie głębokości/współbieżności/sesji,
 // bieżąca głębokość ze środowiska oraz rozwiązanie wysiłku lower/higher.
 
@@ -41,8 +42,10 @@ test("depth, concurrency and per-session limits each stop the spawn", () => {
   expect(depth.allowed).toBe(false);
   if (!depth.allowed) expect(depth.limit).toBe("maxDepth");
   const concurrent = checkSpawnLimits(limits, { depth: 0, concurrent: 2, perSession: 0 });
+  expect(concurrent.allowed).toBe(false);
   if (!concurrent.allowed) expect(concurrent.limit).toBe("maxConcurrent");
   const session = checkSpawnLimits(limits, { depth: 0, concurrent: 0, perSession: 3 });
+  expect(session.allowed).toBe(false);
   if (!session.allowed) expect(session.limit).toBe("maxPerSession");
 });
 
@@ -51,7 +54,7 @@ test("a zero limit is never enforced", () => {
   expect(checkSpawnLimits(limits, { depth: 9, concurrent: 9, perSession: 9 })).toEqual({ allowed: true });
 });
 
-test("depth message names the reference limit variable", () => {
+test("depth message names the limit variable", () => {
   const message = depthMessage({ depth: 1, concurrent: 0, perSession: 0 }, { maxDepth: 1, maxConcurrent: 5, maxPerSession: 0 });
   expect(message).toContain("nesting limit reached (depth 1 of 1)");
   expect(message).toContain("DANACO_AGENT_MAX_SPAWN_DEPTH");

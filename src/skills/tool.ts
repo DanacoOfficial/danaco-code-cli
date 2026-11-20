@@ -24,9 +24,10 @@ interface SkillToolOptions {
 }
 
 function skillText(skill: Skill, args: string): string {
-  const substituted = skill.body.trim().replaceAll(SKILL_DIR_TOKEN, skill.directory);
+  // Zamiana przez funkcję wyklucza interpretację wzorców „$&” i „$'” w podstawianej wartości.
+  const substituted = skill.body.trim().replaceAll(SKILL_DIR_TOKEN, () => skill.directory);
   const withArguments = substituted.includes("$ARGUMENTS")
-    ? substituted.replaceAll("$ARGUMENTS", args)
+    ? substituted.replaceAll("$ARGUMENTS", () => args)
     : args === ""
       ? substituted
       : substituted + "\n\nARGUMENTS: " + args;

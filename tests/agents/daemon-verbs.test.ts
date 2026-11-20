@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -233,4 +234,16 @@ test("the tool definition carries the verb enum and a write side effect", () => 
   expect(tool.name).toBe("AgentControl");
   expect(tool.sideEffects).toBe("write");
   expect(tool.inputSchema.properties.verb?.enum).toEqual([...DAEMON_VERBS]);
+});
+
+test("the tool schema descriptions state the limits from DEFAULT_VERB_LIMITS", () => {
+  const settings = readAgentsSettings({ DANACO_TOOLS_AGENTS_BASE_DIR_TEMPLATE: dir });
+  const properties = agentControlTool(settings).inputSchema.properties;
+  const targets = properties.targets?.description ?? "";
+  expect(DEFAULT_VERB_LIMITS.maxTargets).toBe(50);
+  expect(targets).toContain("at most " + String(DEFAULT_VERB_LIMITS.maxTargets) + ".");
+  expect(targets).not.toContain("300");
+  const tailLines = properties.tailLines;
+  expect(tailLines?.description).toContain("Default: " + String(DEFAULT_VERB_LIMITS.defaultTailLines) + ".");
+  expect(tailLines?.maximum).toBe(DEFAULT_VERB_LIMITS.maxTailLines);
 });

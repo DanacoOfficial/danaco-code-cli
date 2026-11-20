@@ -118,6 +118,8 @@ test("teamTools exposes the three team tools with their side effects and schemas
   expect(tools.map((tool) => tool.name)).toEqual(["TeamCreate", "TeamTeardown", "TeamStatus"]);
   expect(tools[0]!.sideEffects).toBe("write");
   expect(tools[0]!.inputSchema.required).toEqual(["team_name"]);
+  expect(JSON.stringify(tools[0]!.inputSchema.properties["task"])).toContain("\"maxLength\":4000");
+  expect(JSON.stringify(tools[0]!.inputSchema.properties["notes"])).toContain("\"maxLength\":2000");
   expect(tools[1]!.annotations?.idempotentHint).toBe(true);
   expect(tools[2]!.sideEffects).toBe("read");
 });

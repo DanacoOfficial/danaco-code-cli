@@ -44,7 +44,7 @@ function tokenMap(vars: SubstitutionVars): Record<string, string> {
 
 function substituteTokens(value: string, vars: SubstitutionVars): string {
   const map = tokenMap(vars);
-  return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name: string) => (map[name] !== undefined ? map[name] : whole));
+  return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name: string) => (Object.hasOwn(map, name) ? (map[name] ?? whole) : whole));
 }
 
 function substituteDeep(value: unknown, vars: SubstitutionVars): unknown {
@@ -68,7 +68,7 @@ function readPluginServers(manifest: PluginManifest, layout: PluginLayout, fs: P
       if (isRecord(data) && isRecord(data["mcpServers"]))
         for (const [name, spec] of Object.entries(data["mcpServers"])) if (isRecord(spec)) merged[name] = spec;
     } catch {
-      // Niepoprawny `.mcp.json` pomijamy tutaj; zgłasza go walidacja pluginu.
+      // Niepoprawny `.mcp.json` jest tu pomijany; zgłasza go walidacja pluginu.
     }
   }
   if (manifest.mcpServers !== undefined)

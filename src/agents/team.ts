@@ -15,7 +15,7 @@ import type { TeamMember, TeamState } from "./shared-types.ts";
 const TEAM_VERSION = 1;
 const TEAM_FILE_NAME = "zespol.json";
 
-/** Grupa zmiennych TEAM: park timeout rozwiązania, okres pollera, sesja zdalna i limit broadcastu. */
+/** Grupa zmiennych TEAM: okres parkowania po rozwiązaniu zespołu, okres odpytywania skrzynki, sesja zdalna i limit rozsyłania. */
 const TEAM = defineGroup("TEAM", {
   TEARDOWN_PARK_MS: { kind: "number", fallback: 30000 },
   INBOX_POLL_MS: { kind: "number", fallback: 700 },

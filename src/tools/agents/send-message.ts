@@ -4,7 +4,8 @@
 // Version: 1.1.0
 //
 // Narzędzie SendMessage: wiadomość w każdym kierunku (główny↔agent, agent↔agent, agent→lider) z
-// nazwami zarezerwowanymi, adresem agenta, nazwy i sesji oraz broadcastem do wielu adresatów.
+// nazwami zarezerwowanymi, adresowaniem po numerze agenta, nazwie i identyfikatorze sesji oraz
+// broadcastem do wielu adresatów.
 
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -53,7 +54,7 @@ function callerIdentity(env: Record<string, string | undefined>): Sender {
 
 function assertNoImpersonation(sender: Sender): void {
   if (sender.role === "agent" && (RESERVED_AGENT_NAMES as readonly string[]).includes(sender.name))
-    throw new ToolError("invalid_argument", "A subagent cannot send under the reserved name " + sender.name + ".", "Use the agent own name.");
+    throw new ToolError("invalid_argument", "A subagent cannot send under the reserved name " + sender.name + ".", "Use the agent's own name.");
 }
 
 function classifyRecipient(raw: string): Recipient {
@@ -95,9 +96,10 @@ function expandRecipients(input: Record<string, unknown>, max: number): string[]
   throw new ToolError("invalid_argument", "Provide to (one recipient) or recipients (a list).", "Add to with a name, number or session id.");
 }
 
+/** Nazwa katalogu skrzynki; nazwy złożone wyłącznie z kropek (`.`, `..`) wychodziłyby poza katalog skrzynki, więc zastępuje je nazwa domyślna. */
 function safeTarget(target: string): string {
   const cleaned = target.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 120);
-  return cleaned.length > 0 ? cleaned : "inbox";
+  return cleaned.length > 0 && !/^\.+$/.test(cleaned) ? cleaned : "inbox";
 }
 
 /** Dopisuje kopertę do skrzynki sesji (adresat główny, lider, nazwa lub sesja). */
@@ -166,7 +168,7 @@ function deliveryView(from: string, deliveries: Delivery[]): ReturnType<typeof v
   return viewModel(withId(keyValue(entries), "send-message"));
 }
 
-/** Wykonanie `SendMessage`. */
+/** Wykonuje `SendMessage`: ustala nadawcę i adresatów, pyta bramkę uprawnień, a następnie dostarcza wiadomość każdemu adresatowi. */
 async function runSendMessage(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
   const runtime = runtimeOf(context);
   const teamSettings = readTeamSettings(context.env);
@@ -184,7 +186,7 @@ async function runSendMessage(input: Record<string, unknown>, context: ToolConte
   return { view: deliveryView(sender.name, deliveries), data: { from: sender.name, broadcast, notifyWhenIdle, deliveries }, text: summary };
 }
 
-/** Definicja `SendMessage`. */
+/** Definicja narzędzia `SendMessage`; granice długości wiadomości i liczby adresatów broadcastu przekazuje wywołujący. */
 function sendMessageTool(messageMax: number, broadcastMax: number): ToolDefinition {
   return {
     name: "SendMessage",
@@ -204,3 +206,4 @@ function sendMessageTool(messageMax: number, broadcastMax: number): ToolDefiniti
 
 export { sendMessageTool, runSendMessage, callerIdentity, classifyRecipient, directionFor, expandRecipients, assertNoImpersonation, rosterNumber, safeTarget };
 export type { Sender, Recipient, Delivery, SenderRole, RecipientKind };
+

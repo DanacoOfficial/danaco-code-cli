@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Definicje narzędzi agentów w tle i ich rejestracja.
 
 import type { EnvSource } from "../../config/index.ts";

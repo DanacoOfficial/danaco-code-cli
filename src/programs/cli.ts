@@ -102,7 +102,7 @@ function readRoot(deps: McpCliDeps, path: string): Result<Record<string, unknown
   if (text === undefined || text.trim() === "") return ok({});
   try {
     const parsed: unknown = JSON.parse(text);
-    return typeof parsed === "object" && parsed !== null ? ok(parsed as Record<string, unknown>) : err(`${path} is not a JSON object`);
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? ok(parsed as Record<string, unknown>) : err(`${path} is not a JSON object`);
   } catch {
     return err(`${path} is not valid JSON`);
   }
@@ -163,7 +163,7 @@ function commandRemove(deps: McpCliDeps, parsed: ParsedArgs): McpCommandResult {
   const root = readRoot(deps, path);
   if (!root.ok) return fail(`mcp remove: ${root.error}`);
   const servers = serversOf(root.value);
-  if (!(name in servers)) return { code: 0, lines: [`No MCP server "${name}" in scope ${scope}.`] };
+  if (!Object.hasOwn(servers, name)) return { code: 0, lines: [`No MCP server "${name}" in scope ${scope}.`] };
   delete servers[name];
   const written = writeServers(deps, path, root.value, servers);
   return written.ok ? { code: 0, lines: [`Removed MCP server "${name}" (${scope}).`] } : fail(`mcp remove: ${written.error}`);

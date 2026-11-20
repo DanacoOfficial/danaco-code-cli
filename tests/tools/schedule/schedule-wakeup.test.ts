@@ -3,7 +3,7 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy narzędzia ScheduleWakeup: docięcie opóźnienia, rozbiór wejścia (czas, zdarzenie, stop),
+// Testy narzędzia ScheduleWakeup: ograniczenie opóźnienia, przetwarzanie wejścia (czas, zdarzenie, stop),
 // mapowanie na zlecenie crona, wykonawca pamięciowy, resolver per sesja oraz definicja narzędzia.
 
 import { describe, expect, test } from "bun:test";
@@ -26,7 +26,7 @@ import type { ScheduleRequest } from "../../../src/agents/shared-types.ts";
 
 /** Chwila odniesienia testów w milisekundach epoki. */
 const NOW = 1_700_000_000_000;
-/** Losowość przewidywalna: same zera, dają identyfikator wake-0000000000000000. */
+/** Źródło losowości zwracające same zera; daje identyfikator wake-0000000000000000. */
 const ZERO_RANDOM = (length: number): Uint8Array => new Uint8Array(length);
 
 /** Buduje kontekst narzędzia; `env` steruje konfiguracją, `decision` bramką, `sessionId` sesją. */
@@ -153,7 +153,7 @@ describe("createScheduleWakeupTool", () => {
     return () => scheduler;
   }
 
-  test("Name, side effects, schema fields, and house-style description are in place.", () => {
+  test("Name, side effects, schema fields, and the standard description layout are in place.", () => {
     const tool = createScheduleWakeupTool();
     expect(tool.name).toBe(WAKEUP);
     expect(tool.sideEffects).toBe("write");

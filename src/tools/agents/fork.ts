@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Fork subagenta: dziecko dziedziczy kontekst rozmowy rodzica, lecz nie podnosi jego uprawnień.
 
 import { err, ok } from "../../shared/index.ts";

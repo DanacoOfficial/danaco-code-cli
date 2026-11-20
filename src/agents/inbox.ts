@@ -28,6 +28,11 @@ const TEAM_LEAD = "team-lead";
 
 type Now = () => number;
 
+/** Klucz potwierdzenia obejmuje adresata, aby ten sam identyfikator u innego adresata pozostał nieodebrany. */
+function ackKey(to: string, id: string): string {
+  return to + "\u0000" + id;
+}
+
 /** Skrzynka w pamięci: dopisywanie, odczyt nieodebranych, potwierdzenie i liczniki. */
 class MemoryMailbox implements MailboxPort {
   readonly #byTarget = new Map<string, InboxEnvelope[]>();
@@ -68,11 +73,11 @@ class MemoryMailbox implements MailboxPort {
   }
 
   envelopes(to: string): InboxEnvelope[] {
-    return (this.#byTarget.get(to) ?? []).filter((item) => !this.#acked.has(item.id));
+    return (this.#byTarget.get(to) ?? []).filter((item) => !this.#acked.has(ackKey(to, item.id)));
   }
 
   ack(to: string, id: string): void {
-    this.#acked.add(id);
+    this.#acked.add(ackKey(to, id));
   }
 
   pending(to: string): number {

@@ -1,4 +1,6 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+
 # Workflow (src/tools/workflow, src/workflow)
 
 Orkiestracja wieloagentowa przez narzędzie `Workflow`: jedno wywołanie uruchamia skrypt orkiestracji

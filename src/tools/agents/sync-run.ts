@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Subagent synchroniczny: uruchamia agenta przez launcher i czeka na jego wynik w jednym wywołaniu,
 // z łącznym sygnałem anulowania i limitem czasu (tryb run_in_background=false).
 

@@ -57,6 +57,7 @@ describe("prompts list/get", () => {
     const { client } = fakeClient(() => ok({ prompts: 5 }));
     const result = await listPrompts(client);
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("protocol");
   });
 
   it("paginates across pages", async () => {
@@ -112,6 +113,7 @@ describe("prompts list/get", () => {
     const { client } = fakeClient(() => ok({ prompts: [{ name: "a" }], nextCursor: "loop" }));
     const result = await listAllPrompts(client);
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("protocol");
   });
 
   it("omits the arguments field when no arguments are given", async () => {
@@ -124,6 +126,7 @@ describe("prompts list/get", () => {
     const { client } = fakeClient(() => ok({ description: "x" }));
     const result = await getPrompt(client, "greet");
     expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("protocol");
   });
 
   it("delivers and unsubscribes prompts list-changed notifications", () => {

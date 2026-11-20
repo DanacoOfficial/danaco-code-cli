@@ -123,6 +123,15 @@ test("assertNoImpersonation blocks an agent using a reserved name and safeTarget
   expect(safeTarget("team-lead")).toBe("team-lead");
   expect(safeTarget("a/b c")).toBe("a_b_c");
   expect(safeTarget("///")).toBe("___");
+  expect(safeTarget("..")).toBe("inbox");
+  expect(safeTarget(".")).toBe("inbox");
+});
+
+test("SendMessage to a dot-only name stays inside the session inbox directory", async () => {
+  const result = await runSendMessage({ to: "..", text: "please review" }, ctx());
+  const delivery = (result.data as { deliveries: Array<{ path: string }> }).deliveries[0]!;
+  expect(delivery.path.startsWith(join(sessionPath, "inbox", "inbox"))).toBe(true);
+  expect(existsSync(join(sessionPath, "0001.json"))).toBe(false);
 });
 
 test("SendMessage to an agent number delivers to its mailbox", async () => {

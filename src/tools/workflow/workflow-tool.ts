@@ -29,7 +29,7 @@ import type {
   WorkflowScriptApi,
 } from "../../agents/shared-types.ts";
 
-/** Grupa WORKFLOW z kluczami workflow; integrator przenosi je do registry-data.ts. */
+/** Grupa WORKFLOW (zmienne DANACO_WORKFLOW_*); klucze są zarejestrowane w `registry-data.ts`. */
 const WORKFLOW_SETTINGS = defineGroup("WORKFLOW", {
   MAX_CONCURRENT: { kind: "number", fallback: 4 },
   STAGGER_MS: { kind: "number", fallback: 0 },
@@ -78,7 +78,7 @@ const UNWIRED_RUNNER: WorkflowAgentRunner = {
 let scriptRegistry = new Map<string, WorkflowScript>();
 let activeRunner: WorkflowAgentRunner = UNWIRED_RUNNER;
 
-/** Integrator wpina rejestr skryptów i runner agentów (back A1/A3) przez tę funkcję. */
+/** Integrator wpina rejestr skryptów i runner agentów (sektory A1 i A3) przez tę funkcję. */
 function configureWorkflow(config: WorkflowConfig): void {
   if (config.scripts !== undefined) scriptRegistry = new Map(Object.entries(config.scripts));
   if (config.runner !== undefined) activeRunner = config.runner;

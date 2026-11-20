@@ -3,10 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Transport MCP po HTTP oraz streamable-http: żądanie-odpowiedź przez POST i strumień zdarzeń
-// serwera w jednej sesji HTTP. Po inicjalizacji dołącza nagłówek sesji `Mcp-Session-Id`, czyta
-// odpowiedzi w formacie JSON albo text/event-stream, a wiadomości wysyłane przez serwer poza
-// żądaniem odbiera osobnym strumieniem GET. Kod HTTP jest mapowany na błąd transportu, nigdy na zgodę.
+// Transport MCP po HTTP i streamable-http: POST dla żądań oraz strumień zdarzeń serwera w jednej sesji.
+// Po inicjalizacji dołącza nagłówek `Mcp-Session-Id`, czyta odpowiedzi JSON albo text/event-stream,
+// a wiadomości serwera spoza żądania odbiera strumieniem GET. Kod HTTP spoza 2xx daje błąd transportu.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";

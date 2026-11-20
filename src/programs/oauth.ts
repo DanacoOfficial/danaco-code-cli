@@ -158,7 +158,13 @@ async function requestToken(
     return err({ code: "unauthorized", message: `token endpoint rejected the request (${response.status})` });
   if (response.status < 200 || response.status >= 300)
     return err({ code: "network", message: `token endpoint returned status ${response.status}` });
-  return parseTokenResponse(await response.text(), deps.clock.now());
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (error) {
+    return err({ code: "network", message: error instanceof Error ? error.message : String(error) });
+  }
+  return parseTokenResponse(text, deps.clock.now());
 }
 
 function withClientSecret(form: Record<string, string>, server: OAuthServer): Record<string, string> {
@@ -283,7 +289,7 @@ function loadTokenData(path: string): TokenData {
   }
   try {
     const parsed: unknown = JSON.parse(text);
-    return typeof parsed === "object" && parsed !== null ? (parsed as TokenData) : {};
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as TokenData) : {};
   } catch {
     return {};
   }
@@ -291,7 +297,7 @@ function loadTokenData(path: string): TokenData {
 
 function tokenStoreFrom(data: TokenData, persist: (data: TokenData) => Result<void, string>): TokenStore {
   return {
-    get: (key) => data[key],
+    get: (key) => (Object.hasOwn(data, key) ? data[key] : undefined),
     set: (key, token) => {
       data[key] = token;
       return persist(data);

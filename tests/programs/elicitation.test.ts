@@ -4,12 +4,11 @@
 // Version: 1.1.0
 //
 // Testy elicitation MCP: walidacja parametrów, przejście przez zgodę operatora, normalizacja odpowiedzi
-// i odporność na awarię kanału oraz na przerwanie; serwer nie dostaje cichego dostępu do użytkownika.
+// i odporność na awarię kanału oraz na przerwanie; serwer nie uzyskuje dostępu do użytkownika bez zgody.
 
 import { describe, expect, it } from "bun:test";
 import { ok } from "../../src/shared/index.ts";
-import type { ServerRequestHandler } from "../../src/programs/transport-types.ts";
-import type { McpClient } from "../../src/programs/transport-types.ts";
+import type { McpClient, ServerRequestHandler } from "../../src/programs/transport-types.ts";
 import type { ElicitRequestParams, ElicitResult, ServerRequestConsent } from "../../src/programs/mcp-types.ts";
 import { elicitationHandler, registerElicitation } from "../../src/programs/elicitation.ts";
 import type { ElicitationPort } from "../../src/programs/elicitation.ts";

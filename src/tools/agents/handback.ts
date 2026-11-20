@@ -2,6 +2,7 @@
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
 // Narzędzie SubagentHandback: subagent zwraca pracę rodzicowi w ustalonym schemacie (streszczenie,
 // szczegóły, artefakty, dalsze kroki). Zwrot można wyłączyć ustawieniem DANACO_AGENT_HANDBACK_ENABLE.
 

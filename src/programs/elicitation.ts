@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Elicitation MCP: serwer prosi o dane od użytkownika, a żądanie przechodzi przez zgodę operatora;
-// bez zgody serwer nie dostaje cichego dostępu do użytkownika, odpowiedź albo odmowa wraca do serwera.
+// Elicitation MCP: serwer prosi użytkownika o dane, a żądanie wymaga zgody operatora; bez zgody
+// serwer nie uzyskuje dostępu do użytkownika, a odpowiedź albo odmowa jest zwracana do serwera.
 
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";

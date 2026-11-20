@@ -96,7 +96,7 @@ test("fanout runs one agent per prompt and returns ordered summaries", async () 
   const result = (await script("fanout")(api, { prompts: ["alpha", "beta"] })) as { count: number; results: unknown[] };
   expect(result.count).toBe(2);
   expect(prompts).toEqual(["alpha", "beta"]);
-  expect(() => script("fanout")(api, {})).toThrow();
+  await expect(script("fanout")(api, {})).rejects.toThrow();
 });
 
 test("pipeline threads the previous result into the next prompt", async () => {
@@ -118,7 +118,7 @@ test("critique produces drafts then a verdict across two phases", async () => {
   expect(result.drafts.length).toBe(2);
   expect(phases).toEqual(["draft", "critique"]);
   expect(result.verdict.text).toBe("resp-3");
-  expect(() => script("critique")(api, {})).toThrow();
+  await expect(script("critique")(api, {})).rejects.toThrow();
 });
 
 function makeContext(decision?: PermissionDecision): ToolContext {
