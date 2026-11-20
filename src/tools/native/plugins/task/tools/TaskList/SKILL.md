@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`TaskList` odczytuje listę zadań sesji i zwraca jej zwięzły obraz. Wywołanie bez parametrów daje wiersz liczników `zadań 8 · ▶1 ○6 ✓1 · postęp 13% · r3` oraz zadania gotowe do podjęcia (status `pending`, bez otwartych zadań blokujących). Pozostałe widoki pokazują po wierszu na zadanie w postaci `#4 ○ low Temat [tag] czeka:#2 termin:2026-11-30`. Narzędzie wyłącznie czyta.
+`TaskList` odczytuje listę zadań sesji i zwraca jej zwięzły obraz. Wywołanie bez parametrów daje wiersz liczników `zadań 8 · ▶1 ○6 ✓1 · postęp 13% · r3` oraz zadania gotowe do podjęcia (status `pending`, bez otwartych zadań blokujących). Pozostałe widoki pokazują po wierszu na zadanie w postaci `#4 ○ low Temat [tag] czeka:#2 termin:RRRR-MM-DD`. Narzędzie wyłącznie czyta.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -61,7 +61,7 @@ Granice: `owner` do 80 znaków, `tag` do 40, `search` do 200, `limit` 0–10000,
 
 Znaczenie wartości i zależności:
 
-- `view`: `summary` (liczniki i zadania gotowe), `list` (wiersz na zadanie; tu działają `sort`, `order`, `group_by`, `limit`, `offset`, `cursor`), `board` (zadania pod nagłówkami statusów, w sekcji według priorytetu), `tree` (zadania podrzędne pod nadrzędnymi według `parent_id`), `timeline` (grupy zadań otwartych `po terminie`, `dziś`, `ten tydzień`, `później`, `bez terminu` oraz grupa `zamknięte`; przy grupie suma `estimate_min`, gdy większa od zera), `trash` (zadania usunięte z datą i planem usunięcia). `group_by` działa w `list`; w `board`, `tree`, `trash` i `summary` jest pomijany.
+- `view`: `summary` (liczniki i zadania gotowe), `list` (wiersz na zadanie; tu działają `sort`, `order`, `group_by`, `limit`, `offset`, `cursor`), `board` (zadania pod nagłówkami statusów, w sekcji według priorytetu), `tree` (zadania podrzędne pod nadrzędnymi według `parent_id`), `timeline` (grupy zadań otwartych `po terminie`, `dziś`, `ten tydzień`, grupa terminów dalszych, `bez terminu` oraz grupa `zamknięte`; przy grupie suma `estimate_min`, gdy większa od zera), `trash` (zadania usunięte z datą i planem usunięcia). `group_by` działa w `list`; w `board`, `tree`, `trash` i `summary` jest pomijany.
 - Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked, `✗` cancelled. Priorytet `normal` jest w wierszu pomijany. Człon `czeka:#2` wymienia otwarte zadania blokujące, `termin:` pole `due`.
 - `status`: wartość statusu, `open` (pending, in_progress, blocked) albo `all`. Bez `status` zadania zamknięte ponad 7 dni temu są ukryte (liczbę dni ustawia Operator zmienną `DANACO_TOOLS_TASKS_LIST_DONE_DAYS`); pokazuje je `include_done: true` albo jawny `status`, także `all`.
 - `ready: true` zostawia zadania `pending` bez otwartych blokad; `overdue: true` otwarte zadania po terminie; `search` szuka w temacie, opisie i tagach bez rozróżniania wielkości liter; `changed_since` przyjmuje liczbę z rewizji listy.
@@ -74,7 +74,7 @@ Znaczenie wartości i zależności:
 
 ## Przykłady
 
-Wyniki pochodzą z listy ośmiu zadań: #1 w toku, #8 zamknięte (termin 2026-11-10), #3 i #4 czekają na #2, łańcuch #5 → #6 → #7.
+Wyniki pochodzą z listy ośmiu zadań: #1 w toku, #8 zamknięte (termin RRRR-MM-DD), #3 i #4 czekają na #2, łańcuch #5 → #6 → #7.
 
 Podsumowanie domyślne:
 
@@ -106,7 +106,7 @@ Wykaz otwartych zadań ze stronami:
 ```
 
 ```text
-#4 ○ low Opisać format w README czeka:#2 termin:2026-11-30
+#4 ○ low Opisać format w README czeka:#2 termin:RRRR-MM-DD
 #7 ○ Błąd 500 przy pustym koszyku: test regresji czeka:#6
 #6 ○ Błąd 500 przy pustym koszyku: poprawka czeka:#5
 #5 ○ Błąd 500 przy pustym koszyku: odtworzenie błędu
@@ -132,8 +132,8 @@ Oś terminów (zadanie zamknięte trafia do grupy `zamknięte`, także z miniony
 ```
 
 ```text
-później (1)
-  #4 ○ low Opisać format w README czeka:#2 termin:2026-11-30
+<grupa terminów dalszych> (1)
+  #4 ○ low Opisać format w README czeka:#2 termin:RRRR-MM-DD
 bez terminu (6) · 130 min
   #1 ▶ high Dodać walidację adresu e-mail w formularzu rejestracji [api,formularz]
   #2 ○ high Zmienić format eksportu CSV
@@ -142,7 +142,7 @@ bez terminu (6) · 130 min
   #6 ○ Błąd 500 przy pustym koszyku: poprawka czeka:#5
   #7 ○ Błąd 500 przy pustym koszyku: test regresji czeka:#6
 zamknięte (1)
-  #8 ✓ Uzgodnić nazwy kolumn termin:2026-11-10
+  #8 ✓ Uzgodnić nazwy kolumn termin:RRRR-MM-DD
 ```
 
 Tablica statusów:
@@ -160,9 +160,9 @@ Tablica statusów:
   #5 Błąd 500 przy pustym koszyku: odtworzenie błędu
   #6 Błąd 500 przy pustym koszyku: poprawka czeka:#5
   #7 Błąd 500 przy pustym koszyku: test regresji czeka:#6
-  #4 low Opisać format w README czeka:#2 termin:2026-11-30
+  #4 low Opisać format w README czeka:#2 termin:RRRR-MM-DD
 ✓ completed 1
-  #8 Uzgodnić nazwy kolumn termin:2026-11-10
+  #8 Uzgodnić nazwy kolumn termin:RRRR-MM-DD
 ```
 
 Kosz po usunięciu zadania #2 (`TaskUpdate` z `action: "apply"`):

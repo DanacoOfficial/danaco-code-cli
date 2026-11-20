@@ -90,7 +90,7 @@ Pojedyncze zadanie:
 Wsad z zależnościami przez `ref`, kryterium sprawdzalnym i zakresem zapisu:
 
 ```json
-{ "tasks": [ { "ref": "impl", "subject": "Zmienić format eksportu CSV", "priority": "high", "estimate_min": 60, "write_scope": ["/projekt/src/export"] }, { "ref": "test", "subject": "Napisać testy eksportu CSV", "blockedBy": ["impl"], "estimate_min": 30, "done_when": { "command": "bun test export", "expect_exit": 0 } }, { "ref": "doc", "subject": "Opisać format w README", "blockedBy": ["impl"], "due": "2026-11-30" } ], "verbosity": "verbose" }
+{ "tasks": [ { "ref": "impl", "subject": "Zmienić format eksportu CSV", "priority": "high", "estimate_min": 60, "write_scope": ["/projekt/src/export"] }, { "ref": "test", "subject": "Napisać testy eksportu CSV", "blockedBy": ["impl"], "estimate_min": 30, "done_when": { "command": "bun test export", "expect_exit": 0 } }, { "ref": "doc", "subject": "Opisać format w README", "blockedBy": ["impl"], "due": "RRRR-MM-DD" } ], "verbosity": "verbose" }
 ```
 
 ```text
