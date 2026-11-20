@@ -73,7 +73,7 @@ Moduł `cli.ts` (`runMcpCommand`) obsługuje podkomendę `mcp <sub>`, wpiętą w
 - `mcp remove` usuwa serwer.
 - `mcp list` oraz `mcp get` wypisują serwery oraz szczegóły wybranego serwera.
 - `mcp reset-project-choices` kasuje zapamiętane zatwierdzenia serwerów projektu.
-- `mcp serve` uruchamia tryb serwera po stronie klienta. Status częściowy: polecenie zwraca deskryptor stdio, a pętla serwera oraz kształt udostępnianych narzędzi nie są jeszcze wpięte.
+- `mcp serve` uruchamia serwer MCP po standardowym wejściu i wyjściu nad rejestrem narzędzi wbudowanych Code CLI (`runMcpCommandAsync`, pętla `serveLines`, środowisko z modułu `serve-runtime.ts`). Standardowe wyjście niesie wyłącznie ramki protokołu rozdzielone znakiem nowego wiersza, a podsumowanie trafia na wyjście błędów. Narzędzia natywne odpowiadają dopiero po doręczeniu wyniku. Serwer sprawdza zgodę na skutek uboczny przed każdym wywołaniem: domyślnie dopuszczony jest wyłącznie odczyt (`read`), lista pochodzi ze zmiennej `DANACO_PROGRAMS_SERVE_ALLOW` (wartości `read`, `write`, `exec`, `network`, oddzielone przecinkami; `none` wyłącza wszystkie skutki), a flaga `--allow` ma pierwszeństwo przed zmienną. Wywołanie narzędzia ze skutkiem spoza listy kończy się wynikiem z `isError`, a pytanie do operatora nie jest możliwe.
 
 ## Polecenie `/mcp`
 

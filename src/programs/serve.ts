@@ -9,7 +9,9 @@
 // uzgodnienie wersji protokołu (`initialize`), powiadomienie o gotowości, `ping`, wykaz narzędzi
 // (`tools/list`) oraz wywołanie narzędzia (`tools/call`) z walidacją wejścia i anulowaniem żądania
 // (`notifications/cancelled`). Zgoda na skutki uboczne narzędzi jest rozstrzygana przez kontekst dostarczony
-// przez integratora; funkcja `permissionFor` udostępnia politykę opartą na liście dozwolonych skutków.
+// przez integratora i sprawdzana przed każdym wywołaniem narzędzia na poziomie serwera, niezależnie od
+// tego, czy samo narzędzie zgłasza prośbę o zgodę; funkcja `permissionFor` udostępnia politykę opartą na
+// liście dozwolonych skutków.
 // Zależności: moduł korzysta z typu ToolRegistry i typów narzędzi modułu tools oraz z typów JSON-RPC
 // modułu transport-types.
 
@@ -124,7 +126,13 @@ function createMcpServer(options: McpServeOptions): McpServer {
     const controller = new AbortController();
     running.set(idKey(id), controller);
     try {
-      const outcome = await options.registry.call(name, args, options.createContext(controller.signal));
+      const context = options.createContext(controller.signal);
+      const gate = await context.permission({ tool: name, sideEffects: tool.sideEffects, input: isRecord(args) ? args : {} });
+      if (gate.behavior !== "allow") {
+        const reason = gate.reason ?? `side effect "${tool.sideEffects}" requires an approval that MCP server mode cannot request`;
+        return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: `permission: ${reason}` }], isError: true } };
+      }
+      const outcome = await options.registry.call(name, args, context);
       if (!outcome.ok) {
         const text = [`${outcome.error.code}: ${outcome.error.message}`, outcome.error.hint].filter((part) => part !== "").join("\n");
         return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError: true } };
