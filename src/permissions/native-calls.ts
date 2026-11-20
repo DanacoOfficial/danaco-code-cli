@@ -1,0 +1,85 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Fakty wywołania narzędzia natywnego dla bramki uprawnień: polecenie, skutek uboczny polecenia i znacznik Operatora.
+
+import { rejectOperatorConsole, selectedCommand } from "../tools/native/core/index.ts";
+import type { ToolDefinition as NativeDefinition } from "../tools/native/core/index.ts";
+import type { SideEffectKind } from "./types.ts";
+
+interface NativeCallFacts {
+  tool: string;
+  command: string | null;
+  sideEffects: SideEffectKind;
+  operator: boolean;
+  /** Narzędzie samo prosi o zgodę przed skutkiem tego polecenia, już jako zadanie w tle. */
+  asksInWork: boolean;
+}
+
+const EVERY_COMMAND = "*";
+
+/** Wywołania, które same proszą bramkę o zgodę przed skutkiem ubocznym; wpis wymaga sprawdzenia w kodzie narzędzia. */
+const ASKS_IN_WORK: Readonly<Record<string, readonly string[]>> = {
+  Bash: [EVERY_COMMAND],
+  PowerShell: [EVERY_COMMAND],
+  ProgramsRun: [EVERY_COMMAND],
+  Fetch: [EVERY_COMMAND],
+  SearchWeb: [EVERY_COMMAND],
+  AgentStart: [EVERY_COMMAND],
+  AgentSend: [EVERY_COMMAND],
+  AgentStop: [EVERY_COMMAND],
+  Write: [EVERY_COMMAND],
+  Edit: ["edit", "apply"],
+  NotebookEdit: ["replace", "insert", "delete", "move", "copy", "clear_outputs", "normalize", "ops", "apply"],
+  Delete: ["apply", "restore"],
+};
+
+const OPERATOR_TARGET_PREFIX = "operator:";
+const COMMAND_FIELD = "command";
+
+function asksInWork(tool: string, command: string | null): boolean {
+  const listed = Object.hasOwn(ASKS_IN_WORK, tool) ? ASKS_IN_WORK[tool] : undefined;
+  if (listed === undefined) return false;
+  return listed.includes(EVERY_COMMAND) || (command !== null && listed.includes(command));
+}
+
+function inputRecord(input: unknown): Record<string, unknown> {
+  return typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
+}
+
+function nativeCallFacts(definition: NativeDefinition, input: unknown): NativeCallFacts {
+  const command = selectedCommand(definition, inputRecord(input));
+  const entries = definition.commands?.entries;
+  const info = command !== null && entries !== undefined && Object.hasOwn(entries, command) ? entries[command] : undefined;
+  return {
+    tool: definition.name,
+    command,
+    sideEffects: info?.sideEffects ?? definition.sideEffects,
+    operator: info?.operator ?? definition.operator ?? false,
+    asksInWork: asksInWork(definition.name, command),
+  };
+}
+
+function isOperatorTarget(target: string | undefined): boolean {
+  return target !== undefined && target.startsWith(OPERATOR_TARGET_PREFIX);
+}
+
+/** Powód odmowy polecenia konsolowego programów Operatora. */
+function operatorConsoleRefusal(input: unknown, target?: string): string | undefined {
+  const record = inputRecord(input);
+  const command = Object.hasOwn(record, COMMAND_FIELD) ? record[COMMAND_FIELD] : undefined;
+  for (const text of [command, target]) {
+    if (typeof text !== "string") continue;
+    try {
+      rejectOperatorConsole(text);
+    } catch (failure) {
+      return failure instanceof Error ? failure.message : String(failure);
+    }
+  }
+  return undefined;
+}
+
+export { ASKS_IN_WORK, OPERATOR_TARGET_PREFIX, isOperatorTarget, nativeCallFacts, operatorConsoleRefusal };
+export type { NativeCallFacts };

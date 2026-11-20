@@ -165,3 +165,15 @@ test("a chain seeded from a resumed transcript continues the uuid chain", () => 
   expect(chain.boundaries()).toEqual(["x"]);
   expect(chain.entries().map((entry) => entry.uuid)).toEqual(["a", "r0"]);
 });
+
+test("the turns of the conversation are saved with the history and a transcript without them is still read", () => {
+  withDir((dir) => {
+    const path = transcriptPath(dir, "history.json");
+    const messages = [{ role: "user" as const, content: "hello" }];
+    const turns = [{ number: 1, message: "hello", startedAt: 10, endedAt: 20, index: 0 }];
+    saveTranscript(path, { sessionId: "s-1", model: "m-1", cwd: "/work", savedAt: "2026-11-19T00:00:00Z", messages, turns });
+    expect(loadTranscript(path).turns).toEqual(turns);
+    saveTranscript(path, { sessionId: "s-1", model: "m-1", cwd: "/work", savedAt: "2026-11-19T00:00:00Z", messages });
+    expect(loadTranscript(path).turns).toBeUndefined();
+  });
+});

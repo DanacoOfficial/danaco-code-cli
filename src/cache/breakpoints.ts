@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -44,6 +45,46 @@ function spanGain(blocks: readonly Block[], from: number, to: number, model: Sta
   return reads * stability * cost.savingPerRead(tokens) - cost.writeCost(tokens, ttl);
 }
 
+/** Zysk zadanego układu znaczników liczony tą samą miarą co wybór programowaniem dynamicznym. */
+function positionsGain(blocks: readonly Block[], marks: readonly { index: number; ttl: Ttl }[], model: StabilityModel, cost: CostModel, reads: number): number {
+  let from = 0;
+  let total = 0;
+  for (const mark of [...marks].sort((a, b) => a.index - b.index)) {
+    total += spanGain(blocks, from, mark.index, model, cost, Math.max(1, reads), mark.ttl);
+    from = mark.index + 1;
+  }
+  return total;
+}
+
+/** Tablice programowania dynamicznego: best[j][i] to zysk j znaczników z ostatnim na pozycji i. */
+function fillTables(blocks: readonly Block[], k: number, floor: number, value: (tokens: number, stability: number) => number, model: StabilityModel): { best: number[][]; prev: number[][] } {
+  const n = blocks.length;
+  const best: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(Number.NEGATIVE_INFINITY));
+  const prev: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(-1));
+  let tokens = 0;
+  let stability = 1;
+  blocks.forEach((block, i) => {
+    tokens += block.tokens;
+    stability = Math.min(stability, model.stability(block));
+    if (i >= floor) best[1]![i] = value(tokens, stability);
+  });
+  for (let j = 2; j <= k; j++)
+    for (let i = Math.max(j - 1, floor); i < n; i++) {
+      let span = 0;
+      let weakest = 1;
+      for (let p = i - 1; p >= Math.max(j - 2, floor); p--) {
+        span += blocks[p + 1]!.tokens;
+        weakest = Math.min(weakest, model.stability(blocks[p + 1]!));
+        const candidate = best[j - 1]![p]! + value(span, weakest);
+        if (candidate >= best[j]![i]! && candidate > Number.NEGATIVE_INFINITY) {
+          best[j]![i] = candidate;
+          prev[j]![i] = p;
+        }
+      }
+    }
+  return { best, prev };
+}
+
 /** Przypięcia operatora są dołączane do planu po wyborze znaczników. */
 function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost: CostModel, options: BreakpointOptions): BreakpointPlan {
   const n = blocks.length;
@@ -52,28 +93,17 @@ function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost
   const reads = Math.max(1, options.expectedReads);
   const floor = Math.max(0, options.minPosition ?? 0);
   const pins = new Set(options.pins.filter((p) => p >= floor && p < n));
-  const gain = (from: number, to: number): number => spanGain(blocks, from, to, model, cost, reads, options.writeTtl);
-  const best: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(Number.NEGATIVE_INFINITY));
-  const prev: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n).fill(-1));
-  for (let i = floor; i < n; i++) best[1]![i] = gain(0, i);
-  for (let j = 2; j <= k; j++)
-    for (let i = Math.max(j - 1, floor); i < n; i++)
-      for (let p = Math.max(j - 2, floor); p < i; p++) {
-        const candidate = best[j - 1]![p]! + gain(p + 1, i);
-        if (candidate > best[j]![i]!) {
-          best[j]![i] = candidate;
-          prev[j]![i] = p;
-        }
-      }
+  const value = (tokens: number, stability: number): number => reads * stability * cost.savingPerRead(tokens) - cost.writeCost(tokens, options.writeTtl);
+  const { best, prev } = fillTables(blocks, k, floor, value, model);
+  const lastPin = Math.max(-1, ...pins);
   let bestJ = 0;
   let bestI = -1;
   let bestValue = 0;
   for (let j = 1; j <= k; j++)
-    for (let i = floor; i < n; i++) {
-      const value = best[j]![i]!;
-      const covers = [...pins].every((pin) => pin <= i);
-      if (covers && value > bestValue) {
-        bestValue = value;
+    for (let i = Math.max(floor, lastPin); i < n; i++) {
+      const total = best[j]![i]!;
+      if (total > bestValue) {
+        bestValue = total;
         bestJ = j;
         bestI = i;
       }
@@ -87,5 +117,5 @@ function selectBreakpoints(blocks: readonly Block[], model: StabilityModel, cost
   return { positions: merged, expectedGain: bestValue };
 }
 
-export { segmentStability, selectBreakpoints, spanGain };
+export { positionsGain, segmentStability, selectBreakpoints, spanGain };
 export type { BreakpointOptions, BreakpointPlan, StabilityModel };

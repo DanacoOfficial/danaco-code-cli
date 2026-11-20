@@ -1,0 +1,74 @@
+{
+  "tool": "Status",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "sections": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "tasks",
+            "work",
+            "timers",
+            "agents",
+            "activity",
+            "changes",
+            "budget",
+            "results",
+            "warnings"
+          ]
+        },
+        "maxItems": 9,
+        "description": "Sekcje pulpitu do zwrócenia: tasks, work, timers, agents, activity, changes, budget, results, warnings; najwyżej 9. Domyślnie wszystkie."
+      },
+      "activity_lines": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 500,
+        "description": "Liczba ostatnich zdarzeń dziennika w sekcji activity; wartość ponad limit Operatora (domyślnie 50) jest obniżana do limitu z notą w wyniku. Domyślnie 3."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 64,
+        "description": "Etag poprzedniego wyniku; zgodny daje potwierdzenie braku zmian bez treści. Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet (jeden wiersz), normal albo verbose (wykazy pozycji). Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text (zwięzły tekst) albo json (obiekt danych). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "maxItems": 20,
+        "description": "Pola obiektu danych zwracane przy format=json, także ścieżki z kropką (np. work.running). Domyślnie wszystkie."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": null
+}

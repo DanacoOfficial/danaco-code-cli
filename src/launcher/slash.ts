@@ -8,7 +8,9 @@
 
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
+import type { OperatorHost } from "../operator/host.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
+import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
 
 interface SlashRegistry {
   list(): Command[];
@@ -22,12 +24,15 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills" | "rewind" | "fork" | "resumeSession" | "setOutputStyle">;
+  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills" | "rewind" | "fork" | "resumeSession" | "setOutputStyle"> &
+    Partial<Pick<Engine, "cache">>;
   registry: SlashRegistry;
   version: string;
   cwd: string;
   permissionMode?: string;
   permissions?: Pick<PermissionRuntime, "mode" | "setMode" | "leavePlan" | "addDirectory">;
+  /** Wejście Operatora terminala; wiersz polecenia wpisany w terminalu jest kanałem atestowanym. */
+  operator?: Pick<OperatorHost, "command">;
 }
 
 function snapshot(host: SlashHost): CommandContext {
@@ -57,6 +62,7 @@ function snapshot(host: SlashHost): CommandContext {
     turns: 0,
     contextTokens: 0,
     contextLimit: 0,
+    cache: host.engine.cache?.(),
   };
 }
 
@@ -80,6 +86,9 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
   const permitted = applyPermissionEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
+  const panel = workPanelAction(effect);
+  if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
+  if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);
     return { kind: "text", text: `Model set to ${effect.model}.` };

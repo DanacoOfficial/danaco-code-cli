@@ -1,0 +1,46 @@
+{
+  "tool": "VmCatalog",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "pool": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "description": "Pula maszyn albo wspólna nazwa pul do opisu szczegółowego. Domyślnie brak (wykaz wszystkich pul)."
+      },
+      "pools": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "minItems": 1,
+        "maxItems": 10,
+        "description": "Kilka pul do opisu szczegółowego w jednym wywołaniu. Domyślnie brak."
+      },
+      "include_skill": {
+        "type": "boolean",
+        "description": "Zapisuje skill maszyny w pliku sesji i oznacza go jako odczytany; działa z pool albo pools. Domyślnie true."
+      },
+      "section": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Fragment nagłówka sekcji skilla zwracanej w wyniku zamiast opisu puli. Domyślnie brak."
+      },
+      "occupancy": {
+        "type": "boolean",
+        "description": "Dołącza do wykazu bieżącą zajętość pul (wolne gniazda, kolejka) jednym zapytaniem zamiast odczytu stanu każdej puli; działa bez pool i pools. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

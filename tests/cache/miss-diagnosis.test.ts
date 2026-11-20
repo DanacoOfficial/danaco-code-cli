@@ -7,7 +7,7 @@
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
 import { createHasher } from "../../src/cache/prefix.ts";
-import { cacheBroke, canonicalJson, compareFingerprints, describeChanges, diagnoseMiss, fingerprint } from "../../src/cache/miss-diagnosis.ts";
+import { cacheBroke, canonicalJson, compareFingerprints, diagnoseMiss, fingerprint } from "../../src/cache/miss-diagnosis.ts";
 import type { FingerprintInput } from "../../src/cache/miss-diagnosis.ts";
 
 const keys = resolveCacheKeys({});
@@ -40,8 +40,6 @@ test("miss-diagnosis: changed tools, model, betas and history are detected with 
   expect(changes.removedBetas).toEqual(["b1"]);
   expect(changes.messagesHistoryChanged).toBe(true);
   expect(changes.firstChangedMessageIndex).toBe(1);
-  expect(describeChanges(changes)).toContain("model changed");
-  expect(describeChanges(changes).some((line) => line.startsWith("tools changed (+1/-1 tools)"))).toBe(true);
 });
 
 test("miss-diagnosis: thinking mode changes only between two explicit modes and display only within the same mode", () => {

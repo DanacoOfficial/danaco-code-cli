@@ -3,75 +3,152 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy rejestru wbudowanych narzędzi i wykonania narzędzia przez kontekst z env.
+// Testy rejestru wbudowanych narzędzi: komplet narzędzi natywnych z wykazu przeniesienia, pozostające
+// narzędzia Code CLI, brak powtórzeń nazw oraz wykonanie przez kontekst z bramką uprawnień.
 
-import { expect, test } from "bun:test";
-import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../../src/tools/registry.ts";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { NativeSessions } from "../../src/tools/bridge/session.ts";
+import { NATIVE_WITHHELD, OPERATOR_WINDOWS } from "../../src/tools/bridge/tools.ts";
+import { extraAgentsTools } from "../../src/tools/agents/index.ts";
+import { createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool } from "../../src/tools/registry.ts";
+import type { ToolRegistry } from "../../src/tools/tool.ts";
 
-/** Środowisko testowe: jedyne źródło ustawień. */
-const ENV = { PATH: "/usr/bin:/bin", HOME: "/tmp" };
+const IMPORT_RECORD = join(import.meta.dir, "..", "..", "src", "tools", "native", "IMPORT.json");
+const REMAINING = [
+  "Agent",
+  "AgentControl",
+  "AskUserQuestion",
+  "EnterPlanMode",
+  "EnterWorktree",
+  "ExitPlanMode",
+  "ExitWorktree",
+  "ListMcpResources",
+  "MemoryList",
+  "MemoryRead",
+  "MemoryWrite",
+  "ReadMcpResource",
+  "ReadMcpResourceDir",
+  "ReportFindings",
+  "ScheduleWakeup",
+  "SendMessage",
+  "SubagentHandback",
+  "TeamCreate",
+  "TeamStatus",
+  "TeamTeardown",
+  "ToolSearch",
+  "Workflow",
+];
+const SHORT_LIMIT = 500;
+/** Narzędzia sterowane wyłącznie przez Operatora: znacznik `operator` wykazu przeniesienia oraz okna Operatora. */
+const OPERATOR_ONLY = ["SessionRewind", "SubcorAssist", "SubpromAssist", "SubverAssist"];
 
-test("registers every builtin tool without a name collision", () => {
-  const built = createBuiltinRegistry(ENV);
-  expect(built.ok).toBe(true);
-  if (!built.ok) return;
-  const names = built.value.names();
-  expect(names.length).toBeGreaterThanOrEqual(70);
-  expect(new Set(names).size).toBe(names.length);
-  for (const expected of ["Read", "Write", "Edit", "Bash", "Fetch"]) expect(names).toContain(expected);
+let dir = "";
+let sessions = new NativeSessions();
+let registry: ToolRegistry;
+
+function env(): Record<string, string> {
+  return { PATH: "/usr/bin:/bin", HOME: dir };
+}
+
+function importRecord(): { tools: { name: string; operator: boolean }[] } {
+  return JSON.parse(readFileSync(IMPORT_RECORD, "utf8")) as { tools: { name: string; operator: boolean }[] };
+}
+
+function importedTools(): string[] {
+  return importRecord().tools.map((tool) => tool.name);
+}
+
+function offeredTools(): string[] {
+  return importedTools().filter((name) => !Object.hasOwn(NATIVE_WITHHELD, name) && !OPERATOR_ONLY.includes(name));
+}
+
+function contextWith(behavior: "allow" | "ask" | "deny", asked: string[] = [], reason?: string) {
+  return createToolContext({
+    env: env(),
+    cwd: dir,
+    signal: new AbortController().signal,
+    session: { dir, id: "test" },
+    emit: () => undefined,
+    permission: async (request) => (asked.push(`${request.tool}:${request.sideEffects}`), reason === undefined ? { behavior } : { behavior, reason }),
+  });
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "danaco-registry-"));
+  sessions = new NativeSessions();
+  const built = createBuiltinRegistry(env(), sessions);
+  if (!built.ok) throw built.error;
+  registry = built.value;
 });
 
-test("wire definitions carry name and input schema for every tool", () => {
-  const built = createBuiltinRegistry(ENV);
-  if (!built.ok) throw built.error;
-  const wire = built.value.wire();
-  expect(wire.length).toBe(built.value.names().length);
+afterEach(async () => {
+  await sessions.shutdownAll("test finished");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("the registry holds every imported native tool except the withheld ones and every remaining Code CLI tool", () => {
+  const imported = importedTools();
+  expect(imported.length).toBe(130);
+  expect(registry.names()).toEqual([...offeredTools(), ...REMAINING].sort());
+  expect(remainingToolDefinitions(env()).map((tool) => tool.name).sort()).toEqual(REMAINING);
+});
+
+test("no name repeats and the aliases of the removed ports are not registered", () => {
+  const names = registry.names();
+  expect(new Set(names).size).toBe(names.length);
+  expect(Object.keys(NATIVE_WITHHELD).filter((name) => !importedTools().includes(name))).toEqual([]);
+  for (const name of ["ListAgents", "TaskStop"]) expect(names).not.toContain(name);
+  expect(extraAgentsTools(env()).map((tool) => tool.name)).not.toContain("ListAgents");
+});
+
+test("a native tool enters the start listing with its short description and an open schema", () => {
+  const native = new Set(importedTools());
+  const wire = registry.wire().filter((tool) => native.has(tool.name));
+  expect(wire.map((tool) => tool.name)).toEqual(offeredTools().sort());
   for (const tool of wire) {
-    expect(typeof tool.name).toBe("string");
-    expect(typeof tool.input_schema).toBe("object");
+    expect(tool.description.length).toBeGreaterThan(0);
+    expect(tool.description.length).toBeLessThanOrEqual(SHORT_LIMIT);
+    expect(tool.input_schema).toEqual({ type: "object", properties: {}, additionalProperties: true });
   }
 });
 
-test("reports an unknown tool and invalid arguments as errors instead of throwing", async () => {
-  const built = createBuiltinRegistry(ENV);
+test("a tool driven only by the Operator is not offered to the model", () => {
+  const marked = importRecord().tools.filter((tool) => tool.operator).map((tool) => tool.name);
+  expect([...marked, ...OPERATOR_WINDOWS].sort()).toEqual(OPERATOR_ONLY);
+  for (const name of OPERATOR_ONLY) expect(registry.get(name)).toBeUndefined();
+});
+
+test("SearchWeb leaves the registry when the Operator switches web search off", () => {
+  const built = createBuiltinRegistry({ ...env(), DANACO_TOOLS_WEB_SEARCH_ENABLED: "0" }, sessions);
   if (!built.ok) throw built.error;
-  const context = createToolContext({
-    env: ENV,
-    cwd: "/tmp",
-    signal: new AbortController().signal,
-    session: { dir: "/tmp", id: "test" },
-    emit: () => undefined,
-  });
-  expect((await runBuiltinTool(built.value, "NoSuchTool", {}, context)).ok).toBe(false);
-  expect((await runBuiltinTool(built.value, "Read", { file_path: 5 }, context)).ok).toBe(false);
+  expect(built.value.names()).not.toContain("SearchWeb");
+  expect(built.value.names().length).toBe(registry.names().length - 1);
+});
+
+test("an unknown tool and a non-object input are errors and no native session is opened for them", async () => {
+  expect((await runBuiltinTool(registry, "NoSuchTool", {}, contextWith("allow"))).ok).toBe(false);
+  expect((await runBuiltinTool(registry, "Read", "text", contextWith("allow"))).ok).toBe(false);
+  expect(sessions.get(dir)).toBeUndefined();
 });
 
 test("a read tool and an MCP tool are settled by the permission gate before they run", async () => {
-  const built = createBuiltinRegistry(ENV);
-  if (!built.ok) throw built.error;
   const ran: string[] = [];
   const view = { version: 1, root: { kind: "text" } } as never;
   for (const name of ["mcp__files__write", "Custom"]) {
-    built.value.register({ name, description: "", inputSchema: { type: "object", properties: {} }, sideEffects: "exec", run: async () => (ran.push(name), { view }) });
+    registry.register({ name, description: "", inputSchema: { type: "object", properties: {} }, sideEffects: "exec", run: async () => (ran.push(name), { view }) });
   }
   const asked: string[] = [];
-  const contextWith = (behavior: "allow" | "ask" | "deny", reason?: string) =>
-    createToolContext({
-      env: ENV,
-      cwd: "/tmp",
-      signal: new AbortController().signal,
-      session: { dir: "/tmp", id: "test" },
-      emit: () => undefined,
-      permission: async (request) => (asked.push(`${request.tool}:${request.sideEffects}`), reason === undefined ? { behavior } : { behavior, reason }),
-    });
-  const denied = await runBuiltinTool(built.value, "Read", { file_path: "/tmp/absent-file-for-test" }, contextWith("deny", "denied by a permission rule"));
+  const denied = await runBuiltinTool(registry, "Read", { file_path: join(dir, "absent-file-for-test") }, contextWith("deny", asked, "denied by a permission rule"));
   expect(denied.ok ? "" : `${denied.error.code}: ${denied.error.message}`).toBe("permission: permission denied for Read: denied by a permission rule");
-  const unanswered = await runBuiltinTool(built.value, "mcp__files__write", {}, contextWith("ask"));
+  const unanswered = await runBuiltinTool(registry, "mcp__files__write", {}, contextWith("ask", asked));
   expect(unanswered.ok ? "" : unanswered.error.message).toBe("operator confirmation required for mcp__files__write");
   expect(ran).toEqual([]);
-  expect((await runBuiltinTool(built.value, "mcp__files__write", {}, contextWith("allow"))).ok).toBe(true);
-  expect((await runBuiltinTool(built.value, "Custom", {}, contextWith("deny"))).ok).toBe(true);
-  expect((await runBuiltinTool(built.value, "Read", "text", contextWith("deny"))).ok).toBe(false);
+  expect(sessions.get(dir)).toBeUndefined();
+  expect((await runBuiltinTool(registry, "mcp__files__write", {}, contextWith("allow", asked))).ok).toBe(true);
+  expect((await runBuiltinTool(registry, "Custom", {}, contextWith("deny", asked))).ok).toBe(true);
   expect(ran).toEqual(["mcp__files__write", "Custom"]);
   expect(asked).toEqual(["Read:read", "mcp__files__write:exec", "mcp__files__write:exec"]);
 });

@@ -8,9 +8,12 @@
 import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import {
+  DEFERRED_REASON,
   mapDecision,
   mapRequest,
+  nativeRefusal,
   needsGateBeforeRun,
+  previewFromGate,
   permissionForSubagent,
   permissionFromEnv,
   permissionFromGate,
@@ -110,9 +113,66 @@ test("permission-adapter: a subagent question is forwarded to the permission fun
   expect(asked).toEqual(["Bash"]);
 });
 
-test("permission-adapter: read tools and MCP tools are gated before they run", () => {
+test("permission-adapter: read tools, MCP tools and every native tool are gated before they run", () => {
   expect(needsGateBeforeRun(definition("Read", "read"))).toBe(true);
   expect(needsGateBeforeRun(definition("mcp__files__write", "exec"))).toBe(true);
-  expect(needsGateBeforeRun(definition("Write", "write"))).toBe(false);
-  expect(needsGateBeforeRun(definition("Bash", "exec"))).toBe(false);
+  expect(needsGateBeforeRun(definition("Write", "write"))).toBe(true);
+  expect(needsGateBeforeRun(definition("Bash", "exec"))).toBe(true);
+  expect(needsGateBeforeRun(definition("Workflow", "exec"))).toBe(false);
+  expect(needsGateBeforeRun(definition("Custom", "write"))).toBe(false);
+});
+
+test("permission-adapter: admission before the executor uses the side effect of the command and defers the question of a self-asking call", async () => {
+  const seen: string[] = [];
+  const asking = permissionFromGate(context, async (request) => {
+    seen.push(`${request.tool}:${request.sideEffects}`);
+    return { behavior: "ask", reason: { type: "default", detail: "needs confirmation" } };
+  });
+  const admit = (name: string, sideEffects: ToolDefinition["sideEffects"], input: Record<string, unknown>) => {
+    expect(needsGateBeforeRun(definition(name, sideEffects))).toBe(true);
+    return asking({ tool: name, sideEffects, input });
+  };
+  expect(await admit("Work", "exec", { action: "list" })).toMatchObject({ behavior: "ask" });
+  expect(await admit("Edit", "write", { action: "plan" })).toMatchObject({ behavior: "ask" });
+  expect(await admit("Edit", "write", { action: "apply", plan_id: "p1" })).toEqual({ behavior: "allow", reason: DEFERRED_REASON, reasonType: "default", deferred: true });
+  expect(await admit("Bash", "exec", { command: "make" })).toMatchObject({ behavior: "allow", deferred: true });
+  expect(await admit("TaskCreate", "write", { subject: "x" })).toMatchObject({ behavior: "ask" });
+  expect(seen).toEqual(["Work:read", "Edit:read", "Edit:write", "Bash:exec", "TaskCreate:write"]);
+});
+
+test("permission-adapter: a question is deferred only in the step in which the registry ordered the admission", async () => {
+  const asking = permissionFromGate(context, async () => ({ behavior: "ask", reason: { type: "default" } }));
+  const request = { tool: "Bash", sideEffects: "exec" as const, input: { command: "make" } };
+  expect((await asking(request)).behavior).toBe("ask");
+  needsGateBeforeRun(definition("Bash", "exec"));
+  await Promise.resolve();
+  expect((await asking(request)).behavior).toBe("ask");
+  needsGateBeforeRun(definition("Write", "write"));
+  expect((await asking(request)).behavior).toBe("ask");
+  needsGateBeforeRun(definition("Bash", "exec"));
+  expect(await asking(request)).toMatchObject({ behavior: "allow", deferred: true });
+  expect((await asking(request)).behavior).toBe("ask");
+});
+
+test("permission-adapter: operator targets, writes outside the write roots and the operator console are refused at every stage", async () => {
+  const allowing = permissionFromGate(context, async () => ({ behavior: "allow", reason: { type: "mode", detail: "bypassPermissions" } }));
+  expect(await allowing({ tool: "Work", sideEffects: "exec", input: { action: "pause" }, target: "operator:pause all" })).toMatchObject({ behavior: "deny", reasonType: "safetyCheck" });
+  expect((await allowing({ tool: "Write", sideEffects: "write", input: { paths: ["/x"], outside_scope: true }, target: "/x" })).behavior).toBe("deny");
+  expect((await allowing({ tool: "Write", sideEffects: "write", input: { paths: ["/x"], outside_scope: false }, target: "/x" })).behavior).toBe("allow");
+  expect((await allowing({ tool: "Bash", sideEffects: "exec", input: { command: "bun native/prompt-query/cli.ts add x" } })).behavior).toBe("deny");
+  expect((await allowing({ tool: "CronCreate", sideEffects: "exec", input: {}, target: "bun native/sub-assist/cli.ts status" })).behavior).toBe("deny");
+  expect(nativeRefusal({ tool: "Bash", sideEffects: "exec", input: { command: "ls" } })).toBeUndefined();
+});
+
+test("permission-adapter: the preview answers from the gate with the side effect of the command and without the consent hook", async () => {
+  const seen: Array<{ effects: string | undefined; hook: boolean }> = [];
+  const hooked = { ...context, hook: async () => undefined } as GateContext;
+  const preview = previewFromGate(hooked, async (request, gate) => {
+    seen.push({ effects: request.sideEffects, hook: gate.hook !== undefined });
+    return { behavior: "ask", reason: { type: "default" } };
+  });
+  expect((await preview({ tool: "Bash", sideEffects: "exec", input: { command: "make" } })).behavior).toBe("ask");
+  expect((await preview({ tool: "Work", sideEffects: "exec", input: { action: "list" } })).behavior).toBe("ask");
+  expect((await preview({ tool: "Bash", sideEffects: "exec", input: { command: "bun sub-assist/cli.ts x" } })).behavior).toBe("deny");
+  expect(seen).toEqual([{ effects: "exec", hook: false }, { effects: "read", hook: false }]);
 });

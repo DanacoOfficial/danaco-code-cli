@@ -1,0 +1,99 @@
+---
+name: vm-windows-screenshot
+description: "Zrzut ekranu maszyny Windows do pliku PNG ze ścieżką, wymiarami i skrótem oraz oceną zmiany względem poprzedniego zrzutu bez oglądania obrazu. Używaj, gdy pada „pokaż ekran maszyny Windows”, „zrób zrzut ekranu”, „co widać w oknie programu”, „czy okno się otworzyło”, „czy coś się zmieniło na ekranie”, oraz przed serią akcji myszy, aby ustalić współrzędne."
+license: "Plik LICENSE pluginu vm"
+metadata:
+  tool: VmWindowsScreenshot
+  plugin: vm
+  version: "1.1.0"
+---
+
+# VmWindowsScreenshot — zrzut ekranu maszyny Windows do pliku PNG
+
+## Do czego służy
+
+`VmWindowsScreenshot` zapisuje bieżący obraz ekranu maszyny `windows` (Windows 11) do pliku PNG na serwerze. Wynik to jeden wiersz `zrzut: <ścieżka> <szer.>x<wys.> <skrót>`, z opcjonalnym dopiskiem o zmianie względem poprzedniego obrazu. Sam obraz nie trafia do kontekstu: ogląda się go, czytając plik narzędziem `Read`, albo dołącza do danych wyniku parametrem `attach`.
+
+## Kiedy używać, a kiedy innego narzędzia
+
+| Zadanie | Narzędzie |
+|---|---|
+| obraz ekranu maszyny Windows w pliku PNG | `VmWindowsScreenshot` |
+| czy ekran zmienił się po akcji, bez oglądania obrazu | `VmWindowsScreenshot` z `diff_since: "last"` |
+| wycinek okna albo pomniejszony obraz | `VmWindowsScreenshot` z `region` i `scale` |
+| akcje myszy i klawiatury ze zrzutem po serii | `VmWindowsInput` z `screenshot_after: true` |
+| wynik tekstowy programu albo stan plików | `VmWindowsExec` |
+| obejrzenie zapisanego pliku PNG | `Read` |
+
+## Polecenia i parametry
+
+Narzędzie nie ma poleceń; wywołanie opisują parametry.
+
+| Parametr | Typ | Wymagany | Opis i wartość domyślna |
+|---|---|---|---|
+| `vm_session` | string | nie | Identyfikator sesji maszyny: 1–100 znaków spośród liter, cyfr, `.`, `_`, `@`, `-`. Inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI, więc wywołania bez tego pola trafiają do tej samej maszyny. |
+| `path` | string | nie | Plik PNG do zapisu na serwerze (do 4096 znaków). Domyślnie `$DANACO_SESSION/native/vm/screens/windows-<sesja>-ekran-<N>.png`. |
+| `attach` | boolean | nie | Dołącza obraz PNG do danych wyniku, o ile plik ma najwyżej 3 000 000 bajtów; większy daje uwagę `obraz ponad limit załącznika`. Bez tego wynik podaje samą ścieżkę, wymiary i skrót. Domyślnie `false`. |
+| `diff_since` | string | nie | Porównanie z poprzednim obrazem: `last` (ostatni pełny zrzut tej sesji maszyny, bez `region` i `scale`) albo ścieżka pliku PNG na serwerze; wynik dostaje dopisek `zmiana N% w x,y szer.xwys.` albo `zmiana 0%`. Domyślnie brak. |
+| `region` | object | nie | Prostokąt obrazu do zachowania: `width` i `height` (wymagane, od 1) oraz `x` i `y` (od 0, domyślnie 0), w pikselach. Domyślnie cały obraz. |
+| `scale` | number | nie | Skala zmniejszenia obrazu od 0.05 do 1, stosowana po wycięciu `region`. Domyślnie 1. |
+| `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
+
+Kolejność przetwarzania: zapis pełnego zrzutu, porównanie `diff_since` na pełnym obrazie, potem wycięcie `region` i zmniejszenie `scale` zapisane w tym samym pliku. Wymiary i skrót w wyniku dotyczą pliku po zmniejszeniu. Wymiary ostatniego zapisanego zrzutu służą narzędziu `VmWindowsInput` do kontroli współrzędnych.
+
+## Przykłady
+
+Zrzut do katalogu sesji:
+
+```json
+{}
+```
+
+```text
+zrzut: $DANACO_SESSION/native/vm/screens/windows-abcd1234-ekran-1.png 1280x800 da1de61305e4
+```
+
+Porównanie z poprzednim zrzutem; zmienił się prostokąt 200x100 w punkcie 400,300:
+
+```json
+{ "diff_since": "last" }
+```
+
+```text
+zrzut: $DANACO_SESSION/native/vm/screens/windows-abcd1234-ekran-2.png 1280x800 b3d3d40ce8ed; zmiana 1.95% w 400,300 200x100
+```
+
+Wycinek okna pomniejszony o połowę, zapisany we wskazanym pliku:
+
+```json
+{ "path": "/projekty/app/ekran.png", "region": { "x": 400, "y": 300, "width": 200, "height": 100 }, "scale": 0.5 }
+```
+
+```text
+zrzut: /projekty/app/ekran.png 100x50 d72473380ffc
+```
+
+## Zasady działania
+
+- Wywołanie działa w tle: potwierdzenie `work-N` wraca od razu, a wynik przychodzi zdarzeniem `result`; narzędzie nie ma parametru oczekiwania.
+- Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana: `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`.
+- Narzędzie zapisuje plik PNG na serwerze i nie zmienia maszyny. Zapis pod własną ścieżką `path` nadpisuje istniejący plik bez podglądu i bez migawki; ścieżka domyślna w katalogu sesji jest zawsze nowa.
+- Obraz nie trafia do kontekstu, dopóki nie ustawisz `attach: true`; do oceny, czy ekran się zmienił, wystarcza `diff_since`.
+- Wymagana jest działająca sesja (`VmWindowsStart`); program z oknem uruchamia `VmWindowsExec` z `desktop: true`.
+- Zrzut przesuwa termin samoczynnego zatrzymania sesji uruchomionej z `ttl_min`.
+
+## Pułapki i typowe błędy
+
+- `EXIT 1 …` z komunikatem klienta maszyn — zrzut nieudany, np. sesja nie działa; sprawdź `VmWindowsStatus`.
+- `zrzut: klient nie zapisał pliku <ścieżka>` — maszyna nie zwróciła obrazu; wynik jest błędem, ponów po chwili.
+- `ERR unsupported_image: Pola region i scale wymagają obrazu PNG 8-bitowego bez przeplotu.` — zrzut został zapisany bez zmian pod podaną ścieżką; pomiń `region` i `scale`.
+- `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `path` wskazuje obszar chroniony.
+- Dopisek `brak poprzedniego zrzutu do porównania` przy `diff_since: "last"` oznacza pierwszy zrzut tej sesji maszyny; dopisek `obraz odniesienia nieczytelny` oznacza błędną ścieżkę pliku odniesienia, a `porównanie niedostępne dla tego wariantu PNG` obraz spoza PNG 8-bitowego bez przeplotu. Obrazy o różnych wymiarach dają `zmiana 100%` na całym obrazie.
+- Zrzut z `region` albo `scale` zapisuje plik zmniejszony, ale granicą współrzędnych `VmWindowsInput` pozostaje rozdzielczość pełnego ekranu, a `diff_since: "last"` porównuje z ostatnim zrzutem pełnym (bez `region` i `scale`).
+- Współrzędne akcji w `VmWindowsInput` odnoszą się do pełnego ekranu, a nie do wycinka `region`.
+
+## Narzędzia powiązane
+
+- `VmWindowsInput` — wysyła akcje myszy i klawiatury; z `screenshot_after: true` wykonuje zrzut po serii w tym samym wywołaniu.
+- `VmWindowsExec` — uruchamia program z oknem (`desktop: true`) i podaje wyniki tekstowe, których nie trzeba odczytywać z obrazu.
+- `Read` — odczytuje zapisany plik PNG, gdy obraz trzeba obejrzeć.

@@ -1,0 +1,70 @@
+{
+  "name": "GitStage",
+  "plugin": "git",
+  "short": "Pracuje na indeksie i zmianach roboczych: wypisuje fragmenty zmian z identyfikatorami, dodaje do indeksu i zdejmuje z niego ścieżki, fragmenty albo pojedyncze wiersze, odkłada zmiany do schowka i je przywraca oraz odrzuca zmiany robocze w dwóch krokach z punktem kontrolnym. Użyj, aby rozdzielić zmiany, odłożyć je na później albo wycofać wybrany fragment; rewizję tworzy GitCommit.",
+  "program": {
+    "key": "git",
+    "directory": "git"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "list",
+      "description": "wykaz zmian z identyfikatorami fragmentów",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "add",
+      "description": "dodaje do indeksu ścieżki albo fragmenty",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "unstage",
+      "description": "zdejmuje z indeksu ścieżki albo fragmenty; pliki robocze bez zmian",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "stash_push",
+      "description": "odkłada zmiany robocze do schowka",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "stash_list",
+      "description": "wykaz wpisów schowka",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "stash_apply",
+      "description": "stosuje wpis schowka; wpis pozostaje, chyba że drop=true",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "stash_drop",
+      "description": "usuwa wpis schowka: bez plan_id podgląd, z plan_id wykonanie; kopia zostaje w koszu odwołań",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "restore",
+      "description": "odrzuca zmiany robocze ścieżek albo fragmentów: bez plan_id podgląd, z plan_id wykonanie",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "GitStatus",
+    "GitDiff",
+    "GitCommit",
+    "GitCheckpoint",
+    "GitBranch",
+    "GitReview",
+    "Undo"
+  ]
+}

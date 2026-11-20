@@ -1,0 +1,20 @@
+{
+  "name": "GitDiff",
+  "plugin": "git",
+  "short": "Pokazuje treść zmian roboczych, zaindeksowanych albo różnicę między rewizjami w zwięzłej postaci: wiersz sumy, zestawienie plików i fragmenty; potrafi zawęzić wynik do jednej funkcji, porównać słowa i zwinąć bloki przeniesione. Użyj, aby przeczytać własne zmiany przed rewizją albo porównać gałęzie; zmiany jednej rewizji pokazuje GitShow, a ich ocenę daje GitReview.",
+  "program": {
+    "key": "git",
+    "directory": "git"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "GitStatus",
+    "GitShow",
+    "GitLog",
+    "GitReview",
+    "GitStage",
+    "GitCheckpoint"
+  ]
+}

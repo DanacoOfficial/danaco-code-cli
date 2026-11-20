@@ -3,31 +3,26 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Zaczep, który przed wysłaniem nakłada znaczniki cache na treść żądania.
+// Zaczep, który przed wysłaniem nakłada znaczniki cache na treść żądania według pierwowzoru.
 
 import type { MessageCreateParams, MessageParam, TextBlockParam } from "../sdk/types.ts";
+import { IDENTITY_SET } from "../sdk/auth-contract.ts";
 import type { CacheKeys } from "./keys.ts";
-import type { MarkableTool } from "./tool-markers.ts";
-import type { PlacementInput, TranscriptEntry } from "./placement.ts";
-import type { SystemSplitOptions } from "./system-blocks.ts";
-import type { TailTerms } from "./tail-audit.ts";
+import type { Placement, PlacementInput, TranscriptEntry } from "./placement.ts";
 import type { TtlContext } from "./ttl-policy.ts";
+import { parseSystemPrompt } from "./system-blocks.ts";
 import { planRequest } from "./planner.ts";
 import type { PlannedRequest } from "./planner.ts";
 
-/** Pola systemu i rozmieszczenia sterowane przez integratora; reszta pochodzi z kluczy i transkryptu. */
-type SystemHookOptions = Partial<Omit<SystemSplitOptions, "boundaryMarker" | "billingHeaderPrefix">>;
-type PlacementHookOptions = Partial<Omit<PlacementInput, "entries" | "whitespaceUnstampable">>;
-
+/** `canMarkApiSystem` ma wartość `false` po odmowie znacznika na ogonie api_system. */
 interface RequestHookOptions {
   querySource?: string;
   ttl?: Partial<TtlContext>;
   scopeRefused?: boolean;
   skipCacheWrite?: boolean;
-  system?: SystemHookOptions;
-  placement?: PlacementHookOptions;
-  tailTerms?: Partial<TailTerms>;
-  estimate?: (text: string) => number;
+  canMarkApiSystem?: boolean;
+  requestLevelMarker?: boolean;
+  selectMarkers?: (input: PlacementInput) => Placement;
 }
 
 interface RequestHookResult {
@@ -35,29 +30,41 @@ interface RequestHookResult {
   plan: PlannedRequest;
 }
 
-function systemParts(system: MessageCreateParams["system"]): string[] {
-  if (system === undefined) return [];
-  if (typeof system === "string") return [system];
-  return system.map((block: TextBlockParam) => block.text);
+interface SystemInput {
+  parts: string[];
+  instructionBlocks: Set<string>;
 }
 
+/** Beta wymagana przez znacznik o zasięgu global (pierwowzór: Q1e). */
+const SCOPE_BETA = "prompt-caching-scope-2026-01-05";
+
+function systemInput(system: MessageCreateParams["system"], boundaryMarker: string): SystemInput {
+  if (system === undefined) return { parts: [], instructionBlocks: new Set() };
+  if (typeof system !== "string") return { parts: system.map((block: TextBlockParam) => block.text), instructionBlocks: new Set() };
+  const parsed = parseSystemPrompt(system, boundaryMarker);
+  return { parts: parsed.parts, instructionBlocks: new Set(parsed.instructions === undefined ? [] : [parsed.instructions]) };
+}
+
+/** Wiadomość roli `system` jest wpisem api_system pierwowzoru. */
 function toEntries(messages: readonly MessageParam[]): TranscriptEntry[] {
-  return messages.map((message) => ({ type: message.role, message: { content: message.content } }));
+  return messages.map((message, index) => ({ type: (message.role as string) === "system" ? "api_system" : message.role, uuid: String(index), message: { content: message.content } }));
 }
 
 /**
- * Stałe systemu, rozmieszczenia i ogona są wartościami domyślnymi; options.system/placement/tailTerms
- * je nadpisują. Pozostałe pola żądania zostają bez zmian.
+ * Pozostałe pola żądania zostają bez zmian. Przypięcie punktu rozwidlenia odpowiada fladze
+ * `tengu_basalt_spur` pierwowzoru (domyślnie wyłączonej); betę zasięgu pierwowzór dokłada przy
+ * strategii globalnej bez względu na narzędzia MCP, a pomija ją po odmowie.
  */
 function applyRequestPlan(
   params: MessageCreateParams,
   keys: CacheKeys,
   options: RequestHookOptions = {},
 ): RequestHookResult {
+  const system = systemInput(params.system, keys.boundaryMarker);
+  const apiSystemAllowed = options.canMarkApiSystem !== false;
   const plan = planRequest(
     {
-      systemParts: systemParts(params.system),
-      tools: (params.tools ?? []) as MarkableTool[],
+      systemParts: system.parts,
       entries: toEntries(params.messages),
       ttl: {
         querySource: options.querySource ?? "sdk",
@@ -65,38 +72,30 @@ function applyRequestPlan(
         usingOverage: false,
         ...options.ttl,
       },
-      system: { projectBlocks: new Set<string>(), globalStrategy: false, ...options.system },
+      system: { projectBlocks: IDENTITY_SET, instructionBlocks: system.instructionBlocks, globalStrategy: true },
       placement: {
         cachingEnabled: true,
-        canMarkApiSystem: false,
-        forkCachePin: false,
-        requestLevelMarker: false,
+        skipCacheWrite: options.skipCacheWrite ?? false,
+        canMarkApiSystem: apiSystemAllowed && !keys.simulateProxy,
+        forkCachePin: keys.forkPin,
+        requestLevelMarker: options.requestLevelMarker === true,
         forkPinStepBack: false,
-        ...options.placement,
-        skipCacheWrite: options.placement?.skipCacheWrite ?? options.skipCacheWrite ?? false,
-      },
-      tailTerms: {
-        proxyDemoted: false,
-        experimentalBetasDisabled: false,
-        simulateProxyUsage: false,
-        skipMessageCacheMarkers: false,
-        ...options.tailTerms,
       },
       ...(options.scopeRefused !== undefined ? { scopeRefused: options.scopeRefused } : {}),
-      estimate: options.estimate ?? ((text) => Math.ceil(text.length / keys.charsPerToken)),
+      ...(options.selectMarkers !== undefined ? { selectMarkers: options.selectMarkers } : {}),
     },
     keys,
   );
-  const betas = [...new Set([...(params.betas ?? []), ...plan.requiredBetas])];
+  const scoped = plan.caching && options.scopeRefused !== true;
+  const betas = [...new Set([...(params.betas ?? []), ...plan.requiredBetas, ...(scoped ? [SCOPE_BETA] : [])])];
   const next: MessageCreateParams = {
     ...params,
     system: plan.system,
     messages: plan.messages,
-    ...(params.tools !== undefined ? { tools: plan.tools as MessageCreateParams["tools"] & object } : {}),
     ...(betas.length > 0 ? { betas } : {}),
   };
   return { params: next, plan };
 }
 
-export { applyRequestPlan };
-export type { PlacementHookOptions, RequestHookOptions, RequestHookResult, SystemHookOptions };
+export { SCOPE_BETA, applyRequestPlan };
+export type { RequestHookOptions, RequestHookResult };

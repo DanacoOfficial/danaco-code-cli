@@ -1,0 +1,207 @@
+{
+  "tool": "GitStage",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "list",
+          "add",
+          "unstage",
+          "stash_push",
+          "stash_list",
+          "stash_apply",
+          "stash_drop",
+          "restore"
+        ],
+        "description": "Polecenie: list (wykaz zmian z identyfikatorami fragmentów); add (dodaje do indeksu ścieżki albo fragmenty); unstage (zdejmuje z indeksu ścieżki albo fragmenty; pliki robocze bez zmian); stash_push (odkłada zmiany robocze do schowka); stash_list (wykaz wpisów schowka); stash_apply (stosuje wpis schowka; wpis pozostaje, chyba że drop=true); stash_drop (usuwa wpis schowka: bez plan_id podgląd, z plan_id wykonanie; kopia zostaje w koszu odwołań); restore (odrzuca zmiany robocze ścieżek albo fragmentów: bez plan_id podgląd, z plan_id wykonanie). Domyślnie list."
+      },
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium."
+      },
+      "staged": {
+        "type": "boolean",
+        "description": "Wykaz fragmentów indeksu (do polecenia unstage) zamiast zmian roboczych. Domyślnie false."
+      },
+      "hunks": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 3
+        },
+        "maxItems": 200,
+        "description": "Fragmenty zmian w postaci plik#numer albo plik#numer:odcisk z polecenia list; dopisek @3-5,8 zawęża fragment do wierszy zmian o tych pozycjach (numery z list verbosity=verbose). Domyślnie brak."
+      },
+      "message": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Opis wpisu schowka. Domyślnie „schowek sesji”."
+      },
+      "include_untracked": {
+        "type": "boolean",
+        "description": "Odkłada także pliki nieśledzone. Domyślnie true."
+      },
+      "stash": {
+        "type": "string",
+        "pattern": "^(stash@\\{[0-9]+\\}|[0-9a-f]{7,64})$",
+        "description": "Wpis schowka w postaci stash@{N} albo skrót rewizji wpisu (także z kosza odwołań). Domyślnie stash@{0}."
+      },
+      "drop": {
+        "type": "boolean",
+        "description": "Po udanym zastosowaniu usuwa wpis ze schowka; kopia zostaje w koszu odwołań. Domyślnie false."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje zaplanowaną operację. Domyślnie brak (podgląd)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "list": {
+        "description": "wykaz zmian z identyfikatorami fragmentów",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "paths",
+          "staged"
+        ]
+      },
+      "add": {
+        "description": "dodaje do indeksu ścieżki albo fragmenty",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "paths",
+          "hunks"
+        ]
+      },
+      "unstage": {
+        "description": "zdejmuje z indeksu ścieżki albo fragmenty; pliki robocze bez zmian",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "paths",
+          "hunks"
+        ]
+      },
+      "stash_push": {
+        "description": "odkłada zmiany robocze do schowka",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "paths",
+          "message",
+          "include_untracked"
+        ]
+      },
+      "stash_list": {
+        "description": "wykaz wpisów schowka",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields"
+        ]
+      },
+      "stash_apply": {
+        "description": "stosuje wpis schowka; wpis pozostaje, chyba że drop=true",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "stash",
+          "drop"
+        ]
+      },
+      "stash_drop": {
+        "description": "usuwa wpis schowka: bez plan_id podgląd, z plan_id wykonanie; kopia zostaje w koszu odwołań",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "stash",
+          "plan_id"
+        ]
+      },
+      "restore": {
+        "description": "odrzuca zmiany robocze ścieżek albo fragmentów: bez plan_id podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "paths",
+          "hunks",
+          "plan_id"
+        ]
+      }
+    }
+  }
+}

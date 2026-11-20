@@ -1,0 +1,48 @@
+{
+  "name": "AgentHandback",
+  "plugin": "agent",
+  "short": "Przyjmuje od agenta w tle wynik jako obiekt JSON i sprawdza go względem schematu zarejestrowanego przez zlecającego, a przy niezgodności podaje wszystkie naruszenia naraz. Zlecający rejestruje nim schemat i odczytuje przyjęty wynik albo jedno jego pole. Użyj, gdy wynik agenta ma być przetwarzany jako dane, a nie czytany jako tekst z AgentResult.",
+  "program": {
+    "key": "agents",
+    "directory": "agents/review"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "submit",
+      "description": "agent w tle zwraca wynik",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "expect",
+      "description": "zlecający rejestruje schemat wyniku",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "read",
+      "description": "odczyt przyjętego wyniku albo jednego pola",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "schema",
+      "description": "schemat wymagany od agenta",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz zwrotów sesji",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "AgentStart",
+    "AgentResult",
+    "AgentReview"
+  ]
+}

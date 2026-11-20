@@ -1,0 +1,70 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Definicje narzędzi natywnych dla rejestru Code CLI i narzędzia nierejestrowane.
+
+import type { EnvSource } from "../../config/index.ts";
+import { BUILTIN_PLUGINS_DIRECTORY } from "../../plugins/discovery.ts";
+import { ToolCatalog } from "../native/core/index.ts";
+import type { ToolDefinition as NativeDefinition } from "../native/core/index.ts";
+import { createRegistry } from "../native/index.ts";
+import type { ToolDefinition } from "../tool.ts";
+import { childResult } from "../bindings/agents/listing.ts";
+import { adaptNativeTool } from "./contract.ts";
+import { withPrototypeFields } from "./prototype-fields.ts";
+import type { Submit } from "./contract.ts";
+import { nativeSessions } from "./session.ts";
+import type { NativeSessions } from "./session.ts";
+
+const NATIVE_PLUGINS_DIRECTORY = BUILTIN_PLUGINS_DIRECTORY;
+
+/** Narzędzia natywne pominięte w rejestrze: nazwa i powód. */
+const NATIVE_WITHHELD: Readonly<Record<string, string>> = {};
+
+/** Okna Operatora bez znacznika `operator` w `tool.json`: każde polecenie wymaga roli Operatora. */
+const OPERATOR_WINDOWS: readonly string[] = ["SubcorAssist", "SubpromAssist", "SubverAssist"];
+
+/** Narzędzie Operatora nie jest oferowane modelowi. */
+function operatorOnly(tool: NativeDefinition): boolean {
+  return tool.operator === true || OPERATOR_WINDOWS.includes(tool.name);
+}
+
+function operatorCommands(tool: NativeDefinition): string[] {
+  return Object.entries(tool.commands?.entries ?? {})
+    .filter(([, entry]) => entry.operator === true)
+    .map(([name]) => name);
+}
+
+/** `loaded`: pluginy załadowane przez Code CLI. */
+function offeredNativeTools(env: EnvSource, loaded?: ReadonlySet<string>): { catalog: ToolCatalog; tools: NativeDefinition[] } {
+  const registry = createRegistry(env);
+  const catalog = new ToolCatalog(registry, NATIVE_PLUGINS_DIRECTORY);
+  const tools = registry.list().filter((tool) => !Object.hasOwn(NATIVE_WITHHELD, tool.name) && !operatorOnly(tool) && (loaded === undefined || loaded.has(catalog.plugin(tool.name))));
+  return { catalog, tools };
+}
+
+const NATIVE_DEFINITIONS = new WeakSet<ToolDefinition>();
+
+function isNativeTool(tool: ToolDefinition): boolean {
+  return NATIVE_DEFINITIONS.has(tool);
+}
+
+function nativeToolDefinitions(env: EnvSource, sessions: NativeSessions = nativeSessions): ToolDefinition[] {
+  const { catalog, tools } = offeredNativeTools(env);
+  const submit: Submit = (name, input, context) => sessions.for(context).native.submit(name, input);
+  return tools.map((tool) => {
+    const definition = withChildAgents(withPrototypeFields(adaptNativeTool(tool, catalog.short(tool), submit)));
+    NATIVE_DEFINITIONS.add(definition);
+    return definition;
+  });
+}
+
+/** AgentResult z numerem `sub-N` czyta magazyn agentów Code CLI zamiast magazynu natywnego. */
+function withChildAgents(tool: ToolDefinition): ToolDefinition {
+  const run = tool.run;
+  return { ...tool, run: (input, context) => childResult(tool.name, input, context) ?? run(input, context) };
+}
+
+export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, OPERATOR_WINDOWS, isNativeTool, nativeToolDefinitions, offeredNativeTools, operatorCommands, operatorOnly };

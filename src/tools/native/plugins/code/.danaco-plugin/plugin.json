@@ -1,0 +1,15 @@
+{
+  "name": "code",
+  "version": "1.1.0",
+  "description": "Analiza i przekształcenia kodu całego projektu: analiza statyczna z werdyktem i formatowaniem, profil projektu oraz zmiana nazwy symbolu wraz z odwołaniami. CodeProfile opisuje nieznany projekt, CodeAnalyze ocenia jakość kodu, CodeRename zmienia nazwę w wielu plikach naraz.",
+  "displayName": "Analiza i przekształcenia kodu",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "CodeAnalyze",
+    "CodeProfile",
+    "CodeRename"
+  ],
+  "skills": "tools"
+}

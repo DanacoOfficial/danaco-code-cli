@@ -1,9 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Wycena zużycia tokenów: cenniki modeli i warstwy długiego promptu, podział zapisu pamięci
 // podręcznej na okna 5m i 1h, mnożniki organizacji i regionu oraz rozwiązywanie ceny modelu.
+
+import { creationSplit, creationTotal } from "../cache/usage.ts";
 
 interface PricingTier {
   readonly inputPerM: number;
@@ -101,21 +104,15 @@ function orgPricingFor(org: OrgPricing, model: string, canonical: (model: string
   return org.builtin.get(canonical(model) ?? model);
 }
 
-function clamp(value: number, low: number, high: number): number {
-  return Math.min(Math.max(value, low), high);
-}
-
+/** Zapis cache z jednej normalizacji usage Code CLI, także gdy podają go wyłącznie koszyki TTL. */
 function cacheWriteSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
-  const total = usage.cache_creation_input_tokens ?? 0;
-  const oneHour = clamp(usage.cache_creation?.ephemeral_1h_input_tokens ?? 0, 0, total);
-  const fiveMinute = clamp(usage.cache_creation?.ephemeral_5m_input_tokens ?? 0, 0, total - oneHour);
-  return { fiveMinute, oneHour };
+  return creationSplit(usage);
 }
 
 function tierFor(pricing: ModelPricing, usage: Usage): PricingTier {
   const longPrompt = pricing.longPrompt;
   if (!longPrompt) return pricing;
-  const promptTokens = usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+  const promptTokens = usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + creationTotal(usage);
   return promptTokens > longPrompt.abovePromptTokens ? longPrompt : pricing;
 }
 
@@ -126,7 +123,7 @@ function geoMultiplier(usage: Usage): number {
 function priceUsage(pricing: ModelPricing, usage: Usage, basis: PricingBasis, orgMultiplier = 1, applyGeo = true): CostBreakdown {
   const tier = tierFor(pricing, usage);
   const writes = cacheWriteSplit(usage);
-  const total = usage.cache_creation_input_tokens ?? 0;
+  const total = creationTotal(usage);
   const write1hRate = tier.cacheWrite1hPerM;
   const inputUsd = usage.input_tokens * PER_MILLION * tier.inputPerM;
   const outputUsd = usage.output_tokens * PER_MILLION * tier.outputPerM;

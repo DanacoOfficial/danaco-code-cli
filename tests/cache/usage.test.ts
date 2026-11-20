@@ -5,7 +5,7 @@
 // Testy normalizacji i scalania liczników użycia cache.
 
 import { expect, test } from "bun:test";
-import { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, reportsCache } from "../../src/cache/usage.ts";
+import { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage } from "../../src/cache/usage.ts";
 import type { Usage } from "../../src/sdk/types.ts";
 
 test("usage: the creation total falls back to the sum of buckets and buckets are clamped to the total", () => {
@@ -20,8 +20,6 @@ test("usage: the creation total falls back to the sum of buckets and buckets are
 test("usage: normalization turns nulls into zeros and exposes both buckets", () => {
   const normalized = normalizeUsage({ input_tokens: 10, output_tokens: 2, cache_read_input_tokens: null, cache_creation_input_tokens: null });
   expect(normalized).toEqual({ inputTokens: 10, outputTokens: 2, cacheReadTokens: 0, cacheCreationTokens: 0, cacheCreation5m: 0, cacheCreation1h: 0, webSearchRequests: 0 });
-  expect(reportsCache({ input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 })).toBe(false);
-  expect(reportsCache({ input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 5, cache_creation_input_tokens: 0 })).toBe(true);
 });
 
 test("usage: merging frames keeps the maximum per counter and per bucket while output takes the latest value", () => {

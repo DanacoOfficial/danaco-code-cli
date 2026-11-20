@@ -21,6 +21,12 @@
     "test": "bun test",
     "format": "biome format --write ."
   },
+  "dependencies": {
+    "@hyzyla/pdfium": "3.0.0",
+    "node-av-lgpl": "7.1.0",
+    "sherpa-onnx-node": "2.0.2",
+    "tesseract.js": "7.0.0"
+  },
   "devDependencies": {
     "@types/bun": "1.4.4",
     "typescript": "7.0.2"

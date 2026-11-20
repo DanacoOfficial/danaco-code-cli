@@ -1,0 +1,17 @@
+{
+  "name": "Stat",
+  "plugin": "files",
+  "short": "Zwraca metadane wielu ścieżek jednym wywołaniem: istnienie, typ, rozmiar, czas zmiany, prawa, skrót sha256, liczbę wierszy i stan git, bez czytania treści do kontekstu. Użyj, aby sprawdzić, czy plik istnieje i jak jest duży przed odczytem albo czy zmienił się od ostatniego odczytu.",
+  "program": {
+    "key": "files",
+    "directory": "files"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "Read",
+    "SearchFile",
+    "GitStatus"
+  ]
+}

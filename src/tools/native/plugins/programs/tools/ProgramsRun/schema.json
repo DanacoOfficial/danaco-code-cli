@@ -1,0 +1,109 @@
+{
+  "tool": "ProgramsRun",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "command": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20000,
+        "description": "Polecenie bash wykonywane w $OUTPUT_DIR; pliki wejściowe leżą w $INPUT_DIR. Domyślnie brak (wymagany)."
+      },
+      "files": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Pliki lub katalogi udostępniane w $INPUT_DIR; nazwy muszą być różne. Domyślnie brak plików."
+      },
+      "results_dir": {
+        "type": "string",
+        "maxLength": 4096,
+        "description": "Katalog, do którego trafia zawartość $OUTPUT_DIR. Domyślnie nexus-results/<nazwa uruchomienia> w katalogu roboczym."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 10,
+        "maximum": 86400,
+        "description": "Limit czasu polecenia w sekundach. Domyślnie 3600."
+      },
+      "keep_work": {
+        "type": "boolean",
+        "description": "Zostawia katalog roboczy uruchomienia (input i output) po przeniesieniu wyników. Domyślnie false."
+      },
+      "expect_files": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Wzorce plików (`*`, `**`, `?`), które muszą powstać w results_dir; brak oznacza błąd z wykazem. Domyślnie brak."
+      },
+      "replace": {
+        "type": "boolean",
+        "description": "Zezwala na katalog wyników z zawartością; poprzednia zawartość trafia do kosza sesji (Undo). Domyślnie false."
+      },
+      "progress_regex": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Wyrażenie regularne wiersza postępu; grupa 1 liczbowa daje procent w zdarzeniach stanu. Domyślnie brak (ostatni wiersz wyjścia)."
+      },
+      "output": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "errors",
+          "none"
+        ],
+        "description": "Wyjście polecenia w wyniku: auto (stdout i stderr), errors (wiersze błędów) albo none. Domyślnie auto."
+      },
+      "intended": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Cele spoza $OUTPUT_DIR wymienione w alarmie, potwierdzone jako zamierzone. Domyślnie brak."
+      },
+      "max_mem_mb": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit pamięci wirtualnej polecenia w MB, nie większy od limitu Operatora; 0 oznacza limit Operatora. Domyślnie 0."
+      },
+      "max_cpu_s": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit czasu CPU procesu polecenia w sekundach, nie większy od limitu Operatora; 0 oznacza limit Operatora. Domyślnie 0."
+      },
+      "nice": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 19,
+        "description": "Obniżenie priorytetu polecenia (nice), nie mniejsze od wartości Operatora. Domyślnie 0."
+      },
+      "notify": {
+        "type": "string",
+        "enum": [
+          "all",
+          "error",
+          "none"
+        ],
+        "description": "Zdarzenie wyniku uruchomionego polecenia: all, error (tylko wynik z błędem) albo none (wynik wyłącznie w pliku sesji i w Work); odrzucenia przed uruchomieniem są doręczane zawsze. Domyślnie all."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "additionalProperties": false
+  },
+  "commands": null
+}

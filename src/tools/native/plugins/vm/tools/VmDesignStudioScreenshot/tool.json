@@ -1,0 +1,18 @@
+{
+  "name": "VmDesignStudioScreenshot",
+  "plugin": "vm",
+  "short": "Zapisuje zrzut ekranu sandboxa projektowego do pliku PNG i zwraca ścieżkę, wymiary i skrót, a na żądanie procent i prostokąt zmian względem poprzedniego zrzutu. Użyj, aby zobaczyć okno narzędzia głównego albo wykryć zmianę ekranu po akcji; ocenę samego wyniku pracy daje arkusz z VmDesignStudioSheet.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioInput",
+    "VmDesignStudioSheet",
+    "VmDesignStudioPreview",
+    "Read"
+  ]
+}

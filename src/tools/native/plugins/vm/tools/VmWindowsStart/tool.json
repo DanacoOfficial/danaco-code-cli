@@ -1,0 +1,19 @@
+{
+  "name": "VmWindowsStart",
+  "plugin": "vm",
+  "short": "Uruchamia sesję maszyny Windows (Windows 11) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po oczekiwaniu w kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Windows, a nie polecenia na serwerze; sesja zajmuje gniazdo puli do wywołania VmWindowsStop.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmWindowsInfo",
+    "VmWindowsStatus",
+    "VmWindowsUpload",
+    "VmWindowsExec",
+    "VmWindowsStop"
+  ]
+}

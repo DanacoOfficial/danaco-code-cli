@@ -1,0 +1,194 @@
+{
+  "tool": "GitCheckpoint",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "list",
+          "compare",
+          "restore",
+          "delete"
+        ],
+        "description": "Polecenie: create (tworzy punkt kontrolny stanu roboczego); list (wykaz punktów kontrolnych od najnowszego); compare (różnica od punktu kontrolnego do stanu roboczego albo innego punktu); restore (przywraca pliki do stanu punktu kontrolnego: bez plan_id podgląd, z plan_id wykonanie); delete (usuwa punkty kontrolne: z checkpoint_ids albo keep podgląd, z plan_id wykonanie). Domyślnie list."
+      },
+      "repo": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog w repozytorium git (także podkatalog). Domyślnie katalog roboczy."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól danych do zwrócenia; podanie pól daje wynik json zawężony do nich. Domyślnie brak (wynik według format)."
+      },
+      "label": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Etykieta punktu kontrolnego. Domyślnie „punkt kontrolny”."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500,
+        "description": "Najwyżej tyle punktów kontrolnych. Domyślnie 20."
+      },
+      "checkpoint_id": {
+        "type": "string",
+        "pattern": "^cp-[0-9]+$",
+        "description": "Identyfikator punktu kontrolnego (cp-N). Domyślnie brak."
+      },
+      "against": {
+        "type": "string",
+        "pattern": "^cp-[0-9]+$",
+        "description": "Drugi punkt kontrolny porównania. Domyślnie bieżący stan roboczy."
+      },
+      "stat": {
+        "type": "boolean",
+        "description": "Tylko zestawienie zmian zamiast fragmentów. Domyślnie false."
+      },
+      "context": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Liczba wierszy kontekstu. Domyślnie 3."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Ścieżki zawężające wynik (względem repozytorium albo bezwzględne). Domyślnie całe repozytorium."
+      },
+      "index": {
+        "type": "boolean",
+        "description": "Przywraca także stan indeksu zapisany w punkcie kontrolnym. Domyślnie false (indeks bez zmian)."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; wykonuje zaplanowaną operację. Domyślnie brak (podgląd)."
+      },
+      "checkpoint_ids": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^cp-[0-9]+$"
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Identyfikatory punktów kontrolnych do usunięcia. Domyślnie brak."
+      },
+      "keep": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "description": "Zostawia tyle najnowszych punktów kontrolnych, starsze usuwa. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "list",
+    "entries": {
+      "create": {
+        "description": "tworzy punkt kontrolny stanu roboczego",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "label"
+        ]
+      },
+      "list": {
+        "description": "wykaz punktów kontrolnych od najnowszego",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "limit"
+        ]
+      },
+      "compare": {
+        "description": "różnica od punktu kontrolnego do stanu roboczego albo innego punktu",
+        "required": [
+          "checkpoint_id"
+        ],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "checkpoint_id",
+          "against",
+          "stat",
+          "context",
+          "paths"
+        ]
+      },
+      "restore": {
+        "description": "przywraca pliki do stanu punktu kontrolnego: bez plan_id podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "checkpoint_id",
+          "index",
+          "paths",
+          "plan_id"
+        ]
+      },
+      "delete": {
+        "description": "usuwa punkty kontrolne: z checkpoint_ids albo keep podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "repo",
+          "verbosity",
+          "format",
+          "fields",
+          "checkpoint_ids",
+          "keep",
+          "plan_id"
+        ]
+      }
+    }
+  }
+}

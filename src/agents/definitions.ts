@@ -118,6 +118,7 @@ function specFromDefinition(definition: AgentDefinition, taskPrompt: string, opt
     ...(definition.disallowedTools !== undefined ? { disallowedTools: definition.disallowedTools } : {}),
     ...(definition.omitDanacoMd !== undefined ? { omitDanacoMd: definition.omitDanacoMd } : {}),
     ...(definition.effort !== undefined ? { effort: definition.effort } : {}),
+    ...(definition.cacheTtl !== undefined ? { cacheTtl: definition.cacheTtl } : {}),
     ...(definition.modelInheritCap !== undefined ? { modelInheritCap: definition.modelInheritCap } : {}),
     ...(options.parentId !== undefined ? { parentId: options.parentId } : {}),
   };

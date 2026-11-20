@@ -1,0 +1,114 @@
+{
+  "name": "PromptQuery",
+  "plugin": "prompt-query",
+  "short": "Kolejka wiadomości Operatora: po każdej turze agenta zakończonej raportem końcowym wydaje mu jedną pozycję jako kolejną wiadomość Operatora. Agent może wyłącznie odczytać liczbę pozycji oczekujących i stan wydawania; dodawanie, podgląd, zmiana kolejności i usuwanie są zastrzeżone dla Operatora. Własne zadania agent prowadzi w TaskCreate i TaskList.",
+  "program": {
+    "key": "prompt-query",
+    "directory": "prompt-query"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "count",
+      "description": "liczba pozycji oczekujących i stan wydawania; dostępne bez roli Operatora",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz numerowany kolejki i historia pozycji wydanych, pominiętych i usuniętych",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "pełna treść i metadane pozycji z kolejki albo historii",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "add",
+      "description": "dodaje jedną pozycję (content) albo wiele (contents) na końcu albo od miejsca position",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "edit",
+      "description": "zmienia treść pozycji oczekującej",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "move",
+      "description": "przenosi pozycję na miejsce position",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "first",
+      "description": "przenosi pozycję na początek kolejki",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "last",
+      "description": "przenosi pozycję na koniec kolejki",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "swap",
+      "description": "zamienia miejscami pozycje item i other",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "order",
+      "description": "ustawia całą kolejność od nowa według listy items",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "remove",
+      "description": "usuwa pozycje z kolejki; wpis pozostaje w historii jako usunięty",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "skip",
+      "description": "pomija pozycję bez wydania; bez item pierwszą w kolejce",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "requeue",
+      "description": "wstawia ponownie pozycję z historii jako nową pozycję kolejki",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "clear",
+      "description": "czyści kolejkę, historię albo jedno i drugie",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "pause",
+      "description": "wstrzymuje wydawanie; kolejkę nadal można zmieniać",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "resume",
+      "description": "wznawia wydawanie od następnej zakończonej tury",
+      "side_effects": "write",
+      "operator": false
+    }
+  ],
+  "related": [
+    "SubpromAssist",
+    "SubcorAssist",
+    "TaskCreate"
+  ]
+}

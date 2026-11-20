@@ -12,6 +12,10 @@ test("an explicit plugin directory is always enabled", () => {
   expect(decision.reason).toContain("explicit");
 });
 
+test("a built-in tool plugin is enabled without the enabled list", () => {
+  expect(decideEnable({ name: "files", origin: "builtin", enabled: [] })).toEqual({ enabled: true, reason: "built-in tool plugin" });
+});
+
 test("a container plugin is disabled unless listed", () => {
   expect(decideEnable({ name: "x", origin: "container", enabled: [] }).enabled).toBe(false);
   expect(decideEnable({ name: "x", origin: "container", enabled: ["y"] }).enabled).toBe(false);

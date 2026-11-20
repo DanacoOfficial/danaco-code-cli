@@ -1,0 +1,207 @@
+{
+  "tool": "PowerShell",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "command": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000,
+        "description": "Polecenie PowerShell do wykonania. Domyślnie brak (wymagany)."
+      },
+      "cwd": {
+        "type": "string",
+        "description": "Katalog jednorazowego wykonania; stan sesji terminala pozostaje bez zmian. Domyślnie katalog sesji terminala."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Limit czasu polecenia w sekundach; po nim polecenie jest zatrzymywane, a wynik niesie stan TIMEOUT. Domyślnie limit Operatora, a bez niego 3600."
+      },
+      "timeout": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400000,
+        "description": "Limit czasu polecenia w milisekundach (równoważnik timeout_s). Domyślnie limit Operatora, a bez niego 3 600 000."
+      },
+      "session_name": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,32}$",
+        "description": "Nazwa sesji terminala; inna nazwa daje niezależny stan (katalog, zmienne, funkcje). Domyślnie main."
+      },
+      "restart": {
+        "type": "boolean",
+        "description": "Czyści stan sesji terminala przed poleceniem. Domyślnie false."
+      },
+      "stdin": {
+        "type": "string",
+        "maxLength": 1000000,
+        "description": "Tekst przekazany poleceniu na standardowe wejście, do 1000000 znaków; treść czytają wyłącznie programy zewnętrzne uruchomione w poleceniu, a kod PowerShell jej nie widzi (zmienna $input jest pusta), więc wartość dla skryptu podaje się w poleceniu. Domyślnie brak (wejście zamknięte)."
+      },
+      "env": {
+        "type": "object",
+        "description": "Dodatkowe zmienne środowiska {nazwa: wartość} z listy dozwolonej Operatora (DANACO_SESSION, TMPDIR); bez poświadczeń; stan sesji pozostaje bez zmian. Domyślnie brak."
+      },
+      "max_output_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Najwyższa liczba znaków wyniku w kontekście (równoważnik max_chars). Domyślnie 1000."
+      },
+      "tail": {
+        "type": "boolean",
+        "description": "Zwraca koniec wyjścia; równoważne output=tail, gdy output jest pominięty. Domyślnie false."
+      },
+      "merge_stderr": {
+        "type": "boolean",
+        "description": "Zapisuje stderr razem ze stdout w kolejności zdarzeń. Domyślnie false."
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Krótki opis polecenia; służy jako label, gdy label jest pominięty. Domyślnie brak."
+      },
+      "label": {
+        "type": "string",
+        "maxLength": 80,
+        "description": "Etykieta zadania widoczna w wykazie zadań i w zdarzeniach stanu. Domyślnie początek description."
+      },
+      "output": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "head_tail",
+          "head",
+          "tail",
+          "stderr",
+          "errors",
+          "summary",
+          "none"
+        ],
+        "description": "Tryb wyjścia w wyniku: auto (koniec wyjścia, a przy błędzie wiersze błędów z otoczeniem), head_tail, head, tail, stderr, errors, summary (sam wiersz stanu z licznikami) albo none. Domyślnie auto."
+      },
+      "output_filter": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Wyrażenie regularne; wynik zawiera tylko pasujące wiersze, a wiersz stanu liczbę trafień. Domyślnie brak."
+      },
+      "filter_context": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20,
+        "description": "Liczba wierszy otoczenia wokół trafień output_filter. Domyślnie 0."
+      },
+      "dedupe_lines": {
+        "type": "boolean",
+        "description": "Zwija kolejne identyczne wiersze do postaci wiersz (×N). Domyślnie true."
+      },
+      "quiet_on_success": {
+        "type": "boolean",
+        "description": "Przy kodzie wyjścia 0 zwraca sam wiersz stanu. Domyślnie true dla poleceń budowania i instalacji z listy Operatora, w pozostałych false."
+      },
+      "max_mem_mb": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit pamięci wirtualnej polecenia w MB, nie większy od limitu Operatora; 0 oznacza limit Operatora. Domyślnie 0."
+      },
+      "max_cpu_s": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit czasu CPU polecenia w sekundach, nie większy od limitu Operatora; 0 oznacza limit Operatora. Domyślnie 0."
+      },
+      "nice": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 19,
+        "description": "Obniżenie priorytetu polecenia (nice), nie mniejsze od wartości Operatora. Domyślnie 0."
+      },
+      "progress_regex": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Wyrażenie regularne z grupą 1 liczbową, przykład: (\\d+)%; ostatnie trafienie daje procent postępu w zdarzeniach stanu długiego zadania. Domyślnie wartość DANACO_TOOLS_TERMINAL_PROGRESS_REGEX (pusta: postępem jest ostatni wiersz wyjścia)."
+      },
+      "summary_regex": {
+        "type": [
+          "string",
+          "array"
+        ],
+        "items": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "maxItems": 8,
+        "description": "Wyrażenia regularne, których ostatnie trafienia trafiają do wiersza stanu, przykład: [\"\\\\d+ pass\", \"\\\\d+ fail\"]. Domyślnie brak."
+      },
+      "intended": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50,
+        "description": "Cele nadpisania albo porzucenia zmian wymienione w alarmie strażnicy, potwierdzone jako zamierzone; ich stan sprzed polecenia trafia do migawki cofanej przez Undo. Domyślnie brak."
+      },
+      "notify": {
+        "type": "string",
+        "enum": [
+          "exit",
+          "error",
+          "none"
+        ],
+        "description": "Zdarzenie końcowe polecenia: exit (zawsze), error (tylko wynik inny niż powodzenie) albo none (bez zdarzenia końcowego; wynik zostaje w pliku sesji i w wykazie Work). Odrzucenie, alarm strażnicy oraz zdarzenia timera długiego zadania przychodzą zawsze. Domyślnie wartość DANACO_TOOLS_TERMINAL_NOTIFY (exit)."
+      },
+      "timer_interval_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Okres zdarzeń stanu tego polecenia w sekundach po przekroczeniu progu długiego zadania, w granicach ustawionych przez Operatora (domyślnie od 10 do 600). Domyślnie okres Operatora (60)."
+      },
+      "changed_files": {
+        "type": "boolean",
+        "description": "Dodaje wykaz plików repozytorium git zmienionych przez polecenie. Domyślnie wartość DANACO_TOOLS_TERMINAL_CHANGED_FILES (false)."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet (sam wiersz stanu przy powodzeniu), normal albo verbose (dodatkowo ścieżki plików wyjścia). Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól danych strukturalnych do zwrócenia zamiast pełnego wyniku. Domyślnie wszystkie."
+      },
+      "on_error": {
+        "type": "string",
+        "enum": [
+          "continue",
+          "stop"
+        ],
+        "description": "Wartość $ErrorActionPreference: continue (błąd niekończący nie przerywa polecenia) albo stop (pierwszy błąd przerywa). Domyślnie continue."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "additionalProperties": false
+  },
+  "commands": null
+}

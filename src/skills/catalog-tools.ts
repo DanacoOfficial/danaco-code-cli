@@ -20,6 +20,7 @@ interface SkillSummary {
   allowedTools: string[];
   userInvocable: boolean;
   modelInvocable: boolean;
+  tool?: string;
 }
 
 function textSchema(field: string, description: string): JsonSchemaObject {
@@ -36,6 +37,7 @@ function summarize(skill: Skill, overrides: SkillOverrides | undefined): SkillSu
     modelInvocable: invocation.modelInvocable,
     ...(skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {}),
     ...(skill.argumentHint !== undefined ? { argumentHint: skill.argumentHint } : {}),
+    ...(skill.tool !== undefined ? { tool: skill.tool } : {}),
   };
 }
 
@@ -43,8 +45,11 @@ function enabledSkills(skills: readonly Skill[], overrides: SkillOverrides | und
   return skills.filter((skill) => resolveInvocation(skill, overrideFor(skill.name, overrides)).enabled);
 }
 
+/** Skille narzędzi wbudowanych zajmują jeden wiersz z nazwami; ich opisy są w wykazie narzędzi. */
 function renderSummaries(summaries: readonly SkillSummary[]): ToolResult {
-  const lines = summaries.map((item) => `- ${item.name}: ${item.description}`);
+  const lines = summaries.filter((item) => item.tool === undefined).map((item) => `- ${item.name}: ${item.description}`);
+  const ofTools = summaries.filter((item) => item.tool !== undefined).map((item) => `${item.name} (${item.tool})`);
+  if (ofTools.length > 0) lines.push(`Skills of built-in tools, delivered with the tool definition: ${ofTools.join(", ")}`);
   const text = summaries.length === 0 ? "No skills available." : lines.join("\n");
   return { view: viewModel(markdown(text)), text, data: { skills: summaries } };
 }

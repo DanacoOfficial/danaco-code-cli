@@ -1,0 +1,128 @@
+{
+  "name": "SubcorAssist",
+  "plugin": "sub-assist",
+  "short": "Okno boczne koordynatora Operatora: nadzoruje proces pracy agenta głównego (zakres, procedurę, decyzje Operatora), prowadzi rejestr ustaleń sesji i przy naruszeniu koryguje, zatrzymuje albo cofa agenta bądź eskaluje sprawę do Operatora. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać ani czytać jego stanu. Wynik pracy ocenia SubverAssist.",
+  "program": {
+    "key": "sub-assist",
+    "directory": "sub-assist/coordinator"
+  },
+  "side_effects": "write",
+  "operator": false,
+  "commands": [
+    {
+      "name": "status",
+      "description": "stan okna, trybu, sterownika, interwencji i ocen",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "open",
+      "description": "otwiera okno boczne",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "close",
+      "description": "zamyka okno boczne; nadzór i stan pozostają",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "mode",
+      "description": "przełącznik trybu i samodzielności interwencji; działa od razu, bez restartu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "trigger",
+      "description": "przełącznik sposobu uruchamiania ocen i odstępu oceny okresowej; działa od razu, bez restartu",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "assess",
+      "description": "ocena pracy agenta głównego (proces: zgodność z procedurą, zakresem i decyzjami Operatora) i ewentualne interwencje",
+      "side_effects": "network",
+      "operator": false
+    },
+    {
+      "name": "tell",
+      "description": "wiadomość Operatora natychmiast do agenta głównego, opcjonalnie z zatrzymaniem tury",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "approve",
+      "description": "przycisk Wykonaj: zgoda Operatora na interwencję oczekującą",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "dismiss",
+      "description": "przycisk Odrzuć: zamyka interwencję oczekującą bez wykonania",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "interventions",
+      "description": "wykaz interwencji i ścieżka dziennika interwencji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "ledger",
+      "description": "wykaz rejestru ustaleń sesji",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "ledger_add",
+      "description": "Operator dodaje pozycję rejestru ustaleń",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "ledger_edit",
+      "description": "Operator poprawia pozycję rejestru ustaleń",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "ledger_confirm",
+      "description": "Operator potwierdza pozycję oznaczoną jako niejednoznaczna",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "ledger_revoke",
+      "description": "Operator uchyla pozycję rejestru ustaleń",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "events",
+      "description": "zdarzenia okna bocznego",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "process",
+      "description": "stan nadzorowanego procesu: zakres, procedura, decyzje, pozycje do potwierdzenia, sprzeczności rejestru i naruszenia",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "review",
+      "description": "przegląd rozmowy Operatora z agentem głównym i uzupełnienie rejestru ustaleń o brakujące pozycje",
+      "side_effects": "network",
+      "operator": false
+    }
+  ],
+  "related": [
+    "SubverAssist",
+    "SubpromAssist",
+    "PromptQuery",
+    "Undo",
+    "GitCheckpoint"
+  ]
+}

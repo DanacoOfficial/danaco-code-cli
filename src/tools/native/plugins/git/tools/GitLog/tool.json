@@ -1,0 +1,19 @@
+{
+  "name": "GitLog",
+  "plugin": "git",
+  "short": "Zwraca historię rewizji po jednym wierszu na rewizję, z filtrami zakresu, ścieżek, autora, dat, komunikatu i treści zmian, ze śledzeniem zmian nazwy pliku, historią jednej funkcji oraz licznikami według typu, autora albo dnia. Użyj, aby znaleźć rewizję, która coś wprowadziła, albo poznać konwencję komunikatów; treść znalezionej rewizji pokazuje GitShow.",
+  "program": {
+    "key": "git",
+    "directory": "git"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "GitShow",
+    "GitDiff",
+    "GitStatus",
+    "GitBranch",
+    "SearchContent"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "TaskList",
+  "plugin": "task",
+  "short": "Zwraca przegląd listy zadań sesji: liczniki statusów, postęp i zadania gotowe do podjęcia, a w innych widokach wykaz z filtrami, tablicę, drzewo, oś terminów, kosz, jedno zadanie do podjęcia teraz albo ścieżkę krytyczną. Użyj na początku tury i po zamknięciu etapu, aby ustalić, co robić dalej. Pełną kartę zadania podaje TaskGet, a procesy działające w tle pokazuje Work.",
+  "program": {
+    "key": "tasks",
+    "directory": "tasks"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "TaskGet",
+    "TaskUpdate",
+    "TaskCreate",
+    "TaskDispatch",
+    "Status",
+    "Work"
+  ]
+}

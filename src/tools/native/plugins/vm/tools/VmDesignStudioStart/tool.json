@@ -1,0 +1,20 @@
+{
+  "name": "VmDesignStudioStart",
+  "plugin": "vm",
+  "short": "Uruchamia sandbox projektowy z ekranem i narzędziem głównym wybranego profilu (grafika, strony, 3D, animacja, wideo) dla jednego katalogu projektu; przy zajętych gniazdach stoi w kolejce, a gotowość przychodzi sama. Użyj przed pracą wizualną nad projektem; gniazdo pozostaje zajęte do VmDesignStudioStop. Wymaga wcześniejszego VmDesignStudioInfo.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmDesignStudioInfo",
+    "VmDesignStudioStatus",
+    "VmDesignStudioUpload",
+    "VmDesignStudioStop",
+    "VmDesignStudioExec",
+    "VmDesignStudioProfile"
+  ]
+}

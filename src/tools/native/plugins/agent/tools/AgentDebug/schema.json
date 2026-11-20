@@ -1,0 +1,135 @@
+{
+  "tool": "AgentDebug",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "start",
+          "status",
+          "coverage",
+          "findings",
+          "stop",
+          "list"
+        ],
+        "description": "Polecenie: start (uruchamia agenta debugowania w repozytorium, z limitem albo bez limitu); status (stan przebiegu: pokrycie, pliki i wiersze odczytane i pozostałe, edycje, czas, tokeny); coverage (wykaz nieodczytanych plików i zakresów wierszy); findings (ustalenia agenta: miejsce, opis, dowód, wykonana edycja); stop (zatrzymuje przebieg; prawo ma uruchamiający i Operator); list (wykaz przebiegów sesji). Domyślnie brak (wymagany)."
+      },
+      "repository": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog główny przypisanego repozytorium git. Domyślnie brak (wymagany)."
+      },
+      "goal": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 20000,
+        "description": "Cel debugowania albo opis błędu. Domyślnie brak (wymagany)."
+      },
+      "scope": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "maxItems": 50,
+        "description": "Wzorce glob ścieżek względnych zawężające zakres plików. Domyślnie wszystkie pliki tekstowe śledzone przez git."
+      },
+      "time_limit_s": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2592000,
+        "description": "Limit czasu pracy w sekundach; 0 oznacza pracę bez limitu. Domyślnie 0."
+      },
+      "token_limit": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit tokenów modelu; 0 oznacza pracę bez limitu. Domyślnie 0."
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "description": "Nazwa modelu przekazywana usłudze modelu. Domyślnie model domyślny usługi."
+      },
+      "run_id": {
+        "type": "string",
+        "pattern": "^run-[0-9]+$",
+        "description": "Identyfikator przebiegu (run-N); polecenie stop wymaga go zawsze. Domyślnie w poleceniach status, coverage i findings najnowszy przebieg sesji."
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Powód zatrzymania zapisywany w dzienniku. Domyślnie znacznik zatrzymującego."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": null,
+    "entries": {
+      "start": {
+        "description": "uruchamia agenta debugowania w repozytorium, z limitem albo bez limitu",
+        "required": [
+          "repository",
+          "goal"
+        ],
+        "parameters": [
+          "repository",
+          "goal",
+          "scope",
+          "time_limit_s",
+          "token_limit",
+          "model"
+        ]
+      },
+      "status": {
+        "description": "stan przebiegu: pokrycie, pliki i wiersze odczytane i pozostałe, edycje, czas, tokeny",
+        "required": [],
+        "parameters": [
+          "run_id"
+        ]
+      },
+      "coverage": {
+        "description": "wykaz nieodczytanych plików i zakresów wierszy",
+        "required": [],
+        "parameters": [
+          "run_id"
+        ]
+      },
+      "findings": {
+        "description": "ustalenia agenta: miejsce, opis, dowód, wykonana edycja",
+        "required": [],
+        "parameters": [
+          "run_id"
+        ]
+      },
+      "stop": {
+        "description": "zatrzymuje przebieg; prawo ma uruchamiający i Operator",
+        "required": [
+          "run_id"
+        ],
+        "parameters": [
+          "run_id",
+          "reason"
+        ]
+      },
+      "list": {
+        "description": "wykaz przebiegów sesji",
+        "required": [],
+        "parameters": []
+      }
+    }
+  }
+}

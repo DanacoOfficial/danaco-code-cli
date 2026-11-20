@@ -1,0 +1,39 @@
+{
+  "tool": "AgentStop",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "number": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer agenta w tej sesji z wyniku uruchomienia albo wykazu. Domyślnie brak (wymagany, gdy pominięto pozostałe wskazania agenta)."
+      },
+      "numbers": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minItems": 1,
+        "maxItems": 50,
+        "description": "Numery wielu agentów obsługiwanych jednym wywołaniem. Domyślnie brak."
+      },
+      "work_id": {
+        "type": "string",
+        "pattern": "^work-[0-9]+$",
+        "description": "Identyfikator zadania w tle z potwierdzenia AgentStart albo AgentSend; wskazuje agenta, gdy jego numer nie jest jeszcze znany. Domyślnie brak."
+      },
+      "all": {
+        "type": "boolean",
+        "description": "Zatrzymuje wszystkich pracujących agentów tej sesji. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

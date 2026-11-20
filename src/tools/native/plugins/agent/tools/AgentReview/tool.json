@@ -1,0 +1,43 @@
+{
+  "name": "AgentReview",
+  "plugin": "agent",
+  "short": "Zleca niezależny przegląd zmiany panelowi agentów tylko do odczytu, osobno dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji, i zwraca jeden werdykt z oceną 0–100 oraz ważonymi ustaleniami. Przedmiotem jest drzewo robocze, rewizja, zmiany przygotowane do rewizji, wskazane pliki albo worktree agenta. Użyj przed rewizją lub przed AgentMerge, a szybką samokontrolę różnic bez agentów wykonuje GitReview.",
+  "program": {
+    "key": "agents",
+    "directory": "agents/review"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [
+    {
+      "name": "start",
+      "description": "uruchamia panel i zwraca werdykt",
+      "side_effects": "exec",
+      "operator": false
+    },
+    {
+      "name": "combine",
+      "description": "scala gotowe raporty recenzentów w werdykt",
+      "side_effects": "write",
+      "operator": false
+    },
+    {
+      "name": "show",
+      "description": "ponowny odczyt werdyktu z filtrem ustaleń",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "list",
+      "description": "wykaz przeglądów sesji",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "AgentMerge",
+    "AgentStart",
+    "GitReview",
+    "AgentHandback"
+  ]
+}

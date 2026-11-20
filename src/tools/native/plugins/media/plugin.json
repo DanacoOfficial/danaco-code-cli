@@ -1,0 +1,175 @@
+{
+  "name": "media",
+  "title": "Multimedia",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Media",
+  "programs": [
+    "media"
+  ],
+  "description": "Odczyt treści obrazów, skanów, plików PDF, nagrań i wideo w procesie Code CLI oraz głos Operatora: dyktowanie, odczyt tekstu głosem i rozmowa głosowa. MediaRead czyta gotowe pliki i jest dostępne agentowi; MediaVoice obsługuje mowę na żywo, a dyktowanie, rozmowę i zatrzymanie uruchamia wyłącznie Operator.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "MediaRead",
+      "short": "Odczytuje treść plików multimedialnych: tekst z obrazu, skanu i PDF z pewnością rozpoznania, opis obrazu, transkrypcję nagrania z sygnaturami czasu, klatki kluczowe wideo oraz typ pliku rozpoznany po treści. Użyj dla pliku, którego nie da się przeczytać jako tekst; plik tekstowy czyta Read, a mowę na żywo i odczyt głosem obsługuje MediaVoice.",
+      "program": "media",
+      "path": "tools/MediaRead",
+      "side_effects": "read",
+      "operator": false,
+      "commands": [
+        "ocr",
+        "image",
+        "audio",
+        "video",
+        "info"
+      ]
+    },
+    {
+      "name": "MediaVoice",
+      "short": "Obsługuje głos w rozmowie z Operatorem: dyktowanie do pola czatu, odczyt tekstu albo ostatniej odpowiedzi głosem z zapisem nagrania, rozmowę głosową, stan sesji głosowych i wykaz głosów. Dyktowanie, rozmowę i zatrzymanie uruchamia wyłącznie Operator; agent może odczytać tekst do pliku dźwiękowego i sprawdzić stan. Gotowe nagranie transkrybuje MediaRead.",
+      "program": "media",
+      "path": "tools/MediaVoice",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "listen",
+        "speak",
+        "talk",
+        "stop",
+        "status",
+        "voices"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "media-read",
+      "tool": "MediaRead",
+      "path": "tools/MediaRead/SKILL.md",
+      "description": "Odczyt treści plików multimedialnych w procesie Code CLI: tekst z obrazu, skanu i PDF, opis obrazu, transkrypcja nagrania z sygnaturami czasu, klatki kluczowe i transkrypcja wideo, typ pliku rozpoznany po treści. Używaj, gdy pada „przeczytaj ten skan”, „co jest na zrzucie ekranu”, „zrób transkrypcję nagrania”, „co mówią w tym filmie”, „wyciągnij tekst z PDF”, „jaki to format pliku”, oraz gdy Operator dołączył obraz, nagranie albo wideo."
+    },
+    {
+      "name": "media-voice",
+      "tool": "MediaVoice",
+      "path": "tools/MediaVoice/SKILL.md",
+      "description": "Głos w rozmowie z Operatorem: dyktowanie wypowiedzi do pola czatu, odczyt tekstu albo ostatniej odpowiedzi głosem z zapisem nagrania WAV, rozmowa głosowa z przerywaniem odczytu, zatrzymanie, stan sesji głosowych i wykaz głosów. Używaj, gdy pada „przeczytaj to na głos”, „nagraj ten tekst głosem”, „jakie głosy są dostępne”, „czy rozpoznawanie mowy działa”, oraz gdy Operator włącza mikrofon, tryb rozmowy albo przycisk „Odczytaj odpowiedź”."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_MEDIA_ASSETS_DIR",
+      "default": "native/media/assets/store",
+      "description": "katalog zasobów modeli",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_ASSETS_VERIFY",
+      "default": "full",
+      "description": "`full` (rozmiar i SHA-256) albo `size`",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_AUDIO_CHUNK_S",
+      "default": "28",
+      "description": "długość odcinka transkrypcji",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_AUDIO_MAX_S",
+      "default": "14400",
+      "description": "najdłuższy zakres transkrypcji",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_CACHE",
+      "default": "włączona",
+      "description": "`0` wyłącza pamięć podręczną wyników",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_MAX_FILE_MB",
+      "default": "2048",
+      "description": "największy plik wejściowy",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_OCR_LANGUAGES",
+      "default": "pol,eng",
+      "description": "domyślne języki rozpoznawania tekstu",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_OCR_MAX_MEGAPIXELS",
+      "default": "12",
+      "description": "największy obraz przekazywany do rozpoznawania, w milionach pikseli (1–100); większy jest pomniejszany",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_OCR_MAX_PAGES",
+      "default": "50",
+      "description": "najwyższa liczba stron PDF w jednym wywołaniu",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_OCR_PAGE_TIMEOUT_S",
+      "default": "120",
+      "description": "limit czasu rozpoznawania jednej strony, obrazu albo klatki w sekundach (1–3600)",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_PARTIAL_MS",
+      "default": "2000",
+      "description": "odstęp transkrypcji częściowej",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_PDF_DPI",
+      "default": "200",
+      "description": "domyślna rozdzielczość rasteryzacji",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_TALK_IDLE_S",
+      "default": "300",
+      "description": "bezczynność kończąca dyktowanie i rozmowę",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_TALK_MAX_UTTERANCE_S",
+      "default": "60",
+      "description": "najdłuższa wypowiedź",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_TALK_SILENCE_MS",
+      "default": "800",
+      "description": "cisza kończąca wypowiedź",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_THREADS",
+      "default": "4",
+      "description": "liczba wątków obliczeń modeli mowy",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_VIDEO_MAX_FRAMES",
+      "default": "60",
+      "description": "górna granica `max_frames`",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_VOICE",
+      "default": "gosia",
+      "description": "głos domyślny",
+      "source": "media/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_MEDIA_VOICE_MAX_CHARS",
+      "default": "20000",
+      "description": "najdłuższy tekst odczytu",
+      "source": "media/README.md"
+    }
+  ]
+}

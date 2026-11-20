@@ -1,0 +1,31 @@
+{
+  "name": "programs",
+  "version": "1.1.0",
+  "description": "Rodzina narzędzi do pracy z katalogiem programów zainstalowanych na serwerze programów: ProgramsCatalog i 16 narzędzi kategorii pokazują, jakie programy są dostępne, ProgramsDescribe zwraca kartę i instrukcję wybranego programu, a ProgramsRun uruchamia go na plikach i zwraca wyniki. Dobór: nieznana dziedzina to ProgramsCatalog, znana dziedzina to narzędzie kategorii (także ze słowami kluczowymi), znana nazwa to ProgramsDescribe przed pierwszym użyciem i ProgramsRun do wykonania; wszystkie wywołania działają w tle, a wykazy obejmują programy przydziału profilu.",
+  "displayName": "Katalog programów",
+  "author": {
+    "name": "Danaco Official"
+  },
+  "keywords": [
+    "Programs3d",
+    "ProgramsAi",
+    "ProgramsAudio",
+    "ProgramsCatalog",
+    "ProgramsCode",
+    "ProgramsData",
+    "ProgramsDescribe",
+    "ProgramsDevops",
+    "ProgramsDiagnostics",
+    "ProgramsDocuments",
+    "ProgramsGraphics",
+    "ProgramsImages",
+    "ProgramsMobile",
+    "ProgramsOwn",
+    "ProgramsRun",
+    "ProgramsSecurity",
+    "ProgramsTests",
+    "ProgramsVideo",
+    "ProgramsWeb"
+  ],
+  "skills": "tools"
+}

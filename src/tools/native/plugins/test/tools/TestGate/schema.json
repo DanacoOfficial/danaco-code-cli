@@ -1,0 +1,153 @@
+{
+  "tool": "TestGate",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "check",
+          "policy",
+          "show"
+        ],
+        "description": "Polecenie: check (uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt); policy (pokazuje obowiązujące progi polityki Operatora); show (pokazuje zapisany werdykt z pełnym wykazem podatności). Domyślnie check."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy."
+      },
+      "framework": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "bun",
+          "vitest",
+          "jest",
+          "npm",
+          "pytest",
+          "go",
+          "cargo",
+          "custom"
+        ],
+        "description": "Framework testów; auto wykrywa go po plikach projektu. Domyślnie auto."
+      },
+      "targets": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 200,
+        "description": "Pliki, katalogi albo pakiety testów. Domyślnie cały projekt."
+      },
+      "coverage_file": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Gotowy raport pokrycia (LCOV, Cobertura XML, profil Go) zamiast przebiegu testów. Domyślnie brak (testy są uruchamiane)."
+      },
+      "baseline_file": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Raport pokrycia punktu odniesienia dla kontroli regresji. Domyślnie najwyższe pokrycie wcześniejszych bramek sesji."
+      },
+      "critical": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 100,
+        "description": "Wzorce glob ścieżek krytycznych dodane do ścieżek polityki Operatora. Domyślnie brak."
+      },
+      "min_coverage": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Próg pokrycia ogólnego w procentach, nie niższy niż w polityce. Domyślnie próg polityki (80)."
+      },
+      "min_critical": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Próg pokrycia ścieżek krytycznych w procentach, nie niższy niż w polityce. Domyślnie próg polityki (90)."
+      },
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "tests",
+            "coverage",
+            "critical",
+            "regression",
+            "vulnerabilities",
+            "analysis"
+          ]
+        },
+        "maxItems": 6,
+        "description": "Kontrole do wykonania; pominięte są wykazane jako niesprawdzone. Domyślnie wszystkie."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": "Limit czasu procesu testów w sekundach, najwyżej limit Operatora. Domyślnie limit Operatora (1800)."
+      },
+      "weakest": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Liczba plików o najniższym pokryciu w wyniku. Domyślnie 5 (show: 10)."
+      },
+      "gate_id": {
+        "type": "string",
+        "pattern": "^gate-[0-9]+$",
+        "description": "Identyfikator bramki. Domyślnie ostatnia bramka sesji."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "check",
+    "entries": {
+      "check": {
+        "description": "uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt",
+        "required": [],
+        "parameters": [
+          "path",
+          "framework",
+          "targets",
+          "coverage_file",
+          "baseline_file",
+          "critical",
+          "min_coverage",
+          "min_critical",
+          "checks",
+          "timeout_s",
+          "weakest"
+        ]
+      },
+      "policy": {
+        "description": "pokazuje obowiązujące progi polityki Operatora",
+        "required": [],
+        "parameters": []
+      },
+      "show": {
+        "description": "pokazuje zapisany werdykt z pełnym wykazem podatności",
+        "required": [],
+        "parameters": [
+          "gate_id",
+          "weakest"
+        ]
+      }
+    }
+  }
+}

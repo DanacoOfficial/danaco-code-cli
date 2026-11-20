@@ -1,0 +1,56 @@
+{
+  "tool": "VmAndroidLogcat",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "package": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Zawęża dziennik do pakietu. Domyślnie brak."
+      },
+      "lines": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000,
+        "description": "Liczba wierszy pobieranych z urządzenia. Domyślnie wartość klienta (500)."
+      },
+      "filter": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "description": "Znaczniki dziennika, np. 'flutter:V *:S'; zastępuje level. Domyślnie brak."
+      },
+      "level": {
+        "type": "string",
+        "enum": [
+          "V",
+          "D",
+          "I",
+          "W",
+          "E",
+          "F"
+        ],
+        "description": "Najniższy poziom wierszy. Domyślnie W."
+      },
+      "since_start": {
+        "type": "boolean",
+        "description": "Tylko wiersze od ostatniego VmAndroidRun. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

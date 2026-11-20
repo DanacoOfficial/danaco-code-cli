@@ -1,0 +1,160 @@
+{
+  "tool": "TaskList",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "in_progress",
+          "completed",
+          "blocked",
+          "cancelled",
+          "open",
+          "all"
+        ],
+        "description": "Filtr statusu: wartość statusu, open (pending, in_progress, blocked) albo all. Domyślnie all."
+      },
+      "owner": {
+        "type": [
+          "string",
+          "integer"
+        ],
+        "maxLength": 80,
+        "description": "Filtr po przypisaniu zadania: numer agenta albo nazwa adresata. Domyślnie brak."
+      },
+      "tag": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "Filtr tagu: dokładna nazwa tagu. Domyślnie brak."
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "summary",
+          "list",
+          "board",
+          "tree",
+          "timeline",
+          "trash"
+        ],
+        "description": "Widok: summary, list, board, tree, timeline albo trash (zadania usunięte, do przywrócenia przez TaskUpdate action=restore). Domyślnie summary."
+      },
+      "ready": {
+        "type": "boolean",
+        "description": "Zwraca tylko zadania pending bez otwartych zadań blokujących. Domyślnie false."
+      },
+      "include_done": {
+        "type": "boolean",
+        "description": "Pokazuje także zadania zamknięte ponad 7 dni temu. Domyślnie false."
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "priority",
+          "updated",
+          "created",
+          "id"
+        ],
+        "description": "Sortowanie: priority, updated, created albo id. Domyślnie id."
+      },
+      "order": {
+        "type": "string",
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "description": "Kierunek sortowania: asc albo desc. Domyślnie asc."
+      },
+      "group_by": {
+        "type": "string",
+        "enum": [
+          "status",
+          "owner",
+          "tag",
+          "priority"
+        ],
+        "description": "Grupowanie widoku list: status, przypisanie, tag albo priority. Domyślnie brak."
+      },
+      "search": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "Tekst szukany w temacie, opisie i tagach (bez wielkości liter). Domyślnie brak."
+      },
+      "overdue": {
+        "type": "boolean",
+        "description": "Zwraca tylko otwarte zadania po terminie due. Domyślnie false."
+      },
+      "changed_since": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Zwraca zadania zmienione po rewizji magazynu (liczba z r12 w wyniku). Domyślnie brak."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "description": "Rozmiar strony widoku list albo liczba zadań gotowych w summary; 0 oznacza brak podziału. Domyślnie 0."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Liczba pominiętych zadań widoku list. Domyślnie 0."
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^o[0-9]+$",
+        "description": "Wskaźnik kolejnej strony widoku list z wiersza „dalej”. Domyślnie brak."
+      },
+      "next": {
+        "type": "boolean",
+        "description": "Zwraca jedno zadanie do podjęcia teraz (priorytet, termin, liczba odblokowanych zadań) z uzasadnieniem. Domyślnie false."
+      },
+      "critical_path": {
+        "type": "boolean",
+        "description": "Zwraca najdłuższy łańcuch zależności otwartych zadań z sumą estimate_min. Domyślnie false."
+      },
+      "fields": {
+        "type": "array",
+        "maxItems": 30,
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z_]{1,30}$"
+        },
+        "description": "Nazwy pól zwracanych dla każdego zadania zamiast wiersza. Domyślnie wiersz zadania."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "pattern": "^r?[0-9]+$",
+        "description": "Rewizja magazynu z poprzedniego wyniku (r12); zgodna zwraca samo potwierdzenie braku zmian bez renderowania. Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "compact",
+          "json",
+          "markdown"
+        ],
+        "description": "Postać wyniku: text (zwarta; compact to ta sama postać), json albo markdown. Domyślnie text."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

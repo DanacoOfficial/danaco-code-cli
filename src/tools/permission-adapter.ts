@@ -4,10 +4,15 @@
 // Version: 1.1.0
 //
 // Adapter łączy prośbę narzędzia o zgodę z bramką sektora uprawnień i oddaje hostowi decyzję z jej danymi.
+// Wywołanie narzędzia natywnego jest oceniane przed przyjęciem przez wykonawcę, a prośba zadania w tle w chwili skutku.
 
 import { evaluate } from "../permissions/gate.ts";
 import { gateContextFromConfig } from "../permissions/context.ts";
 import { parseMcpToolName } from "../permissions/mcp.ts";
+import { currentWorkScope } from "../permissions/consent.ts";
+import { isOperatorTarget, nativeCallFacts, operatorConsoleRefusal } from "../permissions/native-calls.ts";
+import { tools as nativeTools } from "./native/index.ts";
+import type { ToolDefinition as NativeDefinition } from "./native/core/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import type { GateHost, PermissionRuntime } from "../permissions/context.ts";
 import type { GateContext, PermissionRequest as GateRequest } from "../permissions/gate.ts";
@@ -27,6 +32,28 @@ interface GatedDecision extends PermissionDecision {
   blockedPath?: string;
   firm?: boolean;
   forwardToParent?: boolean;
+  /** Zgodę rozstrzygnie prośba samego narzędzia jako zadania w tle. */
+  deferred?: boolean;
+}
+
+const DEFERRED_REASON = "consent is settled by the request of the work in the background";
+const OPERATOR_TARGET_REASON = "operator control requires the operator role granted by Code CLI";
+const OUTSIDE_SCOPE_REASON = "the write lies outside the write roots of the operator";
+const OUTSIDE_SCOPE_FIELD = "outside_scope";
+
+let nativeIndex: ReadonlyMap<string, NativeDefinition> | undefined;
+
+let admission: string | undefined;
+
+function takeAdmission(tool: string): boolean {
+  const armed = admission === tool;
+  admission = undefined;
+  return armed;
+}
+
+function nativeDefinition(name: string): NativeDefinition | undefined {
+  nativeIndex ??= new Map(nativeTools.map((tool) => [tool.name, tool]));
+  return nativeIndex.get(name);
 }
 
 /** Cel narzędzia trafia do pola treści, a pole `command` wejścia do polecenia. */
@@ -59,8 +86,55 @@ function mapDecision(decision: GateDecision): GatedDecision {
   return mapped;
 }
 
+/** Odmowy niezależne od trybu i reguł. */
+function nativeRefusal(request: PermissionRequest): string | undefined {
+  if (isOperatorTarget(request.target)) return OPERATOR_TARGET_REASON;
+  if (Object.hasOwn(request.input, OUTSIDE_SCOPE_FIELD) && request.input[OUTSIDE_SCOPE_FIELD] === true) return OUTSIDE_SCOPE_REASON;
+  return operatorConsoleRefusal(request.input, request.target);
+}
+
+/**
+ * Ocena przed przyjęciem (`admitted`) liczy skutek polecenia i odkłada pytanie o wywołanie, które samo poprosi o zgodę.
+ * Prośba zadania w tle jest oceniana w całości, a jej pytanie trafia do rejestru oczekujących. Prośba spoza obu etapów
+ * (potwierdzenie żądane przez hook, narzędzie Code CLI o tej samej nazwie) dostaje ocenę bez odkładania.
+ */
+async function nativeDecision(request: PermissionRequest, definition: NativeDefinition, context: GateContext, evaluateFn: Evaluate, admitted: boolean): Promise<GatedDecision> {
+  const refusal = nativeRefusal(request);
+  if (refusal !== undefined) return { behavior: "deny", reason: refusal, reasonType: "safetyCheck" };
+  const scope = currentWorkScope();
+  if (scope !== undefined) {
+    scope.gate = context;
+    const settled = mapDecision(await evaluateFn(mapRequest(request), context));
+    if (settled.behavior === "ask") scope.ledger.awaiting(scope.entry, settled.reason);
+    return settled;
+  }
+  if (!admitted) return mapDecision(await evaluateFn(mapRequest(request), context));
+  const facts = nativeCallFacts(definition, request.input);
+  const decision = mapDecision(await evaluateFn({ ...mapRequest(request), sideEffects: facts.sideEffects }, context));
+  if (decision.behavior !== "ask" || !facts.asksInWork || facts.sideEffects === "read") return decision;
+  return { behavior: "allow", reason: DEFERRED_REASON, reasonType: decision.reasonType ?? "default", deferred: true };
+}
+
 function permissionFromGate(context: GateContext, evaluateFn: Evaluate = evaluate): PermissionFunction {
-  return async (request) => mapDecision(await evaluateFn(mapRequest(request), context));
+  return async (request) => {
+    const admitted = takeAdmission(request.tool);
+    const definition = nativeDefinition(request.tool);
+    if (definition === undefined) return mapDecision(await evaluateFn(mapRequest(request), context));
+    return nativeDecision(request, definition, context, evaluateFn, admitted);
+  };
+}
+
+/** Podgląd decyzji bez pytania Operatora, bez hooka zgody i bez odkładania pytania. */
+function previewFromGate(context: GateContext, evaluateFn: Evaluate = evaluate): PermissionFunction {
+  return async (request) => {
+    const definition = nativeDefinition(request.tool);
+    const refusal = definition === undefined ? undefined : nativeRefusal(request);
+    if (refusal !== undefined) return { behavior: "deny", reason: refusal, reasonType: "safetyCheck" };
+    const mapped = mapRequest(request);
+    const { hook: _hook, ...silent } = context;
+    const sideEffects = definition === undefined ? request.sideEffects : nativeCallFacts(definition, request.input).sideEffects;
+    return mapDecision(await evaluateFn({ ...mapped, sideEffects }, silent));
+  };
 }
 
 /** Kontekst powstaje z grupy PERMISSION i warstw ustawień; nadpisania dają migawkę. */
@@ -82,10 +156,29 @@ function permissionForSubagent(context: GateContext, parent: PermissionFunction,
   };
 }
 
-/** Narzędzia odczytu i serwerów MCP nie proszą same o zgodę. */
+/**
+ * Narzędzia odczytu i serwerów MCP nie proszą same o zgodę, a każde narzędzie natywne przechodzi bramkę przed przyjęciem
+ * przez wykonawcę. Rejestr wywołuje funkcję zgody w tym samym kroku, więc znacznik etapu wygasa wraz z nim.
+ */
 function needsGateBeforeRun(tool: ToolDefinition): boolean {
-  return tool.sideEffects === "read" || parseMcpToolName(tool.name) !== undefined;
+  if (nativeDefinition(tool.name) === undefined) return tool.sideEffects === "read" || parseMcpToolName(tool.name) !== undefined;
+  admission = tool.name;
+  queueMicrotask(() => {
+    admission = undefined;
+  });
+  return true;
 }
 
-export { mapDecision, mapRequest, needsGateBeforeRun, permissionForSubagent, permissionFromEnv, permissionFromGate, permissionFromRuntime };
+export {
+  DEFERRED_REASON,
+  mapDecision,
+  mapRequest,
+  nativeRefusal,
+  needsGateBeforeRun,
+  permissionForSubagent,
+  permissionFromEnv,
+  permissionFromGate,
+  permissionFromRuntime,
+  previewFromGate,
+};
 export type { Evaluate, GatedDecision, PermissionFunction };

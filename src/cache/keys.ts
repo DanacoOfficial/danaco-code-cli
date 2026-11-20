@@ -1,10 +1,11 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Zmienne konfiguracji sektora cache odczytywane razem z bazową grupą CACHE w jeden obiekt.
 
-import { CACHE, defineGroup, readGroup } from "../config/index.ts";
+import { CACHE, defineGroup, groupNames, memberName, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
 type Ttl = "5m" | "1h";
@@ -18,19 +19,20 @@ const CACHE_POLICY = defineGroup("CACHE", {
   POLICY: { kind: "string", fallback: "balanced" },
   T1_MIN_AGE_TURNS: { kind: "number", fallback: 3 },
   FORECAST_ALPHA: { kind: "number", fallback: 0.3 },
-  STABILITY_WINDOW: { kind: "number", fallback: 20 },
   STABILITY_T0: { kind: "number", fallback: 0.95 },
   STABILITY_T1: { kind: "number", fallback: 0.8 },
   STABILITY_T2: { kind: "number", fallback: 0.4 },
-  LEDGER_RETENTION: { kind: "number", fallback: 1000 },
   ESTIMATOR_CHARS_PER_TOKEN: { kind: "number", fallback: 3.6 },
-  PANEL_REFRESH_MS: { kind: "number", fallback: 500 },
   EXPLAIN: { kind: "boolean", fallback: true },
   HASH: { kind: "string", fallback: "sha256" },
   TTL_FORCE_5M: { kind: "boolean", fallback: false },
   TTL_MAIN: { kind: "optional" },
   TTL_SUBAGENT: { kind: "optional" },
   TTL_MESSAGES: { kind: "optional" },
+  AGENT_TTL: { kind: "optional" },
+  QUERY_SOURCE: { kind: "optional" },
+  SUBAGENT_EVICT: { kind: "boolean", fallback: false },
+  FORK_PIN: { kind: "boolean", fallback: false },
   ENABLE_1H: { kind: "boolean", fallback: false },
   ONE_HOUR_SOURCES: { kind: "list", fallback: ["repl_main_thread*", "sdk", "auto_mode", "memdir_relevance"] },
   WHITESPACE_UNSTAMPABLE: { kind: "boolean", fallback: true },
@@ -64,17 +66,19 @@ interface CacheKeys {
   policy: PolicyMode;
   t1MinAgeTurns: number;
   forecastAlpha: number;
-  stabilityWindow: number;
   stability: { T0: number; T1: number; T2: number };
-  ledgerRetention: number;
   charsPerToken: number;
-  panelRefreshMs: number;
   explain: boolean;
   hash: HashName;
   ttlForce5m: boolean;
   ttlMain: Ttl | undefined;
   ttlSubagent: Ttl | undefined;
-  ttlMessages: Ttl | undefined;
+  ttlMessages: "5m" | undefined;
+  agentTtl: Ttl | undefined;
+  querySource: string | undefined;
+  subagentEvict: boolean;
+  /** Przypięcie punktu rozwidlenia w żądaniach wątku (pierwowzór: flaga `tengu_basalt_spur`, domyślnie wyłączona). */
+  forkPin: boolean;
   enable1h: boolean;
   oneHourSources: string[];
   whitespaceUnstampable: boolean;
@@ -131,17 +135,18 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
     policy: asPolicy(policy.POLICY),
     t1MinAgeTurns: policy.T1_MIN_AGE_TURNS,
     forecastAlpha: policy.FORECAST_ALPHA,
-    stabilityWindow: policy.STABILITY_WINDOW,
     stability: { T0: policy.STABILITY_T0, T1: policy.STABILITY_T1, T2: policy.STABILITY_T2 },
-    ledgerRetention: policy.LEDGER_RETENTION,
     charsPerToken: policy.ESTIMATOR_CHARS_PER_TOKEN,
-    panelRefreshMs: policy.PANEL_REFRESH_MS,
     explain: policy.EXPLAIN,
     hash: asHash(policy.HASH),
     ttlForce5m: policy.TTL_FORCE_5M,
     ttlMain: asOptionalTtl(policy.TTL_MAIN),
     ttlSubagent: asOptionalTtl(policy.TTL_SUBAGENT),
-    ttlMessages: asOptionalTtl(policy.TTL_MESSAGES),
+    ttlMessages: policy.TTL_MESSAGES === "5m" ? "5m" : undefined,
+    agentTtl: asOptionalTtl(policy.AGENT_TTL),
+    querySource: policy.QUERY_SOURCE,
+    subagentEvict: policy.SUBAGENT_EVICT,
+    forkPin: policy.FORK_PIN,
     enable1h: policy.ENABLE_1H,
     oneHourSources: policy.ONE_HOUR_SOURCES,
     whitespaceUnstampable: policy.WHITESPACE_UNSTAMPABLE,
@@ -164,5 +169,14 @@ function resolveCacheKeys(env: EnvSource): CacheKeys {
   };
 }
 
-export { CACHE_POLICY, resolveCacheKeys };
+/** Zmienna z TTL definicji agenta, ustawiana procesowi agenta w tle przy starcie. */
+const AGENT_TTL_VARIABLE = memberName("CACHE", "AGENT_TTL");
+
+/** Zmienne cache dziedziczone przez proces agenta w tle; źródło zapytania wyznacza sam proces. */
+function inheritedCacheVariables(): string[] {
+  const own = memberName("CACHE", "QUERY_SOURCE");
+  return groupNames(CACHE_POLICY).filter((name) => name !== own);
+}
+
+export { AGENT_TTL_VARIABLE, CACHE_POLICY, inheritedCacheVariables, resolveCacheKeys };
 export type { CacheKeys, HashName, PolicyMode, Ttl };

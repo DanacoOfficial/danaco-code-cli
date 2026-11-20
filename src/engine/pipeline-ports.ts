@@ -3,11 +3,9 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Typy portów potoku sesji. Kontrakt:
-// /danaco-nexus/danaco-projects/danaco-code/docs/pipeline-wiring-contract.md
+// Typy portów potoku sesji: operacje sesji, pamięć, autokompaktacja i transkrypt.
 
-import type { MessageCreateParams, MessageParam, TextBlockParam, Usage } from "../sdk/types.ts";
-import type { CacheKeys, DegradationAction, NormalizedUsage, PlannedRequest, RequestHookResult } from "../cache/index.ts";
+import type { MessageParam } from "../sdk/types.ts";
 import type {
   ContextCompactedPayload,
   ContextLevelReport,
@@ -20,34 +18,6 @@ import type {
 } from "../core/index.ts";
 import type { ContentLimitReport, InstructionFile, InstructionsLoadedPayload, LoadReason } from "../memory/index.ts";
 import type { EventInput } from "../core/event.ts";
-
-// Kontekst wyliczany przez integratora i podawany portom.
-interface PipelineContext {
-  querySource: string;
-  subscriber: boolean;
-  usingOverage: boolean;
-  window: ModelWindowInfo;
-  windowSetting: WindowSetting;
-  coreConfig: CoreConfig;
-}
-
-interface PlacementFacts {
-  systemMarkedBeforeLast: boolean;
-  apiSystemTailMarked: boolean;
-  hasSecondMarker: boolean;
-}
-
-// A1 CACHE.
-interface CachePort {
-  prepare(params: MessageCreateParams, context: PipelineContext): RequestHookResult;
-  onWireError(status: number, message: string, facts: PlacementFacts): DegradationAction;
-  onRetrySucceeded(): void;
-  placementFactsOf(plan: PlannedRequest): PlacementFacts;
-  normalizeUsage(usage: Usage): NormalizedUsage;
-  mergeUsageFrame(state: Usage, frame: Partial<Usage>): Usage;
-}
-
-type CachePortFactory = (keys: CacheKeys) => CachePort;
 
 // A2 SESJA.
 interface SessionOps {
@@ -72,15 +42,6 @@ interface MemorySession {
 }
 
 type MemorySessionFactory = (input: { cwd: string; home: string }) => Promise<MemorySession>;
-
-// A6 GRANICA PROMPTU.
-interface SystemPromptParts {
-  staticBlocks: TextBlockParam[];
-  dynamicBlocks: { text: string; segment: "T0" | "T1" | "T2" }[];
-  projectBlocks: Set<string>;
-  globalStrategy: boolean;
-  withheld: string[];
-}
 
 // A4 AUTOKOMPAKTACJA.
 interface AutoCompactor {
@@ -109,15 +70,10 @@ interface RichTranscriptExtras {
 export type {
   AutoCompactor,
   AutoCompactorFactory,
-  CachePort,
-  CachePortFactory,
   MemorySession,
   MemorySessionFactory,
-  PipelineContext,
-  PlacementFacts,
   RichTranscriptExtras,
   SessionOps,
   SessionOpsFactory,
-  SystemPromptParts,
   TranscriptEntryMeta,
 };

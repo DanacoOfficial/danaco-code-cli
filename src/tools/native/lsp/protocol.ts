@@ -1,0 +1,145 @@
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+import { createHash } from "node:crypto";
+import { basename } from "node:path";
+import { ToolError } from "../core/index.ts";
+import type { ServiceProcesses } from "../core/index.ts";
+
+/** Komunikat JSON-RPC protokołu serwera języka. */
+interface RpcMessage {
+  jsonrpc?: string;
+  id?: number | string | null;
+  method?: string;
+  params?: unknown;
+  result?: unknown;
+  error?: { code?: number; message?: string };
+}
+
+/** Dwukierunkowy kanał bajtowy do serwera języka; w testach zastępowany serwerem w pamięci. */
+interface Transport {
+  pid: number;
+  write(data: Uint8Array): void;
+  onData(listener: (chunk: Uint8Array) => void): void;
+  /** Odbiorca końca kanału; `detail` to ostatni wiersz wyjścia błędów serwera, gdy jest znany. */
+  onExit(listener: (detail?: string) => void): void;
+  kill(): void;
+}
+
+/** Dostęp do procesów usługowych rdzenia przekazywany przy uruchomieniu serwera. */
+interface LaunchHost {
+  processes: ServiceProcesses;
+  /** Zatrzymanie procesu po tylu ms bez wejścia i wyjścia. */
+  idleMs: number;
+}
+
+type Launcher = (argv: readonly string[], cwd: string, env: Record<string, string>, host: LaunchHost) => Transport;
+
+const HEADER_END = new Uint8Array([13, 10, 13, 10]);
+const MESSAGE_BYTES_MAX = 64 * 1024 * 1024;
+
+function encodeMessage(message: RpcMessage): Uint8Array {
+  const body = new TextEncoder().encode(JSON.stringify(message));
+  const head = new TextEncoder().encode("Content-Length: " + String(body.length) + "\r\n\r\n");
+  const frame = new Uint8Array(head.length + body.length);
+  frame.set(head, 0);
+  frame.set(body, head.length);
+  return frame;
+}
+
+function indexOfBytes(buffer: Uint8Array, needle: Uint8Array): number {
+  outer: for (let index = 0; index <= buffer.length - needle.length; index += 1) {
+    for (let offset = 0; offset < needle.length; offset += 1) if (buffer[index + offset] !== needle[offset]) continue outer;
+    return index;
+  }
+  return -1;
+}
+
+/** Składa ramki `Content-Length` z dowolnie pociętego strumienia bajtów. */
+class MessageDecoder {
+  #buffer: Uint8Array = new Uint8Array(0);
+
+  push(chunk: Uint8Array): RpcMessage[] {
+    const joined = new Uint8Array(this.#buffer.length + chunk.length);
+    joined.set(this.#buffer, 0);
+    joined.set(chunk, this.#buffer.length);
+    this.#buffer = joined;
+    const messages: RpcMessage[] = [];
+    for (;;) {
+      const message = this.#next();
+      if (message === undefined) return messages;
+      if (message !== null) messages.push(message);
+    }
+  }
+
+  /** Zwraca komunikat, `null` dla ramki odrzuconej albo `undefined`, gdy bufor nie zawiera pełnej ramki. */
+  #next(): RpcMessage | null | undefined {
+    const headerEnd = indexOfBytes(this.#buffer, HEADER_END);
+    if (headerEnd < 0) return undefined;
+    const header = new TextDecoder().decode(this.#buffer.subarray(0, headerEnd));
+    const length = Number(/content-length:\s*(\d+)/i.exec(header)?.[1] ?? Number.NaN);
+    const bodyStart = headerEnd + HEADER_END.length;
+    if (!Number.isFinite(length) || length > MESSAGE_BYTES_MAX) {
+      this.#buffer = this.#buffer.subarray(bodyStart);
+      return null;
+    }
+    if (this.#buffer.length < bodyStart + length) return undefined;
+    const body = new TextDecoder().decode(this.#buffer.subarray(bodyStart, bodyStart + length));
+    this.#buffer = this.#buffer.subarray(bodyStart + length);
+    try {
+      const parsed: unknown = JSON.parse(body);
+      return typeof parsed === "object" && parsed !== null ? (parsed as RpcMessage) : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+const SERVICE_NAMES_MAX = 64;
+
+/** Nazwa procesu usługowego serwera: program i skrót korzenia projektu; zajęta nazwa dostaje kolejny numer. */
+function serviceName(processes: ServiceProcesses, program: string, root: string): string {
+  const base = "lsp-" + basename(program).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 40) + "-" + createHash("sha1").update(root).digest("hex").slice(0, 8);
+  for (let attempt = 1; attempt <= SERVICE_NAMES_MAX; attempt += 1) {
+    const name = attempt === 1 ? base : base + "-" + String(attempt);
+    if (processes.get(name) === undefined) return name;
+  }
+  throw new ToolError("lsp_unavailable", "Zbyt wiele procesów serwera języka " + basename(program) + " dla korzenia " + root + ".");
+}
+
+/** Uruchamia serwer języka jako proces usługowy rdzenia; standardowe wejście i wyjście są kanałem, wyjście błędów trafia do pliku sesji. */
+const processLauncher: Launcher = (argv, cwd, _env, host) => {
+  const running = host.processes.start({ name: serviceName(host.processes, argv[0] ?? "", cwd), argv: [...argv], cwd, capture: "stderr", idleMs: host.idleMs });
+  const dataListeners: Array<(chunk: Uint8Array) => void> = [];
+  const exitListeners: Array<(detail?: string) => void> = [];
+  let lastError = "";
+  running.subscribe({
+    data: (stream, chunk) => {
+      if (stream === "stdout") for (const listener of dataListeners) listener(chunk);
+    },
+    line: (stream, line) => {
+      if (stream === "stderr" && line.trim() !== "") lastError = line.trim();
+    },
+    exit: () => {
+      for (const listener of exitListeners) listener(lastError === "" ? undefined : lastError);
+    },
+  });
+  return {
+    pid: running.pid,
+    write: (data) => {
+      running.write(data);
+    },
+    onData: (listener) => {
+      dataListeners.push(listener);
+    },
+    onExit: (listener) => {
+      exitListeners.push(listener);
+    },
+    kill: () => {
+      running.stop("zamknięcie serwera języka");
+    },
+  };
+};
+
+export { encodeMessage, MessageDecoder, processLauncher, serviceName };
+export type { RpcMessage, Transport, Launcher, LaunchHost };

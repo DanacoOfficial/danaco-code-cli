@@ -1,0 +1,18 @@
+{
+  "name": "SearchWeb",
+  "plugin": "search",
+  "short": "Wyszukuje informacje w sieci i zwraca listę wyników: tytuł, adres i fragment, na żądanie z treścią pierwszych stron. Użyj, gdy potrzebne są aktualne informacje spoza repozytorium, a adres strony nie jest znany; stronę o znanym adresie pobiera Fetch, pliki projektu przeszukują SearchFile i SearchContent, a programy katalogu SearchPrograms.",
+  "program": {
+    "key": "web",
+    "directory": "web"
+  },
+  "side_effects": "network",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "Fetch",
+    "SearchPrograms",
+    "SearchContent",
+    "SearchFile"
+  ]
+}

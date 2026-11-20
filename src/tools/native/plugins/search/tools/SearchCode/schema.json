@@ -1,0 +1,120 @@
+{
+  "tool": "SearchCode",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Nazwa lub fragment nazwy symbolu. Domyślnie brak (wymagany, gdy brak queries)."
+      },
+      "queries": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Kilka nazw wyszukiwanych jednym wywołaniem. Domyślnie brak."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog lub plik do przeszukania. Domyślnie katalog roboczy."
+      },
+      "kind": {
+        "type": "string",
+        "description": "Rodzaj symbolu: class, function, method, variable, constant, interface, type, enum, module, struct, field. Domyślnie wszystkie."
+      },
+      "match": {
+        "type": "string",
+        "enum": [
+          "substring",
+          "prefix",
+          "exact",
+          "regex",
+          "fuzzy"
+        ],
+        "description": "Dopasowanie nazwy; fuzzy rozbija camelCase i snake_case na słowa. Domyślnie substring."
+      },
+      "glob": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Wzorzec plików, np. *.py albo **/*.ts. Domyślnie wszystkie pliki źródłowe."
+      },
+      "language": {
+        "type": "string",
+        "enum": [
+          "python",
+          "typescript",
+          "javascript",
+          "go",
+          "rust",
+          "c",
+          "cpp",
+          "java",
+          "csharp",
+          "php",
+          "kotlin",
+          "swift"
+        ],
+        "description": "Język; z dostępnym serwerem języka zapytanie trafia najpierw do niego. Domyślnie wszystkie."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000,
+        "description": "Najwyżej tyle symboli w wyniku. Domyślnie 50."
+      },
+      "with_signature": {
+        "type": "boolean",
+        "description": "Dodaje sygnaturę definicji pod każdym symbolem. Domyślnie false."
+      },
+      "with_references": {
+        "type": "boolean",
+        "description": "Dodaje liczbę odwołań do symbolu w kodzie (dla najwyżej 20 nazw). Domyślnie false."
+      },
+      "exported_only": {
+        "type": "boolean",
+        "description": "Wyłącznie symbole publiczne (export, pub, nazwa bez podkreślnika, wielka litera w Go). Domyślnie false."
+      },
+      "exclude_tests": {
+        "type": "boolean",
+        "description": "Pomija pliki testów. Domyślnie false."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość: quiet (nazwa i miejsce), normal, verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 20,
+        "description": "Nazwy pól symbolu do zwrócenia (np. name, path, line); reszta pomijana. Domyślnie wszystkie."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

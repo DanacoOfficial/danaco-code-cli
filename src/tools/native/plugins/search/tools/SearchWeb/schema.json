@@ -1,0 +1,111 @@
+{
+  "tool": "SearchWeb",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "Zapytanie wyszukiwarki (do 500 znaków). Domyślnie brak (wymagane, gdy queries jest pominięte)."
+      },
+      "queries": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 5,
+        "description": "Kilka zapytań w jednym wywołaniu (razem z query najwyżej 5); wyniki scalone bez powtórzonych adresów. Domyślnie brak."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10,
+        "description": "Największa liczba wyników (1–10). Domyślnie 8."
+      },
+      "site": {
+        "type": "string",
+        "description": "Domena, do której zawęża się wyszukiwanie (example.org). Domyślnie cała sieć."
+      },
+      "exclude_sites": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "maxItems": 10,
+        "description": "Domeny pomijane w wynikach. Domyślnie brak."
+      },
+      "since": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "description": "Największy wiek wyników: day, week, month albo year. Domyślnie bez ograniczenia."
+      },
+      "lang": {
+        "type": "string",
+        "description": "Język wyników jako kod (pl, en, en-US). Domyślnie ustawienie dostawcy."
+      },
+      "fetch_top": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5,
+        "description": "Liczba pierwszych wyników, których treść jest pobierana i wstawiana pod tytułem (akapity najtrafniejsze dla zapytania). Domyślnie 0."
+      },
+      "cache": {
+        "type": "string",
+        "enum": [
+          "use",
+          "bypass"
+        ],
+        "description": "Pamięć podręczna wyników w sesji: use albo bypass (nowe wyszukiwanie). Domyślnie use."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "description": "Etag poprzedniego wyniku; zgodny daje wynik bez treści. Domyślnie brak."
+      },
+      "cursor": {
+        "type": "string",
+        "pattern": "^[0-9]+$",
+        "description": "Wartość cursor z ostatniego wiersza poprzedniego wyniku; zwraca kolejne wyniki tych samych zapytań (z pamięci podręcznej sesji). Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet (sama treść, bez wiersza etag), normal albo verbose (z wierszem danych odpowiedzi). Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json (dane strukturalne z polem text). Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól wyniku w postaci json; reszta jest pomijana. Domyślnie wszystkie."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

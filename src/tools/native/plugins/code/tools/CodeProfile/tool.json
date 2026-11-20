@@ -1,0 +1,33 @@
+{
+  "name": "CodeProfile",
+  "plugin": "code",
+  "short": "Zwraca profil projektu: języki, moduły, punkty wejścia, polecenia budowania, testów i kontroli z plikiem pochodzenia, pliki instrukcji oraz pliki zmieniane najczęściej. Użyj na początku pracy w nieznanym repozytorium, zanim zaczniesz szukać plików i symboli; narzędzie niczego nie uruchamia i nie ocenia jakości kodu, co robi CodeAnalyze.",
+  "program": {
+    "key": "lsp",
+    "directory": "lsp/code"
+  },
+  "side_effects": "read",
+  "operator": false,
+  "commands": [
+    {
+      "name": "show",
+      "description": "profil z pamięci podręcznej sesji, a gdy jej brak albo jest nieaktualna — odczyt bieżący",
+      "side_effects": "read",
+      "operator": false
+    },
+    {
+      "name": "refresh",
+      "description": "odczytuje profil od nowa z pominięciem pamięci podręcznej",
+      "side_effects": "read",
+      "operator": false
+    }
+  ],
+  "related": [
+    "CodeAnalyze",
+    "SearchFile",
+    "SearchCode",
+    "GitLog",
+    "TestRun",
+    "Read"
+  ]
+}

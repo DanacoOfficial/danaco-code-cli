@@ -1,0 +1,92 @@
+{
+  "tool": "Stat",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "maxItems": 200,
+        "description": "Ścieżki albo wzorce glob do sprawdzenia; najwyżej 200. Domyślnie brak (wymagany)."
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "exists",
+            "type",
+            "size",
+            "mtime",
+            "mode",
+            "account",
+            "symlink",
+            "sha256",
+            "lines",
+            "encoding",
+            "eol",
+            "protected",
+            "git",
+            "symbols"
+          ]
+        },
+        "maxItems": 14,
+        "description": "Kolumny: exists, type, size, mtime, mode, account, symlink, sha256, lines, encoding, eol, protected, git, symbols. Domyślnie type, size, mtime."
+      },
+      "hash": {
+        "type": "boolean",
+        "description": "Dodaje sha256 plików (12 znaków w tekście, pełny w danych strukturalnych). Domyślnie false."
+      },
+      "known": {
+        "type": "object",
+        "description": "Znane sha256 {ścieżka: początek sha256}; plik zgodny ma w wierszu =. Domyślnie brak."
+      },
+      "verbosity": {
+        "type": "string",
+        "enum": [
+          "quiet",
+          "normal",
+          "verbose"
+        ],
+        "description": "Szczegółowość wyniku: quiet, normal albo verbose. Domyślnie normal."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "text",
+          "json"
+        ],
+        "description": "Postać wyniku: text albo json. Domyślnie text."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 30,
+        "description": "Nazwy pól wyniku w postaci json; reszta jest pomijana. Domyślnie wszystkie."
+      },
+      "unchanged_since": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 64,
+        "description": "Etag poprzedniego wyniku; zgodny daje potwierdzenie bez treści. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "paths"
+    ],
+    "additionalProperties": false
+  },
+  "commands": null
+}

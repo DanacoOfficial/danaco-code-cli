@@ -1,0 +1,1956 @@
+{
+ "3d": [
+  {
+   "key": "3d-sceny-render",
+   "tool": "Danaco3dScenesRendering",
+   "description": "Sceny i rendery w Blenderze, w tym zdjęcia produktowe, logo 3D i mockupy. Zawiera także skrypty bpy i BlenderProc, render fizyczny w Mitsuba i pbrt oraz wizualizacje w silniku Godot.",
+   "programs": [
+    "blender",
+    "blender-launcher",
+    "blender-produkt",
+    "blender-system-info.sh",
+    "blender-thumbnailer",
+    "blenderproc",
+    "python-bpy",
+    "logo3d",
+    "mockup",
+    "python-mitsuba",
+    "pbrt",
+    "pbrt-imgtool",
+    "godot"
+   ]
+  },
+  {
+   "key": "3d-fotogrametria",
+   "tool": "Danaco3dPhotogrammetry",
+   "description": "Odtwarzanie modeli 3D ze zdjęć. Skupia rekonstrukcję w COLMAP i OpenMVS od chmury punktów po teksturowaną siatkę, siatki z pojedynczego zdjęcia w Hunyuan3D i SF3D oraz mapy normalnych z DeepBump.",
+   "programs": [
+    "colmap",
+    "InterfaceCOLMAP",
+    "DensifyPointCloud",
+    "ReconstructMesh",
+    "RefineMesh",
+    "TextureMesh",
+    "hunyuan3d",
+    "sf3d",
+    "deepbump"
+   ]
+  },
+  {
+   "key": "3d-cad",
+   "tool": "Danaco3dCad",
+   "description": "Parametryczne modele CAD i bryły tworzone z kodu. Gromadzi FreeCAD w trybie okienkowym i skryptowym, OpenSCAD oraz biblioteki CadQuery i build123d, z eksportem do formatów druku 3D.",
+   "programs": [
+    "freecad",
+    "freecadcmd",
+    "openscad",
+    "python-3d"
+   ]
+  },
+  {
+   "key": "3d-modele-www",
+   "tool": "Danaco3dWebModels",
+   "description": "Przygotowanie modeli 3D do publikacji w przeglądarce. Obejmuje walidację i optymalizację glTF oraz GLB, kompresję programami gltfpack i gltf-transform oraz podgląd i kadry PNG z f3d i model-viewer.",
+   "programs": [
+    "gltf-transform",
+    "gltf-waliduj",
+    "gltfpack",
+    "f3d",
+    "model-viewer-kadr"
+   ]
+  }
+ ],
+ "ai": [
+  {
+   "key": "ai-modele-jezykowe",
+   "tool": "DanacoAiLanguageModels",
+   "description": "Lokalne modele językowe działające na procesorze bez wysyłania danych na zewnątrz. Zawiera Bielika, PLLuM, Qwen3 i gpt-oss, serwery zgodne z API OpenAI oraz osadzenia polskich tekstów.",
+   "programs": [
+    "bielik",
+    "pllum",
+    "gpt-oss",
+    "qwen3",
+    "llama-cli",
+    "llama-server",
+    "transformers",
+    "osadzenia-pl",
+    "python-wiedza"
+   ]
+  },
+  {
+   "key": "ai-obrazy",
+   "tool": "DanacoAiImageGeneration",
+   "description": "Generowanie, edycja i opisywanie obrazów modelami lokalnymi. Skupia FLUX, stable-diffusion.cpp, ComfyUI przez MCP, opisy Florence-2, modele wizyjne GGUF oraz wektoryzację przez Vectorizer.AI.",
+   "programs": [
+    "comfyui-mcp",
+    "flux-kontext",
+    "sd-cpp",
+    "sd-cpp-serwer",
+    "python-obrazy",
+    "vectorizer-ai",
+    "florence2",
+    "llama-mtmd-cli"
+   ]
+  },
+  {
+   "key": "ai-agenci-ml",
+   "tool": "DanacoAiAgentsMlTools",
+   "description": "Budowa agentów i środowisko uczenia maszynowego. Gromadzi serwery MCP, lekkich agentów Hugging Face, interfejsy Gradio, Accelerate, pamięć podręczną modeli, tworzenie skilli oraz analizę zrzutów PyTorch Flight Recorder.",
+   "programs": [
+    "accelerate",
+    "gradio",
+    "hf",
+    "mcp",
+    "skill-creator",
+    "tiny-agents",
+    "torchfrtrace"
+   ]
+  }
+ ],
+ "audio": [
+  {
+   "key": "audio-muzyka-ai",
+   "tool": "DanacoAudioMusicGeneration",
+   "description": "Generowanie muzyki, piosenek i efektów dźwiękowych modelami lokalnymi na procesorze. Obejmuje ACE-Step, silnik audio.cpp i Stable Audio, opis nagrań oraz neuronową kompresję muzyki.",
+   "programs": [
+    "acestep-ace-lm",
+    "acestep-ace-server",
+    "acestep-ace-synth",
+    "acestep-ace-understand",
+    "acestep-neural-codec",
+    "audiocpp-audiocpp_cli",
+    "audiocpp-audiocpp_gguf",
+    "audiocpp-audiocpp_server",
+    "python-stable-audio"
+   ]
+  },
+  {
+   "key": "audio-synteza-mowy",
+   "tool": "DanacoAudioSpeechSynthesis",
+   "description": "Zamiana tekstu na mowę, także po polsku. Zawiera lektorów Piper, XTTS, F5, Chatterbox, VoxCPM, OmniVoice i Kokoro, szybki espeak-ng oraz zamianę tekstu na fonemy.",
+   "programs": [
+    "espeak-ng",
+    "kokoro",
+    "lektor-audio8",
+    "lektor-moss-nano",
+    "lektor-omnivoice",
+    "llama-tts",
+    "piper",
+    "phonemize",
+    "python-lektor-chatterbox",
+    "python-lektor-f5",
+    "python-lektor-lekkie",
+    "python-lektor-voxcpm",
+    "python-lektor-xtts"
+   ]
+  },
+  {
+   "key": "audio-rozpoznawanie-mowy",
+   "tool": "DanacoAudioSpeechRecognition",
+   "description": "Rozpoznawanie mowy i praca z nagraniami głosu. Skupia transkrypcję Parakeet, WhisperX i faster-whisper, odszumianie DeepFilterNet oraz zmianę barwy głosu.",
+   "programs": [
+    "parakeet",
+    "python-mowa",
+    "whisperx",
+    "python-glos-konwersja",
+    "python-lektor-openvoice",
+    "deep-filter"
+   ]
+  },
+  {
+   "key": "audio-obrobka-kodeki",
+   "tool": "DanacoAudioProcessingCodecs",
+   "description": "Edycja, naprawa i konwersja nagrań. Gromadzi Audacity i SoX, normalizację głośności, rozdzielanie ścieżek Demucs, zmianę tempa oraz kodowanie do MP3, FLAC, Ogg i Opus.",
+   "programs": [
+    "audacity",
+    "sox",
+    "ffmpeg-normalize",
+    "demucs",
+    "rubberband-r3",
+    "airwindows",
+    "lv2apply",
+    "python-dzwiek",
+    "acestep-mp3-codec",
+    "flac",
+    "lame",
+    "oggenc",
+    "opusdec",
+    "opusenc"
+   ]
+  },
+  {
+   "key": "audio-analiza",
+   "tool": "DanacoAudioAnalysis",
+   "description": "Analiza i porządkowanie nagrań. Obejmuje wykrywanie tempa i wysokości dźwięku, ocenę jakości, odciski akustyczne, dane fali dla odtwarzaczy, metadane FLAC, bibliotekę beets i wyszukiwanie efektów we Freesound.",
+   "programs": [
+    "aubio",
+    "audiobox-aesthetics",
+    "fpcalc",
+    "audiowaveform",
+    "metaflac",
+    "beet",
+    "freesound"
+   ]
+  },
+  {
+   "key": "audio-instrumenty-nuty",
+   "tool": "DanacoAudioInstrumentsNotation",
+   "description": "Synteza dźwięku, instrumenty i nuty. Zawiera wtyczki LV2 i VST w Carla, syntezę Csound, Faust i SuperCollider, renderowanie MIDI przez FluidSynth i SFZ oraz zapis nut w LilyPond i MuseScore.",
+   "programs": [
+    "carla",
+    "carla-single",
+    "csound",
+    "faust",
+    "fluidsynth",
+    "jalv",
+    "lilypond",
+    "lmms",
+    "lv2info",
+    "lv2ls",
+    "musescore",
+    "python-dawdreamer",
+    "scsynth",
+    "sfizz_render",
+    "tone-render",
+    "zynaddsubfx"
+   ]
+  }
+ ],
+ "code": [
+  {
+   "key": "code-python",
+   "tool": "DanacoCodePython",
+   "description": "Uruchamianie i prowadzenie projektów w Pythonie. Skupia interpretery środowiskowe, menedżer uv, polecenia Typer, tłumaczenia pybabel oraz profilery py-spy, austin, memray, scalene i pyinstrument.",
+   "programs": [
+    "python3",
+    "python-kod",
+    "python-jakosc",
+    "uv",
+    "uvx",
+    "typer",
+    "tqdm",
+    "cffi-gen-src",
+    "numpy-config",
+    "pybabel",
+    "weasel",
+    "py-spy",
+    "austin",
+    "memray",
+    "scalene",
+    "pyinstrument"
+   ]
+  },
+  {
+   "key": "code-python-typy",
+   "tool": "DanacoCodePythonQuality",
+   "description": "Sprawdzanie typów, lintowanie i formatowanie kodu Pythona. Gromadzi mypy, pyrefly, basedpyright, ruff i yapf, wykrywanie martwego kodu i zależności, kontrolę architektury importów oraz miary złożoności radon.",
+   "programs": [
+    "mypy",
+    "dmypy",
+    "basedpyright",
+    "basedpyright-langserver",
+    "pyrefly",
+    "stubgen",
+    "stubtest",
+    "ruff",
+    "yapf",
+    "radon",
+    "vulture",
+    "deptry",
+    "lint-imports",
+    "pydeps"
+   ]
+  },
+  {
+   "key": "code-javascript",
+   "tool": "DanacoCodeJavaScript",
+   "description": "Środowiska uruchomieniowe i menedżery pakietów dla JavaScriptu i TypeScriptu. Obejmuje Node.js w dwóch wersjach, npm, pnpm, Bun i Deno, kompilator tsc oraz serwery języka dla TypeScriptu, CSS i Tailwind.",
+   "programs": [
+    "node",
+    "node24",
+    "npm",
+    "npm24",
+    "npx",
+    "npx24",
+    "pnpm",
+    "pnpx",
+    "bun",
+    "bunx",
+    "deno",
+    "tsc",
+    "tsserver",
+    "typescript-language-server",
+    "css-language-server",
+    "tailwindcss-language-server"
+   ]
+  },
+  {
+   "key": "code-javascript-jakosc",
+   "tool": "DanacoCodeJavaScriptQuality",
+   "description": "Lintowanie, formatowanie i porządkowanie kodu JavaScript i TypeScript. Zawiera ESLint, Biome, Oxlint i Prettier, martwy kod, cykle importów, reguły architektury, codemody, kontrolę paczek npm, klucze i18next oraz profil CPU w 0x.",
+   "programs": [
+    "eslint",
+    "biome",
+    "oxlint",
+    "prettier",
+    "knip",
+    "madge",
+    "depcruise",
+    "depcruise-baseline",
+    "depcruise-fmt",
+    "jscodeshift",
+    "publint",
+    "i18next-cli",
+    "0x"
+   ]
+  },
+  {
+   "key": "code-go",
+   "tool": "DanacoCodeGo",
+   "description": "Kompilacja, testy i analiza programów w Go. Skupia polecenie go, gopls, golangci-lint, staticcheck i nilaway, grafy zależności i wywołań, profilowanie pprof, porównania benchmarków oraz szablony templ.",
+   "programs": [
+    "go",
+    "gofmt",
+    "goimports",
+    "gopls",
+    "golangci-lint",
+    "staticcheck",
+    "nilaway",
+    "deadcode",
+    "dupl",
+    "goda",
+    "go-callvis",
+    "pprof",
+    "benchstat",
+    "templ"
+   ]
+  },
+  {
+   "key": "code-rust",
+   "tool": "DanacoCodeRust",
+   "description": "Budowa i utrzymanie projektów w Rust. Gromadzi cargo, rustc i rustup, formatowanie, Clippy, rust-analyzer, rustdoc oraz rozszerzenia cargo do rozwijania makr, wykrywania nieużywanych zależności, kontroli zgodności API i badania modułów.",
+   "programs": [
+    "cargo",
+    "cargo-binstall",
+    "cargo-clippy",
+    "cargo-expand",
+    "cargo-fmt",
+    "cargo-machete",
+    "cargo-modules",
+    "cargo-semver-checks",
+    "cargo-udeps",
+    "clippy-driver",
+    "rust-analyzer",
+    "rustc",
+    "rustdoc",
+    "rustfmt",
+    "rustup"
+   ]
+  },
+  {
+   "key": "code-java",
+   "tool": "DanacoCodeJava",
+   "description": "Narzędzia JDK 21 do kompilacji, uruchamiania i pakowania programów w Javie. Obejmuje javac, java, jshell, jar, jlink, jmod, jdeps, javap, javadoc, keytool i jarsigner oraz serwer języka jdtls.",
+   "programs": [
+    "jar",
+    "jarsigner",
+    "java",
+    "javac",
+    "javadoc",
+    "javap",
+    "jdeprscan",
+    "jdeps",
+    "jimage",
+    "jlink",
+    "jmod",
+    "jshell",
+    "keytool",
+    "serialver",
+    "rmiregistry",
+    "jdtls"
+   ]
+  },
+  {
+   "key": "code-jvm-dotnet",
+   "tool": "DanacoCodeJvmBuildKotlinDotnet",
+   "description": "Budowa i kontrola jakości projektów JVM oraz .NET. Zawiera Gradle i Maven, migracje OpenRewrite, analizę Checkstyle, PMD i SpotBugs, narzędzia Kotlina oraz SDK dotnet z serwerem języka C#.",
+   "programs": [
+    "gradle",
+    "mvn",
+    "openrewrite",
+    "checkstyle",
+    "pmd",
+    "spotbugs",
+    "kotlin",
+    "kotlinc",
+    "kotlin-lsp",
+    "ktlint",
+    "detekt",
+    "dotnet",
+    "csharp-ls"
+   ]
+  },
+  {
+   "key": "code-jvm-diagnostyka",
+   "tool": "DanacoCodeJvmDiagnostics",
+   "description": "Diagnostyka i profilowanie działającej maszyny wirtualnej Javy. Skupia zrzuty wątków i sterty, odczyt flag, nagrania Flight Recorder, statystyki jstat, konsolę JMX, debuger jdb oraz profiler async-profiler.",
+   "programs": [
+    "jcmd",
+    "jconsole",
+    "jdb",
+    "jfr",
+    "jhsdb",
+    "jinfo",
+    "jmap",
+    "jps",
+    "jstack",
+    "jstat",
+    "jstatd",
+    "asprof"
+   ]
+  },
+  {
+   "key": "code-c-cpp",
+   "tool": "DanacoCodeCCpp",
+   "description": "Kompilowanie i analiza kodu natywnego. Gromadzi Clang, clang-format, clang-tidy, cppcheck, Infer, scan-build i serwer clangd dla C i C++ oraz kompilator Zig, Swift i narzędzia języka Lua.",
+   "programs": [
+    "clang",
+    "clang-format",
+    "clang-tidy",
+    "clangd",
+    "cppcheck",
+    "include-what-you-use",
+    "scan-build",
+    "infer",
+    "zig",
+    "zls",
+    "swift",
+    "lua-language-server",
+    "luacheck",
+    "stylua"
+   ]
+  },
+  {
+   "key": "code-budowanie",
+   "tool": "DanacoCodeBuildSystems",
+   "description": "Systemy budowania, zadania i środowisko projektu. Obejmuje CMake, Ninja, Make, Bazelisk, qmake6, ccache, linker mold, bazę poleceń Bear oraz direnv, dotenv, mise, just i obserwatory plików watchexec i watchmedo.",
+   "programs": [
+    "bazelisk",
+    "bear",
+    "ccache",
+    "cmake",
+    "make",
+    "mold",
+    "ninja",
+    "qmake6",
+    "direnv",
+    "dotenv",
+    "mise",
+    "just",
+    "watchexec",
+    "watchmedo"
+   ]
+  },
+  {
+   "key": "code-ruby-php",
+   "tool": "DanacoCodeRubyPhp",
+   "description": "Ekosystemy Ruby, PHP i Elixira. Zawierają interpretery, menedżery pakietów gem, bundle, Composer i mix, lintery RuboCop, PHPStan i Psalm, formatowanie, Rector oraz serwery języka dla tych języków.",
+   "programs": [
+    "bundle",
+    "gem",
+    "irb",
+    "rake",
+    "rubocop",
+    "ruby",
+    "ruby-lsp",
+    "composer",
+    "php",
+    "php-cs-fixer",
+    "phpactor",
+    "phpstan",
+    "psalm",
+    "rector",
+    "elixir",
+    "expert",
+    "mix"
+   ]
+  },
+  {
+   "key": "code-pakowanie",
+   "tool": "DanacoCodePackaging",
+   "description": "Pakowanie aplikacji i wydań w instalatory oraz paczki systemowe. Skupia deb, rpm, AppImage i Flatpak, instalatory NSIS i WiX, PyInstaller, Nuitka, GoReleaser, jpackage oraz podpisy Authenticode.",
+   "programs": [
+    "appimagetool",
+    "briefcase",
+    "cargo-deb",
+    "cargo-packager",
+    "flatpak-builder",
+    "jpackage",
+    "linuxdeploy",
+    "makensis",
+    "nfpm",
+    "nuitka",
+    "mypyc",
+    "osslsigncode",
+    "pyinstaller",
+    "rpm",
+    "wixl",
+    "goreleaser"
+   ]
+  },
+  {
+   "key": "code-aplikacje",
+   "tool": "DanacoCodeDesktopApps",
+   "description": "Tworzenie aplikacji desktopowych i okienkowych. Gromadzi Tauri, Electron, Wails, Fyne, Dioxus, Avalonia i PySide6 oraz mapę platform i technologii dla Windows, Androida, iOS, macOS i Linuksa.",
+   "programs": [
+    "create-tauri-app",
+    "tauri",
+    "electron",
+    "fyne",
+    "wails",
+    "dx",
+    "avalonia-nowy",
+    "danaco-platforms",
+    "pyside6-rcc",
+    "pyside6-uic",
+    "python-aplikacje"
+   ]
+  },
+  {
+   "key": "code-krzyzowa-wasm",
+   "tool": "DanacoCodeCrossCompilationWasm",
+   "description": "Kompilacja krzyżowa i WebAssembly. Obejmuje budowanie dla Windows z Linuksa przez cargo-xwin, mingw i cargo-zigbuild, Wine, kompilację Emscripten, optymalizację Binaryen, wasmtime oraz drzewo i pakiet MSVC dla Chromium.",
+   "programs": [
+    "cargo-xwin",
+    "cargo-zigbuild",
+    "x86_64-w64-mingw32-gcc",
+    "wine",
+    "msvc-pakiet-chromium",
+    "chromium-drzewo",
+    "emcc",
+    "wasm-objdump",
+    "wasm-opt",
+    "wasmtime"
+   ]
+  },
+  {
+   "key": "code-git",
+   "tool": "DanacoCodeGitGithub",
+   "description": "Praca z repozytoriami git i GitHub. Zawiera git i gh, lazygit, haki pre-commit i lefthook, dzienniki zmian git-cliff, kontrolę commitów, czyszczenie historii, Git LFS, scalanie mergiraf, porównania delta i difft oraz lintowanie workflow Actions.",
+   "programs": [
+    "git",
+    "gh",
+    "git-cliff",
+    "git-filter-repo",
+    "git-lfs",
+    "git-sizer",
+    "lazygit",
+    "lefthook",
+    "pre-commit",
+    "mergiraf",
+    "commitlint",
+    "actionlint",
+    "code-maat",
+    "delta",
+    "difft",
+    "diff"
+   ]
+  },
+  {
+   "key": "code-jakosc",
+   "tool": "DanacoCodeCodeQuality",
+   "description": "Jakość i metryki projektu niezależne od języka. Skupia bramki jakości i gotowości do wydania Danaco, SonarQube, miary złożoności i wielkości kodu lizard, scc i tokei, wykrywanie duplikatów jscpd oraz literówek typos.",
+   "programs": [
+    "danaco-quality-check",
+    "danaco-release-check",
+    "sonar-scanner",
+    "sonarqube",
+    "lizard",
+    "scc",
+    "tokei",
+    "jscpd",
+    "typos"
+   ]
+  },
+  {
+   "key": "code-wyszukiwanie",
+   "tool": "DanacoCodeCodeSearch",
+   "description": "Wyszukiwanie w kodzie i plikach. Gromadzi ripgrep, fd, fzf, bat, sd, wyszukiwanie strukturalne ast-grep i comby, indeks symboli GNU Global, parsery tree-sitter oraz wyszukiwarki dużych zbiorów kodu Zoekt i OpenGrok.",
+   "programs": [
+    "ast-grep",
+    "sg",
+    "comby",
+    "rg",
+    "fd",
+    "fzf",
+    "sd",
+    "tree-sitter",
+    "bat",
+    "global",
+    "opengrok-indexer",
+    "zoekt",
+    "zoekt-archive-index",
+    "zoekt-git-index",
+    "zoekt-index",
+    "zoekt-merge-index",
+    "zoekt-webserver"
+   ]
+  },
+  {
+   "key": "code-indeksy",
+   "tool": "DanacoCodeIndexingDocs",
+   "description": "Indeksy kodu, dokumentacja i praca agenta z kodem. Obejmuje indeksy SCIP dla wielu języków, Serenę z hakami sesji, Repomix, dokumentację offline 117 języków, Doxygen oraz kolorowanie składni Pygments.",
+   "programs": [
+    "scip",
+    "scip-clang",
+    "scip-go",
+    "scip-java",
+    "scip-python",
+    "scip-typescript",
+    "serena",
+    "serena-hooks",
+    "repomix",
+    "dokumentacja-offline",
+    "doxygen",
+    "pygmentize"
+   ]
+  },
+  {
+   "key": "code-generatory",
+   "tool": "DanacoCodeCodeGenerators",
+   "description": "Generowanie kodu z kontraktów i schematów. Zawiera klientów i serwery z OpenAPI, typy z JSON Schema, Protobuf i GraphQL, zapytania SQL w Go, atrapy mockery i mockgen oraz szablony projektów cookiecutter i copier.",
+   "programs": [
+    "openapi-generator",
+    "kiota",
+    "orval",
+    "openapi-typescript",
+    "oapi-codegen",
+    "ogen",
+    "gqlgen",
+    "sqlc",
+    "quicktype",
+    "json2ts",
+    "datamodel-codegen",
+    "typeshare",
+    "protoc",
+    "mockery",
+    "mockgen",
+    "cookiecutter",
+    "copier"
+   ]
+  },
+  {
+   "key": "code-pliki-lint",
+   "tool": "DanacoCodeConfigLinting",
+   "description": "Lintowanie skryptów, konfiguracji i kontraktów. Skupia ShellCheck, shfmt, hadolint, yamllint, taplo, Markdown, schematy JSON, kontrolę OpenAPI, Protobuf i gRPC oraz migracje SQL w Atlas, SQLFluff i Squawk.",
+   "programs": [
+    "shellcheck",
+    "shfmt",
+    "bash-language-server",
+    "hadolint",
+    "yamllint",
+    "yaml-language-server",
+    "taplo",
+    "jsonschema",
+    "markdownlint-cli2",
+    "marksman",
+    "atlas",
+    "buf",
+    "grpcurl",
+    "oasdiff",
+    "spectral",
+    "sqlfluff",
+    "squawk"
+   ]
+  },
+  {
+   "key": "code-debugowanie",
+   "tool": "DanacoCodeDebugging",
+   "description": "Debugowanie i profilowanie programów natywnych oraz Go i .NET. Gromadzi gdb, lldb, rr, valgrind, dlv i netcoredbg, serwer gdbserver, debugery Rust oraz profilery heaptrack, samply i flamegraph.",
+   "programs": [
+    "gdb",
+    "gdbserver",
+    "lldb",
+    "rr",
+    "rust-gdb",
+    "rust-lldb",
+    "valgrind",
+    "dlv",
+    "netcoredbg",
+    "heaptrack",
+    "samply",
+    "flamegraph",
+    "cargo-flamegraph"
+   ]
+  }
+ ],
+ "data": [
+  {
+   "key": "data-tekst-wiersze",
+   "tool": "DanacoDataTextProcessing",
+   "description": "Filtrowanie i przekształcanie tekstu wiersz po wierszu w potokach. Obejmuje grep, awk, sed, cut, sort, uniq, join, comm, tr, nl i wc oraz odczyt początku i końca plików.",
+   "programs": [
+    "awk",
+    "sed",
+    "grep",
+    "cut",
+    "sort",
+    "uniq",
+    "join",
+    "comm",
+    "tr",
+    "rev",
+    "tac",
+    "nl",
+    "wc",
+    "head",
+    "tail"
+   ]
+  },
+  {
+   "key": "data-tekst-strumienie",
+   "tool": "DanacoDataTextUtilities",
+   "description": "Pomocnicze operacje na strumieniach i plikach tekstowych. Zawierają łączenie i dzielenie plików, kodowanie Base64, rozpoznawanie kodowania i typu pliku, formatowanie liczb, ciągi liczbowe, losowanie wierszy oraz zamianę tabulatorów.",
+   "programs": [
+    "base64",
+    "cat",
+    "chardetect",
+    "csplit",
+    "expand",
+    "unexpand",
+    "filetype",
+    "numfmt",
+    "printf",
+    "seq",
+    "shuf",
+    "split",
+    "tee"
+   ]
+  },
+  {
+   "key": "data-json-csv",
+   "tool": "DanacoDataJsonCsv",
+   "description": "Przetwarzanie danych strukturalnych w JSON, YAML, CSV i CBOR. Skupia jq, yq, Miller, qsv, petl i DuckDB, walidację schematem Frictionless, generowanie danych testowych Faker oraz czytelne tabele tekstowe.",
+   "programs": [
+    "jq",
+    "gron",
+    "glom",
+    "yq",
+    "mlr",
+    "qsv",
+    "petl",
+    "duckdb",
+    "tabulate",
+    "cbor2",
+    "faker",
+    "frictionless"
+   ]
+  },
+  {
+   "key": "data-csvw-rdf",
+   "tool": "DanacoDataLinkedDataRdf",
+   "description": "Dane powiązane i metadane CSV on the Web. Gromadzi zamianę CSV na RDF, JSON i SQLite według CSVW, walidację, zapytania SPARQL, konwersję formatów RDF oraz diagramy grafów RDF w DOT.",
+   "programs": [
+    "csv2rdf",
+    "csvw2datasette",
+    "csvw2json",
+    "csvw2markdown",
+    "csvw2sqlite",
+    "csvwdescribe",
+    "csvwvalidate",
+    "rdf2dot",
+    "rdfgraphisomorphism",
+    "rdfpipe",
+    "rdfs2dot",
+    "sparqlquery"
+   ]
+  },
+  {
+   "key": "data-postgresql",
+   "tool": "DanacoDataPostgresql",
+   "description": "Codzienna praca z PostgreSQL 18. Obejmuje klienty psql i pgcli, zakładanie i usuwanie baz oraz ról, inicjację klastra, start i zatrzymanie serwera, sprawdzanie dostępności, parametry instalacji oraz REST API z PostgREST.",
+   "programs": [
+    "psql",
+    "pgcli",
+    "createdb",
+    "createuser",
+    "dropdb",
+    "dropuser",
+    "pg_isready",
+    "postgres",
+    "pg_ctl",
+    "initdb",
+    "postgrest",
+    "pg_config"
+   ]
+  },
+  {
+   "key": "data-postgresql-kopie",
+   "tool": "DanacoDataPostgresqlBackup",
+   "description": "Kopie zapasowe, odtwarzanie i replikacja PostgreSQL 18. Zawiera pg_dump, pg_restore, pg_basebackup z kopiami przyrostowymi, weryfikację kopii, archiwum WAL, replikację logiczną, pg_rewind oraz aktualizację wersji pg_upgrade.",
+   "programs": [
+    "pg_dump",
+    "pg_dumpall",
+    "pg_restore",
+    "pg_basebackup",
+    "pg_combinebackup",
+    "pg_verifybackup",
+    "pg_receivewal",
+    "pg_archivecleanup",
+    "pg_recvlogical",
+    "pg_createsubscriber",
+    "pg_rewind",
+    "pg_upgrade"
+   ]
+  },
+  {
+   "key": "data-postgresql-diagnostyka",
+   "tool": "DanacoDataPostgresqlDiagnostics",
+   "description": "Konserwacja, diagnostyka i pomiary wydajności PostgreSQL 18. Skupia VACUUM, reindeksację, kontrole spójności i sum kontrolnych, odczyt WAL i pliku kontrolnego, raporty pgbadger oraz testy pgbench i dysku.",
+   "programs": [
+    "pg_amcheck",
+    "pg_checksums",
+    "pg_controldata",
+    "pg_resetwal",
+    "pg_waldump",
+    "pg_walsummary",
+    "oid2name",
+    "vacuumdb",
+    "reindexdb",
+    "clusterdb",
+    "vacuumlo",
+    "pgbadger",
+    "pgbench",
+    "pg_test_fsync",
+    "pg_test_timing"
+   ]
+  },
+  {
+   "key": "data-bazy-wyszukiwarki",
+   "tool": "DanacoDataDatabasesSearch",
+   "description": "Pozostałe bazy i wyszukiwarki. Gromadzi SQLite, MariaDB i MySQL, wspólny klient usql, migracje dbmate i Peewee, magazyn Valkey zgodny z Redis, wyszukiwarki pełnotekstowe Meilisearch i Typesense oraz wektorową bazę Qdrant.",
+   "programs": [
+    "mariadb",
+    "sqlite3",
+    "sqlite-utils",
+    "usql",
+    "dbmate",
+    "pwiz",
+    "pwmigrate",
+    "valkey-cli",
+    "valkey-server",
+    "valkey-benchmark",
+    "meilisearch",
+    "typesense-server",
+    "qdrant"
+   ]
+  },
+  {
+   "key": "data-analiza-raporty",
+   "tool": "DanacoDataAnalyticsReports",
+   "description": "Analiza danych, notatniki i raporty. Obejmuje Pythona z pandas i Polars, język R, notatniki Jupyter i marimo, aplikacje Streamlit, raporty Evidence i Observable, Datasette, Metabase, obliczenia symboliczne i księgowość hledger.",
+   "programs": [
+    "Rscript",
+    "hledger",
+    "isympy",
+    "jupyter",
+    "marimo",
+    "papermill",
+    "python-analiza",
+    "python-notatniki",
+    "python-dane",
+    "evidence-nowy",
+    "observable",
+    "metabase",
+    "streamlit",
+    "datasette"
+   ]
+  },
+  {
+   "key": "data-geo",
+   "tool": "DanacoDataGeospatial",
+   "description": "Dane geograficzne i mapy. Zawiera konwersję warstw GDAL i OGR, przetwarzanie OpenStreetMap, kafelki wektorowe PMTiles, algorytmy QGIS, środowisko Pythona z GeoPandas oraz trasowanie GraphHopper i geokodowanie Photon.",
+   "programs": [
+    "gdalwarp",
+    "graphhopper",
+    "ogr2ogr",
+    "osmium",
+    "photon",
+    "planetiler",
+    "pmtiles",
+    "python-geo",
+    "qgis_process",
+    "tippecanoe"
+   ]
+  },
+  {
+   "key": "data-pobieranie-www",
+   "tool": "DanacoDataWebScraping",
+   "description": "Pozyskiwanie danych ze stron WWW. Skupia pająki Scrapy, przeglądanie z wykonaniem JavaScriptu w crwl, wyodrębnianie głównej treści strony narzędziem trafilatura oraz skrypty Pythona z Playwrightem.",
+   "programs": [
+    "crwl",
+    "python-przegladarka",
+    "scrapy",
+    "trafilatura"
+   ]
+  }
+ ],
+ "devops": [
+  {
+   "key": "devops-kontenery-iac",
+   "tool": "DanacoDevopsContainersInfrastructure",
+   "description": "Kontenery, Kubernetes i infrastruktura jako kod. Gromadzi Docker, Podman i Buildah, Helm, kubectl i kind, polecenia Ansible, OpenTofu, DNSControl oraz podpisy Cosign i wykaz składników SBOM z Syft.",
+   "programs": [
+    "ansible",
+    "ansible-config",
+    "ansible-doc",
+    "ansible-galaxy",
+    "ansible-inventory",
+    "ansible-playbook",
+    "ansible-vault",
+    "tofu",
+    "dnscontrol",
+    "buildah",
+    "docker",
+    "podman",
+    "helm",
+    "kind",
+    "kubectl",
+    "cosign",
+    "syft"
+   ]
+  },
+  {
+   "key": "devops-transfer-plikow",
+   "tool": "DanacoDevopsFileTransfer",
+   "description": "Pobieranie i synchronizacja plików oraz żądania HTTP. Obejmuje curl, wget, aria2c, httpx, rsync, rclone z ponad 70 usługami, lftp, croc, Syncthing oraz zamianę nazw domen na punycode.",
+   "programs": [
+    "aria2c",
+    "croc",
+    "curl",
+    "httpx",
+    "lftp",
+    "rclone",
+    "rsync",
+    "syncthing",
+    "wget",
+    "idna"
+   ]
+  },
+  {
+   "key": "devops-zdalny-dostep",
+   "tool": "DanacoDevopsRemoteAccess",
+   "description": "Zdalny dostęp i sieci prywatne. Zawiera SSH i tunele autossh, VPN Tailscale i Headscale, zdalną pomoc MeshCentral, protokoły VNC i RDP oraz sterowanie wirtualnym pulpitem X11 przez xdotool i wmctrl.",
+   "programs": [
+    "ssh",
+    "autossh",
+    "tailscale",
+    "tailscaled",
+    "headscale",
+    "meshcentral",
+    "vncdo",
+    "x11vnc",
+    "xfreerdp3",
+    "xdotool",
+    "wmctrl",
+    "websockify"
+   ]
+  },
+  {
+   "key": "devops-poczta-kalendarze",
+   "tool": "DanacoDevopsMailCalendars",
+   "description": "Poczta, kalendarze i kontakty z wiersza poleceń. Skupia wysyłkę msmtp, synchronizację IMAP mbsync i imapsync, wyszukiwanie notmuch, klienta himalaya, serwer testowy Mailpit, newslettery listmonk oraz CalDAV i CardDAV.",
+   "programs": [
+    "himalaya",
+    "imapsync",
+    "khal",
+    "khard",
+    "listmonk",
+    "mailpit",
+    "mbsync",
+    "msmtp",
+    "notmuch",
+    "python-komunikacja",
+    "radicale",
+    "radicale-haslo",
+    "readpst",
+    "vdirsyncer"
+   ]
+  },
+  {
+   "key": "devops-serwery-wdrozenia",
+   "tool": "DanacoDevopsServersDeployment",
+   "description": "Serwery aplikacji i wdrożenia na platformy. Gromadzi Caddy z automatycznym HTTPS, serwery Pythona gunicorn, uvicorn i granian, pulę PHP-FPM oraz wdrażanie na Netlify, Vercel i Cloudflare.",
+   "programs": [
+    "caddy",
+    "granian",
+    "gunicorn",
+    "uvicorn",
+    "php-fpm8.5",
+    "netlify",
+    "vercel",
+    "wrangler",
+    "cf-wrangler"
+   ]
+  },
+  {
+   "key": "devops-kolejki-obserwowalnosc",
+   "tool": "DanacoDevopsQueuesObservability",
+   "description": "Kolejki komunikatów i obserwowalność usług. Obejmuje brokery RabbitMQ i NATS, kolejkę zadań Celery, ślady OpenTelemetry i Jaeger, pulpity Grafana, zbieranie błędów GlitchTip oraz rotację dzienników logrotate.",
+   "programs": [
+    "nats-server",
+    "rabbitmq-diagnostics",
+    "rabbitmq-plugins",
+    "rabbitmq-queues",
+    "rabbitmq-server",
+    "rabbitmq-streams",
+    "rabbitmq-upgrade",
+    "rabbitmqctl",
+    "celery",
+    "jaeger",
+    "grafana",
+    "glitchtip-manage",
+    "opentelemetry-bootstrap",
+    "opentelemetry-instrument",
+    "logrotate"
+   ]
+  },
+  {
+   "key": "devops-pliki-katalogi",
+   "tool": "DanacoDevopsFilesDirectories",
+   "description": "Podstawowe operacje na plikach i katalogach. Zawierają kopiowanie, przenoszenie, usuwanie z nakładką kosza, dowiązania, prawa dostępu, pliki i katalogi tymczasowe, przycinanie plików, ścieżki oraz odczyt metadanych.",
+   "programs": [
+    "basename",
+    "chmod",
+    "cp",
+    "dirname",
+    "install",
+    "ln",
+    "ls",
+    "mkdir",
+    "mktemp",
+    "mv",
+    "readlink",
+    "realpath",
+    "rm",
+    "touch",
+    "truncate",
+    "stat"
+   ]
+  },
+  {
+   "key": "devops-archiwa-sumy",
+   "tool": "DanacoDevopsArchivesChecksums",
+   "description": "Archiwa, sumy kontrolne i wyszukiwanie plików. Skupia tar, gzip, zip, 7z i unar, sumy SHA-256, MD5 i BLAKE3, find, wyszukiwanie duplikatów czkawka oraz montowania i zapis buforów na dysk.",
+   "programs": [
+    "7z",
+    "gunzip",
+    "gzip",
+    "tar",
+    "unar",
+    "unzip",
+    "b3sum",
+    "md5sum",
+    "sha256sum",
+    "find",
+    "czkawka_cli",
+    "mount",
+    "sync"
+   ]
+  },
+  {
+   "key": "devops-powloka-system",
+   "tool": "DanacoDevopsShellSystem",
+   "description": "Powłoka, procesy i stan systemu. Gromadzi Bash i PowerShell, sesje tmux, równoległe uruchamianie parallel i xargs, postęp pv, sygnały kill, podgląd htop, datę, tożsamość konta, nazwę maszyny oraz odczyt pakietów apt i dpkg.",
+   "programs": [
+    "bash",
+    "pwsh",
+    "tmux",
+    "htop",
+    "kill",
+    "sleep",
+    "parallel",
+    "xargs",
+    "pv",
+    "date",
+    "which",
+    "id",
+    "uname",
+    "hostname",
+    "apt",
+    "dpkg"
+   ]
+  }
+ ],
+ "diagnostics": [
+  {
+   "key": "diagnostics-procesor-pamiec",
+   "tool": "DanacoDiagnosticsCpuMemory",
+   "description": "Obciążenie procesora, pamięci i procesów. Obejmuje top, ps, free, atop, sar, uptime, turbostat, cpupower, numastat, lsof, needrestart oraz obciążanie systemu programem stress-ng.",
+   "programs": [
+    "atop",
+    "cpupower",
+    "free",
+    "numastat",
+    "ps",
+    "top",
+    "uptime",
+    "turbostat",
+    "stress-ng",
+    "lsof",
+    "needrestart",
+    "sar"
+   ]
+  },
+  {
+   "key": "diagnostics-jadro-sledzenie",
+   "tool": "DanacoDiagnosticsKernelTracing",
+   "description": "Śledzenie jądra i procesów w czasie działania. Zawiera perf, bpftrace, strace, ltrace, trace-cmd oraz narzędzia BCC do uruchomień programów, kolejki planisty i czasu spędzanego poza procesorem.",
+   "programs": [
+    "bpftrace",
+    "perf",
+    "strace",
+    "ltrace",
+    "trace-cmd",
+    "execsnoop-bpfcc",
+    "runqlat-bpfcc",
+    "offcputime-bpfcc"
+   ]
+  },
+  {
+   "key": "diagnostics-dyski-sprzet",
+   "tool": "DanacoDiagnosticsDisksHardware",
+   "description": "Dyski, systemy plików i sprzęt serwera. Skupia df, du i dust, pomiary fio, opóźnienia operacji dyskowych BCC, iotop, lsblk, macierze mdadm, dyski NVMe, SMART, temperatury sensors, drzewo sprzętu lshw oraz kopie Veeam.",
+   "programs": [
+    "biolatency-bpfcc",
+    "biosnoop-bpfcc",
+    "df",
+    "du",
+    "dust",
+    "fio",
+    "iotop-c",
+    "lsblk",
+    "lshw",
+    "mdadm",
+    "nvme",
+    "sensors",
+    "smartctl",
+    "veeamconfig"
+   ]
+  },
+  {
+   "key": "diagnostics-siec",
+   "tool": "DanacoDiagnosticsNetwork",
+   "description": "Diagnostyka sieci serwera. Gromadzi ip, ss, ethtool, ping, mtr, dig, tcpdump, nstat, iperf3, nethogs, stan synchronizacji czasu chronyc oraz połączenia i retransmisje TCP śledzone przez BCC.",
+   "programs": [
+    "chronyc",
+    "dig",
+    "ethtool",
+    "ip",
+    "iperf3",
+    "mtr",
+    "nethogs",
+    "nstat",
+    "ping",
+    "ss",
+    "tcpdump",
+    "tcplife-bpfcc",
+    "tcpretrans-bpfcc"
+   ]
+  },
+  {
+   "key": "diagnostics-dzienniki-stan",
+   "tool": "DanacoDiagnosticsLogsStatus",
+   "description": "Dzienniki, usługi i stan serwerów Danaco. Obejmuje journalctl, systemctl, dmesg, analizę dzienników lnav i raporty goaccess oraz kontrolę stanu serwerów, porządku katalogów, zasad zapisu i kosza Danaco.",
+   "programs": [
+    "journalctl",
+    "lnav",
+    "goaccess",
+    "systemctl",
+    "dmesg",
+    "danaco-diagnostic",
+    "danaco-directory-check",
+    "danaco-write-check",
+    "danaco-trash-list"
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "key": "documents-pdf",
+   "tool": "DanacoDocumentsPdf",
+   "description": "Obróbka, podpisywanie i walidacja plików PDF. Zawiera łączenie, dzielenie i naprawę strukturalną qpdf, pdftk i pdfcpu, Ghostscript, MuPDF, Poppler, tabele Camelot, kontrolę przed drukiem, podpisy PAdES oraz walidację PDF/A i PDF/UA.",
+   "programs": [
+    "camelot",
+    "danaco-preflight",
+    "diff-pdf",
+    "gs",
+    "mutool",
+    "pdfcpu",
+    "pdfimpose",
+    "pdftk",
+    "pdftoppm",
+    "pdftotext",
+    "ps2pdf",
+    "pypdfium2",
+    "qpdf",
+    "python-dokumenty-2",
+    "pyhanko",
+    "verapdf",
+    "dss-webapp"
+   ]
+  },
+  {
+   "key": "documents-ocr-skanowanie",
+   "tool": "DanacoDocumentsOcrScanning",
+   "description": "Rozpoznawanie tekstu, skanowanie i druk. Skupia Tesseract, PaddleOCR, EasyOCR, RapidOCR i ocrmypdf, rękopisy w Kraken, modele wizyjne, czyszczenie skanów unpaper, skanery SANE, odczyt kodów zbarimg oraz drukarki IPP i CUPS.",
+   "programs": [
+    "easyocr",
+    "kraken",
+    "ketos",
+    "ocr-vlm",
+    "ocrmypdf",
+    "paddleocr",
+    "python-paddleocr",
+    "rapidocr",
+    "tesseract",
+    "unpaper",
+    "scanimage",
+    "airscan-discover",
+    "zbarimg",
+    "ipptool",
+    "lp"
+   ]
+  },
+  {
+   "key": "documents-sklad-publikacje",
+   "tool": "DanacoDocumentsTypesetting",
+   "description": "Skład i publikowanie dokumentów oraz prezentacji. Gromadzi Typst, LaTeX przez Tectonic, WeasyPrint, Paged.js i Vivliostyle, prezentacje Marp i Slidev, publikacje Quarto oraz konwersje Pandoc z numeracją pandoc-crossref.",
+   "programs": [
+    "pagedjs-cli",
+    "vivliostyle",
+    "weasyprint",
+    "tectonic",
+    "typst",
+    "typst-offline",
+    "marp",
+    "slidev",
+    "quarto",
+    "pandoc",
+    "pandoc-crossref"
+   ]
+  },
+  {
+   "key": "documents-konwersja-biuro",
+   "tool": "DanacoDocumentsOfficeConversion",
+   "description": "Konwersja i wydobywanie treści z dokumentów biurowych. Obejmuje LibreOffice i unoserver, łączenie DOCX, szablony Carbone, Docling, MarkItDown, Apache Tika, wiadomości Outlook oraz skrypty Pythona dla formatów biurowych.",
+   "programs": [
+    "libreoffice",
+    "unoconvert",
+    "unoserver",
+    "docxcompose",
+    "carbone-render",
+    "python-biuro",
+    "python-formaty",
+    "extract_msg",
+    "tika",
+    "markitdown",
+    "docling",
+    "docling-serialize",
+    "doclang"
+   ]
+  },
+  {
+   "key": "documents-ebooki-xml",
+   "tool": "DanacoDocumentsEbooksXml",
+   "description": "E-booki, Markdown, wzory i XML. Zawiera Calibre ebook-convert, walidację EPUB, zamianę LaTeX na MathML i tekst, parsery Markdown oraz przekształcenia XSLT i XQuery w Saxon, xmllint i xmlstarlet.",
+   "programs": [
+    "ebook-convert",
+    "ebook-meta",
+    "epubcheck",
+    "ace",
+    "latex2mathml",
+    "latex2text",
+    "markdown-it",
+    "marko",
+    "saxon",
+    "saxon-query",
+    "xmllint",
+    "xmlstarlet"
+   ]
+  },
+  {
+   "key": "documents-copywriting",
+   "tool": "DanacoDocumentsCopywriting",
+   "description": "Tworzenie i ocena polskich tekstów marketingowych. Skupia szkielety AIDA i PAS, ocenę nagłówków, tonu i stylu, limity znaków reklam, kontrolę claimów, testy A/B, czytelność FOG-PL oraz rymy i rytm sloganów.",
+   "programs": [
+    "copy-ab",
+    "copy-analiza",
+    "copy-claimy",
+    "copy-limity",
+    "copy-naglowki",
+    "copy-szablon",
+    "copy-ton",
+    "copy-styl",
+    "python-copy",
+    "rymy",
+    "rytm",
+    "czytelnosc",
+    "fog-pl"
+   ]
+  },
+  {
+   "key": "documents-korekta-tlumaczenie",
+   "tool": "DanacoDocumentsProofreadingTranslation",
+   "description": "Korekta, typografia i tłumaczenie tekstów. Gromadzi LanguageTool, Hunspell, Vale, Harper i cspell, polską typografię i dzielenie wyrazów oraz tłumaczenia offline w EuroLLM, MADLAD, translateLocally i translate-toolkit.",
+   "programs": [
+    "copy-sprawdz",
+    "cspell",
+    "dziel-wyrazy",
+    "harper-cli",
+    "hunspell",
+    "languagetool",
+    "typograf",
+    "typografia-pl",
+    "vale",
+    "eurollm",
+    "madlad",
+    "translateLocally",
+    "translate-toolkit"
+   ]
+  },
+  {
+   "key": "documents-jezyk-polski",
+   "tool": "DanacoDocumentsPolishLanguage",
+   "description": "Analiza języka polskiego. Obejmuje odmianę fraz, synonimy i tezaurus, kolokacje, liczebniki słownie, lematy i słowniki Morfeusza oraz Słowosieci, potoki spaCy i segmentację na grafemy.",
+   "programs": [
+    "python-nlp-pl",
+    "python-tekst-pl",
+    "spacy",
+    "segments",
+    "kolokacje",
+    "odmiana",
+    "synonimy",
+    "tezaurus",
+    "num2words"
+   ]
+  }
+ ],
+ "graphics": [
+  {
+   "key": "graphics-diagramy",
+   "tool": "DanacoGraphicsDiagrams",
+   "description": "Diagramy i projekty interfejsów tworzone z tekstu lub przez MCP. Zawiera D2, Graphviz, Mermaid, PlantUML, draw.io, Excalidraw oraz odczyt projektów z Figmy i prace w Penpocie.",
+   "programs": [
+    "d2",
+    "dot",
+    "drawio",
+    "mmdc",
+    "plantuml",
+    "excalidraw-canvas",
+    "excalidraw-eksport",
+    "excalidraw-mcp",
+    "penpot-mcp",
+    "figma-mcp"
+   ]
+  },
+  {
+   "key": "graphics-edytory-svg",
+   "tool": "DanacoGraphicsVectorEditors",
+   "description": "Edycja grafiki wektorowej i rastrowej oraz skład materiałów drukowanych. Skupia Inkscape, GIMP, Kritę, Photopeę i Scribusa, renderowanie i optymalizację SVG oraz konwersję Lottie do GIF.",
+   "programs": [
+    "inkscape",
+    "inkscape-mcp",
+    "resvg",
+    "rsvg-convert",
+    "tvg-svg2png",
+    "svgo",
+    "svglint",
+    "svg-sprite",
+    "oslllo-svg-fixer",
+    "tvg-lottie2gif",
+    "gimp",
+    "krita",
+    "krita-mcp",
+    "krita-mcp-krita",
+    "photopea",
+    "scribus",
+    "python-druk"
+   ]
+  },
+  {
+   "key": "graphics-wektoryzacja",
+   "tool": "DanacoGraphicsVectorization",
+   "description": "Wektoryzacja bitmap i grafika generatywna. Gromadzi potrace, vtracer, autotrace, StarVector i OmniSVG, tła SVG, szkice dla ploterów, dithering oraz shadery GLSL i szkice Processing.",
+   "programs": [
+    "autotrace",
+    "potrace",
+    "vtracer",
+    "starvector",
+    "omnisvg",
+    "vpype-vsketch",
+    "vsk",
+    "tlo-svg",
+    "didder",
+    "glslViewer",
+    "processing-java",
+    "eglinfo"
+   ]
+  },
+  {
+   "key": "graphics-kroje-produkcja",
+   "tool": "DanacoGraphicsFontCreation",
+   "description": "Tworzenie i kontrola jakości krojów pisma. Obejmuje FontForge, fontc, gftools, Fontra, Fontspector, diffenator2, ttfautohint, kolorowe kroje z SVG oraz budowę fontów ikon.",
+   "programs": [
+    "birdfont-export",
+    "diffenator2",
+    "fantasticon",
+    "fontc",
+    "fontforge",
+    "fontparts",
+    "fontra",
+    "fontra-workflow",
+    "fontspector",
+    "gftools",
+    "nanoemoji",
+    "ttfautohint"
+   ]
+  },
+  {
+   "key": "graphics-kroje-uzycie",
+   "tool": "DanacoGraphicsFontUsage",
+   "description": "Używanie krojów pisma w publikacjach i na stronach. Zawiera podzbiory WOFF2 przez fonttools i HarfBuzz, analizę znaków użytych na stronie, podgląd składu napisu, wyszukiwanie krojów i rozpoznawanie kroju z obrazu.",
+   "programs": [
+    "fonttools",
+    "glyphhanger",
+    "hb-shape",
+    "hb-subset",
+    "hb-view",
+    "kroje-szukaj",
+    "pyftfeatfreeze",
+    "pyftsubset",
+    "rozpoznaj-kroj",
+    "ttx"
+   ]
+  },
+  {
+   "key": "graphics-kolor-icc",
+   "tool": "DanacoGraphicsColorPrint",
+   "description": "Kolor, kontrast i profile do druku. Skupia profile ICC i CMYK, przeliczanie kolorów, konfiguracje OpenColorIO, palety z marki i zdjęć, kontrast APCA, przestrzenie OKLCH oraz tablice kolorów Hald CLUT.",
+   "programs": [
+    "apca-kontrast",
+    "collink",
+    "colormind",
+    "jpgicc",
+    "linkicc",
+    "okolors",
+    "pastel",
+    "psicc",
+    "tificc",
+    "transicc",
+    "python-kolor",
+    "ociocheck",
+    "lutgen"
+   ]
+  },
+  {
+   "key": "graphics-marka-kody",
+   "tool": "DanacoGraphicsBrandAssetsQr",
+   "description": "Zasoby marki, ikony i kody. Gromadzi favicony i zasoby PWA, zestawy ikon Iconify, tokeny projektowe, logotypy marek, awatary oraz kody QR i kreskowe, także stylizowane pod identyfikację marki.",
+   "programs": [
+    "favicons",
+    "pwa-asset-generator",
+    "iconify-api",
+    "logo-marki",
+    "style-dictionary",
+    "terrazzo",
+    "python-brand-yml",
+    "awatar",
+    "qr-marka",
+    "qrencode",
+    "segno",
+    "zint"
+   ]
+  },
+  {
+   "key": "graphics-zdjecia-stock",
+   "tool": "DanacoGraphicsStockPhotos",
+   "description": "Wyszukiwanie darmowych zdjęć, ilustracji i dzieł z domeny publicznej. Obejmuje Unsplash Lite, Pixabay, Openverse, Europeanę, muzea CC0, archive.org oraz galerię wzorców wizualnych.",
+   "programs": [
+    "europeana",
+    "ia",
+    "muzea-cc0",
+    "pixabay",
+    "stock-szukaj",
+    "szukaj-zdjec",
+    "zdjecia-szukaj",
+    "wzorce-przegladaj"
+   ]
+  }
+ ],
+ "images": [
+  {
+   "key": "images-przetwarzanie-raw",
+   "tool": "DanacoImagesProcessingRaw",
+   "description": "Skalowanie, konwersja i wywoływanie zdjęć. Zawiera ImageMagick, libvips, sharp i imgproxy, filtry G'MIC, wywoływanie RAW w darktable i RawTherapee oraz panoramy i HDR w Hugin, enblend i enfuse.",
+   "programs": [
+    "magick",
+    "vips",
+    "sharp",
+    "imgproxy",
+    "gmic",
+    "oiiotool",
+    "maketx",
+    "darktable",
+    "darktable-cli",
+    "darktable-mcp",
+    "rawtherapee",
+    "rawtherapee-cli",
+    "align_image_stack",
+    "enblend",
+    "enfuse",
+    "hugin_executor"
+   ]
+  },
+  {
+   "key": "images-ai-tlo-retusz",
+   "tool": "DanacoImagesAiBackgroundRetouch",
+   "description": "Poprawa i retusz zdjęć modelami uczenia maszynowego. Skupia usuwanie tła i obiektów, powiększanie Real-ESRGAN, naprawę twarzy, koloryzację archiwalnych zdjęć, mapy głębi oraz przepływy ComfyUI.",
+   "programs": [
+    "glebia",
+    "iopaint",
+    "koloryzuj",
+    "powieksz-spandrel",
+    "pymatting",
+    "python-rembg",
+    "python-twarze",
+    "realesrgan",
+    "rembg",
+    "transparent-background",
+    "comfyui"
+   ]
+  },
+  {
+   "key": "images-kodeki",
+   "tool": "DanacoImagesCodecs",
+   "description": "Kodowanie zdjęć do nowoczesnych formatów. Gromadzi AVIF, WebP, JPEG XL i jpegli, dekodowanie HEIC i JPEG XL, porównania kodeków benchmark_xl oraz wsadowe skalowanie koderem rimage.",
+   "programs": [
+    "avifenc",
+    "cwebp",
+    "cjxl",
+    "djxl",
+    "jxlinfo",
+    "cjpegli",
+    "djpegli",
+    "heif-dec",
+    "benchmark_xl",
+    "rimage"
+   ]
+  },
+  {
+   "key": "images-optymalizacja",
+   "tool": "DanacoImagesOptimization",
+   "description": "Zmniejszanie rozmiaru gotowych plików graficznych. Obejmuje bezstratną i stratną optymalizację PNG, JPEG i GIF programami oxipng, optipng, zopflipng, pngquant, mozjpeg, jpegoptim, gifsicle i ect.",
+   "programs": [
+    "caesiumclt",
+    "ect",
+    "gifsicle",
+    "jpegoptim",
+    "mozjpeg-cjpeg",
+    "mozjpeg-jpegtran",
+    "optipng",
+    "oxipng",
+    "pngquant",
+    "zopflipng"
+   ]
+  },
+  {
+   "key": "images-metadane-jakosc",
+   "tool": "DanacoImagesMetadataQuality",
+   "description": "Metadane i ocena jakości obrazów. Zawiera odczyt i zapis EXIF, IPTC i XMP w exiftool i exiv2, manifesty C2PA, strukturę TIFF oraz metryki ssimulacra2, butteraugli, dssim i oceny estetyki.",
+   "programs": [
+    "c2patool",
+    "exiftool",
+    "exiv2",
+    "tifffile",
+    "butteraugli",
+    "dssim",
+    "ssimulacra2",
+    "ocena-estetyki",
+    "python-ocena"
+   ]
+  }
+ ],
+ "security": [
+  {
+   "key": "security-kod-zaleznosci",
+   "tool": "DanacoSecurityCodeDependencies",
+   "description": "Analiza bezpieczeństwa kodu, sekretów i zależności. Skupia Semgrep, Opengrep, CodeQL, Joern, Bandit i FindSecBugs, wyszukiwanie sekretów Gitleaks i TruffleHog oraz audyty zależności w cargo-audit, govulncheck, osv-scanner i pip-audit.",
+   "programs": [
+    "bandit",
+    "codeql",
+    "findsecbugs",
+    "joern",
+    "joern-parse",
+    "joern-scan",
+    "opengrep",
+    "pysemgrep",
+    "semgrep",
+    "gitleaks",
+    "trufflehog",
+    "zizmor",
+    "cargo-audit",
+    "cargo-deny",
+    "govulncheck",
+    "osv-scanner",
+    "pip-audit"
+   ]
+  },
+  {
+   "key": "security-infrastruktura-web",
+   "tool": "DanacoSecurityInfrastructureWeb",
+   "description": "Audyt infrastruktury, stron i ruchu sieciowego. Gromadzi Trivy, Checkov, Lynis, zaporę nftables i ufw, konfigurację TLS i poczty, skanery Nuclei i ZAP oraz proxy mitmproxy do własnego ruchu.",
+   "programs": [
+    "trivy",
+    "checkov",
+    "lynis",
+    "nft",
+    "ufw",
+    "checkdmarc",
+    "testssl.sh",
+    "mdn-http-observatory-scan",
+    "nuclei",
+    "zap",
+    "mitmdump",
+    "mitmproxy",
+    "mitmweb"
+   ]
+  },
+  {
+   "key": "security-szyfrowanie",
+   "tool": "DanacoSecurityEncryption",
+   "description": "Szyfrowanie, podpisy i ochrona prywatności. Obejmuje age, GnuPG i OpenSSL, szyfrowanie wartości w plikach przez SOPS, bazy haseł KeePassXC oraz usuwanie ukrytych metadanych programem mat2.",
+   "programs": [
+    "age",
+    "gpg",
+    "keepassxc-cli",
+    "openssl",
+    "sops",
+    "mat2"
+   ]
+  },
+  {
+   "key": "security-analiza-binarek",
+   "tool": "DanacoSecurityBinaryAnalysis",
+   "description": "Analiza złośliwego oprogramowania i plików binarnych bez uruchamiania. Zawiera Ghidrę, jadx, capa, reguły YARA oraz narzędzia oletools do makr VBA, obiektów OLE, odnośników DDE i plików RTF.",
+   "programs": [
+    "capa",
+    "ghidra-headless",
+    "jadx",
+    "mraptor",
+    "msodde",
+    "oleid",
+    "oleobj",
+    "olevba",
+    "rtfobj",
+    "yr"
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "key": "tests-jednostkowe-pokrycie",
+   "tool": "DanacoTestsUnitCoverage",
+   "description": "Testy jednostkowe i integracyjne oraz pomiar pokrycia kodu. Skupia pytest, Jest, Vitest, Hypothesis, Bats, cargo-nextest, gotestsum i pgTAP oraz raporty pokrycia coverage, lcov, gcovr, llvm-cov i diff-cover.",
+   "programs": [
+    "jest",
+    "vitest",
+    "pytest",
+    "hypothesis",
+    "bats",
+    "cargo-nextest",
+    "gotestsum",
+    "pg_prove",
+    "cargo-llvm-cov",
+    "coverage",
+    "diff-cover",
+    "gcovr",
+    "kcov",
+    "lcov",
+    "llvm-cov"
+   ]
+  },
+  {
+   "key": "tests-mutacje-fuzzing",
+   "tool": "DanacoTestsMutationFuzzing",
+   "description": "Sprawdzanie, czy testy łapią błędy, i szukanie awarii losowymi danymi. Gromadzi testy mutacyjne w Stryker, mutmut, pitest, cargo-mutants i Infection oraz fuzzing AFL++, honggfuzz, cargo-fuzz, Jazzer i radamsa.",
+   "programs": [
+    "cargo-mutants",
+    "go-mutesting",
+    "gremlins",
+    "infection",
+    "mutmut",
+    "pitest",
+    "stryker",
+    "afl-fuzz",
+    "cargo-fuzz",
+    "hfuzz-clang",
+    "hfuzz-clang++",
+    "hfuzz-g++",
+    "hfuzz-gcc",
+    "honggfuzz",
+    "jazzer",
+    "radamsa"
+   ]
+  },
+  {
+   "key": "tests-api-obciazenie",
+   "tool": "DanacoTestsApiLoad",
+   "description": "Testy API, protokołów i obciążenia. Obejmuje Hurl, Newman, Schemathesis i atrapy Prism, zgodność HTTP/2 i WebSocket, serwery IMAP i SMTP, testy obciążeniowe w k6, Locust i autocannon oraz pomiary czasu poleceń hyperfine.",
+   "programs": [
+    "newman",
+    "hurl",
+    "hurlfmt",
+    "prism",
+    "schemathesis",
+    "imaptest",
+    "swaks",
+    "h2spec",
+    "wstest",
+    "autocannon",
+    "k6",
+    "locust",
+    "hyperfine"
+   ]
+  },
+  {
+   "key": "tests-przegladarka-aplikacje",
+   "tool": "DanacoTestsBrowserApps",
+   "description": "Testy interfejsu w przeglądarce i w aplikacjach. Zawiera Playwright, WebdriverIO, geckodriver, Appium i Maestro dla aplikacji mobilnych, tauri-driver, skrypty Selenium, Web Platform Tests oraz jednorazową maszynę Windows.",
+   "programs": [
+    "playwright",
+    "wdio",
+    "geckodriver",
+    "appium",
+    "maestro",
+    "tauri-driver",
+    "python-automatyzacja",
+    "wpt",
+    "maszyna-windows"
+   ]
+  },
+  {
+   "key": "tests-strony-jakosc",
+   "tool": "DanacoTestsWebsiteQuality",
+   "description": "Kontrola jakości stron, dostępności i wyglądu. Skupia Lighthouse, lhci, Unlighthouse i sitespeed.io, audyty WCAG w axe, pa11y i IBM Equal Access oraz porównania zrzutów w BackstopJS, odiff i reg-cli.",
+   "programs": [
+    "achecker",
+    "axe",
+    "pa11y",
+    "pa11y-ci",
+    "backstop",
+    "odiff",
+    "reg-cli",
+    "lighthouse",
+    "lhci",
+    "unlighthouse",
+    "unlighthouse-ci",
+    "sitespeed.io"
+   ]
+  }
+ ],
+ "video": [
+  {
+   "key": "video-ffmpeg-kontenery",
+   "tool": "DanacoVideoFfmpegContainers",
+   "description": "Podstawowa obróbka plików wideo. Gromadzi FFmpeg i ffprobe, kontenery MP4 w MP4Box i MKV w MKVToolNix, napisy SRT, bibliotekę PyAV oraz pobieranie filmów programem yt-dlp.",
+   "programs": [
+    "ffmpeg",
+    "ffprobe",
+    "MP4Box",
+    "qt-faststart",
+    "mkvextract",
+    "mkvinfo",
+    "mkvmerge",
+    "mkvpropedit",
+    "mkvtoolnix-gui",
+    "srt",
+    "pyav",
+    "yt-dlp"
+   ]
+  },
+  {
+   "key": "video-kodowanie-strumienie",
+   "tool": "DanacoVideoEncodingStreaming",
+   "description": "Kodowanie AV1, pomiar jakości i strumieniowanie. Obejmuje SVT-AV1, ab-av1 i av1an, animowane GIF w gifski, metryki VMAF i UVQ oraz przygotowanie strumieni DASH i HLS przez GPAC i Shaka Packager.",
+   "programs": [
+    "SvtAv1EncApp",
+    "ab-av1",
+    "av1an",
+    "gifski",
+    "ffmpeg-quality-metrics",
+    "uvq",
+    "gpac",
+    "shaka-mpd-generator",
+    "shaka-packager"
+   ]
+  },
+  {
+   "key": "video-montaz",
+   "tool": "DanacoVideoEditing",
+   "description": "Montaż i automatyczna obróbka filmów. Zawiera Kdenlive, Shotcut i melt, wycinanie ciszy auto-editor, kadrowanie pionowe verthor, stabilizację Gyroflow, napisy pycaps, maski SAM3, Natron i skrypty MoviePy.",
+   "programs": [
+    "kdenlive",
+    "melt",
+    "shotcut",
+    "NatronRenderer",
+    "auto-editor",
+    "verthor",
+    "gyroflow",
+    "pycaps",
+    "python-wideo",
+    "sam3"
+   ]
+  },
+  {
+   "key": "video-animacja",
+   "tool": "DanacoVideoAnimation",
+   "description": "Animacje renderowane z kodu i z projektów. Skupia Remotion, HyperFrames, Manim, Lottie, Synfig, Pencil2D, Glaxnimate, scenę three.js oraz ruch kamery 2.5D z mapy głębi.",
+   "programs": [
+    "anim-klatki",
+    "glaxnimate",
+    "hyperframes",
+    "lottie-convert",
+    "lottie-pakuj",
+    "manim",
+    "pencil2d",
+    "python-animacja",
+    "python-lottie",
+    "remotion",
+    "scena-wideo",
+    "synfig",
+    "depthflow"
+   ]
+  },
+  {
+   "key": "video-generowanie-awatary",
+   "tool": "DanacoVideoAvatarGeneration",
+   "description": "Generowanie wideo modelami lokalnymi i mówiące awatary. Gromadzi wideo z opisu w Wan, LTX i FastWan oraz awatary ze zdjęcia w SadTalker, LivePortrait, MuseTalk, Wav2Lip, LatentSync i FaceFusion.",
+   "programs": [
+    "fastwan",
+    "ltx-video",
+    "wan-a14b",
+    "python-awatar-ditto",
+    "python-awatar-facefusion",
+    "python-awatar-fasterlp",
+    "python-awatar-latentsync",
+    "python-awatar-liveportrait",
+    "python-awatar-musetalk",
+    "python-awatar-sadtalker",
+    "python-awatar-wav2lip"
+   ]
+  }
+ ],
+ "web": [
+  {
+   "key": "web-seo-tresc",
+   "tool": "DanacoWebsitesSeoContent",
+   "description": "SEO i treści stron. Obejmuje przeszukiwanie witryn advertools, dane z Google Search Console, podpowiedzi wyszukiwarek, frazy kluczowe, pomiar title w pikselach, analizę konkurencji, dane strukturalne oraz wyszukiwarkę internetową Danaco.",
+   "programs": [
+    "advertools",
+    "copy-konkurencja",
+    "copy-podpowiedzi",
+    "copy-serp",
+    "gsc",
+    "slowa-kluczowe",
+    "yake",
+    "extruct",
+    "danaco-search",
+    "slugify"
+   ]
+  },
+  {
+   "key": "web-przegladarka-kontrola",
+   "tool": "DanacoWebsitesBrowserValidation",
+   "description": "Przeglądarki bezgłowe i kontrola stron. Zawiera Chrome, Puppeteer i Playwright MCP, zrzuty stron, zapis do jednego pliku HTML, tokeny projektowe z żywych stron oraz walidację HTML i CSS i kontrolę odnośników.",
+   "programs": [
+    "chrome",
+    "chrome-debug",
+    "browser-use",
+    "playwright-mcp",
+    "puppeteer-node",
+    "shot-scraper",
+    "single-file",
+    "dembrandt",
+    "dembrandt-mcp",
+    "designlang",
+    "html-validate",
+    "vnu",
+    "linkinator",
+    "lychee",
+    "stylelint"
+   ]
+  },
+  {
+   "key": "web-statyczne-cms",
+   "tool": "DanacoWebsitesStaticSitesCms",
+   "description": "Witryny statyczne, blogi i systemy CMS. Skupia Astro, Hugo, Zolę, Starlight, Ghost, Wagtail i WordPress, panele Decap i Sveltia, wyszukiwarkę Pagefind, serwer jwebserver oraz aplikacje PWA.",
+   "programs": [
+    "astro-nowy",
+    "hugo",
+    "zola",
+    "starlight-nowy",
+    "decap-server",
+    "sveltia-cms",
+    "ghost",
+    "wagtail",
+    "wp",
+    "wp-playground",
+    "pagefind",
+    "jwebserver",
+    "pwabuilder"
+   ]
+  },
+  {
+   "key": "web-backend-aplikacje",
+   "tool": "DanacoWebsitesBackendFrameworks",
+   "description": "Frameworki serwerowe i gotowe aplikacje webowe. Gromadzi Django, Flask, Laravel, Symfony, Rails i FrankenPHP, backend PocketBase, platformy Frappe i Odoo, OpenProject, Vikunja oraz webhooki Stripe.",
+   "programs": [
+    "django-admin",
+    "flask",
+    "frankenphp",
+    "laravel",
+    "rails",
+    "symfony",
+    "python-web",
+    "pocketbase",
+    "odoo",
+    "openproject-run",
+    "bench",
+    "stripe",
+    "vikunja"
+   ]
+  },
+  {
+   "key": "web-frontend-komponenty",
+   "tool": "DanacoWebsitesFrontendComponents",
+   "description": "Frontend, komponenty interfejsu i rozszerzenia przeglądarki. Obejmuje Vite, Tailwind CSS, shadcn/ui, Storybook, Histoire i Ladle, szablony e-mail, bloki stron, komponenty z SVG oraz rozszerzenia dla Chrome i Firefoksa.",
+   "programs": [
+    "histoire",
+    "ladle",
+    "storybook",
+    "shadcn",
+    "motyw-shadcn",
+    "bloki-ui",
+    "email-szablon",
+    "mitosis",
+    "svgr",
+    "tailwindcss",
+    "vite",
+    "kroj-zastepczy",
+    "web-ext",
+    "chrome-webstore-upload"
+   ]
+  }
+ ]
+}

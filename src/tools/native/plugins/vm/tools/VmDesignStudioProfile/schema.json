@@ -1,0 +1,47 @@
+{
+  "tool": "VmDesignStudioProfile",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "profile": {
+        "type": "string",
+        "enum": [
+          "graphics",
+          "web",
+          "3d",
+          "animation",
+          "video"
+        ],
+        "description": "Profil sandboxa; wymagany przy starcie, przy kilku otwartych sandboxach wskazuje właściwy. Domyślnie brak."
+      },
+      "new_profile": {
+        "type": "string",
+        "enum": [
+          "graphics",
+          "web",
+          "3d",
+          "animation",
+          "video"
+        ],
+        "description": "Nowy profil sandboxa. Domyślnie brak (wymagany)."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [
+      "new_profile"
+    ],
+    "additionalProperties": false
+  },
+  "commands": null
+}

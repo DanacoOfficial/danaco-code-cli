@@ -1,0 +1,19 @@
+{
+  "name": "VmLinuxStart",
+  "plugin": "vm",
+  "short": "Uruchamia sesję maszyny Linux (Debian 13) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po oczekiwaniu w kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Linux, a nie polecenia na serwerze; sesja zajmuje gniazdo puli do wywołania VmLinuxStop.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmLinuxInfo",
+    "VmLinuxStatus",
+    "VmLinuxUpload",
+    "VmLinuxExec",
+    "VmLinuxStop"
+  ]
+}

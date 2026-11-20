@@ -1,0 +1,19 @@
+{
+  "name": "VmAndroidRun",
+  "plugin": "vm",
+  "short": "Uruchamia zainstalowaną aplikację Android po nazwie pakietu i potwierdza start, a po nieudanym starcie dołącza wiersze błędów z dziennika pakietu. Użyj do ponownego uruchomienia aplikacji albo wskazanej aktywności; instalację wykonuje VmAndroidInstall, a pełniejszy dziennik zwraca VmAndroidLogcat.",
+  "program": {
+    "key": "vm",
+    "directory": "vm"
+  },
+  "side_effects": "exec",
+  "operator": false,
+  "commands": [],
+  "related": [
+    "VmAndroidInstall",
+    "VmAndroidLogcat",
+    "VmAndroidUi",
+    "VmAndroidScreenshot",
+    "VmAndroidExec"
+  ]
+}

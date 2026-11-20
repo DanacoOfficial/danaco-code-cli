@@ -20,22 +20,28 @@ import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
-import type { Message, MessageParam, TextBlockParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
-import { createCachePort, resolveCacheKeys } from "../cache/index.ts";
+import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
+import { createCacheRequestContext, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { ModelCatalog, catalogDefaults, createAutoCompactor, resolveCoreConfig, windowInfoFor } from "../core/index.ts";
 import type { CoreConfig, ModelWindowInfo, WindowSetting } from "../core/index.ts";
 import { createSessionOps } from "./session-ops.ts";
 import type { SessionOpsRuntime } from "./session-ops.ts";
-import { createMemorySession } from "../memory/index.ts";
-import type { PipelineContext } from "./pipeline-ports.ts";
+import { createMemorySession, mergeInstructions } from "../memory/index.ts";
 import type { EventInput } from "../core/event.ts";
-import type { LoopCachePort } from "./loop.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
 import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
 import { workflowRunnerFor } from "../tools/workflow/wiring.ts";
 import { builtinWorkflowScripts } from "../tools/workflow/builtin-scripts.ts";
 import type { PermissionDecision, PermissionRequest, ToolRegistry } from "../tools/tool.ts";
+import { nativeSessions } from "../tools/bridge/session.ts";
+import type { Delivered } from "../tools/bridge/contract.ts";
+import { catalogWire, startCatalog, withStartCatalog } from "../tools/bridge/catalog.ts";
+import type { StartCatalog } from "../tools/bridge/catalog.ts";
+import { isNativeTool } from "../tools/bridge/tools.ts";
+import { CHILD_LABEL, followChild, isChildCall } from "../tools/bindings/agents/listing.ts";
+import { readSettings as readNativeSettings } from "../tools/native/core/index.ts";
+import type { PluginRegistry } from "../plugins/loader.ts";
 import { markdown, viewModel } from "../view/index.ts";
 import type { ViewModel } from "../view/index.ts";
 import { createEngineHooks } from "../hooks/engine-hooks.ts";
@@ -45,6 +51,21 @@ import { DanacoError, ok } from "../shared/index.ts";
 import { readEngineKeys } from "./keys.ts";
 import type { EngineKeys } from "./keys.ts";
 import { runLoop } from "./loop.ts";
+import { DeliveryInbox } from "./deliveries.ts";
+import { createHostWorks, fixedInput, withoutFixed } from "./host-work.ts";
+import type { HostOutcome, HostWorks } from "./host-work.ts";
+import { createNativeLink } from "./native-link.ts";
+import { loopSignals, releaseLoopSignals } from "./signals.ts";
+import type { LoopSignals } from "./signals.ts";
+import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { connectOperator } from "./operator-link.ts";
+import { operatorSessions } from "../operator/session.ts";
+import { createCacheInspector } from "../cache/inspection.ts";
+import type { CacheInspection } from "../cache/inspection.ts";
+import { createMarkerSelector, plannerName } from "../cache/planner-select.ts";
+import { SNAPSHOT_FILE } from "../cache/request-snapshot.ts";
+import { TurnDriver } from "./turns.ts";
+import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
 import { connectPrograms } from "../programs/connectors.ts";
 import type { ProgramConnectors } from "../programs/connectors.ts";
 import { registryTools, scopedRoots } from "../programs/index.ts";
@@ -74,7 +95,9 @@ import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { createTranscriptChain, loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import type { TranscriptEntryMeta } from "./transcript.ts";
-import { assembleSystemBlocks, buildSystemPrompt, describeWithheld, loadSystemInstructions } from "./instructions.ts";
+import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
+import { composeSystemPrompt } from "../cache/system-blocks.ts";
+import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
 import {
   DEFAULT_STYLE_NAME,
   buildOutputStyleRegistry,
@@ -89,11 +112,19 @@ import { danacoProgramPorts } from "../hooks/danaco/program-ports.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
+import { createCacheSession } from "../cache/session-ledger.ts";
+import { BASELINE_FILE } from "../cache/baseline.ts";
+import { settledUsage } from "../cache/usage.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
 
 type PermissionFn = (request: PermissionRequest) => Promise<PermissionDecision>;
+
+const AGENT_TOOL = "Agent";
+const HOST_RECEIPT = " (wynik nadejdzie zdarzeniem doręczenia)";
+/** Narzędzia przebudowy, których jedynym działaniem jest oczekiwanie; nie są oferowane modelowi. */
+const WAITING_TOOLS: readonly string[] = ["WaitForMcpServers"];
 
 /**
  * `permission` rozstrzyga wywołania wymagające zgody, `emit` odbiera widoki postępu narzędzi i
@@ -119,6 +150,8 @@ interface EngineOptions {
   // Wznowienie od wskazanego wpisu transkryptu (uuid): historia jest przycinana do niego włącznie.
   resumeSessionAt?: string;
   group?: string;
+  // Źródło zapytania wątku głównego w łańcuchu TTL cache; tryb usługi podaje `sdk`.
+  querySource?: string;
   // Odbiera port modelu klasyfikatora uprawnień, gdy klient API sesji jest gotowy.
   onClassifierPort?(port: ClassifierModelPort): void;
 }
@@ -138,7 +171,19 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  send(text: string, events: LoopEvents, signal: AbortSignal): Promise<LoopResult>;
+  /** Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`. */
+  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions): Promise<LoopResult>;
+  /** Jedna tura ze zdarzeń doręczenia czekających na agenta; `undefined`, gdy nic nie czeka. */
+  resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
+  settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
+  wake: WakePort;
+  /** Zdarzenia doręczenia kontekstu agenta w chwili nadejścia, dla warstwy prezentacji. */
+  /** `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
+  onDelivery(listener: (delivered: Delivered, inContext: boolean) => void): () => void;
+  signals: LoopSignals;
+  turns(): readonly TurnRecord[];
+  /** Zamyka narzędzia sesji: zadania w tle, procesy usługowe i zadania odroczone. */
+  close(reason?: string): Promise<void>;
   setModel(model: string): void;
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
@@ -149,6 +194,8 @@ interface Engine {
   resumeSession(sessionId: string): string;
   // Zmiana stylu odpowiedzi (polecenie /output-style); zwraca komunikat dla operatora.
   setOutputStyle(style: string): string;
+  /** Cache promptu sesji dla Operatora: stan z dziennika i panel liczony na żądanie. */
+  cache(): CacheInspection;
 }
 
 // Katalog nadrzędny sesji; wznowienie wczytuje transkrypt z podkatalogu o identyfikatorze sesji.
@@ -178,67 +225,94 @@ function clip(text: string, max: number): string {
   return text.slice(0, max) + `\n[output truncated: ${text.length - max} more characters]`;
 }
 
+type ToolCallResult = Awaited<ReturnType<typeof runBuiltinTool>>;
+
 /** Błąd narzędzia wraca do modelu jako wynik z oznaczeniem błędu, a nie jako wyjątek. */
+function hostOutcome(result: ToolCallResult): HostOutcome {
+  if (!result.ok) {
+    const hint = result.error.hint ? `\n${result.error.hint}` : "";
+    return { text: `${result.error.code}: ${result.error.message}${hint}`, isError: true };
+  }
+  const value = result.value;
+  const text = value.text ?? (value.data === undefined ? "(no output)" : JSON.stringify(value.data));
+  return { text, isError: value.isError === true, data: value.data, view: value.view };
+}
+
+/** Numer agenta uruchomionego narzędziem Agent; jego koniec przychodzi osobnym zdarzeniem `sub-N`. */
+function childOf(tool: string, outcome: HostOutcome): number | undefined {
+  if (tool !== AGENT_TOOL || outcome.isError) return undefined;
+  const data = outcome.data as { number?: unknown } | undefined;
+  return typeof data?.number === "number" ? data.number : undefined;
+}
+
+/** Narzędzia natywne wracają potwierdzeniem rdzenia; pozostałe wykonują się w tle jako prace `host-N`. */
 function toolExecutor(
   registry: ToolRegistry,
   options: EngineOptions,
   session: { id: string; dir: string },
   keys: EngineKeys,
+  host: HostWorks,
   hookVariables: () => Record<string, string> = () => ({}),
 ): (call: ToolCall, signal: AbortSignal) => Promise<ToolOutcome> {
-  return async (call, signal) => {
-    const context = createToolContext({
-      env: { ...options.env, ...hookVariables() },
-      cwd: options.cwd,
-      signal,
-      session,
-      emit: options.emit ?? (() => {}),
-      permission: options.permission,
+  const context = (signal: AbortSignal, emit = options.emit ?? (() => {})) =>
+    createToolContext({ env: { ...options.env, ...hookVariables() }, cwd: options.cwd, signal, session, emit, permission: options.permission });
+  const follow = (number: number): void =>
+    void host.submit(AGENT_TOOL, async (signal) => hostOutcome(ok(await followChild(number, context(signal, () => {})))), CHILD_LABEL + String(number));
+  const background = (call: ToolCall): ToolOutcome => {
+    const id = host.submit(call.name, async (signal) => {
+      const outcome = hostOutcome(await runBuiltinTool(registry, call.name, fixedInput(call.name, call.input), context(signal)));
+      const child = childOf(call.name, outcome);
+      if (child !== undefined) follow(child);
+      return outcome;
     });
-    const result = await runBuiltinTool(registry, call.name, call.input, context);
-    if (!result.ok) {
-      const hint = result.error.hint ? `\n${result.error.hint}` : "";
-      return {
-        content: clip(`${result.error.code}: ${result.error.message}${hint}`, keys.toolResultMaxChars),
-        isError: true,
-      };
-    }
-    const value = result.value;
-    const text = value.text ?? (value.data === undefined ? "(no output)" : JSON.stringify(value.data));
-    return {
-      content: clip(text, keys.toolResultMaxChars),
-      isError: value.isError === true,
-    };
+    return { content: id + HOST_RECEIPT, isError: false };
+  };
+  return async (call, signal) => {
+    const tool = registry.get(call.name);
+    if (tool !== undefined && (!isNativeTool(tool) || isChildCall(call.name, call.input))) return background(call);
+    const outcome = hostOutcome(await runBuiltinTool(registry, call.name, call.input, context(signal)));
+    return { content: clip(outcome.text, keys.toolResultMaxChars), isError: outcome.isError };
   };
 }
 
 function wireTools(registry: ToolRegistry): WireToolDefinition[] {
-  return registry.wire().map((tool) => ({
-    name: tool.name,
-    description: tool.description,
-    input_schema: { ...tool.input_schema },
-  }));
+  return registry.wire().map((tool) =>
+    withoutFixed({
+      name: tool.name,
+      description: tool.description,
+      input_schema: { ...tool.input_schema },
+    }),
+  );
+}
+
+/** Pluginy narzędzi wbudowanych załadowane przez mechanizm pluginów Code CLI. */
+function loadedBuiltinPlugins(registry: PluginRegistry): Set<string> {
+  return new Set(registry.plugins.filter((plugin) => plugin.origin === "builtin").map((plugin) => plugin.name));
+}
+
+/** Narzędzia natywne pluginów niezaładowanych przez Code CLI znikają z rejestru sesji. */
+function withholdUnloaded(registry: ToolRegistry, catalog: StartCatalog): void {
+  for (const tool of registry.list()) if (isNativeTool(tool) && !catalog.pluginOf.has(tool.name)) registry.unregister(tool.name);
 }
 
 /**
  * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
- * pierwszy blok `system`. Instrukcje projektu (`DANACO.md`) wchodzą na końcu, o ile istnieją.
+ * pierwszy blok `system`. Część stała leży przed markerem granicy, katalog roboczy i platforma za
+ * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją; marker usuwa plan cache.
  */
-function systemPrompt(keys: EngineKeys, cwd: string, instructions = ""): string {
-  const base = `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
-  return instructions.trim() === "" ? base : `${base}\n\nProject instructions:\n\n${instructions}`;
+function systemPrompt(keys: EngineKeys, cwd: string, instructions = "", boundaryMarker = SYSTEM_PROMPT_DYNAMIC_BOUNDARY): string {
+  return composeSystemPrompt({ stable: [keys.systemPrompt], dynamic: [`Working directory: ${cwd}\nPlatform: ${process.platform}`], instructions }, boundaryMarker);
 }
 
 /**
- * Prefiks stały promptu z uwzględnieniem stylu odpowiedzi do granicy statyczny/dynamiczny: styl spoza
- * domyślnego może zdjąć instrukcje kodu (shouldKeepCodingInstructions) i dodać własny prompt
- * (outputStylePrompt). Styl domyślny (null) daje prompt bazowy, katalog roboczy i platformę bez zmian.
+ * Część stała treści systemowej z uwzględnieniem stylu odpowiedzi: styl spoza domyślnego może zdjąć
+ * instrukcje kodu (shouldKeepCodingInstructions) i dodać własny prompt (outputStylePrompt); styl
+ * domyślny (null) zostawia prompt bazowy bez zmian.
  */
-function styledSystemBase(keys: EngineKeys, cwd: string, style: OutputStyle | null): string {
+function styledSystemBase(keys: EngineKeys, style: OutputStyle | null): string {
   const coding = shouldKeepCodingInstructions(style) ? keys.systemPrompt : "";
   const stylePrompt = outputStylePrompt(style) ?? "";
-  const head = [coding, stylePrompt].filter((part) => part.trim() !== "").join("\n\n");
-  return `${head}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
+  return [coding, stylePrompt].filter((part) => part.trim() !== "").join("\n\n");
 }
 
 /** Buduje rejestr stylów odpowiedzi z warstw konta i projektu i wybiera styl ze zmiennej wyboru. */
@@ -308,6 +382,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     : { pluginDirs: [], containerDirs: [] };
   const pluginHost = createPluginHost({ sources: pluginSources, enabled: pluginValues.ENABLED, projectDir: options.cwd, fs: pluginFs });
   const pluginSkillSource = { skillDirectories: () => pluginHost.registry().plugins.flatMap((plugin) => plugin.components.skillDirs) };
+  // Wykaz startowy obejmuje wyłącznie pluginy wbudowane załadowane przez mechanizm pluginów; pole `tools` zostaje bez opisów.
+  const toolCatalog = startCatalog(options.env, loadedBuiltinPlugins(pluginHost.registry()));
+  withholdUnloaded(registry, toolCatalog);
 
   // Umiejętności: katalog projektu, użytkownika, lista DIRS i katalogi z pluginów; projekt przesłania resztę.
   const skillValues = readGroup(SKILLS, options.env);
@@ -349,7 +426,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       await programs.settled();
     },
   };
-  for (const tool of registryTools(programsRuntime)) registry.register(tool);
+  for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   // Zasoby MCP: podmiana wariantów domyślnych (pusty provider) na warianty z realnym providerem połączeń.
   for (const tool of mcpTools(programs.provider)) {
     registry.unregister(tool.name);
@@ -358,9 +435,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
   const coreConfig: CoreConfig = resolveCoreConfig(options.env);
   const catalog = await loadModelCatalog(options.env);
-  const cachePort = createCachePort(cacheKeys);
-  // Tor subskrypcji (logowanie tokenem) wydłuża TTL cache; apiKey/apiKeyHelper go nie wydłuża.
-  const subscriber = auth?.kind === "token";
+  const cachePlanner = createMarkerSelector(plannerName(options.env), cacheKeys);
+  const cacheRequest = createCacheRequestContext({
+    env: options.env,
+    cwd: options.cwd,
+    keys: cacheKeys,
+    accounts: gateway,
+    group,
+    resumed: options.resume !== undefined,
+    ...(options.querySource !== undefined ? { mainSource: options.querySource } : {}),
+    journal: () => ({ journal, sessionId: session.id }),
+    selectMarkers: cachePlanner.select,
+  });
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const withheldNotice = describeWithheld(loadedInstructions);
   if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
@@ -388,21 +474,23 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const restored = sourceFile === undefined ? undefined : loadTranscript(sourceFile);
   let model = options.model ?? restored?.model ?? keys.model;
   const history: MessageParam[] = restored ? [...restored.messages] : [];
+  const turnRecords: TurnRecord[] = restored?.turns ? [...restored.turns] : [];
   // Wznowienie od wpisu: przycina historię do wpisu o danym uuid włącznie (parytet --resume-session-at).
   if (options.resumeSessionAt !== undefined && restored?.entries !== undefined) {
     const cut = restored.entries.findIndex((entry) => entry.uuid === options.resumeSessionAt);
     if (cut >= 0) {
       const keep = restored.entries.slice(0, cut + 1).filter((entry) => entry.type === "user" || entry.type === "assistant").length;
       if (keep < history.length) history.splice(keep, history.length - keep);
+      const kept = turnRecords.filter((turn) => turn.index === null || turn.index < history.length);
+      turnRecords.splice(0, turnRecords.length, ...kept);
     }
   }
   options.onClassifierPort?.(classifierModelPort((params, call) => client.messages.create(params, call), () => model));
   // Dziennik żądań jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = openJournal(keys.journalBackend as JournalBackend, join(session.dir, keys.journalFile));
   await journal.load();
-  // Operacje sesji A2: granice tur, tożsamość fork/root i wznowienie przerwanej tury.
+  // Operacje sesji A2: tożsamość fork/root i rozwidlenie; granice tur prowadzi TurnDriver.
   const sessionOps: SessionOpsRuntime = createSessionOps({ sessionId: session.id, resume: options.resume, cwd: options.cwd, config: coreConfig });
-  if (restored) sessionOps.recordMessages(history);
   // Łańcuch wpisów transkryptu (uuid/parentUuid) zasilany ziarnem wznowienia; tytuł z hooka sesji.
   const chain = createTranscriptChain({ entries: restored?.entries ?? [], boundaries: restored?.compactBoundaries ?? [] });
   let chainedCount = (restored?.entries ?? []).filter((entry: TranscriptEntryMeta) => entry.type === "user" || entry.type === "assistant").length;
@@ -422,23 +510,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }
   };
   appendInputs(memorySession.loadedEvents("session_start"));
+  const projectInstructions = (): string => mergeInstructions(memorySession.files());
   // Okno modelu A4 dla bieżącego modelu; `windowSetting` nieustawione → zachowanie `auto`.
   const windowFor = (name: string): ModelWindowInfo => windowInfoFor({ contextWindow: catalog.contextWindowOf(name), maxOutputTokens: catalog.maxOutputOf(name).default }, coreConfig);
   const windowSetting: WindowSetting = undefined;
-  // Pierwsze żądanie po wznowieniu rozgrzewa prefiks cache; dalej źródło to `sdk`.
-  let firstRequest = options.resume !== undefined;
-  const pipelineContextFor = (): PipelineContext => {
-    const querySource = firstRequest ? "resume_cache_warm" : "sdk";
-    firstRequest = false;
-    return { querySource, subscriber, usingOverage: false, window: windowFor(model), windowSetting, coreConfig };
-  };
-  // Port cache pętli: jedna instancja degradacji na sesję; kontekst TTL/rozmieszczenia liczony na żądanie.
-  const loopCache: LoopCachePort = {
-    prepare: (params) => cachePort.prepare(params, pipelineContextFor()),
-    placementFactsOf: (plan) => cachePort.placementFactsOf(plan),
-    onWireError: (status, message, facts) => cachePort.onWireError(status, message, facts),
-    onRetrySucceeded: () => cachePort.onRetrySucceeded(),
-  };
   // Cel zapisu transkryptu; polecenie /resume przełącza go na katalog wznawianej sesji.
   let saveTarget = historyFile;
   const persist = (): void => {
@@ -454,24 +529,29 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       compactBoundaries: [...chain.boundaries()],
       identity: sessionOps.identityView(),
       ...(sessionTitle !== undefined ? { title: sessionTitle } : {}),
+      turns: turnRecords,
     });
   };
-  // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
-  // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
-  const recordUsage = (message: Message, requestId: string): void => {
+  // Każda odpowiedź modelu, także na żądanie kompaktacji, zapisuje znormalizowane zużycie jako
+  // `usage.settled` (z niego księga kosztów odtwarza koszt) i wynik cache jako zdarzenia `cache.*`.
+  // Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
+  const record = (type: string, payload: unknown, requestId?: string): void => {
     const now = Date.now();
     const event: EnvelopedEvent = {
       seq: journal.lastSeq + 1,
       logicalTs: now,
       wallTs: now,
       sessionId: session.id,
-      type: "usage.settled",
-      requestId,
-      actor: "model",
-      payload: { requestId, model, modelCode: model, attempt: 1, usage: message.usage, usageNormalized: cachePort.normalizeUsage(message.usage) },
+      type,
+      ...(requestId !== undefined ? { requestId } : {}),
+      actor: type === "usage.settled" ? "model" : "system",
+      payload,
     };
     journal.append(event);
   };
+  const recordUsage = (message: Message, requestId: string): void =>
+    record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
+  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay(), planner: cachePlanner.name, baseline: () => join(session.dir, BASELINE_FILE) });
   // Porty programów hooków (bramy zasobów i agenci Stop) z zasobami zbudowanymi przez integratora;
   // katalogi pochodne wylicza środowisko. Zestaw minimalny: katalog konfiguracji, plik ról, konto
   // procesu i katalog zapasowy stanu. Porty rejestrują się tylko dla programów obecnych w katalogu hooków.
@@ -525,7 +605,143 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       ).behavior === "allow"
     );
   };
-  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, () => hooks.variables()), { confirm, notify });
+  const hostWorks = createHostWorks({
+    directory: () => session.dir,
+    settings: () => readNativeSettings({ ...options.env, ...hooks.variables() }),
+    deliver: (event) => native.deliver(event),
+    now: () => Date.now(),
+  });
+  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify });
+  const signals = loopSignals(session.id);
+  const inbox = new DeliveryInbox({
+    batchEvents: keys.deliveryBatchEvents,
+    batchChars: keys.deliveryBatchChars,
+    queueEvents: keys.deliveryQueueEvents,
+    wakeDelayMs: keys.deliveryWakeDelayMs,
+  });
+  const native = createNativeLink({
+    sessions: nativeSessions,
+    inbox,
+    // Hooki `PostToolUse` i `PostToolUseFailure` widzą wynik zadania w tle, a ich treści wchodzą do rozmowy z wynikiem.
+    async review(delivered) {
+      const event = delivered.event;
+      if (event.type !== "result") return [];
+      const notes = await hooks.delivered({ workId: event.id, tool: event.tool, text: delivered.text, isError: event.isError }, new AbortController().signal, { notify });
+      return notes.map((note) => "<system-reminder>\n" + note + "\n</system-reminder>");
+    },
+    context: () => ({
+      env: { ...options.env, ...hooks.variables() },
+      cwd: options.cwd,
+      session,
+      permission: options.permission,
+      emit: options.emit ?? (() => {}),
+    }),
+    hostWorks: () => hostWorks.active(),
+  });
+  const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: cachePlanner.name, file: () => join(session.dir, SNAPSHOT_FILE) });
+  const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+    native.attach();
+    // Pamięć A3: ponowne ładowanie instrukcji po zmianie plików albo katalogu (dryf prefiksu cache).
+    if (memorySession.reloadForCwd(options.cwd)) appendInputs(memorySession.loadedEvents("file_changed"));
+    // Autokompaktacja A4: próg z okna bieżącego modelu zamiast stałego progu w tokenach.
+    const autoCompactor = createAutoCompactor({ model, window: windowFor(model), setting: windowSetting, config: coreConfig });
+    const stable = withStartCatalog(styledSystemBase(keys, outputStyle), toolCatalog);
+    return runLoop({
+      model,
+      maxTokens: keys.maxTokens,
+      maxTurns: keys.maxTurns,
+      system: systemPrompt({ ...keys, systemPrompt: stable }, options.cwd, projectInstructions(), cacheKeys.boundaryMarker),
+      tools: catalogWire(wireTools(registry), toolCatalog),
+      history,
+      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(cacheInspector.observe(client.messages.withIdentity(next)), { signal: abort })),
+      execute,
+      prepare: cacheRequest.prepare,
+      compaction: {
+        thresholdTokens: keys.autoCompactTokens,
+        maxTokens: keys.compactMaxTokens,
+        prompt: keys.compactPrompt,
+      },
+      shouldCompact: (used) => autoCompactor.shouldCompact(used),
+      classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
+      recovery: cacheSession.recovery,
+      // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
+      events: {
+        ...events,
+        request(sent) {
+          events.request?.(sent);
+          recordUsage(sent.message, sent.requestId);
+          cacheSession.settle(sent);
+        },
+        compaction(outcome) {
+          events.compaction?.(outcome);
+          cacheSession.compacted(outcome);
+        },
+        compacted(before) {
+          events.compacted?.(before);
+          const now = Date.now();
+          journal.append({ seq: journal.lastSeq + 1, logicalTs: now, wallTs: now, sessionId: session.id, type: "context.compacted", actor: "model", payload: autoCompactor.compacted(before, 0, 0, "") });
+        },
+      },
+      deliveries: () => driver.step(),
+      signal,
+    });
+  };
+  // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
+  const finished = async (turn: FinishedTurn, signal: AbortSignal): Promise<void> => {
+    const stop = await hooks.run("Stop", { stop_reason: turn.result.end }, signal);
+    for (const notice of stop.notices) notify(notice);
+    await native.turnEnded(turn).catch((failure: unknown) => notify(failure instanceof Error ? failure.message : String(failure)));
+  };
+  const driver: TurnDriver = new TurnDriver({
+    history,
+    inbox,
+    signals,
+    turns: turnRecords,
+    now: () => Date.now(),
+    loop,
+    async prompt(text, signal) {
+      const prompt = await hooks.prompt(text, signal, { notify, title });
+      const hookDirectory = hooks.variables()["DANACO_SESSION"];
+      if (hookDirectory) session.dir = hookDirectory;
+      return prompt;
+    },
+    blocked: notify,
+    finished,
+    async saved() {
+      persist();
+      await journal.flush();
+    },
+    background: () => native.background(),
+    compacted: () => native.compacted(),
+  });
+  // Sesja Operatora dostaje sygnały tur, wejście wiadomości, model sesji i wydawanie kolejki poza końcem tury.
+  const operatorDirectory = session.dir;
+  const disconnectOperator = connectOperator({
+    session: operatorSessions.for(operatorDirectory),
+    signals,
+    driver,
+    history,
+    cwd: options.cwd,
+    instructions: projectInstructions(),
+    model: { stream: (params, abort) => client.messages.stream(params, { signal: abort }), sessionModel: () => model, maxTokens: () => keys.maxTokens },
+    native: () => native.attach().native,
+    sideEffects: (tool) => registry.get(tool)?.sideEffects,
+    release: (turnId) => native.release(turnId, native.background() === 0 && !inbox.wakeful),
+    now: () => Date.now(),
+  });
+  // Wznowienie otwiera narzędzia sesji od razu: zadania utracone i odtworzone wybudzają agenta bez wiadomości Operatora.
+  if (options.resume !== undefined) native.attach();
+  let injected = 0;
+  registerConversation(
+    session.id,
+    createConversation({
+      driver,
+      dir: () => session.dir,
+      inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
+      saved: persist,
+      now: () => Date.now(),
+    }),
+  );
   return {
     get model() {
       return model;
@@ -547,6 +763,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     accounts,
     group,
     gateway,
+    cache: () => cacheInspector.inspect(journal.replay()),
     setModel(next) {
       model = next;
     },
@@ -561,25 +778,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       return `Reloaded ${skills.length} skill(s).`;
     },
     rewind() {
-      try {
-        const ended = sessionOps.turns().filter((turn) => turn.endedSeq !== undefined);
-        if (ended.length === 0) return "No completed turn to rewind.";
-        const target = ended[ended.length - 2];
-        if (target === undefined) {
-          history.splice(0, history.length);
-        } else {
-          const { replay } = sessionOps.rewindTo(target.turnId);
-          history.splice(0, history.length, ...replay);
-        }
-        sessionOps.recordMessages(history);
-        persist();
-        return target === undefined ? "Rewound to the start of the conversation." : "Rewound the conversation by one turn.";
-      } catch (failure) {
-        return `Rewind failed: ${String(failure)}`;
-      }
+      const last = [...driver.turns()].reverse().find((turn) => turn.endedAt !== null);
+      if (last === undefined) return "No completed turn to rewind.";
+      const cut = driver.truncate(last.number);
+      if (cut === undefined) return "The last turn was summarized by compaction and cannot be rewound.";
+      persist();
+      return cut.index === 0 ? "Rewound to the start of the conversation." : "Rewound the conversation by one turn.";
     },
     fork() {
       try {
+        sessionOps.recordMessages(history);
         const { newSessionId, replay } = sessionOps.fork();
         const dir = join(sessionRootOf(keys), newSessionId);
         mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -590,6 +798,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
           savedAt: new Date().toISOString(),
           messages: [...replay],
           identity: sessionOps.identityView(),
+          turns: turnRecords.map((turn) => ({ ...turn })),
         });
         return `Forked session ${newSessionId}; resume it with --resume ${newSessionId}.`;
       } catch (failure) {
@@ -600,11 +809,11 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       try {
         const loaded = loadTranscript(transcriptPath(join(sessionRootOf(keys), sessionId), keys.transcriptFile));
         history.splice(0, history.length, ...loaded.messages);
+        turnRecords.splice(0, turnRecords.length, ...(loaded.turns ?? []));
         session.id = sessionId;
         session.dir = join(sessionRootOf(keys), sessionId);
         saveTarget = transcriptPath(session.dir, keys.transcriptFile);
         if (loaded.model) model = loaded.model;
-        sessionOps.recordMessages(history);
         return `Resumed session ${sessionId}.`;
       } catch (failure) {
         return `Cannot resume ${sessionId}: ${String(failure)}`;
@@ -614,90 +823,26 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       outputStyle = selectOutputStyle(outputStyleRegistry, style);
       return `Output style set to ${outputStyle?.name ?? DEFAULT_STYLE_NAME}.`;
     },
-    async send(text, events, signal) {
+    async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
-      const prompt = await hooks.prompt(text, signal, { notify, title });
-      const hookDirectory = hooks.variables()["DANACO_SESSION"];
-      if (hookDirectory) session.dir = hookDirectory;
-      if (prompt.blocked) {
-        notify(prompt.reason);
-        return { end: "completed", turns: 0, last: undefined };
-      }
-      // Pamięć A3: ponowne ładowanie instrukcji po zmianie plików/katalogu (dryf prefiksu cache).
-      if (memorySession.reloadForCwd(options.cwd)) appendInputs(memorySession.loadedEvents("file_changed"));
-      // Granica promptu A6: system jako bloki statyczny/dynamiczny ze znacznikiem granicy plannera A1.
-      const parts = buildSystemPrompt(styledSystemBase(keys, options.cwd, outputStyle), memorySession, { withheld: loadedInstructions.withheld });
-      const systemBlocks: TextBlockParam[] = assembleSystemBlocks(parts, cacheKeys.boundaryMarker);
-      // Autokompaktacja A4: próg z okna bieżącego modelu zamiast stałej 750000.
-      const autoCompactor = createAutoCompactor({ model, window: windowFor(model), setting: windowSetting, config: coreConfig });
-      // Granica tury A2: indeks pierwszej wiadomości tury i identyfikatory żądań do przypięcia.
-      const startedSeq = history.length;
-      history.push({ role: "user", content: prompt.content });
-      let turnOpen = false;
-      try {
-        sessionOps.recordMessages(history);
-        sessionOps.beginTurn(startedSeq);
-        turnOpen = true;
-      } catch (failure) {
-        notify(`Session turn bookkeeping failed to start: ${String(failure)}`);
-      }
-      const requestIds: string[] = [];
-      let compacted = false;
-      // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
-      const recording: LoopEvents = {
-        ...events,
-        message(message, requestId) {
-          events.message?.(message, requestId);
-          requestIds.push(requestId);
-          recordUsage(message, requestId);
-        },
-        compacted(before) {
-          events.compacted?.(before);
-          compacted = true;
-          const now = Date.now();
-          journal.append({ seq: journal.lastSeq + 1, logicalTs: now, wallTs: now, sessionId: session.id, type: "context.compacted", actor: "model", payload: autoCompactor.compacted(before, 0, 0, "") });
-        },
-      };
-      try {
-        const result = await runLoop({
-          model,
-          maxTokens: keys.maxTokens,
-          maxTurns: keys.maxTurns,
-          system: systemBlocks,
-          tools: wireTools(registry),
-          history,
-          send: (params, abort) => client.messages.stream(params, { signal: abort }),
-          execute,
-          cache: loopCache,
-          compaction: {
-            thresholdTokens: keys.autoCompactTokens,
-            maxTokens: keys.compactMaxTokens,
-            prompt: keys.compactPrompt,
-          },
-          shouldCompact: (used) => autoCompactor.shouldCompact(used),
-          classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
-          events: recording,
-          signal,
-        });
-        // Hook `Stop` zamyka turę; jego komunikaty trafiają do operatora.
-        const stop = await hooks.run("Stop", { stop_reason: result.end }, signal);
-        for (const notice of stop.notices) notify(notice);
-        return result;
-      } finally {
-        if (turnOpen) {
-          try {
-            sessionOps.recordMessages(history);
-            sessionOps.endTurn(requestIds, compacted);
-          } catch (failure) {
-            notify(`Session turn bookkeeping failed to close: ${String(failure)}`);
-          }
-        }
-        persist();
-        await journal.flush();
-      }
+      return driver.send(text, events, signal, sendOptions);
+    },
+    resume: (events, signal) => driver.resume(events, signal),
+    settle: (events, signal) => driver.settle(events, signal),
+    wake: driver.wake,
+    onDelivery: (listener) => native.watch(listener),
+    signals,
+    turns: () => driver.turns(),
+    async close(reason) {
+      disconnectOperator();
+      operatorSessions.close(operatorDirectory);
+      hostWorks.close();
+      await native.close(reason);
+      releaseLoopSignals(session.id);
+      releaseConversation(session.id);
     },
   };
 }
 
-export { createEngine, systemPrompt };
+export { createEngine, styledSystemBase, systemPrompt };
 export type { Engine, EngineOptions, PermissionFn };

@@ -1,0 +1,171 @@
+{
+  "name": "web",
+  "title": "Sieć",
+  "version": "1.1.0",
+  "kind": "program",
+  "family": null,
+  "programs": [
+    "web"
+  ],
+  "description": "Pobieranie stron i danych spod adresów http i https z wyborem wycinka treści, pamięcią podręczną sesji i blokadą adresów lokalnych oraz prywatnych.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "Fetch",
+      "short": "Pobiera stronę albo dane spod znanego adresu http lub https i zwraca treść główną jako markdown albo wybrany wycinek: sekcję, akapity na zadany temat, tabelę, odnośniki, nagłówki odpowiedzi lub fragment JSON. Użyj, gdy adres źródła jest znany; adresy stron na dany temat znajdzie SearchWeb, a pliki lokalne czyta Read.",
+      "program": "web",
+      "path": "tools/Fetch",
+      "side_effects": "network",
+      "operator": false,
+      "commands": []
+    }
+  ],
+  "skills": [
+    {
+      "name": "fetch",
+      "tool": "Fetch",
+      "path": "tools/Fetch/SKILL.md",
+      "description": "Pobiera strony i dane spod adresów http i https i zwraca treść główną jako markdown albo jej wycinek: sekcję, akapity najtrafniejsze dla zapytania, trafienia wyrażenia regularnego, wycinek JSON, zarys, nagłówki, odnośniki, tabele lub metadane; do 10 adresów naraz, z pamięcią podręczną sesji. Używaj, gdy pada „pobierz tę stronę”, „co jest pod tym adresem”, „przeczytaj dokumentację z adresu”, „wyciągnij tabelę ze strony”, „sprawdź nagłówki odpowiedzi”, oraz gdy znasz adres źródła."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_TOOLS_WEB_ALLOWED_HOSTS",
+      "default": "pusta",
+      "description": "lista hostów dozwolonych (z poddomenami); niepusta blokuje pozostałe",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_BLOCKED_HOSTS",
+      "default": "puste",
+      "description": "hosty i sieci (`adres/prefiks`) zablokowane",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_BATCH_MAX",
+      "default": "10",
+      "description": "adresy w wywołaniu i pobrania równoległe",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_BATCH_WORKERS",
+      "default": "4",
+      "description": "adresy w wywołaniu i pobrania równoległe",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_CACHE_MAX_BYTES",
+      "default": "67108864",
+      "description": "termin ważności i rozmiar pamięci podręcznej pobrań",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_CACHE_TTL_S",
+      "default": "900",
+      "description": "termin ważności i rozmiar pamięci podręcznej pobrań",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_MAX_BYTES",
+      "default": "2097152",
+      "description": "największa pobierana treść po dekompresji",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_MAX_REDIRECTS",
+      "default": "5",
+      "description": "ponowienia i przekierowania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_RETRIES",
+      "default": "1",
+      "description": "ponowienia i przekierowania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu pobrania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_FETCH_USER_AGENT",
+      "default": "Danaco Code CLI",
+      "description": "nazwa klienta i dodatkowy certyfikat CA",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_HOSTS_DENIED",
+      "default": "puste",
+      "description": "hosty i sieci (`adres/prefiks`) zablokowane",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_LOCAL_ALLOWED",
+      "default": "wyłączona",
+      "description": "zgoda na adresy lokalne i prywatne",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_MAX_RESPONSE_BYTES",
+      "default": "2097152",
+      "description": "największa pobierana treść po dekompresji",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_QUERY_LIMIT",
+      "default": "5",
+      "description": "akapity wybierane przez `query`",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_SEARCH_CACHE_TTL_S",
+      "default": "900",
+      "description": "termin ważności wyników wyszukiwania w sesji",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_SEARCH_DEFAULT_LIMIT",
+      "default": "8",
+      "description": "liczba wyników i długość fragmentu",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_SEARCH_ENABLED",
+      "default": "włączone",
+      "description": "włączenie i adres dostawcy wyszukiwania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_SEARCH_MAX_LIMIT",
+      "default": "10",
+      "description": "liczba wyników i długość fragmentu",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_SEARCH_MAX_SNIPPET",
+      "default": "160",
+      "description": "liczba wyników i długość fragmentu",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_SEARCH_URL",
+      "default": "https://html.duckduckgo.com/html/",
+      "description": "włączenie i adres dostawcy wyszukiwania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_TIMEOUT_S",
+      "default": "30",
+      "description": "limit czasu pobrania",
+      "source": "web/README.md"
+    },
+    {
+      "name": "DANACO_TOOLS_WEB_TLS_CA_FILE",
+      "default": "brak",
+      "description": "nazwa klienta i dodatkowy certyfikat CA",
+      "source": "web/README.md"
+    }
+  ]
+}

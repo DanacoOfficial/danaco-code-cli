@@ -74,3 +74,21 @@ test("a failed creation leaves no signal handlers behind", async () => {
   ).rejects.toThrow("no account");
   expect(signals.handlers.size).toBe(0);
 });
+
+test("a shutdown stops the tools of the session first and waits until they have settled", async () => {
+  const calls: string[] = [];
+  let settle: () => void = () => {};
+  const engine = Object.assign(fakeEngine(calls), {
+    close(reason?: string): Promise<void> {
+      calls.push("tools: " + String(reason));
+      return new Promise<void>((resolve) => (settle = resolve)).then(() => void calls.push("tools settled"));
+    },
+  });
+  const booted = await bootSession({ ...base, create: async () => engine, signals: null });
+  const ending = booted.shutdown("operator quit");
+  expect(calls).toEqual(["tools: operator quit", "programs", "gateway"]);
+  settle();
+  await ending;
+  await booted.shutdown();
+  expect(calls).toEqual(["tools: operator quit", "programs", "gateway", "tools settled"]);
+});

@@ -1,0 +1,181 @@
+{
+  "tool": "CodeAnalyze",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "check",
+          "show",
+          "format",
+          "tools"
+        ],
+        "description": "Polecenie: check (uruchamia kontrole i zapisuje analizę z werdyktem); show (pokazuje ustalenia zapisanej analizy z filtrem i przesunięciem); format (formatuje pliki narzędziem projektu: bez plan_id podgląd, z plan_id wykonanie); tools (wykaz narzędzi analizy wykrytych w projekcie, bez uruchamiania). Domyślnie check."
+      },
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy."
+      },
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 500,
+        "description": "Pliki i katalogi objęte operacją, względem katalogu projektu. Domyślnie cały projekt."
+      },
+      "changed_only": {
+        "type": "boolean",
+        "description": "Ogranicza zakres do plików zmienionych i nowych względem ostatniej rewizji git. Domyślnie false."
+      },
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "lint",
+            "types",
+            "format",
+            "complexity",
+            "duplication"
+          ]
+        },
+        "maxItems": 5,
+        "description": "Kontrole do wykonania. Domyślnie wszystkie."
+      },
+      "include_tests": {
+        "type": "boolean",
+        "description": "Obejmuje pliki testów kontrolą duplikacji. Domyślnie false."
+      },
+      "complexity_max": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000,
+        "description": "Próg złożoności cyklomatycznej funkcji, nie wyższy niż w polityce Operatora. Domyślnie próg polityki (15)."
+      },
+      "fail_on": {
+        "type": "string",
+        "enum": [
+          "error",
+          "warning"
+        ],
+        "description": "Najniższa waga ustalenia dająca werdykt FAIL; polityka Operatora może wymusić warning. Domyślnie error."
+      },
+      "min_severity": {
+        "type": "string",
+        "enum": [
+          "error",
+          "warning",
+          "info"
+        ],
+        "description": "Najniższa waga pokazywanych ustaleń. Domyślnie warning."
+      },
+      "max_findings": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 500,
+        "description": "Liczba ustaleń w wyniku; pełny wykaz zostaje w rekordzie analizy. Domyślnie 15."
+      },
+      "analysis_id": {
+        "type": "string",
+        "pattern": "^an-[0-9]+$",
+        "description": "Identyfikator analizy. Domyślnie ostatnia analiza sesji."
+      },
+      "check": {
+        "type": "string",
+        "enum": [
+          "lint",
+          "types",
+          "format",
+          "complexity",
+          "duplication"
+        ],
+        "description": "Rodzaj kontroli pokazywanych ustaleń. Domyślnie wszystkie."
+      },
+      "file": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Fragment ścieżki pliku ustaleń. Domyślnie wszystkie pliki."
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Liczba pominiętych ustaleń od początku wykazu. Domyślnie 0."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; plan traci ważność po zmianie plików. Domyślnie brak (podgląd)."
+      },
+      "sample_lines": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "Liczba wierszy próbki różnic w podglądzie. Domyślnie 12."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "check",
+    "entries": {
+      "check": {
+        "description": "uruchamia kontrole i zapisuje analizę z werdyktem",
+        "required": [],
+        "parameters": [
+          "path",
+          "paths",
+          "changed_only",
+          "checks",
+          "include_tests",
+          "complexity_max",
+          "fail_on",
+          "min_severity",
+          "max_findings"
+        ]
+      },
+      "show": {
+        "description": "pokazuje ustalenia zapisanej analizy z filtrem i przesunięciem",
+        "required": [],
+        "parameters": [
+          "analysis_id",
+          "check",
+          "file",
+          "offset",
+          "min_severity",
+          "max_findings"
+        ]
+      },
+      "format": {
+        "description": "formatuje pliki narzędziem projektu: bez plan_id podgląd, z plan_id wykonanie",
+        "required": [],
+        "parameters": [
+          "path",
+          "paths",
+          "changed_only",
+          "plan_id",
+          "sample_lines"
+        ]
+      },
+      "tools": {
+        "description": "wykaz narzędzi analizy wykrytych w projekcie, bez uruchamiania",
+        "required": [],
+        "parameters": [
+          "path",
+          "paths",
+          "changed_only"
+        ]
+      }
+    }
+  }
+}
