@@ -3490,6 +3490,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     allowed: ["auto", "all"],
   },
   {
+    name: "DANACO_PERMISSION_CLASSIFIER_TARGET_CONTEXT",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Dołącza do zapytania klasyfikatora bezpieczeństwa opis celu wykonania sesji (rodzaj, host i katalog na hoście), gdy sesja pracuje na celu zdalnym. Cel lokalny nie dodaje opisu. Wyłączenie nie zmienia klasyfikacji działań na celu zdalnym jako sieciowych.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PERMISSION_CLASSIFIER_TIMEOUT_MS",
     kind: "number",
     fallback: 15000,
@@ -3614,6 +3626,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     allowed: ["default", "plan", "acceptEdits", "dontAsk", "auto", "bypassPermissions", "manual"],
   },
   {
+    name: "DANACO_PERMISSION_NETWORK_COMMANDS",
+    kind: "list",
+    fallback: ["ssh", "scp", "sftp", "rsync", "sshfs", "mosh"],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Programy powłoki łączące się z hostem zdalnym. Polecenie zaczynające się od takiego programu jest działaniem sieciowym wobec hosta wskazanego w poleceniu, a nie wykonaniem na celu sesji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_PERMISSION_PLAN_ALLOWED_TOOLS",
     kind: "list",
     fallback: ["ExitPlanMode", "AskUserQuestion", "TaskCreate", "TaskUpdate"],
@@ -3636,6 +3660,33 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     program: "danaco-code-cli",
     description:
       "Nazwy katalogów i plików chronionych. Zapis narzędziem albo przekierowaniem powłoki do ścieżki, której dowolny człon ma nazwę z listy, dostaje pytanie operatora, którego nie znosi reguła zezwolenia, tryb acceptEdits ani skrót trybu auto. Tryb bypassPermissions i wpis always-allow działają bez zmian. Pusta lista wyłącza ochronę.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_REMOTE_AS_NETWORK",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Klasyfikuje działania narzędzi z listy DANACO_PERMISSION_REMOTE_TOOLS jako sieciowe z hostem celu, gdy sesja pracuje na celu zdalnym SSH. Reguły domen i klasyfikator oceniają wtedy takie działanie jak połączenie z hostem zewnętrznym. Wartość false zostawia pierwotny rodzaj skutku.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_PERMISSION_REMOTE_TOOLS",
+    kind: "list",
+    fallback: [
+      "Bash", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Delete", "SearchFile", "SearchContent", "Stat",
+      "GitStatus", "GitDiff", "GitLog", "GitShow", "GitBranch", "GitCommit", "GitStage", "GitCheckpoint", "GitReview",
+    ],
+    tab: "Code CLI / Uprawnienia",
+    program: "danaco-code-cli",
+    description:
+      "Narzędzia, których wykonanie podąża za celem sesji. Przy celu zdalnym ich działania są klasyfikowane według DANACO_PERMISSION_REMOTE_AS_NETWORK.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -5926,6 +5977,42 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     program: "danaco-code-cli",
     description:
       "Nazwa narzędzia odczytu, którą komunikaty o nadwyżce wyniku podają jako sposób odczytania pełnej treści. Pusta wartość oznacza nazwę domyślną.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_REMOTE_RECONNECT_ATTEMPTS",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ponownych prób nawiązania połączenia z celem zdalnym, gdy łącze nie zostało zestawione (odmowa połączenia, brak trasy, przekroczony czas, nierozpoznana nazwa). Odmowa uwierzytelnienia i niezgodny klucz hosta kończą próby od razu, a polecenie, które zdążyło ruszyć, nie jest ponawiane. Wartość 0 wyłącza ponawianie.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_REMOTE_RECONNECT_DELAY_MS",
+    kind: "number",
+    fallback: 500,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Odstęp przed pierwszą ponowną próbą połączenia z celem zdalnym w milisekundach. Każda kolejna próba podwaja odstęp, do wartości DANACO_TOOLS_CORE_REMOTE_RECONNECT_MAX_DELAY_MS.",
+    effect:
+      "Zmiana obowiązuje od następnego wywołania narzędzia.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_TOOLS_CORE_REMOTE_RECONNECT_MAX_DELAY_MS",
+    kind: "number",
+    fallback: 8000,
+    tab: "Code CLI / Narzędzia podstawowe",
+    program: "danaco-code-cli",
+    description:
+      "Górna granica odstępu między ponownymi próbami połączenia z celem zdalnym w milisekundach. Wartość mniejsza od 1 jest podnoszona do 1.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia.",
     execution: "brak",
