@@ -83,7 +83,8 @@ import type { InitPluginView, RegisteredPluginHooks } from "../plugins/index.ts"
 import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
-import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
+import { openInstructions } from "./instructions.ts";
+import type { InstructionsView } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
@@ -137,6 +138,8 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
+  /** Instrukcje projektu sesji: pliki, segmenty T0/T1/T2 i przeładowanie. */
+  instructions: InstructionsView;
   /** Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`. */
   send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions): Promise<LoopResult>;
   /** Jedna tura ze zdarzeń doręczenia czekających na agenta; `undefined`, gdy nic nie czeka. */
@@ -335,10 +338,24 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
-  const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
-  const instructions = loadedInstructions.text;
-  const withheldNotice = describeWithheld(loadedInstructions);
-  if (withheldNotice !== "") options.emit?.(viewModel(markdown(withheldNotice), { source: "memory" }));
+  // Zdarzenia dziennika i hooki wczytania instrukcji biegną od pierwszej tury, gdy dziennik i hooki sesji są gotowe.
+  const instructions = await openInstructions({
+    env: options.env,
+    cwd: options.cwd,
+    model: () => model,
+    sessionId: () => session.id,
+    async hook(target, payload) {
+      const result = await hooks.run(target, payload, new AbortController().signal).catch((failure: unknown) => {
+        notify(failure instanceof Error ? failure.message : String(failure));
+        return undefined;
+      });
+      for (const notice of result?.notices ?? []) notify(notice);
+    },
+    record: (event) => journal.append({ ...event, seq: journal.lastSeq + 1, logicalTs: Date.now(), wallTs: Date.now() }),
+    notify: (text) => options.emit?.(viewModel(markdown(text), { source: "memory" })),
+    // Tryb pamięci automatycznej czytają tekst i pliki instrukcji przed turami, po otwarciu `memory`.
+    autoMemory: { active: () => memory.mode() === "on", section: () => memory.section() },
+  });
   const session = prepareSession(keys, options.resume);
   configureWorkflow({
     scripts: builtinWorkflowScripts(),
@@ -404,6 +421,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       usage: recordUsage,
     },
     notify: (text) => options.emit?.(viewModel(markdown(text), { source: "memory" })),
+    reload: (reason) => instructions.reload(reason),
   });
   // Hooki pluginów rejestrują się w istniejącym rejestrze hooków; wykonanie samego działania
   // (polecenia) należy do sektora hooków i bramki uprawnień, dlatego domyślny runner przepuszcza.
@@ -439,7 +457,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     deliver: (event) => native.deliver(event),
     now: () => Date.now(),
   });
-  const execute = hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify });
+  // Wynik narzędzia na ścieżce pod katalogiem roboczym niesie instrukcje zagnieżdżone, wczytane raz do kompakcji.
+  const execute = instructions.nested(hooks.wrapExecute(toolExecutor(registry, options, session, keys, hostWorks, () => hooks.variables()), { confirm, notify }), history);
   const signals = loopSignals(session.id);
   const inbox = new DeliveryInbox({
     batchEvents: keys.deliveryBatchEvents,
@@ -466,15 +485,16 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
-  // Instrukcje projektu i sekcja pamięci automatycznej są składane od nowa przed każdą turą.
+  // Baza żądania tury z instrukcjami i sekcją pamięci automatycznej; tę samą bazę wysyła wyciąg pamięci.
   const turnRequest = () => ({
     model,
     maxTokens: keys.maxTokens,
-    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, [instructions, memory.context()].filter((part) => part !== "").join("\n\n")),
+    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions.text()),
     tools: catalogWire(wireTools(registry), toolCatalog),
   });
-  const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
+  const loop = async (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
+    await instructions.refresh();
     return runLoop({
       ...turnRequest(),
       maxTurns: keys.maxTurns,
@@ -537,7 +557,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     driver,
     history,
     cwd: options.cwd,
-    instructions,
+    get instructions() {
+      return instructions.text();
+    },
     model: { stream: (params, abort) => client.messages.stream(params, { signal: abort }), sessionModel: () => model, maxTokens: () => keys.maxTokens },
     native: () => native.attach().native,
     sideEffects: (tool) => registry.get(tool)?.sideEffects,
@@ -573,6 +595,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     get plugins() {
       return pluginHost.registry().list().map(toInitPlugin);
     },
+    instructions,
     agents: options.agents ?? new AgentRegistry(),
     hooks,
     accounts,

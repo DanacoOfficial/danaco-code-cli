@@ -143,13 +143,13 @@ function summary(result: LoopResult): string {
 
 /**
  * Zwraca odbiorcę widoków sesji, który wypisuje przyciemniony tekst komunikatów hooków (banery
- * dla Danaco Official) na wyjście błędów, bo standardowe wyjście niesie odpowiedź modelu;
- * pozostałe widoki, np. postęp narzędzi, są pomijane.
+ * dla Danaco Official) i pamięci (zapisane wpisy, instrukcje ponad limitem) na wyjście błędów, bo
+ * standardowe wyjście niesie odpowiedź modelu; pozostałe widoki, np. postęp narzędzi, są pomijane.
  */
 function hookNotices(tty: boolean): (view: ViewModel) => void {
   const color = palette(tty);
   return (view) => {
-    if (view.meta?.source !== "hooks" || view.root.kind !== "markdown") return;
+    if ((view.meta?.source !== "hooks" && view.meta?.source !== "memory") || view.root.kind !== "markdown") return;
     process.stderr.write(`${color.dim}${view.root.props.text}${color.reset}\n`);
   };
 }

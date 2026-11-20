@@ -176,9 +176,8 @@ function autoMemorySection(directory: string, indexFile: string, indexMaxLines: 
   ].join("\n");
 }
 
-/** Indeks w kontekście jak w pierwowzorze (`Ca`): treść po obcięciu albo informacja o pustym indeksie. */
-function indexBlock(heading: string, indexFile: string, content: string): string {
-  if (content.trim() === "") return `## ${heading}\n\nYour ${indexFile} is currently empty. When you save new memories, they will appear here.`;
+/** Indeks w kontekście jak w pierwowzorze (`Ca`): nagłówek i treść po obcięciu. */
+function indexBlock(heading: string, content: string): string {
   return `## ${heading}\n\n${content}`;
 }
 

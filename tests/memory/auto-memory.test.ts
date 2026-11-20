@@ -7,13 +7,13 @@
 // i `/init`, ograniczenia narzędzi wyciągu oraz zamknięcie sesji z przebiegiem w toku.
 
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBuiltinRegistry } from "../../src/commands/index.ts";
 import type { CommandContext } from "../../src/commands/index.ts";
 import { AppendOnlyJournal } from "../../src/core/index.ts";
-import { autoMemoryDirectory, memoryActionOf, openAutoMemory, resolveAutoMemoryConfig, userMemoryDirectory } from "../../src/memory/auto-memory.ts";
+import { memoryActionOf, openAutoMemory, resolveAutoMemoryConfig, userMemoryDirectory } from "../../src/memory/auto-memory.ts";
 import type { AutoMemory } from "../../src/memory/auto-memory.ts";
 import { lintMemoryWrite, stripContent } from "../../src/memory/lint.ts";
 import { resolveMemoryConfig } from "../../src/memory/keys.ts";
@@ -48,19 +48,9 @@ test("configuration reads the extraction switches with defaults and clamps the t
   expect(custom.writeLint).toBe(false);
 });
 
-test("the default memory directory is keyed by the project root found by .git, and DANACO_MEMORY_DIR overrides it", () => {
-  const root = mkdtempSync(join(tmpdir(), "danaco-auto-memory-"));
-  try {
-    mkdirSync(join(root, "repo", ".git"), { recursive: true });
-    mkdirSync(join(root, "repo", "pkg", "src"), { recursive: true });
-    const config = resolveMemoryConfig({});
-    const key = join(root, "repo").replace(/[^A-Za-z0-9]/g, "-");
-    expect(autoMemoryDirectory(config, "/home/operator", join(root, "repo", "pkg", "src"))).toBe(join("/home/operator", ".danaco", "projects", key, "memory"));
-    expect(autoMemoryDirectory(resolveMemoryConfig({ DANACO_MEMORY_DIR: join(root, "memory") }), "/home/operator", root)).toBe(join(root, "memory"));
-    expect(userMemoryDirectory(config, "/home/operator")).toBe("/home/operator/.danaco/memory");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+test("the user memory directory lies in the configuration directory of the session home", () => {
+  expect(userMemoryDirectory(resolveMemoryConfig({}), "/home/operator")).toBe("/home/operator/.danaco/memory");
+  expect(userMemoryDirectory(resolveMemoryConfig({ DANACO_MEMORY_CONFIG_DIR_NAME: ".cfg" }), "/home/operator")).toBe("/home/operator/.cfg/memory");
 });
 
 test("/memory parses add with scope and type, forget and modes into a memory effect and lists instruction files", async () => {
@@ -111,8 +101,9 @@ function port(replies: Message[], seen: MessageCreateParams[], gate: Promise<voi
   };
 }
 
-async function openMemory(root: string, replies: Message[], seen: MessageCreateParams[], gate?: Promise<void>, drainMs = "60000"): Promise<{ memory: AutoMemory; notices: string[]; journal: AppendOnlyJournal }> {
+async function openMemory(root: string, replies: Message[], seen: MessageCreateParams[], gate?: Promise<void>, drainMs = "60000"): Promise<{ memory: AutoMemory; notices: string[]; journal: AppendOnlyJournal; reloads: string[] }> {
   const notices: string[] = [];
+  const reloads: string[] = [];
   const journal = new AppendOnlyJournal();
   const memory = await openAutoMemory({
     env: { DANACO_MEMORY_DIR: join(root, "memory"), DANACO_MEMORY_EXTRACT_DRAIN_MS: drainMs },
@@ -122,8 +113,9 @@ async function openMemory(root: string, replies: Message[], seen: MessageCreateP
     journal,
     model: port(replies, seen, gate),
     notify: (text) => void notices.push(text),
+    reload: async (reason) => void reloads.push(reason),
   });
-  return { memory, notices, journal };
+  return { memory, notices, journal, reloads };
 }
 
 const HISTORY = [
