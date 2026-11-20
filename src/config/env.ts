@@ -1,10 +1,17 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Tolerancyjny odczyt zmiennej środowiska: pusta wartość to brak, a błędna jest zastępowana
-// domyślną.
+// Moduł: config/env.
+// Odpowiedzialność: Tolerancyjny odczyt zmiennej środowiska: pusta wartość to brak, a błędna jest zastępowana
+//   domyślną.
+// Zależności: brak zależności zewnętrznych.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
+/** Źródło zmiennych środowiska: odwzorowanie nazwy na wartość tekstową albo `undefined`. */
 type EnvSource = Record<string, string | undefined>;
 
 function raw(env: EnvSource, name: string): string | undefined {
@@ -12,10 +19,15 @@ function raw(env: EnvSource, name: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
+/** Zwraca wartość tekstową zmiennej albo wartość zapasową, gdy zmienna nie jest ustawiona. */
 function envString(env: EnvSource, name: string, fallback: string): string {
   return raw(env, name) ?? fallback;
 }
 
+/**
+ * Zwraca wartość liczbową zmiennej albo wartość zapasową, gdy zmienna jest nieustawiona, pusta
+ * lub nie jest liczbą.
+ */
 function envNumber(env: EnvSource, name: string, fallback: number): number {
   const value = raw(env, name);
   if (value === undefined || value.trim() === "") return fallback;
@@ -35,6 +47,7 @@ function envBoolean(env: EnvSource, name: string, fallback: boolean): boolean {
   return fallback;
 }
 
+/** Zwraca listę wartości zmiennej albo listę zapasową, gdy zmienna nie jest ustawiona. */
 function envList(env: EnvSource, name: string, fallback: string[]): string[] {
   const value = raw(env, name);
   if (value === undefined) return fallback;
@@ -44,9 +57,18 @@ function envList(env: EnvSource, name: string, fallback: string[]): string[] {
     .filter((part) => part.length > 0);
 }
 
+/** Zwraca wartość zmiennej albo `undefined`, gdy zmienna nie jest ustawiona. */
 function envOptional(env: EnvSource, name: string): string | undefined {
   return raw(env, name);
 }
 
 export { envString, envNumber, envBoolean, envList, envOptional };
 export type { EnvSource };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

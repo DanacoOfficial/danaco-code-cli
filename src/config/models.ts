@@ -1,15 +1,22 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Katalog kodów modeli. Interfejs i dziennik posługują się krótkimi kodami o1, s1, h1, f1, a pełna
-// nazwa dostawcy pojawia się wyłącznie w żądaniu do API. Mapowanie jest konfigurowalne, więc nowy
-// model można dodać bez zmiany kodu.
+// Moduł: config/models.
+// Odpowiedzialność: Katalog kodów modeli. Interfejs i dziennik posługują się krótkimi kodami o1, s1, h1, f1, a pełna
+//   nazwa dostawcy pojawia się wyłącznie w żądaniu do API. Mapowanie jest konfigurowalne, więc nowy
+//   model można dodać bez zmiany kodu.
+// Zależności: moduły group, env.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
 // Każda zmienna wiąże jeden kod widoczny dla użytkownika z nazwą modelu po stronie dostawcy.
+/** Grupa zmiennych wskazujących identyfikatory modeli dla poszczególnych klas modeli. */
 const MODELS = defineGroup("MODELS", {
   OPUS: { kind: "string", fallback: "claude-opus-4-8" },
   SONNET: { kind: "string", fallback: "claude-sonnet-4-5" },
@@ -57,3 +64,11 @@ function modelCode(provider: string, env: EnvSource): string {
 
 export { MODELS, modelCatalog, modelCode, resolveModel };
 export type { ModelChoice };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

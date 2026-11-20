@@ -1,13 +1,20 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Odczyt, walidacja i inspekcja zmiennych z wykazu serwera: pochodzenie wartości, zakres i skutek
-// zmiany.
+// Moduł: config/registry.
+// Odpowiedzialność: Odczyt, walidacja i inspekcja zmiennych z wykazu serwera: pochodzenie wartości, zakres i skutek
+//   zmiany.
+// Zależności: moduły registry-data, env.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { REGISTRY_ENTRIES } from "./registry-data.ts";
 import type { EnvSource } from "./env.ts";
 
+/** Rodzaj wartości zmiennej wykazu: tekst, liczba, wartość logiczna albo lista. */
 type RegistryKind = "string" | "number" | "boolean" | "list";
 
 /** Wartość `null` oznacza brak wartości domyślnej. */
@@ -29,6 +36,7 @@ interface RegistryEntry {
   sensitive?: boolean;
 }
 
+/** Pochodzenie wartości zmiennej: ustawienie w środowisku albo wartość domyślna. */
 type Provenance = "environment" | "default";
 
 /** Przy wartości błędnej `value` jest domyślne, a `problem` opisuje przyczynę odrzucenia. */
@@ -44,15 +52,18 @@ type Parsed = { ok: true; value: RegistryValue } | { ok: false; problem: string 
 
 let index: Map<string, RegistryEntry> | undefined;
 
+/** Zwraca wpis wykazu o podanej nazwie zmiennej albo `undefined`, gdy wpisu nie ma. */
 function findEntry(name: string): RegistryEntry | undefined {
   index ??= new Map(REGISTRY_ENTRIES.map((entry) => [entry.name, entry]));
   return index.get(name);
 }
 
+/** Zwraca nazwy wszystkich zmiennych ujętych w wykazie. */
 function registryNames(): string[] {
   return REGISTRY_ENTRIES.map((entry) => entry.name);
 }
 
+/** Grupuje wpisy wykazu według zakładek; wpisy bez zakładki trafiają do grupy o pustej nazwie. */
 function entriesByTab(): Map<string, RegistryEntry[]> {
   const tabs = new Map<string, RegistryEntry[]>();
   for (const entry of REGISTRY_ENTRIES) {
@@ -129,15 +140,24 @@ function resolveEntry(entry: RegistryEntry, env: EnvSource): ResolvedVariable {
   return { entry, value: entry.fallback, provenance: "default", valid: false, problem: parsed.problem };
 }
 
+/**
+ * Rozwiązuje wartość zmiennej o podanej nazwie wraz z pochodzeniem i wynikiem walidacji; zwraca
+ * `undefined` dla nazwy spoza wykazu.
+ */
 function resolveVariable(name: string, env: EnvSource): ResolvedVariable | undefined {
   const entry = findEntry(name);
   return entry ? resolveEntry(entry, env) : undefined;
 }
 
+/** Rozwiązuje wartości wszystkich zmiennych wykazu na podstawie środowiska. */
 function inspectRegistry(env: EnvSource): ResolvedVariable[] {
   return REGISTRY_ENTRIES.map((entry) => resolveEntry(entry, env));
 }
 
+/**
+ * Zwraca nazwy zmiennych `DANACO_*` ustawionych w środowisku, których nie ma w wykazie ani na
+ * liście wyjątków.
+ */
 function unknownVariables(env: EnvSource, known: readonly string[] = []): string[] {
   return Object.keys(env)
     .filter((name) => name.startsWith("DANACO_") && !findEntry(name) && !known.includes(name))
@@ -146,3 +166,11 @@ function unknownVariables(env: EnvSource, known: readonly string[] = []): string
 
 export { entriesByTab, findEntry, inspectRegistry, registryNames, resolveEntry, resolveVariable, unknownVariables };
 export type { Provenance, RegistryEntry, RegistryKind, RegistryValue, ResolvedVariable };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

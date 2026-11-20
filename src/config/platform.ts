@@ -3,22 +3,32 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Neutralne katalogi użytkownika per-OS. Czysta funkcja: wartości pochodzą z przekazanego
-// środowiska i platformy, bez stałej ścieżki serwerowej. Operator nadpisuje korzeń zmienną DANACO_*.
+// Moduł: config/platform.
+// Odpowiedzialność: Neutralne katalogi użytkownika per-OS. Czysta funkcja: wartości pochodzą z przekazanego
+//   środowiska i platformy, bez stałej ścieżki serwerowej. Operator nadpisuje korzeń zmienną DANACO_*.
+// Zależności: moduły env; biblioteka standardowa (node:os, node:path).
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
 
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { envOptional, envString } from "./env.ts";
 import type { EnvSource } from "./env.ts";
 
+/** Nazwa platformy systemu operacyjnego w postaci stosowanej przez środowisko uruchomieniowe. */
 type PlatformName = NodeJS.Platform;
 
+/**
+ * Dane wejściowe rozwiązywania katalogów: opcjonalna platforma, środowisko oraz katalog domowy.
+ */
 interface PlatformInput {
   platform?: PlatformName;
   env?: EnvSource;
   homeDir?: string;
 }
 
+/** Zestaw katalogów użytkownika produktu: konfiguracji, danych, pamięci podręcznej i stanu. */
 interface PlatformPaths {
   configHome: string;
   dataHome: string;
@@ -68,6 +78,10 @@ function baseDirectories(platform: PlatformName, env: EnvSource, home: string): 
 }
 
 // Jawny korzeń z DANACO_*_ROOT użyty dosłownie; inaczej katalog bazowy zyskuje podkatalog produktu.
+/**
+ * Rozwiązuje katalogi użytkownika właściwe dla platformy na podstawie przekazanego środowiska,
+ * bez stałych ścieżek serwerowych.
+ */
 function resolvePlatformPaths(input: PlatformInput = {}): PlatformPaths {
   const env = input.env ?? process.env;
   const platform = input.platform ?? process.platform;
@@ -82,21 +96,33 @@ function resolvePlatformPaths(input: PlatformInput = {}): PlatformPaths {
   };
 }
 
+/** Zwraca katalog konfiguracji użytkownika właściwy dla platformy. */
 function configHome(input: PlatformInput = {}): string {
   return resolvePlatformPaths(input).configHome;
 }
 
+/** Zwraca katalog danych użytkownika właściwy dla platformy. */
 function dataHome(input: PlatformInput = {}): string {
   return resolvePlatformPaths(input).dataHome;
 }
 
+/** Zwraca katalog pamięci podręcznej użytkownika właściwy dla platformy. */
 function cacheHome(input: PlatformInput = {}): string {
   return resolvePlatformPaths(input).cacheHome;
 }
 
+/** Zwraca katalog stanu użytkownika właściwy dla platformy. */
 function stateHome(input: PlatformInput = {}): string {
   return resolvePlatformPaths(input).stateHome;
 }
 
 export { resolvePlatformPaths, configHome, dataHome, cacheHome, stateHome };
 export type { PlatformInput, PlatformName, PlatformPaths };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
