@@ -246,6 +246,13 @@ function newProblems(before: readonly SyntaxProblem[], after: readonly SyntaxPro
   });
 }
 
+/**
+ * Składa jednowierszowy opis błędu składni znalezionego w pliku.
+ *
+ * @param path Ścieżka sprawdzanego pliku.
+ * @param problem Błąd składni z położeniem, komunikatem i nazwą sprawdzającego.
+ * @returns Tekst w postaci „ścieżka:wiersz:kolumna komunikat [sprawdzający]”.
+ */
 function describeProblem(path: string, problem: SyntaxProblem): string {
   return path + ":" + String(problem.line) + ":" + String(problem.column) + " " + problem.message + " [" + problem.checker + "]";
 }

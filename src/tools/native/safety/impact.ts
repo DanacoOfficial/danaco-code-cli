@@ -82,6 +82,7 @@ interface Shape {
 const OUTSIDE_ELEMENTS = "(poza elementami)";
 /** Nazwa pseudoelementu zgłaszanego, gdy plik po zmianie traci rozpoznawalną strukturę. */
 const WHOLE_STRUCTURE = "(struktura pliku)";
+/** Znacznik rozpoczynający pierwszy wiersz alarmu o zmianie wykraczającej poza wskazany cel. */
 const ALARM_MARK = "!!! ALARM";
 const ALARM_ITEMS_MAX = 20;
 const EFFECT_LABELS: Readonly<Record<ImpactEffect, string>> = { changed: "zmieniony", removed: "usunięty", out_of_scope: "poza zakresem", reference: "miejsce użycia" };
@@ -247,6 +248,13 @@ function droppedInside(shape: Shape, touched: readonly ImpactItem[], target: Rea
   return new Set(dropped.length > added ? dropped : []);
 }
 
+/**
+ * Analizuje wpływ zmiany treści pliku na elementy jego struktury i porównuje go ze wskazanym celem.
+ *
+ * @param request Żądanie zawierające ścieżkę pliku, treść przed i po zmianie oraz cel zmiany.
+ * @returns Raport z elementami zmienionymi, leżącymi poza celem, niepotwierdzonymi i dodanymi oraz
+ * znacznikiem blokady. Dla identycznej treści raport nie zawiera żadnych elementów.
+ */
 function analyzeImpact(request: ImpactRequest): ImpactReport {
   const format = structureFormat(request.path);
   if (request.before === request.after) return { structured: format !== null, touched: [], outside: [], unconfirmed: [], added: [], primary: null, blocked: false };
@@ -274,6 +282,12 @@ function scopeViolations(files: readonly string[], roots: readonly string[]): Im
   return files.filter((file) => !inside(file)).map((file) => ({ path: file, kind: "plik", line: 0, endLine: 0, effect: "out_of_scope", weight: 0 }));
 }
 
+/**
+ * Składa jednowierszowy opis elementu dotkniętego zmianą.
+ *
+ * @param item Element raportu wpływu wraz z rodzajem, ścieżką, zakresem wierszy i skutkiem.
+ * @returns Tekst w postaci „rodzaj ścieżka (w. zakres): skutek”; zakres jest pomijany dla elementu bez wiersza.
+ */
 function describeItem(item: ImpactItem): string {
   const lines = item.line === 0 ? "" : item.line === item.endLine ? " (w. " + String(item.line) + ")" : " (w. " + String(item.line) + "–" + String(item.endLine) + ")";
   return item.kind + " " + item.path + lines + ": " + EFFECT_LABELS[item.effect];

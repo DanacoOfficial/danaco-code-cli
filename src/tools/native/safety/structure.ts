@@ -718,6 +718,12 @@ function outline(path: string, text: string): Element[] {
   return state.elements;
 }
 
+/**
+ * Składa jednowierszowy opis elementu struktury pliku.
+ *
+ * @param element Element struktury z rodzajem, ścieżką oraz zakresem wierszy.
+ * @returns Tekst w postaci „rodzaj ścieżka (w. zakres)”.
+ */
 function describeElement(element: Element): string {
   const lines = element.line === element.endLine ? "w. " + String(element.line) : "w. " + String(element.line) + "–" + String(element.endLine);
   return element.kind + " " + element.path + " (" + lines + ")";

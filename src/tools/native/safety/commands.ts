@@ -260,6 +260,7 @@ const RULES: readonly ProgramRule[] = [
   rule("move-force", "powershell", "overwrite", false, ["move-item", "copy-item"], "nadpisanie pliku docelowego (-Force)", (invocation) => when(hasOption(invocation.args, /^-Fo(?:r(?:ce?)?)?$/i), () => files(operands(invocation.args, POWER_VALUED)))),
 ];
 
+/** Niezmienny wykaz wzorców poleceń o skutkach niszczących, według którego kontrola poleceń rozpoznaje zagrożenia. */
 const DESTRUCTIVE_COMMAND_PATTERNS: readonly CommandPattern[] = RULES;
 const RULE_BY_ID = new Map(RULES.map((item) => [item.id, item]));
 

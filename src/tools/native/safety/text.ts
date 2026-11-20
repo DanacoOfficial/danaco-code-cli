@@ -33,6 +33,12 @@ interface DiffStat {
 const DIFF_CELLS_MAX = 4_000_000;
 const BINARY_PROBE_BYTES = 8000;
 
+/**
+ * Oblicza skrót SHA-256 danych.
+ *
+ * @param data Tekst albo bajty do zahaszowania.
+ * @returns Skrót zapisany szesnastkowo małymi literami.
+ */
 function sha256(data: string | Uint8Array): string {
   return createHash("sha256").update(data).digest("hex");
 }
@@ -44,6 +50,13 @@ function detectEol(text: string): Eol {
   return crlf > lf ? "\r\n" : "\n";
 }
 
+/**
+ * Normalizuje zakończenia wierszy tekstu do wskazanego rodzaju.
+ *
+ * @param text Tekst o dowolnych zakończeniach wierszy (`\n` albo `\r\n`).
+ * @param eol Docelowe zakończenie wiersza.
+ * @returns Tekst ze wszystkimi zakończeniami wierszy zamienionymi na docelowe.
+ */
 function toEol(text: string, eol: Eol): string {
   const unified = text.replace(/\r\n/g, "\n");
   return eol === "\n" ? unified : unified.replace(/\n/g, "\r\n");
@@ -81,6 +94,12 @@ function keepLines(text: string): string[] {
   return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 }
 
+/**
+ * Rozpoznaje dane binarne na podstawie obecności bajtu zerowego w początkowym fragmencie.
+ *
+ * @param data Bajty do sprawdzenia.
+ * @returns `true`, gdy początkowy fragment danych zawiera bajt zerowy; w przeciwnym razie `false`.
+ */
 function isBinary(data: Uint8Array): boolean {
   return data.subarray(0, BINARY_PROBE_BYTES).includes(0);
 }
@@ -95,6 +114,12 @@ function decodeText(data: Uint8Array): string | null {
   }
 }
 
+/**
+ * Zwraca wcięcie wiersza, czyli początkowy ciąg spacji i znaków tabulacji.
+ *
+ * @param line Wiersz tekstu.
+ * @returns Wcięcie wiersza; pusty tekst, gdy wiersz nie jest wcięty.
+ */
 function indentOf(line: string): string {
   return /^[ \t]*/.exec(line)?.[0] ?? "";
 }
@@ -185,6 +210,13 @@ function lineChanges(a: readonly string[], b: readonly string[]): LineChange[] {
   return walkTable(middleA, middleB, lcsTable(middleA, middleB), prefix);
 }
 
+/**
+ * Zlicza wiersze dodane i usunięte między dwiema wersjami tekstu.
+ *
+ * @param before Treść przed zmianą.
+ * @param after Treść po zmianie.
+ * @returns Liczby wierszy dodanych i usuniętych.
+ */
 function diffStat(before: string, after: string): DiffStat {
   let added = 0;
   let removed = 0;
