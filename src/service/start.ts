@@ -208,7 +208,7 @@ async function startPrintMode(options: StartOptions): Promise<number> {
       // Usługa startuje bez konta, bo klient okienkowy loguje użytkownika po starcie. Tura bez
       // konta kończy się wynikiem błędu, a proces działa dalej.
       const shared = {
-        ...(options.resume !== undefined ? { resume: options.resume } : {}),
+        ...(options.resume !== undefined ? { launch: { kind: "resume" as const, target: { sessionId: options.resume }, fork: false, persist: true } } : {}),
         env: options.env,
         cwd: options.cwd,
         permission,
