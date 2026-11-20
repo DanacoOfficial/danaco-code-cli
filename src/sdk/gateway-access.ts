@@ -1,0 +1,112 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Moduł: gateway-access (sektor SDK Danaco Code).
+// Odpowiedzialność: moduł tłumaczy odmowy dostępu zwracane przez bramę zdalną na jawne błędy Code CLI
+//   z czytelnym komunikatem dla użytkownika: 401 (klucz dostępu nieznany albo unieważniony), 402
+//   (wyczerpany wykupiony limit, z powodem z treści odpowiedzi) oraz 403 (konto zablokowane). Odmowy te
+//   nie są ponawiane, bo ponowienie z tym samym kluczem daje ten sam wynik.
+// Zależności: klasa bazowa błędu API z modułu errors.
+
+import { ApiError } from "./errors.ts";
+
+/** Jawne kody błędów Code CLI dla odmów dostępu zwracanych przez bramę. */
+type GatewayAccessCode = "GATEWAY_ACCESS_KEY_REJECTED" | "GATEWAY_QUOTA_EXHAUSTED" | "GATEWAY_ACCOUNT_BLOCKED";
+
+/** Statusy odpowiedzi bramy będące odmową dostępu konta. */
+const GATEWAY_ACCESS_STATUSES: readonly number[] = [401, 402, 403];
+
+/** Najdłuższy powód z treści odpowiedzi włączany do komunikatu, w znakach. */
+const MAX_REASON_LENGTH = 300;
+
+/** Błąd odmowy dostępu konta Danaco przez bramę; pole `reason` niesie powód z treści odpowiedzi (402). */
+class GatewayAccessError extends ApiError {
+  readonly reason: string | null;
+  constructor(status: number, accessCode: GatewayAccessCode, message: string, reason: string | null, headers: Headers | undefined) {
+    // Do błędu trafia tylko oczyszczony powód, nie surowa treść odpowiedzi.
+    super(status, reason === null ? undefined : { reason }, headers, false, message, undefined, accessCode);
+    this.name = "GatewayAccessError";
+    this.reason = reason;
+    Object.defineProperty(this, "message", { value: message, enumerable: false, writable: true, configurable: true });
+  }
+}
+
+/** Zwraca prawdę dla statusu będącego odmową dostępu konta przez bramę. */
+function isGatewayAccessStatus(status: number): boolean {
+  return GATEWAY_ACCESS_STATUSES.includes(status);
+}
+
+/**
+ * Wyciąga powód odmowy z treści odpowiedzi: pole `error.message`, `reason` albo `message`, albo treść
+ * tekstowa. Powód jest przycinany, a jawna wartość klucza zastępowana maską, aby komunikat nie zawierał klucza.
+ */
+function reasonFrom(body: unknown, secret: string | undefined): string | null {
+  let text: string | undefined;
+  if (typeof body === "string") text = body;
+  else if (body && typeof body === "object") {
+    const record = body as { error?: { message?: unknown }; reason?: unknown; message?: unknown };
+    for (const candidate of [record.error?.message, record.reason, record.message]) {
+      if (typeof candidate === "string" && candidate.trim() !== "") {
+        text = candidate;
+        break;
+      }
+    }
+  }
+  if (text === undefined) return null;
+  let cleaned = text.replace(/\s+/g, " ").trim();
+  if (secret) cleaned = cleaned.split(secret).join("[redacted]");
+  if (cleaned === "") return null;
+  return cleaned.length > MAX_REASON_LENGTH ? cleaned.slice(0, MAX_REASON_LENGTH) + "…" : cleaned;
+}
+
+/** Zwraca końcówkę zdania: dwukropek z powodem i kropką albo samą kropkę, gdy powodu brak. */
+function sentenceTail(reason: string | null): string {
+  return reason === null ? "." : `: ${reason.replace(/[.\s]+$/, "")}.`;
+}
+
+/**
+ * Buduje błąd odmowy dostępu konta na podstawie statusu odpowiedzi bramy.
+ *
+ * @param status Status odpowiedzi: 401, 402 albo 403.
+ * @param body Treść odpowiedzi po próbie odczytu jako JSON.
+ * @param headers Nagłówki odpowiedzi.
+ * @param secret Klucz dostępu wysłany w żądaniu; usuwany z powodu, gdyby brama go zwróciła.
+ * @returns Błąd o kodzie GATEWAY_ACCESS_KEY_REJECTED, GATEWAY_QUOTA_EXHAUSTED albo GATEWAY_ACCOUNT_BLOCKED.
+ */
+function gatewayAccessError(status: number, body: unknown, headers: Headers | undefined, secret?: string): GatewayAccessError {
+  const reason = reasonFrom(body, secret);
+  if (status === 401)
+    return new GatewayAccessError(
+      status,
+      "GATEWAY_ACCESS_KEY_REJECTED",
+      "The Danaco gateway rejected the access key: it is unknown or has been revoked. Issue a new access key for the account and store it with `danaco-code access-key set` or set DANACO_ACCESS_KEY.",
+      reason,
+      headers,
+    );
+  if (status === 402)
+    return new GatewayAccessError(
+      status,
+      "GATEWAY_QUOTA_EXHAUSTED",
+      `The purchased usage limit of the Danaco account is exhausted${sentenceTail(reason)} Access returns after the limit is topped up; no new access key is needed.`,
+      reason,
+      headers,
+    );
+  return new GatewayAccessError(
+    status,
+    "GATEWAY_ACCOUNT_BLOCKED",
+    `The Danaco account is blocked${sentenceTail(reason)} Contact the administrator of the account.`,
+    reason,
+    headers,
+  );
+}
+
+export type { GatewayAccessCode };
+export { GatewayAccessError, gatewayAccessError, isGatewayAccessStatus, GATEWAY_ACCESS_STATUSES };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

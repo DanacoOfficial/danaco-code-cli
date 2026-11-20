@@ -19,6 +19,7 @@ import { buildHeaders, headersToObject, platformHeaders } from "./headers.ts";
 import type { AuthPath, HeaderEntries, RuntimeInfo } from "./headers.ts";
 import { AbortError, ConnectionError, TimeoutError, generateError, isAbortLike } from "./errors.ts";
 import { normalizeError } from "./error-normalize.ts";
+import { gatewayAccessError, isGatewayAccessStatus } from "./gateway-access.ts";
 import { newAuthFlags, shouldRetry } from "./retry.ts";
 import type { AuthFlags } from "./retry.ts";
 import { retryAfterMs } from "./retry-after.ts";
@@ -337,7 +338,7 @@ class Transport {
     }
     const flags = this.#flags.get(options) ?? newAuthFlags();
     const maxRetries = isStreamBody(options.body) ? 0 : (options.maxRetries ?? this.#maxRetriesFor(options));
-    const { url, init, headers } = await this.#buildRequest(options, flags, maxRetries - retriesRemaining);
+    const { url, init, headers, accessKey } = await this.#buildRequest(options, flags, maxRetries - retriesRemaining);
     const requestLogId_ = requestLogId(this.#random);
     const startTime = this.#clock.now();
     const method = options.method;
@@ -379,7 +380,9 @@ class Transport {
     const outcome = response.ok ? "succeeded" : "failed";
     const prefix = `[${requestLogId_}${retryOfSuffix(retryOf)}${correlationSuffix(response.headers)}] ${method} ${response.url || url} ${outcome} with status ${response.status} in ${durationMs}ms`;
     if (!response.ok) {
-      const decision = shouldRetry(response.status, response.headers, flags);
+      // Odmowa dostępu konta przez bramę (401, 402, 403) nie jest ponawiana: ten sam klucz daje ten sam wynik.
+      const accessDenied = accessKey !== undefined && isGatewayAccessStatus(response.status);
+      const decision = accessDenied ? { retry: false, invalidateToken: false } : shouldRetry(response.status, response.headers, flags);
       if (decision.invalidateToken) this.#auth.invalidate();
       if (retriesRemaining && decision.retry) {
         await drainBody(response);
@@ -403,7 +406,7 @@ class Transport {
         message: errorJson === undefined ? text : undefined,
         durationMs,
       });
-      throw generateError(response.status, errorJson ?? text, response.headers);
+      throw accessDenied ? gatewayAccessError(response.status, errorJson ?? text, response.headers, accessKey) : generateError(response.status, errorJson ?? text, response.headers);
     }
     this.#logger.info(prefix);
     this.#logger.debug(`[${requestLogId_}] response start`, {
@@ -433,7 +436,11 @@ class Transport {
    * Buduje adres, nagłówki i parametry fetch jednej próby; późniejsza warstwa nagłówków wygrywa.
    * Wersję API i wymuszone flagi beta wyznacza tor z rodzaju poświadczenia próby.
    */
-  async #buildRequest(options: RequestOptions, flags: AuthFlags, retryCount: number): Promise<{ url: string; init: RequestInit; headers: Record<string, string> }> {
+  async #buildRequest(
+    options: RequestOptions,
+    flags: AuthFlags,
+    retryCount: number,
+  ): Promise<{ url: string; init: RequestInit; headers: Record<string, string>; accessKey: string | undefined }> {
     const auth = await this.#auth.path();
     if (this.#auth.usesTokenCache && (auth.kind === "token" || auth.kind === "danacoUser")) flags.usedTokenCache = true;
     const requestBetas = (options.betas ?? this.#keys.apiBetas).filter((beta) => beta.length > 0);
@@ -463,7 +470,7 @@ class Transport {
     const init: RequestInit = { method: options.method.toUpperCase(), headers };
     if (options.body) init.body = options.body;
     if (isStreamBody(options.body)) (init as RequestInit & { duplex: "half" }).duplex = "half";
-    return { url: this.buildUrl(options), init, headers };
+    return { url: this.buildUrl(options), init, headers, accessKey: auth.kind === "danacoUser" ? auth.token : undefined };
   }
 
   /**
