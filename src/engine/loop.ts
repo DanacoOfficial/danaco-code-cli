@@ -5,7 +5,8 @@
 //
 // Pętla rozmowy dla jednej wiadomości operatora: żądanie do modelu, wykonanie wywołanych narzędzi
 // i kolejne tury aż do odpowiedzi końcowej lub limitu tur. Po przekroczeniu progu historia jest
-// kompaktowana automatycznie.
+// kompaktowana automatycznie żądaniem ze wspólnym prefiksem cache; odmowa 400 dotycząca znacznika
+// cache daje jedno ponowienie.
 
 import type { MessageStreamResult } from "../sdk/messages.ts";
 import type { StreamEvent } from "../sdk/stream-events.ts";
@@ -30,13 +31,47 @@ interface ToolCall {
   input: Record<string, unknown>;
 }
 
+/** Źródło zapytania żądań kompaktacji; tura wątku głównego nie ustawia źródła. */
+const COMPACT_SOURCE = "compact";
+
+/** Wskazówki planu cache dla jednego żądania; `skipCacheWrite` cofa znacznik końca o jedną wiadomość. */
+interface PrepareRequest {
+  querySource?: string;
+  skipCacheWrite?: boolean;
+  canMarkApiSystem?: boolean;
+}
+
+interface SentRequest {
+  params: MessageCreateParams;
+  message: Message;
+  requestId: string;
+  request: PrepareRequest;
+}
+
+/** Kompakcja ze wspólnym prefiksem tury albo, po błędzie lub odpowiedzi bez tekstu, żądaniem samodzielnym. */
+interface CompactionOutcome {
+  mode: "shared" | "fallback";
+  reason?: "no_text_response" | "error";
+}
+
+/** Degradacja znaczników cache po odmowie 400: najwyżej jedno ponowienie, stan zapamiętany w sesji. */
+interface RequestRecovery {
+  canMarkApiSystem(): boolean;
+  adjust(params: MessageCreateParams): MessageCreateParams;
+  recover(error: unknown, params: MessageCreateParams, reprepare: () => MessageCreateParams): MessageCreateParams | undefined;
+  retried(requestId: string): void;
+}
+
 /** Surowe zdarzenia strumienia tryb usługi przekazuje klientowi jako wiersze `stream_event`. */
 interface LoopEvents {
   text?(delta: string): void;
   toolStart?(call: ToolCall): void;
   toolEnd?(call: ToolCall, outcome: ToolOutcome): void;
   message?(message: Message, requestId: string): void;
+  /** Każda odpowiedź modelu, także na żądanie kompaktacji, z treścią wysłaną na drut. */
+  request?(sent: SentRequest): void;
   compacted?(beforeTokens: number): void;
+  compaction?(outcome: CompactionOutcome): void;
   stopped?(reason: string): void;
   streamEvent?(event: StreamEvent): void;
 }
@@ -57,7 +92,8 @@ interface LoopOptions {
   history: MessageParam[];
   send(params: MessageCreateParams, signal: AbortSignal): MessageStreamResult;
   execute(call: ToolCall, signal: AbortSignal): Promise<ToolOutcome>;
-  prepare?(params: MessageCreateParams): MessageCreateParams;
+  prepare?(params: MessageCreateParams, request: PrepareRequest): MessageCreateParams;
+  recovery?: RequestRecovery;
   compaction?: CompactionOptions;
   classifier?(): OutputCheck;
   events?: LoopEvents;
@@ -123,36 +159,97 @@ function replyText(message: Message): string {
     .trim();
 }
 
+type TurnReply = { message: Message; requestId: string } | { stopped: string; text: string; requestId: string };
+
+type SharedSummary = { summary: string } | { reason: "no_text_response" | "error" };
+
+/** Plan cache, a po nim zdjęcie znaczników wyłączonych przez degradację w sesji. */
+function prepared(options: LoopOptions, base: MessageCreateParams, request: PrepareRequest): MessageCreateParams {
+  const recovery = options.recovery;
+  const hints = recovery === undefined ? request : { ...request, canMarkApiSystem: recovery.canMarkApiSystem() };
+  const params = options.prepare ? options.prepare(base, hints) : base;
+  return recovery === undefined ? params : recovery.adjust(params);
+}
+
+/**
+ * Odmowa dotycząca znacznika cache daje jedno ponowienie z treścią wskazaną przez degradację; błąd
+ * ponowienia wraca do degradacji, aby drugi taki błąd wyczerpał ponowienia w sesji.
+ */
+async function withRecovery<T extends { requestId: string }>(
+  options: LoopOptions,
+  base: MessageCreateParams,
+  request: PrepareRequest,
+  attempt: (params: MessageCreateParams) => Promise<T>,
+): Promise<{ result: T; params: MessageCreateParams }> {
+  const replan = (): MessageCreateParams => prepared(options, base, request);
+  const params = replan();
+  try {
+    return { result: await attempt(params), params };
+  } catch (error) {
+    const retry = options.signal.aborted ? undefined : options.recovery?.recover(error, params, replan);
+    if (retry === undefined) throw error;
+    try {
+      const result = await attempt(retry);
+      options.recovery?.retried(result.requestId);
+      return { result, params: retry };
+    } catch (failure) {
+      options.recovery?.recover(failure, retry, replan);
+      throw failure;
+    }
+  }
+}
+
+async function drain(options: LoopOptions, params: MessageCreateParams): Promise<{ message: Message; requestId: string }> {
+  const stream = options.send(params, options.signal);
+  for await (const _event of stream) void _event;
+  return { message: await stream.finalMessage(), requestId: stream.requestId };
+}
+
+async function summarize(options: LoopOptions, base: MessageCreateParams, request: PrepareRequest): Promise<string> {
+  const { result, params } = await withRecovery(options, base, request, (next) => drain(options, next));
+  options.events?.request?.({ params, message: result.message, requestId: result.requestId, request });
+  return replyText(result.message);
+}
+
+/**
+ * Wspólny prefiks z turą (model, system, narzędzia i historia) czyta cache tury, a cofnięty znacznik
+ * końca nie zapisuje ogona kompaktacji. Przerwanie kończy kompaktację, inny błąd daje powrót.
+ */
+async function sharedSummary(options: LoopOptions, compaction: CompactionOptions, prompt: MessageParam): Promise<SharedSummary> {
+  const base: MessageCreateParams = { model: options.model, max_tokens: compaction.maxTokens, system: options.system, messages: [...options.history, prompt] };
+  if (options.tools.length > 0) base.tools = options.tools;
+  try {
+    const summary = await summarize(options, base, { querySource: COMPACT_SOURCE, skipCacheWrite: true });
+    return summary === "" ? { reason: "no_text_response" } : { summary };
+  } catch (error) {
+    if (options.signal.aborted) throw error;
+    return { reason: "error" };
+  }
+}
+
+/** Żądanie samodzielne, bez narzędzi, powstaje tylko po nieudanym żądaniu ze wspólnym prefiksem. */
+function standaloneSummary(options: LoopOptions, compaction: CompactionOptions, prompt: MessageParam): Promise<string> {
+  const base: MessageCreateParams = { model: options.model, max_tokens: compaction.maxTokens, system: options.system, messages: [...options.history, prompt] };
+  return summarize(options, base, { querySource: COMPACT_SOURCE });
+}
+
 /**
  * Nowa historia to jedna wiadomość ze streszczeniem, więc nie zostają w niej wyniki bez wywołań.
  */
-async function compactHistory(options: LoopOptions, compaction: CompactionOptions): Promise<void> {
-  const request: MessageCreateParams = {
-    model: options.model,
-    max_tokens: compaction.maxTokens,
-    system: options.system,
-    messages: [...options.history, { role: "user", content: compaction.prompt }],
-  };
-  const stream = options.send(options.prepare ? options.prepare(request) : request, options.signal);
-  for await (const _event of stream) void _event;
-  const summary = replyText(await stream.finalMessage());
+async function compactHistory(options: LoopOptions, compaction: CompactionOptions): Promise<CompactionOutcome> {
+  const prompt: MessageParam = { role: "user", content: compaction.prompt };
+  const shared = await sharedSummary(options, compaction, prompt);
+  const outcome: CompactionOutcome = "summary" in shared ? { mode: "shared" } : { mode: "fallback", reason: shared.reason };
+  const summary = "summary" in shared ? shared.summary : await standaloneSummary(options, compaction, prompt);
   options.history.splice(0, options.history.length, {
     role: "user",
     content: `Summary of the earlier conversation:\n\n${summary}\n\nContinue the work from where it stopped.`,
   });
+  options.events?.compaction?.(outcome);
+  return outcome;
 }
 
-async function requestTurn(
-  options: LoopOptions,
-): Promise<{ message: Message; requestId: string } | { stopped: string; text: string }> {
-  const base: MessageCreateParams = {
-    model: options.model,
-    max_tokens: options.maxTokens,
-    system: options.system,
-    messages: options.history,
-  };
-  if (options.tools.length > 0) base.tools = options.tools;
-  const params = options.prepare ? options.prepare(base) : base;
+async function streamTurn(options: LoopOptions, params: MessageCreateParams): Promise<TurnReply> {
   const check = options.classifier?.();
   const controller = new AbortController();
   const relay = (): void => controller.abort();
@@ -170,13 +267,26 @@ async function requestTurn(
       const rejection = check?.observe(event);
       if (rejection !== undefined) {
         controller.abort();
-        return { stopped: rejection.reason, text };
+        return { stopped: rejection.reason, text, requestId: stream.requestId };
       }
     }
     return { message: await stream.finalMessage(), requestId: stream.requestId };
   } finally {
     options.signal.removeEventListener("abort", relay);
   }
+}
+
+async function requestTurn(options: LoopOptions): Promise<TurnReply> {
+  const base: MessageCreateParams = {
+    model: options.model,
+    max_tokens: options.maxTokens,
+    system: options.system,
+    messages: options.history,
+  };
+  if (options.tools.length > 0) base.tools = options.tools;
+  const { result, params } = await withRecovery(options, base, {}, (next) => streamTurn(options, next));
+  if ("message" in result) options.events?.request?.({ params, message: result.message, requestId: result.requestId, request: {} });
+  return result;
 }
 
 async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolResultBlockParam[]> {
@@ -249,4 +359,17 @@ async function runLoop(options: LoopOptions): Promise<LoopResult> {
 }
 
 export { compactHistory, contextTokens, injectDeliveries, replyText, runLoop, toParam, toolCalls, toolResult };
-export type { CompactionOptions, LoopEnd, LoopEvents, LoopOptions, LoopResult, OutputCheck, ToolCall, ToolOutcome };
+export type {
+  CompactionOptions,
+  CompactionOutcome,
+  LoopEnd,
+  LoopEvents,
+  LoopOptions,
+  LoopResult,
+  OutputCheck,
+  PrepareRequest,
+  RequestRecovery,
+  SentRequest,
+  ToolCall,
+  ToolOutcome,
+};

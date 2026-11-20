@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,7 +9,8 @@
 
 import { DanacoError, createSignal } from "../shared/index.ts";
 import type { Signal } from "../shared/index.ts";
-import type { ContentBlock, Message } from "./types.ts";
+import type { ContentBlock, Message, Usage } from "./types.ts";
+import { mergeUsageFrame } from "../cache/usage.ts";
 import type { ContentDelta, StreamEvent } from "./stream-events.ts";
 import { parsePartialJson } from "./partial-json.ts";
 import { AbortError, isAbortLike } from "./errors.ts";
@@ -96,10 +98,9 @@ function applyDelta(block: ContentBlock | undefined, delta: ContentDelta): Conte
 }
 
 /**
- * Redukuje migawkę o zdarzenie: `message_start` ustawia migawkę (drugi w rzędzie jest błędem
- * kolejności), każde inne zdarzenie przed startem jest błędem, blok `fallback` zmienia model. W
- * `message_delta` powód zakończenia i `output_tokens` są kopiowane zawsze, pozostałe pola tylko
- * gdy różne od null.
+ * `message_start` ustawia migawkę (drugi w rzędzie jest błędem kolejności), inne zdarzenie przed
+ * startem jest błędem, blok `fallback` zmienia model. `message_delta` scala zużycie przez
+ * `mergeUsageFrame` (maksimum liczników), pozostałe pola zużycia kopiuje, gdy różne od null.
  */
 function reduceSnapshot(snapshot: Snapshot | undefined, event: StreamEvent, onToolJsonError: (message: string) => void): Snapshot | undefined {
   if (event.type === "message_start") {
@@ -143,12 +144,12 @@ function reduceSnapshot(snapshot: Snapshot | undefined, event: StreamEvent, onTo
       snapshot.stop_reason = event.delta.stop_reason;
       snapshot.stop_sequence = event.delta.stop_sequence;
       snapshot.stop_details = event.delta.stop_details;
-      snapshot.usage = { ...snapshot.usage, output_tokens: event.usage.output_tokens };
+      snapshot.usage = mergeUsageFrame(snapshot.usage, event.usage as Partial<Usage>);
       if (event.delta.container != null) snapshot.container = event.delta.container;
       if (event.context_management != null) snapshot.context_management = event.context_management;
       if (event.input_transformations != null) snapshot.input_transformations = event.input_transformations;
       const usage = event.usage as Record<string, unknown>;
-      for (const field of ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "server_tool_use", "iterations", "fallback_credit", "output_tokens_details"])
+      for (const field of ["iterations", "fallback_credit", "output_tokens_details"])
         if (usage[field] != null) (snapshot.usage as unknown as Record<string, unknown>)[field] = usage[field];
       return snapshot;
     }

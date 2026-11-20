@@ -43,17 +43,6 @@ test("zaślepka rejestruje żądanie sesji ze znacznikami cache, betami i zapise
   expect(usage["output_tokens"]).toBe(7);
 });
 
-test("stan wyjściowy: błąd 400 dotyczący cache_control kończy turę bez ponowienia", async () => {
-  session = await startPipelineSession(() => ({
-    kind: "error",
-    status: 400,
-    message: "messages.0.content.0.cache_control: Extra inputs are not permitted",
-  }));
-  const sent = session.engine.send("wiadomość", {}, new AbortController().signal);
-  await expect(sent).rejects.toThrow(/400/);
-  expect(session.gateway.requests).toHaveLength(1);
-});
-
 test.todo("A ttl: konto subskrypcyjne na źródle wątku głównego daje znaczniki ttl 1h i betę extended-cache-ttl-2025-04-11");
 test.todo("A ttl: stan overage z nagłówków anthropic-ratelimit-unified-* przełącza kolejne żądanie na 5m");
 test.todo("A ttl: DANACO_CACHE_TTL_FORCE_5M, zmienna TTL, ustawienie i podagent (DANACO_AGENT_NUMBER) dają powód zapisany w dzienniku");
@@ -62,10 +51,5 @@ test.todo("B placement: system jako bloki statyczne scope global, dynamiczne i D
 test.todo("B placement: wiadomość asystenta zakończona blokiem thinking nie niesie znacznika, łącznie najwyżej 4 znaczniki");
 test.todo("B placement: narzędzie defer_loading nie niesie znacznika, znacznik stoi na ostatnim narzędziu bez defer_loading");
 test.todo("B placement: przypięcie punktu rozwidlenia w sesji fork i drugi slot przy rozbieżności historii");
-test.todo("C resilience: 400 dotyczący cache_control daje jedno ponowienie bez znacznika końca promptu, a drugi 400 kończy turę");
-test.todo("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy");
-test.todo("C resilience: księga cache klasyfikuje kolejne żądania jako cold, hit, miss z przyczyną i expected po kompaktacji");
-test.todo("C resilience: kompakcja wysyła prefiks identyczny z turą (system, tools, messages) i wraca do żądania samodzielnego po błędzie");
-test.todo("C resilience: detektor pokrycia ostrzega po trzech żądaniach bez cache przy wejściu powyżej 20000 tokenów");
 test.todo("D operator: polecenie /cache zwraca panel z księgą, planem znaczników, wyjaśnieniem unieważnienia i symulacją");
 test.todo("D operator: DANACO_CACHE_PLANNER=allocator zmienia planistę, a domyślny planista jest zgodny z pierwowzorem");
