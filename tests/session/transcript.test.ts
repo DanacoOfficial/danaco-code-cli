@@ -1,0 +1,183 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Testy potoku sesji na zaślepce bramy: jądro sesji jako tożsamość sesji, tytuł z hooka, ścieżka
+// transkryptu dla hooków, sesja bez zapisu, rozwidlenie po kompakcji i przerwanie procesu w turze.
+
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createEngine } from "../../src/engine/index.ts";
+import type { Engine } from "../../src/engine/index.ts";
+import { readEngineKeys } from "../../src/engine/keys.ts";
+import type { EngineHooks } from "../../src/hooks/engine-hooks.ts";
+import type { HistoryState, SessionIdentityState } from "../../src/core/history.ts";
+import { openSessionStore } from "../../src/session/store.ts";
+import { loadEntries, readTranscriptFile } from "../../src/session/transcript-reader.ts";
+import type { SessionLaunch } from "../../src/session/types.ts";
+import { messageTexts, openSandbox, readJsonl, runCli, sessionIds, textReply, transcriptFile } from "./cli-runner.ts";
+import type { Row, SessionSandbox } from "./cli-runner.ts";
+
+let sandbox: SessionSandbox;
+
+beforeEach(() => {
+  sandbox = openSandbox();
+});
+
+afterEach(() => {
+  sandbox.close();
+});
+
+function quietHooks(options: { title?: string; transcripts?: string[] } = {}): EngineHooks {
+  const hooks = {
+    delivered: async () => [],
+    registry: {},
+    bind: () => {},
+    run: async () => ({ notices: [], contexts: [], action: "allow" }),
+    prompt: async (text: string, _signal: AbortSignal, callbacks?: { title?(text: string): void }) => {
+      if (options.title !== undefined) callbacks?.title?.(options.title);
+      return { blocked: false, content: text };
+    },
+    wrapExecute: (execute: unknown) => execute,
+    permissionRequest: async () => undefined,
+    variables: () => ({}),
+    attachTranscript: (path: string) => void options.transcripts?.push(path),
+  };
+  return hooks as unknown as EngineHooks;
+}
+
+function engineFor(launch?: SessionLaunch, hooks: EngineHooks = quietHooks(), extra: Record<string, string> = {}): Promise<Engine> {
+  return createEngine({
+    env: { ...sandbox.env, ...extra },
+    cwd: sandbox.cwd,
+    permission: async () => ({ behavior: "allow" }),
+    hooks,
+    ...(launch === undefined ? {} : { launch }),
+  });
+}
+
+async function talk(engine: Engine, text: string): Promise<void> {
+  await engine.send(text, {}, new AbortController().signal, { follow: false });
+  await engine.close("test finished");
+}
+
+function resumeOf(sessionId: string, fork = false): SessionLaunch {
+  return { kind: "resume", target: { sessionId }, fork, persist: true };
+}
+
+function eventsOf(id: string): Row[] {
+  return readJsonl(join(sandbox.sessionsRoot, id, "events.jsonl"));
+}
+
+test("the session kernel identifies a new session, records its turns in events.jsonl and is rebuilt from it on resume", async () => {
+  const first = await engineFor();
+  const id = first.session.id;
+  await talk(first, "first question");
+  await talk(await engineFor(resumeOf(id)), "second question");
+  const events = eventsOf(id);
+  const prompts = readJsonl(transcriptFile(sandbox, id)).filter((row) => row["origin"] === "operator");
+  const store = await openSessionStore(readEngineKeys(sandbox.env), resumeOf(id), { env: sandbox.env, cwd: sandbox.cwd, model: "m" });
+  const identity = store.kernel.state<SessionIdentityState>("session");
+  const history = store.kernel.state<HistoryState>("history");
+  await store.close();
+
+  expect(events.find((event) => event["type"] === "session.identified")?.["payload"]).toEqual({ id });
+  expect(events.filter((event) => event["type"] === "history.turn.begun").map((event) => (event["payload"] as Row)["turnId"])).toEqual(prompts.map((row) => row["uuid"]));
+  expect(events.filter((event) => event["type"] === "history.turn.ended")).toHaveLength(2);
+  expect(events.filter((event) => event["type"] === "history.request.attached")).toHaveLength(2);
+  expect(events.find((event) => event["type"] === "session.transitioned")?.["payload"]).toMatchObject({ kind: "resume", fromId: id, toId: id });
+  expect(events.map((event) => event["seq"])).toEqual(events.map((_event, index) => index + 1));
+  expect(store.kernel.invariants().ok).toBe(true);
+  expect(identity.id).toBe(id);
+  expect(history.turns.map((turn) => turn.turnId)).toEqual(store.restored?.turnIds ?? []);
+  expect(history.turns.every((turn) => turn.endedSeq !== undefined)).toBe(true);
+}, 60_000);
+
+test("a session title from a hook is appended as a custom-title row and read back on resume", async () => {
+  const engine = await engineFor(undefined, quietHooks({ title: "Tests of the session title" }));
+  const id = engine.session.id;
+  await talk(engine, "first question");
+  const store = await openSessionStore(readEngineKeys(sandbox.env), resumeOf(id), { env: sandbox.env, cwd: sandbox.cwd, model: "m" });
+  await store.close();
+
+  expect(readJsonl(transcriptFile(sandbox, id)).find((row) => row["type"] === "custom-title")).toMatchObject({ customTitle: "Tests of the session title", source: "hook", sessionId: id });
+  expect(store.restored?.title).toBe("Tests of the session title");
+}, 60_000);
+
+test("hooks are attached to the transcript.jsonl file of the session", async () => {
+  const transcripts: string[] = [];
+  const engine = await engineFor(undefined, quietHooks({ transcripts }));
+  await talk(engine, "first question");
+
+  expect(transcripts).toEqual([transcriptFile(sandbox, engine.session.id)]);
+}, 60_000);
+
+test("a session without persistence writes no session file, also when it continues a saved session", async () => {
+  const engine = await engineFor({ kind: "new", persist: false });
+  const tools = engine.session.dir;
+  await talk(engine, "first question");
+
+  expect(existsSync(sandbox.sessionsRoot)).toBe(false);
+  expect(existsSync(tools)).toBe(false);
+  expect(messageTexts(sandbox.gateway.bodies[0] ?? {})).toEqual(["user: first question"]);
+
+  const saved = await engineFor();
+  const id = saved.session.id;
+  await talk(saved, "second question");
+  const transcript = readFileSync(transcriptFile(sandbox, id), "utf8");
+  const journal = readFileSync(join(sandbox.sessionsRoot, id, "events.jsonl"), "utf8");
+  await talk(await engineFor({ kind: "resume", target: { sessionId: id }, fork: false, persist: false }), "third question");
+
+  expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})).toEqual(["user: second question", "assistant: reply 2", "user: third question"]);
+  expect(readFileSync(transcriptFile(sandbox, id), "utf8")).toBe(transcript);
+  expect(readFileSync(join(sandbox.sessionsRoot, id, "events.jsonl"), "utf8")).toBe(journal);
+  expect(sessionIds(sandbox)).toEqual([id]);
+}, 60_000);
+
+test("the uuid chain stays whole after a compaction and after a fork, and the fork leaves the parent transcript unchanged", async () => {
+  const parent = await engineFor(undefined, quietHooks(), { DANACO_ENGINE_AUTO_COMPACT_TOKENS: "1" });
+  const parentId = parent.session.id;
+  await talk(parent, "first question");
+  const before = readFileSync(transcriptFile(sandbox, parentId), "utf8");
+  const parentLoaded = loadEntries(readTranscriptFile(transcriptFile(sandbox, parentId)), transcriptFile(sandbox, parentId));
+  const fork = await engineFor(resumeOf(parentId, true));
+  const forkId = fork.session.id;
+  await talk(fork, "second question");
+  const rows = readJsonl(transcriptFile(sandbox, forkId));
+  const uuids = new Set(rows.map((row) => String(row["uuid"])));
+  const loaded = loadEntries(readTranscriptFile(transcriptFile(sandbox, forkId)), transcriptFile(sandbox, forkId));
+  const copies = rows.filter((row) => row["forkedFrom"] !== undefined);
+
+  expect(readFileSync(transcriptFile(sandbox, parentId), "utf8")).toBe(before);
+  expect(sessionIds(sandbox)).toEqual([parentId, forkId].sort());
+  expect(rows[0]).toMatchObject({ subtype: "session_start", transition: "fork", sessionId: forkId, parentSessionId: parentId, parentLeafUuid: parentLoaded.leafUuid });
+  expect(copies.length).toBeGreaterThan(0);
+  for (const row of copies) expect(row).toMatchObject({ sessionId: parentId, forkedFrom: { sessionId: parentId, messageUuid: row["uuid"] } });
+  for (const row of rows) if (typeof row["uuid"] === "string" && row["parentUuid"] !== null) expect(uuids.has(String(row["parentUuid"]))).toBe(true);
+  expect(rows.some((row) => row["subtype"] === "compact_boundary" && row["parentUuid"] === null)).toBe(true);
+  expect(loaded.turns.map((turn) => [turn.number, turn.index])).toEqual([[1, null], [2, 1]]);
+  expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})[1]).toBe("user: second question");
+  expect(eventsOf(forkId).find((event) => event["type"] === "session.identified")?.["payload"]).toEqual({ id: forkId, parentId });
+}, 60_000);
+
+test("a process killed during a turn leaves a transcript that is resumed with the rows written before the kill", async () => {
+  let hold = true;
+  const local = openSandbox((_body, index) => (hold && index === 2 ? new Promise(() => undefined) : textReply("reply " + String(index))));
+  try {
+    await runCli(local, ["-p", "first question"]);
+    const id = sessionIds(local)[0] ?? "";
+    const killed = await runCli(local, ["--resume", id, "-p", "second question"], { timeoutMs: 15_000 });
+    hold = false;
+    const rows = readJsonl(transcriptFile(local, id));
+    const run = await runCli(local, ["--resume", id, "-p", "third question"]);
+
+    expect(killed.code).not.toBe(0);
+    expect(rows.at(-1)).toMatchObject({ type: "user", turn: 2, origin: "operator" });
+    expect(run.code).toBe(0);
+    expect(messageTexts(local.gateway.bodies.at(-1) ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question", "user: third question"]);
+  } finally {
+    local.close();
+  }
+}, 60_000);
