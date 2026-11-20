@@ -1,9 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Interfejs `usage` narzędzia SessionCost: dziennik sesji i księga kosztów Code CLI, koszt agentów w tle.
+/**
+ * Moduł: tools/bindings/agents/usage — rejestr zużycia dla narzędzia SessionCost.
+ *
+ * Odpowiedzialność: moduł buduje interfejs `usage` narzędzia SessionCost na podstawie dziennika
+ * sesji i księgi kosztów Code CLI oraz kosztów agentów działających w tle.
+ *
+ * Zależności: moduł korzysta z konfiguracji Code CLI, z księgi kosztów i dziennika rdzenia oraz z
+ * modułu `node:path`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { join } from "node:path";
 import type { EnvSource } from "../../../config/index.ts";
@@ -26,6 +34,9 @@ interface UsageRow {
   cost_usd: number | null;
 }
 
+/**
+ * Koszt agenta: etykieta, model, kwota w dolarach oraz czas zdarzenia.
+ */
 interface AgentCost {
   label: string;
   model: string;
@@ -66,6 +77,14 @@ function agentRow(agent: AgentCost): UsageRow {
   return { at: agent.at, model: agent.model === "" ? UNKNOWN_MODEL : agent.model, agent: agent.label, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: agent.costUsd };
 }
 
+/**
+ * Buduje rekordy zużycia z księgi kosztów sesji oraz z kosztów agentów; agenci bez kosztu są pomijani.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param sessionDir Katalog sesji z dziennikiem i księgą kosztów.
+ * @param agents Koszty agentów dołączane do rekordów.
+ * @returns Lista rekordów zużycia.
+ */
 async function usageRecords(env: EnvSource, sessionDir: string, agents: readonly AgentCost[]): Promise<UsageRow[]> {
   const main = await ledgerRows(env, sessionDir);
   return [...main, ...agents.filter((agent) => agent.costUsd > 0).map(agentRow)];
@@ -73,3 +92,9 @@ async function usageRecords(env: EnvSource, sessionDir: string, agents: readonly
 
 export { usageRecords };
 export type { AgentCost, UsageRow };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

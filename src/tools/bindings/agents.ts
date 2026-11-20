@@ -1,9 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Połączenie obszaru „agents”: agenci Code CLI na pulpicie Status i księga zużycia dla SessionCost.
+/**
+ * Moduł: tools/bindings/agents — połączenie obszaru „agents”.
+ *
+ * Odpowiedzialność: moduł łączy narzędzia natywne z agentami Code CLI: udostępnia pulpitowi Status
+ * listę agentów z magazynu Code CLI wraz z agentami natywnymi oraz księgę zużycia dla narzędzia
+ * SessionCost.
+ *
+ * Zależności: moduł korzysta z kontraktu narzędzi natywnych, z modułów `agents/children` i
+ * `agents/usage` oraz z kontraktu połączeń `index`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { contextual } from "../native/core/index.ts";
 import type { ContextualService, ToolContext as NativeContext } from "../native/core/index.ts";
@@ -53,9 +62,18 @@ function usageService(binding: BindingContext): ContextualService<{ records(): P
   }));
 }
 
+/**
+ * Połączenie obszaru „agents”: udostępnia interfejs agentów oraz interfejs zużycia narzędzi natywnych.
+ */
 const agentsBinding: NativeBinding = {
   name: AGENTS,
   services: (context) => ({ agents: agentsService(context), usage: usageService(context) }),
 };
 
 export { agentsBinding };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
