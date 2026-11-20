@@ -28,6 +28,7 @@ const SESSION_ID_WITHOUT_FORK =
 const INVALID_SESSION_ID = "Error: Invalid session ID. Must be a valid UUID.";
 const PERSISTENCE_OUTSIDE_PRINT = "Error: --no-session-persistence can only be used with --print mode.";
 const NOTHING_TO_CONTINUE = "No conversation found to continue";
+/** Komunikat zgłaszany, gdy nie znaleziono rozmowy do wznowienia. */
 const NOTHING_TO_RESUME = "No conversations found to resume.";
 const PRINT_RESUME_USAGE =
   "Error: --resume requires a valid session ID or session title when used with --print. Usage: danaco-code -p --resume <session-id|title>";
