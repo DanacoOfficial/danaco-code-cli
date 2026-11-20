@@ -44,6 +44,7 @@ interface HandbackRecord {
 
 const AREA = "agents";
 const DIRECTORY = "handback";
+/** Nazwa zmiennej środowiska zawierającej numer agenta w tle. */
 const NUMBER_VARIABLE = "DANACO_TOOLS_AGENTS_NUMBER";
 const ATTEMPTS_DEFAULT = 5;
 const CHARS_DEFAULT = 200_000;
@@ -228,6 +229,9 @@ async function runList(_input: Record<string, unknown>, context: ToolContext): P
   return { text: records.map(listLine).join("\n"), data: { records: records.map((item) => ({ number: item.number, state: item.state, attempts: item.attempts })) } };
 }
 
+/**
+ * Definicja narzędzia AgentHandback, które zwraca wynik agenta w tle w ustalonym schemacie zamiast skracanego tekstu. Agent przekazuje obiekt JSON poleceniem submit, a narzędzie sprawdza go względem schematu.
+ */
 const agentHandback = defineCommandTool({
   name: "AgentHandback",
   description:

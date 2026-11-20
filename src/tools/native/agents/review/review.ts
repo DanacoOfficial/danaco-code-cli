@@ -237,6 +237,9 @@ async function runList(_input: Record<string, unknown>, context: ToolContext): P
 
 const CHECKLIST_ITEM: JsonSchemaProperty = { type: "string", enum: [...ITEMS] };
 
+/**
+ * Definicja narzędzia AgentReview, które zleca niezależną weryfikację zmiany panelowi agentów tylko do odczytu, z osobnym recenzentem na każdy punkt listy kontrolnej.
+ */
 const agentReview = defineCommandTool({
   name: "AgentReview",
   description:

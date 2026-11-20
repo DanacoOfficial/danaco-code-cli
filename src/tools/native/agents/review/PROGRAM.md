@@ -64,7 +64,7 @@ Polecenie domyślne: `preview`.
 | tani wynik | pierwszy wiersz niesie decyzję, liczniki i identyfikator do dalszych kroków; wykaz od pozycji najcięższych; rdzeń ucina po 1000 znakach |
 | zapis wyłącznie w katalogu sesji | materiał i raport przeglądu, zwroty wyniku, różnice planów w `$DANACO_SESSION/native/agents/`; poza sesją wyłącznie pliki docelowe scalenia |
 | dwa kroki (`AgentMerge`) | `preview` tworzy plan, `apply` wymaga `plan_id`; plan traci ważność po zmianie pliku docelowego, pliku źródłowego albo zbioru zmian worktree |
-| głośny alarm przed zapisem (`AgentMerge`) | plik poza zakresem zapisu i nadpisanie rozbieżnej zmiany drzewa głównego wstrzymują podgląd blokiem `!!! ALARM`; kontynuacja wymaga `intended` z wykazem plików |
+| alarm przed zapisem (`AgentMerge`) | plik poza zakresem zapisu i nadpisanie rozbieżnej zmiany drzewa głównego wstrzymują podgląd blokiem `!!! ALARM`; kontynuacja wymaga `intended` z wykazem plików |
 | weryfikacja po zapisie (`AgentMerge`) | kontrola składni każdego zapisanego pliku przed i po; nowy błąd wycofuje wszystkie pliki z podaniem pliku, wiersza i komunikatu |
 | kontrola kompletności (`AgentMerge`) | wykaz pozostawionych odwołań do plików usuwanych przez scalenie w podglądzie i w wyniku |
 | wszystko albo nic, migawki, Undo (`AgentMerge`) | transakcja `native/safety`; operację cofa `Undo`; usunięcia trafiają do kosza sesji |
@@ -91,7 +91,7 @@ Polecenie domyślne: `preview`.
 | `review.ts` | narzędzie `AgentReview`: panel, magazyn przeglądów |
 | `checklist.ts` | punkty listy kontrolnej, wagi, schemat ustaleń, treść zadania recenzenta |
 | `material.ts` | materiał przeglądu z git albo z plików, odcisk stanu |
-| `verdict.ts` | walidacja raportów, łączenie ustaleń, ocena, decyzja, treść werdyktu |
+| `verdict.ts` | walidacja raportów, łączenie ustaleń, ocena, rozstrzygnięcie, treść werdyktu |
 | `merge.ts` | narzędzie `AgentMerge`: źródło, alarm, plan, zapis, wycofanie |
 | `changeset.ts` | zbiór zmian worktree, rozstrzygnięcie każdego pliku, scalenie trójstronne |
 | `gitops.ts` | wywołania git przez `context.spawn` |

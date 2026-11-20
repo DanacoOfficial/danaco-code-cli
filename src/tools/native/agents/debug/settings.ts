@@ -22,8 +22,10 @@ interface DebugSettings {
   stallNotice: number;
 }
 
+/** Domyślne wartości ustawień agenta debugowania. */
 const DEFAULTS: DebugSettings = { pageLines: 2000, pageChars: 200_000, contextChars: 600_000, maxParallel: 4, stallNotice: 10 };
 
+/** Najmniejsze dopuszczalne wartości ustawień agenta debugowania. */
 const MINIMUM: DebugSettings = { pageLines: 1, pageChars: 200, contextChars: 2000, maxParallel: 1, stallNotice: 1 };
 
 const NAMES: Readonly<Record<keyof DebugSettings, string>> = { pageLines: "PAGE_LINES", pageChars: "PAGE_CHARS", contextChars: "CONTEXT_CHARS", maxParallel: "MAX_PARALLEL", stallNotice: "STALL_NOTICE" };

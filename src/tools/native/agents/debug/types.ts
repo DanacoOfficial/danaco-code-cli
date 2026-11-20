@@ -16,6 +16,7 @@ const ALLOWED_TOOLS = ["SearchFile", "SearchContent", "Read", "Edit"] as const;
 /** Nazwa narzędzia dozwolonego dla agenta debugowania. */
 type AllowedTool = (typeof ALLOWED_TOOLS)[number];
 
+/** Nazwa usługi modelu, przez którą agent debugowania wysyła zapytania do modelu. */
 const MODEL_SERVICE = "agent_debug_model";
 
 /** Wywołanie narzędzia zgłoszone przez model: identyfikator, nazwa i wejście. */

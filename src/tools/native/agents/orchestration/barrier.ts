@@ -55,8 +55,10 @@ interface Armed {
   cancelDeadline(): void;
 }
 
+/** Nazwa narzędzia bariery oczekiwania na agentów. */
 const TOOL = "AgentWait";
 
+/** Nazwa tematu zdarzeń bariery. */
 const TOPIC = "barrier";
 
 /** Bariery uzbrojone w tym procesie, osobno dla każdej sesji; klucz zewnętrzny to katalog sesji, wewnętrzny identyfikator bariery. */
@@ -88,6 +90,12 @@ function disarmSession(sessionDir: string): number {
   return map.size;
 }
 
+/**
+ * Wyznacza liczbę zakończonych agentów, która spełnia warunek bariery: wszyscy, dowolny albo wskazana liczba.
+ *
+ * @param record Rekord bariery.
+ * @returns Wymagana liczba agentów.
+ */
 function required(record: BarrierRecord): number {
   if (record.mode === "all") return record.agents.length;
   return record.mode === "any" ? 1 : record.count;
@@ -136,6 +144,12 @@ function fire(record: BarrierRecord, state: BarrierState, deps: BarrierDeps): vo
   deps.audit({ event: "barrier_closed", barrier: record.id, state, delivery: record.delivery });
 }
 
+/**
+ * Uzbraja barierę: ustawia sprawdzanie jej warunku, a po jego rozstrzygnięciu wyzwala zdarzenie bariery.
+ *
+ * @param record Rekord bariery.
+ * @param deps Zależności bariery.
+ */
 function arm(record: BarrierRecord, deps: BarrierDeps): void {
   const check = (): void => {
     const state = evaluate(record, deps.agents);
@@ -167,6 +181,13 @@ function restore(deps: BarrierDeps): number {
   return orphans.length;
 }
 
+/**
+ * Anuluje oczekującą barierę.
+ *
+ * @param id Identyfikator bariery.
+ * @param deps Zależności bariery.
+ * @returns Rekord bariery albo `undefined`, gdy bariery nie znaleziono; rekord bariery już rozstrzygniętej zwracany jest bez zmian.
+ */
 function cancel(id: string, deps: BarrierDeps): BarrierRecord | undefined {
   const record = disarm(deps, id)?.record ?? deps.store.load(id);
   if (record === undefined || record.state !== "waiting") return record;
@@ -177,6 +198,7 @@ function cancel(id: string, deps: BarrierDeps): BarrierRecord | undefined {
   return record;
 }
 
+/** Zlicza bariery oczekujące na zakończenie agentów. */
 function activeCount(deps: BarrierDeps): number {
   return deps.store.list().filter((record) => record.state === "waiting").length;
 }
@@ -186,6 +208,14 @@ function modeLabel(record: BarrierRecord): string {
   return record.success_only ? base + ", tylko udane" : base;
 }
 
+/**
+ * Składa pierwszy wiersz opisu bariery: liczbę zakończonych agentów i pozostały czas do terminu.
+ *
+ * @param record Rekord bariery.
+ * @param port Port agentów.
+ * @param now Bieżący czas w milisekundach.
+ * @returns Pierwszy wiersz opisu.
+ */
 function headLine(record: BarrierRecord, port: AgentsPort, now: number): string {
   const { finished } = counts(record, port);
   const parts = [finished + "/" + record.agents.length + " zakończonych"];

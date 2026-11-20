@@ -14,10 +14,17 @@ import { percent, unreadText } from "./ledger.ts";
 import type { UnreadFile } from "./ledger.ts";
 import type { EditEntry, Finding, RunLimit, RunRecord, RunState } from "./types.ts";
 
+/** Polskie etykiety stanów przebiegu debugowania. */
 const STATE_LABELS: Readonly<Record<RunState, string>> = { working: "pracuje", complete: "ukończony", unfinished: "niedokończony", stopped: "zatrzymany", failed: "błąd" };
 
 const RESULT_UNREAD_FILES = 20;
 
+/**
+ * Zapisuje czas trwania w godzinach, minutach i sekundach, pomijając zerowe człony wiodące.
+ *
+ * @param ms Czas trwania w milisekundach.
+ * @returns Czas trwania w postaci tekstu.
+ */
 function duration(ms: number): string {
   const seconds = Math.round(ms / 1000);
   const parts = [Math.floor(seconds / 3600) + "h", (Math.floor(seconds / 60) % 60) + "m", (seconds % 60) + "s"];
@@ -25,6 +32,12 @@ function duration(ms: number): string {
   return (seconds < 3600 ? parts.slice(1) : parts).join(" ");
 }
 
+/**
+ * Opisuje limit przebiegu: czas w sekundach i liczbę tokenów albo informację o braku limitu.
+ *
+ * @param limit Limit przebiegu.
+ * @returns Opis limitu.
+ */
 function limitText(limit: RunLimit): string {
   const parts = [limit.seconds > 0 ? "czas " + limit.seconds + " s" : "", limit.tokens > 0 ? "tokeny " + limit.tokens : ""].filter((item) => item !== "");
   return parts.length === 0 ? "bez limitu" : parts.join(", ");
@@ -49,6 +62,12 @@ function statusLine(record: RunRecord): string {
   ].join(" ");
 }
 
+/**
+ * Składa opis edycji wykonanych w przebiegu: operacja, plik, zakres wierszy, liczba wierszy dodanych i usuniętych oraz sposób cofnięcia.
+ *
+ * @param edits Wpisy edycji.
+ * @returns Opis edycji w postaci tekstu.
+ */
 function editsText(edits: readonly EditEntry[]): string {
   return edits.map((edit) => edit.operation + " " + edit.path + " w. " + edit.fromLine + "-" + edit.toLine + " +" + edit.added + " −" + edit.removed + " (cofnięcie: Undo action=operation operation_id=" + edit.operation + ")").join("\n");
 }
@@ -76,6 +95,12 @@ function resultText(record: RunRecord, findings: readonly Finding[], unread: rea
   return lines.join("\n");
 }
 
+/**
+ * Składa wiersz wykazu przebiegu: identyfikator, stan, postęp pokrycia plików i liczbę edycji.
+ *
+ * @param record Rekord przebiegu.
+ * @returns Wiersz wykazu.
+ */
 function listLine(record: RunRecord): string {
   return record.id + " " + STATE_LABELS[record.state] + " " + percent(record.totals) + "% plików " + record.totals.filesRead + "/" + record.totals.files + " edycji " + record.edits.length + " ustaleń " + record.findings + " " + duration(record.elapsedMs) + " " + record.launcher + " " + record.repository;
 }

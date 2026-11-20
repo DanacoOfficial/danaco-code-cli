@@ -24,6 +24,7 @@ const GIT_ENV = { LC_ALL: "C", GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0"
 const GIT_TIMEOUT_MS = 120_000;
 const GIT_CAPTURE_CHARS = 50_000_000;
 
+/** Wczytany plik tekstowy: tekst, podział na wiersze i skrót treści. */
 interface LoadedText {
   text: string;
   lines: string[];
@@ -32,6 +33,7 @@ interface LoadedText {
   mtimeMs: number;
 }
 
+/** Wynik wczytania pliku: treść tekstowa albo informacja o braku pliku, treści binarnej lub dowiązaniu. */
 type Loaded = { kind: "text"; file: LoadedText } | { kind: "missing" | "binary" | "link" };
 
 /**
@@ -52,6 +54,7 @@ function loadFile(path: string, followLinks: boolean): Loaded {
   return { kind: "text", file: { text, lines: splitLines(text), hash: sha256(data), size: stat.size, mtimeMs: stat.mtimeMs } };
 }
 
+/** Zakres przebiegu: granica zakresu, wszystkie pliki śledzone repozytorium oraz pozostałe dane zakresu. */
 interface Scope {
   boundary: Boundary;
   /** Wszystkie pliki śledzone repozytorium (ścieżki względne), także spoza zakresu odczytu. */

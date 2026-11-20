@@ -305,6 +305,9 @@ async function runDiff(input: Record<string, unknown>, context: ToolContext): Pr
 
 const PATH_LIST = { type: "array", maxItems: 200, items: { type: "string", minLength: 1 } } as const;
 
+/**
+ * Definicja narzędzia AgentMerge, które przenosi zmiany z drzewa roboczego agenta do drzewa głównego w dwóch krokach: podglądu i wykonania. Efektem ubocznym wykonania jest zmiana plików drzewa głównego.
+ */
 const agentMerge = defineCommandTool({
   name: "AgentMerge",
   description:

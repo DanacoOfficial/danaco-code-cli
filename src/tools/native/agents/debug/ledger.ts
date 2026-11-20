@@ -36,6 +36,12 @@ interface UnreadFile {
   lines: number;
 }
 
+/**
+ * Scala zakresy wierszy w rozłączne zakresy uporządkowane rosnąco.
+ *
+ * @param ranges Zakresy wierszy w postaci par początek i koniec.
+ * @returns Zakresy po scaleniu.
+ */
 function mergeRanges(ranges: readonly Range[]): Range[] {
   const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
   const merged: Range[] = [];
@@ -57,6 +63,12 @@ function clip(ranges: readonly Range[], from: number, to: number, shift: number)
   return result;
 }
 
+/**
+ * Zlicza wiersze objęte zakresami, włącznie z ich końcami.
+ *
+ * @param ranges Zakresy wierszy.
+ * @returns Łączna liczba wierszy.
+ */
 function count(ranges: readonly Range[]): number {
   return ranges.reduce((sum, [from, to]) => sum + to - from + 1, 0);
 }
@@ -73,6 +85,12 @@ function complement(ranges: readonly Range[], lines: number): Range[] {
   return missing;
 }
 
+/**
+ * Zapisuje zakresy wierszy w postaci tekstowej, na przykład „3, 5-9”.
+ *
+ * @param ranges Zakresy wierszy.
+ * @returns Zakresy rozdzielone przecinkami; zakres jednowierszowy zapisany jest jedną liczbą.
+ */
 function formatRanges(ranges: readonly Range[]): string {
   return ranges.map(([from, to]) => (from === to ? String(from) : from + "-" + to)).join(", ");
 }

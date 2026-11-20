@@ -26,9 +26,13 @@ import { armOwnStop, enqueueTurn, runTurn } from "./turn.ts";
 import type { AgentsRuntime } from "./turn.ts";
 import { MAX_SCOPE_DIRS, normalizeScope, prepareWorkspace, scopeCollision } from "./workspace.ts";
 
+/** Dopuszczalne typy uruchamianego agenta. */
 const TYPES = ["ogolny", "orkiestrator", "planowanie", "rozpoznanie", "weryfikator", "wykonawca"] as const;
+/** Dopuszczalne role uruchamianego agenta. */
 const ROLES = ["researcher", "executor", "controller", "debugger"] as const;
+/** Dopuszczalne poziomy wysiłku uruchamianego agenta. */
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+/** Dopuszczalne wartości parametru notify, który określa, kiedy agent zgłasza zakończenie. */
 const NOTIFY = ["none", "finish", "error"] as const;
 
 /** Tryb doręczania rdzenia dla wartości `notify` zgodnych z MCP. */
@@ -326,6 +330,9 @@ const START_DESCRIPTION =
   "NIE należy używać do krótkiego odczytu ani jednego polecenia; służą do tego Read i Bash. NIE należy używać do pracy wymagającej kontekstu rozmowy. Agent w tle nie uruchamia kolejnych agentów.\n\n" +
   "Przykład: task „Sprawdź testy w /ścieżka/projekt; nie zmieniaj plików; podaj listę nieprzechodzących”, type „rozpoznanie”.";
 
+/**
+ * Definicja narzędzia AgentStart, które uruchamia agenta w tle.
+ */
 const agentStart = defineTool<StartInput>({
   name: "AgentStart",
   title: "Uruchomienie agenta w tle",

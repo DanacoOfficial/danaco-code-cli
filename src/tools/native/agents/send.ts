@@ -116,6 +116,9 @@ const SEND_DESCRIPTION =
   "NIE należy używać do nowej, niezależnej pracy; służy do tego AgentStart.\n\n" +
   "Przykład: number 3, text „Pomiń moduł płatności; dokończ testy modułu faktur”.";
 
+/**
+ * Definicja narzędzia AgentSend, które wysyła wiadomość do agenta w tle.
+ */
 const agentSend = defineTool<SendInput>({
   name: "AgentSend",
   title: "Wiadomość do agenta w tle",
