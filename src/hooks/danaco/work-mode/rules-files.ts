@@ -17,6 +17,7 @@ import { defineGroup, readGroup } from "../../../config/index.ts";
 import { SequenceMatcher } from "../gate/difflib.ts";
 import { PyAttributeError, fnmatch, isDict, isFile, pyGet, pyIn, pyIter, pyTruthy, readTextReplacing } from "../gate/python.ts";
 import type { EnvSource } from "../../../config/index.ts";
+import { isServerProfile } from "../../../config/profile.ts";
 import { hostPath } from "../guards/host-slots.ts";
 import { pythonSplit, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath, normalizePath } from "../python-path.ts";
@@ -101,8 +102,19 @@ const PRODUCTION_PROJECT_PATTERNS: readonly string[] = [
 ];
 const SYSTEM_PRODUCTION_PATHS: readonly string[] = ["/etc/systemd/system/", "/etc/caddy/", "/usr/local/sbin/", "/usr/local/bin/"];
 
-/** Domyślne ścieżki wdrożeniowe: wzorce pod slotami obu serwerów (puste sloty pomijane) i ścieżki systemowe. */
+/** Zmienna DANACO_PRODUCTION_PATHS: lista wzorców ścieżek wdrożeniowych rozdzielonych przecinkami. */
+const PRODUCTION_PATHS_GROUP = defineGroup("PRODUCTION", {
+  PATHS: { kind: "list", fallback: [] },
+});
+
+/**
+ * Domyślne ścieżki wdrożeniowe: jawna lista z `DANACO_PRODUCTION_PATHS`; bez niej w profilu `server`
+ * wzorce pod slotami obu serwerów (puste sloty pomijane) i ścieżki systemowe, a poza nim lista pusta.
+ */
 function defaultProductionPaths(env: EnvSource): string[] {
+  const listed = readGroup(PRODUCTION_PATHS_GROUP, env).PATHS;
+  if (listed.length > 0) return listed;
+  if (!isServerProfile({ env })) return [];
   const projects = PRODUCTION_PROJECT_PATTERNS.flatMap((pattern) =>
     [hostPath("server", pattern, env), hostPath("nexus", pattern, env)].filter((path) => path !== ""),
   );

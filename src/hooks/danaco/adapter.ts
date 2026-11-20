@@ -9,6 +9,7 @@
 // wykazywane osobno.
 
 import type { EnvSource } from "../../config/index.ts";
+import { profileServer } from "../../config/profile.ts";
 import type { Clock } from "../../shared/index.ts";
 import type { HookRegistry } from "../registry.ts";
 import type { HookAction, HookContext, HookDecision, HookHandler, HookRegistration } from "../types.ts";
@@ -53,6 +54,14 @@ interface DanacoHookRuntime {
 /** Port programu hooka: przyjmuje zdarzenie i wpis rejestracji, zwraca wynik uruchomienia. */
 type DanacoPort = (event: unknown, entry: DanacoHookEntry, runtime: DanacoHookRuntime) => HookRun;
 
+/**
+ * Tożsamość serwera dla hooków: w profilu `server` serwer ustalony z `DANACO_KNOWN_SERVERS`, a w
+ * pozostałych przypadkach nazwa hosta, która nie wyznacza żadnej ścieżki serwera.
+ */
+function serverIdentity(runtime: DanacoHookRuntime): string {
+  return profileServer({ env: runtime.env, hostname: runtime.hostName }) ?? runtime.hostName;
+}
+
 /** Katalog komunikatów wykrywacza używany, gdy zależności nie podają własnego. */
 let defaultDefectMessages: HookMessages | undefined;
 
@@ -62,7 +71,7 @@ const PORTS: ReadonlyMap<string, DanacoPort> = new Map<string, DanacoPort>([
     "dcc_session_hook",
     (event, entry, runtime) =>
       sessionHook(entry.argument ?? "", event, {
-        nodeName: runtime.hostName,
+        nodeName: serverIdentity(runtime),
         system: hostSystem,
         ...runtime.session,
         messages: runtime.messages,

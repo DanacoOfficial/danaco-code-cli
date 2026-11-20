@@ -5,6 +5,7 @@
 import { statSync } from "node:fs";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
+import { hostRoots } from "../guards/host-slots.ts";
 import { parsePythonJson } from "../work-mode/python-value.ts";
 import { invocations } from "./programs-hook.ts";
 import {
@@ -258,6 +259,15 @@ function withoutTrailingSlashes(path: string): string {
 }
 
 /**
+ * Ścieżki względne z konfiguracji złożone z korzeniami danych serwerów ustawionymi w slotach
+ * `DANACO_HOST_*_ROOT`; pusty wpis oznacza sam korzeń. Bez slotów (profil samodzielny) wynik jest pusty.
+ */
+function serverPaths(deps: StudioDeps, relative: readonly string[] | undefined): string[] {
+  const roots = hostRoots(deps.env);
+  return roots.flatMap((root) => (relative ?? []).map((item) => (item === "" ? root : `${root}/${item}`)));
+}
+
+/**
  * Czy ścieżka leży w katalogu roboczym stron: TMPDIR, katalog sesji albo katalog z konfiguracji.
  */
 function inWorkingDirectory(deps: StudioDeps, path: string, configuration: Record<string, unknown>): boolean {
@@ -265,6 +275,7 @@ function inWorkingDirectory(deps: StudioDeps, path: string, configuration: Recor
     deps.temporaryDirectory ?? "",
     deps.sessionDirectory ?? "",
     ...(configuration["katalogi_robocze_stron"] as string[]),
+    ...serverPaths(deps, configuration["katalogi_robocze_stron_serwera"] as string[] | undefined),
   ];
   const full = absolutePath(path, deps.workingDirectory);
   return prefixes.some((prefix) => Boolean(prefix)
@@ -288,7 +299,8 @@ function pathExists(path: string): boolean {
 
 function inApplicationProject(deps: StudioDeps, path: string, configuration: Record<string, unknown>): boolean {
   let directory = dirName(absolutePath(path, deps.workingDirectory));
-  const skipped = new Set([...(configuration["korzenie_bez_znacznika"] as string[]), ...additionalRoots(deps)]
+  const serverRoots = serverPaths(deps, configuration["korzenie_serwera_bez_znacznika"] as string[] | undefined);
+  const skipped = new Set([...(configuration["korzenie_bez_znacznika"] as string[]), ...serverRoots, ...additionalRoots(deps)]
     .map((item) => hashKey(item)));
   for (let step = 0; step < 12; step++) {
     if (skipped.has(hashKey(directory)) || directory === dirName(directory)) return false;

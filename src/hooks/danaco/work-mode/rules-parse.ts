@@ -110,17 +110,19 @@ const MISSING_TARGET = "\x00";
 /** Opcje globalne gita z wartością, stojące przed podpoleceniem. */
 const GIT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix"]);
 
-/** Korzenie narzędzi Danaco Official niezależne od serwera. */
-const SYSTEM_TRUSTED_ROOTS: readonly string[] = ["/usr/local/sbin", "/usr/local/bin"];
+/** Zmienna DANACO_TRUSTED_BIN_DIRS: katalogi programów zaufanych, rozdzielone przecinkami. */
+const TRUSTED_BIN = defineGroup("TRUSTED", {
+  BIN_DIRS: { kind: "list", fallback: ["/usr/local/sbin", "/usr/local/bin"] },
+});
 
-/** Korzenie narzędzi Danaco Official: systemowe oraz katalogi ze slotów serwera (puste sloty pomijane). */
+/** Korzenie narzędzi Danaco Official: katalogi z `DANACO_TRUSTED_BIN_DIRS` oraz katalogi ze slotów serwera (puste sloty pomijane). */
 function trustedRoots(env: EnvSource): readonly string[] {
   const slots = [
     hostPath("nexus", "danaco-services/danaco-code-cli/bin", env),
     hostPath("server", "danaco-config", env),
     hostPath("nexus", "danaco-config", env),
   ];
-  return [...SYSTEM_TRUSTED_ROOTS, ...slots.filter((root) => root !== "")];
+  return [...readGroup(TRUSTED_BIN, env).BIN_DIRS, ...slots.filter((root) => root !== "")];
 }
 
 /**

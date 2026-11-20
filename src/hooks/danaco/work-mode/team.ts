@@ -14,7 +14,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import type { EnvSource } from "../../../config/index.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import type { HookMessages } from "../messages.ts";
@@ -23,7 +23,8 @@ import type { MessageValues } from "../python-format.ts";
 import { joinPath } from "../python-path.ts";
 import { pythonRegex } from "../python-regex.ts";
 import { pyRepr, pyStr, pyTypeName } from "../gate/python.ts";
-import { serverCachePath } from "../guards/host-slots.ts";
+import { hostPath } from "../guards/host-slots.ts";
+import { dataHome } from "../../../config/platform.ts";
 import { PythonTypeError, PythonValueError, pythonErrorText } from "../guards/python-os.ts";
 import { exportFileName, validate as validateDecisions, writeAtomically } from "./decisions.ts";
 import type { DecisionDeps } from "./decisions.ts";
@@ -360,7 +361,8 @@ function exportDocument(deps: TeamDeps, doc: PyDict, profile = ""): PyDict {
 }
 
 function exportDirectory(deps: TeamDeps): string {
-  return deps.env["DANACO_WORK_ORDERS_DIR"] ?? serverCachePath(EXPORT_RELATIVE_DIRECTORY, deps.env);
+  const slot = hostPath("server", `danaco-cache/${EXPORT_RELATIVE_DIRECTORY}`, deps.env);
+  return deps.env["DANACO_WORK_ORDERS_DIR"] ?? (slot !== "" ? slot : join(dataHome({ env: deps.env }), "work-orders"));
 }
 
 /**

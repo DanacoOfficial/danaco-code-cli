@@ -13,6 +13,9 @@
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
+import { join } from "node:path";
+import { configHome } from "../../../config/platform.ts";
+import { serverRootOf } from "../guards/host-slots.ts";
 import { isDict, isDirectory, pyStr, pyTruthy, readTextReplacing } from "../gate/python.ts";
 import { pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath } from "../python-path.ts";
@@ -642,7 +645,8 @@ function secondLevelDenial(deps: RulesDeps, detail: string): string {
 function gatewayRegistryFile(deps: RulesDeps): string {
   const explicit = readGroup(GATEWAY_VARIABLES, deps.env).VARIABLES_FILE;
   if (explicit) return explicit;
-  return `/${deps.hostname.split(".")[0] as string}/danaco-config/${GATEWAY_REGISTRY_PATH}`;
+  const root = serverRootOf(deps.hostname.split(".")[0] ?? "", deps.env);
+  return root === "" ? join(configHome({ env: deps.env }), GATEWAY_REGISTRY_PATH) : `${root}/danaco-config/${GATEWAY_REGISTRY_PATH}`;
 }
 
 /** Wartość zmiennej z rejestru: `value`, a gdy brak, `default`. */

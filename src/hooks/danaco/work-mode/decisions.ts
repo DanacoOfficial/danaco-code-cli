@@ -23,7 +23,8 @@ import type { Clock } from "../../../shared/clock.ts";
 import type { HookMessages } from "../messages.ts";
 import type { MessageValues } from "../python-format.ts";
 import { pythonRegex } from "../python-regex.ts";
-import { serverCachePath } from "../guards/host-slots.ts";
+import { hostPath } from "../guards/host-slots.ts";
+import { dataHome } from "../../../config/platform.ts";
 import { headCodePoints, isOsError } from "./python-io.ts";
 import { AttributeFailure } from "./state.ts";
 import { PythonFloat, isPyDict, pyNumber, pyStr, pyTruthy, pythonDumps, pythonDumpsIndented, setKey } from "./python-value.ts";
@@ -303,7 +304,8 @@ function writeAtomically(deps: Pick<DecisionDeps, "pid">, path: string, document
 
 /** Katalog eksportu spraw. */
 function directorySystem(env: EnvSource): string {
-  return readGroup(DECISIONS, env).DIR ?? serverCachePath(SYSTEM_RELATIVE_DIRECTORY, env);
+  const slot = hostPath("server", `danaco-cache/${SYSTEM_RELATIVE_DIRECTORY}`, env);
+  return readGroup(DECISIONS, env).DIR ?? (slot !== "" ? slot : join(dataHome({ env }), "work-decisions"));
 }
 
 /** Nazwa pliku eksportu konta i sesji. */

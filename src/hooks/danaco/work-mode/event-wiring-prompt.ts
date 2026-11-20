@@ -52,7 +52,7 @@ import type { Store } from "./state.ts";
 import * as adhoc from "./adhoc-verify.ts";
 import type { MailboxStore } from "./supervisor-mailbox.ts";
 import { pythonStrip } from "../python-format.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { programsPath } from "../guards/host-slots.ts";
 
 /** Katalogi zewnętrzne wykonawców poleceń i program przejęcia sesji. */
 const EXTERNAL = defineGroup("WIRING_EXTERNAL", {
@@ -112,7 +112,7 @@ function createExecDeps(rt: WiringRuntime): ExecDeps {
     run: runProgram,
     which: (program) => findProgram(program, rt.env["PATH"]),
     workingDirectory: () => process.cwd(),
-    registryDirectory: readGroup(EXTERNAL, rt.env).REGISTRY_DIRECTORY || hostPath("nexus", "danaco-programs/catalog/registry", rt.env),
+    registryDirectory: readGroup(EXTERNAL, rt.env).REGISTRY_DIRECTORY || programsPath("catalog/registry", rt.env),
     costRatesFile: join(rt.codeDirectory, "cost-rates.json"),
     logTail: (store, session, count) => logTail(store as Store, session, rt.messages, count),
     logLimit: LOG_LIMIT,

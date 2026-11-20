@@ -16,7 +16,7 @@
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { join } from "node:path";
-import { cacheHome } from "../../../config/platform.ts";
+import { cacheHome, configHome, dataHome, stateHome } from "../../../config/platform.ts";
 import { guardsEnforced, isServerProfile } from "../../../config/profile.ts";
 
 /**
@@ -32,14 +32,26 @@ const HOST = defineGroup("HOST", {
   RULES_PATH: { kind: "optional" },
 });
 
-/** Wartości historyczne obowiązujące wyłącznie w profilu `server`, gdy slot nie jest ustawiony. */
+/** Grupa zmiennej DANACO_PROGRAMS_ROOT: korzeń katalogu programów (poza profilem `server` opcjonalny). */
+const PROGRAMS_ROOT_GROUP = defineGroup("PROGRAMS", {
+  ROOT: { kind: "optional" },
+});
+
+/**
+ * Jedyne miejsce w kodzie źródłowym, w którym występują literały położenia serwera. Wartości
+ * historyczne obowiązują wyłącznie w profilu `server`, gdy slot nie jest ustawiony; test kontrolny
+ * CI dopuszcza literał tylko w wierszu oznaczonym znacznikiem `host-slot-default`.
+ */
 const SERVER_PROFILE_DEFAULTS = {
-  nexusRoot: "/danaco-nexus",
-  serverRoot: "/danaco-server",
-  nexusName: "danaco-nexus",
-  serverName: "danaco-server",
-  rulesRelative: "danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md",
+  nexusRoot: "/danaco-nexus", // host-slot-default
+  serverRoot: "/danaco-server", // host-slot-default
+  nexusName: "danaco-nexus", // host-slot-default
+  serverName: "danaco-server", // host-slot-default
+  rulesRelative: "danaco-config/danaco-server-config/rules/session-rules/danaco-nexus-source.md", // host-slot-default
 } as const;
+
+/** Katalog konfiguracji serwera względem korzenia danych pierwszego serwera (profil `server`). */
+const SERVER_CONFIG_RELATIVE = "danaco-config/danaco-server-config"; // host-slot-default
 
 /** Prefiks ostrzeżenia guardu, który zastępuje odmowę poza profilem `server`. */
 const WARNING_PREFIX = "[danaco-guard] ostrzeżenie (guard w trybie warn): ";
@@ -74,7 +86,8 @@ function rulesRelativePath(env: EnvSource = process.env): string {
 
 /**
  * Katalog główny danych serwera o podanej nazwie: slot dla nazw serwerów znanych, a dla pozostałych
- * (lub przy pustym slocie) katalog o nazwie serwera tuż pod katalogiem głównym systemu.
+ * (lub przy pustym slocie) w profilu `server` katalog o nazwie serwera tuż pod katalogiem głównym
+ * systemu. Poza profilem `server` wynikiem jest pusty ciąg, czyli brak infrastruktury.
  */
 function serverRootOf(name: string, env: EnvSource = process.env): string {
   const slot =
@@ -83,7 +96,8 @@ function serverRootOf(name: string, env: EnvSource = process.env): string {
       : name === SERVER_PROFILE_DEFAULTS.serverName
         ? serverRoot(env)
         : "";
-  return slot || `/${name}`;
+  if (slot !== "") return slot;
+  return name !== "" && isServerProfile({ env }) ? `/${name}` : "";
 }
 
 /** Katalogi główne danych, które są ustawione, w kolejności: pierwszy serwer, drugi serwer. */
@@ -109,6 +123,84 @@ function serverCachePath(relative: string, env: EnvSource = process.env): string
   return slot !== "" ? slot : join(cacheHome({ env }), relative);
 }
 
+/**
+ * Ścieżka pliku konfiguracji guardów i trybu pracy: w profilu `server` pod katalogiem konfiguracji
+ * serwera (slot `DANACO_HOST_NEXUS_ROOT`), a w pozostałych profilach pod katalogiem konfiguracji
+ * produktu (`configHome`). Wynik nigdy nie jest pusty.
+ */
+function configPath(relative: string, env: EnvSource = process.env): string {
+  const clean = relative.replace(/^\/+/, "");
+  const root = nexusRoot(env);
+  return root === "" ? join(configHome({ env }), clean) : `${root}/${SERVER_CONFIG_RELATIVE}/${clean}`;
+}
+
+/** Korzeń katalogu programów: `DANACO_PROGRAMS_ROOT`, w profilu `server` slot serwera, inaczej `dataHome/programs`. */
+function programsRoot(env: EnvSource = process.env): string {
+  const explicit = readGroup(PROGRAMS_ROOT_GROUP, env).ROOT;
+  if (explicit !== undefined && explicit !== "") return explicit;
+  const slot = hostPath("nexus", "danaco-programs", env);
+  return slot !== "" ? slot : join(dataHome({ env }), "programs");
+}
+
+/** Ścieżka pod korzeniem katalogu programów (`programsRoot`). */
+function programsPath(relative: string, env: EnvSource = process.env): string {
+  return join(programsRoot(env), relative.replace(/^\/+/, ""));
+}
+
+/**
+ * Ścieżka stanu systemowego guardów i trybu pracy: w profilu `server` `danaco-cache/system` pod
+ * korzeniem pierwszego serwera, a poza nim `stateHome/system`.
+ */
+function systemStatePath(relative: string, env: EnvSource = process.env): string {
+  const clean = relative.replace(/^\/+/, "");
+  const slot = hostPath("nexus", `danaco-cache/system/${clean}`, env);
+  return slot !== "" ? slot : join(stateHome({ env }), "system", clean);
+}
+
+/**
+ * Katalog główny sesji kont: `DANACO_SESSIONS_ROOT`, w profilu `server` katalog sesji kont pod
+ * korzeniem serwera o nazwie hosta, a poza nim podkatalog sesji katalogu danych produktu.
+ */
+function sessionsRoot(nodeName: string, env: EnvSource = process.env): string {
+  const explicit = env["DANACO_SESSIONS_ROOT"];
+  if (explicit !== undefined && explicit !== "") return explicit;
+  const root = serverRootOf(nodeName.split(".")[0] ?? "", env);
+  return root === "" ? join(dataHome({ env }), "sessions") : `${root}/danaco-users/sessions`;
+}
+
+/**
+ * Katalog podręczny sesji kont: `DANACO_SESSIONS_CACHE`; bez niego, gdy nie ustawiono katalogu
+ * głównego sesji, `danaco-cache/accounts` pod korzeniem serwera albo `cacheHome/accounts`.
+ */
+function sessionsCache(nodeName: string, env: EnvSource = process.env): string {
+  const explicit = env["DANACO_SESSIONS_CACHE"];
+  if (explicit !== undefined && explicit !== "") return explicit;
+  const rootSet = env["DANACO_SESSIONS_ROOT"];
+  if (rootSet !== undefined && rootSet !== "") return "";
+  const root = serverRootOf(nodeName.split(".")[0] ?? "", env);
+  return root === "" ? join(cacheHome({ env }), "accounts") : `${root}/danaco-cache/accounts`;
+}
+
+/**
+ * Ścieżka konfiguracji pod korzeniem serwera o podanej nazwie: w profilu `server` pod katalogiem
+ * konfiguracji serwera, a poza nim pod katalogiem konfiguracji produktu.
+ */
+function serverConfigPathOf(name: string, relative: string, env: EnvSource = process.env): string {
+  const clean = relative.replace(/^\/+/, "");
+  const root = serverRootOf(name, env);
+  return root === "" ? join(configHome({ env }), clean) : `${root}/${SERVER_CONFIG_RELATIVE}/${clean}`;
+}
+
+/**
+ * Ścieżka stanu systemowego pod korzeniem serwera o podanej nazwie: w profilu `server`
+ * `danaco-cache/system`, a poza nim `stateHome`.
+ */
+function serverStatePathOf(name: string, relative: string, env: EnvSource = process.env): string {
+  const clean = relative.replace(/^\/+/, "");
+  const root = serverRootOf(name, env);
+  return root === "" ? join(stateHome({ env }), clean) : `${root}/danaco-cache/system/${clean}`;
+}
+
 /** Czy guardy zakładające infrastrukturę serwera wymuszają odmowy (inaczej ostrzegają). */
 function infraEnforced(env: EnvSource = process.env): boolean {
   return guardsEnforced({ env });
@@ -121,7 +213,9 @@ function degradedDecision(decision: string, env: EnvSource = process.env): strin
 
 export {
   HOST,
+  PROGRAMS_ROOT_GROUP,
   SERVER_PROFILE_DEFAULTS,
+  SERVER_CONFIG_RELATIVE,
   WARNING_PREFIX,
   nexusRoot,
   serverRoot,
@@ -131,6 +225,14 @@ export {
   serverRootOf,
   hostPath,
   serverCachePath,
+  configPath,
+  programsRoot,
+  programsPath,
+  systemStatePath,
+  sessionsRoot,
+  sessionsCache,
+  serverConfigPathOf,
+  serverStatePathOf,
   infraEnforced,
   degradedDecision,
 };

@@ -29,6 +29,7 @@ import {
 import { join } from "node:path";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
+import { programsPath } from "../guards/host-slots.ts";
 import type { Clock } from "../../../shared/clock.ts";
 import { flockFileLock } from "../../../shared/file-lock.ts";
 import type { FileLock } from "../../../shared/file-lock.ts";
@@ -242,9 +243,12 @@ function timeIso(value: unknown): number | null {
   return utc / 1000 - offsetSeconds + micro / 1e6;
 }
 
-/** Katalog serwerów MCP: zmienna DANACO_MCP_DIRECTORY albo ścieżka liczona z nazwy hosta. */
-function agentsDirectory(env: EnvSource, hostname: string): string {
-  return readGroup(MCP, env).DIRECTORY || `/${hostname.split(".")[0]}/danaco-programs/agents/danaco-mcp`;
+/**
+ * Katalog serwerów MCP: zmienna DANACO_MCP_DIRECTORY albo podkatalog agentów korzenia katalogu
+ * programów (`DANACO_PROGRAMS_ROOT`). Nazwa hosta nie bierze udziału w wyznaczeniu ścieżki.
+ */
+function agentsDirectory(env: EnvSource, _hostname = ""): string {
+  return readGroup(MCP, env).DIRECTORY || programsPath("agents/danaco-mcp", env);
 }
 
 /** Dopisuje wiersz diagnostyczny do pliku z DANACO_WORK_DEBUG (tylko ścieżka bezwzględna). */

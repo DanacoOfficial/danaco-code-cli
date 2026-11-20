@@ -292,7 +292,7 @@ function evaluateTool(deps: ToolDeps, event: PyDict, state: PyDict, directory: s
     if (MCP_RESULTS_LOCAL.has(short)) {
       const results = textOf(input["results_dir"]);
       if (!results || !R.allowedManualTarget(R.expandTarget(results, null, env).replace(/\/+$/, "") + "/", env)) {
-        return deny(route(rules, "work_mode.lock.write_results", { tool, target: results || "./nexus-results" }));
+        return deny(route(rules, "work_mode.lock.write_results", { tool, target: results || "./program-results" }));
       }
     }
     if (shell) {

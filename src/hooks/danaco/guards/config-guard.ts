@@ -13,6 +13,8 @@
 // -----------------------------------------------------------------------------
 
 import { defineGroup, readGroup } from "../../../config/index.ts";
+import { configHome } from "../../../config/platform.ts";
+import { isServerProfile } from "../../../config/profile.ts";
 import { pythonSplit, pythonStr, pythonStrip, pythonStripChars } from "../python-format.ts";
 import { expandUser, joinPath, normalizePath } from "../python-path.ts";
 import {
@@ -342,8 +344,32 @@ function evaluate(tool: string, input: Record<string, unknown>, context: ConfigC
   return evaluateCommand(command, context) || evaluateServerConfiguration(tool, input, context, cwd);
 }
 
-/** Repozytoria konfiguracji serwerów i katalog sekretów. */
+/** Repozytoria konfiguracji serwerów i katalog sekretów (profil `server`). */
 const SERVER_CONFIGURATION = pyRe(String.raw`^(?:/danaco(?:-[a-z0-9]+)*/danaco-config|/etc/danaco/secrets)(?:/|$)`);
+/** Znacznik katalogu konfiguracji serwera w tekście polecenia (profil `server`). */
+const SERVER_CONFIGURATION_MARKER = "danaco-config";
+
+/** Ucieka znaki specjalne wyrażenia regularnego w ścieżce katalogu konfiguracji produktu. */
+function escapeForPattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Wzorzec chronionych katalogów konfiguracji zależny od profilu: w profilu `server` repozytoria
+ * konfiguracji serwerów i katalog sekretów, w pozostałych profilach katalog konfiguracji produktu
+ * (`configHome`) i katalog sekretów.
+ */
+function configurationPattern(context: ConfigContext): ReturnType<typeof pyRe> {
+  if (isServerProfile({ env: context.env })) return SERVER_CONFIGURATION;
+  const home = escapeForPattern(configHome({ env: context.env }).replace(/\/+$/, ""));
+  return pyRe(String.raw`^(?:${home}|/etc/danaco/secrets)(?:/|$)`);
+}
+
+/** Znaczniki katalogu konfiguracji w tekście polecenia: zależne od profilu. */
+function configurationMarkers(context: ConfigContext): readonly string[] {
+  const marker = isServerProfile({ env: context.env }) ? SERVER_CONFIGURATION_MARKER : configHome({ env: context.env });
+  return [marker, "/etc/danaco/secrets"];
+}
 /** Podpolecenia git zmieniające drzewo, indeks albo historię repozytorium. */
 const GIT_CHANGING: ReadonlySet<string> = new Set([
   "add", "am", "apply", "checkout", "cherry-pick", "clean", "commit", "init", "merge", "mv", "pull", "push",
@@ -392,7 +418,7 @@ function absolutePath(path: string, cwd: string, context: ConfigContext): string
 /** Czy ścieżka leży w katalogu konfiguracji serwera albo w katalogu sekretów. */
 function inConfiguration(path: string, cwd: string, context: ConfigContext): boolean {
   const full = absolutePath(path, cwd, context);
-  return Boolean(full && pyMatch(SERVER_CONFIGURATION, full));
+  return Boolean(full && pyMatch(configurationPattern(context), full));
 }
 
 /**
@@ -500,7 +526,7 @@ function evaluateConfigurationSegment(
       : null;
   }
   if (pyMatch(INTERPRETERS, name) && WRITE_IN_CODE.test(args.join(" "))) {
-    if (inConfiguration(directory, "", context) || args.some((arg) => arg.includes("danaco-config") || arg.includes("/etc/danaco/secrets")))
+    if (inConfiguration(directory, "", context) || args.some((arg) => configurationMarkers(context).some((marker) => arg.includes(marker))))
       return context.messages.text("guard.config.code_writes", { program: name, path: directory });
   }
   return null;
@@ -522,7 +548,7 @@ function evaluateServerConfiguration(
   const command = shellCommand(tool, input);
   if (!command) return null;
   const text = withoutHeredoc(command);
-  const strict = inConfiguration(cwd, "", context) || text.includes("danaco-config") || text.includes("/etc/danaco/secrets");
+  const strict = inConfiguration(cwd, "", context) || configurationMarkers(context).some((marker) => text.includes(marker));
   for (const variant of variantsAfterExpansion(text, context.env)) {
     for (const fragment of fragments(variant)) {
       for (const found of fragment.matchAll(REDIRECT)) {

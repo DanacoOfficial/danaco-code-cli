@@ -23,7 +23,7 @@ import { compareText, dirName, globPattern, pyStr, pyTypeName } from "../gate/py
 import { PythonTypeError, PythonValueError, loadsJson, pythonErrorRepr, pythonErrorText } from "../guards/python-os.ts";
 import type { GatewayRun } from "./gateway-runner.ts";
 import { PythonDecodeError, headCodePoints } from "./python-io.ts";
-import { hostPath } from "../guards/host-slots.ts";
+import { hostPath, sessionsCache, sessionsRoot } from "../guards/host-slots.ts";
 import { dictUpdate } from "./python-dict.ts";
 import { PythonAttributeError, PythonIndexError, PythonRuntimeError, isOsErrorKind, isValueErrorKind } from "./python-errors.ts";
 import { ProcessTimeout, compactLocalStamp, decodeText, isDigits, makeDirectories, pythonInt, readPythonFile, runProcess } from "./python-process.ts";
@@ -131,8 +131,9 @@ function isNumberLike(value: PyValue | undefined): boolean {
 /** Konfiguracja z `evidence.json` (ścieżka z DANACO_EVIDENCE_CONFIG) z wartościami domyślnymi. */
 function configuration(deps: EvidenceDeps): PyDict {
   const result = deepCopy(DEFAULT_CONFIGURATION);
-  // Domyślne polecenie Code CLI wynika ze slotu serwera; plik konfiguracji może je nadpisać.
-  result["polecenie_code_cli"] = hostPath("nexus", CODE_CLI_RELATIVE_PATH, deps.env);
+  // Domyślne polecenie Code CLI: zmienna DANACO_CODE_CLI_BIN, slot serwera albo bieżący program
+  // wykonywalny; plik konfiguracji może je nadpisać.
+  result["polecenie_code_cli"] = deps.env["DANACO_CODE_CLI_BIN"] || hostPath("nexus", CODE_CLI_RELATIVE_PATH, deps.env) || process.execPath;
   const file = deps.env["DANACO_EVIDENCE_CONFIG"] || pjoin(deps.codeDirectory, "evidence.json");
   try {
     const loaded = parsePythonJson(decodeText(readPythonFile(file)));
@@ -248,10 +249,10 @@ function checkPlan(deps: EvidenceDeps, points: PyDict[]): PyDict[] {
 
 /** Katalogi sesji o danym początku identyfikatora w układach katalogów sesji. */
 function directoriesSessionAboutId(deps: EvidenceDeps, id8: string): string[] {
-  const root = deps.env["DANACO_SESSIONS_ROOT"] || `/${deps.nodeName}/danaco-users/sessions`;
+  const root = sessionsRoot(deps.nodeName, deps.env);
   const trimmed = root.replace(/\/+$/, "");
   const users = deps.env["DANACO_SESSIONS_USERS"] || dirName(trimmed);
-  const cache = deps.env["DANACO_SESSIONS_CACHE"] || (deps.env["DANACO_SESSIONS_ROOT"] ? "" : `/${deps.nodeName}/danaco-cache/accounts`);
+  const cache = sessionsCache(deps.nodeName, deps.env);
   const bases = [`${trimmed}/*`, `${users}/*/sessions/*`, `${users}/*/*/sessions/*`];
   if (cache) bases.push(`${cache.replace(/\/+$/, "")}/*/sessions`);
   const result: string[] = [];
@@ -298,7 +299,7 @@ function isFilePath(path: string): boolean {
 
 /** Ścieżka pliku planu sesji: pierwsza pasująca albo oczekiwana. */
 function planPath(deps: EvidenceDeps, sessionId: string, agent = false): string {
-  const root = deps.env["DANACO_SESSIONS_ROOT"] || `/${deps.nodeName}/danaco-users/sessions`;
+  const root = sessionsRoot(deps.nodeName, deps.env);
   const name = agent ? "plan-dowod-agent.md" : "plan-dowod.md";
   const id8 = headCodePoints(sessionId, 8);
   const matching = directoriesSessionAboutId(deps, id8).filter((directory) => isDirectoryPath(pjoin(directory, "work")));
