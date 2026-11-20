@@ -1768,6 +1768,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_ENGINE_RESUME_INTERRUPTED_TURN",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Sesje",
+    program: "danaco-code-cli",
+    description:
+      "Wartość true: Code CLI uruchamia turę kontynuacji od razu po wznowieniu sesji z turą przerwaną końcem procesu (terminal, wydruk, usługa, /resume), jak flaga --reply-on-resume. Wartość false: wiadomość kontynuacji dołącza do pierwszej tury, którą zaczyna wiadomość Operatora albo zdarzenie zadania w tle; model nie działa bez polecenia.",
+    effect:
+      "Zmiana obowiązuje od następnego wznowienia sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS",
     kind: "number",
     fallback: 0,

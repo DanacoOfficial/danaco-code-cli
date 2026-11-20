@@ -70,10 +70,6 @@ test("setting the project merges directories and rejects a partial set of direct
   k.dispatch("session", { type: "session.setProject", payload: { originalCwd: "/p", projectRoot: "/p", cwd: "/p" }, actor: "operator" });
   k.dispatch("session", { type: "session.setProject", payload: { cwd: "/p/sub" }, actor: "operator" });
   expect(session(k).project).toEqual({ originalCwd: "/p", projectRoot: "/p", cwd: "/p/sub" });
-  k.dispatch("session", { type: "session.setIsolationRoot", payload: { isolationRoot: "/iso" }, actor: "operator" });
-  expect(session(k).isolationRoot).toBe("/iso");
-  k.dispatch("session", { type: "session.setIsolationRoot", payload: { isolationRoot: undefined }, actor: "operator" });
-  expect(session(k).isolationRoot).toBeUndefined();
 });
 
 test("clear assigns a new id, records the previous one as earlier and keeps the list within the limit without duplicates", () => {
@@ -97,7 +93,7 @@ test("clear assigns a new id, records the previous one as earlier and keeps the 
   expect(sessionIdentityStore.invariants(session(k)).ok).toBe(true);
 });
 
-test("fork hands earlier ids on and clears the parent, resume and import require an explicit id and other kinds only record the transition", () => {
+test("fork hands earlier ids on and clears the parent, resume requires an explicit id and a transition to the same id only records it", () => {
   const k = kernel();
   const original = session(k).id;
   k.dispatch("session", { type: "session.transition", payload: { kind: "fork", nextId: "session-forked" }, actor: "operator" });
@@ -105,7 +101,7 @@ test("fork hands earlier ids on and clears the parent, resume and import require
   expect(session(k).parentId).toBeUndefined();
   expect(session(k).earlierSessionIds).toEqual([original]);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "resume" }, actor: "operator" }).ok).toBe(false);
-  expect(k.dispatch("session", { type: "session.transition", payload: { kind: "import" }, actor: "operator" }).ok).toBe(false);
+  expect(k.dispatch("session", { type: "session.transition", payload: { kind: "import" as never }, actor: "operator" }).ok).toBe(false);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "resume", nextId: "" }, actor: "operator" }).ok).toBe(false);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "clear", earlierIdsLimit: -1 }, actor: "operator" }).ok).toBe(false);
   expect(k.dispatch("session", { type: "session.transition", payload: { kind: "teleportation" as never }, actor: "operator" }).ok).toBe(false);
@@ -113,25 +109,22 @@ test("fork hands earlier ids on and clears the parent, resume and import require
   expect(session(k).id).toBe("session-resumed");
   expect(session(k).earlierSessionIds).toEqual([]);
   const before = session(k);
-  k.dispatch("session", { type: "session.transition", payload: { kind: "compact" }, actor: "system" });
+  k.dispatch("session", { type: "session.transition", payload: { kind: "branch", nextId: before.id }, actor: "system" });
   expect(session(k).id).toBe(before.id);
   expect(session(k).earlierSessionIds).toEqual(before.earlierSessionIds);
-  expect(session(k).transitions.map((t) => t.kind)).toEqual(["fork", "resume", "compact"]);
-  expect(TRANSITION_KINDS).toContain("teammate");
+  expect(session(k).transitions.map((t) => t.kind)).toEqual(["fork", "resume", "branch"]);
+  expect(TRANSITION_KINDS).toEqual(["clear", "fork", "branch", "resume"]);
   const view = k.view<SessionIdentityView>("session");
-  expect(view.lastTransition?.kind).toBe("compact");
+  expect(view.lastTransition?.kind).toBe("branch");
   expect(view.sessionKind).toBe("root");
 });
 
-test("handed-on ids include the current id unless handing on is disabled and appending trims from the left", () => {
+test("handed-on ids include the current id and appending trims from the left", () => {
   const k = kernel();
   const id = session(k).id;
   expect(handedOnSessionIds(session(k))).toEqual([id]);
-  k.dispatch("session", { type: "session.setHandOnDisabled", payload: { disabled: true }, actor: "system" });
-  expect(handedOnSessionIds(session(k))).toEqual([]);
   k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-after" }, actor: "operator" });
-  expect(session(k).earlierSessionIds).toEqual([]);
-  expect(session(k).handOnDisabled).toBe(false);
+  expect(session(k).earlierSessionIds).toEqual([id]);
   expect(appendEarlierIds(["a", "b"], ["b", "c", "d"], 3)).toEqual(["b", "c", "d"]);
   expect(appendEarlierIds(["a"], ["b"], 0)).toEqual([]);
   expect(sessionIdentityStore.restore(sessionIdentityStore.snapshot(session(k)))).toEqual(session(k));
@@ -223,7 +216,7 @@ test("retention from the HISTORY group trims ended turns and zero means no limit
   expect(historyStore.restore(historyStore.snapshot(history(unlimited)))).toEqual(history(unlimited));
 });
 
-test("clear keeps the existing parent unless asked to set the current session as parent and ignores old ids when handing on is disabled", () => {
+test("clear keeps the existing parent unless asked to set the current session as parent", () => {
   const k = kernel();
   k.dispatch("session", { type: "session.identify", payload: { id: "session-a", parentId: "session-root" }, actor: "system" });
   k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-b" }, actor: "operator" });
@@ -232,7 +225,4 @@ test("clear keeps the existing parent unless asked to set the current session as
   k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-c", setCurrentAsParent: true }, actor: "operator" });
   expect(session(k).parentId).toBe("session-b");
   expect(session(k).earlierSessionIds).toEqual(["session-a", "session-b"]);
-  k.dispatch("session", { type: "session.setHandOnDisabled", payload: { disabled: true }, actor: "operator" });
-  k.dispatch("session", { type: "session.transition", payload: { kind: "clear", nextId: "session-d" }, actor: "operator" });
-  expect(session(k).earlierSessionIds).toEqual([]);
 });

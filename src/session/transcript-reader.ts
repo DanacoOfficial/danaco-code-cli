@@ -25,6 +25,7 @@ import type {
 } from "./types.ts";
 
 const TITLE_LENGTH = 100;
+const FALLBACK_WINDOW_MS = 5000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KNOWN_SUBTYPES: readonly string[] = ["session_start", "turn_duration", "compact_boundary", "session_resumed"];
 
@@ -86,32 +87,49 @@ function leafOf(entries: readonly TranscriptEntry[]): string | undefined {
   return leaf;
 }
 
-/** Wpisy od korzenia do `leaf`; pętla albo brak rodzica kończy odczyt błędem. */
-function chainTo(byUuid: ReadonlyMap<string, ConversationEntry>, leaf: string, path: string): ConversationEntry[] {
+/**
+ * Rodzic zastępczy wpisu z brakującym albo już odwiedzonym rodzicem, jak w pierwowzorze: najpóźniejszy
+ * wpis rozmowy spoza łańcucha ze znacznikiem czasu nie późniejszym niż wpis i co najwyżej 5 s wcześniejszym.
+ */
+function timestampFallback(byUuid: ReadonlyMap<string, ConversationEntry>, entry: ConversationEntry, seen: ReadonlySet<string>): ConversationEntry | undefined {
+  const time = Date.parse(entry.timestamp);
+  if (Number.isNaN(time)) return undefined;
+  let best: ConversationEntry | undefined;
+  let bestTime = -Infinity;
+  for (const candidate of byUuid.values()) {
+    const at = Date.parse(candidate.timestamp);
+    if (seen.has(candidate.uuid) || Number.isNaN(at) || at > time || at <= bestTime) continue;
+    best = candidate;
+    bestTime = at;
+  }
+  return best !== undefined && time - bestTime <= FALLBACK_WINDOW_MS ? best : undefined;
+}
+
+/** Wpisy od korzenia do `leaf`; bez rodzica i rodzica zastępczego albo przy pętli wynikiem jest łańcuch częściowy. */
+function chainTo(byUuid: ReadonlyMap<string, ConversationEntry>, leaf: string): ConversationEntry[] {
   const chain: ConversationEntry[] = [];
   const seen = new Set<string>();
   let current = byUuid.get(leaf);
-  while (current !== undefined) {
-    if (seen.has(current.uuid)) throw brokenChain(path);
+  while (current !== undefined && !seen.has(current.uuid)) {
     seen.add(current.uuid);
     chain.push(current);
-    if (current.parentUuid === null) return chain.reverse();
-    current = byUuid.get(current.parentUuid);
+    if (current.parentUuid === null) break;
+    const parent = byUuid.get(current.parentUuid);
+    current = parent === undefined || seen.has(parent.uuid) ? timestampFallback(byUuid, current, seen) : parent;
   }
-  throw brokenChain(path);
+  return chain.reverse();
 }
 
 function boundaryParent(entry: ConversationEntry | undefined): string | undefined {
   return entry?.type === "system" && entry.subtype === "compact_boundary" ? entry.logicalParentUuid : undefined;
 }
 
-/** Łańcuch poprzedzony wpisami sprzed granic kompakcji osiągalnymi po `logicalParentUuid`. */
-function lineageOf(byUuid: ReadonlyMap<string, ConversationEntry>, chain: ConversationEntry[], path: string): ConversationEntry[] {
+/** Łańcuch poprzedzony wpisami sprzed granic kompakcji osiągalnymi po `logicalParentUuid`; wpis już obecny kończy dołączanie. */
+function lineageOf(byUuid: ReadonlyMap<string, ConversationEntry>, chain: ConversationEntry[]): ConversationEntry[] {
   let lineage = chain;
   const seen = new Set(chain.map((entry) => entry.uuid));
-  for (let parent = boundaryParent(lineage[0]); parent !== undefined && byUuid.has(parent); parent = boundaryParent(lineage[0])) {
-    const earlier = chainTo(byUuid, parent, path);
-    if (earlier.some((entry) => seen.has(entry.uuid))) throw brokenChain(path);
+  for (let parent = boundaryParent(lineage[0]); parent !== undefined && byUuid.has(parent) && !seen.has(parent); parent = boundaryParent(lineage[0])) {
+    const earlier = chainTo(byUuid, parent).filter((entry) => !seen.has(entry.uuid));
     for (const entry of earlier) seen.add(entry.uuid);
     lineage = [...earlier, ...lineage];
   }
@@ -205,17 +223,17 @@ function pendingOf(meta: Metadata): PendingPermission[] {
 }
 
 /** Wpisy rozmowy od korzenia do `leaf` razem z wpisami sprzed granic kompakcji. */
-function lineageTo(parsed: ParsedTranscript, path: string, leaf: string): ConversationEntry[] {
+function lineageTo(parsed: ParsedTranscript, leaf: string): ConversationEntry[] {
   const byUuid = conversationOf(parsed.entries);
-  return lineageOf(byUuid, chainTo(byUuid, leaf, path), path);
+  return lineageOf(byUuid, chainTo(byUuid, leaf));
 }
 
 /** Rozmowa od liścia `leaf` albo od liścia wyznaczonego z pliku. */
 function loadEntries(parsed: ParsedTranscript, path: string, leaf: string | undefined = leafOf(parsed.entries)): LoadedTranscript {
   const byUuid = conversationOf(parsed.entries);
-  if (leaf === undefined) throw brokenChain(path);
-  const chain = chainTo(byUuid, leaf, path);
-  const lineage = lineageOf(byUuid, chain, path);
+  const chain = leaf === undefined ? [] : chainTo(byUuid, leaf);
+  if (leaf === undefined || chain.length === 0) throw brokenChain(path);
+  const lineage = lineageOf(byUuid, chain);
   const { messages, anchors, positions } = messagesOf(chain);
   const meta = metadataOf(parsed.entries);
   const last = chain[chain.length - 1] as ConversationEntry;
@@ -242,29 +260,57 @@ function isFurniture(entry: ConversationEntry): boolean {
   return entry.type === "system" || (entry.type === "user" && entry.isMeta === true && entry.turn === undefined);
 }
 
-function droppedTurnRefusal(range: readonly ConversationEntry[], declared: ConversationEntry | undefined, turnId: string): string | undefined {
+function described(entry: ConversationEntry, index: number): string {
+  return `entry ${index} [type=${entry.type}, uuid=${entry.uuid}]`;
+}
+
+/** Wpis Operatora albo kontynuacji tury; powiadomienie o zadaniu w tle pochodzi spoza tury. */
+function ownOrigin(entry: UserEntry): boolean {
+  return entry.origin === undefined || entry.origin.kind === "human" || entry.origin.kind === "auto-continuation";
+}
+
+function onlyToolResults(entry: UserEntry): boolean {
+  const content = entry.message.content;
+  return Array.isArray(content) && content.length > 0 && content.every((block) => block.type === "tool_result");
+}
+
+/** Wpis odcinanego zakresu po wiadomości tury: odpowiedzi, wpisy `system`, wyniki narzędzi i kontynuacje należą do tury. */
+function laterRefusal(entry: ConversationEntry, index: number, turnId: string): string | undefined {
+  if (entry.type === "assistant") return undefined;
+  if (entry.type === "system") return KNOWN_SUBTYPES.includes(entry.subtype) ? undefined : `range contains an unrecognized entry; ${described(entry, index)}`;
+  if (entry.uuid === turnId) return undefined;
+  if (entry.isCompactSummary === true) return `range contains a compaction summary; ${described(entry, index)}`;
+  if (!ownOrigin(entry)) return `range contains an externally-sourced user entry; ${described(entry, index)}`;
+  if (onlyToolResults(entry) || (entry.isMeta === true && entry.turn === undefined)) return undefined;
+  return `range contains a user entry not attributable to the declared turn; ${described(entry, index)}`;
+}
+
+/** Kontrola odcinanego zakresu w kolejności i z powodami pierwowzoru; `undefined` dopuszcza odcięcie. */
+function droppedTurnRefusal(range: readonly ConversationEntry[], turnId: string): string | undefined {
   if (!UUID_PATTERN.test(turnId)) return `declared turn id is not a UUID: ${turnId}`;
   const start = range.findIndex((entry) => !isFurniture(entry));
-  if (start === -1) return undefined;
-  if (declared?.type === "user" && declared.turn === undefined) return "declared turn id names a non-prompt user entry";
-  if (range[start]?.uuid !== turnId) return "range does not start with the declared turn prompt";
-  for (const entry of range.slice(start + 1)) {
-    if (entry.type === "user" && entry.isCompactSummary === true) return "range contains a compaction summary";
-    if (entry.type === "user" && entry.turn !== undefined) return "range contains a user entry not attributable to the declared turn";
-    if (entry.type === "system" && !KNOWN_SUBTYPES.includes(entry.subtype)) return "range contains an unrecognized entry";
+  const first = range[start];
+  if (first === undefined) return undefined;
+  if (first.type !== "user" || first.uuid !== turnId) return `range does not start with the declared turn prompt; first discarded ${described(first, start)}`;
+  if (first.turn === undefined || first.isCompactSummary === true || onlyToolResults(first)) return `declared turn id names a non-prompt user entry; ${described(first, start)}`;
+  if (!ownOrigin(first)) return `declared turn id names an externally-sourced entry; ${described(first, start)}`;
+  for (let index = start + 1; index < range.length; index++) {
+    const entry = range[index];
+    const reason = entry === undefined ? undefined : laterRefusal(entry, index, turnId);
+    if (reason !== undefined) return reason;
   }
   return undefined;
 }
 
 /** Liść wznowienia ucięty do wpisu `at`; `dropsTurn` dopuszcza odcięcie wyłącznie wpisów jednej tury. */
-function resumeLeaf(parsed: ParsedTranscript, path: string, at: string, dropsTurn: string | undefined): string {
+function resumeLeaf(parsed: ParsedTranscript, at: string, dropsTurn: string | undefined): string {
   const byUuid = conversationOf(parsed.entries);
   const leaf = leafOf(parsed.entries);
-  const chain = leaf === undefined ? [] : chainTo(byUuid, leaf, path);
+  const chain = leaf === undefined ? [] : chainTo(byUuid, leaf);
   const position = chain.findIndex((entry) => entry.uuid === at);
   if (position === -1) throw new DanacoError("ERR_ENGINE_RESUME", `No message found with message.uuid of: ${at}`);
   if (dropsTurn === undefined) return at;
-  const reason = droppedTurnRefusal(chain.slice(position + 1), byUuid.get(dropsTurn), dropsTurn);
+  const reason = droppedTurnRefusal(chain.slice(position + 1), dropsTurn);
   if (reason === undefined) return at;
   throw new DanacoError(
     "ERR_ENGINE_RESUME",

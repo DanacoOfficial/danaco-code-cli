@@ -48,7 +48,7 @@ function turnFields(message: MessageParam, record: TurnRecord): ConversationFiel
     type: "user",
     message,
     turn: record.number,
-    origin: record.message === "" ? "delivery" : "operator",
+    origin: { kind: record.message === "" ? "task-notification" : "human" },
     ...(differs ? { operatorText: record.message } : {}),
   };
 }

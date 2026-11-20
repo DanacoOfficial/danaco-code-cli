@@ -22,7 +22,8 @@ function host(models: string[] = []): SlashHost {
     command("switch", { text: "", effect: { kind: "setModel", model: "danaco-fast" } }),
     command("expand", { text: "expanded body" }, "prompt"),
     command("silent", { text: "" }),
-    command("wipe", { text: "", effect: { kind: "clear" } }),
+    command("wipe", { text: "Started a new session.", effect: { kind: "clear" } }),
+    command("theme", { text: "", effect: { kind: "setTheme", theme: "dark" } }),
     command("refresh-plugins", { text: "", effect: { kind: "reload", target: "plugins" } }),
     command("refresh-skills", { text: "", effect: { kind: "reload", target: "skills" } }),
     command("refresh-unknown", { text: "", effect: { kind: "reload", target: "other" } }),
@@ -85,8 +86,11 @@ test("a prompt command expands into a message for the model", async () => {
 });
 
 test("an effect unsupported in the terminal is reported", async () => {
-  const outcome = await runSlash(host(), "/wipe");
-  expect(outcome?.kind).toBe("text");
+  expect(await runSlash(host(), "/theme")).toEqual({ kind: "text", text: 'The effect "setTheme" is not supported in the terminal session.' });
+});
+
+test("/clear asks the terminal to open a new session with the command text", async () => {
+  expect(await runSlash(host(), "/wipe")).toEqual({ kind: "clear", text: "Started a new session." });
 });
 
 test("permission effects change the mode with an availability check, leave plan mode and add a working directory", async () => {

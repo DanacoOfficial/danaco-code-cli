@@ -13,11 +13,18 @@ import type { LoopSignals } from "../engine/signals.ts";
 import type { SessionKernel } from "../core/session-kernel.ts";
 import type { AppendOnlyJournal } from "../core/journal.ts";
 import type { ContentStore } from "../core/content-store.ts";
+import type { ContentBlob } from "../core/store.ts";
 import type { SessionImage } from "../core/snapshot.ts";
 import type { EventBus } from "../core/event-bus.ts";
 
 type SessionLaunch =
-  | { kind: "new"; sessionId?: string; persist: boolean }
+  | {
+      kind: "new";
+      sessionId?: string;
+      persist: boolean;
+      /** Jądro sesji zamykanej poleceniem `/clear`. */
+      clearOf?: SessionKernel;
+    }
   | {
       kind: "resume";
       target: { sessionId: string } | { path: string };
@@ -26,12 +33,15 @@ type SessionLaunch =
       resumeAt?: string;
       dropsTurn?: string;
       persist: boolean;
+      replyOnResume?: boolean;
     };
 
 type SessionEntrypoint = "terminal" | "print" | "service";
-type SessionTransition = "new" | "fork" | "branch" | "migrated";
+type SessionTransition = "new" | "fork" | "branch" | "clear" | "migrated";
 type TurnEnd = "completed" | "max_turns" | "aborted" | "failed";
-type UserOrigin = "operator" | "delivery" | "continuation";
+interface UserOrigin {
+  kind: "human" | "task-notification" | "auto-continuation";
+}
 type CutReason = "rewind" | "restore" | "resume_at";
 type PermissionRequestState = "asked" | "answered" | "withdrawn";
 type TitleSource = "user" | "hook" | "branch";
@@ -42,7 +52,7 @@ interface ForkSource {
   messageUuid: string;
 }
 
-/** Pola wspólne wpisów rozmowy; `parentUuid` ma wartość `null` w `session_start` i `compact_boundary`. */
+/** Pola wspólne wpisów rozmowy; `sessionId` to sesja pliku, sesję źródłową kopii niesie `forkedFrom`. */
 interface EntryBase {
   uuid: string;
   parentUuid: string | null;
@@ -51,6 +61,10 @@ interface EntryBase {
   cwd: string;
   version: string;
   isSidechain: false;
+  userType: "external";
+  entrypoint?: SessionEntrypoint;
+  sessionKind?: string;
+  gitBranch?: string;
   forkedFrom?: ForkSource;
 }
 
@@ -58,6 +72,7 @@ interface UserEntry extends EntryBase {
   type: "user";
   message: MessageParam;
   turn?: number;
+  promptId?: string;
   origin?: UserOrigin;
   /** Tekst wiadomości Operatora, gdy treść po hookach różni się od niego. */
   operatorText?: string;
@@ -75,8 +90,6 @@ interface AssistantEntry extends EntryBase {
 interface SessionStartFields {
   subtype: "session_start";
   transition: SessionTransition;
-  entrypoint?: SessionEntrypoint;
-  sessionKind?: string;
   model: string;
   parentSessionId?: string;
   parentLeafUuid?: string;
@@ -176,8 +189,11 @@ interface ImagePort {
   afterTurn(kernel: SessionKernel, turn: number): void;
   /** Obraz przy zamknięciu sesji. */
   seal(kernel: SessionKernel): void;
-  fork(parent: SessionKernel, newId: string, bus: EventBus): SessionKernel;
+  /** Jądro potomne z obrazu rodzica zmienionego przez `rewrite`, zapisane w katalogu sesji potomnej. */
+  derive(parent: SessionKernel, newId: string, bus: EventBus, rewrite: BlobRewrite): SessionKernel;
 }
+
+type BlobRewrite = (blobs: Readonly<Record<string, ContentBlob>>) => Record<string, ContentBlob>;
 
 interface LockPort {
   acquire(dir: string, sessionId: string): void;
@@ -207,6 +223,7 @@ interface SessionStore {
 
 export type {
   AssistantEntry,
+  BlobRewrite,
   CompactBoundaryFields,
   ConversationEntry,
   CutReason,

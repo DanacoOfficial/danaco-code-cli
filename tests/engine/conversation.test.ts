@@ -129,9 +129,23 @@ test("continuing an interrupted turn keeps its number and appends the continuati
   history.push({ role: "user", content: "run it" }, { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Read", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "lost" }] });
   const records: TurnRecord[] = [{ number: 1, message: "run it", startedAt: 1, endedAt: null, index: 0 }];
   const resumed = new TurnDriver({ ...driverHost(), turns: records });
-  await resumed.continueTurn([{ type: "text", text: "Continue from where you left off." }], undefined, {}, signal());
+  resumed.carry([{ type: "text", text: "Continue from where you left off." }]);
+  await resumed.continueTurn({}, signal());
   expect(history[2]).toEqual({ role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "lost" }, { type: "text", text: "Continue from where you left off." }] });
   expect(records.map((record) => [record.number, record.endedAt !== null])).toEqual([[1, true]]);
+  expect(await resumed.continueTurn({}, signal())).toBeUndefined();
+});
+
+test("a carried continuation joins the next operator message in the same turn instead of starting a turn by itself", async () => {
+  history.push({ role: "user", content: "run it" }, { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Read", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "done" }] });
+  const records: TurnRecord[] = [{ number: 1, message: "run it", startedAt: 1, endedAt: null, index: 0 }];
+  const resumed = new TurnDriver({ ...driverHost(), turns: records });
+  resumed.carry([{ type: "text", text: "Continue from where you left off." }]);
+  expect(history).toHaveLength(3);
+  await resumed.send("and then?", {}, signal(), { follow: false });
+  const texts = (history[2]?.content as Array<{ type: string; text?: string }>).map((block) => block.text ?? block.type);
+  expect(texts).toEqual(["tool_result", "Continue from where you left off.", "and then?"]);
+  expect(records.map((record) => record.number)).toEqual([1]);
 });
 
 function driverHost(): ConstructorParameters<typeof TurnDriver>[0] {

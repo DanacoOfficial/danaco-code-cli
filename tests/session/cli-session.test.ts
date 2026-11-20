@@ -29,22 +29,7 @@ import { loadEntries, readTranscriptFile } from "../../src/session/transcript-re
 import { AgentRun } from "../../src/tools/agents/runner.ts";
 import { AgentStore, readAgentsSettings } from "../../src/tools/agents/index.ts";
 import type { AgentRecord } from "../../src/tools/agents/index.ts";
-import {
-  fileMode,
-  messageTexts,
-  openSandbox,
-  readJsonl,
-  runCli,
-  runService,
-  runTerminal,
-  screen,
-  sessionDir,
-  sessionIds,
-  textReply,
-  toolReply,
-  transcriptFile,
-  userRow,
-} from "./cli-runner.ts";
+import { fileMode, messageTexts, openSandbox, originKind, readJsonl, runCli, runService, runTerminal, screen, sessionDir, sessionIds, textReply, toolReply, transcriptFile, userRow } from "./cli-runner.ts";
 import type { Row, SessionSandbox } from "./cli-runner.ts";
 
 let sandbox: SessionSandbox;
@@ -124,7 +109,7 @@ describe("transcript", () => {
         expect(row["cwd"]).toBe(realpathSync(local.cwd));
         expect(String(row["timestamp"])).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
       });
-      expect(rows[1]).toMatchObject({ turn: 1, origin: "operator", message: { role: "user", content: "run the tool" } });
+      expect(rows[1]).toMatchObject({ turn: 1, origin: { kind: "human" }, message: { role: "user", content: "run the tool" } });
       expect(rows[2]).toMatchObject({ message: { id: "msg-1", type: "message", stop_reason: "tool_use" } });
       expect(String(rows[2]?.["requestId"])).not.toBe("");
       expect(rows[3]?.["sourceToolAssistantUUID"]).toBe(rows[2]?.["uuid"] as string);
@@ -203,7 +188,7 @@ describe("transcript", () => {
     await runCli(sandbox, ["--resume", id, "-p", "second question"]);
     const rows = readJsonl(transcriptFile(sandbox, id));
     const snapshots = rows.filter((row) => row["type"] === "file-history-snapshot");
-    const prompts = rows.filter((row) => row["type"] === "user" && row["origin"] === "operator");
+    const prompts = rows.filter((row) => row["type"] === "user" && originKind(row) === "human");
 
     expect(snapshots.map((row) => (row["snapshot"] as Row)["checkpointTurn"])).toEqual([0, 1]);
     expect(snapshots.map((row) => (row["snapshot"] as Row)["tool"])).toEqual(["SessionCheckpoint", "SessionCheckpoint"]);
@@ -226,7 +211,7 @@ describe("transcript", () => {
     expect(messageTexts(sandbox.gateway.bodies[0] ?? {})).toEqual(["user: old question", "assistant: old answer", "user: new question"]);
     expect(readFileSync(join(dir, "history.json"), "utf8")).toBe(legacy);
     expect(rows[0]).toMatchObject({ type: "system", subtype: "session_start", transition: "migrated", source: "history.json", timestamp: "2026-11-19T10:00:00.000Z" });
-    expect(rows.filter((row) => row["origin"] === "operator").map((row) => row["turn"])).toEqual([1, 2]);
+    expect(rows.filter((row) => originKind(row) === "human").map((row) => row["turn"])).toEqual([1, 2]);
     expect(fileMode(transcriptFile(sandbox, id))).toBe(0o600);
   }, 60_000);
 
@@ -424,7 +409,7 @@ describe("inSession", () => {
   /** Tura 1 przerwana po wywołaniu narzędzia: wpis `assistant` z `tool_use` bez wyniku i bez `turn_duration`. */
   function interruptedSession(id: string, tool: Row, extra: readonly Row[], timestamp: string): void {
     const start = { type: "system", subtype: "session_start", isMeta: true, transition: "new", entrypoint: "print", sessionKind: "interactive", model: "danaco-haiku-4-5" };
-    const prompt = { type: "user", turn: 1, origin: "operator", message: { role: "user", content: "run the tool" } };
+    const prompt = { type: "user", turn: 1, origin: { kind: "human" }, message: { role: "user", content: "run the tool" } };
     const usage = { input_tokens: 1, output_tokens: 1 };
     const call = { type: "assistant", requestId: "request-0", message: { id: "msg-0", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", ...tool }], stop_reason: "tool_use", stop_sequence: null, usage } };
     writeTranscript(id, [start, prompt, call, ...extra], timestamp);
@@ -468,6 +453,33 @@ describe("inSession", () => {
     expect(inits.slice(1).map((row) => row["session_id"])).toEqual([saved, saved]);
     expect(messageTexts(sandbox.gateway.bodies[2] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question", "assistant: reply 2", "user: third question"]);
     expect(sandbox.gateway.bodies[2]?.["model"]).toBe("danaco-sonnet-4-5");
+  }, 120_000);
+
+  test("/clear in the terminal and in service mode opens a new session with the cleared one as parent and an empty conversation", async () => {
+    const clearedPair = (ids: readonly string[]): { parent: string; cleared: string } => {
+      const cleared = ids.find((id) => transcriptOf(id)[0]?.["transition"] === "clear") ?? "";
+      return { parent: ids.find((id) => id !== cleared) ?? "", cleared };
+    };
+    const terminal = await runTerminal(sandbox, [], ["before the clear", "/clear", "after the clear", "/exit"]);
+    const first = clearedPair(sessionIds(sandbox));
+    const transitioned = readJsonl(join(sessionDir(sandbox, first.cleared), "events.jsonl")).find((row) => row["type"] === "session.transitioned");
+
+    expect(terminal.code).toBe(0);
+    expect(sessionIds(sandbox)).toHaveLength(2);
+    expect(transcriptOf(first.cleared)[0]).toMatchObject({ type: "system", subtype: "session_start", transition: "clear", parentSessionId: first.parent });
+    expect(transitioned?.["payload"]).toMatchObject({ kind: "clear", fromId: first.parent, toId: first.cleared, setCurrentAsParent: true });
+    expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})).toEqual(["user: after the clear"]);
+    expect(transcriptOf(first.parent).some((row) => (row["message"] as Row | undefined)?.["content"] === "after the clear")).toBe(false);
+
+    const before = sessionIds(sandbox);
+    const service = await runService(sandbox, [], [userRow("service before"), userRow("/clear"), userRow("service after")]);
+    const second = clearedPair(sessionIds(sandbox).filter((id) => !before.includes(id)));
+    const inits = [...new Set(service.rows.filter((row) => row["type"] === "system" && row["subtype"] === "init").map((row) => row["session_id"]))];
+
+    expect(service.code).toBe(0);
+    expect(inits).toEqual([second.parent, second.cleared]);
+    expect(transcriptOf(second.cleared)[0]).toMatchObject({ transition: "clear", parentSessionId: second.parent });
+    expect(messageTexts(sandbox.gateway.bodies.at(-1) ?? {})).toEqual(["user: service after"]);
   }, 120_000);
 
   test("/fork copies the conversation into a new session and reports both identifiers", async () => {
@@ -527,10 +539,10 @@ describe("inSession", () => {
     expect(responseOf(second.rows, "rw-wait")).toMatchObject({ subtype: "success", response: expired });
   }, 120_000);
 
-  test("resuming a turn interrupted after a tool call adds the interrupted call result and continues the turn", async () => {
+  test("resuming a turn interrupted after a tool call adds the interrupted call result and continues the turn with --reply-on-resume", async () => {
     const id = randomUUID();
     interruptedSession(id, { id: "toolu_lost", name: "Read", input: { file_path: join(sandbox.cwd, "a.txt") } }, [], new Date().toISOString());
-    const run = await runService(sandbox, ["--resume", id], []);
+    const run = await runService(sandbox, ["--resume", id, "--reply-on-resume"], []);
     const body = sandbox.gateway.bodies[0] ?? {};
     const resumed = transcriptOf(id).find((row) => row["subtype"] === "session_resumed");
 
@@ -538,6 +550,30 @@ describe("inSession", () => {
     expect(toolResults(body)).toEqual([{ type: "tool_result", tool_use_id: "toolu_lost", content: INTERRUPTED, is_error: true }]);
     expect(messageTexts(body).at(-1)).toBe("user: tool_result | " + CONTINUE);
     expect(resumed).toMatchObject({ interruption: "interrupted_turn", tail: "unresolved_call", stale: false, continued: true });
+  }, 120_000);
+
+  test("without --reply-on-resume an interrupted turn starts no request and its continuation joins the first message of the Operator", async () => {
+    const id = randomUUID();
+    interruptedSession(id, { id: "toolu_wait", name: "Read", input: { file_path: join(sandbox.cwd, "a.txt") } }, [], new Date().toISOString());
+    const idle = await runService(sandbox, ["--resume", id], []);
+    expect(idle.code).toBe(0);
+    expect(sandbox.gateway.bodies).toHaveLength(0);
+
+    const asked = await runService(sandbox, ["--resume", id], [userRow("next question")]);
+    const body = sandbox.gateway.bodies[0] ?? {};
+    expect(asked.code).toBe(0);
+    expect(sandbox.gateway.bodies).toHaveLength(1);
+    expect(messageTexts(body).at(-1)).toBe("user: tool_result | " + CONTINUE + " | next question");
+  }, 120_000);
+
+  test("DANACO_ENGINE_RESUME_INTERRUPTED_TURN continues an interrupted turn on resume like --reply-on-resume", async () => {
+    const id = randomUUID();
+    interruptedSession(id, { id: "toolu_env", name: "Read", input: { file_path: join(sandbox.cwd, "a.txt") } }, [], new Date().toISOString());
+    const run = await runService(sandbox, ["--resume", id], [], { env: { DANACO_ENGINE_RESUME_INTERRUPTED_TURN: "true" } });
+
+    expect(run.code).toBe(0);
+    expect(sandbox.gateway.bodies).toHaveLength(1);
+    expect(messageTexts(sandbox.gateway.bodies[0] ?? {}).at(-1)).toBe("user: tool_result | " + CONTINUE);
   }, 120_000);
 
   test("resuming an interrupted turn older than the configured age does not continue it", async () => {
@@ -558,7 +594,7 @@ describe("inSession", () => {
     const marker = join(sandbox.cwd, "ran.txt");
     const asked = { type: "permission-request", requestId: "req-stale", toolUseId: "toolu_stale", tool: "Bash", state: "asked" };
     interruptedSession(id, { id: "toolu_stale", name: "Bash", input: { command: "touch " + marker } }, [asked], new Date().toISOString());
-    const run = await runService(sandbox, ["--resume", id], []);
+    const run = await runService(sandbox, ["--resume", id, "--reply-on-resume"], []);
     const init = run.rows.findIndex((row) => row["subtype"] === "init");
     const cancel = run.rows.findIndex((row) => row["type"] === "control_cancel_request");
 
@@ -590,7 +626,7 @@ describe("agents-identity", () => {
 
   const identityOf = (kernel: SessionKernel): SessionIdentityState => kernel.state<SessionIdentityState>(sessionIdentityStore.id);
   const turnIdsOf = (kernel: SessionKernel): string[] => kernel.state<HistoryState>(historyStore.id).turns.map((turn) => turn.turnId);
-  const promptIds = (id: string): string[] => readJsonl(transcriptFile(sandbox, id)).filter((row) => row["origin"] === "operator").map((row) => String(row["uuid"]));
+  const promptIds = (id: string): string[] => readJsonl(transcriptFile(sandbox, id)).filter((row) => originKind(row) === "human").map((row) => String(row["uuid"]));
 
   test("the session identity and the turn history are rebuilt from events.jsonl on resume by the session kernel", async () => {
     const env = { DANACO_SNAPSHOT_EVERY_N_TURNS: "1" };
@@ -661,7 +697,7 @@ describe("agents-identity", () => {
     expect(codes).toEqual([0, 0]);
     expect(sessionIds(sandbox)).toEqual([record.id]);
     expect(agent.record.cliSession).toBe(record.id);
-    expect(rows.filter((row) => row["origin"] === "operator").map((row) => row["turn"])).toEqual([1, 2]);
+    expect(rows.filter((row) => originKind(row) === "human").map((row) => row["turn"])).toEqual([1, 2]);
     expect(rows[0]).toMatchObject({ subtype: "session_start", sessionKind: "bg", parentSessionId: parent });
     expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first task", "assistant: reply 1", "user: second task"]);
   }, 120_000);

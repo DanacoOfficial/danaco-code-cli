@@ -4,8 +4,8 @@
 // Version: 1.1.0
 //
 // Obrazy jądra sesji w katalogach `$ROOT/<id>/images`: obraz co DANACO_SNAPSHOT_EVERY_N_TURNS tur i przy
-// zamknięciu, najnowszy obraz sesji do wznowienia oraz rozwidlenie jądra z tożsamością `forkOf`; każdy
-// zapisany obraz ma w dzienniku sesji zdarzenie `session.image`.
+// zamknięciu, najnowszy obraz sesji do wznowienia oraz jądro potomne z obrazu rodzica; każdy zapisany
+// obraz ma w dzienniku sesji zdarzenie `session.image`.
 
 import { join } from "node:path";
 import { ContentStore, DirectoryContentSink } from "../core/content-store.ts";
@@ -14,9 +14,9 @@ import type { EventBus } from "../core/event-bus.ts";
 import type { SessionKernel } from "../core/session-kernel.ts";
 import { diffImages, imageChain, imageHashOf } from "../core/snapshot.ts";
 import type { SessionImage } from "../core/snapshot.ts";
-import type { ContentBlob } from "../core/store.ts";
-import { forkOf, sessionIdentityStore } from "../core/history.ts";
+import { sessionIdentityStore } from "../core/history.ts";
 import type { SessionIdentityState } from "../core/history.ts";
+import type { BlobRewrite } from "./types.ts";
 
 const IMAGES_DIRECTORY = "images";
 const IMAGE_EVENT = "session.image";
@@ -107,12 +107,7 @@ class SessionImages {
     this.#capture(kernel);
   }
 
-  fork(parent: SessionKernel, newId: string, bus: EventBus): SessionKernel {
-    const identity = forkOf(parent.state<SessionIdentityState>(sessionIdentityStore.id), newId);
-    const rewrite = (blobs: Readonly<Record<string, ContentBlob>>): Record<string, ContentBlob> => ({
-      ...blobs,
-      [sessionIdentityStore.id]: sessionIdentityStore.snapshot(identity),
-    });
+  derive(parent: SessionKernel, newId: string, bus: EventBus, rewrite: BlobRewrite): SessionKernel {
     const { kernel, image } = parent.fork(newId, bus, this.store, { rewrite });
     this.#persist(kernel, image, parent.sessionId);
     return kernel;

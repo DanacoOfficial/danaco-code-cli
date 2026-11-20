@@ -91,6 +91,7 @@ function resumeLaunch(options: CliOptions, target: SessionTarget, truncates: boo
     ...(options.sessionId ? { newSessionId: options.sessionId } : {}),
     ...(at ? { resumeAt: at } : {}),
     ...(at && options.resumeDropsTurn !== undefined ? { dropsTurn: options.resumeDropsTurn } : {}),
+    ...(options.replyOnResume ? { replyOnResume: true } : {}),
   };
 }
 

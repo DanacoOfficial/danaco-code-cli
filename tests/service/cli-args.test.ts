@@ -107,6 +107,8 @@ test("session flags are read into the options and do not route the call to the s
   expect(all.resumeDropsTurn).toBe("turn");
   expect(all.prompt).toBe("hi");
   expect(parseCliArguments(["--continue"]).continue).toBe(true);
+  expect(parseCliArguments(["--resume", "abc", "--reply-on-resume", "-p", "x"]).replyOnResume).toBe(true);
+  expect(parseCliArguments(["-p", "x"]).replyOnResume).toBe(false);
 });
 
 test("the resume flag takes an optional value like the original", () => {

@@ -17,6 +17,7 @@ import type {
   LastPromptFields,
   LoadedTranscript,
   RecordedMetadata,
+  SessionEntrypoint,
   SystemEntry,
   SystemFields,
   UserEntry,
@@ -29,6 +30,9 @@ interface EntryContext {
   sessionId: string;
   cwd: string;
   now(): number;
+  entrypoint?: SessionEntrypoint;
+  sessionKind?: string;
+  gitBranch?(): string | undefined;
 }
 
 type ChainKind = "message" | "extension" | "system";
@@ -68,6 +72,7 @@ function isConversationEntry(entry: { type?: unknown; uuid?: unknown }): entry i
 }
 
 function conversationEntry(context: EntryContext, fields: ConversationFields, parentUuid: string | null, uuid: string = randomUUID()): ConversationEntry {
+  const branch = context.gitBranch?.();
   const base: EntryBase = {
     uuid,
     parentUuid,
@@ -76,6 +81,10 @@ function conversationEntry(context: EntryContext, fields: ConversationFields, pa
     cwd: context.cwd,
     version: CODE_CLI_VERSION,
     isSidechain: false,
+    userType: "external",
+    ...(context.entrypoint === undefined ? {} : { entrypoint: context.entrypoint }),
+    ...(context.sessionKind === undefined ? {} : { sessionKind: context.sessionKind }),
+    ...(branch === undefined ? {} : { gitBranch: branch }),
   };
   if (fields.type !== "system") {
     const { type, ...rest } = fields;

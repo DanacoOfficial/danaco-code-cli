@@ -4,7 +4,8 @@
 // Version: 1.1.0
 //
 // Zapis rozmowy pętli do transkryptu sesji: wiadomości historii rozpoznawane po tożsamości obiektu
-// i liczbie bloków, odpowiedzi modelu z identyfikatorem żądania, końce tur i kompakcja.
+// i liczbie bloków, odpowiedzi modelu z identyfikatorem żądania, wyniki narzędzi zapisywane zaraz po
+// wykonaniu, końce tur i kompakcja.
 
 import { randomUUID } from "node:crypto";
 import { DanacoError } from "../shared/index.ts";
@@ -24,6 +25,12 @@ interface PendingReply {
   written: boolean;
 }
 
+/** Wyniki narzędzi zapisane przed wejściem do historii wiadomości `user`, która je zawiera. */
+interface WrittenResults {
+  anchor: MessageAnchor;
+  blocks: ToolResultBlockParam[];
+}
+
 function hasToolResult(message: MessageParam): boolean {
   return typeof message.content !== "string" && message.content.some((block) => block.type === "tool_result");
 }
@@ -41,9 +48,10 @@ class TranscriptRecorder {
   #history: MessageParam[] = [];
   #turns: readonly TurnRecord[] = [];
   #reply: PendingReply | undefined;
-  #results: ToolResultBlockParam[] = [];
+  #results: WrittenResults | undefined;
   #deliveryStart: MessageParam | undefined;
   #openTurn: string | undefined;
+  #promptId: string | undefined;
   /** Liczba bloków kontynuacji tury przerwanej czekających na zapis; `undefined` poza turą kontynuacji. */
   #continuation: number | undefined;
 
@@ -73,6 +81,7 @@ class TranscriptRecorder {
   }
 
   turnStarted(signal: TurnStartSignal, history: MessageParam[], turns: readonly TurnRecord[]): void {
+    this.#promptId = randomUUID();
     this.#deliveryStart = signal.origin === "delivery" ? history.at(-1) : undefined;
     this.#continuation = signal.continuation;
     this.sync(history, turns);
@@ -83,7 +92,6 @@ class TranscriptRecorder {
 
   turnEnded(signal: TurnEndSignal, history: MessageParam[], turns: readonly TurnRecord[]): void {
     this.sync(history, turns);
-    this.#results = [];
     const record = turns.find((turn) => turn.number === signal.turn);
     const durationMs = Math.max(0, signal.at - (record?.startedAt ?? signal.at));
     this.#chain.append({ type: "system", subtype: "turn_duration", turn: signal.turn, end: signal.end, durationMs, messageCount: history.length }, "system");
@@ -93,18 +101,33 @@ class TranscriptRecorder {
   /** Odpowiedź trafia do historii po zdarzeniu, dlatego czeka na zapis z identyfikatorem żądania. */
   responded(message: Message, requestId: string, history: MessageParam[], turns: readonly TurnRecord[]): void {
     this.sync(history, turns);
-    this.#results = [];
     this.#reply = { message, requestId, written: false };
     this.#ledger.attach(this.#openTurn, requestId);
   }
 
+  /**
+   * Wynik narzędzia trafia do pliku od razu jako wpis `user`, zanim pętla wyśle kolejne żądanie; kolejne
+   * wyniki tej samej odpowiedzi są dalszymi wpisami tej samej wiadomości.
+   */
   toolFinished(call: ToolCall, outcome: ToolOutcome): void {
-    this.#results.push(toolResult(call, outcome));
+    const block = toolResult(call, outcome);
+    const assistant = [...this.#chain.items].reverse().find((item) => item.role === "assistant");
+    const fields = { type: "user" as const, message: { role: "user" as const, content: [block] }, ...this.#prompt(), ...(assistant === undefined ? {} : { sourceToolAssistantUUID: assistant.uuid }) };
+    const written = this.#results;
+    if (written === undefined) {
+      const uuid = this.#chain.append(fields, "message").uuid;
+      this.#results = { anchor: { first: uuid, last: uuid, blocks: 1 }, blocks: [block] };
+      return;
+    }
+    written.anchor.last = this.#chain.append(fields, "extension").uuid;
+    written.anchor.blocks += 1;
+    written.blocks.push(block);
   }
 
-  /** Historia jest już zastąpiona streszczeniem; odpowiedź i wyniki narzędzi sprzed niej idą z pamięci. */
+  /** Historia jest już zastąpiona streszczeniem; odpowiedź sprzed niej idzie z pamięci. */
   compacted(preTokens: number): void {
     this.#flush();
+    this.#results = undefined;
     const summarized = this.#chain.items.filter((item) => item.kind === "message").length;
     this.#chain.compactBoundary(preTokens, summarized);
     const summary = this.#history[0];
@@ -131,12 +154,41 @@ class TranscriptRecorder {
     return { count, position };
   }
 
-  /** Liść zostaje po ostatniej zachowanej wiadomości i następujących po niej wpisach `system`. */
+  /** Liść zostaje po ostatniej zachowanej wiadomości, zapisanych po niej wynikach narzędzi i wpisach `system`. */
   #trim(position: number): void {
     const items = this.#chain.items;
-    let leaf = position;
+    let leaf = this.#resultsEnd(position);
     while (items[leaf + 1]?.kind === "system") leaf++;
     if (leaf < items.length - 1) this.#chain.cutTo(leaf, "rewind");
+  }
+
+  /** Pozycja ostatniego wyniku zapisanego tuż po wiadomości `position`; wyniki w innym miejscu przestają czekać. */
+  #resultsEnd(position: number): number {
+    const written = this.#results;
+    const first = written === undefined ? undefined : this.#chain.position(written.anchor.first);
+    const last = written === undefined ? undefined : this.#chain.position(written.anchor.last);
+    const between = first === undefined ? [] : this.#chain.items.slice(position + 1, first);
+    if (first === undefined || last === undefined || first <= position || between.some((item) => item.kind !== "system")) {
+      this.#results = undefined;
+      return position;
+    }
+    return last;
+  }
+
+  /** Wiadomość `user` z wynikami zapisanymi wcześniej przejmuje ich wpisy; dalsze bloki są rozszerzeniem. */
+  #adoptResults(message: MessageParam): boolean {
+    const written = this.#results;
+    if (written === undefined || message.role !== "user") return false;
+    const blocks = contentBlocks(message.content);
+    if (JSON.stringify(blocks.slice(0, written.blocks.length)) !== JSON.stringify(written.blocks)) return false;
+    this.#results = undefined;
+    this.#tracked.set(message, { ...written.anchor });
+    this.#extend(message);
+    return true;
+  }
+
+  #prompt(): Pick<UserEntry, "promptId"> {
+    return this.#promptId === undefined ? {} : { promptId: this.#promptId };
   }
 
   #extend(message: MessageParam): void {
@@ -146,25 +198,26 @@ class TranscriptRecorder {
     if (blocks.length <= anchor.blocks) return;
     const added = blocks.slice(anchor.blocks);
     const continued = added.slice(0, this.#continuation ?? 0);
-    if (continued.length > 0) anchor.last = this.#appendExtension(continued, { origin: "continuation", isMeta: true });
-    if (added.length > continued.length) anchor.last = this.#appendExtension(added.slice(continued.length), this.#continuation === undefined ? { origin: "delivery" } : {});
+    if (continued.length > 0) anchor.last = this.#appendExtension(continued, { origin: { kind: "auto-continuation" }, isMeta: true });
+    if (added.length > continued.length) anchor.last = this.#appendExtension(added.slice(continued.length), this.#continuation === undefined ? { origin: { kind: "task-notification" } } : {});
     anchor.blocks = blocks.length;
   }
 
   /** Wpis `user` z blokami dodanymi do zapisanej wiadomości; tekst Operatora dołączony do kontynuacji nie ma źródła. */
   #appendExtension(content: ContentBlockParam[], source: Pick<UserEntry, "origin" | "isMeta">): string {
-    return this.#chain.append({ type: "user", message: { role: "user", content }, ...source }, "extension").uuid;
+    return this.#chain.append({ type: "user", message: { role: "user", content }, ...this.#prompt(), ...source }, "extension").uuid;
   }
 
   #write(message: MessageParam, index: number): void {
     if (message.role === "assistant") return this.#writeAssistant(message);
     const record = this.#turns.find((turn) => turn.index === index);
     if (record !== undefined) return this.#writeTurnStart(message, record);
-    this.#track(message, this.#chain.append({ type: "user", message, ...this.#userSource(message) }, "message").uuid);
+    if (this.#adoptResults(message)) return;
+    this.#track(message, this.#chain.append({ type: "user", message, ...this.#prompt(), ...this.#userSource(message) }, "message").uuid);
   }
 
   #userSource(message: MessageParam): Pick<UserEntry, "origin" | "sourceToolAssistantUUID"> {
-    if (!hasToolResult(message)) return message === this.#deliveryStart ? { origin: "delivery" } : {};
+    if (!hasToolResult(message)) return message === this.#deliveryStart ? { origin: { kind: "task-notification" } } : {};
     const assistant = [...this.#chain.items].reverse().find((item) => item.role === "assistant");
     return assistant === undefined ? {} : { sourceToolAssistantUUID: assistant.uuid };
   }
@@ -175,7 +228,8 @@ class TranscriptRecorder {
     const operator = record.message !== "";
     if (operator) this.#chain.snapshot(uuid, record.number);
     const text = contentText(message.content) === record.message ? {} : { operatorText: record.message };
-    this.#chain.append({ type: "user", message, turn: record.number, origin: operator ? "operator" : "delivery", ...text }, "message", uuid);
+    const origin = operator ? { kind: "human" as const } : { kind: "task-notification" as const };
+    this.#chain.append({ type: "user", message, turn: record.number, ...this.#prompt(), origin, ...text }, "message", uuid);
     this.#track(message, uuid);
     this.#turnIds.set(record.number, uuid);
   }
@@ -190,15 +244,9 @@ class TranscriptRecorder {
 
   #flush(): void {
     const reply = this.#reply;
-    if (reply !== undefined && !reply.written) {
-      reply.written = true;
-      this.#chain.append({ type: "assistant", message: reply.message, requestId: reply.requestId }, "message");
-    }
-    const last = [...this.#chain.items].reverse().find((item) => item.kind !== "system");
-    if (this.#results.length > 0 && last?.role === "assistant") {
-      this.#chain.append({ type: "user", message: { role: "user", content: this.#results }, sourceToolAssistantUUID: last.uuid }, "message");
-    }
-    this.#results = [];
+    if (reply === undefined || reply.written) return;
+    reply.written = true;
+    this.#chain.append({ type: "assistant", message: reply.message, requestId: reply.requestId }, "message");
   }
 
   #adopt(restored: LoadedTranscript, messages: readonly MessageParam[]): void {

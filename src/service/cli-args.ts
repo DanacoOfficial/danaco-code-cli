@@ -38,6 +38,7 @@ interface CliOptions {
   forkSession: boolean;
   resumeSessionAt: string | undefined;
   resumeDropsTurn: string | undefined;
+  replyOnResume: boolean;
   noSessionPersistence: boolean;
   appendSystemPrompt: string | undefined;
   managedSettings: string | undefined;
@@ -118,6 +119,7 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--continue": "continue",
   "-c": "continue",
   "--fork-session": "forkSession",
+  "--reply-on-resume": "replyOnResume",
   "--no-session-persistence": "noSessionPersistence",
 };
 
@@ -132,6 +134,7 @@ const SESSION_FLAGS: ReadonlySet<string> = new Set([
   "--continue",
   "-c",
   "--fork-session",
+  "--reply-on-resume",
   "--no-session-persistence",
 ]);
 
@@ -154,6 +157,7 @@ function emptyOptions(): CliOptions {
     forkSession: false,
     resumeSessionAt: undefined,
     resumeDropsTurn: undefined,
+    replyOnResume: false,
     noSessionPersistence: false,
     appendSystemPrompt: undefined,
     managedSettings: undefined,

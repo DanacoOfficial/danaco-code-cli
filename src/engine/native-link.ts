@@ -5,6 +5,7 @@
 //
 // Połączenie sesji Code CLI z narzędziami natywnymi.
 
+import { DanacoError } from "../shared/index.ts";
 import type { BindingContext } from "../tools/bindings/index.ts";
 import { toDelivered } from "../tools/bridge/contract.ts";
 import type { Delivered } from "../tools/bridge/contract.ts";
@@ -25,7 +26,7 @@ interface NativeLinkOptions {
 }
 
 interface NativeLink {
-  /** Zadania utracone przy wznowieniu wchodzą do skrzynki. */
+  /** Zadania utracone przy wznowieniu wchodzą do skrzynki; po `close` kończy się błędem bez otwarcia nowej sesji narzędzi. */
   attach(): NativeSession;
   /** Odbiorca dostaje każde zdarzenie w chwili doręczenia, także między turami; `inContext` ma wartość `false` dla zdarzeń wyłącznie dla Operatora. */
   watch(listener: DeliveryWatcher): () => void;
@@ -45,6 +46,7 @@ const ACTIVE = new Set(["queued", "running"]);
 
 function createNativeLink(options: NativeLinkOptions): NativeLink {
   let attached: { session: NativeSession; detach(): void } | undefined;
+  let closed = false;
   let reviewing = 0;
   const watchers = new Set<DeliveryWatcher>();
   let order: Promise<void> = Promise.resolve();
@@ -61,6 +63,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
       .finally(() => void (reviewing -= 1));
   };
   const attach = (): NativeSession => {
+    if (closed) throw new DanacoError("ERR_ENGINE_SESSION", "The session is closed.");
     const session = options.sessions.for(options.context());
     if (attached?.session === session) return session;
     attached?.detach();
@@ -109,6 +112,7 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
     turnEnded: (turn) => release(turn.id, turn.final),
     release,
     async close(reason) {
+      closed = true;
       const session = attached?.session;
       attached?.detach();
       attached = undefined;
