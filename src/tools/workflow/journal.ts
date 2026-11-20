@@ -1,10 +1,17 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Journal wyników agentów workflow na dysku oraz w pamięci. Każde wywołanie agent() zapisuje start,
-// wynik albo błąd, dzięki czemu wznowienie rusza od pierwszego wywołania bez zapisanego wyniku.
+/**
+ * Moduł: tools/workflow/journal — dziennik wyników agentów workflow.
+ *
+ * Odpowiedzialność: moduł prowadzi dziennik wyników agentów workflow na dysku i w pamięci. Każde
+ * wywołanie agenta zapisuje start, wynik albo błąd, dzięki czemu wznowienie rozpoczyna się od
+ * pierwszego wywołania bez zapisanego wyniku.
+ *
+ * Zależności: moduł korzysta z modułu `node:fs/promises`.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -116,3 +123,9 @@ class MemoryJournal implements JournalPort {
 
 export { FileJournal, MemoryJournal, resumeState };
 export type { ResumeState };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

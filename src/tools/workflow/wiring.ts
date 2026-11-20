@@ -1,9 +1,16 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Runner agentów workflow: żądanie orkiestratora na specyfikację subagenta uruchamianą synchronicznie.
+/**
+ * Moduł: tools/workflow/wiring — wykonawca agentów workflow.
+ *
+ * Odpowiedzialność: moduł przekształca żądanie orkiestratora workflow na specyfikację podagenta
+ * uruchamianego synchronicznie.
+ *
+ * Zależności: moduł korzysta z kontekstu narzędzia oraz z programu uruchamiającego agentów.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import type { ToolContext } from "../tool.ts";
 import { createAgentLauncher } from "../agents/launcher.ts";
@@ -13,6 +20,13 @@ import type { AgentToolInput } from "../../agents/shared-types.ts";
 
 const ABSOLUTE_EFFORTS: readonly string[] = ["low", "medium", "high", "xhigh", "max"];
 
+/**
+ * Tworzy wykonawcę agentów workflow dla kontekstu narzędzia. Żądanie orkiestratora jest
+ * przekształcane na specyfikację podagenta uruchamianego synchronicznie.
+ *
+ * @param context Kontekst narzędzia, z którego uruchamiani są agenci.
+ * @returns Wykonawca agentów workflow.
+ */
 function workflowRunnerFor(context: ToolContext): WorkflowAgentRunner {
   const launcher = createAgentLauncher(context);
   return {
@@ -35,3 +49,9 @@ function workflowRunnerFor(context: ToolContext): WorkflowAgentRunner {
 }
 
 export { workflowRunnerFor };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
