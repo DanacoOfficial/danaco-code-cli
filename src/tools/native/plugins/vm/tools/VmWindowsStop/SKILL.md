@@ -44,7 +44,7 @@ Narzędzie nie ma parametru wyboru polecenia; o kroku decyduje obecność `plan_
 | `idle_stop` | boolean | nie | Zatrzymanie po bezczynności zlecane przez zegar sesji uruchomionej z `ttl_min`: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza `plan_id` i `get_paths`. Nie służy do zatrzymania ręcznego. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
-Plan wymienia najwyżej 12 niepobranych plików z rozmiarem; pełny wykaz ścieżek jest w danych wyniku (`unfetched`). Plik liczy się jako pobrany, gdy został pobrany w tej sesji maszyny i ma ten sam rozmiar.
+Plan wymienia najwyżej 12 niepobranych plików z rozmiarem; pełny wykaz ścieżek jest w danych wyniku (`unfetched`). Plik liczy się jako pobrany, gdy został pobrany w tej sesji maszyny, ma ten sam rozmiar i ten sam skrót treści SHA-256 policzony w maszynie; plik, którego skrótu maszyna nie podała, jest wykazywany jako niepobrany.
 
 ## Przykłady
 
@@ -100,7 +100,7 @@ ERR plan_stale: Plan plan-1 jest nieaktualny: pliki maszyny zmieniły się po po
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zatrzymania ręcznego nie używaj `idle_stop`.
 - `EXIT 1 …` z komunikatem klienta maszyn — zatrzymanie nieudane, np. sesja już nie istnieje; sprawdź `VmWindowsStatus`.
 - Wiersz `wykaz plików maszyny niedostępny; pobierz wyniki przed wykonaniem` oznacza, że plan nie chroni przed utratą plików.
-- Plik zmieniony po pobraniu bez zmiany rozmiaru nie trafia do wykazu niepobranych.
+- Plik zmieniony po pobraniu wraca do wykazu niepobranych, także bez zmiany rozmiaru. Zmiana czasu modyfikacji pliku po podglądzie unieważnia plan (`ERR plan_stale`).
 
 ## Narzędzia powiązane
 

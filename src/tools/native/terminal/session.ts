@@ -49,6 +49,15 @@ const BASH_DRIVER = [
 ].join("\n");
 
 /**
+ * Wyrażenie PowerShell z treścią błędu `$_`. Błąd, którego położenie wskazuje kod prowadzący (błąd składni
+ * polecenia, `Write-Error` na poziomie polecenia), jest podawany jako nazwa i komunikat, bez wiersza kodu
+ * prowadzącego i nazw jego zmiennych.
+ */
+const POWERSHELL_ERROR_TEXT =
+  "$(if (($__t = (Out-String -InputObject $_).TrimEnd()) -notmatch '__danaco') { $__t } else { $__x = $_.Exception; while ($__x.InnerException) { $__x = $__x.InnerException }; " +
+  "$(if ($__x -is [System.Management.Automation.ParseException]) { 'Syntax error' } elseif ($__x -is [Microsoft.PowerShell.Commands.WriteErrorException]) { 'Write-Error' } elseif ($_.InvocationInfo.MyCommand.Name) { $_.InvocationInfo.MyCommand.Name } else { $__x.GetType().Name }) + ': ' + $__x.Message })";
+
+/**
  * Kod prowadzący polecenie PowerShell: odtwarza zmienne, funkcje, środowisko i katalog z migawki, wykonuje
  * polecenie w zasięgu globalnym, zlicza błędy niekończące i zapisuje migawkę. Dane wywołania są w zmiennych
  * środowiska `__DANACO_*`, usuwanych przed poleceniem.
@@ -75,11 +84,11 @@ const POWERSHELL_DRIVER = [
   "  . ([scriptblock]::Create($__danaco.Command)) 2>&1 | ForEach-Object {",
   "    if ($_ -isnot [System.Management.Automation.ErrorRecord]) { $_ }",
   "    elseif ($_.Exception -is [System.Management.Automation.RemoteException]) { [Console]::Error.WriteLine($_.Exception.Message) }",
-  "    else { $__danaco.Errors++; [Console]::Error.WriteLine((Out-String -InputObject $_).TrimEnd()) }",
+  "    else { $__danaco.Errors++; [Console]::Error.WriteLine(" + POWERSHELL_ERROR_TEXT + ") }",
   "  } | Out-Default",
   "} catch {",
   "  $__danaco.Errors++; $__danaco.Code = 1",
-  "  [Console]::Error.WriteLine((Out-String -InputObject $_).TrimEnd())",
+  "  [Console]::Error.WriteLine(" + POWERSHELL_ERROR_TEXT + ")",
   "}",
   "if ($__danaco.Code -eq 0 -and $global:LASTEXITCODE) { $__danaco.Code = $global:LASTEXITCODE }",
   "if ($__danaco.Keep -eq '1') {",
@@ -222,5 +231,5 @@ async function takeTurn(key: string, id: string, clock: Clock, signal: AbortSign
   return { overtook: outcome === "late" ? previous.id : null, latest, release };
 }
 
-export { BASH_DRIVER, POWERSHELL_DRIVER, META_MARK, sessionPids, DEFAULT_SESSION, SESSION_NAME_PATTERN, PROGRAM_AREA, parseMeta, stateDirectory, sessionCwd, listSessions, sessionsService, takeTurn };
+export { BASH_DRIVER, POWERSHELL_DRIVER, POWERSHELL_ERROR_TEXT, META_MARK, sessionPids, DEFAULT_SESSION, SESSION_NAME_PATTERN, PROGRAM_AREA, parseMeta, stateDirectory, sessionCwd, listSessions, sessionsService, takeTurn };
 export type { Dialect, SessionMeta, SessionInfo, SessionEntry, Turn };

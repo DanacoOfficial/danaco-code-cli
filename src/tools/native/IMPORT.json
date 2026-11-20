@@ -1,11 +1,11 @@
 {
   "source": {
     "path": "/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/integration/native",
-    "revision": "1691978161ff69361b943b26286d6ce4bbac7eec",
+    "revision": "6ffd6d6d802ecdbaab97f5402d5548a110b4c787",
     "branch": "danacotools-integration",
     "uncommitted": 0
   },
-  "importedAt": "2026-11-20T00:08:01.206Z",
+  "importedAt": "2026-11-20T00:58:18.491Z",
   "counts": {
     "files": 931,
     "generated": 19,
@@ -1465,8 +1465,8 @@
     },
     {
       "path": "core/waitrules.ts",
-      "sha256": "27de59879795eedb8a357cc18c2f27cdebcdd392af1203fbf63360af7bf83efa",
-      "bytes": 47511
+      "sha256": "1b6ff300d53dfe4aa41bd3034152429b5e8ab3a25df20cffa0bac7fe821421dd",
+      "bytes": 48287
     },
     {
       "path": "core/work.ts",
@@ -3510,8 +3510,8 @@
     },
     {
       "path": "plugins/terminal/tools/PowerShell/SKILL.md",
-      "sha256": "e7a195ba8aecb5eabf4e40d1494b551e3dfe5d8c6be9c230ce2d1bbb6592c767",
-      "bytes": 18698
+      "sha256": "2150b13ac35f3a3b0ad6bc69d4ff55a4b66ec71e673bbe564d11560831014f52",
+      "bytes": 19376
     },
     {
       "path": "plugins/terminal/tools/PowerShell/tool.json",
@@ -3965,8 +3965,8 @@
     },
     {
       "path": "plugins/vm/tools/VmDesignStudioStop/SKILL.md",
-      "sha256": "792a70d8a0de22412e8f720f6c3c11614f11ddd4a7f4c314ba2c0aef731176aa",
-      "bytes": 6952
+      "sha256": "ba4854e9eb0927f25155aef263c31e4bcf1f3ec8f23dac508da2ce34716e49af",
+      "bytes": 7017
     },
     {
       "path": "plugins/vm/tools/VmDesignStudioStop/tool.json",
@@ -4040,8 +4040,8 @@
     },
     {
       "path": "plugins/vm/tools/VmLinuxStart/SKILL.md",
-      "sha256": "bf5b009cbb890fe3a3cecedf2d39df9cb77aadf5083cb312dcd1fa9271d0ce8e",
-      "bytes": 6659
+      "sha256": "cf508e3c85c390bd7ae773aa2df19b0bfb073fccd14f7f59ed26ad7e388ff0b1",
+      "bytes": 6855
     },
     {
       "path": "plugins/vm/tools/VmLinuxStart/tool.json",
@@ -4070,8 +4070,8 @@
     },
     {
       "path": "plugins/vm/tools/VmLinuxStop/SKILL.md",
-      "sha256": "fb6f44e517b1260d53823072a2f210a684e49f308bb20d6b82666119c69b5649",
-      "bytes": 6911
+      "sha256": "de1592b32dcfbcb4ba2370e4d377935adabe8e415618a0745aae19de23b0c47d",
+      "bytes": 7127
     },
     {
       "path": "plugins/vm/tools/VmLinuxStop/tool.json",
@@ -4175,8 +4175,8 @@
     },
     {
       "path": "plugins/vm/tools/VmWindowsStart/SKILL.md",
-      "sha256": "b0de8600540531a3525db22835e76c964548f1847b6a19e7d99aeafa583d1c68",
-      "bytes": 6705
+      "sha256": "aa14dcd397f21293affc40d3ab04116927ae5e87df54e8f0639b395f50aecf9c",
+      "bytes": 6901
     },
     {
       "path": "plugins/vm/tools/VmWindowsStart/tool.json",
@@ -4205,8 +4205,8 @@
     },
     {
       "path": "plugins/vm/tools/VmWindowsStop/SKILL.md",
-      "sha256": "f5d3e7e2167ffe02c2db00c8fdeab2c88227acfcf9c8d1e6ee0fac0d45250560",
-      "bytes": 6945
+      "sha256": "b7d0d95badac49b8d801a7a68964ed11f8e628e96d976fddb31c32d2c44d2c7d",
+      "bytes": 7161
     },
     {
       "path": "plugins/vm/tools/VmWindowsStop/tool.json",
@@ -4420,8 +4420,8 @@
     },
     {
       "path": "safety/commands.ts",
-      "sha256": "2ef30be171253faf452caa5cd0ea2e26bbcb140d6aa39334a19c83eab748b8f7",
-      "bytes": 25425
+      "sha256": "9dce466b6f72d918f243aac8d48a045109a7bc397c060bbe2df6bac547fc1978",
+      "bytes": 26651
     },
     {
       "path": "safety/completeness.ts",
@@ -5285,8 +5285,8 @@
     },
     {
       "path": "terminal/persistent.ts",
-      "sha256": "f7d704ecca17b98b3b4ba5711cf2a61c9691862a55ae59ec6cbae819d48d2ee4",
-      "bytes": 19113
+      "sha256": "18645d5c69343d495cbfd8d703157141dde7005bde228eb30bd2d99e09701275",
+      "bytes": 19109
     },
     {
       "path": "terminal/powershell.ts",
@@ -5315,8 +5315,8 @@
     },
     {
       "path": "terminal/session.ts",
-      "sha256": "90a6bec3a8d5e1c6f59410ecc62315a733ee2e945bd2e175a5e6ca633795bf62",
-      "bytes": 12384
+      "sha256": "08aa74e891de128ba5aa276f9e9af3cc9f038dbb7d12a7a7a2baf11edc80dca0",
+      "bytes": 13185
     },
     {
       "path": "terminal/settings.ts",
@@ -5560,8 +5560,8 @@
     },
     {
       "path": "vm/operations.ts",
-      "sha256": "627025f417077f16aa3850fa1ff39263e331f1ef450ed273de92d5a1d1964a6e",
-      "bytes": 16408
+      "sha256": "b56e267c3cb32fdc510b77c9300a2375419c67f25fd6b22eb14199e1eda251dd",
+      "bytes": 19553
     },
     {
       "path": "vm/output.ts",

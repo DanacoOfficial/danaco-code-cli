@@ -5,7 +5,7 @@
 import { closeSync, openSync, writeSync } from "node:fs";
 import { WORK_DIRECTORY } from "../core/index.ts";
 import type { ServiceProcess, ServiceProcessRecord, SpawnOutcome, ToolContext } from "../core/index.ts";
-import { META_MARK, sessionPids } from "./session.ts";
+import { META_MARK, POWERSHELL_ERROR_TEXT, sessionPids } from "./session.ts";
 import type { SessionMeta } from "./session.ts";
 
 type Stream = "stdout" | "stderr";
@@ -26,11 +26,11 @@ const HOST_BODY = [
   "  . ([scriptblock]::Create($__danaco.Command)) 2>&1 | ForEach-Object {",
   "    if ($_ -isnot [System.Management.Automation.ErrorRecord]) { $_ }",
   "    elseif ($_.Exception -is [System.Management.Automation.RemoteException]) { $__danaco.Err.WriteLine($_.Exception.Message) }",
-  "    else { $__danaco.Errors++; $__danaco.Err.WriteLine((Out-String -InputObject $_).TrimEnd()) }",
+  "    else { $__danaco.Errors++; $__danaco.Err.WriteLine(" + POWERSHELL_ERROR_TEXT + ") }",
   "  } | Out-Default",
   "} catch {",
   "  $__danaco.Errors++; $__danaco.Code = 1",
-  "  $__danaco.Err.WriteLine((Out-String -InputObject $_).TrimEnd())",
+  "  $__danaco.Err.WriteLine(" + POWERSHELL_ERROR_TEXT + ")",
   "}",
   "if ($__danaco.Code -eq 0 -and $global:LASTEXITCODE) { $__danaco.Code = $global:LASTEXITCODE }",
 ].join("\n");
@@ -93,7 +93,7 @@ const POWERSHELL_HOST = [
   "      $null = $__danaco.Ps.Invoke()",
   "    } catch {",
   "      $__danaco.Errors++; $__danaco.Code = 1",
-  "      $__danaco.Err.WriteLine((Out-String -InputObject $_).TrimEnd())",
+  "      $__danaco.Err.WriteLine(" + POWERSHELL_ERROR_TEXT + ")",
   "    } finally {",
   "      if ($__danaco.Ps) { $__danaco.Ps.Dispose(); $__danaco.Ps = $null }",
   "      if ($__danaco.Rs) { $__danaco.Rs.Dispose(); $__danaco.Rs = $null }",
