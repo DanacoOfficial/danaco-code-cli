@@ -40,12 +40,10 @@ end-to-end, pozostałe kierunki dziś składują wiadomość bez konsumenta.
 (`session_`/`cse_`). `SendMessage` korzysta z rozpoznania sesji i bramkuje adres zdalny uprawnieniem.
 
 ## Zadania i powiązanie z agentami
-`src/tools/tasks/*` to kolejka zadań z zależnościami: `TaskCreate`, `TaskGet`, `TaskList`,
-`TaskUpdate`, `TaskStop` (`src/tools/tasks/stop.ts`, status `cancelled` z powodem, wsadowo przez `ids`),
-graf zależności (`graph.ts`, `addBlocks`/`addBlockedBy`). Powiązanie zadań z agentami i zespołem
-(`tasks/agent-link.ts`, `schedule-link.ts`) jest zaimplementowane modułowo, lecz nie wpięte w
-`mutations.ts`; emisja zdarzeń `TeammateIdle`/`TaskCompleted` (`src/agents/team-events.ts`) jest
-przygotowana bez źródła emisji.
+Kolejkę zadań z zależnościami prowadzi program natywny `src/tools/native/tasks/`: `TaskCreate`, `TaskGet`,
+`TaskList`, `TaskUpdate` (status `cancelled` zastępuje dawne `TaskStop`) i `TaskDispatch`. Dawny port
+`src/tools/tasks/*` wraz z modułami `agent-link.ts` i `schedule-link.ts` został usunięty; emisja zdarzeń
+`TeammateIdle`/`TaskCompleted` (`src/agents/team-events.ts`) jest przygotowana bez źródła emisji.
 
 ## Zdarzenia i protokół
 Typy `TeamEvent { kind: TeammateIdle | TaskCompleted }` są zdefiniowane. Pełny protokół skrzynki

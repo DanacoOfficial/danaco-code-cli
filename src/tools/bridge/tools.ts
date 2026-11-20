@@ -25,11 +25,6 @@ const NATIVE_WITHHELD: Readonly<Record<string, string>> = {};
 /** Okna Operatora bez znacznika `operator` w `tool.json`: każde polecenie wymaga roli Operatora. */
 const OPERATOR_WINDOWS: readonly string[] = ["SubcorAssist", "SubpromAssist", "SubverAssist"];
 
-const REMAINING_WITHHELD: Readonly<Record<string, string>> = {
-  ListAgents: "alias dawnego portu AgentList; wykaz agentów sesji podaje natywne AgentList",
-  TaskStop: "zmienia magazyn dawnego portu zadań; status cancelled ustawia natywne TaskUpdate",
-};
-
 /** Narzędzie Operatora nie jest oferowane modelowi; Operator wywołuje je przez `native.operator`. */
 function operatorOnly(tool: NativeDefinition): boolean {
   return tool.operator === true || OPERATOR_WINDOWS.includes(tool.name);
@@ -59,4 +54,4 @@ function withChildAgents(tool: ToolDefinition): ToolDefinition {
   return { ...tool, run: (input, context) => childResult(tool.name, input, context) ?? run(input, context) };
 }
 
-export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, OPERATOR_WINDOWS, REMAINING_WITHHELD, nativeToolDefinitions, offeredNativeTools, operatorCommands, operatorOnly };
+export { NATIVE_PLUGINS_DIRECTORY, NATIVE_WITHHELD, OPERATOR_WINDOWS, nativeToolDefinitions, offeredNativeTools, operatorCommands, operatorOnly };

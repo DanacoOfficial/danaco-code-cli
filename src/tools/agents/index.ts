@@ -28,18 +28,16 @@ function agentsTools(settings: AgentsSettings): ToolDefinition[] {
   return [agentStartTool(settings), agentResultTool(settings), agentSendTool(settings), agentStopTool(settings), agentListTool(settings)];
 }
 
-/** Narzędzia parytetu referencji obok rodziny AgentStart: Agent, zwrot pracy, komunikacja, zespół, demon i alias listy. */
+/** Narzędzia parytetu referencji obok rodziny AgentStart: Agent, zwrot pracy, komunikacja, zespół i demon. */
 function extraAgentsTools(env: EnvSource): ToolDefinition[] {
   const settings = readAgentsSettings(env);
   const team = readTeamSettings(env);
-  const listAgents: ToolDefinition = { ...agentListTool(settings), name: "ListAgents", title: "List session agents" };
   return [
     agentTool(settings, { launcher: createAgentLauncher, definitions: loadDefinitionRegistry(env) }),
     subagentHandbackTool(settings),
     sendMessageTool(settings.MESSAGE_MAX_CHARS, team.BROADCAST_MAX),
     ...teamTools(),
     agentControlTool(settings),
-    listAgents,
   ];
 }
 
