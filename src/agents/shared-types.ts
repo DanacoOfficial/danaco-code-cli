@@ -7,7 +7,7 @@
 // wymieniają się wyłącznie tymi kształtami, aby pracować bez kolizji. Plik jest dodatkowy wobec
 // modułu typów agentów i go nie zmienia.
 
-import type { AgentId, AgentSource, AgentSpec, Budget, Effort, Spent } from "./types.ts";
+import type { AgentCacheTtl, AgentId, AgentSource, AgentSpec, Budget, Effort, Spent } from "./types.ts";
 import type { Address } from "./addressing.ts";
 import type { SpawnDecision } from "./spawn.ts";
 
@@ -119,6 +119,7 @@ interface AgentDefinition {
   model?: string;
   modelInheritCap?: string;
   effort?: Effort;
+  cacheTtl?: AgentCacheTtl;
   permissionMode?: DefinitionPermissionMode;
   memory?: AgentMemoryRef;
   hooks?: string[];

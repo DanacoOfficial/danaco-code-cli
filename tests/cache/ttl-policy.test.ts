@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -40,11 +41,12 @@ test("ttl-policy: enabling one hour globally, non subscribers, overage, foreign 
   expect(resolveTtl(keys, { ...base, cachingDisabledForModel: true }).reason).toBe("caching_disabled");
 });
 
-test("ttl-policy: messages ttl falls back to five minutes when the system uses one hour and can be overridden", () => {
-  expect(resolveMessagesTtl(keys, "1h", true)).toBe("5m");
+test("ttl-policy: messages ttl follows the system ttl and the configuration can only shorten it to five minutes", () => {
+  expect(resolveMessagesTtl(keys, "1h", true)).toBe("1h");
   expect(resolveMessagesTtl(keys, "5m", true)).toBe("5m");
   expect(resolveMessagesTtl(keys, "1h", false)).toBeUndefined();
-  expect(resolveMessagesTtl(resolveCacheKeys({ DANACO_CACHE_TTL_MESSAGES: "1h" }), "1h", true)).toBe("1h");
+  expect(resolveMessagesTtl(resolveCacheKeys({ DANACO_CACHE_TTL_MESSAGES: "5m" }), "1h", true)).toBe("5m");
+  expect(resolveMessagesTtl(resolveCacheKeys({ DANACO_CACHE_TTL_MESSAGES: "1h" }), "5m", true)).toBe("5m");
 });
 
 test("ttl-policy: transcript marker ttl, source matching with wildcard and the one hour beta requirement", () => {

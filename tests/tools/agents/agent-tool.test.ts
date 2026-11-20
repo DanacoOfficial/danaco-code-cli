@@ -243,6 +243,7 @@ const REVIEWER: AgentDefinition = {
   source: "project",
   model: "opus",
   effort: "high",
+  cacheTtl: "1h",
   disallowedTools: ["Write", "Edit"],
   prompt: "You are the Reviewer. Do not modify files.",
 };
@@ -298,6 +299,7 @@ test("runAgent resolves a definition through the registry dependency", async () 
   expect(calls.spec?.role).toBe("Reviewer");
   expect(calls.spec?.modelCode).toBe("opus");
   expect(calls.spec?.disallowedTools).toEqual(["Write", "Edit"]);
+  expect(calls.spec?.cacheTtl).toBe("1h");
 });
 
 test("runAgent marks a synchronous result that violates the output schema as an error", async () => {

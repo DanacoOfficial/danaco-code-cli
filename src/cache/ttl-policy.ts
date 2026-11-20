@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -69,11 +70,10 @@ function resolveTtl(keys: CacheKeys, context: TtlContext): TtlDecision {
   return { ttl: "1h", reason: "subscriber" };
 }
 
-/** Nadpisanie z konfiguracji wygrywa, a przy systemie 1h wiadomości dostają 5m. */
+/** TTL systemu, który konfiguracja może skrócić do 5m. */
 function resolveMessagesTtl(keys: CacheKeys, systemTtl: Ttl, markersEnabled: boolean): Ttl | undefined {
   if (!markersEnabled) return undefined;
-  if (keys.ttlMessages !== undefined) return keys.ttlMessages;
-  return systemTtl === "1h" ? "5m" : systemTtl;
+  return keys.ttlMessages ?? systemTtl;
 }
 
 /**

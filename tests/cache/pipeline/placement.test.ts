@@ -1,0 +1,292 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Test potoku cache, grupa rozmieszczenia: sesja Code CLI wysyła żądania do zaślepki bramy, a test
+// sprawdza bloki `system` z zasięgiem, znaczniki narzędzi i wiadomości, limit czterech znaczników,
+// przypięcie punktu rozwidlenia w sesji z odziedziczoną historią oraz stabilność prefiksu.
+
+import { afterEach, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createEngine } from "../../../src/engine/index.ts";
+import { applyRequestPlan, pinForkPoint, resolveCacheKeys } from "../../../src/cache/index.ts";
+import type { MessageCreateParams, MessageParam, ToolDefinition as WireTool } from "../../../src/sdk/types.ts";
+import type { ToolDefinition } from "../../../src/tools/tool.ts";
+import { betasOf, cacheMarkers, quietHooks, startGatewayStub } from "./gateway-stub.ts";
+import type { GatewayStub, RecordedRequest, Script } from "./gateway-stub.ts";
+
+type Row = Record<string, unknown>;
+
+const BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__";
+const SCOPE_BETA = "prompt-caching-scope-2026-01-05";
+const MODEL = "danaco-haiku-4-5";
+
+interface Session {
+  cwd: string;
+  gateway: GatewayStub;
+  engine: Awaited<ReturnType<typeof createEngine>>;
+  send(text: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+interface SessionSetup {
+  script?: Script;
+  instructions?: string;
+  history?: MessageParam[];
+  env?: Record<string, string>;
+}
+
+const opened: Session[] = [];
+
+afterEach(async () => {
+  for (const session of opened.splice(0)) await session.close();
+});
+
+/** Zapis rozmowy w katalogu sesji; sesja wznowiona z niego dziedziczy historię. */
+function writeTranscript(sessionsRoot: string, cwd: string, messages: MessageParam[]): string {
+  const id = "placement-" + String(opened.length + 1);
+  mkdirSync(join(sessionsRoot, id), { recursive: true });
+  const transcript = { version: 1, sessionId: id, model: MODEL, cwd, savedAt: new Date().toISOString(), messages };
+  writeFileSync(join(sessionsRoot, id, "history.json"), JSON.stringify(transcript), "utf8");
+  return id;
+}
+
+async function openSession(setup: SessionSetup = {}): Promise<Session> {
+  const root = mkdtempSync(join(tmpdir(), "danaco-cache-placement-"));
+  const cwd = join(root, "project");
+  const sessions = join(root, "sessions");
+  mkdirSync(cwd, { recursive: true });
+  if (setup.instructions !== undefined) writeFileSync(join(cwd, "DANACO.md"), setup.instructions, "utf8");
+  const resume = setup.history === undefined ? undefined : writeTranscript(sessions, cwd, setup.history);
+  const gateway = startGatewayStub(setup.script ?? (() => undefined));
+  const env = {
+    PATH: process.env["PATH"] ?? "/usr/bin:/bin",
+    HOME: root,
+    DANACO_AUTH_API_KEY: "test-key",
+    DANACO_AUTH_API_URL: gateway.url,
+    DANACO_ENGINE_SESSIONS_ROOT: sessions,
+    ...setup.env,
+  };
+  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), ...(resume === undefined ? {} : { resume }) });
+  const session: Session = {
+    cwd,
+    gateway,
+    engine,
+    send: async (text) => {
+      const result = await engine.send(text, {}, new AbortController().signal);
+      expect(result.end).toBe("completed");
+    },
+    close: async () => {
+      await engine.close("placement test finished");
+      gateway.stop();
+      rmSync(root, { recursive: true, force: true });
+    },
+  };
+  opened.push(session);
+  return session;
+}
+
+function systemOf(request: RecordedRequest): Row[] {
+  return request.body["system"] as Row[];
+}
+
+function messagesOf(request: RecordedRequest): Row[] {
+  return request.body["messages"] as Row[];
+}
+
+function markersAt(request: RecordedRequest, where: string): number[] {
+  return cacheMarkers(request.body)
+    .filter((marker) => marker.where === where)
+    .map((marker) => marker.index);
+}
+
+/** Treść bez znaczników `cache_control`, do porównania prefiksów między żądaniami. */
+function withoutControls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutControls);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value as Row).filter(([key]) => key !== "cache_control").map(([key, item]) => [key, withoutControls(item)]));
+}
+
+function blockMarked(message: Row): boolean {
+  return (message["content"] as Row[]).some((block) => block["cache_control"] !== undefined);
+}
+
+function expectMarkerShapes(request: RecordedRequest): void {
+  const markers = cacheMarkers(request.body);
+  expect(markers.length).toBeLessThanOrEqual(4);
+  for (const marker of markers) {
+    expect(marker.control["type"]).toBe("ephemeral");
+    expect(["5m", "1h"]).toContain(marker.control["ttl"] as string);
+    if (marker.control["scope"] !== undefined) expect(marker.control["scope"]).toBe("global");
+  }
+}
+
+/** Dziedziczona rozmowa: asystent z blokiem thinking na końcu, pusta wiadomość i odpowiedź z białym znakiem. */
+const THINKING_HISTORY: MessageParam[] = [
+  { role: "user", content: "pierwsze zadanie" },
+  { role: "assistant", content: [{ type: "thinking", thinking: "plan", signature: "sig-1" }, { type: "text", text: "zrobione" }] },
+  { role: "user", content: "drugie zadanie" },
+  { role: "assistant", content: [{ type: "text", text: "częściowo" }, { type: "thinking", thinking: "dalej", signature: "sig-2" }] },
+];
+
+const EMPTY_HISTORY: MessageParam[] = [
+  { role: "user", content: "zadanie" },
+  { role: "assistant", content: [{ type: "text", text: "wynik" }] },
+  { role: "user", content: [{ type: "text", text: "" }] },
+  { role: "assistant", content: [{ type: "text", text: "uwaga" }, { type: "text", text: "   " }] },
+];
+
+test("B placement: system jako bloki statyczne scope global, dynamiczne i DANACO.md bez scope, wykaz narzędzi natywnych przed granicą", async () => {
+  const session = await openSession({ instructions: "Zawsze uruchamiaj testy." });
+  await session.send("pierwsza wiadomość");
+  const request = session.gateway.requests[0]!;
+  const system = systemOf(request);
+  const staticIndex = system.findIndex((block) => (block["text"] as string).includes("Narzędzia wbudowane:"));
+  const dynamicIndex = system.findIndex((block) => (block["text"] as string).startsWith("Working directory: " + session.cwd));
+  const instructionsIndex = system.findIndex((block) => (block["text"] as string).startsWith("Project instructions:"));
+  expect(staticIndex).toBeGreaterThanOrEqual(0);
+  expect(dynamicIndex).toBe(staticIndex + 1);
+  expect(instructionsIndex).toBe(system.length - 1);
+  expect(system[staticIndex]!["cache_control"]).toEqual({ type: "ephemeral", ttl: "5m", scope: "global" });
+  expect(system[staticIndex]!["text"] as string).not.toContain("Working directory:");
+  expect(system[dynamicIndex]!["cache_control"]).toEqual({ type: "ephemeral", ttl: "5m" });
+  expect(system[instructionsIndex]!["cache_control"]).toBeUndefined();
+  expect(system[instructionsIndex]!["text"] as string).toContain("Zawsze uruchamiaj testy.");
+  expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
+  expect(betasOf(request).filter((beta) => beta === SCOPE_BETA)).toHaveLength(1);
+  expectMarkerShapes(request);
+  expect(cacheMarkers(request.body).map((marker) => marker.where)).toEqual(["tools", "system", "system", "messages"]);
+});
+
+test("B placement: zmiana DANACO.md i katalogu roboczego nie zmienia bajtów narzędzi ani bloku statycznego", async () => {
+  const first = await openSession({ instructions: "Reguła A." });
+  const second = await openSession({ instructions: "Reguła B, inna treść." });
+  await first.send("wiadomość");
+  await second.send("wiadomość");
+  const [left, right] = [first.gateway.requests[0]!, second.gateway.requests[0]!];
+  const staticOf = (request: RecordedRequest): Row => systemOf(request).find((block) => (block["cache_control"] as Row | undefined)?.["scope"] === "global")!;
+  expect(JSON.stringify(staticOf(left))).toBe(JSON.stringify(staticOf(right)));
+  expect(JSON.stringify(left.body["tools"])).toBe(JSON.stringify(right.body["tools"]));
+  expect(first.cwd).not.toBe(second.cwd);
+  expect(JSON.stringify(systemOf(left).at(-1))).not.toBe(JSON.stringify(systemOf(right).at(-1)));
+});
+
+test("B placement: prefiks żądania jest stabilny między turami, a znacznik wiadomości przechodzi na ostatnią wiadomość", async () => {
+  const session = await openSession({ instructions: "Reguła." });
+  await session.send("pierwsza");
+  await session.send("druga");
+  await session.send("trzecia");
+  const requests = session.gateway.requests;
+  expect(requests).toHaveLength(3);
+  for (const [index, request] of requests.entries()) {
+    expectMarkerShapes(request);
+    expect(JSON.stringify(request.body["system"])).toBe(JSON.stringify(requests[0]!.body["system"]));
+    expect(JSON.stringify(request.body["tools"])).toBe(JSON.stringify(requests[0]!.body["tools"]));
+    expect(markersAt(request, "messages")).toEqual([index * 2]);
+    if (index === 0) continue;
+    const previous = withoutControls(messagesOf(requests[index - 1]!)) as Row[];
+    expect(JSON.stringify((withoutControls(messagesOf(request)) as Row[]).slice(0, previous.length))).toBe(JSON.stringify(previous));
+  }
+});
+
+test("B placement: odpowiedź asystenta zakończona blokiem thinking nie niesie znacznika, przypięcie rozwidlenia trwa w kolejnych turach", async () => {
+  const session = await openSession({ history: THINKING_HISTORY });
+  await session.send("trzecie zadanie");
+  await session.send("czwarte zadanie");
+  const [first, second] = session.gateway.requests;
+  expect(markersAt(first!, "messages")).toEqual([2, 4]);
+  expect(blockMarked(messagesOf(first!)[3]!)).toBe(false);
+  expect(markersAt(second!, "messages")).toEqual([2, 6]);
+  for (const request of [first!, second!]) {
+    expectMarkerShapes(request);
+    expect(cacheMarkers(request.body)).toHaveLength(4);
+    expect(markersAt(request, "tools")).toEqual([]);
+    expect(markersAt(request, "system")).toHaveLength(2);
+  }
+});
+
+test("B placement: pusta wiadomość dostaje tekst zastępczy ze znacznikiem, a odpowiedź zakończona białym znakiem jest pomijana", async () => {
+  const session = await openSession({ history: EMPTY_HISTORY });
+  await session.send("kolejne zadanie");
+  const request = session.gateway.requests[0]!;
+  const messages = messagesOf(request);
+  expect(markersAt(request, "messages")).toEqual([2, 4]);
+  expect(messages[2]!["content"]).toEqual([{ type: "text", text: "(no content)", cache_control: { type: "ephemeral", ttl: "5m" } }]);
+  expect(blockMarked(messages[3]!)).toBe(false);
+  expectMarkerShapes(request);
+});
+
+test("B placement: narzędzie serwera MCP wyłącza zasięg global i betę zasięgu, system ma jeden znacznik bez scope", async () => {
+  const session = await openSession();
+  const probe: ToolDefinition = {
+    name: "mcp__probe__echo",
+    description: "Echo.",
+    inputSchema: { type: "object", properties: {} },
+    sideEffects: "read",
+    run: async () => {
+      throw new Error("not called");
+    },
+  };
+  session.engine.tools.register(probe);
+  await session.send("wiadomość");
+  const request = session.gateway.requests[0]!;
+  const marked = systemOf(request).filter((block) => block["cache_control"] !== undefined);
+  expect(marked).toHaveLength(1);
+  expect(marked[0]!["cache_control"]).toEqual({ type: "ephemeral", ttl: "5m" });
+  expect(marked[0]!["text"] as string).toContain("Working directory:");
+  expect(betasOf(request)).not.toContain(SCOPE_BETA);
+  expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
+  expectMarkerShapes(request);
+});
+
+test("B placement: żądanie kompaktacji przechodzi przez plan cache bez markera granicy na drucie", async () => {
+  const script: Script = (request) =>
+    request.index === 1
+      ? { kind: "stream", blocks: [{ type: "text", text: "odpowiedź" }], startUsage: { input_tokens: 5000, output_tokens: 1 } }
+      : { kind: "stream", blocks: [{ type: "text", text: "streszczenie" }] };
+  const session = await openSession({ script, env: { DANACO_ENGINE_AUTO_COMPACT_TOKENS: "1000" } });
+  await session.send("wiadomość");
+  const requests = session.gateway.requests;
+  expect(requests).toHaveLength(2);
+  for (const request of requests) {
+    expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
+    expect(markersAt(request, "system")).toHaveLength(2);
+    expectMarkerShapes(request);
+  }
+});
+
+/** Parametry jak z pętli: napis systemu z markerem granicy i narzędzie z odroczonym ładowaniem na końcu. */
+function loopParams(): MessageCreateParams {
+  const history: MessageParam[] = [...THINKING_HISTORY.slice(0, 3), { role: "assistant", content: "odpowiedź" }, { role: "user", content: "dalej" }];
+  const tools = [
+    { name: "Read", input_schema: { type: "object" } },
+    { name: "Write", input_schema: { type: "object" } },
+    { name: "Deferred", input_schema: { type: "object" }, defer_loading: true },
+  ];
+  return { model: MODEL, max_tokens: 100, system: "stała część\n" + BOUNDARY + "\nWorking directory: /w", messages: history, tools: tools as WireTool[] };
+}
+
+test("B placement: zaczep żądania pomija narzędzie defer_loading i stawia znacznik na ostatnim narzędziu bez niego", () => {
+  const params = loopParams();
+  const planned = applyRequestPlan({ ...params, messages: params.messages.slice(-1) }, resolveCacheKeys({})).params;
+  const tools = planned.tools as unknown as Row[];
+  expect(tools.map((tool) => tool["cache_control"])).toEqual([undefined, { type: "ephemeral", ttl: "5m" }, undefined]);
+  expect(cacheMarkers(planned as unknown as Row)).toHaveLength(4);
+});
+
+test("B placement: znacznik żądania wyłącza przypięcie rozwidlenia, a limit czterech znaczników usuwa znacznik narzędzia", () => {
+  const keys = resolveCacheKeys({});
+  const params = loopParams();
+  pinForkPoint(params.messages.slice(0, 4));
+  const pinned = applyRequestPlan(params, keys);
+  expect([...pinned.plan.placement.markerIndices].sort()).toEqual([3, 4]);
+  expect(pinned.plan.placement.forkPointPinned).toBe(true);
+  expect(cacheMarkers(pinned.params as unknown as Row).map((marker) => marker.where)).toEqual(["system", "system", "messages", "messages"]);
+  const withRequestMarker = applyRequestPlan(params, keys, { requestLevelMarker: true });
+  expect([...withRequestMarker.plan.placement.markerIndices]).toEqual([4]);
+  expect(withRequestMarker.plan.placement.forkPointPinned).toBe(false);
+  expect(cacheMarkers(withRequestMarker.params as unknown as Row).map((marker) => marker.where)).toEqual(["system", "system", "messages"]);
+});
