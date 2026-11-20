@@ -76,11 +76,7 @@ interface PermissionRequest {
   remote?: { kind: "ssh" | "cloud"; host: string; cwd: string; underlying: SideEffects };
 }
 
-<<<<<<< Updated upstream
 /** Rozstrzygnięcie kontroli uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
-=======
-/** Rozstrzygnięcie bramy uprawnień: zgoda, pytanie do operatora albo odmowa z powodem. */
->>>>>>> Stashed changes
 interface PermissionDecision {
   behavior: "allow" | "ask" | "deny";
   reason?: string;

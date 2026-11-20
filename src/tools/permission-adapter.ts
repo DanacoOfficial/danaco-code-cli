@@ -38,11 +38,7 @@ type Evaluate = (request: GateRequest, context: GateContext) => Promise<GateDeci
  */
 type PermissionFunction = (request: PermissionRequest) => Promise<GatedDecision>;
 
-<<<<<<< Updated upstream
 /** Rozstrzygnięcie dla narzędzia z danymi dla hosta; `firm` oznacza pytanie twarde. */
-=======
-/** Rozstrzygnięcie narzędzia z danymi dla hosta; `firm` oznacza pytanie twarde. */
->>>>>>> Stashed changes
 interface GatedDecision extends PermissionDecision {
   reasonType?: PermissionReasonType;
   mode?: string;
