@@ -80,7 +80,7 @@ test("automatic extraction reports a repeated identifier within one batch only o
   expect(result.ok).toBe(true);
   const events = result.ok ? result.value : [];
   expect(events.filter((event) => event.type === "memory.entry.added").length).toBe(1);
-  expect(events.find((event) => event.type === "memory.auto.extracted")?.payload).toEqual({ added: 1 });
+  expect(events.find((event) => event.type === "memory.auto.extracted")?.payload).toEqual({ added: 1, written: 1, durationMs: 0 });
 });
 
 test("clearing a scope keeps pinned entries and entries from other scopes", () => {
