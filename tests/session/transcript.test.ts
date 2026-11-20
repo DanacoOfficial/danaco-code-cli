@@ -4,11 +4,11 @@
 // Version: 1.1.0
 //
 // Testy potoku sesji na zaślepce bramy: jądro sesji jako tożsamość sesji, tytuł z hooka, ścieżka
-// transkryptu dla hooków, sesja bez zapisu, rozwidlenie po kompakcji, przywrócenie gałęzi rozmowy
-// i przerwanie procesu w turze.
+// transkryptu dla hooków, sesja bez zapisu, rozwidlenie po kompakcji, przywrócenie gałęzi rozmowy,
+// przerwanie procesu w turze i zamknięcie sesji bez odtworzenia jej katalogu.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createEngine } from "../../src/engine/index.ts";
 import { conversationFor } from "../../src/engine/conversation.ts";
@@ -228,6 +228,20 @@ test("the session gateway keeps the request log and the usage ledger under HOME 
   expect(existsSync(join(accounts, "logs", "requests.log"))).toBe(true);
   expect(readFileSync(join(accounts, "logs", "requests.log"), "utf8")).not.toBe("");
 });
+
+test("a closed session directory is not created again by a pending assessment of the supervising assistants", async () => {
+  const engine = await engineFor(undefined, quietHooks(), { DANACO_TOOLS_SUB_ASSIST_GUARD_RETRY_DELAY_MS: "20" });
+  const signal = new AbortController().signal;
+  for (const text of ["first question", "second question"]) await engine.send(text, {}, signal, { follow: false });
+  const dir = engine.session.dir;
+  expect(existsSync(join(dir, "native"))).toBe(true);
+  await engine.close("test finished");
+  rmSync(sandbox.sessionsRoot, { recursive: true, force: true });
+  await Bun.sleep(400);
+
+  expect(existsSync(dir)).toBe(false);
+  expect(existsSync(sandbox.sessionsRoot)).toBe(false);
+}, 60_000);
 
 test("the session binds its hooks with the SessionStart source startup, resume after --resume and clear after /clear", async () => {
   const sources: unknown[] = [];
