@@ -86,6 +86,10 @@ class DeliveryInbox {
     return !this.#held && this.#queue.some((item) => item.event.type !== "definition");
   }
 
+  contains(match: (event: DeliveryEvent) => boolean): boolean {
+    return this.#queue.some((item) => match(item.event));
+  }
+
   /** Wstrzymanie odkłada wybudzenie do następnej wiadomości Operatora; zdarzenia pozostają w kolejce. */
   hold(): void {
     this.#held = true;
