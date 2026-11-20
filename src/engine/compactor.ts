@@ -10,7 +10,7 @@
 import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import type { EnvSource } from "../config/index.ts";
-import { autoCompactThreshold, modelContextLevel, resolveAutoCompactWindow, shouldPrecompute } from "../core/autocompact.ts";
+import { autoCompactThreshold, modelContextLevel, resolveAutoCompactWindow, shouldPrecompute, windowVariableNotice } from "../core/autocompact.ts";
 import type { ContextLevelReport, ModelWindowInfo, WindowSource } from "../core/autocompact.ts";
 import { afterCompaction, contextCompactedEvent, liveTokens, nextTurn, roundGroups, thrashMessage, thrashStep, usageTokens } from "../core/compaction.ts";
 import type { ThrashState, UsageAnchor } from "../core/compaction.ts";
@@ -390,9 +390,17 @@ class SessionCompactor implements Compactor {
   }
 }
 
-/** Katalog modeli daje okno i limit wyjścia modelu; pusty katalog daje wartości domyślne rdzenia. */
+/**
+ * Katalog modeli daje okno i limit wyjścia modelu; pusty katalog daje wartości domyślne rdzenia.
+ * Wartość okna kompakcji spoza zakresu daje na starcie komunikat pierwowzoru dla Operatora.
+ */
 async function openCompactor(options: CompactorOptions): Promise<Compactor> {
   const config = resolveCoreConfig(options.env);
+  const notice = windowVariableNotice(config.autoCompactWindow, config);
+  if (notice !== null) {
+    options.notify(notice);
+    options.record({ sessionId: options.sessionId, type: "context.window_notice", payload: { notice }, actor: "system" });
+  }
   return new SessionCompactor(options, config, await loadCatalog(config));
 }
 
