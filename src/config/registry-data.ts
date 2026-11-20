@@ -2287,7 +2287,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach i DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO. Raport limitów wskazuje pliki, które ten limit przekraczają.",
+      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach, DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO i liczby znaków na token (4 dla rodzin claude-3, opus-4-0 do opus-4-6, sonnet-4-0 do sonnet-4-6 i haiku-4-5, także z przedrostkiem danaco-, oraz 3 dla pozostałych modeli). Raport limitów wskazuje pliki, które ten limit przekraczają.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2299,7 +2299,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Udział okna kontekstu modelu, wyrażony jako ułamek, służący do wyznaczenia limitu treści pojedynczego pliku instrukcji. Iloczyn rozmiaru okna w tokenach i tej wartości jest porównywany z DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS, a obowiązuje większa z tych dwóch liczb.",
+      "Udział okna kontekstu modelu, wyrażony jako ułamek, służący do wyznaczenia limitu treści pojedynczego pliku instrukcji. Iloczyn rozmiaru okna w tokenach, tej wartości i liczby znaków na token (4 albo 3, zależnie od rodziny modelu) jest porównywany z DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS, a obowiązuje większa z tych dwóch liczb; przy oknie 200000 i 4 znakach na token limit wynosi 40000 znaków, przy oknie 1000000 — 200000 znaków.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -2311,7 +2311,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Katalog pamięci automatycznej z plikiem indeksu MEMORY.md i plikami wpisów. Wartość pusta oznacza katalog domyślny <katalog domowy>/.danaco/projects/<klucz projektu>/memory, w którym klucz projektu to bezwzględna ścieżka korzenia projektu ze znakami spoza liter i cyfr zastąpionymi znakiem minus. Pliki z tego katalogu nie wracają do rozmowy jako ostatnio czytane pliki po kompakcji.",
+      "Katalog pamięci automatycznej z plikiem indeksu MEMORY.md i plikami wpisów. Wartość pusta oznacza katalog domyślny <katalog domowy>/.danaco/projects/<klucz projektu>/memory, w którym klucz projektu to bezwzględna ścieżka kanonicznego korzenia repozytorium git katalogu, w którym sesja startuje (dla dodatkowego drzewa roboczego git — korzenia repozytorium głównego, poza repozytorium — samego katalogu), ze znakami spoza liter i cyfr zastąpionymi znakiem minus. Pliki z tego katalogu nie wracają do rozmowy jako ostatnio czytane pliki po kompakcji.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
