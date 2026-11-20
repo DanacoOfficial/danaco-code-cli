@@ -1,7 +1,16 @@
 #!/usr/bin/env bun
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: prompt-query/cli (interfejs wiersza poleceń kolejki).
+// Odpowiedzialność: moduł udostępnia interfejs wiersza poleceń kolejki promptów Operatora: analizuje
+//   argumenty, wykonuje polecenia na kolejce wskazanej sesji i zwraca kod zakończenia.
+//   Polecenia inne niż count wymagają terminala Operatora.
+// Zależności: moduł rdzenia narzędzi (błędy, wykrywanie uruchomienia przez narzędzie), moduł kolejki
+//   oraz moduł prezentacji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, errorText, launchedByTool } from "../core/index.ts";
 import type { Clock, EnvSource } from "../core/index.ts";
@@ -9,6 +18,9 @@ import type { Scope } from "./model.ts";
 import { PromptQueue } from "./queue.ts";
 import { changeText, countText, itemText, listText } from "./render.ts";
 
+/**
+ * Tekst pomocy interfejsu wiersza poleceń.
+ */
 const USAGE = [
   "Użycie: bun native/prompt-query/cli.ts [--session KATALOG] [--position N] [--json] <polecenie> [argumenty]",
   "",
@@ -33,7 +45,9 @@ const USAGE = [
 
 const SCOPES: readonly string[] = ["queue", "history", "all"];
 
-/** Wejście i wyjście polecenia; w testach podstawiane w pamięci. */
+/**
+ * Wejście i wyjście polecenia; w testach podstawiane w pamięci.
+ */
 interface CliIo {
   env: EnvSource;
   /** Czy proces jest podłączony do terminala; bez terminala działa wyłącznie `count`. */
@@ -67,7 +81,13 @@ function positionValue(raw: string): number {
   return value;
 }
 
-/** Rozdziela opcje i argumenty; „--” kończy opcje, a pojedynczy „-” jest argumentem. */
+/**
+ * Rozdziela opcje i argumenty; tekst -- kończy opcje, a pojedynczy znak - jest argumentem.
+ *
+ * @param argv argumenty wiersza poleceń.
+ * @returns Rozpoznane polecenie, argumenty i opcje.
+ * @throws UsageError, gdy opcja jest nieznana albo brakuje jej wartości.
+ */
 function parse(argv: readonly string[]): Parsed {
   const parsed: Parsed = { command: "", args: [], session: null, position: undefined, json: false, help: false };
   const rest: string[] = [];
@@ -162,7 +182,13 @@ async function execute(parsed: Parsed, io: CliIo): Promise<void> {
   io.out(parsed.json ? JSON.stringify(io.interactive ? queue.snapshot() : queue.count(), null, 1) : text);
 }
 
-/** Wykonuje polecenie; kod 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu. */
+/**
+ * Wykonuje polecenie interfejsu wiersza poleceń.
+ *
+ * @param argv argumenty wiersza poleceń.
+ * @param io wejście i wyjście polecenia.
+ * @returns Kod zakończenia: 0 po sukcesie, 1 po błędzie polecenia, 2 po błędnym użyciu.
+ */
 async function main(argv: readonly string[], io: CliIo): Promise<number> {
   try {
     const parsed = parse(argv);
@@ -196,3 +222,11 @@ if (import.meta.main) process.exit(await main(process.argv.slice(2), processIo()
 
 export { USAGE, main, parse };
 export type { CliIo };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------

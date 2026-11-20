@@ -1,6 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: prompt-query/tool (definicja narzędzia PromptQuery).
+// Odpowiedzialność: moduł definiuje narzędzie PromptQuery: schematy parametrów, polecenia odczytu i zmiany
+//   kolejki promptów Operatora oraz reguły dostępu do poszczególnych poleceń.
+// Zależności: moduł rdzenia narzędzi (definicja narzędzia poleceniowego, błędy), moduły access, queue,
+//   model i render tego samego narzędzia.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { ToolError, defineCommandTool } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
@@ -68,7 +76,15 @@ function summary(state: QueueState): { pending: number; history: number; paused:
   return { pending: state.pending.length, history: state.history.length, paused: state.paused, order: state.pending.map((item) => item.id) };
 }
 
-/** Wynik zmiany: wiersz skutku i wykaz kolejki po zmianie; treść pozycji nie trafia do dziennika audytu. */
+/**
+ * Buduje wynik zmiany: wiersz skutku i wykaz kolejki po zmianie; treść pozycji nie trafia do
+ * dziennika audytu.
+ *
+ * @param context kontekst wywołania.
+ * @param verb opis wykonanej czynności.
+ * @param change wynik zmiany kolejki.
+ * @returns Wynik narzędzia.
+ */
 function changed(context: ToolContext, verb: string, change: Change): ToolResult {
   const ids = change.items.map((item) => item.id);
   context.audit({ event: "prompt_query_change", command: context.call.command, items: ids, ...(context.call.role === "assistant" ? { actor: context.call.actor } : {}) });
@@ -77,7 +93,12 @@ function changed(context: ToolContext, verb: string, change: Change): ToolResult
 
 type Action = (queue: PromptQueue, input: Input, context: ToolContext) => Promise<ToolResult>;
 
-/** Polecenie zastrzeżone dla Operatora: odmowa następuje przed otwarciem kolejki. */
+/**
+ * Opakowuje polecenie zastrzeżone dla Operatora; odmowa następuje przed otwarciem kolejki.
+ *
+ * @param action działanie wykonywane na kolejce.
+ * @returns Funkcja obsługująca wywołanie.
+ */
 function operatorOnly(action: Action): (input: Input, context: ToolContext) => Promise<ToolResult> {
   return async (input, context) => {
     requireOperator(context);
@@ -85,7 +106,12 @@ function operatorOnly(action: Action): (input: Input, context: ToolContext) => P
   };
 }
 
-/** Polecenie dostępne Operatorowi oraz asystentowi z wąskim upoważnieniem (odczyt, dodanie, kolejność). */
+/**
+ * Opakowuje polecenie dostępne Operatorowi oraz asystentowi z wąskim upoważnieniem.
+ *
+ * @param action działanie wykonywane na kolejce.
+ * @returns Funkcja obsługująca wywołanie.
+ */
 function shared(action: Action): (input: Input, context: ToolContext) => Promise<ToolResult> {
   return async (input, context) => {
     requireQueueAccess(context);
@@ -114,6 +140,9 @@ async function count(_input: Input, context: ToolContext): Promise<ToolResult> {
   return { text: countText(counted.pending, counted.paused), data: counted };
 }
 
+/**
+ * Definicja narzędzia PromptQuery: kolejka promptów Operatora z poleceniami odczytu i zmiany.
+ */
 const promptQuery = defineCommandTool({
   name: "PromptQuery",
   title: "Kolejka promptów Operatora",
@@ -190,3 +219,11 @@ const promptQuery = defineCommandTool({
 });
 
 export { promptQuery };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.
+// Koniec pliku.
+// -----------------------------------------------------------------------------
