@@ -509,6 +509,31 @@ async function runService(options: ServiceOptions): Promise<number> {
   const stopDeliveries = engine.onDelivery?.((delivered) => writer.write(toolDeliveryRow(delivered, { uuid: options.newUuid(), sessionId })));
   const closing = new AbortController();
 
+  /**
+   * Po końcu wejścia prowadzi tury wybudzeń do rozliczenia zadań w tle, odłącza subskrypcje doręczeń
+   * i dopisuje zamknięcie sesji do prac oczekujących: wykona się po turach i po narzędziach w toku.
+   */
+  const settleBackground = async (clean: boolean): Promise<void> => {
+    if (clean) {
+      await drain;
+      while (!state.endRequested && (await engine.wake?.next(closing.signal)) === true) {
+        wakeAgent();
+        await drain;
+      }
+    }
+    stopWake?.();
+    stopDeliveries?.();
+    const tools = [...pendingTools];
+    const closed = drain
+      .then(() => Promise.all(tools))
+      .catch(() => undefined)
+      .then(async () => {
+        stopOperatorEvents?.();
+        await engine.close?.(clean ? "service ended" : "service input failed");
+      });
+    pendingTools.add(closed);
+  };
+
   const context: ControlContext = {
     state,
     version: options.version,
@@ -771,22 +796,14 @@ async function runService(options: ServiceOptions): Promise<number> {
     fatal = failure.message;
   }
   requests.closeInput();
+  await settleBackground(fatal === undefined);
   if (fatal !== undefined) {
     current?.controller.abort(new DOMException("shutdown", "AbortError"));
     queue.length = 0;
     options.logError(`${fatal}\n`);
   }
   await drain;
-  // Po końcu wejścia sesja trwa do rozliczenia zadań w tle; każde zdarzenie zaczyna turę.
-  while (fatal === undefined && !state.endRequested && (await engine.wake?.next(closing.signal)) === true) {
-    wakeAgent();
-    await drain;
-  }
-  stopWake?.();
-  stopDeliveries?.();
   await Promise.all(pendingTools);
-  stopOperatorEvents?.();
-  await engine.close?.(fatal === undefined ? "service ended" : "service input failed");
   keepAlive?.();
   return fatal === undefined ? 0 : 1;
 }
