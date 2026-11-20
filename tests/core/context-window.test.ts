@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -11,7 +12,7 @@ import { AppendOnlyJournal } from "../../src/core/journal.ts";
 import { EventBus } from "../../src/core/event-bus.ts";
 import { SessionKernel } from "../../src/core/session-kernel.ts";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
-import { contextWindowStore, levelFor, thresholdsFor, usagePercent } from "../../src/core/context-window.ts";
+import { contextReport, contextWindowStore, levelFor, modelWindowInfo, thresholdsFor, usagePercent } from "../../src/core/context-window.ts";
 import type { ContextState, ContextView } from "../../src/core/context-window.ts";
 
 const config = resolveCoreConfig({});
@@ -107,4 +108,34 @@ test("an unusable window variable is surfaced as a notice while the window falls
   const k = kernel({ DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "banana" });
   expect(k.view<ContextView>(ID).envNotice).toBe('DANACO_CONTEXT_AUTO_COMPACT_WINDOW="banana" isn\'t a usable size, so Danaco Code ignores it. Set it to a size from 100k to 1M, such as 200k or 200000, or unset it.');
   expect(k.dispatch(ID, { type: "context.setModel", payload: { contextWindow: 0, maxOutputTokens: 1, settingsKey: "x" }, actor: "system" }).ok).toBe(false);
+});
+
+function report(usedTokens: number, env: Record<string, string> = {}, setting: number | undefined = undefined, compactEnabled = true) {
+  const model = modelWindowInfo(200000, 64000, "danaco-haiku-4-5", {});
+  return contextReport({ usedTokens, model, setting, compactEnabled }, resolveCoreConfig(env));
+}
+
+test("the context report follows the worked example of the wiring document for a 200k window with 64k output", () => {
+  const ok = report(100000);
+  expect([ok.thresholds.effective, ok.thresholds.compactAt, ok.thresholds.warnAt, ok.thresholds.blockedAt]).toEqual([180000, 167000, 147000, 177000]);
+  expect(ok.level).toEqual({ level: "ok" });
+  expect(ok.indicator).toBeUndefined();
+  expect(report(150000).level.level).toBe("warn");
+  expect(report(170000).level.level).toBe("compact");
+  expect(report(178000).level.level).toBe("blocked");
+  expect(report(10000, { DANACO_CONTEXT_AUTO_COMPACT_PCT: "50" }).thresholds.compactAt).toBe(90000);
+});
+
+test("the indicator text matches the original wording for each window source and compaction switch", () => {
+  expect(report(150000).indicator).toBe("83% context used");
+  expect(report(150000).source).toBe("auto");
+  const fromEnv = report(150000, { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "200k" });
+  expect(fromEnv.source).toBe("env");
+  expect(fromEnv.indicator).toBe("10% until auto-compact");
+  const fromSetting = report(120000, {}, 150000);
+  expect([fromSetting.source, fromSetting.autoCompactWindow, fromSetting.thresholds.compactAt]).toEqual(["settings", 150000, 117000]);
+  expect(fromSetting.indicator).toBe("0% until auto-compact");
+  expect(report(170000, { DANACO_CONTEXT_AUTO_COMPACT_ENABLED: "false" }).indicator).toBe("Context low (6% remaining) · Run /compact to compact & continue");
+  expect(report(170000, {}, undefined, false).indicator).toBe("Context low (6% remaining)");
+  expect(report(10, { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "5" }).notice).toContain("so Danaco Code treats it as the 100k minimum");
 });

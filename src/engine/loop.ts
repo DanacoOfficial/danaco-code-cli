@@ -205,11 +205,21 @@ async function runTools(calls: ToolCall[], options: LoopOptions): Promise<ToolRe
   return results;
 }
 
+/**
+ * Zdarzenie kompakcji uruchamia reakcję sesji; zdarzenia doręczone przez nią (definicje narzędzi
+ * natywnych z zachowanych wiadomości) wchodzą do pierwszego żądania po kompakcji.
+ */
+async function compacted(options: LoopOptions, outcome: CompactionOutcome): Promise<void> {
+  options.events?.compacted?.(outcome);
+  await new Promise((resolve) => setImmediate(resolve));
+  injectDeliveries(options);
+}
+
 /** Krok kompakcji przed żądaniem; zwraca powód zakończenia tury bez żądania. */
 async function compactBefore(options: LoopOptions): Promise<CompactStop | undefined> {
   if (options.compaction === undefined || options.signal.aborted) return undefined;
   const step = await options.compaction.before(options);
-  if (step.outcome !== undefined) options.events?.compacted?.(step.outcome);
+  if (step.outcome !== undefined) await compacted(options, step.outcome);
   return step.stop;
 }
 
@@ -224,7 +234,7 @@ async function requestWithOverflow(options: LoopOptions, overflow: { spent: bool
     const outcome = overflow.spent ? undefined : await options.compaction?.overflow(options);
     overflow.spent = true;
     if (outcome === undefined) return { end: "prompt_too_long", notice: PROMPT_TOO_LONG_NOTICE };
-    options.events?.compacted?.(outcome);
+    await compacted(options, outcome);
     return requestWithOverflow(options, overflow);
   }
 }

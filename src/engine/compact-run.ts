@@ -78,6 +78,8 @@ interface CompactPorts {
   maxTokens: number;
   promptBody: string;
   excluded(path: string): boolean;
+  /** Narzędzia z doręczoną definicją przed kompakcją (`preCompactDiscoveredTools` pierwowzoru). */
+  discoveredTools(): readonly string[];
 }
 
 interface RunContext {
@@ -308,6 +310,7 @@ function boundaryOf(context: RunContext, plan: CompactPlan, postTokens: number, 
       durationMs: Math.max(0, now - context.started),
       ...(segment !== undefined && { preservedSegment: segment }),
       ...(plan.precomputed === true && { precomputed: true }),
+      preCompactDiscoveredTools: context.ports.discoveredTools(),
     },
     randomUUID(),
     new Date(now).toISOString(),

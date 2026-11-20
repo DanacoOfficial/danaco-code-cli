@@ -175,6 +175,12 @@ function terminalPermission(runtime: PermissionRuntime, ask: ((question: string)
   };
 }
 
+/** Kompakcja na żądanie Operatora jako tura terminala z przerwaniem klawiszem; wiersz granicy wypisuje zdarzenie `compacted`. */
+function compactRun(engine: Engine, instructions: string, events: LoopEvents): (signal: AbortSignal) => Promise<undefined> {
+  const request = instructions === "" ? {} : { instructions };
+  return async (signal) => void (await engine.compact(request, events, signal));
+}
+
 /** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia. */
 async function printMode(engine: Engine, text: string, tty: boolean): Promise<number> {
   const controller = new AbortController();
@@ -203,6 +209,9 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
     try {
       const result = await run(controller.signal);
       if (result !== undefined) process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
+      // Wskaźnik pierwowzoru do autokompakcji pojawia się od poziomu ostrzeżenia.
+      const indicator = engine.context().indicator;
+      if (indicator !== undefined) process.stdout.write(`${color.dim}${indicator}${color.reset}\n`);
       return result !== undefined;
     } catch (failure) {
       process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);
@@ -240,6 +249,11 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
     if (slash?.kind === "quit") return 0;
     if (slash?.kind === "text") process.stdout.write(`${slash.text}\n`);
     if (slash?.kind === "text" || slash?.kind === "none") continue;
+    if (slash?.kind === "compact") {
+      process.stdout.write(`${color.dim}Compacting the conversation…${color.reset}\n`);
+      await turn(compactRun(engine, slash.instructions, events));
+      continue;
+    }
     if (slash?.kind === "prompt") message = slash.text;
     await turn((signal) => engine.send(message, events, signal, { follow: false }));
   }

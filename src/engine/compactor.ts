@@ -11,14 +11,14 @@ import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
 import type { EnvSource } from "../config/index.ts";
 import { autoCompactThreshold, modelContextLevel, resolveAutoCompactWindow, shouldPrecompute, windowVariableNotice } from "../core/autocompact.ts";
-import type { ContextLevelReport, ModelWindowInfo, WindowSource } from "../core/autocompact.ts";
+import type { ContextLevelReport, ModelWindowInfo, WindowSetting, WindowSource } from "../core/autocompact.ts";
 import { afterCompaction, contextCompactedEvent, liveTokens, nextTurn, roundGroups, thrashMessage, thrashStep, usageTokens } from "../core/compaction.ts";
 import type { ThrashState, UsageAnchor } from "../core/compaction.ts";
-import { modelWindowInfo } from "../core/context-window.ts";
+import { catalogWindowInfo } from "../core/context-window.ts";
 import type { EventInput } from "../core/event.ts";
 import { resolveCoreConfig } from "../core/keys.ts";
 import type { CoreConfig } from "../core/keys.ts";
-import { ModelCatalog, catalogDefaults } from "../core/model-catalog.ts";
+import type { ModelCatalog } from "../core/model-catalog.ts";
 import { autoMemoryDirectory, resolveMemoryConfig } from "../memory/keys.ts";
 import type { Message, MessageParam } from "../sdk/types.ts";
 import { NOT_ENOUGH_MESSAGES, PROMPT_TOO_LONG_NOTICE, partialSummaryPrompt, summaryPrompt } from "./compact-prompt.ts";
@@ -37,6 +37,8 @@ interface CompactRequest {
 interface Compactor extends LoopCompaction {
   /** `index` to pozycja pierwszej wiadomości tury `request.turn` w historii. */
   manual(request: CompactRequest, base: RequestBase, index?: number): Promise<CompactionOutcome>;
+  /** Zajętość kontekstu historii liczona jak przed żądaniem tury. */
+  usedTokens(history: readonly MessageParam[]): number;
   close(): void;
 }
 
@@ -50,6 +52,14 @@ interface CompactorOptions {
   now(): number;
   maxTokens: number;
   promptBody: string;
+  /** Katalog modeli sesji z `loadModelCatalog`. */
+  catalog: ModelCatalog;
+  /** Okno autokompakcji sesji ustawione poleceniem `/autocompact`. */
+  setting(): WindowSetting;
+  /** Krok przed sprawdzeniem progu, jak w pierwowzorze: powrót po bezczynności i mikrokompakcja. */
+  beforeRequest?(model: string): void;
+  /** Narzędzia z doręczoną definicją przed kompakcją (`preCompactDiscoveredTools`). */
+  discoveredTools?(): readonly string[];
 }
 
 interface Facts {
@@ -68,12 +78,6 @@ interface Precompute {
   promise: Promise<void>;
   reply?: SummaryReply;
   failure?: string;
-}
-
-async function loadCatalog(config: CoreConfig): Promise<ModelCatalog> {
-  const defaults = catalogDefaults(config);
-  const loaded = await ModelCatalog.load(config.modelCatalogPath, defaults);
-  return loaded.ok ? loaded.value : new ModelCatalog([], defaults);
 }
 
 /** Pliki instrukcji i katalogu pamięci automatycznej nie wracają jako ostatnio czytane pliki po kompakcji. */
@@ -119,6 +123,7 @@ class SessionCompactor implements Compactor {
       maxTokens: options.maxTokens,
       promptBody: options.promptBody,
       excluded: memoryFiles(options.env, options.cwd),
+      discoveredTools: () => options.discoveredTools?.() ?? [],
     };
   }
 
@@ -131,6 +136,7 @@ class SessionCompactor implements Compactor {
   }
 
   async before(base: RequestBase): Promise<CompactStep> {
+    this.#options.beforeRequest?.(base.model);
     const facts = this.#facts(base);
     if (!facts.auto || facts.used < facts.threshold) return this.#blocking(facts);
     const step = thrashStep(this.#thrash, this.#config);
@@ -145,7 +151,7 @@ class SessionCompactor implements Compactor {
     if (this.#precompute !== undefined) return;
     const facts = this.#facts(base);
     if (!facts.auto || anchor.tokens >= facts.threshold) return;
-    if (shouldPrecompute(anchor.tokens, facts.info, undefined, this.#effective())) this.#startPrecompute(base, anchor.tokens);
+    if (shouldPrecompute(anchor.tokens, facts.info, this.#options.setting(), this.#effective())) this.#startPrecompute(base, anchor.tokens);
   }
 
   /** `prompt is too long` w żądaniu tury: jedna kompakcja z zachowaniem ostatniej grupy rund. */
@@ -200,16 +206,21 @@ class SessionCompactor implements Compactor {
 
   #facts(base: RequestBase): Facts {
     const config = this.#effective();
-    const info = modelWindowInfo(this.#catalog.contextWindowOf(base.model), this.#catalog.maxOutputOf(base.model).default, base.model, {});
+    const info = catalogWindowInfo(this.#catalog, base.model, config);
+    const setting = config.autoCompactEnabled ? this.#options.setting() : undefined;
     const used = this.#used(base);
     return {
       info,
-      source: resolveAutoCompactWindow(info, undefined, config).source,
+      source: resolveAutoCompactWindow(info, setting, config).source,
       used,
-      threshold: autoCompactThreshold(info, undefined, config),
-      level: modelContextLevel(used, info, undefined, config).level,
+      threshold: autoCompactThreshold(info, setting, config),
+      level: modelContextLevel(used, info, setting, config).level,
       auto: config.autoCompactEnabled,
     };
+  }
+
+  usedTokens(history: readonly MessageParam[]): number {
+    return liveTokens(history, this.#anchor);
   }
 
   #used(base: RequestBase): number {
@@ -391,7 +402,7 @@ class SessionCompactor implements Compactor {
 }
 
 /**
- * Katalog modeli daje okno i limit wyjścia modelu; pusty katalog daje wartości domyślne rdzenia.
+ * Katalog modeli sesji daje okno i limit wyjścia modelu; pusty katalog daje tabelę rodzin i wartości domyślne rdzenia.
  * Wartość okna kompakcji spoza zakresu daje na starcie komunikat pierwowzoru dla Operatora.
  */
 async function openCompactor(options: CompactorOptions): Promise<Compactor> {
@@ -401,7 +412,7 @@ async function openCompactor(options: CompactorOptions): Promise<Compactor> {
     options.notify(notice);
     options.record({ sessionId: options.sessionId, type: "context.window_notice", payload: { notice }, actor: "system" });
   }
-  return new SessionCompactor(options, config, await loadCatalog(config));
+  return new SessionCompactor(options, config, options.catalog);
 }
 
 export { openCompactor };

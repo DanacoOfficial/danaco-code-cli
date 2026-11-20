@@ -368,6 +368,24 @@ definicji (`executor.compacted(redeliver)`). Lista `redeliver` = nazwy narzędzi
 `tool_use` w `outcome.kept`. Kopia `/danaco-nexus/danaco-projects/danaco-code/src/tools/native/`
 pozostaje bez zmian (interfejs `executor.compacted(redeliver)` już istnieje).
 
+Stan po wdrożeniu D (gałąź `danacotools-memory-memory-context`):
+
+| element | miejsce | działanie |
+|---|---|---|
+| katalog modeli | `loadModelCatalog(env)` w `/danaco-nexus/danaco-projects/danaco-code/src/core/model-catalog.ts` | jedyne wczytanie pliku `DANACO_MODEL_CATALOG_PATH`; wynik `{catalog, error}` trafia do instrukcji (opcja `window` widoku `openInstructions`), kompaktora i wyceny usługi (`loadCostMeter`); tabela `FAMILY_LIMITS` z części 5 i okno modelu nieznanego 200 000 |
+| okno modelu | `catalogWindowInfo(catalog, model, config)` w `/danaco-nexus/danaco-projects/danaco-code/src/core/context-window.ts` | `ModelWindowInfo` dla progu autokompakcji i raportu; model spoza katalogu i tabeli rodzin jest nierozpoznany (źródło `unknown-model`) |
+| raport zajętości | `contextReport({usedTokens, model, setting, compactEnabled}, config)` i `contextIndicator` w tym samym pliku | poziom, progi, okno i źródło autokompakcji, tekst wskaźnika pierwowzoru (`jJ`) |
+| sesja | `Engine.context(): SessionContext`, `Engine.setAutoCompact(tokens): string` w `engine.ts` | `/context`, `get_context_usage`, wskaźnik terminala po turze; okno `/autocompact` (źródło `settings`, zakres `DANACO_CONTEXT_WINDOW_MIN_TOKENS`–`DANACO_CONTEXT_WINDOW_MAX_TOKENS`) czyta także kompaktor |
+| czyszczenie wyników | `createContextManagement` w `/danaco-nexus/danaco-projects/danaco-code/src/engine/context-management.ts` | `beforeRequest(model)` przed żądaniem tury, `decorate(params, hint)` po planie cache (pomija źródła `compact` i `extract_memories`), `send(params, open)` z ponowieniem po odrzuceniu, `compacted()` |
+| reakcja po kompakcji | funkcja `afterCompaction` w `engine.ts` (miejsce `compacted` gospodarza `TurnDriver`) | `native.compacted(redeliver)`, dziennik `context.tools_dropped_at_compaction {dropped, tools}`, `instructions.compacted()`, `contextManagement.compacted()`; orkiestracja cache dopisuje tu `expectDrop` |
+| narzędzia natywne | `NativeLink.definitions()`, `NativeLink.compacted(redeliver)` w `native-link.ts` | lista narzędzi z doręczoną definicją do `preCompactDiscoveredTools` granicy i ponowne doręczenie z powodem `compaction` |
+
+Zachowanie edycji serwera po powrocie: pole `context_management` towarzyszy każdemu żądaniu tury od
+powrotu po bezczynności do następnej kompakcji, jak plan pierwowzoru liczony od ostatniego powrotu
+w historii. Wyniki narzędzi natywnych Code CLI wchodzą do rozmowy jako zdarzenia doręczenia (bloki
+tekstu wiadomości użytkownika), a blok `tool_result` niesie potwierdzenie przyjęcia; edycja serwera
+i mikrokompakcja obejmują bloki `tool_result`, więc treść doręczeń zostaje bez zmian.
+
 ### 6.5 Scalenie końcowe z gałęziami cache i sesji
 
 Miejsca zmieniane także przez inne orkiestracje (numery rewizji `587b6432`) i reguła rozstrzygnięcia

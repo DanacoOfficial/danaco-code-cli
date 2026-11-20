@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,7 +9,9 @@
 import { readFile } from "node:fs/promises";
 import { err, ok } from "../shared/index.ts";
 import type { Result } from "../shared/index.ts";
+import type { EnvSource } from "../config/index.ts";
 import type { ModelPricing } from "./pricing.ts";
+import { resolveCoreConfig } from "./keys.ts";
 import type { CoreConfig } from "./keys.ts";
 
 interface ModelCaps {
@@ -61,6 +64,32 @@ interface CatalogDefaults {
   readonly outputUpper: number;
   readonly outputFloor: number;
   readonly legacyOutputs: readonly LegacyOutputGroup[];
+}
+
+/** Okno i limit wyjścia rodziny modeli używanej przez Code CLI, gdy katalog nie ma jej rekordu. */
+interface FamilyLimits {
+  readonly family: string;
+  readonly window: number;
+  readonly output: MaxOutput;
+}
+
+// Wartości z tabeli modeli pierwowzoru (qxb2:7497-8015); rodziny bez rekordu, np. claude-sonnet-4-5,
+// dostają wartości domyślne `hkt`, `cz` i `fz` (qxb2:21839-21844) z grupy MODEL.
+const FAMILY_LIMITS: readonly FamilyLimits[] = [
+  { family: "claude-haiku-4-5", window: 200000, output: { default: 64000, upper: 64000 } },
+  { family: "claude-sonnet-4-6", window: 1000000, output: { default: 128000, upper: 128000 } },
+  { family: "claude-opus-4-1", window: 200000, output: { default: 32000, upper: 32000 } },
+  { family: "claude-opus-4-8", window: 1000000, output: { default: 128000, upper: 128000 } },
+  { family: "claude-fable-5-2", window: 1000000, output: { default: 128000, upper: 128000 } },
+];
+
+const DANACO_PREFIX = "danaco-";
+
+/** Nazwa z przedrostkiem `danaco-` odpowiada rodzinie `claude-`; przyrostek daty nie zmienia rodziny. */
+function familyLimits(idOrAlias: string): FamilyLimits | undefined {
+  const lower = idOrAlias.toLowerCase();
+  const name = lower.startsWith(DANACO_PREFIX) ? "claude-" + lower.slice(DANACO_PREFIX.length) : lower;
+  return FAMILY_LIMITS.find((entry) => name === entry.family || name.startsWith(entry.family + "-"));
 }
 
 function catalogDefaults(config: CoreConfig): CatalogDefaults {
@@ -216,7 +245,7 @@ class ModelCatalog {
   contextWindowOf(idOrAlias: string, options: WindowOptions = {}): number {
     if (options.forcedWindow !== undefined && options.forcedWindow > 0) return options.forcedWindow;
     const record = this.resolve(idOrAlias);
-    if (!record) return options.disable1m ? this.#defaults.standardWindow : this.#defaults.unknownWindow;
+    if (!record) return this.#windowWithoutRecord(idOrAlias, options.disable1m === true);
     const { window, maximumWindow, clampLongContextWithoutBeta } = record.contextWindow;
     if (maximumWindow === undefined) return window;
     if (options.optIn1m && record.caps.context1m) return maximumWindow;
@@ -231,7 +260,8 @@ class ModelCatalog {
     const record = this.resolve(idOrAlias);
     const name = this.canonical(idOrAlias) ?? idOrAlias;
     const legacy = this.#defaults.legacyOutputs.find((group) => group.models.includes(name));
-    const fallback: MaxOutput = legacy ? { default: legacy.tokens, upper: legacy.tokens } : { default: this.#defaults.outputDefault, upper: this.#defaults.outputUpper };
+    const family = familyLimits(name)?.output;
+    const fallback: MaxOutput = family ?? (legacy ? { default: legacy.tokens, upper: legacy.tokens } : { default: this.#defaults.outputDefault, upper: this.#defaults.outputUpper });
     let { default: value, upper } = record ? record.maxOutput : fallback;
     if (options.requestedUpper !== undefined && options.requestedUpper >= this.#defaults.outputFloor) {
       upper = options.requestedUpper;
@@ -239,6 +269,12 @@ class ModelCatalog {
     }
     if (options.requested !== undefined && options.requested > 0) value = Math.min(options.requested, upper);
     return { default: value, upper };
+  }
+
+  /** Model bez rekordu: okno rodziny albo okno nieznanego modelu; wyłączony 1M ogranicza je do standardowego. */
+  #windowWithoutRecord(idOrAlias: string, disable1m: boolean): number {
+    const window = familyLimits(idOrAlias)?.window ?? this.#defaults.unknownWindow;
+    return disable1m ? Math.min(window, this.#defaults.standardWindow) : window;
   }
 
   /** Przyjmuje tablicę albo obiekt z polem `models`; powtórzone identyfikatory są odrzucane. */
@@ -273,5 +309,17 @@ class ModelCatalog {
   }
 }
 
-export { ModelCatalog, catalogDefaults, validateRecord, validatePricing };
-export type { LegacyOutputGroup, CatalogDefaults, ModelCaps, ModelWindow, MaxOutput, ModelStatus, ModelRecord, WindowOptions, OutputOptions, CachePolicy, CacheDecision };
+/**
+ * Jedyne miejsce wczytania katalogu modeli sesji: plik `DANACO_MODEL_CATALOG_PATH` albo katalog
+ * pusty z tabelą rodzin. Plik nieczytelny lub błędny daje katalog pusty i opis błędu.
+ */
+async function loadModelCatalog(env: EnvSource): Promise<{ catalog: ModelCatalog; error: Error | undefined }> {
+  const config = resolveCoreConfig(env);
+  const defaults = catalogDefaults(config);
+  const loaded = await ModelCatalog.load(config.modelCatalogPath, defaults);
+  if (loaded.ok) return { catalog: loaded.value, error: undefined };
+  return { catalog: new ModelCatalog([], defaults), error: loaded.error };
+}
+
+export { FAMILY_LIMITS, ModelCatalog, catalogDefaults, familyLimits, loadModelCatalog, validateRecord, validatePricing };
+export type { FamilyLimits, LegacyOutputGroup, CatalogDefaults, ModelCaps, ModelWindow, MaxOutput, ModelStatus, ModelRecord, WindowOptions, OutputOptions, CachePolicy, CacheDecision };

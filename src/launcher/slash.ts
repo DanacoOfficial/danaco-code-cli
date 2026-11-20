@@ -7,6 +7,7 @@
 // `commands`, uruchamia je i realizuje efekty możliwe w terminalu.
 
 import { resolve } from "node:path";
+import { contextSnapshot } from "../commands/index.ts";
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
@@ -23,6 +24,7 @@ type SlashOutcome =
   | { kind: "none" }
   | { kind: "text"; text: string }
   | { kind: "prompt"; text: string }
+  | { kind: "compact"; instructions: string }
   | { kind: "quit" };
 
 interface SlashHost {
@@ -34,6 +36,9 @@ interface SlashHost {
     | "skills"
     | "programs"
     | "setModel"
+    | "context"
+    | "setAutoCompact"
+    | "compact"
     | "reloadPlugins"
     | "reloadSkills"
     | "instructions"
@@ -49,6 +54,7 @@ interface SlashHost {
 }
 
 function snapshot(host: SlashHost): CommandContext {
+  const report = host.engine.context();
   return {
     model: host.engine.model,
     permissionMode: host.permissions?.mode() ?? host.permissionMode ?? "default",
@@ -65,8 +71,9 @@ function snapshot(host: SlashHost): CommandContext {
     models: [],
     costUsd: 0,
     turns: 0,
-    contextTokens: 0,
-    contextLimit: 0,
+    contextTokens: report.usedTokens,
+    contextLimit: report.contextWindow,
+    context: contextSnapshot(report),
   };
 }
 
@@ -85,10 +92,16 @@ function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOut
   return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
 }
 
+/** Efekty kontekstu: okno autokompakcji sesji i kompakcja na żądanie, którą host terminala wykonuje jak turę. */
+function applyContextEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
+  if (effect.kind === "setAutoCompact") return { kind: "text", text: host.engine.setAutoCompact(effect.tokens) };
+  return effect.kind === "compact" ? { kind: "compact", instructions: effect.instructions } : undefined;
+}
+
 /** Efekt możliwy w terminalu zmienia stan hosta; pozostałe zwracają komunikat o braku obsługi. */
 function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashOutcome | undefined {
   if (!effect || effect.kind === "none") return undefined;
-  const permitted = applyPermissionEffect(host, effect);
+  const permitted = applyPermissionEffect(host, effect) ?? applyContextEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
   const panel = workPanelAction(effect);
@@ -125,7 +138,7 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
   const result = await parsed.command.run(parsed.args, snapshot(host));
   if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
   const effect = (await applyMemoryEffect(host, result.effect)) ?? applyEffect(host, result.effect);
-  if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
+  if (effect?.kind === "quit" || effect?.kind === "prompt" || effect?.kind === "compact") return effect;
   const text = [result.text, effect?.kind === "text" ? effect.text : ""].filter((part) => part !== "").join("\n");
   return text === "" ? { kind: "none" } : { kind: "text", text };
 }

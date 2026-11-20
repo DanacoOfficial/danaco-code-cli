@@ -39,13 +39,15 @@ const effort: Command = {
 const autocompact: Command = {
   name: "autocompact",
   aliases: [],
-  description: "Ustawia próg tokenów, po którym kontekst jest streszczany.",
-  argumentHint: "<liczba tokenów>",
+  description: "Ustawia okno autokompakcji sesji; próg streszczania leży 13000 tokenów poniżej okna efektywnego.",
+  argumentHint: "<liczba tokenów, np. 150000 albo 150k>",
   kind: "local",
   run: (args) => {
-    const tokens = Number.parseInt(args, 10);
+    const text = args.trim().toLowerCase();
+    const multiplier = text.endsWith("m") ? 1e6 : text.endsWith("k") ? 1000 : 1;
+    const tokens = Math.round(Number.parseFloat(multiplier === 1 ? text : text.slice(0, -1)) * multiplier);
     if (!Number.isFinite(tokens) || tokens <= 0) return { text: "Podaj dodatnią liczbę tokenów." };
-    return { text: "Próg streszczania ustawiony na " + String(tokens) + " tokenów.", effect: { kind: "setAutoCompact", tokens } };
+    return { text: "", effect: { kind: "setAutoCompact", tokens } };
   },
 };
 

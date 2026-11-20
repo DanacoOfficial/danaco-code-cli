@@ -12,7 +12,6 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { EnvSource } from "../config/index.ts";
-import { ModelCatalog, catalogDefaults, resolveCoreConfig } from "../core/index.ts";
 import type { EventInput } from "../core/index.ts";
 import {
   autoMemoryDirectory,
@@ -63,6 +62,8 @@ interface InstructionsOptions {
   env: EnvSource;
   cwd: string;
   model(): string;
+  /** Okno kontekstu modelu z katalogu modeli sesji (limit treści plików instrukcji). */
+  window(model: string): number;
   sessionId(): string;
   hook(target: InstructionsHook, payload: Record<string, unknown>): Promise<void>;
   record(event: EventInput<unknown>): void;
@@ -113,15 +114,6 @@ function policyInstructions(text: string): string | undefined {
   }
 }
 
-/** Okno kontekstu z katalogu modeli; bez katalogu obowiązują wartości domyślne rdzenia. */
-async function modelWindows(env: EnvSource): Promise<(model: string) => number> {
-  const config = resolveCoreConfig(env);
-  const defaults = catalogDefaults(config);
-  const loaded = await ModelCatalog.load(config.modelCatalogPath, defaults);
-  const catalog = loaded.ok ? loaded.value : new ModelCatalog([], defaults);
-  return (model) => catalog.contextWindowOf(model);
-}
-
 function hookPayload(payload: InstructionsLoadedPayload): Record<string, unknown> {
   return {
     file_path: payload.filePath,
@@ -161,7 +153,6 @@ class SessionInstructions implements InstructionsView {
   readonly #options: InstructionsOptions;
   readonly #config: MemoryConfig;
   readonly #fs: InstructionFs;
-  readonly #window: (model: string) => number;
   readonly #home: string;
   readonly #nestedSent = new Set<string>();
   #sources: InstructionSources;
@@ -174,11 +165,10 @@ class SessionInstructions implements InstructionsView {
   #initial = true;
   #queue: Promise<unknown> = Promise.resolve();
 
-  constructor(options: InstructionsOptions, window: (model: string) => number) {
+  constructor(options: InstructionsOptions) {
     this.#options = options;
     this.#config = resolveMemoryConfig(options.env);
     this.#fs = options.fs ?? nodeInstructionFs;
-    this.#window = window;
     this.#home = options.env["HOME"]?.trim() || homedir();
     const cwd = resolve(options.cwd);
     this.#sources = {
@@ -327,7 +317,7 @@ class SessionInstructions implements InstructionsView {
 
   #limits(): ContentLimitReport {
     const model = this.#options.model();
-    return contentLimits(this.#files, this.#config, this.#window(model), charsPerToken(model));
+    return contentLimits(this.#files, this.#config, this.#options.window(model), charsPerToken(model));
   }
 
   #reportLimits(): void {
@@ -373,7 +363,7 @@ class SessionInstructions implements InstructionsView {
 
 /** Wczytuje instrukcje na start sesji; zdarzenia i hooki startu idą przy pierwszym `refresh`. */
 async function openInstructions(options: InstructionsOptions): Promise<InstructionsView> {
-  const instructions = new SessionInstructions(options, await modelWindows(options.env));
+  const instructions = new SessionInstructions(options);
   await instructions.open();
   return instructions;
 }
