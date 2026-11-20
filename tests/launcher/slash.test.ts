@@ -18,7 +18,7 @@ function command(name: string, result: CommandResult, kind: Command["kind"] = "l
   return { name, aliases: [], description: name, argumentHint: "", kind, run: () => result };
 }
 
-function host(models: string[] = []): SlashHost {
+function host(models: string[] = [], directories: string[] = []): SlashHost {
   const registry = createCommandRegistry([
     command("hello", { text: "hi" }),
     command("leave", { text: "", effect: { kind: "quit" } }),
@@ -52,6 +52,16 @@ function host(models: string[] = []): SlashHost {
       reloadSkills: () => "Reloaded 3 skill(s).",
       context: () => REPORT,
       setAutoCompact: (tokens: number) => "Auto-compact window set to " + String(tokens) + " tokens.",
+      instructions: {
+        files: () => [],
+        cwd: () => "/work",
+        setCwd: async (path: string) => {
+          directories.push(`cwd:${path}`);
+        },
+        addDirectory: async (path: string) => {
+          directories.push(path);
+        },
+      },
     } as unknown as SlashHost["engine"],
     registry,
     version: "1.1.0",
@@ -117,7 +127,8 @@ test("permission effects change the mode with an availability check, leave plan 
       return { ok: true, value: { path, given: path, source: "session", asGiven: false } };
     },
   };
-  const base = host();
+  const directories: string[] = [];
+  const base = host([], directories);
   const registry = createCommandRegistry([
     command("plan", { text: "", effect: { kind: "setPermissionMode", mode: "plan" } }),
     command("auto", { text: "", effect: { kind: "setPermissionMode", mode: "auto" } }),
@@ -135,6 +146,7 @@ test("permission effects change the mode with an availability check, leave plan 
   expect(await runSlash(session, "/lost")).toEqual({ kind: "text", text: "Working directory not added: directory does not exist." });
   expect((await runSlash(session, "/fast"))?.kind).toBe("text");
   expect(calls).toEqual(["mode:plan", "mode:auto", "leave", "dir:/data", "dir:/missing"]);
+  expect(directories).toEqual(["/data"]);
   const bare: SlashHost = { ...base, registry };
   expect(await runSlash(bare, "/plan")).toEqual({ kind: "text", text: 'The effect "setPermissionMode" is not supported in the terminal session.' });
   expect(snapshot({ ...bare, permissionMode: "dontAsk" }).permissionMode).toBe("dontAsk");
