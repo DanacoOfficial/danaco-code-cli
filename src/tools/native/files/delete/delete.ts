@@ -41,6 +41,15 @@ const INTENDED: JsonSchemaProperty = { type: "array", items: { type: "string", m
 const PATHS: JsonSchemaProperty = { type: "array", items: { type: "string", minLength: 1 }, minItems: 1, maxItems: 200, description: "Ścieżki plików i katalogów; w poleceniu plan także wzorce nazw (*, **, ?, {a,b}) względem katalogu roboczego, w poleceniu restore pozycje do przywrócenia. Domyślnie brak (plan: wymagany; restore: wszystkie pozycje operacji)." };
 const FORCE: JsonSchemaProperty = { type: "boolean", description: "Przywraca mimo konfliktu z pozycją utworzoną później pod tą samą ścieżką; pozycja bieżąca trafia do migawki. Domyślnie false." };
 
+/**
+ * Odrzuca usuwanie na celu zdalnym. Kosz sesji, plany i przywracanie obejmują wyłącznie dysk hosta lokalnego,
+ * więc usunięcie na celu zdalnym byłoby nieodwracalne; takie usunięcie wykonuje świadomie polecenie terminala.
+ */
+function requireLocal(context: ToolContext): void {
+  if (context.transport.kind === "local") return;
+  throw new ToolError("unsupported_remote", "Delete nie usuwa na celu zdalnym: kosz sesji obejmuje wyłącznie host lokalny, więc usunięcie byłoby nieodwracalne.", "Na celu zdalnym usuwa polecenie terminala (rm), które przechodzi kontrolę poleceń niszczących.");
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
@@ -83,6 +92,7 @@ function alarmOf(summary: LeftoverSummary, payload: DeletePayload, intended: rea
  * @returns Obietnica rozwiązywana wynikiem narzędzia z podglądem usunięcia.
  */
 async function runPlan(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  requireLocal(context);
   const limits = readLimits(context);
   const selection = selectTargets(strings(input["paths"]), context, { recursive: input["recursive"] === true, skipMissing: input["on_missing"] === "skip", limits });
   if (selection.targets.length === 0) return { text: "Bez zmian: żadna ze wskazanych ścieżek nie istnieje.", data: { plan: null, targets: [], missing: selection.missing } };
@@ -108,6 +118,7 @@ async function runPlan(input: Record<string, unknown>, context: ToolContext): Pr
  * @throws Błąd narzędzia, gdy brak zgody na usunięcie.
  */
 async function runApply(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  requireLocal(context);
   const safety = openSafety(context);
   const planId = String(input["plan_id"]);
   const pending = safety.plans.peek<DeletePayload>(planId);
@@ -147,6 +158,7 @@ function restorablePaths(input: Record<string, unknown>, context: ToolContext, p
  * @throws Błąd narzędzia, gdy operacja nie zawiera usunięć albo brak zgody na przywrócenie.
  */
 async function runRestore(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+  requireLocal(context);
   const changes = openSafety(context).changes;
   const id = String(input["operation_id"]);
   const record = changes.get(id);

@@ -15,12 +15,13 @@
 // -----------------------------------------------------------------------------
 
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, resolve, sep } from "node:path";
+import { dirname, posix, resolve, sep } from "node:path";
 import { ToolError, hasOperatorRole } from "../../core/index.ts";
 import type { EnvSource, JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
 import { OUTSIDE_ELEMENTS, WHOLE_STRUCTURE, analyzeImpact, applyChanges, checkSyntax, decodeText, describeProblem, detectEol, lineChanges, newProblems, openSafety, sha256, splitLines } from "../../safety/index.ts";
 import type { AlarmGroup, ChangeOutcome, ChangeRequest, Eol, FileChange, FileEdit, OperationRecord, SyntaxProblem } from "../../safety/index.ts";
 import { syntaxRunner } from "./pycheck.ts";
+import { isRemoteWrite, loadRemoteFile, parentExistsRemote, prefetchRemote, readOnlyRemote, remoteCommit } from "./remote.ts";
 
 /** Poziom kontroli składni po zapisie: wyłączony, ostrzegawczy albo odrzucający zmianę z nowym błędem. */
 type ValidateMode = "off" | "warn" | "reject";
@@ -165,6 +166,7 @@ function optionalService<T>(context: ToolContext, name: string): T | null {
 
 /** Wczytuje plik po kontroli strażnicą; plik nieistniejący daje pustą treść i `exists: false`. */
 function loadFile(context: ToolContext, rawPath: unknown, settings: WriteSettings, access: "read" | "write" = "write"): LoadedFile {
+  if (isRemoteWrite(context)) return loadRemoteFile(context, rawPath, settings, access);
   const path = context.guard.check(access, rawPath, context.cwd);
   if (!existsSync(path)) return { path, exists: false, text: "", sha256: null, marked: false, eol: "\n", mode: null };
   const stat = statSync(path);
@@ -217,7 +219,7 @@ function readOnly(path: string): boolean {
 
 /** Zgoda Code CLI przed skutkiem ubocznym; zapis poza korzeniami zapisu Operatora jest oznaczony w prośbie. */
 async function requireWrite(context: ToolContext, paths: readonly string[], settings: WriteSettings): Promise<void> {
-  const locked = paths.filter(readOnly);
+  const locked = isRemoteWrite(context) ? readOnlyRemote(context, paths) : paths.filter(readOnly);
   if (locked.length > 0) throw new ToolError("read_only", "Plik jest oznaczony tylko do odczytu: " + locked.join(", ") + ".", "Zmiana pliku bez prawa zapisu wymaga jego nadania (chmod u+w) poleceniem terminala.");
   const outside = paths.filter((path) => outsideScope(path, settings));
   if (outside.length > 0 && settings.scopeStrict && !hasOperatorRole(context)) throw new ToolError("outside_scope", "Zapis poza korzeniami zapisu Operatora: " + outside.join(", ") + ".", "Dozwolone korzenie: " + settings.scope.join(", ") + ".");
@@ -232,8 +234,8 @@ async function requireWrite(context: ToolContext, paths: readonly string[], sett
   throw new ToolError("permission_denied", "Brak zgody na zapis" + where + (decision.reason === undefined ? "." : ": " + decision.reason + "."));
 }
 
-function requireParent(path: string, create: boolean): void {
-  if (create || existsSync(dirname(path))) return;
+function requireParent(path: string, create: boolean, context?: ToolContext): void {
+  if (create || (context !== undefined && isRemoteWrite(context) ? parentExistsRemote(context, path) : existsSync(dirname(path)))) return;
   throw new ToolError("not_found", "Brak katalogu nadrzędnego: " + dirname(path) + ".", "Podaj mkdir_parents=true.");
 }
 
@@ -307,8 +309,11 @@ async function queued<T>(path: string, run: () => Promise<T>): Promise<T> {
  */
 function serialized<T>(context: ToolContext, rawPaths: readonly unknown[], run: () => Promise<T>): Promise<T> {
   if (!ENTERED.has(context)) ENTERED.set(context, performance.now());
-  const paths = [...new Set(rawPaths.filter((path): path is string => typeof path === "string").map((path) => resolve(context.cwd, path)))].sort();
-  return paths.reduceRight<() => Promise<T>>((inner, path) => () => queued(path, inner), run)();
+  const remote = isRemoteWrite(context);
+  const paths = [...new Set(rawPaths.filter((path): path is string => typeof path === "string").map((path) => (remote ? posix.resolve(context.cwd, path) : resolve(context.cwd, path))))].sort();
+  // Cel zdalny: stan plików odczytuje się raz przed przygotowaniem zmiany, więc dalsza logika zapisu pozostaje wspólna.
+  const prepared = remote ? async (): Promise<T> => (await prefetchRemote(context, rawPaths, readWriteSettings(context.env).maxBytes), run()) : run;
+  return paths.reduceRight<() => Promise<T>>((inner, path) => () => queued(path, inner), prepared)();
 }
 
 /** Zapis przez warstwę bezpieczeństwa: alarm przed zapisem, transakcja, kontrola po zapisie z wycofaniem, aktualizacja rejestru odczytów. */
@@ -327,6 +332,7 @@ async function commit(context: ToolContext, request: CommitRequest): Promise<Com
     ...(lsp === null ? {} : { diagnose: (path: string) => lsp.diagnostics(path) }),
     expected: request.before,
   };
+  if (isRemoteWrite(context)) return remoteCommitted(context, request);
   const marked = request.edits.some((edit) => edit.content !== null && edit.content.startsWith(BYTE_ORDER_MARK));
   const outcome = marked ? await applyMarked(context, base, request) : await applyChanges(openSafety(context).changes, base);
   if (outcome.status !== "applied") return { outcome, warnings: [] };
@@ -336,6 +342,18 @@ async function commit(context: ToolContext, request: CommitRequest): Promise<Com
     if (ledger !== null && file.afterHash !== null) ledger.note(file.path, file.afterHash);
   }
   return { outcome, warnings: request.validate === "warn" ? await syntaxWarnings(context, request) : [] };
+}
+
+/** Zapis na celu zdalnym: wynik transportu uzupełniony o wpisy rejestru odczytów, jak po zapisie lokalnym. */
+async function remoteCommitted(context: ToolContext, request: CommitRequest): Promise<CommitResult> {
+  const result = await remoteCommit(context, request);
+  if (result.outcome.status !== "applied") return result;
+  const ledger = optionalService<ReadLedger>(context, "reads");
+  for (const file of result.outcome.operation?.files ?? []) {
+    WRITTEN.set(file.path, { at: performance.now(), wall: context.clock.now(), call: context.call.id });
+    if (ledger !== null && file.afterHash !== null) ledger.note(file.path, file.afterHash);
+  }
+  return result;
 }
 
 /** Zakres zmienionych wierszy nowej treści w postaci `:od-do`; pusty napis, gdy brak różnic. */

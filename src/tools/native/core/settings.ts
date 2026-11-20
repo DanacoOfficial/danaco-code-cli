@@ -48,6 +48,12 @@ interface CoreSettings {
   /** Limit znaków zdarzenia `definition` i części zasadniczej skilla w tym zdarzeniu. */
   definitionLimit: number;
   definitionSkillLimit: number;
+  /** Liczba ponownych prób nawiązania połączenia z celem zdalnym po zerwaniu łącza; 0 wyłącza ponawianie. */
+  remoteReconnectAttempts: number;
+  /** Czas oczekiwania przed pierwszą ponowną próbą połączenia; kolejne próby podwajają odstęp. */
+  remoteReconnectDelayMs: number;
+  /** Górna granica odstępu między ponownymi próbami połączenia. */
+  remoteReconnectMaxDelayMs: number;
 }
 
 /** Wartości domyślne ustawień rdzenia, stosowane dla każdej zmiennej nieobecnej lub niepoprawnej w środowisku. */
@@ -76,6 +82,9 @@ const DEFAULTS: CoreSettings = {
   definitionDelivery: true,
   definitionLimit: 24_000,
   definitionSkillLimit: 3_000,
+  remoteReconnectAttempts: 3,
+  remoteReconnectDelayMs: 500,
+  remoteReconnectMaxDelayMs: 8_000,
 };
 
 function integer(env: EnvSource, name: string, fallback: number, minimum = 0): number {
@@ -149,6 +158,9 @@ function readSettings(env: EnvSource): CoreSettings {
     definitionDelivery: flag(env, "DEFINITION_DELIVERY", DEFAULTS.definitionDelivery),
     definitionLimit: integer(env, "DEFINITION_LIMIT", DEFAULTS.definitionLimit, 200),
     definitionSkillLimit: integer(env, "DEFINITION_SKILL_LIMIT", DEFAULTS.definitionSkillLimit),
+    remoteReconnectAttempts: integer(env, "REMOTE_RECONNECT_ATTEMPTS", DEFAULTS.remoteReconnectAttempts),
+    remoteReconnectDelayMs: integer(env, "REMOTE_RECONNECT_DELAY_MS", DEFAULTS.remoteReconnectDelayMs),
+    remoteReconnectMaxDelayMs: integer(env, "REMOTE_RECONNECT_MAX_DELAY_MS", DEFAULTS.remoteReconnectMaxDelayMs, 1),
   };
 }
 

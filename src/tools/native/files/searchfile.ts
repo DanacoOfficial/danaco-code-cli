@@ -17,11 +17,11 @@ import { readFileSync, statSync } from "node:fs";
 import { extname } from "node:path";
 import { ToolError, defineTool } from "../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
-import { CURSOR_PROPERTY, SHARED_PROPERTIES, charLimit, commonDirectory, finishResult, flagOf, formatSize, formatTime, integerOf, invalid, listOf, pageOf, pageOffset, parseTimeSpec, plural, textOf } from "./common.ts";
+import { CURSOR_PROPERTY, SHARED_PROPERTIES, charLimit, commonDirectory, finishResult, flagOf, formatSize, formatTime, integerOf, invalid, isRemote, listOf, pageOf, pageOffset, parseTimeSpec, plural, textOf } from "./common.ts";
 import type { Input } from "./common.ts";
 import { readFilesSettings } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
-import { EXCLUDE_PRESETS, GLOB_CHARS, blockedNames, describe, excludeTest, fuzzyScore, gitRoot, hasHiddenSegment, listGit, listTree, splitPattern } from "./walk.ts";
+import { EXCLUDE_PRESETS, GLOB_CHARS, blockedNames, describe, describeRemote, excludeTest, fuzzyScore, gitRoot, hasHiddenSegment, listGit, listTree, listTreeRemote, splitPattern } from "./walk.ts";
 import type { Candidate, Entry, EntryType, ListOptions, Listing } from "./walk.ts";
 
 /** Ustalone parametry jednego wyszukiwania. */
@@ -68,8 +68,14 @@ function presetsOf(input: Input): string[] {
   return presets.includes("none") ? [] : presets;
 }
 
-function baseDirectory(input: Input, context: ToolContext): string {
+async function baseDirectory(input: Input, context: ToolContext): Promise<string> {
   const base = context.guard.check("search", textOf(input, "path") ?? context.cwd, context.cwd);
+  if (isRemote(context)) {
+    const meta = await context.transport.fs.stat(base).catch(() => null);
+    if (meta === null) throw new ToolError("not_found", "Katalog startowy nie istnieje: " + base + ".");
+    if (!meta.isDirectory) throw new ToolError("not_directory", "Ścieżka startowa nie jest katalogiem: " + base + ".", "Metadane pliku zwraca Stat.");
+    return base;
+  }
   try {
     if (!statSync(base).isDirectory()) throw new ToolError("not_directory", "Ścieżka startowa nie jest katalogiem: " + base + ".", "Metadane pliku zwraca Stat.");
   } catch (failure) {
@@ -79,7 +85,7 @@ function baseDirectory(input: Input, context: ToolContext): string {
   return base;
 }
 
-function queryOf(input: Input, context: ToolContext, settings: FilesSettings, patterns: readonly string[]): Query {
+async function queryOf(input: Input, context: ToolContext, settings: FilesSettings, patterns: readonly string[]): Promise<Query> {
   const type = (textOf(input, "type") ?? "f") as EntryType;
   const query = textOf(input, "query");
   const sort = textOf(input, "sort") ?? (query === undefined ? "mtime" : "rank");
@@ -89,7 +95,7 @@ function queryOf(input: Input, context: ToolContext, settings: FilesSettings, pa
   const older = textOf(input, "older_than");
   const includeHidden = flagOf(input, "include_hidden", false) || patterns.some(hasHiddenSegment);
   return {
-    base: baseDirectory(input, context),
+    base: await baseDirectory(input, context),
     type,
     includeHidden,
     options: { includeHidden, maxDepth: Math.max(0, integerOf(input, "max_depth", 0)), blockedNames: blockedNames(presetsOf(input)), excluded: excludeTest(listOf(input, "exclude")), maxEntries: settings.searchMaxEntries },
@@ -106,8 +112,10 @@ async function listingOf(context: ToolContext, settings: FilesSettings, query: Q
   const known = cache.get(root);
   if (known !== undefined) return known;
   const options: ListOptions = { ...query.options, root };
-  const fromGit = query.useGit && gitRoot(root) !== null ? await listGit(context, options, settings.searchTimeoutS * 1000) : null;
-  const listing = fromGit ?? (await listTree(context, options));
+  const remote = isRemote(context);
+  // Na celu zdalnym repozytorium rozpoznaje samo polecenie git; brak repozytorium daje błąd i przejście po drzewie.
+  const fromGit = query.useGit && (remote || gitRoot(root) !== null) ? await listGit(context, options, settings.searchTimeoutS * 1000) : null;
+  const listing = fromGit ?? (await (remote ? listTreeRemote(context, options) : listTree(context, options)));
   cache.set(root, listing);
   return listing;
 }
@@ -139,7 +147,7 @@ async function findPattern(context: ToolContext, settings: FilesSettings, query:
   const entries: Entry[] = [];
   let hidden = 0;
   for (const candidate of matched) {
-    const entry = describe(root, candidate);
+    const entry = isRemote(context) ? await describeRemote(context, root, candidate) : describe(root, candidate);
     if (entry === null || !keptByFilters(entry, query)) continue;
     if (query.query !== undefined) {
       const score = fuzzyScore(query.query, entry.rel);
@@ -154,7 +162,7 @@ async function findPattern(context: ToolContext, settings: FilesSettings, query:
 }
 
 function lineCount(entry: Entry): string {
-  if (entry.type !== "f" || entry.size > LINES_COLUMN_MAX_BYTES) return "-";
+  if (entry.type !== "f" || entry.remote === true || entry.size > LINES_COLUMN_MAX_BYTES) return "-";
   try {
     const data = readFileSync(entry.path);
     let count = data.length > 0 && data[data.length - 1] !== 10 ? 1 : 0;
@@ -333,7 +341,7 @@ function renderPatterns(input: Input, found: readonly Found[], settings: FilesSe
 async function run(input: Input, context: ToolContext): Promise<ToolResult> {
   const settings = readFilesSettings(context.env);
   const patterns = patternsOf(input);
-  const query = queryOf(input, context, settings, patterns);
+  const query = await queryOf(input, context, settings, patterns);
   if (input["view"] === "sizes" && query.type === "d") throw invalid("Widok sizes sumuje rozmiary plików; type=d jest niedozwolone.");
   const cache = new Map<string, Listing>();
   const found: Found[] = [];

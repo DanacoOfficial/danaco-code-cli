@@ -15,7 +15,7 @@
 
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, posix, relative, resolve } from "node:path";
 import { ToolError } from "./contract.ts";
 import type { GuardRules, PathGuard } from "./contract.ts";
 import type { CoreSettings, EnvSource } from "./settings.ts";
@@ -44,6 +44,16 @@ interface GuardOptions {
   secrets?: SecretsGuard | null;
   /** Przestrzeń robocza sesji; bez niej strażnica nie zna adresów `alias:ścieżka` ani trybu zapisu korzeni. */
   workspace?: WorkspaceGate | null;
+  /**
+   * Cel zdalny: ścieżki są rozwiązywane leksykalnie według zasad POSIX względem katalogu domowego celu, bez
+   * odwołań do dowiązań systemu plików hosta lokalnego. Reguły ochrony obowiązują tak samo jak lokalnie.
+   */
+  remote?: { home: string } | null;
+}
+
+/** Zasady rozwiązywania ścieżek: katalog domowy dla `~` oraz wybór składni ścieżek (celu zdalnego albo hosta). */
+interface PathRules {
+  home: string | null;
 }
 
 /** Przestrzeń robocza podłączana przez integratora: rozwiązuje adres `alias:ścieżka` i odmawia zapisu poza korzeniami do zapisu. */
@@ -64,15 +74,16 @@ const WRITING_OPERATIONS = ["write", "delete"];
 const SESSION_PREFIX = "$DANACO_SESSION";
 
 /** Rozwija `~` oraz przedrostek `$DANACO_SESSION` (zapis zwięzły ścieżek w wynikach narzędzi sesji). */
-function expandUser(path: string, env: EnvSource): string {
-  if (path === "~" || path.startsWith("~/")) return (env["HOME"] ?? "~") + path.slice(1);
+function expandUser(path: string, env: EnvSource, rules: PathRules): string {
+  if (path === "~" || path.startsWith("~/")) return (rules.home ?? env["HOME"] ?? "~") + path.slice(1);
   const session = env["DANACO_SESSION"];
-  if (session !== undefined && session !== "" && (path === SESSION_PREFIX || path.startsWith(SESSION_PREFIX + "/"))) return session + path.slice(SESSION_PREFIX.length);
+  if (rules.home === null && session !== undefined && session !== "" && (path === SESSION_PREFIX || path.startsWith(SESSION_PREFIX + "/"))) return session + path.slice(SESSION_PREFIX.length);
   return path;
 }
 
-/** Rozwiązuje dowiązania najgłębszego istniejącego przodka i dokleja brakującą resztę. */
-function realpathLoose(path: string): string {
+/** Rozwiązuje dowiązania najgłębszego istniejącego przodka i dokleja brakującą resztę; cel zdalny zostaje w postaci leksykalnej. */
+function realpathLoose(path: string, rules: PathRules): string {
+  if (rules.home !== null) return path;
   let current = path;
   let rest = "";
   for (;;) {
@@ -87,16 +98,28 @@ function realpathLoose(path: string): string {
   }
 }
 
-function absolute(path: string, cwd: string, env: EnvSource): string {
-  const expanded = expandUser(path.trim(), env);
-  return normalize(isAbsolute(expanded) ? expanded : join(cwd, expanded)).replace(/(.)\/+$/, "$1");
+function absolute(path: string, cwd: string, env: EnvSource, rules: PathRules): string {
+  const expanded = expandUser(path.trim(), env, rules);
+  const kit = rules.home === null ? { isAbsolute, join, normalize } : { isAbsolute: posix.isAbsolute, join: posix.join, normalize: posix.normalize };
+  return kit.normalize(kit.isAbsolute(expanded) ? expanded : kit.join(cwd, expanded)).replace(/(.)\/+$/, "$1");
 }
 
-/** Postać leksykalna i rozwiązana ścieżki; wartość pusta albo z bajtem zerowym jest odrzucana. */
-function canonical(path: unknown, cwd: string, env: EnvSource): [string, string] {
+const LOCAL_RULES: PathRules = { home: null };
+
+/**
+ * Postać leksykalna i rozwiązana ścieżki; wartość pusta albo z bajtem zerowym jest odrzucana.
+ *
+ * @param path Ścieżka wejściowa.
+ * @param cwd Katalog bieżący rozwiązujący ścieżki względne.
+ * @param env Zmienne środowiskowe rozwijające `~` i przedrostek sesji.
+ * @param remote Katalog domowy celu zdalnego; pominięcie oznacza ścieżkę hosta lokalnego.
+ * @returns Para: postać leksykalna i postać rozwiązana ścieżki.
+ */
+function canonical(path: unknown, cwd: string, env: EnvSource, remote?: { home: string } | null): [string, string] {
   if (typeof path !== "string" || path.trim() === "" || path.includes("\u0000")) throw new PolicyDenied("Ścieżka jest pusta albo zawiera bajt zerowy.");
-  const lexical = absolute(path, cwd, env);
-  return [lexical, realpathLoose(lexical)];
+  const rules: PathRules = remote === undefined || remote === null ? LOCAL_RULES : { home: remote.home };
+  const lexical = absolute(path, cwd, env, rules);
+  return [lexical, realpathLoose(lexical, rules)];
 }
 
 /**
@@ -132,15 +155,18 @@ class Guard implements PathGuard {
 
   constructor(options: GuardOptions) {
     this.#options = options;
+    this.#rules = options.remote === undefined || options.remote === null ? LOCAL_RULES : { home: options.remote.home };
   }
+
+  readonly #rules: PathRules;
 
   /** Zwraca korzenie chronione skonfigurowane przez Operatora, w postaci leksykalnej i rozwiązanej. */
   roots(): string[] {
     const { env, cwd, settings } = this.#options;
     const roots: string[] = [];
     for (const entry of settings.protectedPaths.split(":").filter((item) => item.trim() !== "")) {
-      const lexical = absolute(entry, cwd, env);
-      for (const item of [lexical, realpathLoose(lexical)]) if (!roots.includes(item)) roots.push(item);
+      const lexical = absolute(entry, cwd, env, this.#rules);
+      for (const item of [lexical, realpathLoose(lexical, this.#rules)]) if (!roots.includes(item)) roots.push(item);
     }
     return roots;
   }
@@ -171,7 +197,7 @@ class Guard implements PathGuard {
     const directory = cwd ?? this.#options.cwd;
     let pair: [string, string];
     try {
-      pair = canonical(path, directory, this.#options.env);
+      pair = canonical(path, directory, this.#options.env, this.#options.remote);
     } catch {
       return true;
     }
@@ -200,7 +226,7 @@ class Guard implements PathGuard {
     let target: unknown;
     try {
       target = this.#located(path, directory);
-      real = canonical(target, directory, this.#options.env)[1];
+      real = canonical(target, directory, this.#options.env, this.#options.remote)[1];
     } catch (failure) {
       this.#record({ op, decision: "deny", reason: "invalid" });
       throw failure;
@@ -221,7 +247,7 @@ class Guard implements PathGuard {
     const workspace = this.#options.workspace ?? null;
     if (workspace === null || typeof path !== "string" || !path.includes(":")) return path;
     const resolved = workspace.check("read", path, directory);
-    return resolved === canonical(path, directory, this.#options.env)[1] ? path : resolved;
+    return resolved === canonical(path, directory, this.#options.env, this.#options.remote)[1] ? path : resolved;
   }
 
   /** Zapis i usunięcie poza korzeniami do zapisu przestrzeni roboczej odrzuca jej własny błąd `workspace_*`. */
@@ -257,8 +283,9 @@ class Guard implements PathGuard {
   exclusionGlobs(root: string): string[] {
     const segments = (this.#options.secrets ?? null) === null ? BUILTIN_SEGMENTS : ALWAYS_SEGMENTS;
     const patterns = segments.map((name) => "!**/" + name + "/**");
-    const base = realpathLoose(resolve(root));
-    for (const item of this.roots()) if (isUnder(item, base) && item !== base) patterns.push("!**/" + relative(base, item) + "/**");
+    const remote = this.#rules.home !== null;
+    const base = realpathLoose(remote ? posix.resolve(root) : resolve(root), this.#rules);
+    for (const item of this.roots()) if (isUnder(item, base) && item !== base) patterns.push("!**/" + (remote ? posix.relative(base, item) : relative(base, item)) + "/**");
     return patterns;
   }
 

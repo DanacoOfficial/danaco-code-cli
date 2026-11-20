@@ -5,13 +5,14 @@
 //   wejścia, definicję narzędzia i jego kontekst wykonania, typy zdarzeń, zadań w tle, procesów
 //   usługowych i zadań odroczonych, klasę błędu narzędzia, walidację wejścia względem schematu oraz
 //   funkcje składające definicje narzędzi i egzekwujące rolę Operatora.
-// Zależności: typ stanu izolacji z modułu izolacji, kontrakt zegara oraz ustawienia rdzenia i źródło
-//   zmiennych środowiskowych z modułu ustawień.
+// Zależności: typ stanu izolacji z modułu izolacji, kontrakt zegara, ustawienia rdzenia i źródło
+//   zmiennych środowiskowych z modułu ustawień oraz typ transportu wykonania z warstwy transportu.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
+import type { ExecutionTransport } from "../../../transport/transport.ts";
 import type { IsolationStatus } from "./isolation.ts";
 import type { Clock } from "./clock.ts";
 import type { CoreSettings, EnvSource } from "./settings.ts";
@@ -372,6 +373,12 @@ interface ToolContext {
   permission(request: PermissionRequest): Promise<PermissionDecision>;
   audit(event: Record<string, unknown>): void;
   spawn(request: SpawnRequest): Promise<SpawnOutcome>;
+  /**
+   * Transport wykonania celu bieżącej sesji. Dla celu lokalnego narzędzia korzystają ze ścieżek lokalnych bez
+   * zmian; dla celu zdalnego `spawn` i operacje plikowe kierują się przez ten transport, a `cwd` wskazuje
+   * katalog roboczy na celu.
+   */
+  transport: ExecutionTransport;
   /** Wynik samosprawdzenia izolacji procesów potomnych. */
   isolation(): Promise<IsolationStatus>;
   service<T>(name: string): T;

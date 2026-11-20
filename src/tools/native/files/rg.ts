@@ -14,7 +14,7 @@
 // -----------------------------------------------------------------------------
 
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { ToolError } from "../core/index.ts";
 import type { SpawnOutcome, ToolContext } from "../core/index.ts";
 
@@ -236,14 +236,17 @@ function rgFailure(outcome: SpawnOutcome): ToolError {
 }
 
 /** Brak ścieżki wyszukiwania jest błędem `not_found`; ripgrep z `--no-messages` zgłasza go samym kodem 2. */
-function requirePaths(context: ToolContext, paths: readonly string[]): void {
-  const missing = paths.filter((path) => !existsSync(resolve(context.cwd, path)));
+async function requirePaths(context: ToolContext, paths: readonly string[]): Promise<void> {
+  const remote = context.transport.kind !== "local";
+  const present = await Promise.all(paths.map((path) => (remote ? context.transport.fs.exists(posix.resolve(context.cwd, path)) : Promise.resolve(existsSync(resolve(context.cwd, path))))));
+  const missing = paths.filter((_, index) => !present[index]);
   if (missing.length > 0) throw new ToolError("not_found", "Ścieżka wyszukiwania nie istnieje: " + missing.join(", ") + ".", "Ścieżkę wskaże SearchFile.");
 }
 
 /** Zgłasza błąd wywołania ripgrep: odrzucony wzorzec, inny błąd albo brak programu; przerwanie i limit czasu nie są błędem. */
 function requireRun(outcome: SpawnOutcome): void {
   if (outcome.timedOut || outcome.stopped) return;
+  if (outcome.exitCode === 127) throw new ToolError("program_missing", "Program rg nie jest dostępny na celu wykonania.", "Program zapewnia przygotowanie celu zdalnego (provisioning) albo ręczna instalacja ripgrep.");
   if (outcome.exitCode !== null && outcome.exitCode > 1) throw rgFailure(outcome);
   if (outcome.exitCode === null && outcome.signal === null) throw new ToolError("program_missing", "Nie udało się uruchomić programu rg.");
 }
@@ -255,9 +258,11 @@ async function runRipgrep(context: ToolContext, request: RgRequest): Promise<RgO
   const enough = new AbortController();
   const rowLimit = request.mode === "json" ? (request.stopAfterRows ?? 0) : 0;
   let counted = 0;
-  requirePaths(context, request.paths);
+  await requirePaths(context, request.paths);
+  // Liczby wpisów drzewa nie da się tanio odczytać na celu zdalnym, więc o liczbie wątków decyduje ripgrep.
+  const threads = request.threads ?? (context.transport.kind === "local" ? searchThreads(request.paths) : 0);
   const outcome = await context.spawn({
-    argv: rgArguments({ ...request, threads: request.threads ?? searchThreads(request.paths) }),
+    argv: rgArguments({ ...request, threads }),
     timeoutMs: request.timeoutMs,
     captureChars: 2000,
     signal: enough.signal,

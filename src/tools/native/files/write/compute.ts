@@ -94,6 +94,8 @@ function projectRoot(path: string): string {
 
 /** Kontrola kompletności: pozostawione odwołania do nazw zmienionych albo usuniętych, poza plikami objętymi operacją. */
 async function leftoverReferences(context: ToolContext, names: readonly string[], changed: readonly string[]): Promise<string[]> {
+  // Analiza odwołań czyta drzewo projektu z dysku hosta lokalnego, więc na celu zdalnym jej nie ma.
+  if (context.transport.kind !== "local") return [];
   const roots = [...new Set(changed.map(projectRoot))];
   const rows: string[] = [];
   for (const name of new Set(names)) {

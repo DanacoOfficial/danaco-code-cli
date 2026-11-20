@@ -15,6 +15,7 @@
 // -----------------------------------------------------------------------------
 
 import { createHash } from "node:crypto";
+import type { ExecutionTransport } from "../../../transport/transport.ts";
 import { AuditLog } from "./audit.ts";
 import { DEFINITION_PARAMETER, ToolCatalog } from "./catalog.ts";
 import type { CatalogMeasure, LoadedDefinition, StartCatalog } from "./catalog.ts";
@@ -51,6 +52,8 @@ import { MetricsLog } from "./metrics.ts";
 import type { MetricsSummary } from "./metrics.ts";
 import { Isolation } from "./isolation.ts";
 import { killTree, runProcess } from "./process.ts";
+import { bindTarget, localTarget, remoteSpawn } from "./remote.ts";
+import type { TargetBinding } from "./remote.ts";
 import { validateCall } from "./registry.ts";
 import type { ToolRegistry, WireTool } from "./registry.ts";
 import { RESULTS_DIRECTORY, resolveLimit, shapeResult } from "./result.ts";
@@ -90,6 +93,12 @@ interface ExecutorOptions {
   plugins?: string;
   /** `true` włącza doręczanie definicji narzędzia przy pierwszym wywołaniu w sesji. */
   definitions?: boolean;
+  /**
+   * Cel wykonania narzędzi: transport albo funkcja zwracająca transport bieżącego celu sesji, odczytywana przy
+   * każdym wywołaniu (przełączenie celu w trakcie sesji obejmuje kolejne wywołania). Pominięcie oznacza host
+   * lokalny; dla celu zdalnego procesy i operacje plikowe narzędzi kierują się przez ten transport.
+   */
+  target?: ExecutionTransport | (() => ExecutionTransport);
 }
 
 /** Opcje wywołania podawane wyłącznie przez kod Code CLI; wejście narzędzia ich nie niesie. */
@@ -619,7 +628,8 @@ class Executor {
       return;
     }
     Promise.resolve()
-      .then(() => entry.tool.run(entry.input, this.#context(entry)))
+      .then(() => this.#binding(entry))
+      .then((binding) => entry.tool.run(entry.input, this.#context(entry, binding)))
       .then(
         (result) => this.#finish(entry, result, entry.controller.signal.aborted ? "stopped" : result.isError === true ? "error" : "done"),
         (failure: unknown) => this.#finish(entry, { text: errorText(failure), isError: true }, entry.controller.signal.aborted ? "stopped" : "error"),
@@ -695,19 +705,37 @@ class Executor {
     return this.settings.maskResults && tool.masking !== false;
   }
 
-  #context(entry: Entry): ToolContext {
+  /** Transport bieżącego celu sesji; funkcja celu jest odczytywana przy każdym wywołaniu. */
+  transport(): ExecutionTransport {
+    const target = this.#options.target;
+    if (target === undefined) return localTarget();
+    return typeof target === "function" ? target() : target;
+  }
+
+  /** Wiąże wywołanie z celem: lokalnie od razu, na celu zdalnym po ustaleniu katalogu roboczego i domowego celu. */
+  #binding(entry: Entry): TargetBinding | Promise<TargetBinding> {
+    const transport = this.transport();
+    if (transport.kind === "local") return { transport, remote: false, cwd: this.#cwd, home: "", label: "local" };
+    return bindTarget(transport, this.#cwd, { clock: this.#clock, settings: this.settings }).then((binding) => {
+      this.#audit.append({ event: "target", tool: entry.tool.name, work: entry.record.id, target: binding.label });
+      return binding;
+    });
+  }
+
+  #context(entry: Entry, binding: TargetBinding): ToolContext {
     const { record, tool } = entry;
     const by = { tool: tool.name, work: record.id };
     const audit = (event: Record<string, unknown>): void => this.#audit.append({ ...event, ...by });
+    const cwd = binding.cwd;
     const context: ToolContext = {
       env: this.#options.env,
       clock: this.#clock,
       signal: entry.controller.signal,
-      cwd: this.#cwd,
+      cwd,
       settings: this.settings,
       session: this.session,
       call: { id: record.id, tool: tool.name, command: record.command, role: record.role, actor: record.actor },
-      guard: new Guard({ env: this.#options.env, cwd: this.#cwd, settings: this.settings, tool: tool.name, audit, workspace: this.#options.workspace?.({ session: this.session, env: this.#options.env, cwd: this.#cwd }) ?? null, secrets: this.#options.secrets ?? null }),
+      guard: new Guard({ env: this.#options.env, cwd, settings: this.settings, tool: tool.name, audit, workspace: binding.remote ? null : (this.#options.workspace?.({ session: this.session, env: this.#options.env, cwd }) ?? null), secrets: this.#options.secrets ?? null, remote: binding.remote ? { home: binding.home } : null }),
       work: this.#control(),
       processes: this.#services.view(by),
       deferred: this.#deferred.view(by),
@@ -717,7 +745,8 @@ class Executor {
       emit: (note) => this.#note(entry, note),
       permission: (request) => this.#permission(request),
       audit,
-      spawn: (request) => this.#spawn(entry, request),
+      spawn: (request) => this.#spawn(entry, request, binding),
+      transport: binding.transport,
       isolation: () => this.isolation.ready(),
       service: <T>(name: string): T => this.#service<T>(context, name),
     };
@@ -745,9 +774,15 @@ class Executor {
     return record.role === "operator" ? OPERATOR_RESULTS_DIRECTORY : RESULTS_DIRECTORY;
   }
 
-  #spawn(entry: Entry, request: SpawnRequest): Promise<SpawnOutcome> {
+  #spawn(entry: Entry, request: SpawnRequest, binding: TargetBinding): Promise<SpawnOutcome> {
     const { record } = entry;
     entry.spawned += 1;
+    if (binding.remote) {
+      const onExit = (exitCode: number | null, signal: string | null): void => {
+        Object.assign(record, { exitCode, signal });
+      };
+      return remoteSpawn(binding.transport, request, { store: this.session, clock: this.#clock, signal: entry.controller.signal, workId: record.id, sequence: entry.spawned, cwd: binding.cwd, settings: this.settings, onExit });
+    }
     const onPid = (pid: number): void => {
       record.pids.push(pid);
       this.#works.save(record);

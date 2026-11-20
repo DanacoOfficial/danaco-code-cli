@@ -14,6 +14,7 @@
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import type { Dirent } from "node:fs";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { ToolError } from "../core/index.ts";
 import type { ToolContext } from "../core/index.ts";
 
 /** Rodzaj wpisu systemu plików: plik zwykły (`f`), katalog (`d`) albo dowiązanie symboliczne (`l`). */
@@ -23,6 +24,8 @@ type EntryType = "f" | "d" | "l";
 interface Candidate {
   rel: string;
   type: EntryType;
+  /** Metadane odczytane razem z wykazem celu zdalnego; wpis lokalny ich nie niesie. */
+  meta?: { size: number; mtimeMs: number; mode: number };
 }
 
 /** Wpis z metadanymi `lstat`. */
@@ -31,6 +34,8 @@ interface Entry extends Candidate {
   size: number;
   mtimeMs: number;
   mode: number;
+  /** Wpis leży na celu zdalnym: jego treści nie czyta się z dysku hosta lokalnego. */
+  remote?: true;
 }
 
 /** Parametry przejścia drzewa i doboru wpisów: korzeń, obsługa wpisów ukrytych, głębokość, blokady i limit. */
@@ -234,6 +239,72 @@ async function listGit(context: ToolContext, options: ListOptions, timeoutMs: nu
   return { candidates, scanned, truncated: false, source: "git" };
 }
 
+const REMOTE_LIST_CAPTURE = 64_000_000;
+
+/** Zamienia typ wpisu z wykazu `find` na typ wpisu narzędzia; typy nieobsługiwane dają `null`. */
+function remoteType(code: string): EntryType | null {
+  if (code === "f" || code === "d" || code === "l") return code;
+  return null;
+}
+
+/** Kandydat z jednego rekordu wykazu `find` (`typ TAB rozmiar TAB czas TAB prawa TAB ścieżka`); rekord niepoprawny daje `null`. */
+function remoteCandidate(record: string): Candidate | null {
+  const fields = record.split("\t");
+  if (fields.length < 5) return null;
+  const type = remoteType(fields[0] ?? "");
+  const rel = fields.slice(4).join("\t");
+  if (type === null || rel === "") return null;
+  return { rel, type, meta: { size: Number(fields[1]) || 0, mtimeMs: Math.round((Number(fields[2]) || 0) * 1000), mode: Number.parseInt(fields[3] ?? "0", 8) || 0 } };
+}
+
+/** Wyrażenie `find` pomijające katalogi zablokowane zestawem i ukryte, o ile ukryte nie są dołączone. */
+function pruneExpression(options: ListOptions): string[] {
+  const names = [...options.blockedNames, ...(options.includeHidden ? [] : [".*"])];
+  if (names.length === 0) return [];
+  return ["(", "-type", "d", "(", ...names.flatMap((name, index) => (index === 0 ? ["-name", name] : ["-o", "-name", name])), ")", "-prune", ")", "-o"];
+}
+
+/**
+ * Przechodzi drzewo katalogów celu zdalnego jednym wywołaniem `find`, które zwraca typ, rozmiar, czas zmiany i
+ * prawa każdego wpisu. Reguły przyjęcia wpisu są takie jak w przejściu lokalnym: bez wchodzenia w dowiązania,
+ * z pominięciem katalogów zablokowanych i ukrytych oraz wzorców wykluczeń, do limitu wpisów Operatora.
+ *
+ * @param context Kontekst wywołania narzędzia z uruchamianiem procesów na celu.
+ * @param options Katalog główny, głębokość, reguły ukrycia i wykluczeń oraz limit wpisów.
+ * @returns Wykaz kandydatów z metadanymi.
+ * @throws Błąd narzędzia klasy `search_failed`, gdy `find` nie zwrócił żadnego wpisu i zakończył się błędem.
+ */
+async function listTreeRemote(context: ToolContext, options: ListOptions): Promise<Listing> {
+  const argv = ["find", options.root, "-mindepth", "1", ...(options.maxDepth > 0 ? ["-maxdepth", String(options.maxDepth)] : []), ...pruneExpression(options), "-printf", "%y\\t%s\\t%T@\\t%m\\t%P\\0"];
+  const outcome = await context.spawn({ argv, captureChars: REMOTE_LIST_CAPTURE });
+  if (outcome.exitCode !== 0 && outcome.stdout === "") throw new ToolError("search_failed", "Wykaz plików celu zdalnego nie powiódł się: " + (outcome.stderr.trim().split("\n")[0] ?? "kod " + String(outcome.exitCode)) + ".");
+  const candidates: Candidate[] = [];
+  let truncated = false;
+  for (const record of outcome.stdout.split("\0")) {
+    const candidate = remoteCandidate(record);
+    if (candidate === null) continue;
+    const name = candidate.rel.slice(candidate.rel.lastIndexOf("/") + 1);
+    if ((!options.includeHidden && name.startsWith(".")) || options.excluded(candidate.rel)) continue;
+    candidates.push(candidate);
+    if (candidates.length >= options.maxEntries) {
+      truncated = true;
+      break;
+    }
+  }
+  return { candidates, scanned: candidates.length, truncated, source: "walk" };
+}
+
+/** Metadane wpisu celu zdalnego: z wykazu `find`, gdy kandydat je niesie, w przeciwnym razie jednym wywołaniem `stat`; brak wpisu daje `null`. */
+async function describeRemote(context: ToolContext, root: string, candidate: Candidate): Promise<Entry | null> {
+  const path = candidate.rel === "" ? root : root + "/" + candidate.rel;
+  if (candidate.meta !== undefined) return { rel: candidate.rel, type: candidate.type, path, ...candidate.meta, remote: true };
+  const outcome = await context.spawn({ argv: ["stat", "-c", "%F|%s|%Y|%a", "--", path] });
+  if (outcome.exitCode !== 0) return null;
+  const [kind = "", size = "0", mtime = "0", mode = "0"] = outcome.stdout.trim().split("|");
+  const type: EntryType = kind === "symbolic link" ? "l" : kind === "directory" ? "d" : "f";
+  return { rel: candidate.rel, type, path, size: Number(size) || 0, mtimeMs: (Number(mtime) || 0) * 1000, mode: Number.parseInt(mode, 8) || 0, remote: true };
+}
+
 /** Metadane wpisu bez podążania za dowiązaniem; wpis usunięty w trakcie pracy daje `null`. */
 function describe(root: string, candidate: Candidate): Entry | null {
   const path = candidate.rel === "" ? root : root + sep + candidate.rel.split("/").join(sep);
@@ -272,7 +343,7 @@ function subsequenceScore(needle: string, text: string, base: number): number {
   return Math.max(1, base - Math.min(base - 1, gaps * 4));
 }
 
-export { EXCLUDE_PRESETS, GLOB_CHARS, splitPattern, hasHiddenSegment, excludeTest, blockedNames, listTree, listGit, gitRoot, describe, fuzzyScore };
+export { EXCLUDE_PRESETS, GLOB_CHARS, splitPattern, hasHiddenSegment, excludeTest, blockedNames, listTree, listTreeRemote, listGit, gitRoot, describe, describeRemote, fuzzyScore };
 export type { EntryType, Candidate, Entry, ListOptions, Listing };
 
 // -----------------------------------------------------------------------------

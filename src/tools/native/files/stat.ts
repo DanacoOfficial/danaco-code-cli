@@ -18,15 +18,15 @@ import { createHash } from "node:crypto";
 import { createReadStream, readFileSync } from "node:fs";
 import type { Stats } from "node:fs";
 import { lstat, readFile, readlink } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, posix, relative, resolve } from "node:path";
 import { defineTool } from "../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../core/index.ts";
 import { decodeText, outline, sha256 } from "../safety/index.ts";
-import { SHARED_PROPERTIES, commonDirectory, finishResult, flagOf, formatSize, formatTime, invalid, listOf, plural, textOf } from "./common.ts";
+import { SHARED_PROPERTIES, commonDirectory, finishResult, flagOf, formatSize, formatTime, invalid, isRemote, listOf, plural, textOf } from "./common.ts";
 import type { Input } from "./common.ts";
 import { readFilesSettings } from "./settings.ts";
 import type { FilesSettings } from "./settings.ts";
-import { GLOB_CHARS, blockedNames, gitRoot, hasHiddenSegment, listTree, splitPattern } from "./walk.ts";
+import { GLOB_CHARS, blockedNames, gitRoot, hasHiddenSegment, listTree, listTreeRemote, splitPattern } from "./walk.ts";
 
 /** Metadane jednej ścieżki; `values` niesie wartości kolumn w postaci tekstu wyniku. */
 interface PathInfo {
@@ -92,7 +92,11 @@ async function contentValues(info: PathInfo, stats: Stats, columns: readonly str
   }
   const data = await readFile(info.path);
   if (columns.includes("sha256")) info.sha256 = sha256(data);
-  const text = decodeText(data);
+  textColumns(info, decodeText(data), columns);
+}
+
+/** Kolumny wyliczane z treści tekstowej: kodowanie, liczba wierszy, EOL i liczba symboli; `null` oznacza treść binarną. */
+function textColumns(info: PathInfo, text: string | null, columns: readonly string[]): void {
   info.values["encoding"] = text === null ? "binary" : "utf-8";
   if (text === null) return;
   info.values["lines"] = String(text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0));
@@ -100,7 +104,53 @@ async function contentValues(info: PathInfo, stats: Stats, columns: readonly str
   if (columns.includes("symbols")) info.values["symbols"] = String(outline(info.path, text).filter((element) => SYMBOL_KINDS.includes(element.kind)).length);
 }
 
+/** Nazwa typu wpisu według opisu programu `stat` na celu zdalnym. */
+function remoteTypeName(kind: string): string {
+  if (kind === "symbolic link") return "link";
+  if (kind === "directory") return "dir";
+  return kind.startsWith("regular") ? "file" : "other";
+}
+
+/** Wartości kolumn wymagających treści pliku na celu zdalnym: skrót programem `sha256sum`, reszta z treści odczytanej transportem. */
+async function contentValuesRemote(context: ToolContext, info: PathInfo, size: number, columns: readonly string[], settings: FilesSettings): Promise<void> {
+  const needsText = columns.some((column) => CONTENT_COLUMNS.includes(column));
+  if (!needsText && !columns.includes("sha256")) return;
+  if (!needsText || size > settings.readMaxBytes) {
+    if (!columns.includes("sha256")) return;
+    const outcome = await context.spawn({ argv: ["sha256sum", "--", info.path], timeoutMs: settings.programTimeoutS * 1000 });
+    if (outcome.exitCode === 0) info.sha256 = outcome.stdout.trim().split(/\s+/)[0] ?? "";
+    return;
+  }
+  const raw = await context.transport.fs.readFile(info.path).catch(() => null);
+  if (raw === null) return;
+  if (columns.includes("sha256")) info.sha256 = sha256(Buffer.from(raw, "utf8"));
+  textColumns(info, raw.includes("\uFFFD") ? null : raw, columns);
+}
+
+/** Metadane jednej ścieżki celu zdalnego: jedno wywołanie `stat` na celu, treść przez transport. */
+async function describeRemotePath(context: ToolContext, raw: string, columns: readonly string[], settings: FilesSettings, known: Input): Promise<PathInfo> {
+  const path = posix.resolve(context.cwd, raw);
+  const info: PathInfo = { path, state: "ok", size: 0, values: {} };
+  if (context.guard.isProtected(path, context.cwd)) return { ...info, state: "protected" };
+  const probe = await context.spawn({ argv: ["stat", "-c", "%F|%s|%Y|%a|%U:%G", "--", path], env: { LC_ALL: "C" }, timeoutMs: settings.programTimeoutS * 1000 });
+  if (probe.exitCode !== 0) return { ...info, state: "missing" };
+  const [kind = "", size = "0", mtime = "0", mode = "0", account = "-"] = probe.stdout.trim().split("|");
+  const type = remoteTypeName(kind);
+  info.size = type === "file" ? Number(size) || 0 : 0;
+  info.values = { exists: "yes", type, size, mtime: formatTime((Number(mtime) || 0) * 1000), mode: mode.padStart(3, "0"), account, protected: "no" };
+  if (columns.includes("symlink")) {
+    const link = type === "link" ? await context.spawn({ argv: ["readlink", "--", path], timeoutMs: settings.programTimeoutS * 1000 }) : null;
+    info.values["symlink"] = link === null ? "-" : link.exitCode === 0 ? link.stdout.trim() : "?";
+  }
+  const expected = textOf(known, raw) ?? textOf(known, path);
+  if (type === "file") await contentValuesRemote(context, info, Number(size) || 0, expected === undefined ? columns : [...columns, "sha256"], settings);
+  if (info.sha256 !== undefined) info.values["sha256"] = info.sha256.slice(0, 12);
+  if (expected !== undefined && info.sha256?.startsWith(expected.toLowerCase()) === true) info.state = "same";
+  return info;
+}
+
 async function describePath(context: ToolContext, raw: string, columns: readonly string[], settings: FilesSettings, known: Input): Promise<PathInfo> {
+  if (isRemote(context)) return describeRemotePath(context, raw, columns, settings, known);
   const path = resolve(context.cwd, raw);
   const info: PathInfo = { path, state: "ok", size: 0, values: {} };
   if (context.guard.isProtected(path, context.cwd)) return { ...info, state: "protected" };
@@ -125,11 +175,19 @@ function statusOf(code: string): string {
   return code === "!!" ? "ignored" : "modified";
 }
 
+/** Korzeń repozytorium git obejmującego ścieżkę: lokalnie przez wykaz katalogów, na celu zdalnym poleceniem git; `null`, gdy brak repozytorium. */
+async function repositoryRoot(context: ToolContext, path: string, timeoutMs: number): Promise<string | null> {
+  if (!isRemote(context)) return gitRoot(dirname(path));
+  const outcome = await context.spawn({ argv: ["git", "-C", posix.dirname(path), "rev-parse", "--show-toplevel"], env: { LC_ALL: "C" }, timeoutMs });
+  const root = outcome.stdout.trim();
+  return outcome.exitCode === 0 && root !== "" ? root : null;
+}
+
 /** Stan plików w repozytorium git z jednego wywołania `git status` na repozytorium. */
 async function gitStates(context: ToolContext, infos: readonly PathInfo[], timeoutMs: number): Promise<void> {
   const byRoot = new Map<string, PathInfo[]>();
   for (const info of infos) {
-    const root = info.state === "ok" || info.state === "same" ? gitRoot(dirname(info.path)) : null;
+    const root = info.state === "ok" || info.state === "same" ? await repositoryRoot(context, info.path, timeoutMs) : null;
     if (root === null) info.values["git"] = "-";
     else byRoot.set(root, [...(byRoot.get(root) ?? []), info]);
   }
@@ -137,7 +195,7 @@ async function gitStates(context: ToolContext, infos: readonly PathInfo[], timeo
     const outcome = await context.spawn({ argv: ["git", "-C", root, "status", "--porcelain=v1", "-z", "--ignored", "--", ...members.map((info) => info.path)], timeoutMs, env: { LC_ALL: "C" } });
     const entries = outcome.exitCode === 0 ? outcome.stdout.split("\0").filter((entry) => entry.length > 3) : [];
     for (const info of members) {
-      const rel = relative(root, info.path);
+      const rel = isRemote(context) ? posix.relative(root, info.path) : relative(root, info.path);
       const hit = entries.find((entry) => {
         const target = entry.slice(3).replace(/\/$/, "");
         return target === rel || target.startsWith(rel + "/") || rel.startsWith(target + "/");
@@ -158,8 +216,10 @@ async function expandPaths(context: ToolContext, raw: readonly string[], setting
     }
     const split = splitPattern(item, context.cwd);
     const glob = new Bun.Glob(split.pattern);
-    const listing = await listTree(context, { root: split.root, includeHidden: hasHiddenSegment(split.pattern), maxDepth: 0, blockedNames: blockedNames(["vcs", "deps"]), excluded: () => false, maxEntries: settings.searchMaxEntries });
-    const matched = listing.candidates.filter((candidate) => glob.match(candidate.rel)).map((candidate) => resolve(split.root, candidate.rel)).sort();
+    const remote = isRemote(context);
+    const listOptions = { root: split.root, includeHidden: hasHiddenSegment(split.pattern), maxDepth: 0, blockedNames: blockedNames(["vcs", "deps"]), excluded: () => false, maxEntries: settings.searchMaxEntries };
+    const listing = await (remote ? listTreeRemote(context, listOptions) : listTree(context, listOptions));
+    const matched = listing.candidates.filter((candidate) => glob.match(candidate.rel)).map((candidate) => (remote ? posix.resolve(split.root, candidate.rel) : resolve(split.root, candidate.rel))).sort();
     paths.push(...matched);
     truncated ||= listing.truncated;
   }

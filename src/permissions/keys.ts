@@ -14,7 +14,10 @@
 import { defineGroup } from "../config/index.ts";
 
 /**
- * Definicja grupy zmiennych konfiguracji PERMISSION wraz z wartością domyślną każdej zmiennej. Wpis
+ * Definicja grupy zmiennych konfiguracji PERMISSION wraz z wartością domyślną każdej zmiennej. Lista
+ * REMOTE_TOOLS wskazuje narzędzia, których wykonanie podąża za celem sesji; przy celu zdalnym ich działania
+ * są klasyfikowane jako sieciowe (REMOTE_AS_NETWORK) z hostem celu. Lista NETWORK_COMMANDS wskazuje programy
+ * powłoki łączące się z hostem zdalnym, a CLASSIFIER_TARGET_CONTEXT włącza opis celu w zapytaniu klasyfikatora. Wpis
  * listy TOOL_PATHS ma postać „nazwa_narzędzia=dostęp:pole|pole”, wpis listy
  * ACCEPT_EDITS_BLOCKED_OPTIONS postać „polecenie:opcja”, a wpis listy TOOL_ALIASES postać
  * „nazwa=narzędzie”. Grupa obejmuje tryb domyślny, lokalizacje plików ustawień, zbiory narzędzi i ich
@@ -83,6 +86,16 @@ const PERMISSION = defineGroup("PERMISSION", {
       "Lsp=read:file|root",
     ],
   },
+  REMOTE_TOOLS: {
+    kind: "list",
+    fallback: [
+      "Bash", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Delete", "SearchFile", "SearchContent", "Stat",
+      "GitStatus", "GitDiff", "GitLog", "GitShow", "GitBranch", "GitCommit", "GitStage", "GitCheckpoint", "GitReview",
+    ],
+  },
+  REMOTE_AS_NETWORK: { kind: "boolean", fallback: true },
+  NETWORK_COMMANDS: { kind: "list", fallback: ["ssh", "scp", "sftp", "rsync", "sshfs", "mosh"] },
+  CLASSIFIER_TARGET_CONTEXT: { kind: "boolean", fallback: true },
   PLAN_ALLOWED_TOOLS: { kind: "list", fallback: ["ExitPlanMode", "AskUserQuestion", "TaskCreate", "TaskUpdate"] },
   ACCEPT_EDITS_COMMANDS: {
     kind: "list",

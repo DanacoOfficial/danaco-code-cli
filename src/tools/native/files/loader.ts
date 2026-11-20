@@ -30,10 +30,30 @@ interface LoadedFile extends CachedFile {
   fromCache: boolean;
 }
 
+/** Metadane pliku potrzebne odczytowi; spełniają je `Stats` hosta lokalnego i metadane celu zdalnego. */
+interface FileMeta {
+  mtimeMs: number;
+  size: number;
+  isDirectory(): boolean;
+  isFile(): boolean;
+}
+
 /** Zlokalizowany plik gotowy do odczytu: rozwiązana ścieżka bezwzględna oraz metadane systemu plików. */
 interface Located {
   path: string;
-  stats: Stats;
+  stats: FileMeta;
+  /** Plik leży na celu zdalnym: treść odczytuje transport, a obrazy i dokumenty PDF nie są obsługiwane. */
+  remote?: true;
+}
+
+/** Sprawdza ścieżkę w strażnicy i zwraca metadane pliku na celu zdalnym; brak pliku i katalog są błędami z podpowiedzią. */
+async function locateRemote(context: ToolContext, raw: string): Promise<Located> {
+  const path = context.guard.check("read", raw, context.cwd);
+  const meta = await context.transport.fs.stat(path).catch(() => null);
+  if (meta === null) throw new ToolError("not_found", "Plik nie istnieje: " + path + ".", "Ścieżkę wskaże SearchFile.");
+  if (meta.isDirectory) throw new ToolError("is_directory", "Ścieżka jest katalogiem: " + path + ".", "Listę plików zwraca SearchFile.");
+  if (!meta.isFile) throw new ToolError("not_regular", "Ścieżka nie jest zwykłym plikiem: " + path + ".");
+  return { path, remote: true, stats: { mtimeMs: meta.modifiedMs, size: meta.size, isDirectory: () => false, isFile: () => true } };
 }
 
 /** Sprawdza ścieżkę w strażnicy i zwraca metadane; brak pliku i katalog są błędami z podpowiedzią. */
@@ -85,6 +105,29 @@ function loadText(context: ToolContext, settings: FilesSettings, located: Locate
   return { ...entry, path, fromCache: false };
 }
 
+/**
+ * Wczytuje plik tekstowy z celu zdalnego przez transport; ma te same limity rozmiaru co odczyt lokalny. Treść
+ * przechodzi przez transport jako tekst UTF-8, więc znak zastępczy w treści oznacza plik binarny.
+ */
+async function loadTextRemote(context: ToolContext, settings: FilesSettings, located: Located, selective: boolean): Promise<LoadedFile> {
+  const { path, stats } = located;
+  const state = readState(context);
+  const cached = state.cached(path, stats.mtimeMs, stats.size);
+  if (cached !== undefined) return { ...cached, path, fromCache: true };
+  if (stats.size > settings.readMaxBytes && !selective)
+    throw new ToolError("too_large", "Plik ma " + formatSize(stats.size) + ", więcej niż limit odczytu w całości (" + formatSize(settings.readMaxBytes) + ").", "Podaj selektor: offset z limit, ranges, tail, around, symbol, section albo key.");
+  if (stats.size > settings.readSelectMaxBytes)
+    throw new ToolError("too_large", "Plik ma " + formatSize(stats.size) + ", więcej niż limit odczytu z selektorem (" + formatSize(settings.readSelectMaxBytes) + ").", "Fragment tak dużego pliku wskazuje SearchContent z path i kontekstem -C.");
+  const raw = await context.transport.fs.readFile(path).catch((failure: unknown) => {
+    throw new ToolError("read_failed", "Odczyt pliku na celu zdalnym nie powiódł się: " + path + " (" + (failure instanceof Error ? failure.message : String(failure)) + ").");
+  });
+  if (raw.includes("\uFFFD")) throw new ToolError("binary_file", "Plik nie jest tekstem UTF-8: " + path + ".", "Metadane zwraca Stat.");
+  const text = raw.startsWith("\uFEFF") ? raw.slice(1) : raw;
+  const entry: CachedFile = { mtimeMs: stats.mtimeMs, size: stats.size, sha256: sha256(Buffer.from(raw, "utf8")), text, lines: splitLines(text) };
+  state.store(path, entry);
+  return { ...entry, path, fromCache: false };
+}
+
 /** Elementy strukturalne pliku; wynik jest zapamiętywany razem z treścią. */
 function elementsOf(context: ToolContext, file: LoadedFile): Element[] {
   if (file.elements !== undefined) return file.elements;
@@ -95,8 +138,8 @@ function elementsOf(context: ToolContext, file: LoadedFile): Element[] {
   return elements;
 }
 
-export { locate, loadText, elementsOf };
-export type { LoadedFile, Located };
+export { locate, locateRemote, loadText, loadTextRemote, elementsOf };
+export type { FileMeta, LoadedFile, Located };
 
 // -----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.

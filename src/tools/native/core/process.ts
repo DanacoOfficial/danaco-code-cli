@@ -336,7 +336,15 @@ function feedInput(child: ChildProcess, request: SpawnRequest): void {
   });
 }
 
-function openSinks(request: SpawnRequest, host: ProcessHost): { stdout: StreamSink; stderr: StreamSink } {
+/**
+ * Otwiera odbiorniki strumieni zadania zapisujące pełne wyjście do plików sesji; używa ich także wykonanie na
+ * celu zdalnym, aby wynik miał te same pliki wyjścia co proces lokalny.
+ *
+ * @param request Żądanie uruchomienia: limit przechwytywania w pamięci i odbiornik wierszy.
+ * @param host Zadanie, któremu przypisano pliki: magazyn sesji, identyfikator zadania i numer kolejny procesu.
+ * @returns Odbiorniki strumienia wyjścia standardowego i strumienia błędów.
+ */
+function openSinks(request: Pick<SpawnRequest, "captureChars" | "onLine">, host: Pick<ProcessHost, "store" | "workId" | "sequence">): { stdout: StreamSink; stderr: StreamSink } {
   const base = WORK_DIRECTORY + "/" + host.workId + "." + host.sequence;
   const capture = request.captureChars ?? DEFAULT_CAPTURE_CHARS;
   const onLine = request.onLine;
@@ -405,7 +413,7 @@ function runProcess(request: SpawnRequest, host: ProcessHost): Promise<SpawnOutc
   });
 }
 
-export { CALL_MARKER, CALL_TOKEN, callToken, childEnvironment, killGroup, killTree, launchedByTool, runProcess, strayProcesses };
+export { CALL_MARKER, CALL_TOKEN, StreamSink, callToken, childEnvironment, killGroup, killTree, launchedByTool, openSinks, runProcess, strayProcesses };
 export type { StrayProcess };
 export type { ProcessHost };
 

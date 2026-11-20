@@ -54,6 +54,10 @@ export { ISOLATION_PROGRAM_VARIABLE, Isolation, hideArguments, isolatedCommand, 
 export type { IsolationStatus, IsolationOptions, Mechanism as IsolationMechanism } from "./isolation.ts";
 export { Executor, OPERATOR_RESULTS_DIRECTORY, SEAL_SENDER } from "./executor.ts";
 export type { ExecutorOptions, SubmitOptions, OperatorLimits } from "./executor.ts";
+export { CONNECTION_FAILURE_EXIT, bindTarget, cascadeTransport, describeTransport, isRemoteTransport, localTarget, remoteSpawn } from "./remote.ts";
+export type { ReconnectPolicy, RemoteHost, TargetBinding } from "./remote.ts";
+export type { ExecutionTransport, FileStat, TransportFs, TransportKind } from "../../../transport/transport.ts";
+export type { SshTargetDescriptor, TargetDescriptor, TargetKind } from "../../../config/targets.ts";
 export { HEADER, HEADER_LINES, LICENSE_HEADING, TOOLS_EXPORT, headerProblem, checkHeaders, licenseText, checkLicenses, writeLicenses, discoverTools, namesByProgram, checkAll } from "./checks.ts";
 export type { LocatedTool, Discovery } from "./checks.ts";
 
