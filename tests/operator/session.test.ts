@@ -3,14 +3,19 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy sesji Operatora na symulowanej sesji: atestacja kanału, kolejka promptów, zatrzymanie zadań w tle, załączniki i głos.
+// Testy sesji Operatora na symulowanej sesji: atestacja kanału, kolejka promptów, zatrzymanie zadań w tle, załączniki, głos
+// i zamknięcie sesji.
 
 import { afterEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { OperatorSessions } from "../../src/operator/session.ts";
 import { attestOperatorChannel } from "../../src/operator/signals.ts";
-import type { OperatorAttestation } from "../../src/operator/signals.ts";
+import type { LoopPort, OperatorAttestation } from "../../src/operator/signals.ts";
 import type { DeliveryEvent } from "../../src/tools/native/core/index.ts";
+import type { Native } from "../../src/tools/native/index.ts";
+import { SERVICES as ASSIST_SERVICES } from "../../src/tools/native/sub-assist/index.ts";
+import type { MainControl } from "../../src/tools/native/sub-assist/index.ts";
 import { simulate, turnSignals } from "./support.ts";
 import type { Simulated } from "./support.ts";
 
@@ -117,6 +122,28 @@ test("the voice agent port sends the transcript as an Operator message and resol
   const rejected = voice.reply(aborted.signal);
   aborted.abort();
   await expect(rejected).rejects.toThrow("przerwano");
+});
+
+test("a closed Operator session never calls its native tools provider, so no intervention or Operator call reopens the closed tools session", async () => {
+  const sessions = new OperatorSessions();
+  const session = sessions.for("/closed-session");
+  let provided = 0;
+  const provider = (): Native | undefined => {
+    provided += 1;
+    return undefined;
+  };
+  const loop: LoopPort = { message: () => undefined, stopTurn: () => undefined, context: () => ({ conversation: [], cwd: "/", tasks: [], instructions: "" }) };
+  session.connect({ loop, native: provider });
+  const control = session.services()[ASSIST_SERVICES.mainControl] as MainControl;
+  sessions.close("/closed-session");
+  session.connect({ native: provider });
+  await control.stopBackground("ocena po zamknięciu", { window: "subcor", intervention_id: "intervention-1", agreement_id: null, rule_id: null, basis: "polecenie Operatora" });
+  const receipt = session.call(attestOperatorChannel("terminal"), "PromptQuery", { action: "list" });
+  expect(receipt).toMatchObject({ accepted: false, state: "rejected" });
+  expect(session.services()[ASSIST_SERVICES.mainControl]).toBeUndefined();
+  expect(provided).toBe(0);
+  expect(sessions.get("/closed-session")).toBeUndefined();
+  expect(sessions.for("/closed-session")).not.toBe(session);
 });
 
 test("voice frames from the client reach the subscribed stream and voice events reach the client", () => {
