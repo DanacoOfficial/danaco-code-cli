@@ -28,9 +28,10 @@ interface ConversationControl {
   restore(branch: string): Promise<{ restored: boolean; branch: string | null }>;
 }
 
-/** `cut` zwraca liść łańcucha sprzed odcięcia albo `null` bez zapisu rozmowy. */
+/** `leaf` podaje liść łańcucha przed odcięciem albo `null` bez zapisu rozmowy; `cut` zapisuje odcięcie. */
 interface ConversationLedger {
-  cut(cut: ConversationCut): string | null;
+  leaf(): string | null;
+  cut(cut: ConversationCut): void;
   chain(leaf: string): { messages: MessageParam[]; turns: TurnRecord[] } | undefined;
   restore(leaf: string): void;
 }
@@ -59,7 +60,8 @@ function legacyBranch(dir: string, branch: string): ConversationCut | undefined 
 
 function restoreLegacy(options: ConversationOptions, kept: ConversationCut): { restored: boolean; branch: string | null } {
   if (kept.index > options.driver.length) return { restored: false, branch: null };
-  const replaced = options.ledger.cut(options.driver.cut(kept.index));
+  const replaced = options.ledger.leaf();
+  options.ledger.cut(options.driver.cut(kept.index));
   options.driver.graft(kept);
   return { restored: true, branch: replaced };
 }
@@ -67,7 +69,8 @@ function restoreLegacy(options: ConversationOptions, kept: ConversationCut): { r
 function restoreLeaf(options: ConversationOptions, leaf: string): { restored: boolean; branch: string | null } {
   const chain = options.ledger.chain(leaf);
   if (chain === undefined) return { restored: false, branch: null };
-  const replaced = options.ledger.cut(options.driver.cut(0));
+  const replaced = options.ledger.leaf();
+  options.ledger.cut(options.driver.cut(0));
   options.driver.graft({ index: 0, messages: chain.messages, turns: chain.turns });
   options.ledger.restore(leaf);
   return { restored: true, branch: replaced };
@@ -78,9 +81,11 @@ function createConversation(options: ConversationOptions): ConversationControl {
     turns: () => options.driver.turns().map(({ number, message, startedAt, endedAt }) => ({ number, message, startedAt, endedAt })),
     stop: (reason) => options.driver.interrupt(reason),
     async truncate(turn) {
+      const branch = options.ledger.leaf();
       const cut = options.driver.truncate(turn);
       if (cut === undefined) return { branch: null, removed: 0 };
-      return { branch: options.ledger.cut(cut), removed: cut.turns.length };
+      options.ledger.cut(cut);
+      return { branch, removed: cut.turns.length };
     },
     async inject(message) {
       options.inject(message);

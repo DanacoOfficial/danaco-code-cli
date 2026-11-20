@@ -527,14 +527,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     session.id,
     createConversation({
       driver,
-      ledger: {
-        cut: () => {
-          persist();
-          return null;
-        },
-        chain: () => undefined,
-        restore: persist,
-      },
+      ledger: { leaf: () => null, cut: persist, chain: () => undefined, restore: persist },
       dir: () => session.dir,
       inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
     }),

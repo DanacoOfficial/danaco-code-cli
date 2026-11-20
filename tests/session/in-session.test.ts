@@ -8,9 +8,9 @@
 // oraz wybór sesji i tytuł gałęzi.
 
 import { describe, expect, test } from "bun:test";
-import { APPROVAL_EXPIRED, CALL_INTERRUPTED, NOT_IN_COPY, applyPlaceholders, classifyTail, interruptedTurnMaxAge, planResume } from "../../src/session/resume.ts";
+import { APPROVAL_EXPIRED, CALL_INTERRUPTED, NOT_IN_COPY, applyPlaceholders, classifyTail, interruptedTurnMaxAge, planResume, resumeConversation } from "../../src/session/resume.ts";
 import type { ResumeEntry } from "../../src/session/resume.ts";
-import { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, rewindRequestMaxAge } from "../../src/session/rewind.ts";
+import { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, rewindRequestMaxAge, rewindTarget } from "../../src/session/rewind.ts";
 import type { NativeCall, RewinderOptions } from "../../src/session/rewind.ts";
 import type { ConversationControl } from "../../src/engine/conversation.ts";
 import { branchTitle, chooseResume } from "../../src/session/switch.ts";
@@ -63,6 +63,21 @@ describe("interrupted turn", () => {
     const resubmit = planResume({ sessionId: SESSION, entries: [prompt], pending: [], lastActivity: options.now, forked: false }, options);
     expect(resubmit.continuation).toEqual([]);
     expect(resubmit.state.continued).toBe(true);
+  });
+
+  test("resuming records the withdrawn approvals and session_resumed and restores plan mode only without a fork", () => {
+    const history: MessageParam[] = [{ role: "user", content: "run the tool" }, { role: "assistant", content: [{ type: "tool_use", id: "toolu_1", name: "Read", input: {} }] }];
+    const recorded: unknown[] = [];
+    const pending = [{ requestId: "req-1", toolUseId: "toolu_1", tool: "Bash" }];
+    const input = { sessionId: SESSION, entries: [prompt, call], pending, lastActivity: options.now, forked: false, title: "t", permissionMode: "plan" };
+    const resumed = resumeConversation(input, options, { history, record: (entry) => void recorded.push(entry) });
+    expect(recorded).toEqual([
+      { type: "permission-request", requestId: "req-1", toolUseId: "toolu_1", tool: "Bash", state: "withdrawn" },
+      { type: "system", subtype: "session_resumed", interruption: "interrupted_turn", tail: "unresolved_call", stale: false, ageMinutes: 0, continued: true },
+    ]);
+    expect(history).toHaveLength(3);
+    expect(resumed.restored).toMatchObject({ planMode: true, title: "t", withdrawn: pending });
+    expect(resumeConversation({ ...input, forked: true }, options, { history: [], record: () => {} }).restored.planMode).toBe(false);
   });
 
   test("the age limit variable follows the original: unset and 0 disable it, an invalid value gives one hour", () => {
@@ -166,6 +181,26 @@ describe("rewind", () => {
       return { ok: false, text: "", data: { operations: [], remaining: 2 } };
     };
     expect(await rewinder(failing).rewind.files("m2", false)).toEqual({ canRewind: false, filesChanged: [], error: "No files were restored: 2 files failed" });
+  });
+
+  test("a target is found by the turn of a client row or by an entry of the chain, with the assistant entry before it", () => {
+    const entries = [
+      { type: "system", uuid: "e0" },
+      { type: "user", uuid: "e1", turn: 1, origin: "operator", message: { content: "first" } },
+      { type: "assistant", uuid: "e2", message: { content: [{ type: "tool_use", id: "t" }] } },
+      { type: "user", uuid: "e3", message: { content: [{ type: "tool_result", tool_use_id: "t" }] } },
+      { type: "assistant", uuid: "e4", message: { content: "done" } },
+      { type: "user", uuid: "e5", turn: 2, origin: "operator", message: { content: "second" } },
+    ];
+    const turns = [
+      { number: 1, message: "first" },
+      { number: 2, message: "second" },
+    ];
+    expect(rewindTarget(entries, turns, "row-2", 2)).toEqual({ kind: "prompt", turn: 2, text: "second", precedingAssistantUuid: "e4" });
+    expect(rewindTarget(entries, turns, "e1", undefined)).toEqual({ kind: "prompt", turn: 1, text: "first", precedingAssistantUuid: null });
+    expect(rewindTarget(entries, turns, "e3", undefined)).toEqual({ kind: "tool_result" });
+    expect(rewindTarget(entries, turns, "e4", undefined)).toBeUndefined();
+    expect(rewindTarget(entries, turns, "row-9", 9)).toBeUndefined();
   });
 
   test("the turn list names the checkpoint before each turn", async () => {

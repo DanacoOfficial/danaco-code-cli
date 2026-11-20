@@ -34,15 +34,16 @@ async function reply(): Promise<LoopResult> {
   return { end: "completed", turns: 1, last: answer };
 }
 
-/** Rejestr liści zastępujący transkrypt: każde odcięcie zachowuje pełną rozmowę sprzed odcięcia pod nowym liściem. */
+/** Rejestr liści zastępujący transkrypt: każdy odczyt liścia zachowuje bieżącą rozmowę pod nowym liściem. */
 function memoryLedger(): ConversationLedger {
   const leaves = new Map<string, { messages: MessageParam[]; turns: TurnRecord[] }>();
   return {
-    cut(cut) {
+    leaf() {
       const leaf = "leaf-" + String(leaves.size + 1);
-      leaves.set(leaf, structuredClone({ messages: [...history, ...cut.messages], turns: [...driver.turns(), ...cut.turns] }));
+      leaves.set(leaf, structuredClone({ messages: history, turns: [...driver.turns()] }));
       return leaf;
     },
+    cut: () => undefined,
     chain: (leaf) => (leaves.has(leaf) ? structuredClone(leaves.get(leaf)) : undefined),
     restore: (leaf) => void restoredLeaves.push(leaf),
   };
