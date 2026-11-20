@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -122,7 +123,6 @@ class Lane {
   record(sample: RequestSample): LedgerRecord {
     const previous = this.entries.at(-1) ?? null;
     const dropExpected = this.dropExpectedAt;
-    this.dropExpectedAt = null;
     const attribution = this.pendingAttribution;
     this.pendingAttribution = null;
     const withinTtl =
@@ -141,22 +141,29 @@ class Lane {
     }
     const ttl = sample.cacheCreationTokens === 0 && previous !== null ? previous.ttl : sample.ttl;
     const record: LedgerRecord = outcome === "miss" && attribution !== null ? { ...sample, ttl, outcome, attribution } : { ...sample, ttl, outcome };
+    this.restore(record);
+    return record;
+  }
+
+  /** Wpis wchodzi do toru z wynikiem już ustalonym; wznowienie sesji odtwarza tak tory z dziennika. */
+  restore(record: LedgerRecord): void {
+    this.dropExpectedAt = null;
     this.entries.push(record);
     if (this.entries.length > this.#limits.laneEntries) this.entries.shift();
     this.requests++;
-    this.cacheReadTokens += sample.cacheReadTokens;
-    this.cacheCreationTokens += sample.cacheCreationTokens;
-    this.inputTokens += sample.inputTokens;
-    switch (outcome) {
+    this.cacheReadTokens += record.cacheReadTokens;
+    this.cacheCreationTokens += record.cacheCreationTokens;
+    this.inputTokens += record.inputTokens;
+    switch (record.outcome) {
       case "hit":
         this.hits++;
         break;
       case "miss":
         this.misses++;
-        this.missRecacheTokens += sample.cacheCreationTokens;
-        this.lastMissAt = sample.at;
-        this.lastMissAttribution = attribution;
-        for (const cause of attribution?.causes ?? []) this.missCauses[cause] = (this.missCauses[cause] ?? 0) + 1;
+        this.missRecacheTokens += record.cacheCreationTokens;
+        this.lastMissAt = record.at;
+        this.lastMissAttribution = record.attribution ?? null;
+        for (const cause of record.attribution?.causes ?? []) this.missCauses[cause] = (this.missCauses[cause] ?? 0) + 1;
         break;
       case "expected":
         this.expectedRebuilds++;
@@ -167,7 +174,6 @@ class Lane {
       case "uncached":
         break;
     }
-    return record;
   }
 
   summary(now: number): PromptCacheSummary {
@@ -225,6 +231,10 @@ class PromptCacheLedger {
 
   record(lane: string, sample: RequestSample): LedgerRecord {
     return this.#lane(lane).record(sample);
+  }
+
+  restore(lane: string, record: LedgerRecord): void {
+    this.#lane(lane).restore(record);
   }
 
   expectDrop(lane: string, at: number): void {

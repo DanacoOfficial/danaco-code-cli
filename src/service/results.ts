@@ -8,6 +8,7 @@
 // oraz wiersz `system/init` zapowiadający turę.
 
 import type { ContentBlock, Message, Usage } from "../sdk/types.ts";
+import { normalizeUsage } from "../cache/usage.ts";
 import type {
   ErrorResultRow,
   InitPlugin,
@@ -67,29 +68,27 @@ function modelEntry(totals: UsageTotals, model: string, limits: ModelLimits): Mo
   return created;
 }
 
-/** Dolicza zużycie i koszt jednej odpowiedzi modelu do sum tury i do wpisu jej modelu. */
+/** Dolicza zużycie po normalizacji (zapis cache także z koszyków TTL) i koszt odpowiedzi modelu. */
 function addUsage(
   totals: UsageTotals,
   model: string,
-  usage: Usage,
+  raw: Usage,
   limits: ModelLimits,
   costUsd = 0,
 ): void {
-  const read = usage.cache_read_input_tokens ?? 0;
-  const created = usage.cache_creation_input_tokens ?? 0;
-  const searches = usage.server_tool_use?.web_search_requests ?? 0;
-  totals.input += usage.input_tokens;
-  totals.output += usage.output_tokens;
-  totals.cacheRead += read;
-  totals.cacheCreation += created;
-  totals.webSearch += searches;
+  const usage = normalizeUsage(raw);
+  totals.input += usage.inputTokens;
+  totals.output += usage.outputTokens;
+  totals.cacheRead += usage.cacheReadTokens;
+  totals.cacheCreation += usage.cacheCreationTokens;
+  totals.webSearch += usage.webSearchRequests;
   totals.costUsd += costUsd;
   const entry = modelEntry(totals, model, limits);
-  entry.inputTokens += usage.input_tokens;
-  entry.outputTokens += usage.output_tokens;
-  entry.cacheReadInputTokens += read;
-  entry.cacheCreationInputTokens += created;
-  entry.webSearchRequests += searches;
+  entry.inputTokens += usage.inputTokens;
+  entry.outputTokens += usage.outputTokens;
+  entry.cacheReadInputTokens += usage.cacheReadTokens;
+  entry.cacheCreationInputTokens += usage.cacheCreationTokens;
+  entry.webSearchRequests += usage.webSearchRequests;
   entry.costUSD += costUsd;
 }
 

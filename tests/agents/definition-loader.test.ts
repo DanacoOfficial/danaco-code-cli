@@ -83,6 +83,19 @@ test("an unknown effort is ignored and the name falls back to the file name", ()
   expect(definitions[0]?.description).toBe("");
 });
 
+test("the cacheTtl field keeps only 5m and 1h and accepts the kebab-case spelling", () => {
+  const dir = makeDir();
+  writeFileSync(join(dir, "a.md"), ["---", "name: A", "cacheTtl: 1h", "---", "body"].join("\n"));
+  writeFileSync(join(dir, "b.md"), ["---", "name: B", "cache-ttl: 5m", "---", "body"].join("\n"));
+  writeFileSync(join(dir, "c.md"), ["---", "name: C", "cacheTtl: 2h", "---", "body"].join("\n"));
+  const { definitions } = loadDefinitions([{ dir, source: "project" }]);
+  expect(definitions.map((definition) => [definition.name, definition.cacheTtl])).toEqual([
+    ["A", "1h"],
+    ["B", "5m"],
+    ["C", undefined],
+  ]);
+});
+
 test("a file with an empty name is rejected with a warning", () => {
   const dir = makeDir();
   writeFileSync(join(dir, ".md"), ["---", "description: nameless", "---", "body"].join("\n"));

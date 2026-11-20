@@ -3,8 +3,8 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy haka żądania: znaczniki cache na systemie, narzędziach i wiadomościach oraz zachowanie
-// pól.
+// Testy haka żądania: znaczniki cache na systemie i wiadomościach, definicje narzędzi bez
+// znacznika, beta zasięgu oraz zachowanie pól.
 
 import { expect, test } from "bun:test";
 import { resolveCacheKeys } from "../../src/cache/keys.ts";
@@ -29,13 +29,21 @@ function request(): MessageCreateParams {
   };
 }
 
-test("marks the last tool and keeps request fields untouched", () => {
+test("leaves tool definitions without a marker and keeps request fields untouched", () => {
   const keys = resolveCacheKeys({});
-  const { params } = applyRequestPlan(request(), keys);
+  const input = request();
+  const { params } = applyRequestPlan(input, keys);
   expect(params.model).toBe("o1");
   expect(params.max_tokens).toBe(100);
-  expect(params.tools?.[0]?.cache_control).toBeUndefined();
-  expect(params.tools?.[1]?.cache_control?.type).toBe("ephemeral");
+  expect(params.tools).toBe(input.tools);
+  expect(params.tools?.every((tool) => tool.cache_control === undefined)).toBe(true);
+});
+
+test("adds the scope beta with caching on and omits it after a refusal or with caching off", () => {
+  const scope = "prompt-caching-scope-2026-01-05";
+  expect(applyRequestPlan(request(), resolveCacheKeys({})).params.betas).toEqual([scope]);
+  expect(applyRequestPlan(request(), resolveCacheKeys({}), { scopeRefused: true }).params.betas).toBeUndefined();
+  expect(applyRequestPlan(request(), resolveCacheKeys({ DANACO_CACHE_SIMULATE_PROXY: "1" })).params.betas).toBeUndefined();
 });
 
 test("places at least one marker in the messages and none beyond the breakpoint limit", () => {

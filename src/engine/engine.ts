@@ -21,7 +21,7 @@ import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
 import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
-import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
+import { createCacheRequestContext, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
 import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
@@ -54,6 +54,10 @@ import type { LoopSignals } from "./signals.ts";
 import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
+import { createCacheInspector } from "../cache/inspection.ts";
+import type { CacheInspection } from "../cache/inspection.ts";
+import { createMarkerSelector, plannerName } from "../cache/planner-select.ts";
+import { SNAPSHOT_FILE } from "../cache/request-snapshot.ts";
 import { TurnDriver } from "./turns.ts";
 import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
 import { connectPrograms } from "../programs/connectors.ts";
@@ -84,9 +88,14 @@ import type { ServerRequestConsent } from "../programs/index.ts";
 import { readGroup, isGroupEnabled } from "../config/index.ts";
 import { loadTranscript, saveTranscript, transcriptPath } from "./transcript.ts";
 import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
+import { composeSystemPrompt } from "../cache/system-blocks.ts";
+import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from "../core/prompt-assembly.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
+import { createCacheSession } from "../cache/session-ledger.ts";
+import { BASELINE_FILE } from "../cache/baseline.ts";
+import { settledUsage } from "../cache/usage.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
@@ -116,6 +125,8 @@ interface EngineOptions {
   // Identyfikator sesji do wznowienia; historia rozmowy jest wtedy wczytywana z katalogu sesji.
   resume?: string;
   group?: string;
+  // Źródło zapytania wątku głównego w łańcuchu TTL cache; tryb usługi podaje `sdk`.
+  querySource?: string;
   // Odbiera port modelu klasyfikatora uprawnień, gdy klient API sesji jest gotowy.
   onClassifierPort?(port: ClassifierModelPort): void;
 }
@@ -152,6 +163,8 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Cache promptu sesji dla Operatora: stan z dziennika i panel liczony na żądanie. */
+  cache(): CacheInspection;
 }
 
 // Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
@@ -241,11 +254,11 @@ function withholdUnloaded(registry: ToolRegistry, catalog: StartCatalog): void {
 
 /**
  * Wyłącznie treść systemowa Danaco; literał tożsamości toru subskrypcji dokłada sektor SDK jako
- * pierwszy blok `system`. Instrukcje projektu (`DANACO.md`) wchodzą na końcu, o ile istnieją.
+ * pierwszy blok `system`. Część stała leży przed markerem granicy, katalog roboczy i platforma za
+ * nim, a instrukcje projektu (`DANACO.md`) na końcu, o ile istnieją; marker usuwa plan cache.
  */
-function systemPrompt(keys: EngineKeys, cwd: string, instructions = ""): string {
-  const base = `${keys.systemPrompt}\n\nWorking directory: ${cwd}\nPlatform: ${process.platform}`;
-  return instructions.trim() === "" ? base : `${base}\n\nProject instructions:\n\n${instructions}`;
+function systemPrompt(keys: EngineKeys, cwd: string, instructions = "", boundaryMarker = SYSTEM_PROMPT_DYNAMIC_BOUNDARY): string {
+  return composeSystemPrompt({ stable: [keys.systemPrompt], dynamic: [`Working directory: ${cwd}\nPlatform: ${process.platform}`], instructions }, boundaryMarker);
 }
 
 /** Brak jakiejkolwiek ścieżki logowania kończy się błędem `ERR_ENGINE_NO_AUTH`. */
@@ -331,6 +344,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const cachePlanner = createMarkerSelector(plannerName(options.env), cacheKeys);
+  const cacheRequest = createCacheRequestContext({
+    env: options.env,
+    cwd: options.cwd,
+    keys: cacheKeys,
+    accounts: gateway,
+    group,
+    resumed: options.resume !== undefined,
+    ...(options.querySource !== undefined ? { mainSource: options.querySource } : {}),
+    journal: () => ({ journal, sessionId: session.id }),
+    selectMarkers: cachePlanner.select,
+  });
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
   const withheldNotice = describeWithheld(loadedInstructions);
@@ -367,22 +392,26 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       messages: history,
       turns: turnRecords,
     });
-  // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
-  // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
-  const recordUsage = (message: Message, requestId: string): void => {
+  // Każda odpowiedź modelu, także na żądanie kompaktacji, zapisuje znormalizowane zużycie jako
+  // `usage.settled` (z niego księga kosztów odtwarza koszt) i wynik cache jako zdarzenia `cache.*`.
+  // Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
+  const record = (type: string, payload: unknown, requestId?: string): void => {
     const now = Date.now();
     const event: EnvelopedEvent = {
       seq: journal.lastSeq + 1,
       logicalTs: now,
       wallTs: now,
       sessionId: session.id,
-      type: "usage.settled",
-      requestId,
-      actor: "model",
-      payload: { requestId, model, modelCode: model, attempt: 1, usage: message.usage },
+      type,
+      ...(requestId !== undefined ? { requestId } : {}),
+      actor: type === "usage.settled" ? "model" : "system",
+      payload,
     };
     journal.append(event);
   };
+  const recordUsage = (message: Message, requestId: string): void =>
+    record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
+  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay(), planner: cachePlanner.name, baseline: () => join(session.dir, BASELINE_FILE) });
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
@@ -447,30 +476,37 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
+  const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: cachePlanner.name, file: () => join(session.dir, SNAPSHOT_FILE) });
   const loop = (events: LoopEvents, signal: AbortSignal): Promise<LoopResult> => {
     native.attach();
     return runLoop({
       model,
       maxTokens: keys.maxTokens,
       maxTurns: keys.maxTurns,
-      system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions),
+      system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions, cacheKeys.boundaryMarker),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
-      send: (params, abort) => client.messages.stream(params, { signal: abort }),
+      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(cacheInspector.observe(client.messages.withIdentity(next)), { signal: abort })),
       execute,
-      prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+      prepare: cacheRequest.prepare,
       compaction: {
         thresholdTokens: keys.autoCompactTokens,
         maxTokens: keys.compactMaxTokens,
         prompt: keys.compactPrompt,
       },
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
+      recovery: cacheSession.recovery,
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
       events: {
         ...events,
-        message(message, requestId) {
-          events.message?.(message, requestId);
-          recordUsage(message, requestId);
+        request(sent) {
+          events.request?.(sent);
+          recordUsage(sent.message, sent.requestId);
+          cacheSession.settle(sent);
+        },
+        compaction(outcome) {
+          events.compaction?.(outcome);
+          cacheSession.compacted(outcome);
         },
       },
       deliveries: () => driver.step(),
@@ -554,6 +590,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     accounts,
     group,
     gateway,
+    cache: () => cacheInspector.inspect(journal.replay()),
     setModel(next) {
       model = next;
     },

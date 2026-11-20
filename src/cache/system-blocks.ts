@@ -1,9 +1,11 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
 // Podział promptu systemowego na bloki z zasięgiem cache według pierwowzoru. Część statyczna przed
-// markerem granicy ma zasięg global, a dynamiczna po nim zasięg org.
+// markerem granicy ma zasięg global, a dynamiczna po nim zasięg org. Instrukcje projektu zamykają
+// prompt blokiem bez znacznika, aby ich zmiana nie unieważniała prefiksu części stałej.
 
 import type { CacheControl, TextBlockParam } from "../sdk/types.ts";
 import type { Ttl } from "./keys.ts";
@@ -13,16 +15,17 @@ type CacheScope = "global" | "org" | null;
 interface SystemBlock {
   text: string;
   cacheScope: CacheScope;
-  kind: "billing" | "project" | "outcomes" | "static" | "dynamic" | "plain";
+  kind: "billing" | "project" | "outcomes" | "static" | "dynamic" | "plain" | "instructions";
 }
 
 interface SystemSplitOptions {
   boundaryMarker: string;
   billingHeaderPrefix: string;
   projectBlocks: ReadonlySet<string>;
+  /** Części z instrukcjami projektu; trafiają na koniec jako bloki bez zasięgu. */
+  instructionBlocks?: ReadonlySet<string>;
   outcomesBlock?: string;
   globalStrategy: boolean;
-  skipGlobalCacheForSystemPrompt?: boolean;
   staticSeparator?: string;
 }
 
@@ -33,6 +36,56 @@ interface SystemSplit {
 
 const JOIN = "\n\n";
 
+/** Nagłówek części z instrukcjami projektu w napisie promptu systemowego. */
+const INSTRUCTIONS_HEADER = "Project instructions:";
+
+interface SystemPromptParts {
+  stable: readonly string[];
+  dynamic: readonly string[];
+  instructions?: string;
+}
+
+interface ParsedSystemPrompt {
+  parts: string[];
+  instructions: string | undefined;
+}
+
+/**
+ * Marker granicy stoi w osobnym wierszu, jak w pierwowzorze; instrukcje projektu zaczynają się
+ * nagłówkiem za częścią dynamiczną.
+ */
+function composeSystemPrompt(parts: SystemPromptParts, boundaryMarker: string): string {
+  const head = parts.stable.join(JOIN) + "\n" + boundaryMarker + "\n" + parts.dynamic.join(JOIN);
+  const instructions = parts.instructions ?? "";
+  return instructions.trim() === "" ? head : head + JOIN + INSTRUCTIONS_HEADER + JOIN + instructions;
+}
+
+function boundaryLine(text: string, marker: string): { start: number; end: number } | undefined {
+  let found = text.indexOf(marker);
+  while (found !== -1) {
+    const start = text.lastIndexOf("\n", found - 1) + 1;
+    const newline = text.indexOf("\n", found);
+    const end = newline === -1 ? text.length : newline;
+    if (text.slice(start, end).trim() === marker) return { start, end };
+    if (newline === -1) return undefined;
+    found = text.indexOf(marker, newline + 1);
+  }
+  return undefined;
+}
+
+/** Odwrotność `composeSystemPrompt`; napis bez markera daje jedną część. */
+function parseSystemPrompt(text: string, boundaryMarker: string): ParsedSystemPrompt {
+  const line = boundaryLine(text, boundaryMarker);
+  if (line === undefined) return { parts: [text], instructions: undefined };
+  const before = text.slice(0, line.start).replace(/\n$/, "");
+  const rest = text.slice(line.end).replace(/^\n/, "");
+  const header = rest.indexOf(JOIN + INSTRUCTIONS_HEADER + JOIN);
+  const dynamic = header === -1 ? rest : rest.slice(0, header);
+  const instructions = header === -1 ? undefined : rest.slice(header + JOIN.length);
+  const parts = [before, boundaryMarker, dynamic, ...(instructions === undefined ? [] : [instructions])];
+  return { parts, instructions };
+}
+
 function splitStatic(text: string, separator: string | undefined): string[] {
   if (separator === undefined || !text.includes(separator)) return [text];
   return text.split(separator).filter((part) => part !== "" && part !== separator);
@@ -40,9 +93,10 @@ function splitStatic(text: string, separator: string | undefined): string[] {
 
 /**
  * Bez strategii globalnej bloki nie mają zasięgu. Bez markera blok projektu i reszta mają zasięg
- * org. Z markerem część dynamiczna traci zasięg, gdy bloków global jest więcej niż jeden.
+ * org; wariant narzędziowy pierwowzoru (`TOs`, narzędzia MCP) ma ten sam kształt i działa tylko bez
+ * markera. Z markerem część dynamiczna traci zasięg, gdy bloków global jest więcej niż jeden.
  */
-function splitSystemBlocks(parts: readonly (string | undefined)[], options: SystemSplitOptions): SystemSplit {
+function scopedBlocks(parts: readonly (string | undefined)[], options: SystemSplitOptions): SystemSplit {
   const boundary = parts.findIndex((part) => part === options.boundaryMarker);
   let billing: string | undefined;
   let project: string | undefined;
@@ -66,7 +120,7 @@ function splitSystemBlocks(parts: readonly (string | undefined)[], options: Syst
     if (rest) blocks.push({ text: rest, cacheScope: null, kind: "plain" });
     return { blocks, boundaryFound: boundary !== -1 };
   }
-  if (options.skipGlobalCacheForSystemPrompt === true || boundary === -1) {
+  if (boundary === -1) {
     if (billing) blocks.push({ text: billing, cacheScope: null, kind: "billing" });
     if (project) blocks.push({ text: project, cacheScope: "org", kind: "project" });
     if (outcomes && billing && project) blocks.push({ text: outcomes, cacheScope: null, kind: "outcomes" });
@@ -85,10 +139,24 @@ function splitSystemBlocks(parts: readonly (string | undefined)[], options: Syst
   return { blocks, boundaryFound: true };
 }
 
-/** Pole scope występuje tylko dla zasięgu global i gdy nie odmówiono zasięgu. */
+/** Bloki instrukcji projektu zamykają listę bez zasięgu w każdej strategii. */
+function splitSystemBlocks(parts: readonly (string | undefined)[], options: SystemSplitOptions): SystemSplit {
+  const instructions = options.instructionBlocks ?? new Set<string>();
+  const split = scopedBlocks(parts.filter((part) => part === undefined || !instructions.has(part)), options);
+  for (const part of parts) if (part !== undefined && instructions.has(part)) split.blocks.push({ text: part, cacheScope: null, kind: "instructions" });
+  return split;
+}
+
+/** Pierwowzór przekazuje TTL na drut wyłącznie przy 1h (`vP`, `Iv`); 5m jest wartością domyślną API. */
+function wireTtl(ttl: Ttl | undefined): "1h" | undefined {
+  return ttl === "1h" ? "1h" : undefined;
+}
+
+/** Pole scope występuje tylko dla zasięgu global i gdy nie odmówiono zasięgu (pierwowzór: `Ste`). */
 function cacheControlFor(scope: CacheScope, ttl: Ttl | undefined, scopeRefused: boolean): CacheControl {
   const control: CacheControl = { type: "ephemeral" };
-  if (ttl !== undefined) control.ttl = ttl;
+  const onWire = wireTtl(ttl);
+  if (onWire !== undefined) control.ttl = onWire;
   if (scope === "global" && !scopeRefused) return { ...control, scope: "global" };
   return control;
 }
@@ -101,5 +169,5 @@ function systemBlocksToParams(blocks: readonly SystemBlock[], options: { caching
   });
 }
 
-export { cacheControlFor, splitStatic, splitSystemBlocks, systemBlocksToParams };
-export type { CacheScope, SystemBlock, SystemSplit, SystemSplitOptions };
+export { INSTRUCTIONS_HEADER, cacheControlFor, composeSystemPrompt, parseSystemPrompt, splitStatic, splitSystemBlocks, systemBlocksToParams, wireTtl };
+export type { CacheScope, ParsedSystemPrompt, SystemBlock, SystemPromptParts, SystemSplit, SystemSplitOptions };

@@ -1109,6 +1109,19 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     validation: "systemd-analyze calendar",
   },
   {
+    name: "DANACO_CACHE_AGENT_TTL",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Czas życia znaczników cache z pola cacheTtl definicji agenta. Proces agenta w tle dostaje tę zmienną od Code CLI, gdy definicja agenta ma pole cacheTtl. Wartość ustępuje zmiennym DANACO_CACHE_TTL_FORCE_5M, DANACO_CACHE_TTL_MAIN i DANACO_CACHE_TTL_SUBAGENT oraz ustawieniom, a wartość 1h jest pomijana, gdy konto rozlicza żądania ponad limit (overage). Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
+    execution: "brak",
+    allowed: ["5m", "1h"],
+  },
+  {
     name: "DANACO_CACHE_DISABLED_MODEL_FAMILIES",
     kind: "list",
     fallback: [],
@@ -1145,6 +1158,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CACHE_FORK_PIN",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik drugiego znacznika cache w wiadomościach wątku: znacznik stoi na przedostatniej wiadomości, która może go nieść, obok znacznika ostatniej wiadomości. Odpowiada fladze pierwowzoru tengu_basalt_spur o wartości domyślnej false. Domyślnie wznowiona sesja, sesja rozwidlona i kolejne tury mają wyłącznie znacznik ostatniej wiadomości. Znacznik na poziomie żądania (evict_on_complete) i drugi znacznik przy rozbieżności historii mają pierwszeństwo przed przypięciem.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CACHE_MAX_BREAKPOINTS",
     kind: "number",
     fallback: 4,
@@ -1169,6 +1194,19 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CACHE_PLANNER",
+    kind: "string",
+    fallback: "prototype",
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Planista znaczników cache na wiadomościach. Wartość prototype stosuje reguły rozmieszczenia zgodne z pierwowzorem: znacznik na ostatniej wiadomości, która może go nieść, drugi znacznik przy rozbieżności historii i przypięcie punktu rozwidlenia przy włączonej zmiennej DANACO_CACHE_FORK_PIN. Wartość allocator wybiera pozycje w tym samym budżecie znaczników modelem kosztu i stabilności segmentów, z prognozą odstępów między żądaniami. Znaczniki promptu systemowego, czas życia i bety nie zależą od planisty; definicje narzędzi nie dostają znacznika, jak w pierwowzorze. Panel /cache pokazuje aktywnego planistę i symulację polityk allocatora obok planu z ostatniego żądania.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nieznana jest traktowana jak prototype.",
+    execution: "brak",
+    allowed: ["prototype", "allocator"],
+  },
+  {
     name: "DANACO_CACHE_POLICY",
     kind: "string",
     fallback: "balanced",
@@ -1182,6 +1220,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     allowed: ["economical", "balanced", "aggressive"],
   },
   {
+    name: "DANACO_CACHE_QUERY_SOURCE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Źródło zapytań sesji używane przy wyborze czasu życia znaczników cache i porównywane z listą DANACO_CACHE_ONE_HOUR_SOURCES. Brak wartości oznacza źródło repl_main_thread dla wątku głównego oraz agent:<numer> dla procesu agenta w tle z ustawioną zmienną DANACO_AGENT_NUMBER.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CACHE_SIMULATE_PROXY",
     kind: "boolean",
     fallback: false,
@@ -1191,6 +1241,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Przełącznik, który symuluje serwer pośredni nieobsługujący cache. Po włączeniu planista nie umieszcza znaczników cache w żądaniach, co pozwala sprawdzić zachowanie wykrywania braku pokrycia cache.",
     effect:
       "Zmiana obowiązuje od następnego planu cache.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CACHE_SUBAGENT_EVICT",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Cache promptów",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik, który w procesie agenta w tle (ustawiona zmienna DANACO_AGENT_NUMBER, sesja niewznowiona) dokłada do każdego żądania z włączonym cache znacznik cache_control na poziomie żądania z polem evict_on_complete oraz betę prompt-caching-evict-2026-05-12. Odrzucenie żądania kodem 400 z opisem evict_on_complete i bety wyłącza wariant do końca sesji, a żądanie jest ponawiane raz bez znacznika i bety. Wątek główny nigdy nie wysyła tego znacznika.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI, w tym od następnego uruchomienia agenta w tle.",
     execution: "brak",
   },
   {
@@ -1225,7 +1287,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Cache promptów",
     program: "danaco-code-cli",
     description:
-      "Czas życia znaczników cache dla żądań wątku głównego, czyli źródeł wymienionych w zmiennej DANACO_CACHE_ONE_HOUR_SOURCES. Wartość ma pierwszeństwo przed ustawieniami, definicją agenta i subskrypcją, a ustępuje wyłącznie zmiennej DANACO_CACHE_TTL_FORCE_5M. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
+      "Czas życia znaczników cache dla żądań wątku głównego, czyli źródeł wymienionych w zmiennej DANACO_CACHE_ONE_HOUR_SOURCES. Wartość ma pierwszeństwo przed ustawieniami, definicją agenta i subskrypcją, a ustępuje wyłącznie zmiennej DANACO_CACHE_TTL_FORCE_5M. Ta sama zmienna w pliku danaco.settings.json jest ustawieniem: wartość środowiska równa wpisowi pliku liczy się jako ustawienie. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
     execution: "brak",
@@ -1238,11 +1300,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Cache promptów",
     program: "danaco-code-cli",
     description:
-      "Czas życia znaczników cache umieszczanych w wiadomościach rozmowy. Wartość ma pierwszeństwo przed czasem wyznaczonym dla bloku systemowego. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza, że wiadomości otrzymują 5m, gdy blok systemowy ma 1h, a w pozostałych przypadkach ten sam czas co blok systemowy.",
+      "Skrócenie czasu życia znaczników cache w wiadomościach rozmowy oraz znacznika na poziomie żądania. Wartość 5m wymusza 5m niezależnie od czasu bloku systemowego. Brak wartości oznacza ten sam czas co blok systemowy, także 1h. Wydłużenie do 1h nie jest dostępne, bo znacznik 1h za znacznikiem 5m jest odrzucany przez API.",
     effect:
-      "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
     execution: "brak",
-    allowed: ["5m", "1h"],
+    allowed: ["5m"],
   },
   {
     name: "DANACO_CACHE_TTL_SHORT",
@@ -1264,7 +1326,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Cache promptów",
     program: "danaco-code-cli",
     description:
-      "Czas życia znaczników cache dla żądań podagentów, czyli źródeł niewymienionych w zmiennej DANACO_CACHE_ONE_HOUR_SOURCES. Wartość ma pierwszeństwo przed ustawieniami, definicją agenta i subskrypcją, a ustępuje wyłącznie zmiennej DANACO_CACHE_TTL_FORCE_5M. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
+      "Czas życia znaczników cache dla żądań podagentów, czyli źródeł niewymienionych w zmiennej DANACO_CACHE_ONE_HOUR_SOURCES. Wartość ma pierwszeństwo przed ustawieniami, definicją agenta i subskrypcją, a ustępuje wyłącznie zmiennej DANACO_CACHE_TTL_FORCE_5M. Ta sama zmienna w pliku danaco.settings.json jest ustawieniem: wartość środowiska równa wpisowi pliku liczy się jako ustawienie. Dopuszczalne wartości to 5m i 1h. Brak wartości oznacza brak nadpisania.",
     effect:
       "Zmiana obowiązuje od następnego wywołania narzędzia wysyłającego żądanie. Wartość spoza dopuszczalnego zbioru jest ignorowana, jakby nie została ustawiona.",
     execution: "brak",

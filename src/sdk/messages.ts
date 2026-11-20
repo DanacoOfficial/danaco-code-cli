@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -188,7 +189,7 @@ class Messages {
 
   #requestFor(input: MessageCreateParams, options: CallOptions, timeoutMs: number, path: string): RequestOptions {
     assertVersionContract(input, this.#keys.apiVersion);
-    const params = this.#withIdentity(input);
+    const params = this.withIdentity(input);
     const request: RequestOptions = {
       method: "post",
       path,
@@ -204,8 +205,11 @@ class Messages {
     return request;
   }
 
-  /** Na torze subskrypcyjnym wstawia literał tożsamości jako blok[0] `system` (bez mutacji wejścia). */
-  #withIdentity(params: MessageCreateParams): MessageCreateParams {
+  /**
+   * Na torze subskrypcyjnym wstawia literał tożsamości jako blok[0] `system` (bez mutacji wejścia);
+   * wynik ma `system` wysyłany na drut, a ponowne wywołanie go nie zmienia.
+   */
+  withIdentity(params: MessageCreateParams): MessageCreateParams {
     if (!this.#gate.identityGateEnabled || this.#gate.pathKind !== "subscription") return params;
     return { ...params, system: ensureSanctionedIdentity(params.system, this.#keys.identityLiteral) };
   }

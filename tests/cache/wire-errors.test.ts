@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,7 +6,7 @@
 // Testy klasyfikacji błędów 400 i 413 oraz degradacji znaczników.
 
 import { expect, test } from "bun:test";
-import { MarkerDegradation, classifyWireError, isCacheControlFieldError } from "../../src/cache/wire-errors.ts";
+import { MarkerDegradation, classifyWireError, isBetaRefusal, isCacheControlFieldError } from "../../src/cache/wire-errors.ts";
 
 test("wire-errors: a 400 naming an unknown cache_control field is classified while ttl, system block and tool_result messages are not", () => {
   expect(isCacheControlFieldError("messages.0.content.0.cache_control: Extra inputs are not permitted")).toBe(true);
@@ -24,26 +25,34 @@ test("wire-errors: system role in the middle of the conversation and 413 prompt 
   expect(classifyWireError(500, "cache_control not permitted")).toBeUndefined();
 });
 
-test("wire-errors: the end mark retry happens once and a second rejection spends the machine", () => {
+test("wire-errors: a 400 naming cache_control without a marked api_system message is not degraded", () => {
   const machine = new MarkerDegradation();
-  const placement = { systemMarkedBeforeLast: true, apiSystemTailMarked: false, hasSecondMarker: true };
-  expect(machine.onError(400, "cache_control not permitted", placement)).toBe("retry:prompt-end-mark");
-  expect(machine.endMarkState).toBe("retrying");
-  expect(machine.onError(400, "cache_control not permitted", placement)).toBeUndefined();
-  expect(machine.endMarkState).toBe("spent");
-  expect(machine.onError(400, "cache_control not permitted", placement)).toBeUndefined();
+  expect(machine.onError(400, "messages.0.content.0.cache_control: Extra inputs are not permitted", { apiSystemMarked: false })).toBeUndefined();
+  expect(machine.state()).toEqual({ apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: false });
 });
 
 test("wire-errors: a proxy rejecting the api_system tail marker demotes it permanently for the conversation", () => {
   const machine = new MarkerDegradation();
-  const placement = { systemMarkedBeforeLast: false, apiSystemTailMarked: true, hasSecondMarker: false };
+  const placement = { apiSystemMarked: true };
   expect(machine.canMarkApiSystem()).toBe(true);
-  expect(machine.onError(400, "cache_control on system is not supported", placement)).toBe("retry:api-system-cache-demote");
-  expect(machine.canMarkApiSystem()).toBe(false);
   expect(machine.onError(400, "cache_control on system is not supported", placement)).toBeUndefined();
+  expect(machine.onError(400, "messages.2.content.0.cache_control: unknown field", placement)).toBe("retry:api-system-cache-demote");
+  expect(machine.canMarkApiSystem()).toBe(false);
+  expect(machine.onError(400, "messages.2.content.0.cache_control: unknown field", placement)).toBeUndefined();
   const fresh = new MarkerDegradation();
   fresh.markApiSystemUnsupported();
   expect(fresh.canMarkApiSystem()).toBe(false);
-  fresh.onRetrySucceeded();
-  expect(fresh.endMarkState).toBe("idle");
+  fresh.restore({ scopeRefused: true });
+  expect(fresh.state()).toEqual({ apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: true });
+});
+
+test("wire-errors: beta refusal is recognised from the rejected anthropic-beta values or the beta_header tag", () => {
+  const scope = "prompt-caching-scope-2026-01-05";
+  expect(isBetaRefusal(400, "Unexpected value(s) `" + scope + "`, `other-beta` for the `anthropic-beta` header.", scope)).toBe(true);
+  expect(isBetaRefusal(400, "invalid request (beta_header:" + scope + ")", scope)).toBe(true);
+  expect(isBetaRefusal(400, "Unexpected value(s) `other-beta` for the `anthropic-beta` header; " + scope + " is fine", scope)).toBe(false);
+  expect(isBetaRefusal(429, "Unexpected value(s) `" + scope + "` for the `anthropic-beta` header.", scope)).toBe(false);
+  const degradation = new MarkerDegradation();
+  degradation.refuseScope();
+  expect(degradation.state()).toEqual({ apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: true });
 });

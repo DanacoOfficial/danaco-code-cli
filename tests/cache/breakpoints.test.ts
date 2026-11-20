@@ -13,7 +13,7 @@ const cost = createCostModel({ read: 0.1, write5m: 1.25, write1h: 2 });
 const model = segmentStability({ T0: 0.95, T1: 0.8, T2: 0.4 });
 
 function block(id: string, segment: Segment, tokens: number): Block {
-  return { id, kind: "turn", text: "", tokens, hash: id, segment, pinned: false, age: 0 };
+  return { id, kind: "turn", tokens, hash: id, segment, pinned: false, age: 0 };
 }
 
 const blocks = [block("a", "T0", 4000), block("b", "T0", 2000), block("c", "T1", 3000), block("d", "T2", 500), block("e", "T2", 300)];

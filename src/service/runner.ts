@@ -57,6 +57,9 @@ import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } fr
 import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
 import { createSessionState, takeDenials } from "./state.ts";
 import type { SessionState } from "./state.ts";
+import { cacheStatusRow } from "../view/cache-panel.ts";
+import type { CacheInspection } from "../cache/inspection.ts";
+import { normalizeUsage } from "../cache/usage.ts";
 
 /**
  * Zdarzenia tury: zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
@@ -83,6 +86,7 @@ interface ServiceEngine {
   plugins?: InitPlugin[];
   reloadPlugins?(): string;
   reloadSkills?(): string;
+  cache?(): CacheInspection;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -290,6 +294,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     turns: 0,
     contextTokens: lastContextTokens,
     contextLimit: options.limits(state.model).contextWindow,
+    cache: engine.cache?.(),
   });
 
   // Efekty nieobsługiwane przez usługę są pomijane; tekst polecenia i tak trafia do klienta.
@@ -353,11 +358,12 @@ async function runService(options: ServiceOptions): Promise<number> {
       return false;
     }
     const panel = runPanelEffect(outcome.effect, turn.row);
+    const view = panel?.view ?? outcome.view;
     writer.write({
       type: "system",
       subtype: "local_command_output",
       content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? outcome.text,
-      ...(panel?.view === undefined ? {} : { view: panel.view }),
+      ...(view === undefined ? {} : { view }),
       uuid: options.newUuid(),
       session_id: sessionId,
     });
@@ -436,10 +442,8 @@ async function runService(options: ServiceOptions): Promise<number> {
         const spent = options.cost?.(message.model, message.usage) ?? 0;
         addUsage(usage, message.model, message.usage, limits, spent);
         addUsage(sessionUsage, message.model, message.usage, limits, spent);
-        lastContextTokens =
-          message.usage.input_tokens +
-          (message.usage.cache_read_input_tokens ?? 0) +
-          (message.usage.cache_creation_input_tokens ?? 0);
+        const normalized = normalizeUsage(message.usage);
+        lastContextTokens = normalized.inputTokens + normalized.cacheReadTokens + normalized.cacheCreationTokens;
         writer.write({
           type: "assistant",
           message,
@@ -474,6 +478,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     }
     const durationMs = Math.round(options.clock.monotonicNow() - started);
     current = undefined;
+    if (engine.cache) writer.write(cacheStatusRow(engine.cache(), options.newUuid(), sessionId, options.clock.now()));
     writer.write(
       buildResult({
         end,
