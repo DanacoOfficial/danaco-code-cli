@@ -45,6 +45,8 @@ import { createNativeLink } from "./native-link.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
 import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { connectOperator } from "./operator-link.ts";
+import { operatorSessions } from "../operator/session.ts";
 import { TurnDriver } from "./turns.ts";
 import type { FinishedTurn, SendOptions, TurnRecord, WakePort } from "./turns.ts";
 import { connectPrograms } from "../programs/connectors.ts";
@@ -447,6 +449,21 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     background: () => native.background(),
     compacted: () => native.compacted(),
   });
+  // Sesja Operatora dostaje sygnały tur, wejście wiadomości, model sesji i wydawanie kolejki poza końcem tury.
+  const operatorDirectory = session.dir;
+  const disconnectOperator = connectOperator({
+    session: operatorSessions.for(operatorDirectory),
+    signals,
+    driver,
+    history,
+    cwd: options.cwd,
+    instructions,
+    model: { stream: (params, abort) => client.messages.stream(params, { signal: abort }), sessionModel: () => model, maxTokens: () => keys.maxTokens },
+    native: () => native.attach().native,
+    sideEffects: (tool) => registry.get(tool)?.sideEffects,
+    release: (turnId) => native.release(turnId, native.background() === 0 && !inbox.wakeful),
+    now: () => Date.now(),
+  });
   let injected = 0;
   registerConversation(
     session.id,
@@ -503,6 +520,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     signals,
     turns: () => driver.turns(),
     async close(reason) {
+      disconnectOperator();
+      operatorSessions.close(operatorDirectory);
       await native.close(reason);
       releaseLoopSignals(session.id);
       releaseConversation(session.id);

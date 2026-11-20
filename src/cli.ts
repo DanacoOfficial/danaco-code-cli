@@ -29,6 +29,7 @@ import { localServer } from "./launcher/profiles.ts";
 import { readLauncherConfig } from "./launcher/keys.ts";
 import { bootSession } from "./launcher/boot.ts";
 import { runSlash } from "./launcher/slash.ts";
+import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
 import { runLogin } from "./launcher/login.ts";
 import { createBuiltinRegistry } from "./commands/index.ts";
@@ -372,7 +373,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     });
     const engine = booted.engine;
     if (reader) {
-      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime };
+      const operator = operatorHost({ env: effectiveEnv, cwd, session: engine.session, permission, emit: options.emit }, "terminal");
+      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator };
       const login = (name: string): Promise<string> =>
         runLogin({
           env: effectiveEnv,

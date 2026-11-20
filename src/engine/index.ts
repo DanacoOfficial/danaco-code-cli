@@ -12,3 +12,4 @@ export * from "./deliveries.ts";
 export * from "./turns.ts";
 export * from "./native-link.ts";
 export * from "./conversation.ts";
+export * from "./operator-link.ts";

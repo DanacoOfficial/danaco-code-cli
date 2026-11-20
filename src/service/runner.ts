@@ -49,6 +49,8 @@ import type {
   RunToolResult,
   UserInputRow,
 } from "./protocol.ts";
+import { OPERATOR_SUBTYPES, createOperatorRequests, isOperatorRow, operatorEventRow } from "./operator.ts";
+import type { OperatorHost } from "../operator/host.ts";
 import { createControlRequests } from "./requests.ts";
 import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } from "./results.ts";
 import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
@@ -131,6 +133,8 @@ interface ServiceOptions {
   runTool?(request: ToolRunRequest): Promise<ToolRunOutcome>;
   announceAtStart?: boolean;
   agents?: AgentsPort;
+  /** Wejście Operatora sesji; dostępne po utworzeniu sesji przez `createEngine`. */
+  operator?(): OperatorHost | undefined;
   applicationServers?: readonly string[] | null;
   commands?: CommandRegistry;
   outputFilter?: (row: Record<string, unknown>) => Record<string, unknown> | undefined;
@@ -240,6 +244,9 @@ async function runService(options: ServiceOptions): Promise<number> {
   }
   sessionId = engine.session.id;
   state.model = engine.model;
+  const operator = options.operator?.();
+  const operatorRequests = createOperatorRequests(operator);
+  const stopOperatorEvents = operator?.session.subscribe((event) => writer.write(operatorEventRow(event, options.newUuid(), sessionId)));
   const queue: QueuedTurn[] = [];
   const pendingTools = new Set<Promise<void>>();
   let drain: Promise<void> = Promise.resolve();
@@ -318,6 +325,13 @@ async function runService(options: ServiceOptions): Promise<number> {
     return undefined;
   };
 
+  /** Polecenie Operatora wykonuje się wyłącznie dla wiersza wejścia klienta; wynik narzędzia nadchodzi zdarzeniem. */
+  const runOperatorEffect = (effect: CommandEffect | undefined, row: UserInputRow): string | undefined => {
+    if (effect?.kind !== "operatorTool") return undefined;
+    if (operator === undefined || !isOperatorRow(row)) return "Operator command rejected: the input does not come from the Operator channel.";
+    return operator.command(effect).text;
+  };
+
   /**
    * Polecenie lokalne kończy się wierszem wyniku jak tura, aby klient mógł rozpoznać jego zakończenie.
    */
@@ -332,7 +346,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     writer.write({
       type: "system",
       subtype: "local_command_output",
-      content: outcome.text,
+      content: runOperatorEffect(outcome.effect, turn.row) ?? outcome.text,
       uuid: options.newUuid(),
       session_id: sessionId,
     });
@@ -601,6 +615,10 @@ async function runService(options: ServiceOptions): Promise<number> {
       respond(row.request_id, handleAgentsRequest(row.request, options.agents));
       return;
     }
+    if (OPERATOR_SUBTYPES.includes(subtype)) {
+      respond(row.request_id, operatorRequests(row.request));
+      return;
+    }
     if (subtype === "side_question") {
       const forkArgs = options.forkArguments ?? [];
       const running = handleSideQuestion(row.request, sessionId, forkArgs, options.forkRunner)
@@ -767,6 +785,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   stopWake?.();
   stopDeliveries?.();
   await Promise.all(pendingTools);
+  stopOperatorEvents?.();
   await engine.close?.(fatal === undefined ? "service ended" : "service input failed");
   keepAlive?.();
   return fatal === undefined ? 0 : 1;
