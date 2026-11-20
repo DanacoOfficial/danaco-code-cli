@@ -8,6 +8,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { describeArtifact, writeChecksums } from "./build-artifacts.ts";
+import type { ArtifactReport } from "./build-artifacts.ts";
 import { OUTPUT_RELATIVE_PATH, generateModule } from "./embed-resources.ts";
 
 interface BuildTarget {
@@ -48,18 +50,30 @@ function outputFileFor(bunTarget: string): string {
   return `${OUTPUT_PREFIX}-${bunTarget.replace(/^bun-/, "")}${suffix}`;
 }
 
-function resolveTargets(): string[] {
+/** Cel kompilacji odpowiadający systemowi i architekturze hosta budowy. */
+function hostTarget(): string {
+  const system = process.platform === "win32" ? "windows" : process.platform;
+  return `bun-${system}-${process.arch}`;
+}
+
+/**
+ * Wyznacza cele kompilacji. Zmienna DANACO_BUILD_TARGETS ma pierwszeństwo; przełącznik `--all`
+ * wybiera wszystkie obsługiwane cele; bez nich budowany jest wyłącznie cel hosta.
+ */
+function resolveTargets(all: boolean): string[] {
   const configured = env(TARGETS_VARIABLE);
-  if (configured === undefined) return [...DEFAULT_TARGETS];
-  return configured
-    .split(",")
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+  if (configured !== undefined) {
+    return configured
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+  }
+  return all ? [...DEFAULT_TARGETS] : [hostTarget()];
 }
 
 function buildPlan(argv: string[]): BuildPlan {
   const dryRun = argv.includes("--dry-run") || argv.includes("--list");
-  const targets = resolveTargets().map((bunTarget) => ({ bunTarget, outputFile: outputFileFor(bunTarget) }));
+  const targets = resolveTargets(argv.includes("--all")).map((bunTarget) => ({ bunTarget, outputFile: outputFileFor(bunTarget) }));
   return {
     entry: env(ENTRY_VARIABLE) ?? DEFAULT_ENTRY,
     outputDirectory: env(OUTPUT_DIR_VARIABLE) ?? DEFAULT_OUTPUT_DIRECTORY,
@@ -123,12 +137,20 @@ function embedResources(): void {
 
 function runPlan(plan: BuildPlan): void {
   if (!plan.dryRun) embedResources();
+  const reports: ArtifactReport[] = [];
   for (const target of plan.targets) {
     const args = commandFor(plan, target);
     process.stdout.write(`bun ${args.join(" ")}\n`);
     if (plan.dryRun) continue;
     execFileSync("bun", args, { cwd: REPOSITORY, stdio: "inherit" });
+    const report = describeArtifact(resolve(REPOSITORY, plan.outputDirectory, target.outputFile), target.bunTarget);
+    process.stdout.write(`artefakt ${target.outputFile}: ${report.sizeBytes} B, format ${report.format}, SHA-256 ${report.sha256}\n`);
+    if (!report.formatOk) {
+      throw new Error(`artefakt ${target.outputFile} ma format ${report.format}, oczekiwano ${report.expected}`);
+    }
+    reports.push(report);
   }
+  if (reports.length > 0) writeChecksums(resolve(REPOSITORY, plan.outputDirectory), reports);
 }
 
 runPlan(buildPlan(process.argv.slice(2)));
