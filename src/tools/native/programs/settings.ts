@@ -14,11 +14,15 @@
 
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { programsRoot, systemStatePath } from "../../../hooks/danaco/guards/host-slots.ts";
 import type { EnvSource } from "../core/index.ts";
 
-const NEXUS_CATALOG = "/danaco-nexus/danaco-programs/catalog";
-/** Ścieżka serwera programów wspólna z MCP (`DANACO_EXCHANGE_DIR`); nazwa katalogu nie jest nazwą narzędzia ani parametru. */
-const DEFAULT_EXCHANGE = "/danaco-nexus/danaco-cache/system/programs-jobs";
+/** Podkatalog katalogu programów z indeksem programów i kartami. */
+const CATALOG_SUBDIRECTORY = "catalog";
+/** Podkatalog wymiany zadań we wspólnym katalogu stanu (`DANACO_EXCHANGE_DIR`); nie jest nazwą narzędzia ani parametru. */
+const EXCHANGE_SUBDIRECTORY = "programs-jobs";
+/** Neutralna nazwa katalogu wyników uruchomień względem katalogu roboczego (`DANACO_PROGRAMS_RESULTS_DIR`). */
+const DEFAULT_RESULTS_DIRECTORY = "program-results";
 /** Ścieżka logiczna katalogu danych katalogu programów, odczytywanych loaderem zasobów. */
 const DATA_RESOURCES = "tools/native/programs/data";
 
@@ -31,11 +35,14 @@ type CardGate = "block" | "warn" | "off";
  * dla uruchomień oraz progi synchronizacji kopii katalogu.
  */
 interface ProgramsSettings {
+  /** Nazwa hosta serwera programów; pusta, gdy host nie jest skonfigurowany (tryb lokalny). */
   nexus: string;
   remote: boolean;
   catalog: string;
   nexusCatalog: string;
   exchange: string;
+  /** Katalog wyników uruchomień: ścieżka bezwzględna albo względna wobec katalogu roboczego. */
+  resultsDirectory: string;
   assignmentFile: string;
   /** Plik podkategorii wskazany przez operatora; pusta wartość oznacza zasób dołączony do programu. */
   subcategoriesFile: string;
@@ -63,8 +70,10 @@ function cardGate(env: EnvSource): CardGate {
 
 /**
  * Odczytuje ustawienia grupy programów katalogu ze zmiennych środowiskowych oraz obszaru sesji.
- * Tryb pracy jest ustalany na podstawie zmiennej konfiguracji albo przez porównanie nazwy maszyny
- * z adresem serwera programów; w trybie zdalnym indeks katalogu wskazuje kopię w obszarze sesji.
+ * Tryb zdalny wymaga skonfigurowanego hosta serwera programów (`DANACO_NEXUS_HOST`): bez hosta, czyli
+ * w profilu samodzielnym, programy działają lokalnie i nie powstaje żadne połączenie ssh ani rsync.
+ * Tryb ustala zmienna konfiguracji albo porównanie nazwy maszyny z hostem serwera programów; w trybie
+ * zdalnym indeks katalogu wskazuje kopię w obszarze sesji.
  *
  * @param env Źródło zmiennych środowiskowych wywołania.
  * @param area Ścieżka obszaru grupy programów w katalogu sesji; w trybie zdalnym mieści kopię
@@ -72,15 +81,17 @@ function cardGate(env: EnvSource): CardGate {
  * @returns Komplet ustawień grupy programów obowiązujących dla danego wywołania.
  */
 function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {
-  const nexus = env["DANACO_NEXUS_HOST"] || "danaco-nexus";
+  const nexus = env["DANACO_NEXUS_HOST"] || "";
   const mode = (env["DANACO_PROGRAMS_MODE"] ?? "").toLowerCase() || (hostname() === nexus ? "local" : "remote");
-  const remote = mode !== "local";
+  const remote = nexus !== "" && mode !== "local";
+  const localCatalog = join(programsRoot(env), CATALOG_SUBDIRECTORY);
   return {
     nexus,
     remote,
-    catalog: env["DANACO_CATALOG"] || (remote ? join(area, "catalog") : NEXUS_CATALOG),
-    nexusCatalog: env["DANACO_TOOLS_PROGRAMS_NEXUS_CATALOG"] || NEXUS_CATALOG,
-    exchange: env["DANACO_EXCHANGE_DIR"] || DEFAULT_EXCHANGE,
+    catalog: env["DANACO_CATALOG"] || (remote ? join(area, "catalog") : localCatalog),
+    nexusCatalog: env["DANACO_TOOLS_PROGRAMS_NEXUS_CATALOG"] || localCatalog,
+    exchange: env["DANACO_EXCHANGE_DIR"] || systemStatePath(EXCHANGE_SUBDIRECTORY, env),
+    resultsDirectory: env["DANACO_PROGRAMS_RESULTS_DIR"] || DEFAULT_RESULTS_DIRECTORY,
     assignmentFile: env["DANACO_ASSIGNMENT"] ?? "",
     subcategoriesFile: env["DANACO_TOOLS_PROGRAMS_SUBCATEGORIES_FILE"] ?? "",
     lineChars: numberSetting(env, "LINE_CHARS", 90, 20),
@@ -95,7 +106,7 @@ function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {
   };
 }
 
-export { NEXUS_CATALOG, DATA_RESOURCES, readProgramsSettings };
+export { CATALOG_SUBDIRECTORY, DEFAULT_RESULTS_DIRECTORY, DATA_RESOURCES, readProgramsSettings };
 export type { ProgramsSettings, CardGate };
 
 // -----------------------------------------------------------------------------

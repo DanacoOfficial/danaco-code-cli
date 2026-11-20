@@ -63,7 +63,7 @@ devops-kolejki-obserwowalnosc (15) — Kolejki komunikatów i obserwowalność u
 devops-pliki-katalogi (16) — Podstawowe operacje na plikach i katalogach. Zawierają kopiowanie, przenoszenie…
 devops-archiwa-sumy (13) — Archiwa, sumy kontrolne i wyszukiwanie plików. Skupia tar, gzip, zip, 7z i unar, sumy…
 devops-powloka-system (16) — Powłoka, procesy i stan systemu. Gromadzi Bash i 
-[pominięto 35 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-BJRzRp/native/results/work-11.txt]
+[pominięto 35 zn.; pełny wynik: <katalog sesji>/native/results/work-11.txt]
 ```
 
 Programy podkategorii `devops-archiwa-sumy` (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -84,7 +84,7 @@ mount — Wypisuje zamontowane systemy plików z urządzeniem, typem i opcjami, 
 sha256sum — Liczy i sprawdza sumy kontrolne SHA-256: -c sprawdza listę, --ignore-missing obsługuje…
 sync — Wymusza zapis na dysk danych czekających w pamięci podręcznej jądra: dla wskazanych…
 tar [karta] — Pakuje katalogi do
-[pominięto 258 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-11.txt]
+[pominięto 258 zn.; pełny wynik: <katalog sesji>/native/results/work-11.txt]
 ```
 
 Programy kategorii pasujące do słów „archiwum tar”, od najtrafniejszego (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -104,7 +104,7 @@ syft [devops][karta] — syft 1.54.0: SBOM (wykaz składników z wersjami, PURL 
 unzip [devops] — Rozpakowuje archiwa ZIP (Info-ZIP UnZip 6.00): -d katalog, -o/-n nadpisywanie, -l lista…
 gunzip [devops] — Rozpakowuje pliki .gz (gzip 1.14): -k z zachowaniem .gz, -c na wyjście, -t test…
 ansible-inventory [devops][karta] — Pokazu
-[pominięto 2350 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-28.txt]
+[pominięto 2350 zn.; pełny wynik: <katalog sesji>/native/results/work-28.txt]
 ```
 
 ## Zasady działania

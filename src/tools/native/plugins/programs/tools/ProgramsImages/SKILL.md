@@ -77,7 +77,7 @@ djxl — Dekoduje pliki JPEG XL do PNG, APNG, PPM, PFM albo JPEG, w 8 lub 16 bit
 heif-dec — Dekoduje zdjęcia HEIC i HEIF z iPhone'a oraz obrazy AVIF do JPEG, PNG, TIFF albo Y4M…
 jxlinfo — Wypisuje parametry pliku JPEG XL bez dekodowania pikseli: wymiary, tryb stratny albo…
 rimage [karta] — Wsadowo optymalizuje i skaluje zdjęcia jednym poleceniem koderami MozJPEG, WebP, AV
-[pominięto 3 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-20.txt]
+[pominięto 3 zn.; pełny wynik: <katalog sesji>/native/results/work-20.txt]
 ```
 
 Programy kategorii pasujące do słów „konwersja do webp”, od najtrafniejszego (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -97,7 +97,7 @@ rimage [images][karta] — rimage 0.14.0: wsadowa optymalizacja i skalowanie zdj
 dssim [images][karta] — Percepcyjna różnica obrazów (SSIM w Lab, wieloskalowo) — wybór najniższej jakości…
 exiv2 [images][karta] — exiv2 0.28.8: odczyt, zapis i usuwanie metadanych Exif, IPTC i XMP zdjęć (JPEG, PNG…
 gmic [imag
-[pominięto 1688 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-30.txt]
+[pominięto 1688 zn.; pełny wynik: <katalog sesji>/native/results/work-30.txt]
 ```
 
 ## Zasady działania

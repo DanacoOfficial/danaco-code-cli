@@ -48,7 +48,7 @@ Narzędzia nie mają poleceń wewnętrznych (jedno narzędzie to jedna operacja)
 
 ## Ścieżka `programs-jobs`
 
-Wartość domyślna `DANACO_EXCHANGE_DIR` to `/danaco-nexus/danaco-cache/system/programs-jobs`. Jest to katalog serwera programów założony przez administratora (prawa `1777`, konto `root`) i używany przez program MCP (`programs/danaco_programs/server.py`, stała `EXCHANGE`). Zadania zdalne zakładają w nim podkatalogi `<konto>/<host>/<uruchomienie>`; inna nazwa domyślna wskazywałaby katalog, który na serwerze nie istnieje, i zerwałaby zgodność z MCP oraz z konfiguracją serwera. Nazwa występuje wyłącznie jako wartość ścieżki w `settings.ts` i w dokumentacji: nie jest nazwą narzędzia, parametru ani polecenia i nie pojawia się w opisach narzędzi ani w wynikach trybu lokalnego. Operator zmienia ją zmienną `DANACO_EXCHANGE_DIR` po założeniu katalogu o innej nazwie na serwerze.
+Wartość domyślna `DANACO_EXCHANGE_DIR` to `<katalog stanu>/system/programs-jobs` (na serwerze Danaco katalog danych podręcznych serwera programów). Jest to katalog serwera programów założony przez administratora (prawa `1777`, konto `root`) i używany przez program MCP (`programs/danaco_programs/server.py`, stała `EXCHANGE`). Zadania zdalne zakładają w nim podkatalogi `<konto>/<host>/<uruchomienie>`; inna nazwa domyślna wskazywałaby katalog, który na serwerze nie istnieje, i zerwałaby zgodność z MCP oraz z konfiguracją serwera. Nazwa występuje wyłącznie jako wartość ścieżki w `settings.ts` i w dokumentacji: nie jest nazwą narzędzia, parametru ani polecenia i nie pojawia się w opisach narzędzi ani w wynikach trybu lokalnego. Operator zmienia ją zmienną `DANACO_EXCHANGE_DIR` po założeniu katalogu o innej nazwie na serwerze.
 
 ## Zgodność z MCP
 

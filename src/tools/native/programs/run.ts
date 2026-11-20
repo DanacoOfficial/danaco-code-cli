@@ -248,7 +248,7 @@ async function programsRun(input: RunInput, context: ToolContext): Promise<ToolR
   const alarm = commandAlarm(input.command, input.intended ?? []);
   if (alarm.text !== "") return { text: alarm.text, isError: true, data: { type: "blocked" } };
   const name = runName(context);
-  const resultsDir = resultsDirectory(context, input.results_dir, name, input.replace === true);
+  const resultsDir = resultsDirectory(context, input.results_dir, name, input.replace === true, access.settings.resultsDirectory);
   await permit(context, input);
   const granted = await HEAVY.acquire(access.settings.runParallel, context.signal, (position) => context.emit("w kolejce zadań ciężkich: " + String(position)));
   if (!granted) return { text: "STOP · zatrzymano przed uruchomieniem polecenia", isError: true, data: { type: "error" } };
@@ -285,7 +285,7 @@ const runTool = defineTool<RunInput>({
     properties: {
       command: { type: "string", minLength: 1, maxLength: 20000, description: "Polecenie bash wykonywane w $OUTPUT_DIR; pliki wejściowe leżą w $INPUT_DIR. Domyślnie brak (wymagany)." },
       files: { type: "array", maxItems: 100, items: { type: "string", minLength: 1 }, description: "Pliki lub katalogi udostępniane w $INPUT_DIR; nazwy muszą być różne. Domyślnie brak plików." },
-      results_dir: { type: "string", maxLength: 4096, description: "Katalog, do którego trafia zawartość $OUTPUT_DIR. Domyślnie nexus-results/<nazwa uruchomienia> w katalogu roboczym." },
+      results_dir: { type: "string", maxLength: 4096, description: "Katalog, do którego trafia zawartość $OUTPUT_DIR. Domyślnie program-results/<nazwa uruchomienia> w katalogu roboczym (katalog zmienia DANACO_PROGRAMS_RESULTS_DIR)." },
       timeout_s: { type: "integer", minimum: 10, maximum: 86400, description: "Limit czasu polecenia w sekundach. Domyślnie 3600." },
       keep_work: { type: "boolean", description: "Zostawia katalog roboczy uruchomienia (input i output) po przeniesieniu wyników. Domyślnie false." },
       expect_files: { type: "array", maxItems: 50, items: { type: "string", minLength: 1 }, description: "Wzorce plików (`*`, `**`, `?`), które muszą powstać w results_dir; brak oznacza błąd z wykazem. Domyślnie brak." },

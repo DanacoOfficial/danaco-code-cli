@@ -36,7 +36,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagany jest tylko `
 |---|---|---|---|
 | `command` | string | tak | Polecenie bash, od 1 do 20000 znaków, wykonywane w `$OUTPUT_DIR` w powłoce logowania; pliki wejściowe czyta z `$INPUT_DIR`. Potoki, przekierowania i kilka poleceń są dozwolone. |
 | `files` | array<string> | nie | Do 100 plików albo katalogów udostępnianych w `$INPUT_DIR` pod własną nazwą; ścieżka względna jest liczona od katalogu roboczego wywołania. Nazwy (ostatni człon ścieżki) muszą być różne. Domyślnie brak plików. |
-| `results_dir` | string | nie | Katalog, do którego trafia zawartość `$OUTPUT_DIR`, do 4096 znaków; ścieżka względna od katalogu roboczego. Domyślnie `nexus-results/<data-godzina>-work-N` w katalogu roboczym. |
+| `results_dir` | string | nie | Katalog, do którego trafia zawartość `$OUTPUT_DIR`, do 4096 znaków; ścieżka względna od katalogu roboczego. Domyślnie `program-results/<data-godzina>-work-N` w katalogu roboczym (katalog bazowy zmienia `DANACO_PROGRAMS_RESULTS_DIR`). |
 | `timeout_s` | integer | nie | Limit czasu polecenia w sekundach, od 10 do 86400. Domyślnie 3600. |
 | `keep_work` | boolean | nie | `true` zostawia katalog roboczy uruchomienia (`input` i `output`) i dopisuje do wyniku wiersz `katalog roboczy: …`. Domyślnie `false`. |
 | `expect_files` | array<string> | nie | Do 50 wzorców plików (`*`, `**`, `?`), które muszą powstać w katalogu wyników; wzorzec bez `/` jest dopasowywany także do samej nazwy pliku w podkatalogu. Brak daje wiersz `BRAK oczekiwanych plików: …` i wynik z błędem. Domyślnie brak. |
@@ -59,7 +59,7 @@ Zależności i znaczenie wartości:
 - `max_mem_mb` i `max_cpu_s` ograniczają każdy proces polecenia osobno, nie sumę procesów.
 - Dwa pliki wejściowe o tej samej nazwie z różnych katalogów kończą wywołanie błędem `ERR invalid_argument: … nazwy muszą być różne; powtórzone: …`.
 - Domyślnie działa jedno uruchomienie naraz; liczbę równoległych uruchomień ustala Operator.
-- Pusty katalog wyników założony domyślnie jest usuwany (razem z pustym katalogiem `nexus-results`), a wiersz stanu nie podaje wtedy ścieżki; katalog z `results_dir` zostaje zawsze.
+- Pusty katalog wyników założony domyślnie jest usuwany (razem z pustym katalogiem `program-results`), a wiersz stanu nie podaje wtedy ścieżki; katalog z `results_dir` zostaje zawsze.
 - Niepoprawne `progress_regex` daje `ERR invalid_argument: Niepoprawne progress_regex: …`, a katalog wyników, którego nie da się założyć, `ERR results_dir: Nie można założyć katalogu wyników …`; oba przed uruchomieniem polecenia.
 - Kontrolę kart ustawia Operator zmienną `DANACO_TOOLS_PROGRAMS_CARD_GATE`: `block` (domyślnie), `warn` (polecenie rusza, a wynik dostaje wiersz `karty nieodczytane: …`) albo `off`.
 
@@ -82,7 +82,7 @@ Pierwsze użycie programu w sesji: wywołanie jest wstrzymane, wynik zawiera kar
 
 ```text
 ERR card_required: polecenie nie zostało uruchomione; karty programów (gron) są poniżej i zostały zapisane jako odczytane. Sprawdź polecenie i powtórz wywołanie.
-gron [data] dev (0.7.1) /danaco-nexus/danaco-programs/bin/gron etag=b520fd4e
+gron [data] dev (0.7.1) <korzeń programów>/bin/gron etag=b520fd4e
 Wywołanie (przykład): gron dane.json | grep cena | gron --ungron
 Pułapki:
 - Wybrany element tablicy po gron -u ma przed sobą null w miejscu pominiętych indeksów — pojedynczy element bierz z jq.
@@ -107,7 +107,7 @@ To samo wywołanie powtórzone bez zmian: plik wynikowy w katalogu wyników.
 ```
 
 ```text
-EXIT 0 · 0,0 s · 1 plik 57 B → /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/wynik
+EXIT 0 · 0,0 s · 1 plik 57 B → /home/uzytkownik/projekt/wynik
 sciezki.txt 57 B
 ```
 
@@ -118,7 +118,7 @@ Ponowny zapis do katalogu z zawartością bez `replace`:
 ```
 
 ```text
-ERR results_exist: Katalog wyników /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/wynik zawiera 1 poz. Podaj replace=true (poprzednia zawartość trafi do kosza sesji) albo inny results_dir.
+ERR results_exist: Katalog wyników /home/uzytkownik/projekt/wynik zawiera 1 poz. Podaj replace=true (poprzednia zawartość trafi do kosza sesji) albo inny results_dir.
 ```
 
 Zastąpienie wyników z kontrolą plików: brakuje pliku pasującego do `*.csv`, a poprzednia zawartość jest w koszu sesji:
@@ -127,9 +127,9 @@ Zastąpienie wyników z kontrolą plików: brakuje pliku pasującego do `*.csv`,
 {
   "command": "jq -r .wersja $INPUT_DIR/dane.json > wersja.txt",
   "files": [
-    "/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/dane.json"
+    "/home/uzytkownik/projekt/dane.json"
   ],
-  "results_dir": "/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/wynik",
+  "results_dir": "/home/uzytkownik/projekt/wynik",
   "replace": true,
   "expect_files": [
     "wersja.txt",
@@ -139,7 +139,7 @@ Zastąpienie wyników z kontrolą plików: brakuje pliku pasującego do `*.csv`,
 ```
 
 ```text
-EXIT 0 · 0,0 s · 1 plik 6 B → /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/wynik
+EXIT 0 · 0,0 s · 1 plik 6 B → /home/uzytkownik/projekt/wynik
 wersja.txt 6 B
 BRAK oczekiwanych plików: *.csv
 poprzednia zawartość katalogu wyników w koszu sesji: op-1 (Undo)
@@ -149,18 +149,18 @@ Polecenie zapisujące poza `$OUTPUT_DIR`: alarm, polecenie nie rusza:
 
 ```json
 {
-  "command": "jq -r .name $INPUT_DIR/dane.json > /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/notatka.txt",
+  "command": "jq -r .name $INPUT_DIR/dane.json > /home/uzytkownik/projekt/notatka.txt",
   "files": [
-    "/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/dane.json"
+    "/home/uzytkownik/projekt/dane.json"
   ]
 }
 ```
 
 ```text
 !!! ALARM: POLECENIE ZMIENIA ALBO USUWA PLIKI POZA KATALOGIEM WYNIKÓW — NIE URUCHOMIONO !!!
-  - przekierowanie nadpisujące plik (>): jq -r .name $INPUT_DIR/dane.json > /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/notatka.txt
-Cele poza $OUTPUT_DIR: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/notatka.txt
-Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/notatka.txt"]
+  - przekierowanie nadpisujące plik (>): jq -r .name $INPUT_DIR/dane.json > /home/uzytkownik/projekt/notatka.txt
+Cele poza $OUTPUT_DIR: /home/uzytkownik/projekt/notatka.txt
+Jeżeli te zmiany są zamierzone, powtórz wywołanie z intended=["/home/uzytkownik/projekt/notatka.txt"]
 !!!
 ```
 
@@ -168,12 +168,12 @@ To samo polecenie z potwierdzeniem w `intended`, gdy plik celu już istnieje i j
 
 ```json
 {
-  "command": "jq -r .name $INPUT_DIR/dane.json > /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/notatka.txt",
+  "command": "jq -r .name $INPUT_DIR/dane.json > /home/uzytkownik/projekt/notatka.txt",
   "files": [
     "dane.json"
   ],
   "intended": [
-    "/danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/notatka.txt"
+    "/home/uzytkownik/projekt/notatka.txt"
   ]
 }
 ```
@@ -206,7 +206,7 @@ Postęp z wyrażenia regularnego i wynik bez wyjścia polecenia:
 ```
 
 ```text
-EXIT 0 · 0,0 s · 1 plik 21 B → /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/pp-probe/cwd/stan
+EXIT 0 · 0,0 s · 1 plik 21 B → /home/uzytkownik/projekt/stan
 stan.json 21 B
 ```
 

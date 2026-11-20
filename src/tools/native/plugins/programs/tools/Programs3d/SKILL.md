@@ -88,7 +88,7 @@ blender-produkt [3d][karta] — Blender z 17 dodatkami do renderu produktow: rig
 godot [3d][karta] — Godot 4.7.2 bez okna: gra lub interaktywna wizualizacja z kodu (sceny .tscn, GDScript z…
 pbrt [3d][karta] — Referencyjny renderer fizyczny pbrt-v4 na CPU: spektralne swiatlo, szklo z kaustykami…
 f
-[pominięto 1261 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-2.txt]
+[pominięto 1261 zn.; pełny wynik: <katalog sesji>/native/results/work-2.txt]
 ```
 
 ## Zasady działania

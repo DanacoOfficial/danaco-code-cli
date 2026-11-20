@@ -57,7 +57,7 @@ diagnostics-procesor-pamiec (12) — Obciążenie procesora, pamięci i procesó
 diagnostics-jadro-sledzenie (8) — Śledzenie jądra i procesów w czasie działania. Zawiera perf, bpftrace, strace, ltrace…
 diagnostics-dyski-sprzet (14) — Dyski, systemy plików i sprzęt serwera. Skupia df, du i dust, pomiary fio, opóźnienia…
 diagnostics-siec (13) — Diagnostyka sieci serwera. Gromadzi 
-[pominięto 171 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-24.txt]
+[pominięto 171 zn.; pełny wynik: <katalog sesji>/native/results/work-24.txt]
 ```
 
 Programy podkategorii `diagnostics-siec` (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -77,7 +77,7 @@ nethogs [karta] — Pokazuje na żywo ruch sieciowy na proces: ile każdy progra
 nstat [karta] — Pokazuje liczniki sieciowe jądra: wysłane segmenty i retransmisje TCP, przepełnienia i…
 ping [karta] — Sprawdza osiągalność hosta pakietami ICMP echo i mierzy stratę oraz opóźnienia (rtt min…
 ss [karta] — Pokazuje gniazda sieciowe serwera: porty nasłuchujące TC
-[pominięto 350 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-13.txt]
+[pominięto 350 zn.; pełny wynik: <katalog sesji>/native/results/work-13.txt]
 ```
 
 Programy kategorii pasujące do słów „zajętość dysku”, od najtrafniejszego (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -96,7 +96,7 @@ iotop-c [diagnostics][karta] — iotop-c 1.31: odczyt i zapis dysku na proces na
 numastat [diagnostics] — numastat 2.0.19 (numactl): liczniki numa_hit, numa_miss, local_node, other_node; -m…
 df [diagnostics] — Wolne i zajęte miejsce oraz i-węzły na systemach plików (GNU coreutils 9.7): -h, -i…
 fio [diagnostics][karta] — fio 3.43: pomiar wydajności dysków i systemów plików — przepustowość, IOPS i opóźn
-[pominięto 1168 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-14.txt]
+[pominięto 1168 zn.; pełny wynik: <katalog sesji>/native/results/work-14.txt]
 ```
 
 ## Zasady działania

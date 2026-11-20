@@ -90,7 +90,7 @@ mat2 [security][karta] — Usuwa metadane (autor, GPS, oprogramowanie, komentarz
 msodde [security][karta] — Wyszukuje i wyciąga z dokumentów Office łącza DDE/DDEAUTO uruchamiające polecenia bez…
 yr [security][karta] — yr (YARA-X 1.21.0): skan plików i katalogów regułami YARA — ciągi, bajty, wyrażenia…
 findsecbugs [security][karta] — Podatności OWASP w kodzie bajtowym Java i
-[pominięto 1158 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-26.txt]
+[pominięto 1158 zn.; pełny wynik: <katalog sesji>/native/results/work-26.txt]
 ```
 
 ## Zasady działania

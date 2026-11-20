@@ -5,6 +5,7 @@
 
 import { copyFileSync, appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { programsRoot } from "../../../../hooks/danaco/guards/host-slots.ts";
 import { MANIFEST_PATH, fileDigest, loadManifest } from "../assets.ts";
 import type { AssetEntry, AssetManifest } from "../assets.ts";
 import { readMediaSettings } from "../settings.ts";
@@ -28,6 +29,14 @@ interface PrepareOptions {
   out(text: string): void;
 }
 
+/** Znacznik korzenia katalogu programów w ścieżce źródła zasobu w wykazie. */
+const PROGRAMS_TOKEN = "{programs}";
+
+/** Ścieżka źródła zasobu: znacznik korzenia katalogu programów zastępuje `DANACO_PROGRAMS_ROOT` albo katalog domyślny. */
+function sourceOf(asset: AssetEntry, env: Record<string, string | undefined> = process.env): string {
+  return asset.source.split(PROGRAMS_TOKEN).join(programsRoot(env));
+}
+
 function voiceConfig(source: string): VoiceConfig {
   return JSON.parse(readFileSync(source.endsWith(".json") ? source : source + ".json", "utf8")) as VoiceConfig;
 }
@@ -35,14 +44,15 @@ function voiceConfig(source: string): VoiceConfig {
 /** Tworzy plik zasobu obok celu i podmienia cel jedną operacją. */
 function build(asset: AssetEntry, target: string): void {
   const staged = target + ".part";
+  const source = sourceOf(asset);
   mkdirSync(dirname(target), { recursive: true });
   if (asset.build === "link") {
-    symlinkSync(asset.source, staged);
+    symlinkSync(source, staged);
   } else if (asset.build === "voice_model") {
-    copyFileSync(asset.source, staged);
-    appendFileSync(staged, voiceMetadata(voiceConfig(asset.source)));
+    copyFileSync(source, staged);
+    appendFileSync(staged, voiceMetadata(voiceConfig(source)));
   } else {
-    writeFileSync(staged, voiceTokens(voiceConfig(asset.source)));
+    writeFileSync(staged, voiceTokens(voiceConfig(source)));
   }
   renameSync(staged, target);
 }
@@ -51,7 +61,7 @@ async function prepareAsset(asset: AssetEntry, options: PrepareOptions): Promise
   const target = join(options.dir, asset.file);
   if (!existsSync(target)) {
     if (options.check) return "brak";
-    if (!existsSync(asset.source)) return "brak źródła " + asset.source;
+    if (!existsSync(sourceOf(asset))) return "brak źródła " + sourceOf(asset);
     build(asset, target);
   }
   const bytes = statSync(target).size;
@@ -96,5 +106,5 @@ async function main(argv: readonly string[], out: (text: string) => void): Promi
 
 if (import.meta.main) process.exit(await main(process.argv.slice(2), (text) => void process.stdout.write(text + "\n")));
 
-export { USAGE, main, prepare };
+export { USAGE, PROGRAMS_TOKEN, main, prepare, sourceOf };
 export type { PrepareOptions };

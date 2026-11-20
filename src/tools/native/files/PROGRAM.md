@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Klucz programu** | `files` |
-| **Katalog** | `/danaco-nexus/danaco-projects/danaco-code-mcp/native/files` (eksport `tools` z `index.ts`) |
-| **Licencja** | `/danaco-nexus/danaco-projects/danaco-code-mcp/native/files/LICENSE` |
+| **Katalog** | `native/files` (eksport `tools` z `index.ts`) |
+| **Licencja** | `native/files/LICENSE` |
 | **Rola** | odczyt plików i wyszukiwanie: treść tekstu, obrazu, PDF i notebooka, lista plików, przeszukiwanie treści, metadane ścieżek |
 | **Obszar sesji** | `$DANACO_SESSION/native/files/` (stan odczytów `read-state.json`, pełna treść odczytu wielu celów `read-work-N.txt`, obrazy stron PDF `pdf-work-N-pK.png`); proces usługowy `files-python-check` (stan w `$DANACO_SESSION/native/services/`) |
 | **Podkatalogi programu** | `write` (`Write`, `Edit`, `NotebookEdit`) i `delete` (`Delete`) — manifesty szczegółowe i pliki licencji w tych katalogach |
-| **Opis parametrów i ulepszeń** | `/danaco-nexus/danaco-projects/danaco-code-mcp/native/files/README.md` |
+| **Opis parametrów i ulepszeń** | `native/files/README.md` |
 
 ## Narzędzia
 
@@ -54,7 +54,7 @@ Narzędzia tego katalogu nie mają poleceń: każde wykonuje jedną operację, a
 
 ## Ustawienia Operatora
 
-Zmienne `DANACO_TOOLS_FILES_<NAZWA>`; wykaz z wartościami domyślnymi zawiera `/danaco-nexus/danaco-projects/danaco-code-mcp/native/files/README.md`, sekcja „Ustawienia Operatora”.
+Zmienne `DANACO_TOOLS_FILES_<NAZWA>`; wykaz z wartościami domyślnymi zawiera `native/files/README.md`, sekcja „Ustawienia Operatora”.
 
 ## Zgodność z MCP po przeglądzie
 

@@ -64,7 +64,7 @@ code-java (16) — Narzędzia JDK 21 do kompilacji, uruchamiania i pakowania pro
 code-jvm-dotnet (13) — Budowa i kontrola jakości projektów JVM oraz .NET. Zawiera Gradle i Maven, migracje…
 code-jvm-diagnostyka (12) — Diagnostyka i profilowanie działającej maszyny wirtualnej Javy. Skupia zrzuty wątków i…
 code-c-cpp (14) — Kompilowanie i 
-[pominięto 1351 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-BJRzRp/native/results/work-9.txt]
+[pominięto 1351 zn.; pełny wynik: <katalog sesji>/native/results/work-9.txt]
 ```
 
 Programy kategorii pasujące do słów „debugger”, od najtrafniejszego:
@@ -95,7 +95,7 @@ gofmt — Formatuje kod Go do jednego kanonicznego stylu bez opcji wyglądu: -l 
 goimports [karta] — Formatuje kod Go jak gofmt i naprawia listę importów: dopisuje brakujące, usuwa…
 golangci-lint [karta] — Uruchamia naraz zestaw linterów Go (117 dostępnych: errcheck, staticcheck, gosec…
 gopls [karta] — Bada i refaktoryzuje kod Go z wiersza poleceń jak edytor:
-[pominięto 453 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-7.txt]
+[pominięto 453 zn.; pełny wynik: <katalog sesji>/native/results/work-7.txt]
 ```
 
 ## Zasady działania

@@ -21,7 +21,7 @@
       "results_dir": {
         "type": "string",
         "maxLength": 4096,
-        "description": "Katalog, do którego trafia zawartość $OUTPUT_DIR. Domyślnie nexus-results/<nazwa uruchomienia> w katalogu roboczym."
+        "description": "Katalog, do którego trafia zawartość $OUTPUT_DIR. Domyślnie program-results/<nazwa uruchomienia> w katalogu roboczym (katalog zmienia DANACO_PROGRAMS_RESULTS_DIR)."
       },
       "timeout_s": {
         "type": "integer",

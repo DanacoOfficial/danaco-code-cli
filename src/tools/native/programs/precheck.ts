@@ -130,11 +130,12 @@ function progressPattern(source: string | undefined): RegExp | null {
  * @param requested Żądana ścieżka katalogu wyników albo wartość nieokreślona.
  * @param name Nazwa uruchomienia używana w ścieżce domyślnej.
  * @param replace Zezwolenie na katalog zawierający pliki.
+ * @param base Katalog domyślny wyników (`DANACO_PROGRAMS_RESULTS_DIR`), bezwzględny albo względny wobec katalogu roboczego.
  * @returns Ścieżka bezwzględna katalogu wyników dopuszczonego przez strażnicę.
  * @throws Błąd narzędzia, gdy katalog zawiera pliki, a zastąpienia nie dopuszczono.
  */
-function resultsDirectory(context: ToolContext, requested: string | undefined, name: string, replace: boolean): string {
-  const target = requested === undefined || requested.trim() === "" ? join(context.cwd, "nexus-results", name) : absolutePath(requested, context);
+function resultsDirectory(context: ToolContext, requested: string | undefined, name: string, replace: boolean, base: string): string {
+  const target = requested === undefined || requested.trim() === "" ? join(resolve(context.cwd, base), name) : absolutePath(requested, context);
   const directory = context.guard.check("write", target, context.cwd);
   let existing: string[] = [];
   try {
