@@ -1,0 +1,207 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// (c) 2026 Danaco Official. All rights reserved.
+// Danaco Code
+// Version: 1.1.0
+//
+// Cache sesji w potoku żądań: księga prompt-cache, diagnoza chybień, detektor pokrycia, audyt
+// ogona i degradacja znaczników. Wyniki trafiają do dziennika jako zdarzenia `cache.*`.
+
+import type { MessageCreateParams, MessageParam, Usage } from "../sdk/types.ts";
+import type { CacheKeys, Ttl } from "./keys.ts";
+import { assessCoverage } from "./coverage.ts";
+import type { CoverageState, CoverageVerdict } from "./coverage.ts";
+import { cacheBroke, compareFingerprints, diagnoseMiss, fingerprint } from "./miss-diagnosis.ts";
+import type { RequestFingerprint } from "./miss-diagnosis.ts";
+import type { TranscriptEntry } from "./placement.ts";
+import { createHasher } from "./prefix.ts";
+import type { Hasher } from "./prefix.ts";
+import { MAIN_LANE, createPromptCacheLedger } from "./prompt-cache-ledger.ts";
+import type { LedgerRecord, PromptCacheLedger } from "./prompt-cache-ledger.ts";
+import { CacheRecovery } from "./recovery.ts";
+import type { DegradedEvent } from "./recovery.ts";
+import { auditTail } from "./tail-audit.ts";
+import type { TailAudit } from "./tail-audit.ts";
+import { normalizeUsage } from "./usage.ts";
+import type { NormalizedUsage } from "./usage.ts";
+
+type CacheEventSink = (type: string, payload: unknown, requestId?: string) => void;
+
+/** Żądanie przyjęte przez model; brak źródła zapytania oznacza turę wątku głównego. */
+interface SettledRequest {
+  params: MessageCreateParams;
+  message: { usage: Usage };
+  requestId: string;
+  request: { querySource?: string; skipCacheWrite?: boolean };
+}
+
+interface CompactionNote {
+  mode: string;
+  reason?: string;
+}
+
+interface WireMarker {
+  where: "request" | "system" | "tools" | "messages";
+  index: number;
+  ttl?: string;
+  scope?: string;
+}
+
+interface LaneState {
+  print: RequestFingerprint;
+  read: number;
+  at: number;
+  ttl: Ttl;
+}
+
+interface CacheSessionOptions {
+  keys: CacheKeys;
+  sink: CacheEventSink;
+  history?: readonly { type: string; payload: unknown }[];
+  now?: () => number;
+  planner?: string;
+}
+
+const PROTOTYPE_PLANNER = "prototype";
+
+function markerAt(where: WireMarker["where"], index: number, block: unknown): WireMarker | undefined {
+  if (typeof block !== "object" || block === null) return undefined;
+  const control = (block as { cache_control?: unknown }).cache_control;
+  if (typeof control !== "object" || control === null) return undefined;
+  const { ttl, scope } = control as { ttl?: unknown; scope?: unknown };
+  return { where, index, ...(typeof ttl === "string" ? { ttl } : {}), ...(typeof scope === "string" ? { scope } : {}) };
+}
+
+function wireMarkers(params: MessageCreateParams): WireMarker[] {
+  const found: (WireMarker | undefined)[] = [markerAt("request", 0, params)];
+  if (Array.isArray(params.system)) params.system.forEach((block, index) => found.push(markerAt("system", index, block)));
+  (params.tools ?? []).forEach((tool, index) => found.push(markerAt("tools", index, tool)));
+  params.messages.forEach((message, index) => {
+    if (Array.isArray(message.content)) for (const block of message.content) found.push(markerAt("messages", index, block));
+  });
+  return found.filter((marker): marker is WireMarker => marker !== undefined);
+}
+
+function entriesOf(messages: readonly MessageParam[]): TranscriptEntry[] {
+  return messages.map((message) => ({ type: (message.role as string) === "system" ? "api_system" : message.role, message: { content: message.content } }));
+}
+
+/** Jak w pierwowzorze: koszyk zapisu odpowiedzi rozstrzyga TTL, a bez koszyków TTL ostatniego znacznika. */
+function sampleTtl(usage: Usage, markers: readonly WireMarker[]): Ttl {
+  if ((usage.cache_creation?.ephemeral_5m_input_tokens ?? 0) > 0) return "5m";
+  if ((usage.cache_creation?.ephemeral_1h_input_tokens ?? 0) > 0) return "1h";
+  return markers.at(-1)?.ttl === "1h" ? "1h" : "5m";
+}
+
+function lastDegradation(history: readonly { type: string; payload: unknown }[]): DegradedEvent | undefined {
+  const event = history.findLast((entry) => entry.type === "cache.degraded");
+  return event === undefined ? undefined : (event.payload as DegradedEvent);
+}
+
+class CacheSession {
+  readonly recovery: CacheRecovery;
+  readonly ledger: PromptCacheLedger;
+  readonly #keys: CacheKeys;
+  readonly #sink: CacheEventSink;
+  readonly #now: () => number;
+  readonly #planner: string;
+  readonly #hasher: Hasher;
+  readonly #coverage = new Map<string, CoverageState>();
+  readonly #previous = new Map<string, LaneState>();
+
+  constructor(options: CacheSessionOptions) {
+    this.#keys = options.keys;
+    this.#sink = options.sink;
+    this.#now = options.now ?? (() => Date.now());
+    this.#planner = options.planner ?? PROTOTYPE_PLANNER;
+    this.#hasher = createHasher(options.keys.hash);
+    this.ledger = createPromptCacheLedger(options.keys);
+    const restored = lastDegradation(options.history ?? []);
+    this.recovery = new CacheRecovery(options.keys, (event) => this.#sink("cache.degraded", event, event.requestId ?? undefined), restored?.state);
+  }
+
+  /** Tor kompaktacji dotyka toru głównego, gdy czyta jego prefiks, jak żądanie poboczne pierwowzoru. */
+  settle(sent: SettledRequest): LedgerRecord {
+    const at = this.#now();
+    const lane = sent.request.querySource ?? MAIN_LANE;
+    const raw = sent.message.usage;
+    const usage = normalizeUsage(raw);
+    const markers = wireMarkers(sent.params);
+    this.recovery.observe(sent.params, raw, sent.requestId);
+    const print = this.#fingerprint(sent.params);
+    this.#attribute(lane, print, usage, at);
+    const record = this.ledger.record(lane, { at, ttl: sampleTtl(raw, markers), inputTokens: usage.inputTokens, cacheReadTokens: usage.cacheReadTokens, cacheCreationTokens: usage.cacheCreationTokens });
+    if (lane !== MAIN_LANE && usage.cacheReadTokens > 0) this.ledger.touch(MAIN_LANE, at);
+    this.#previous.set(lane, { print, read: usage.cacheReadTokens, at, ttl: record.ttl });
+    const coverage = this.#assessCoverage(sent, lane, markers);
+    const tail = this.#tail(sent, markers);
+    this.#sink(
+      "cache.settled",
+      {
+        requestId: sent.requestId,
+        lane,
+        querySource: lane,
+        usage,
+        outcome: record.outcome,
+        ...(record.attribution !== undefined ? { attribution: record.attribution } : {}),
+        summary: this.ledger.summary(lane, at),
+        markers,
+        tail: { reason: tail.reason, unexcusedTokens: tail.unexcusedTailTokensEst },
+        coverage: coverage?.kind ?? null,
+        planner: this.#planner,
+      },
+      sent.requestId,
+    );
+    return record;
+  }
+
+  /** Po kompaktacji spadek odczytu na torze głównym jest oczekiwany, a nie chybieniem. */
+  compacted(note: CompactionNote): void {
+    this.ledger.expectDrop(MAIN_LANE, this.#now());
+    this.#previous.delete(MAIN_LANE);
+    this.#sink("cache.compact", { mode: note.mode, ...(note.reason !== undefined ? { reason: note.reason } : {}) });
+  }
+
+  #fingerprint(params: MessageCreateParams): RequestFingerprint {
+    const input = { system: params.system ?? "", tools: params.tools ?? [], messages: params.messages, model: params.model, ...(params.betas !== undefined ? { betas: params.betas } : {}) };
+    return fingerprint(input, this.#hasher, this.#keys);
+  }
+
+  #attribute(lane: string, print: RequestFingerprint, usage: NormalizedUsage, at: number): void {
+    const previous = this.#previous.get(lane);
+    if (previous === undefined || !cacheBroke(previous.read, usage.cacheReadTokens, this.#keys)) return;
+    const changes = compareFingerprints(previous.print, print);
+    this.ledger.attribute(lane, diagnoseMiss(changes, { ttl: previous.ttl, lastAssistantAgeMs: at - previous.at }, this.#keys));
+  }
+
+  #assessCoverage(sent: SettledRequest, lane: string, markers: readonly WireMarker[]): CoverageVerdict | undefined {
+    if (markers.length === 0 || sent.request.skipCacheWrite === true) return undefined;
+    const verdict = assessCoverage(this.#coverage, lane, sent.message.usage, this.#keys);
+    if (verdict.kind === "fire") this.#sink("cache.coverage", { requestId: sent.requestId, lane, verdict }, sent.requestId);
+    return verdict;
+  }
+
+  /** Znacznik końca promptu zdjęty przez degradację oznacza ogon bez znaczników wiadomości. */
+  #tail(sent: SettledRequest, markers: readonly WireMarker[]): TailAudit {
+    const state = this.recovery.state;
+    const suppressed = state.endMark !== "idle";
+    const lastMarked = markers.filter((marker) => marker.where === "messages").at(-1)?.index ?? -1;
+    return auditTail({
+      entries: entriesOf(sent.params.messages),
+      firstTailIndex: lastMarked + 1,
+      cachingOn: markers.length > 0 && !suppressed,
+      skipCacheWrite: sent.request.skipCacheWrite === true,
+      canMarkApiSystem: this.recovery.canMarkApiSystem(),
+      terms: { proxyDemoted: state.apiSystemDemoted, experimentalBetasDisabled: false, simulateProxyUsage: this.#keys.simulateProxy, skipMessageCacheMarkers: suppressed },
+      whitespaceUnstampable: this.#keys.whitespaceUnstampable,
+      oversizedTokens: this.#keys.tailOversizedTokens,
+      estimate: (text) => Math.ceil(text.length / this.#keys.charsPerToken),
+    });
+  }
+}
+
+function createCacheSession(options: CacheSessionOptions): CacheSession {
+  return new CacheSession(options);
+}
+
+export { CacheSession, createCacheSession, wireMarkers };
+export type { CacheEventSink, CacheSessionOptions, CompactionNote, SettledRequest, WireMarker };
