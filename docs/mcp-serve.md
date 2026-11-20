@@ -46,7 +46,7 @@ Przykład konfiguracji klienta MCP uruchamiającego serwer jako proces potomny:
 Przykład sesji (wiersze wejścia):
 
 ```
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"<wersja protokołu>"}}
 {"jsonrpc":"2.0","id":2,"method":"tools/list"}
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"<nazwa narzędzia z tools/list>","arguments":{}}}
 ```
@@ -73,9 +73,9 @@ zdarzeniem. W trybie serwera wywołanie `tools/call` kończy się dopiero po dor
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_PROGRAMS_PROTOCOL_VERSION` | `2025-06-18` | wersja protokołu zgłaszana, gdy klient żąda wersji nieobsługiwanej |
+| `DANACO_PROGRAMS_PROTOCOL_VERSION` | wersja protokołu opublikowana 18 czerwca 2025 r. (zapis rok-miesiąc-dzień) | wersja protokołu zgłaszana, gdy klient żąda wersji nieobsługiwanej |
 
-Serwer przyjmuje od klienta wersję `2025-03-26` oraz wersję skonfigurowaną. Gdy klient żąda innej
+Serwer przyjmuje od klienta wersję opublikowaną 26 marca 2025 r. oraz wersję skonfigurowaną. Gdy klient żąda innej
 wersji, odpowiedź `initialize` zawiera wersję skonfigurowaną.
 
 ## 4. Zgoda na skutki uboczne
