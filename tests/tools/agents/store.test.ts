@@ -26,7 +26,7 @@ function sample(number: number, overrides: Partial<AgentRecord> = {}): AgentReco
     number, id: "id-" + String(number), session: "s1", type: "ogolny", model: "m", description: "goal", task: "task text that is long enough",
     state: "working", startedAt: "2026-11-18T10:00:00Z", endedAt: null, systemAccount: "user", modelAccount: null, workingDirectory: "/tmp",
     lastStep: "", result: "", error: "", turns: 0, runnerPid: 999999, processPid: null, role: "", roleName: "", effort: "", maxTurns: 0,
-    budgetUsd: 0, writeScope: [], worktree: false, totalCostUsd: 0, notify: "finish", resumes: 0, cliSession: "", cliSessionCreated: false,
+    budgetUsd: 0, writeScope: [], worktree: false, remote: false, totalCostUsd: 0, notify: "finish", resumes: 0, cliSession: "", cliSessionCreated: false,
     channelKey: "abcd", lastRequest: null, ...overrides,
   };
 }

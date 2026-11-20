@@ -1,8 +1,14 @@
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Kontrakty hooków: cel, kontekst, decyzja, handler i wynik złożony z przebiegu całego łańcucha.
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+// -----------------------------------------------------------------------------
+// Moduł: kontrakty warstwy hooków (sektor hooków Danaco Code).
+// Odpowiedzialność: moduł definiuje kontrakty warstwy hooków: cel hooka, kontekst wykonania,
+//   decyzję handlera, sam handler, jego przypisanie do celu oraz wynik złożony z całego łańcucha
+//   handlerów.
+// Zależności: zegar systemowy, model widoku oraz typy zdarzeń i punktów rozszerzenia hooków.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import type { Clock } from "../shared/index.ts";
 import type { ViewModel } from "../view/view-model.ts";
@@ -79,3 +85,9 @@ export type {
   HookRegistration,
   DispatchResult,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.

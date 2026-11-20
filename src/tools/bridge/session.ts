@@ -29,7 +29,7 @@ interface NativeSession {
   subscribe(listener: Listener): () => void;
   /** Zdarzenia wyłącznie dla Operatora: eskalacje oraz zadania Operatora i okien asystentów. */
   subscribeOperator(listener: Listener): () => void;
-  /** Dostosowanie wyniku zadania `id` wywołanego polami pierwowzoru; rejestrowane zaraz po przyjęciu wywołania. */
+  /** Dostosowanie wyniku zadania `id` wywołanego polami udostępnianymi modelowi; rejestrowane zaraz po przyjęciu wywołania. */
   expect(id: string, adaptation: ResultAdaptation): void;
   /** Odbiera dostosowanie wyniku zadania `id`; drugi odbiór daje `undefined`. */
   adaptation(id: string): ResultAdaptation | undefined;
@@ -135,3 +135,10 @@ const nativeSessions = new NativeSessions();
 
 export { NativeSessions, nativeSessions, openSession };
 export type { NativeSession };
+
+//
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie objęte licencją własnościową Danaco Official; wykorzystanie wyłącznie na warunkach
+// licencji produktu Danaco Code.
+// Kontakt wsparcia: support@danaco-group.pl
+// Koniec pliku.

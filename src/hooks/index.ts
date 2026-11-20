@@ -1,9 +1,15 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Publiczny interfejs sektora hooków.
+// -----------------------------------------------------------------------------
+// Moduł: publiczny interfejs sektora hooków (sektor hooków Danaco Code).
+// Odpowiedzialność: moduł zbiera i udostępnia na zewnątrz publiczny interfejs sektora hooków,
+//   reeksportując zdarzenia, punkty rozszerzenia, kontrakty, rejestr, dyspozytor, klucze
+//   konfiguracji oraz wszystkie moduły warstwy Danaco.
+// Zależności: moduły sektora hooków i warstwy Danaco wskazane w reeksportach.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
+
 export * from "./events.ts";
 export * from "./sites.ts";
 export * from "./types.ts";
@@ -39,3 +45,9 @@ export * from "./danaco/quality/code-defects/classifier.ts";
 export * from "./danaco/quality/code-defects/settings.ts";
 export * from "./danaco/quality/code-defects/polish.ts";
 export * from "./danaco/quality/code-defects/messages-source.ts";
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.

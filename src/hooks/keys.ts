@@ -1,10 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
+// -----------------------------------------------------------------------------
+// Moduł: klucze konfiguracji hooków (sektor hooków Danaco Code).
+// Odpowiedzialność: moduł definiuje grupę konfiguracji warstwy hooków wraz z wartościami
+//   domyślnymi: domyślny limit czasu handlera, tryb twardego limitu budżetu, listę włączonych
+//   punktów rozszerzenia oraz opcjonalne źródło komunikatów.
+// Zależności: procedura definicji grupy konfiguracji z modułu konfiguracji.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { defineGroup } from "../config/index.ts";
 
+/** Grupa konfiguracji warstwy hooków: limit czasu, tryb budżetu, punkty rozszerzenia i komunikaty. */
 const HOOK = defineGroup("HOOK", {
   BUDGET_MS_DEFAULT: { kind: "number", fallback: 2000 },
   HARD_KILL_ON_BUDGET: { kind: "boolean", fallback: true },
@@ -13,3 +21,9 @@ const HOOK = defineGroup("HOOK", {
 });
 
 export { HOOK };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.

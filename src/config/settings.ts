@@ -9,7 +9,7 @@
 import { headName, memberName } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-/** Odpowiednik katalogu `.claude` w pierwowzorze. */
+/** Nazwa katalogu konfiguracji sesji przeszukiwanego w katalogu domowym i w drzewie projektu. */
 const SETTINGS_DIRECTORY = ".danaco";
 
 const SETTINGS_FILE = "danaco.settings.json";

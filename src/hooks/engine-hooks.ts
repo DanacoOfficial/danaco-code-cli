@@ -1,12 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Hooki pętli Code CLI uruchamiane na starcie sesji i przy każdej wiadomości (teksty dołączane do
-// wiadomości), przed i po każdym narzędziu (odmowa, pytanie, teksty dołączane do wyniku) oraz
-// przed pytaniem o zgodę. Hooki Danaco rejestruje adapter katalogu, a zmienna grupy HOOK równa
-// `off` wyłącza je wszystkie.
+// -----------------------------------------------------------------------------
+// Moduł: hooki pętli Code CLI (sektor hooków Danaco Code).
+// Odpowiedzialność: moduł udostępnia hooki pętli Code CLI uruchamiane na starcie sesji oraz przy
+//   każdej wiadomości operatora (z tekstami dołączanymi do wiadomości), przed i po każdym wywołaniu
+//   narzędzia (odmowa, pytanie, teksty dołączane do wyniku) oraz przed pytaniem o zgodę. Rejestrację
+//   hooków warstwy Danaco wykonuje adapter katalogu, a wartość `off` grupy konfiguracji HOOK wyłącza
+//   całą warstwę.
+// Zależności: konfiguracja grup i źródło zmiennych środowiskowych, zegar systemowy, typy bloków
+//   treści, klucze oraz aktualizacje uprawnień, adapter i źródło komunikatów warstwy Danaco, stan
+//   hooków, dyspozytor łańcucha, rejestr handlerów oraz kontrakty celów i wyniku.
+// Autor: Danaco Official — Danaco Agent.
+// Wersja: 1.1.0.
+// Licencja: oprogramowanie własnościowe Danaco Code.
+// -----------------------------------------------------------------------------
 
 import { hostname, userInfo } from "node:os";
 import { readGroup } from "../config/index.ts";
@@ -104,7 +110,7 @@ interface EngineHookOptions {
  * Hooki Code CLI. `bind` przypina sesję i rejestruje hooki Danaco; przed nim wszystkie metody
  * działają tak, jakby hooków nie było.
  */
-/** Źródło zdarzenia `SessionStart` jak w pierwowzorze: nowa sesja, wznowienie albo nowa sesja po `/clear`. */
+/** Źródło zdarzenia `SessionStart`: nowa sesja, wznowienie albo nowa sesja po `/clear`. */
 type SessionStartSource = "startup" | "resume" | "clear";
 
 interface EngineHooks {
@@ -326,3 +332,9 @@ export type {
   PromptOutcome,
   SessionStartSource,
 };
+
+// -----------------------------------------------------------------------------
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe Danaco Code; kopiowanie, redystrybucja oraz
+// modyfikacja wymagają pisemnej zgody Danaco Holding Group Sp. z o.o.
+// Kontakt wsparcia: support@danaco-group.pl.

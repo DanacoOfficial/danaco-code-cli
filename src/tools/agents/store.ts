@@ -82,6 +82,7 @@ interface AgentRecord {
   budgetUsd: number;
   writeScope: string[];
   worktree: boolean;
+  remote?: boolean;
   totalCostUsd: number;
   notify: string;
   resumes: number;
@@ -97,7 +98,7 @@ const DISK_KEYS: Record<keyof AgentRecord, string> = {
   state: "stan", startedAt: "start", endedAt: "koniec", systemAccount: "konto_systemowe", modelAccount: "konto_modelu",
   workingDirectory: "katalog_roboczy", lastStep: "ostatni_krok", result: "wynik", error: "blad", turns: "tur",
   runnerPid: "pid_runnera", processPid: "pid_procesu", role: "rola", roleName: "rola_nazwa", effort: "effort",
-  maxTurns: "max_turns", budgetUsd: "budget_usd", writeScope: "write_scope", worktree: "worktree",
+  maxTurns: "max_turns", budgetUsd: "budget_usd", writeScope: "write_scope", worktree: "worktree", remote: "remote",
   totalCostUsd: "koszt_laczny_usd", notify: "notify", resumes: "wznowien", cliSession: "sesja_cli",
   cliSessionCreated: "sesja_zalozona", channelKey: "channel_key", lastRequest: "ostatnia_prosba",
 };
@@ -140,7 +141,7 @@ function fromDisk(raw: Record<string, unknown>): AgentRecord {
     turns: count("tur"), runnerPid: pid("pid_runnera"), processPid: pid("pid_procesu"), role: text("rola"),
     roleName: text("rola_nazwa"), effort: text("effort"), maxTurns: count("max_turns"), budgetUsd: count("budget_usd"),
     writeScope: Array.isArray(raw["write_scope"]) ? (raw["write_scope"] as unknown[]).map(String) : [],
-    worktree: raw["worktree"] === true, totalCostUsd: count("koszt_laczny_usd"), notify: text("notify"),
+    worktree: raw["worktree"] === true, remote: raw["remote"] === true, totalCostUsd: count("koszt_laczny_usd"), notify: text("notify"),
     resumes: count("wznowien"), cliSession: text("sesja_cli"), cliSessionCreated: raw["sesja_zalozona"] === true,
     channelKey: text("channel_key"),
     lastRequest: request !== null && typeof request === "object"

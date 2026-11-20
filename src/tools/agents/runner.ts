@@ -7,14 +7,17 @@
 // Odpowiedzialność: moduł uruchamia i prowadzi proces agenta w tle: startuje go w nowej grupie
 // procesu ze środowiskiem z kontekstu narzędzia, prowadzi pętlę pracy z Code CLI w trybie strumienia
 // zdarzeń z przekazywaniem wiadomości skrzynki na wejście i zapisem zdarzeń do stanu, a także
-// obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności.
+// obsługuje znacznik zatrzymania, czas pracy i zamknięcie po bezczynności. Dla agenta z izolacją
+// zdalną prowadzi Code CLI na celu SSH przez warstwę wykonania, po zapewnieniu jego obecności na
+// hoście docelowym.
 // Zależności: moduł korzysta z uruchamiania procesu potomnego, z funkcji systemu plików i ścieżek, z
 // konwersji adresu pliku, z uśpienia i zegara systemowego, z typu zegara i źródła środowiska, z
 // kluczy pamięci podręcznej, z obsługi błędów protokołu i blokady sesji oraz z konfiguracji i
-// magazynu stanu agentów.
+// magazynu stanu agentów, z konfiguracji celu wykonania, z błędów warstwy wykonania oraz z sesji
+// zdalnej agentów.
 
 import { spawn } from "node:child_process";
-import { appendFileSync, closeSync, openSync, readFileSync, readdirSync, renameSync } from "node:fs";
+import { appendFileSync, closeSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sleep, systemClock } from "../../shared/index.ts";
@@ -27,9 +30,13 @@ import { agentsVariableNames, readAgentsSettings } from "./config.ts";
 import type { AgentsSettings } from "./config.ts";
 import { AgentStore, FILES, isoNow, processAlive, readJson, systemAccount, truncate, writeJson } from "./store.ts";
 import type { AgentRecord } from "./store.ts";
+import { targetVariableNames } from "../../config/targets.ts";
+import { TransportError } from "../../transport/index.ts";
+import { openRemoteSession, remoteEnvironment } from "./remote.ts";
+import type { RemoteDeps, RemoteSession } from "./remote.ts";
 
 /** Zmienne hosta przekazywane procesowi w tle (lista dozwolona). */
-const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR"];
+const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "SSH_AUTH_SOCK"];
 
 /** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
 const RUNNER_MAIN = fileURLToPath(import.meta.url);
@@ -37,19 +44,24 @@ const RUNNER_MAIN = fileURLToPath(import.meta.url);
 /** Rodzaj sesji Code CLI agenta w zmiennej DANACO_SESSION_KIND: sesja w tle. */
 const AGENT_SESSION_KIND = "bg";
 
+/** Kod wyjścia klienta SSH oznaczający niepowodzenie połączenia z hostem docelowym. */
+const SSH_CONNECTION_FAILURE = 255;
+
 /** Nazwa pliku ze strumieniem błędów procesu Code CLI. */
 const CLI_STDERR = "stderr.log";
 
 /**
  * Buduje środowisko procesu agenta w tle: ogranicza zmienne do listy dozwolonej uzupełnionej o
  * zmienne grup agentów i pamięci podręcznej, ustawia konto systemowe oraz znacznik procesu
- * podagenta.
+ * podagenta. Dla agenta uruchamianego zdalnie lista dozwolona obejmuje także zmienne konfiguracji celu
+ * wykonania DANACO_REMOTE_*.
  *
  * @param env Źródło zmiennych środowiskowych.
+ * @param remote Wartość prawdziwa, gdy agent pracuje na celu zdalnym; domyślnie fałsz.
  * @returns Mapa zmiennych środowiskowych procesu agenta w tle.
  */
-function runnerEnvironment(env: EnvSource): Record<string, string> {
-  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables()]);
+function runnerEnvironment(env: EnvSource, remote = false): Record<string, string> {
+  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables(), ...(remote ? targetVariableNames() : [])]);
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) if (value !== undefined && allowed.has(key)) out[key] = value;
   out["USER"] = systemAccount(env);
@@ -78,11 +90,12 @@ function readRunnerEnvironment(directory: string): Record<string, string> | null
  *
  * @param directory Katalog agenta.
  * @param env Źródło zmiennych środowiskowych.
+ * @param remote Wartość prawdziwa, gdy agent pracuje na celu zdalnym; domyślnie fałsz.
  * @returns Identyfikator uruchomionego procesu.
  * @throws Błąd, gdy uruchomienie procesu nie zwróci identyfikatora.
  */
-function launchRunner(directory: string, env: EnvSource): number {
-  const childEnv = runnerEnvironment(env);
+function launchRunner(directory: string, env: EnvSource, remote = false): number {
+  const childEnv = runnerEnvironment(env, remote);
   writeJson(join(directory, FILES.environment), childEnv);
   const log = openSync(join(directory, FILES.runnerLog), "a", 0o600);
   try {
@@ -178,6 +191,8 @@ class AgentRun {
   readonly #clock: Clock;
   readonly #env: EnvSource;
   readonly #directory: string;
+  readonly #remoteDeps: RemoteDeps;
+  #remote: RemoteSession | undefined;
   record: AgentRecord;
   lastEventAt: number;
   hadResult = false;
@@ -186,8 +201,9 @@ class AgentRun {
   events = 0;
   #baseCost: number;
 
-  /** Wiąże przebieg z magazynem, wpisem, ustawieniami, zegarem i środowiskiem procesu. */
-  constructor(store: AgentStore, record: AgentRecord, settings: AgentsSettings, clock: Clock, env: EnvSource) {
+  /** Wiąże przebieg z magazynem, wpisem, ustawieniami, zegarem, środowiskiem procesu i zależnościami sesji zdalnej. */
+  constructor(store: AgentStore, record: AgentRecord, settings: AgentsSettings, clock: Clock, env: EnvSource, remoteDeps: RemoteDeps = {}) {
+    this.#remoteDeps = remoteDeps;
     this.#store = store;
     this.record = record;
     this.#settings = settings;
@@ -261,7 +277,68 @@ class AgentRun {
   /** Środowisko procesu Code CLI: rodzaj sesji i sesja nadrzędna trafiają do wpisu `session_start`. */
   cliEnvironment(): Record<string, string> {
     const parent = this.record.session.length > 0 ? { DANACO_PARENT_SESSION: this.record.session } : {};
-    return { ...runnerEnvironment(this.#env), DANACO_AGENT_NUMBER: String(this.record.number), DANACO_SESSION_KIND: AGENT_SESSION_KIND, ...parent };
+    const local = { ...runnerEnvironment(this.#env, this.record.remote === true), DANACO_AGENT_NUMBER: String(this.record.number), DANACO_SESSION_KIND: AGENT_SESSION_KIND, ...parent };
+    return this.record.remote === true ? remoteEnvironment(local) : local;
+  }
+
+  /**
+   * Uruchamia Code CLI na celu zdalnym przez warstwę wykonania i pracuje do zakończenia procesu
+   * zdalnego; zwraca kod wyjścia. Przed pierwszym uruchomieniem zapewnia obecność Code CLI na hoście
+   * docelowym. Wiadomości skrzynki oczekujące w chwili startu trafiają na wejście procesu zdalnego
+   * jako całość; wiadomości późniejsze uruchamiają kolejny przebieg ze wznowieniem sesji. Znacznik
+   * zatrzymania albo upływ czasu pracy przerywają proces zdalny.
+   *
+   * @param args Argumenty Code CLI.
+   * @returns Kod wyjścia procesu zdalnego albo wartość jeden, gdy proces zakończył się sygnałem.
+   * @throws TargetConfigError, gdy konfiguracja celu jest niekompletna.
+   * @throws TargetUnavailableError, gdy cel nie jest celem SSH.
+   * @throws ProvisionError, gdy Code CLI jest nieobecny na hoście docelowym, a prowisjonowanie wyłączono albo zawiodło.
+   * @throws TransportError, gdy połączenie z hostem docelowym nie zostało nawiązane.
+   */
+  async runRemoteProcess(args: string[]): Promise<number> {
+    this.#remote ??= openRemoteSession(this.#env, this.#remoteDeps);
+    const remote = this.#remote;
+    const binary = await remote.engine();
+    const pending: string[] = [];
+    this.feedMailbox((text) => { pending.push(text); });
+    const stderrPath = join(this.#directory, CLI_STDERR);
+    writeFileSync(stderrPath, "", { mode: 0o600 });
+    const abort = new AbortController();
+    this.save({ processPid: null });
+    const outcome = remote.spawn({
+      argv: [binary, ...args],
+      ...(remote.cwd !== undefined ? { cwd: remote.cwd } : {}),
+      env: this.cliEnvironment(),
+      stdin: pending.join(""),
+      timeoutMs: this.#settings.WORK_TIME_S * 1000,
+      signal: abort.signal,
+      onLine: (stream, line) => {
+        if (stream === "stderr") appendFileSync(stderrPath, line + "\n");
+        else if (line.trim().length > 0) this.handleLine(line);
+      },
+    });
+    let finished = false;
+    const settled = outcome.then(() => { finished = true; }, () => { finished = true; });
+    while (!finished) {
+      if (this.#store.hasMarker(this.record.number, FILES.stopMarker)) {
+        this.stopped = true;
+        abort.abort();
+        break;
+      }
+      await Promise.race([settled, sleep(this.#settings.IDLE_POLL_MS, this.#clock)]);
+    }
+    await settled;
+    const result = await outcome;
+    if (this.stopped) return 0;
+    if (result.timedOut) return 1;
+    if (result.exitCode === SSH_CONNECTION_FAILURE && !this.hadResult)
+      throw new TransportError("ERR_TRANSPORT_CONNECT", "connection to the remote target failed: " + result.stderr.trim());
+    return result.exitCode ?? 1;
+  }
+
+  /** Zwalnia zasoby sesji zdalnej, jeżeli przebieg ją otworzył. */
+  async close(): Promise<void> {
+    await this.#remote?.close();
   }
 
   /** Opis wyjścia bez wyniku tury; odmowa wznowienia sesji otwartej w innym procesie ma własny kod. */
@@ -343,9 +420,10 @@ class AgentRun {
  * @param directory Katalog agenta.
  * @param env Źródło zmiennych środowiskowych.
  * @param clock Zegar dostarczający czas bieżący; domyślnie zegar systemowy.
+ * @param remoteDeps Zależności sesji zdalnej dla agenta uruchamianego na celu zdalnym.
  * @returns Kod wyjścia procesu: zero po pomyślnym zakończeniu, wartość dodatnia przy błędzie albo braku danych wejściowych.
  */
-async function runAgent(directory: string, env: EnvSource, clock: Clock = systemClock): Promise<number> {
+async function runAgent(directory: string, env: EnvSource, clock: Clock = systemClock, remoteDeps: RemoteDeps = {}): Promise<number> {
   const settings = readAgentsSettings(env);
   const raw = readJson(join(directory, FILES.record));
   if (raw === null) return 2;
@@ -353,7 +431,7 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
   const store = new AgentStore(settings, session, systemAccount(env));
   const initial = store.peek(Number(raw["nr"]));
   if (initial === null) return 2;
-  const run = new AgentRun(store, { ...initial, runnerPid: process.pid }, settings, clock, env);
+  const run = new AgentRun(store, { ...initial, runnerPid: process.pid }, settings, clock, env, remoteDeps);
   run.save({ state: "starting", endedAt: null, error: "" });
   try {
     while (run.mailboxPending()) {
@@ -366,7 +444,7 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
       run.save({ modelAccount: "gateway", state: "working" });
       run.hadResult = false;
       run.turnResult = null;
-      const code = await run.runProcess(args);
+      const code = run.record.remote === true ? await run.runRemoteProcess(args) : await run.runProcess(args);
       if (run.stopped) {
         run.save({ state: "stopped", endedAt: isoNow(clock.now()) });
         return 0;
@@ -382,6 +460,8 @@ async function runAgent(directory: string, env: EnvSource, clock: Clock = system
     const message = failure instanceof Error ? failure.name + ": " + failure.message : String(failure);
     run.save({ state: "error", error: truncate(message, settings.ERROR_LIMIT), endedAt: isoNow(clock.now()) });
     return 1;
+  } finally {
+    await run.close();
   }
 }
 

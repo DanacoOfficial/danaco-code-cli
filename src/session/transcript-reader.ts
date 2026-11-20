@@ -110,7 +110,7 @@ function leafOf(entries: readonly TranscriptEntry[]): string | undefined {
 }
 
 /**
- * Rodzic zastępczy wpisu z brakującym albo już odwiedzonym rodzicem, jak w pierwowzorze: najpóźniejszy
+ * Rodzic zastępczy wpisu z brakującym albo już odwiedzonym rodzicem: najpóźniejszy
  * wpis rozmowy spoza łańcucha ze znacznikiem czasu nie późniejszym niż wpis i co najwyżej 5 s wcześniejszym.
  */
 function timestampFallback(byUuid: ReadonlyMap<string, ConversationEntry>, entry: ConversationEntry, seen: ReadonlySet<string>): ConversationEntry | undefined {
@@ -329,7 +329,7 @@ function laterRefusal(entry: ConversationEntry, index: number, turnId: string): 
   return `range contains a user entry not attributable to the declared turn; ${described(entry, index)}`;
 }
 
-/** Kontrola odcinanego zakresu w kolejności i z powodami pierwowzoru; `undefined` dopuszcza odcięcie. */
+/** Kontrola odcinanego zakresu w ustalonej kolejności wraz z powodami odmowy; `undefined` dopuszcza odcięcie. */
 function droppedTurnRefusal(range: readonly ConversationEntry[], turnId: string): string | undefined {
   if (!UUID_PATTERN.test(turnId)) return `declared turn id is not a UUID: ${turnId}`;
   const start = range.findIndex((entry) => !isFurniture(entry));

@@ -10,7 +10,8 @@
 // zależności wymienne, dzięki czemu moduł nie powiela logiki uruchamiania.
 // Zależności: moduł korzysta z konstruktorów widoków, z typu błędu i typów narzędzia, z funkcji
 // pomocniczych i środowiska wykonania podsystemu, z magazynu stanu, z rozliczenia, z budowy
-// specyfikacji forka, z uruchomienia synchronicznego, z limitów, z konfiguracji agenta oraz z typów
+// specyfikacji forka, z uruchomienia synchronicznego, z rozstrzygania celu izolacji zdalnej, z limitów,
+// z konfiguracji agenta oraz z typów
 // specyfikacji i typów współdzielonych agentów.
 
 import { cards, keyValue, viewModel, withId } from "../../view/index.ts";
@@ -24,6 +25,7 @@ import { WORKING_STATES } from "./store.ts";
 import { billableTokens } from "./accounting.ts";
 import { buildForkSpec } from "./fork.ts";
 import { runSynchronous } from "./sync-run.ts";
+import { resolveRemoteExecution } from "./remote.ts";
 import { checkSpawnLimits, currentDepth, readAgentToolLimits, resolveEffort, spawnLimitsOf } from "./limits.ts";
 import type { AgentToolLimits } from "./limits.ts";
 import { readAgentConfig } from "../../agents/keys.ts";
@@ -374,8 +376,9 @@ function backgroundResult(agentId: string, number: number, spec: AgentSpec): Too
 }
 
 /**
- * Realizuje logikę narzędzia Agent: waliduje wejście, sprawdza dostępność izolacji zdalnej,
- * sprawdza uprawnienie i limity, buduje specyfikację pod kontrolą uruchomienia, a następnie
+ * Realizuje logikę narzędzia Agent: waliduje wejście, rozstrzyga cel izolacji zdalnej na podstawie
+ * konfiguracji celu wykonania (brak celu albo wyłączenie funkcji kończy się jawnym błędem
+ * niedostępności), sprawdza uprawnienie i limity, buduje specyfikację pod kontrolą uruchomienia, a następnie
  * uruchamia subagenta synchronicznie albo w tle.
  *
  * @param input Obiekt wejścia narzędzia.
@@ -388,8 +391,7 @@ async function runAgent(input: Record<string, unknown>, context: ToolContext, de
   const settings = readAgentsSettings(context.env);
   const limits = readAgentToolLimits(context.env);
   const toolInput = readAgentToolInput(input, context, settings, limits);
-  if (toolInput.isolation === "remote" && !limits.REMOTE_ENABLE)
-    throw new ToolError("unavailable", "Remote isolation is unavailable: no remote execution resource is configured (DANACO_AGENT_REMOTE_ENABLE=false).", "Use isolation stdio or worktree, or enable a remote resource.");
+  if (toolInput.isolation === "remote") resolveRemoteExecution(context.env, limits.REMOTE_ENABLE);
   await requirePermission(context, "Agent", "exec", input, toolInput.cwd);
   enforceLimits(context, limits);
   const parentEffort = readAgentConfig(context.env).DEFAULT_EFFORT as Effort;

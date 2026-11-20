@@ -39,6 +39,7 @@ interface SessionEvidenceView extends EvidenceView {
   command: string | null;
 }
 
+/** Widok oceny kryteriów ukończenia zadania: werdykt zbiorczy, liczba kryteriów spełnionych i wykaz niespełnionych. */
 interface DoneWhenView {
   verdict: DoneVerdict;
   met: number;

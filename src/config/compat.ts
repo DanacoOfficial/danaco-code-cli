@@ -1,14 +1,17 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Zgodność ze zmiennymi powłoki, która uruchamia silnik jako proces agenta. Pod nazwami pierwowzoru
-// przekazuje adres API, poświadczenia i nadpisania podagenta; silnik czyta je jako własne zmienne
-// DANACO_*. Zmienna DANACO_* ustawiona wprost ma pierwszeństwo przed nazwą pierwowzoru.
+// Zgodność ze zmiennymi powłoki, w której Code CLI działa jako proces agenta. Pod alternatywnymi
+// nazwami zgodności powłoka przekazuje adres API, poświadczenia i nadpisania podagenta; Code CLI
+// odczytuje je jako własne zmienne DANACO_*. Zmienna DANACO_* ustawiona wprost ma pierwszeństwo
+// przed nazwą zgodności.
 
 import type { EnvSource } from "./env.ts";
 
-// Klucz to zmienna silnika; lista to nazwy pierwowzoru uzupełniające ją (pierwsza obecna wygrywa).
+// Klucz to docelowa zmienna Code CLI; lista to alternatywne nazwy zgodności uzupełniające ją
+// (pierwsza obecna wygrywa).
 const COMPAT: Record<string, readonly string[]> = {
   DANACO_AUTH_API_URL: ["ANTHROPIC_BASE_URL"],
   DANACO_AUTH_API_KEY: ["ANTHROPIC_API_KEY"],
@@ -21,7 +24,7 @@ const COMPAT: Record<string, readonly string[]> = {
   ],
   DANACO_ACCOUNT_CONFIG_DIR: ["CLAUDE_CONFIG_DIR"],
   DANACO_ENGINE_TMPDIR: ["CLAUDE_CODE_TMPDIR"],
-  // Nadpisania podagenta z pierwowzoru: model i limit równoległych podagentów.
+  // Nadpisania podagenta spod nazw zgodności: model i limit równoległych podagentów.
   DANACO_AGENT_DEFAULT_MODEL: ["CLAUDE_CODE_SUBAGENT_MODEL"],
   DANACO_AGENTS_MAX_RUNNING: ["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS"],
 };
@@ -35,7 +38,7 @@ function firstPresent(env: EnvSource, names: readonly string[]): string | undefi
   return undefined;
 }
 
-// Uzupełnia każdą pustą zmienną silnika wartością ze zmiennej pierwowzoru; zmienna DANACO_* już
+// Uzupełnia każdą pustą zmienną Code CLI wartością ze zmiennej zgodności; zmienna DANACO_* już
 // ustawiona pozostaje nietknięta, więc konfiguracja Danaco ma pierwszeństwo.
 function withLegacyEnv(env: EnvSource): EnvSource {
   const merged: EnvSource = { ...env };
