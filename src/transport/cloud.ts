@@ -37,6 +37,7 @@ import type {
   BundledCodeCliSource,
   ExecutionTransport,
   OutputStream,
+  RemoteCredentialSource,
   SpawnOutcome,
   SpawnRequest,
   TransportFs,
@@ -126,7 +127,7 @@ function mergeSignals(...signals: Array<AbortSignal | undefined>): AbortSignal |
  * Transport wykonania pracy w środowisku chmurowym Danaco osiąganym przez bramę. Sesja środowiska jest
  * otwierana przy pierwszej operacji i utrzymywana do wywołania metody `close`.
  */
-class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
+class CloudTransport implements ExecutionTransport, BundledCodeCliSource, RemoteCredentialSource {
   readonly kind = "cloud" as const;
   readonly descriptor: CloudTargetDescriptor;
   readonly fs: TransportFs;
@@ -394,6 +395,20 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
   }
 
   /**
+   * Zwraca zmienne środowiskowe, którymi zdalny proces Code CLI otrzymuje klucz dostępu konta Danaco
+   * (`DANACO_ACCESS_KEY`) oraz adres bramy (`DANACO_API_GATEWAY_URL`). Wartości mają trafić wyłącznie do
+   * pola `env` żądania uruchomienia procesu: transport odrzuca żądanie, którego argumenty zawierają klucz,
+   * a wyjście procesu i komunikaty błędów są maskowane.
+   *
+   * @returns Mapa zmiennych środowiskowych zdalnego procesu.
+   * @throws TransportError, gdy brakuje klucza dostępu konta albo adresu bramy.
+   */
+  async remoteCredentialEnv(): Promise<Record<string, string>> {
+    const url = this.#gatewayUrl();
+    return { DANACO_ACCESS_KEY: await this.#accessKey(), DANACO_API_GATEWAY_URL: url };
+  }
+
+  /**
    * Uruchamia proces w środowisku chmurowym i strumieniuje jego wyjście. Przerwanie sygnałem albo
    * przekroczenie limitu czasu kończy proces, a metoda zwraca wynik z sygnałem `SIGTERM` oraz
    * dotychczas odebranym wyjściem.
@@ -407,6 +422,11 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
   async spawn(request: SpawnRequest): Promise<SpawnOutcome> {
     if (request.argv[0] === undefined)
       throw new TransportError("ERR_TRANSPORT_EMPTY_ARGV", "żądanie uruchomienia procesu nie zawiera programu");
+    if (request.argv.some((argument) => this.#secrets.some((secret) => secret !== "" && argument.includes(secret))))
+      throw new TransportError(
+        "ERR_TRANSPORT_CLOUD_SECRET_IN_ARGV",
+        "argumenty procesu zawierają klucz dostępu konta Danaco; klucz wolno przekazać wyłącznie w środowisku procesu",
+      );
     const started = Date.now();
     const timeout = request.timeoutMs !== undefined ? AbortSignal.timeout(request.timeoutMs + CLIENT_TIMEOUT_GRACE_MS) : undefined;
     const signal = mergeSignals(timeout, request.signal);
@@ -417,16 +437,16 @@ class CloudTransport implements ExecutionTransport, BundledCodeCliSource {
       if (request.onLine === undefined) return;
       const lines = (pending[stream] + text).split("\n");
       pending[stream] = lines.pop() ?? "";
-      for (const line of lines) request.onLine(stream, line);
+      for (const line of lines) request.onLine(stream, this.#mask(line));
     };
     const flush = (): void => {
       if (request.onLine === undefined) return;
-      for (const stream of ["stdout", "stderr"] as const) if (pending[stream] !== "") request.onLine(stream, pending[stream]);
+      for (const stream of ["stdout", "stderr"] as const) if (pending[stream] !== "") request.onLine(stream, this.#mask(pending[stream]));
     };
     const outcome = (partial: Pick<SpawnOutcome, "exitCode" | "signal" | "timedOut">): SpawnOutcome => ({
       ...partial,
-      stdout: chunks.stdout.join(""),
-      stderr: chunks.stderr.join(""),
+      stdout: this.#mask(chunks.stdout.join("")),
+      stderr: this.#mask(chunks.stderr.join("")),
       durationMs: Date.now() - started,
     });
     const aborted = (): SpawnOutcome => {

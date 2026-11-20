@@ -91,9 +91,11 @@ export {
   TargetUnavailableError,
   isTransportError,
   providesBundledCodeCli,
+  providesRemoteCredentialEnv,
 } from "./transport.ts";
 export type {
   BundledCodeCliSource,
+  RemoteCredentialSource,
   TransportKind,
   OutputStream,
   SpawnRequest,
