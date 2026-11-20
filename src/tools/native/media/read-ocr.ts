@@ -229,7 +229,7 @@ async function pdfPages(context: ToolContext, backends: MediaBackends, file: Inp
 }
 
 /**
- * Odczytuje liczbę pikseli obrazu z nagłówka pliku WebP w odmianach VP8X, VP8L oraz VP8.
+ * Odczytuje liczbę pikseli obrazu z nagłówka pliku WebP w odmianach: rozszerzonej, bezstratnej oraz stratnej.
  *
  * @param head Bufor początkowych bajtów pliku.
  * @returns Liczba pikseli obrazu albo zero dla nagłówka nierozpoznanego.
