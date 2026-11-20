@@ -22,8 +22,13 @@ import { createEngineHooks, permissionHookPort } from "./hooks/engine-hooks.ts";
 import type { ViewModel } from "./view/index.ts";
 import { homedir, userInfo } from "node:os";
 import { readEngineKeys } from "./engine/keys.ts";
-import { checkStreamOptions, parseCliArguments, permissionFlags, usesServiceFlags } from "./service/cli-args.ts";
-import { startPrintMode } from "./service/start.ts";
+import { checkStreamOptions, parseCliArguments, permissionFlags, sessionFlagEnd, usesServiceFlags } from "./service/cli-args.ts";
+import type { CliOptions } from "./service/cli-args.ts";
+import { refuseServiceLaunch, startPrintMode } from "./service/start.ts";
+import { NOTHING_TO_RESUME, sessionLaunchFrom } from "./session/launch.ts";
+import type { LaunchPlan } from "./session/launch.ts";
+import type { SessionLaunch } from "./session/types.ts";
+import { sessionPlace } from "./session/locate.ts";
 import { prepareProfileLaunch } from "./launcher/start.ts";
 import { localServer } from "./launcher/profiles.ts";
 import { readLauncherConfig } from "./launcher/keys.ts";
@@ -83,28 +88,33 @@ interface CliArguments {
   version: boolean;
   print: string | undefined;
   model: string | undefined;
-  resume: string | undefined;
   login: boolean;
   loginName: string | undefined;
 }
 
-/** Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku. */
+/**
+ * Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku,
+ * a flagi sesji odczytuje parser wspólny z trybem usługi.
+ */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, print: undefined, model: undefined, resume: undefined, login: false, loginName: undefined };
+  const result: CliArguments = { version: false, print: undefined, model: undefined, login: false, loginName: undefined };
   const rest: string[] = [];
   for (let index = 0; index < argv.length; index++) {
     const value = argv[index] ?? "";
-    if (value === "--version" || value === "-v") result.version = true;
+    const next = argv[index + 1];
+    const sessionEnd = sessionFlagEnd(argv, index);
+    if (sessionEnd !== undefined) index = sessionEnd;
+    else if (value === "--version" || value === "-v") result.version = true;
     else if (value === "--model") result.model = argv[++index];
-    else if (value === "--resume" || value === "-r") result.resume = argv[++index];
     else if (value === "--login") {
       result.login = true;
-      const next = argv[index + 1];
       if (next !== undefined && !next.startsWith("-")) result.loginName = argv[++index];
-    } else if (value === "-p" || value === "--print") result.print = argv[++index] ?? "";
-    else rest.push(value);
+    } else if (value === "-p" || value === "--print") {
+      result.print = "";
+      if (next !== undefined && !next.startsWith("-")) rest.push(argv[++index] ?? "");
+    } else rest.push(value);
   }
-  if (result.print === undefined && rest.length > 0) result.print = rest.join(" ");
+  if (rest.length > 0) result.print = rest.join(" ");
   return result;
 }
 
@@ -345,6 +355,11 @@ async function serviceMode(
   }
   const cwd = process.cwd();
   const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  const plan = planLaunch(options, effectiveEnv, cwd, false, options.print);
+  if (plan.kind !== "open") {
+    const message = plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME;
+    return refuseServiceLaunch(message, checked.settings, (text) => process.stdout.write(text), (text) => process.stderr.write(text));
+  }
   const profile = effectiveEnv["DANACO_PROFILE"] ?? "";
   const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile });
   const classifier = lateClassifierPort();
@@ -365,7 +380,7 @@ async function serviceMode(
     prompt: options.prompt,
     model: options.model,
     sessionId: options.sessionId,
-    ...(options.resume !== undefined ? { resume: options.resume } : {}),
+    launch: plan.launch,
     defaultMaxTurns: readEngineKeys(effectiveEnv).maxTurns,
     stdin: process.stdin,
     stdout: (text) => process.stdout.write(text),
@@ -376,6 +391,34 @@ async function serviceMode(
     applicationServers,
     ...(options.attachServe && options.socket ? { serveSocket: options.socket } : {}),
   });
+}
+
+/** Flagi sesji: sesja terminala rozstrzyga brak sesji i wybór z wykazu inaczej niż tryb wydruku i usługi. */
+function planLaunch(options: CliOptions, env: EnvSource, cwd: string, terminal: boolean, print: boolean): LaunchPlan {
+  return sessionLaunchFrom(options, { terminal, print, cwd, place: sessionPlace(readEngineKeys(env)) });
+}
+
+/** Wykaz sesji katalogu roboczego z pytaniem o numer; brak wyboru kończy program kodem 0. */
+async function pickSession(plan: Extract<LaunchPlan, { kind: "pick" }>, ask: (question: string) => Promise<string>): Promise<SessionLaunch | number> {
+  process.stdout.write("Sessions of this directory:\n");
+  plan.sessions.forEach((session, index) => {
+    const when = new Date(session.lastActivity || session.modified).toISOString();
+    process.stdout.write(`${String(index + 1).padStart(3)}. ${session.sessionId}  ${when}  ${session.title ?? ""}\n`);
+  });
+  const answer = (await ask(`Resume which session? [1-${plan.sessions.length}]\n> `)).trim();
+  const chosen = /^\d+$/.test(answer) ? plan.sessions[Number(answer) - 1] : undefined;
+  if (chosen !== undefined) return plan.open(chosen.sessionId);
+  process.stdout.write("No session selected.\n");
+  return 0;
+}
+
+/** Sposób otwarcia sesji z flag; odmowa albo rezygnacja z wyboru daje kod wyjścia bez tworzenia sesji. */
+async function resolveLaunch(argv: string[], env: EnvSource, cwd: string, ask: ((question: string) => Promise<string>) | undefined): Promise<SessionLaunch | number> {
+  const plan = planLaunch(parseCliArguments(argv), env, cwd, ask !== undefined, ask === undefined);
+  if (plan.kind === "open") return plan.launch;
+  if (plan.kind === "pick" && ask !== undefined) return pickSession(plan, ask);
+  process.stderr.write(`${plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME}\n`);
+  return 1;
 }
 
 /** Opcje launchera stoją przed argumentami Code CLI, więc profil rozpoznaje się po pierwszym tokenie. */
@@ -443,6 +486,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const ask = reader ? (question: string) => reader.question(question) : undefined;
   let booted: Awaited<ReturnType<typeof bootSession>> | undefined;
   try {
+    const launch = await resolveLaunch(argv, effectiveEnv, cwd, ask);
+    if (typeof launch === "number") return launch;
     const hooks = createEngineHooks({ env: effectiveEnv, cwd, profile: effectiveEnv["DANACO_PROFILE"] ?? "" });
     const classifier = lateClassifierPort();
     const runtime = createPermissionRuntime(effectiveEnv, {
@@ -462,7 +507,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
-      ...(args.resume === undefined ? {} : { launch: { kind: "resume" as const, target: { sessionId: args.resume }, fork: false, persist: true } }),
+      launch,
+      entrypoint: reader ? "terminal" : "print",
       onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
     });
     const engine = booted.engine;
@@ -492,7 +538,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
         }).then((outcome) => outcome.message);
       return await interactiveMode(engine, reader, slashHost, login, open);
     }
-    const text = args.print ?? (await readPipedInput());
+    const text = args.print || (await readPipedInput());
     if (text.trim() === "") {
       process.stderr.write("No message given: pass it with -p, as arguments or on standard input.\n");
       return 2;
