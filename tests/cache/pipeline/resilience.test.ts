@@ -3,38 +3,34 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Test potoku cache, grupa C: degradacja po odmowie 400, normalizacja usage w dzienniku i księdze
-// bramy, księga cache z diagnozą chybień, kompakcja ze wspólnym prefiksem i detektor pokrycia.
+// Test potoku cache, grupa C: degradacja po odmowie 400 (znacznik końca promptu i beta zasięgu),
+// normalizacja usage w dzienniku i księdze bramy, księga cache z diagnozą chybień, kompakcja ze
+// wspólnym prefiksem i detektor pokrycia.
 
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createEngine } from "../../../src/engine/index.ts";
 import { canonicalJson } from "../../../src/cache/miss-diagnosis.ts";
-import { cacheMarkers, quietHooks, startPipelineSession } from "./gateway-stub.ts";
+import { SCOPE_BETA } from "../../../src/cache/request-hook.ts";
+import type { Engine } from "../../../src/engine/index.ts";
+import { betasOf, cacheMarkers, resumePipelineSession, startPipelineSession } from "./gateway-stub.ts";
 import type { PipelineSession, RecordedRequest, Script, StubReply, StubUsage } from "./gateway-stub.ts";
 
 type Row = Record<string, unknown>;
 
 const CACHE_REJECTION = "messages.0.content.0.cache_control: Extra inputs are not permitted";
+const SCOPE_REJECTION = "Unexpected value(s) `" + SCOPE_BETA + "` for the `anthropic-beta` header. Please consult our documentation.";
 const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
 const COMPACT_ENV = { DANACO_ENGINE_AUTO_COMPACT_TOKENS: "50000", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
 
 let session: PipelineSession | undefined;
-let accounts: string | undefined;
 
 afterEach(async () => {
   await session?.close();
   session = undefined;
-  if (accounts !== undefined) rmSync(accounts, { recursive: true, force: true });
-  accounts = undefined;
 });
 
-/** Katalog kont i księga bramy leżą poza katalogiem domowym, aby liczby dotyczyły tylko tej sesji. */
+/** Katalog kont i księga bramy leżą w katalogu sesji potoku, więc liczby dotyczą tylko tej sesji. */
 function start(script: Script, env: Record<string, string> = {}): Promise<PipelineSession> {
-  accounts = mkdtempSync(join(tmpdir(), "danaco-cache-accounts-"));
-  return startPipelineSession(script, { DANACO_AUTH_ACCOUNTS_DIR: accounts, ...env });
+  return startPipelineSession(script, env);
 }
 
 function text(reply: string, usage?: StubUsage): StubReply {
@@ -78,6 +74,14 @@ function sharesPrefix(turn: RecordedRequest, compaction: RecordedRequest): boole
 async function send(message: string): Promise<string> {
   const result = await session!.engine.send(message, {}, new AbortController().signal);
   return result.end;
+}
+
+function resume(): Promise<Engine> {
+  return resumePipelineSession(session!);
+}
+
+function scopes(request: RecordedRequest): unknown[] {
+  return cacheMarkers(request.body).flatMap((marker) => (marker.control["scope"] === undefined ? [] : [marker.control["scope"]]));
 }
 
 test("C resilience: 400 dotyczący cache_control daje jedno ponowienie bez znacznika końca promptu, a stan degradacji zostaje w sesji", async () => {
@@ -124,20 +128,7 @@ test("C resilience: 400 bez cache_control nie daje ponowienia, a znacznik końca
 test("C resilience: wznowiona sesja odtwarza z dziennika wyczerpaną degradację znacznika końca promptu", async () => {
   session = await start((request) => (request.index === 1 ? { kind: "error", status: 400, message: CACHE_REJECTION } : undefined));
   expect(await send("pierwsza wiadomość")).toBe("completed");
-  const resumed = await createEngine({
-    env: {
-      PATH: process.env["PATH"] ?? "/usr/bin:/bin",
-      HOME: session.dir,
-      DANACO_AUTH_API_KEY: "test-key",
-      DANACO_AUTH_API_URL: session.gateway.url,
-      DANACO_ENGINE_SESSIONS_ROOT: join(session.dir, "sessions"),
-      DANACO_AUTH_ACCOUNTS_DIR: accounts!,
-    },
-    cwd: session.dir,
-    permission: async () => ({ behavior: "allow" }),
-    hooks: quietHooks(),
-    resume: session.engine.session.id,
-  });
+  const resumed = await resume();
   try {
     expect((await resumed.send("po wznowieniu", {}, new AbortController().signal)).end).toBe("completed");
   } finally {
@@ -146,6 +137,33 @@ test("C resilience: wznowiona sesja odtwarza z dziennika wyczerpaną degradację
   const after = session.gateway.requests.at(-1)!;
   expect(session.gateway.requests).toHaveLength(3);
   expect(messageMarkers(after)).not.toContain((after.body["messages"] as unknown[]).length - 1);
+});
+
+test("C resilience: odmowa 400 bety zasięgu daje jedno ponowienie bez scope i bez bety, a odmowa obowiązuje do końca rozmowy, także po wznowieniu", async () => {
+  session = await start((request) => (request.index === 1 ? { kind: "error", status: 400, message: SCOPE_REJECTION } : undefined));
+  expect(await send("pierwsza wiadomość")).toBe("completed");
+  const [refused, retried] = session.gateway.requests;
+  expect(betasOf(refused!)).toContain(SCOPE_BETA);
+  expect(scopes(refused!)).toEqual(["global"]);
+  expect(betasOf(retried!)).not.toContain(SCOPE_BETA);
+  expect(scopes(retried!)).toEqual([]);
+  expect(cacheMarkers(retried!.body).filter((marker) => marker.where === "system").length).toBe(cacheMarkers(refused!.body).filter((marker) => marker.where === "system").length);
+  expect(messageMarkers(retried!)).toEqual([0]);
+  expect(await send("druga wiadomość")).toBe("completed");
+  const resumed = await resume();
+  try {
+    expect((await resumed.send("po wznowieniu", {}, new AbortController().signal)).end).toBe("completed");
+  } finally {
+    await resumed.close("resume test finished");
+  }
+  expect(session.gateway.requests).toHaveLength(4);
+  for (const request of session.gateway.requests.slice(1)) {
+    expect(betasOf(request)).not.toContain(SCOPE_BETA);
+    expect(scopes(request)).toEqual([]);
+  }
+  const degraded = payloads("cache.degraded");
+  expect(degraded.map((event) => event["action"])).toEqual(["retry:beta-rejected:prompt_caching_scope"]);
+  expect(degraded[0]!).toMatchObject({ requestId: "req-1", state: { endMark: "idle", scopeRefused: true } });
 });
 
 test("C resilience: usage z klatek message_start i message_delta jest scalane maksimum i normalizowane jedną funkcją w dzienniku i księdze bramy", async () => {

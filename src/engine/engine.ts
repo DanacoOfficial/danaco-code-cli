@@ -484,7 +484,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions, cacheKeys.boundaryMarker),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
-      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(cacheInspector.observe(next), { signal: abort })),
+      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(cacheInspector.observe(client.messages.withIdentity(next)), { signal: abort })),
       execute,
       prepare: cacheRequest.prepare,
       compaction: {

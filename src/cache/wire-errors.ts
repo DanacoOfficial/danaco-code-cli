@@ -37,6 +37,15 @@ function isPromptTooLong(message: string): boolean {
   return /prompt is too long|too many tokens|exceeds the maximum|context window/i.test(message);
 }
 
+/** Lista bet odrzuconych przez API w komunikacie 400 (pierwowzór: Bbn). */
+const REFUSED_BETAS = /Unexpected value\(s\) ((?:`[^`]+`(?:, )?)+) for the `anthropic[-_]beta`/;
+
+/** Odmowa 400 wskazuje betę na liście odrzuconych wartości nagłówka albo znacznikiem `beta_header:`. */
+function isBetaRefusal(status: number, message: string, beta: string): boolean {
+  if (status !== 400 || !message.includes(beta)) return false;
+  return REFUSED_BETAS.exec(message)?.[1]?.includes("`" + beta + "`") === true || message.includes("beta_header:" + beta);
+}
+
 function classifyWireError(status: number, message: string): WireErrorKind | undefined {
   if (status === 413) return isPromptTooLong(message) ? "prompt_too_long" : undefined;
   if (status !== 400) return undefined;
@@ -54,6 +63,7 @@ interface DegradationState {
   endMark: EndMarkState;
   apiSystemDemoted: boolean;
   apiSystemUnsupported: boolean;
+  scopeRefused: boolean;
 }
 
 /** Drugi taki błąd wyczerpuje maszynę, a odmowa proxy zdejmuje znacznik z ogona na stałe. */
@@ -61,6 +71,7 @@ class MarkerDegradation {
   #endMark: EndMarkState = "idle";
   #apiSystemDemoted = false;
   #apiSystemUnsupported = false;
+  #scopeRefused = false;
 
   get endMarkState(): EndMarkState {
     return this.#endMark;
@@ -72,6 +83,11 @@ class MarkerDegradation {
 
   get apiSystemUnsupported(): boolean {
     return this.#apiSystemUnsupported;
+  }
+
+  /** Odmowa bety zasięgu obowiązuje do końca rozmowy, jak w pierwowzorze. */
+  get scopeRefused(): boolean {
+    return this.#scopeRefused;
   }
 
   onError(status: number, message: string, placement: { systemMarkedBeforeLast: boolean; apiSystemTailMarked: boolean; hasSecondMarker: boolean }): DegradationAction {
@@ -99,12 +115,16 @@ class MarkerDegradation {
     this.#apiSystemUnsupported = true;
   }
 
+  refuseScope(): void {
+    this.#scopeRefused = true;
+  }
+
   canMarkApiSystem(): boolean {
     return !this.#apiSystemDemoted && !this.#apiSystemUnsupported;
   }
 
   state(): DegradationState {
-    return { endMark: this.#endMark, apiSystemDemoted: this.#apiSystemDemoted, apiSystemUnsupported: this.#apiSystemUnsupported };
+    return { endMark: this.#endMark, apiSystemDemoted: this.#apiSystemDemoted, apiSystemUnsupported: this.#apiSystemUnsupported, scopeRefused: this.#scopeRefused };
   }
 
   /** Ponowienie przerwane końcem procesu liczy się jak wyczerpane. */
@@ -112,8 +132,9 @@ class MarkerDegradation {
     this.#endMark = state.endMark === "idle" ? "idle" : "spent";
     this.#apiSystemDemoted = state.apiSystemDemoted;
     this.#apiSystemUnsupported = state.apiSystemUnsupported;
+    this.#scopeRefused = state.scopeRefused === true;
   }
 }
 
-export { MarkerDegradation, classifyWireError, isCacheControlFieldError, isMidConversationSystemError, isPromptTooLong };
+export { MarkerDegradation, classifyWireError, isBetaRefusal, isCacheControlFieldError, isMidConversationSystemError, isPromptTooLong };
 export type { DegradationAction, DegradationState, EndMarkState, WireErrorKind };

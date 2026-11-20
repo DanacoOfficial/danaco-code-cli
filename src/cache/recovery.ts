@@ -3,20 +3,22 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Degradacja znaczników cache po odmowie 400 dotyczącej `cache_control`, jak w pierwowzorze.
-// Stan żyje w sesji; każda zmiana trafia do dziennika jako `cache.degraded`.
+// Degradacja znaczników cache po odmowie 400 dotyczącej `cache_control` albo bety zasięgu, jak w
+// pierwowzorze. Stan żyje w sesji; każda zmiana trafia do dziennika jako `cache.degraded`.
 
 import { ApiError } from "../sdk/errors.ts";
 import type { ContentBlockParam, MessageCreateParams, MessageParam, Usage } from "../sdk/types.ts";
 import type { CacheKeys } from "./keys.ts";
 import { apiSystemMarkerUnsupported } from "./coverage.ts";
 import { withoutCacheControl } from "./miss-diagnosis.ts";
-import { MarkerDegradation, classifyWireError } from "./wire-errors.ts";
+import { SCOPE_BETA } from "./request-hook.ts";
+import { MarkerDegradation, classifyWireError, isBetaRefusal } from "./wire-errors.ts";
 import type { DegradationState, WireErrorKind } from "./wire-errors.ts";
 
 type DegradedAction =
   | "retry:prompt-end-mark"
   | "retry:api-system-cache-demote"
+  | "retry:beta-rejected:prompt_caching_scope"
   | "retry-succeeded"
   | "end-mark-spent"
   | "api-system-unsupported";
@@ -90,12 +92,17 @@ class CacheRecovery {
     return this.#degradation.canMarkApiSystem();
   }
 
+  scopeRefused(): boolean {
+    return this.#degradation.scopeRefused;
+  }
+
   adjust(params: MessageCreateParams): MessageCreateParams {
     return this.#degradation.endMarkState === "idle" ? params : withoutEndMark(params);
   }
 
   recover(error: unknown, params: MessageCreateParams, reprepare: () => MessageCreateParams): MessageCreateParams | undefined {
     if (!(error instanceof ApiError) || error.status === null) return undefined;
+    if (this.#refusesScope(error.status, error, params)) return reprepare();
     const before = this.#degradation.endMarkState;
     const action = this.#degradation.onError(error.status, error.message, wirePlacement(params));
     const kind = classifyWireError(error.status, error.message);
@@ -120,6 +127,14 @@ class CacheRecovery {
     if (!apiSystemMarkerUnsupported(usage, this.#keys)) return;
     this.#degradation.markApiSystemUnsupported();
     this.#emit(requestId, "api-system-unsupported");
+  }
+
+  /** Odmowa bety zasięgu daje jedno ponowienie bez `scope` i bez bety (pierwowzór: Lc(Ft, Q1e)). */
+  #refusesScope(status: number, error: ApiError, params: MessageCreateParams): boolean {
+    if (this.#degradation.scopeRefused || !(params.betas ?? []).includes(SCOPE_BETA) || !isBetaRefusal(status, error.message, SCOPE_BETA)) return false;
+    this.#degradation.refuseScope();
+    this.#emit(error.requestId, "retry:beta-rejected:prompt_caching_scope");
+    return true;
   }
 
   #emit(requestId: string | null, action: DegradedAction, kind?: WireErrorKind): void {
