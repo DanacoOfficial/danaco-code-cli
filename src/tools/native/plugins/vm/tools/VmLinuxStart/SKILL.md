@@ -95,7 +95,7 @@ ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.
 - `ERR invalid_argument: Pole get_on_stop wymaga pól ttl_min i target_dir.` — podaj wszystkie trzy pola.
 - `EXIT 1 1.2 s` z komunikatem klienta maszyn — start nieudany; sesja nie powstała.
 - Ponowny start działającej sesji bez `ttl_min` nie zmienia jej samoczynnego zatrzymania. Ponowny start z `ttl_min` zastępuje także `get_on_stop` i `target_dir`: podaj je ponownie, gdy pobranie przed zatrzymaniem ma zostać.
-- Błąd wysyłki `upload_dir` oznacza wynik jako błędny, lecz maszyna działa: ponów samą wysyłkę przez `VmLinuxUpload`. Katalog nieistniejący daje sam `ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem: …` bez wiersza `gotowa`, choć maszyna już wystartowała i zajmuje gniazdo.
+- Błąd wysyłki `upload_dir` oznacza wynik jako błędny, lecz maszyna działa: ponów samą wysyłkę przez `VmLinuxUpload`; wynik zawiera wtedy wiersz `gotowa` i wiersz błędu. Katalog nieistniejący daje `ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem: …` przed startem, bez zajęcia gniazda.
 - Sesja bez `ttl_min` zajmuje gniazdo do `VmLinuxStop`; nie zostawiaj jej po zakończeniu pracy.
 
 ## Narzędzia powiązane

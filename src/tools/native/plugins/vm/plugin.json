@@ -129,7 +129,7 @@
     },
     {
       "name": "VmCatalog",
-      "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i opcjonalnie bieżącą zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę albo porównać zajętość kilku pul jednym wywołaniem; stan jednej puli z własną sesją pokazują narzędzia Status, a operacje na maszynie wykonują narzędzia Vm z nazwą puli.",
+      "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i opcjonalnie zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę albo porównać zajętość pul jednym wywołaniem; stan puli z własną sesją pokazują narzędzia Status, a operacje na maszynie narzędzia Vm z nazwą puli.",
       "program": "vm",
       "path": "tools/VmCatalog",
       "side_effects": "read",
@@ -282,7 +282,7 @@
     },
     {
       "name": "VmLinuxStart",
-      "short": "Uruchamia sesję maszyny Linux (Debian 13) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po oczekiwaniu w kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Linux, a nie polecenia na serwerze; sesja zajmuje gniazdo puli do wywołania VmLinuxStop.",
+      "short": "Uruchamia sesję maszyny Linux (Debian 13) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Linux; sesja zajmuje gniazdo puli do wywołania VmLinuxStop.",
       "program": "vm",
       "path": "tools/VmLinuxStart",
       "side_effects": "exec",
@@ -300,7 +300,7 @@
     },
     {
       "name": "VmLinuxStop",
-      "short": "Kończy sesję maszyny Linux w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych z maszyny, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i wszystkie jej dane znikają bezpowrotnie, dlatego wyniki pobierz wcześniej narzędziem VmLinuxGet albo w tym samym wywołaniu.",
+      "short": "Kończy sesję maszyny Linux w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i jej dane znikają, więc wyniki pobierz wcześniej narzędziem VmLinuxGet albo w tym samym wywołaniu.",
       "program": "vm",
       "path": "tools/VmLinuxStop",
       "side_effects": "exec",
@@ -363,7 +363,7 @@
     },
     {
       "name": "VmWindowsStart",
-      "short": "Uruchamia sesję maszyny Windows (Windows 11) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po oczekiwaniu w kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Windows, a nie polecenia na serwerze; sesja zajmuje gniazdo puli do wywołania VmWindowsStop.",
+      "short": "Uruchamia sesję maszyny Windows (Windows 11) z czystego wzorca, opcjonalnie od razu wysyła do niej katalog z serwera i ustawia samoczynne zatrzymanie po bezczynności; gotowość jest doręczana sama, także po kolejce. Użyj, gdy praca wymaga odizolowanego, czystego systemu Windows; sesja zajmuje gniazdo puli do wywołania VmWindowsStop.",
       "program": "vm",
       "path": "tools/VmWindowsStart",
       "side_effects": "exec",
@@ -381,7 +381,7 @@
     },
     {
       "name": "VmWindowsStop",
-      "short": "Kończy sesję maszyny Windows w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych z maszyny, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i wszystkie jej dane znikają bezpowrotnie, dlatego wyniki pobierz wcześniej narzędziem VmWindowsGet albo w tym samym wywołaniu.",
+      "short": "Kończy sesję maszyny Windows w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i jej dane znikają, więc wyniki pobierz wcześniej narzędziem VmWindowsGet albo w tym samym wywołaniu.",
       "program": "vm",
       "path": "tools/VmWindowsStop",
       "side_effects": "exec",

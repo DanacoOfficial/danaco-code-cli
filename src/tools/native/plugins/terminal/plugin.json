@@ -7,7 +7,7 @@
   "programs": [
     "terminal"
   ],
-  "description": "Wykonywanie poleceń bash i PowerShell na hoście sesji jako zadań w tle ze strażnicą poleceń czekających, interaktywnych i zmieniających pliki oraz nadzór nad zadaniami w tle wszystkich narzędzi. Polecenie uruchamia Bash albo PowerShell, stan, wynik, zatrzymanie i ponowienie zadania daje Work, a bieżące wyjście zdarzeniami dostarcza Monitor; każde wywołanie wraca natychmiast, wynik przychodzi zdarzeniem i ma w kontekście do 1000 znaków.",
+  "description": "Polecenia bash i PowerShell na hoście sesji jako zadania w tle ze strażnicą poleceń czekających, interaktywnych i zmieniających pliki oraz nadzór nad zadaniami w tle wszystkich narzędzi: polecenie uruchamia Bash albo PowerShell, stan, wynik, zatrzymanie i ponowienie daje Work, a bieżące wyjście zdarzeniami dostarcza Monitor.",
   "license": "LICENSE",
   "tools": [
     {

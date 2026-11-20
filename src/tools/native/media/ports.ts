@@ -14,7 +14,7 @@ interface SessionModelPort {
   describe(request: ModelRequest, signal: AbortSignal): Promise<{ text: string; model?: string }>;
 }
 
-type VoiceState = "listening" | "recognizing" | "thinking" | "speaking" | "finished" | "stopped";
+type VoiceState = "listening" | "recognizing" | "thinking" | "speaking" | "finished" | "stopped" | "failed";
 
 type InputFrame =
   | { type: "audio"; seq: number; rate: number; data: string }

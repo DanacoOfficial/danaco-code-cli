@@ -150,14 +150,14 @@ $DANACO_SESSION/native/session/cost-work-9.csv
 wierszy: modele 3, agenci 2, narzędzia 3, polecenia 4 | koszt $4.50
 ```
 
-Podsumowanie zawężone filtrem (pierwszy wiersz nie pokazuje budżetu):
+Podsumowanie zawężone filtrem (pierwszy wiersz podaje budżet całej sesji):
 
 ```json
 { "agent": "main" }
 ```
 
 ```text
-koszt $4.10 (3 żądań) | budżet nieustawiony
+koszt $4.10 (3 żądań) | budżet całej sesji $10.00, pozostało $5.50 (55.0%), stan ok
 tokeny: wejście 300.0k, wyjście 110.0k, pamięć odczyt 1.0M, zapis 100.0k | oszczędność z pamięci podręcznej $8.80
 …
 ```
@@ -177,7 +177,7 @@ tokeny: wejście 300.0k, wyjście 110.0k, pamięć odczyt 1.0M, zapis 100.0k | o
 - Koszt narzędzia jest szacunkiem jednokrotnego wczytania wyniku do kontekstu, nie kwotą rozliczoną; wiersz zaczyna się od `narzędzia (szac., …)`.
 - Bez danych o zużyciu modeli pierwszy wiersz brzmi `koszt modeli: brak danych zużycia (…)`, a wynik zawiera wyłącznie szacunek narzędzi. Model bez ceny w cenniku nie jest wliczany i trafia do wiersza `uwagi`. Niska kwota nie oznacza wtedy niskiego wydatku.
 - `budget` nie przyjmuje `since`, `until`, `model`, `agent` ani `tool` (limity dotyczą całej sesji), a `timeline` nie przyjmuje `tool`; taki parametr odrzuca potwierdzenie błędem `ERR invalid_argument`.
-- Filtr `model` albo `agent` nie zawęża wiersza limitów, prognozy ani wiersza narzędzi; odnoszą się do całej sesji. Przy dowolnym filtrze pierwszy wiersz `summary` kończy się członem `budżet nieustawiony` także wtedy, gdy Operator ustawił budżet; stan budżetu podaje `summary` bez filtrów albo `budget`.
+- Filtr `model` albo `agent` nie zawęża wiersza limitów, prognozy ani wiersza narzędzi; odnoszą się do całej sesji. Przy filtrze pierwszy wiersz `summary` podaje koszt zawężony, a budżet z dopiskiem `budżet całej sesji`, bo budżet dotyczy całej sesji.
 - Ścieżka z `export` ma zapis `$DANACO_SESSION/…`; postać bezwzględną podaje pole `path` przy `format=json`.
 
 ## Narzędzia powiązane

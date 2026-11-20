@@ -1,7 +1,7 @@
 {
   "name": "SubverAssist",
   "plugin": "sub-assist",
-  "short": "Okno boczne weryfikatora Operatora: po zakończonej turze agenta głównego ocenia wynik, czyli pokrycie twierdzeń dowodami, testy i zgodność raportu końcowego ze stanem faktycznym, zapisuje kartę dowodową tury i przy rozbieżności interweniuje. Każde polecenie wymaga roli Operatora; agent główny nie może go wywołać ani czytać jego stanu. Proces pracy nadzoruje SubcorAssist.",
+  "short": "Okno boczne weryfikatora Operatora: po zakończonej turze agenta głównego ocenia pokrycie twierdzeń dowodami, testy i zgodność raportu końcowego, zapisuje kartę dowodową tury i przy rozbieżności interweniuje. Każde polecenie wymaga roli Operatora; agent główny go nie wywołuje. Proces pracy w trakcie tury nadzoruje SubcorAssist.",
   "program": {
     "key": "sub-assist",
     "directory": "sub-assist/verifier"

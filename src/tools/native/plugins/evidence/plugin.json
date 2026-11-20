@@ -12,7 +12,7 @@
   "tools": [
     {
       "name": "EvidenceRecord",
-      "short": "Zapisuje twierdzenie o wykonanej pracy z dowodem, którego nie da się podać z pamięci: samo wykonuje polecenie kontrolne i utrwala jego kod wyjścia, skrót wyjścia i stan kodu albo wskazuje zapisany przebieg testów, bramkę jakości lub analizę kodu. Użyj, aby udokumentować spełnienie kryterium zadania; aktualność dowodów po zmianach kodu sprawdza EvidenceVerify.",
+      "short": "Zapisuje twierdzenie o wykonanej pracy z dowodem: samo wykonuje polecenie kontrolne i utrwala kod wyjścia, skrót wyjścia i stan kodu albo wskazuje zapisany przebieg testów, bramkę jakości lub analizę kodu. Użyj do udokumentowania spełnienia kryterium zadania; aktualność dowodów sprawdza EvidenceVerify.",
       "program": "verify",
       "path": "tools/EvidenceRecord",
       "side_effects": "exec",

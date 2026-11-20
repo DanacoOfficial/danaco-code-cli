@@ -230,6 +230,8 @@ async function coverageSource(context: ToolContext, dir: string, input: Record<s
   if (file !== undefined) return { files: readCoverageFile(context, dir, file), reason: "raport pokrycia jest pusty", run: projectHistory(context, dir)[0] ?? null, own: false };
   if (!needed) return { files: null, reason: "pominięte", run: projectHistory(context, dir)[0] ?? null, own: false };
   const framework = (optionalString(input["framework"]) ?? "auto") as FrameworkId | "auto";
+  const command = optionalString(input["command"]) ?? null;
+  if (framework === "custom" && command === null) throw new ToolError("invalid_argument", "framework=custom wymaga parametru command.");
   const run = await executeRun(context, {
     dir,
     framework: framework === "auto" ? null : framework,
@@ -237,7 +239,7 @@ async function coverageSource(context: ToolContext, dir: string, input: Record<s
     filter: null,
     bail: false,
     only: [],
-    command: null,
+    command,
     timeoutS: optionalNumber(input["timeout_s"]),
     coverage: true,
     rerunOf: null,
@@ -319,6 +321,7 @@ const testGate = defineCommandTool({
         path: PATH_PROPERTY,
         framework: { type: "string", enum: ["auto", ...FRAMEWORKS], description: "Framework testów; auto wykrywa go po plikach projektu. Domyślnie auto." },
         targets: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 200, description: "Pliki, katalogi albo pakiety testów. Domyślnie cały projekt." },
+        command: { type: "string", minLength: 1, maxLength: 4000, description: "Własny wiersz poleceń testów (framework custom, wymagany przy nim); wyjście TAP albo wiersze (pass)/(fail) dają liczniki. Domyślnie brak." },
         coverage_file: { type: "string", minLength: 1, description: "Gotowy raport pokrycia (LCOV, Cobertura XML, profil Go) zamiast przebiegu testów. Domyślnie brak (testy są uruchamiane)." },
         baseline_file: { type: "string", minLength: 1, description: "Raport pokrycia punktu odniesienia dla kontroli regresji. Domyślnie najwyższe pokrycie wcześniejszych bramek sesji." },
         critical: { type: "array", items: { type: "string", minLength: 1 }, maxItems: 100, description: "Wzorce glob ścieżek krytycznych dodane do ścieżek polityki Operatora. Domyślnie brak." },

@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry.
 | `replace` | boolean | nie | Kopia lustrzana: zastępuje zawartość katalogu pracy maszyny i wysyła wszystkie wybrane pliki, także niezmienione. Domyślnie `false`. |
 | `include` | array<string> | nie | Do 100 wzorców glob plików do wysłania, względem `source_dir` (np. `src/**`). Domyślnie wszystkie pliki. |
 | `exclude` | array<string> | nie | Do 100 wzorców glob plików pomijanych. Domyślnie brak. |
-| `gitignore` | boolean | nie | Pomija pliki wskazane w `.gitignore` katalogu `source_dir` (bez negacji `!`) oraz katalog `.git`; bez pliku `.gitignore` nie pomija niczego, także `.git`. Domyślnie `false`. |
+| `gitignore` | boolean | nie | Pomija pliki wskazane w `.gitignore` katalogu `source_dir` (bez negacji `!`) oraz katalog `.git`; katalog `.git` pomija także bez pliku `.gitignore`. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście (od 0); pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 Wykaz wysłanych plików (`ścieżka<TAB>rozmiar` w bajtach) leży w `$DANACO_SESSION/native/vm/uploads/work-N.txt`.
@@ -100,7 +100,7 @@ wysłano 1 plików (16 B) w 2.3 s; chronione pominięte 1; wykaz: $DANACO_SESSIO
 - `bez zmian: 0 z N plików do wysłania` nie jest błędem. Jeżeli pliki w maszynie zostały usunięte albo zmienione poleceniem, wymuś pełną wysyłkę przez `replace: true`.
 - Zwykła wysyłka przekazuje wyłącznie pliki nowe i zmienione: plik usunięty na serwerze zostaje w maszynie do wysyłki z `replace: true`.
 - Bez `gitignore: true` wysyłane są także katalogi zależności i wyników budowania oraz `.git`; rozmiar wysyłki ogranicza limit puli podawany przez `VmLinuxInfo`.
-- `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy wszystkie pliki `source_dir` przed `include`, `exclude` i `gitignore`, więc te pola nie pomagają; wskaż węższy katalog.
+- `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy pliki wybrane po `include`, `exclude` i `gitignore`, bez plików chronionych; zawęź wybór tymi polami albo wskaż węższy katalog.
 - `include` i `exclude` są liczone względem `source_dir`, nie od katalogu roboczego.
 
 ## Narzędzia powiązane

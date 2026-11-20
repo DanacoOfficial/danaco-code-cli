@@ -48,7 +48,7 @@ Narzędzie nie ma poleceń. Zakres różnicy wyznaczają `staged`, `base` i `tar
 | `staged` | boolean | nie | Różnica indeksu zamiast zmian roboczych; wyklucza `target`. Domyślnie `false`. |
 | `base` | string | nie | Rewizja wyjściowa: skrót, gałąź, znacznik albo zapis typu `HEAD~2`. Domyślnie brak. |
 | `target` | string | nie | Rewizja docelowa; wymaga `base`. Domyślnie brak. |
-| `stat` | boolean | nie | Samo zestawienie: wiersz sumy i wiersze plików, bez fragmentów; plik pełnej różnicy nie powstaje (`diff_path` pusty), a litera stanu każdego pliku bez zmiany nazwy to `M`, także dla pliku dodanego i usuniętego. Domyślnie `false`. |
+| `stat` | boolean | nie | Samo zestawienie: wiersz sumy i wiersze plików, bez fragmentów; plik pełnej różnicy nie powstaje (`diff_path` pusty); litera stanu pliku to `A` (dodany), `D` (usunięty), `M` (zmieniony) albo `R` (zmiana nazwy), jak w pełnej różnicy. Domyślnie `false`. |
 | `context` | integer | nie | Liczba wierszy kontekstu wokół zmiany, od 0 do 200. Domyślnie 3. |
 | `function_context` | boolean | nie | Rozszerza każdy fragment do całej funkcji, w której leży zmiana. Domyślnie `false`. |
 | `symbol` | string | nie | Nazwa albo ścieżka elementu (funkcja, klasa, klucz): zostają fragmenty leżące w jego granicach, a suma liczy tylko je. Granice pochodzą z nowej strony różnicy: z rewizji `target`, z indeksu (`staged`) albo z pliku roboczego. Wymaga dokładnie jednego pliku w `paths`. Domyślnie brak. |
@@ -121,10 +121,10 @@ Zestawienie różnicy między dwiema rewizjami:
 
 ```text
 pliki 1 | +1 -0
-M b.txt +1 -0
+A b.txt +1 -0
 ```
 
-Plik `b.txt` został w tym zakresie dodany; zestawienie `stat` oznacza każdy plik bez zmiany nazwy literą `M` (pełna różnica bez `stat` daje `A b.txt +1 -0`).
+Plik `b.txt` został w tym zakresie dodany, więc zestawienie `stat` oznacza go literą `A`, tak samo jak pełna różnica.
 
 Różnica słów w zmianach zaindeksowanych:
 

@@ -61,7 +61,7 @@ Granice: `owner` do 80 znaków, `tag` do 40, `search` do 200, `limit` 0–10000,
 
 Znaczenie wartości i zależności:
 
-- `view`: `summary` (liczniki i zadania gotowe), `list` (wiersz na zadanie; tu działają `sort`, `order`, `group_by`, `limit`, `offset`, `cursor`), `board` (zadania pod nagłówkami statusów, w sekcji według priorytetu), `tree` (zadania podrzędne pod nadrzędnymi według `parent_id`), `timeline` (grupy `po terminie`, `dziś`, `ten tydzień`, `później`, `bez terminu`; przy grupie suma `estimate_min`, gdy większa od zera), `trash` (zadania usunięte z datą i planem usunięcia). `group_by` działa w `list`; w `board`, `tree`, `trash` i `summary` jest pomijany.
+- `view`: `summary` (liczniki i zadania gotowe), `list` (wiersz na zadanie; tu działają `sort`, `order`, `group_by`, `limit`, `offset`, `cursor`), `board` (zadania pod nagłówkami statusów, w sekcji według priorytetu), `tree` (zadania podrzędne pod nadrzędnymi według `parent_id`), `timeline` (grupy zadań otwartych `po terminie`, `dziś`, `ten tydzień`, `później`, `bez terminu` oraz grupa `zamknięte`; przy grupie suma `estimate_min`, gdy większa od zera), `trash` (zadania usunięte z datą i planem usunięcia). `group_by` działa w `list`; w `board`, `tree`, `trash` i `summary` jest pomijany.
 - Znaki statusu: `○` pending, `▶` in_progress, `✓` completed, `■` blocked, `✗` cancelled. Priorytet `normal` jest w wierszu pomijany. Człon `czeka:#2` wymienia otwarte zadania blokujące, `termin:` pole `due`.
 - `status`: wartość statusu, `open` (pending, in_progress, blocked) albo `all`. Bez `status` zadania zamknięte ponad 7 dni temu są ukryte (liczbę dni ustawia Operator zmienną `DANACO_TOOLS_TASKS_LIST_DONE_DAYS`); pokazuje je `include_done: true` albo jawny `status`, także `all`.
 - `ready: true` zostawia zadania `pending` bez otwartych blokad; `overdue: true` otwarte zadania po terminie; `search` szuka w temacie, opisie i tagach bez rozróżniania wielkości liter; `changed_since` przyjmuje liczbę z rewizji listy.
@@ -125,15 +125,13 @@ dalej: cursor=o4 (pozostało 3)
 #3 ○ Napisać testy eksportu CSV czeka:#2
 ```
 
-Oś terminów (zadanie zamknięte z minionym terminem też trafia do grupy `po terminie`):
+Oś terminów (zadanie zamknięte trafia do grupy `zamknięte`, także z minionym terminem):
 
 ```json
 { "view": "timeline" }
 ```
 
 ```text
-po terminie (1)
-  #8 ✓ Uzgodnić nazwy kolumn termin:2026-11-10
 później (1)
   #4 ○ low Opisać format w README czeka:#2 termin:2026-11-30
 bez terminu (6) · 130 min
@@ -143,6 +141,8 @@ bez terminu (6) · 130 min
   #5 ○ Błąd 500 przy pustym koszyku: odtworzenie błędu
   #6 ○ Błąd 500 przy pustym koszyku: poprawka czeka:#5
   #7 ○ Błąd 500 przy pustym koszyku: test regresji czeka:#6
+zamknięte (1)
+  #8 ✓ Uzgodnić nazwy kolumn termin:2026-11-10
 ```
 
 Tablica statusów:

@@ -44,7 +44,8 @@ Uruchamia testy z pokryciem i audyt zależności, potem wydaje werdykt i zapisuj
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
 | `path` | string | nie | Katalog projektu; ścieżka względna liczona od katalogu roboczego. Domyślnie katalog roboczy. |
-| `framework` | `auto`, `bun`, `vitest`, `jest`, `npm`, `pytest`, `go`, `cargo`, `custom` | nie | Framework testów; `auto` wykrywa go po plikach projektu jak `TestRun`. Bramka nie ma parametru `command`, więc `custom` uruchamia puste polecenie (`true`) bez przypadków. Domyślnie `auto`. |
+| `framework` | `auto`, `bun`, `vitest`, `jest`, `npm`, `pytest`, `go`, `cargo`, `custom` | nie | Framework testów; `auto` wykrywa go po plikach projektu jak `TestRun`. `custom` wymaga parametru `command`. Domyślnie `auto`. |
+| `command` | string, do 4000 znaków | nie | Własny wiersz poleceń testów dla frameworka `custom`, wymagany przy nim; liczniki powstają z wyjścia TAP albo z wierszy `(pass)`, `(fail)`, `(skip)`. Domyślnie brak. |
 | `targets` | array<string>, do 200 | nie | Pliki, katalogi albo pakiety testów; wartość zaczynająca się od myślnika jest odrzucana. Domyślnie cały projekt. |
 | `coverage_file` | string | nie | Gotowy raport pokrycia (LCOV, Cobertura XML, profil Go) zamiast przebiegu testów; ścieżka względna liczona od katalogu projektu. Kontrola `tests` korzysta wtedy z ostatniego przebiegu tego katalogu w sesji, o ile ma on bieżący odcisk. Domyślnie brak (testy są uruchamiane). |
 | `baseline_file` | string | nie | Raport pokrycia punktu odniesienia dla kontroli regresji. Domyślnie najwyższe pokrycie wcześniejszych bramek tego projektu w sesji. |
@@ -173,7 +174,7 @@ Gotowy raport pokrycia z punktem odniesienia (wywołanie poprawne według schema
 - Zawężenie `checks` nie daje `PASS`: każda pominięta kontrola jest niesprawdzona i werdykt to `INCOMPLETE`.
 - `niesprawdzone: coverage (framework … nie zapisał raportu pokrycia: podaj coverage_file)` — framework `npm` albo brak programu pomiaru pokrycia (`pytest-cov`, `cargo-llvm-cov`).
 - `niesprawdzone: tests (brak przebiegu testów dla bieżącego kodu: TestRun)` — przy `coverage_file` wymagany jest wcześniejszy `TestRun` na niezmienionym kodzie.
-- `framework: "custom"` daje `testy 0 ok, 0 fail` bez uruchomienia testów; testy z własnym poleceniem uruchom w `TestRun`, a raport pokrycia podaj w `coverage_file`.
+- `ERR invalid_argument: framework=custom wymaga parametru command.` — framework `custom` bez `command`; podaj wiersz poleceń testów. Raport pokrycia takiego przebiegu podaj w `coverage_file`.
 
 ## Dalsze komunikaty i uwagi
 

@@ -97,9 +97,9 @@ ERR plan_stale: Plan plan-1 jest nieaktualny: pliki maszyny zmieniły się po po
 - `ERR plan_not_found: Brak planu plan-N.` — identyfikator spoza tej sesji.
 - `ERR invalid_argument: Pole get_paths działa razem z plan_id.` — najpierw podgląd.
 - `ERR invalid_argument: Pole target_dir nie może być puste.` — `target_dir` z samych odstępów.
-- `ERR plan_expired: Plan plan-N utracił ważność.` — wykonaj podgląd ponownie; ważność jest sprawdzana po pobraniu `get_paths`, więc pliki mogły już zostać zapisane.
+- `ERR plan_expired: Plan plan-N utracił ważność.` — wykonaj podgląd ponownie; nic nie pobrano.
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zatrzymania ręcznego nie używaj `idle_stop`.
-- `EXIT 1 …` z komunikatem klienta maszyn — zatrzymanie nieudane, np. sesja już nie istnieje; plan jest zużyty, a pliki `get_paths` zapisane. Sprawdź `VmWindowsStatus`.
+- `EXIT 1 …` z komunikatem klienta maszyn — zatrzymanie nieudane, np. sesja już nie istnieje; wiersz pobrania zostaje, a plan pozostaje ważny. Sprawdź `VmWindowsStatus` i ponów z tym samym `plan_id`.
 - Wiersz `wykaz plików maszyny niedostępny; pobierz wyniki przed wykonaniem` oznacza, że plan nie chroni przed utratą plików.
 - Plik zmieniony po pobraniu wraca do wykazu niepobranych, także bez zmiany rozmiaru. Zmiana czasu modyfikacji pliku po podglądzie unieważnia plan (`ERR plan_stale`).
 

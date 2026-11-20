@@ -1,7 +1,7 @@
 {
   "name": "MediaVoice",
   "plugin": "media",
-  "short": "Obsługuje głos w rozmowie z Operatorem: dyktowanie do pola czatu, odczyt tekstu albo ostatniej odpowiedzi głosem z zapisem nagrania, rozmowę głosową, stan sesji głosowych i wykaz głosów. Dyktowanie, rozmowę i zatrzymanie uruchamia wyłącznie Operator; agent może odczytać tekst do pliku dźwiękowego i sprawdzić stan. Gotowe nagranie transkrybuje MediaRead.",
+  "short": "Obsługuje głos w rozmowie z Operatorem: dyktowanie do pola czatu, odczyt tekstu albo ostatniej odpowiedzi głosem z zapisem nagrania, rozmowę głosową, stan sesji i wykaz głosów. Dyktowanie, rozmowę i zatrzymanie uruchamia wyłącznie Operator; agent odczytuje tekst do pliku i sprawdza stan. Gotowe nagranie czyta MediaRead.",
   "program": {
     "key": "media",
     "directory": "media"

@@ -1,6 +1,6 @@
 ---
 name: session-policy
-description: "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w tym katalogu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
+description: "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w tym katalogu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
 license: "Plik LICENSE pluginu session"
 metadata:
   tool: SessionPolicy

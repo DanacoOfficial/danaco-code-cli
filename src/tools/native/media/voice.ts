@@ -37,7 +37,7 @@ function speakOptions(input: Record<string, unknown>, settings: MediaSettings): 
   return { voice: typeof input["voice"] === "string" ? input["voice"] : settings.voice, rate: typeof input["rate"] === "number" ? input["rate"] : 1, playback: input["playback"] !== false };
 }
 
-/** Prowadzi sesję głosową do stanu końcowego; błąd trafia do klienta zdarzeniem `error`. */
+/** Prowadzi sesję głosową do stanu końcowego; błąd trafia do klienta zdarzeniem `error` i kończy sesję stanem `failed`. */
 async function inSession(context: ToolContext, kind: VoiceKind, voice: string, client: VoiceClientPort | null, body: (link: VoiceLink) => Promise<ToolResult>): Promise<ToolResult> {
   const link = new VoiceLink(context, kind, voice, client);
   try {
@@ -45,8 +45,9 @@ async function inSession(context: ToolContext, kind: VoiceKind, voice: string, c
     link.state(context.signal.aborted ? "stopped" : "finished");
     return result;
   } catch (error) {
-    link.emit({ type: "error", session: link.session.id, code: error instanceof ToolError ? error.code : "internal", message: errorText(error) });
-    link.state("stopped");
+    const code = error instanceof ToolError ? error.code : "internal";
+    link.emit({ type: "error", session: link.session.id, code, message: errorText(error) });
+    link.fail(code);
     throw error;
   }
 }
@@ -149,7 +150,7 @@ async function runStop(input: Record<string, unknown>, context: ToolContext): Pr
 }
 
 function sessionLine(session: VoiceSession): string {
-  return session.id + " " + session.kind + " " + session.state + ", tury: " + session.turns + (session.voice !== "" ? ", głos: " + session.voice : "") + ", zadanie: " + session.work;
+  return session.id + " " + session.kind + " " + session.state + (session.error === undefined ? "" : " (" + session.error + ")") + ", tury: " + session.turns + (session.voice !== "" ? ", głos: " + session.voice : "") + ", zadanie: " + session.work;
 }
 
 async function runStatus(_input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {

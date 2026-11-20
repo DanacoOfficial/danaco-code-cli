@@ -134,7 +134,7 @@
     {
       "name": "DANACO_TOOLS_TASKS_DISPATCH_MAX_AGENTS",
       "default": "4",
-      "description": "górna granica `max_agents`",
+      "description": "górna granica `max_agents`; 0 oznacza brak limitu",
       "source": "tasks/dispatch/README.md"
     },
     {

@@ -95,7 +95,7 @@
     },
     {
       "name": "SessionPolicy",
-      "short": "Ocenia planowane wywołanie narzędzia, plan wielu wywołań albo same ścieżki bez ich wykonania i zwraca werdykt allow, ask albo deny z warstwą, która go wydała: rejestr narzędzi, strażnica ścieżek, zakres zapisu, polecenia czekające i zmieniające pliki, hooki, uprawnienia. Użyj przed ryzykownym albo kosztownym wywołaniem; odmowy, które już zaszły, pokazuje SessionAudit.",
+      "short": "Ocenia planowane wywołanie narzędzia, plan wielu wywołań albo same ścieżki bez ich wykonania i zwraca werdykt allow, ask albo deny z warstwą, która go wydała: rejestr narzędzi, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenia czekające i zmieniające pliki, hooki, uprawnienia. Użyj przed ryzykownym albo kosztownym wywołaniem; odmowy, które już zaszły, pokazuje SessionAudit.",
       "program": "session",
       "path": "tools/SessionPolicy",
       "side_effects": "read",
@@ -187,7 +187,7 @@
       "name": "session-policy",
       "tool": "SessionPolicy",
       "path": "tools/SessionPolicy/SKILL.md",
-      "description": "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w tym katalogu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
+      "description": "Przewidzenie decyzji dla planowanego wywołania narzędzia bez jego wykonania: werdykt allow, ask albo deny z warstwą, która go wydała (rejestr narzędzi, polecenie czekające, strażnica ścieżek, zakres zapisu, przestrzeń robocza, polecenie zmieniające pliki, hooki, uprawnienia). Używaj, gdy pada „czy to wywołanie przejdzie”, „czy mogę zapisać w tym katalogu”, „dlaczego to zostanie odrzucone”, „sprawdź plan wywołań przed uruchomieniem”, „jakie ścieżki są chronione”, „jaki jest zakres zapisu”."
     },
     {
       "name": "session-rewind",
