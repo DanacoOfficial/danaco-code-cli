@@ -47,6 +47,7 @@ function createLsp(options: LspOptions = {}): LspProgram {
 const program = createLsp();
 process.once("exit", () => program.runtime.shutdown());
 
+/** Niezmienna tablica definicji narzędzi programu `lsp`. */
 const tools: readonly ToolDefinition[] = program.tools;
 
 const api: LspApi = program.api;

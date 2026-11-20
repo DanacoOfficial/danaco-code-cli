@@ -15,6 +15,7 @@ import type { ToolDefinition } from "../../core/index.ts";
 import { codeProfile } from "./profile.ts";
 import { codeRename } from "./rename.ts";
 
+/** Niezmienna tablica definicji narzędzi podprogramu kodu: CodeRename i CodeProfile. */
 const tools: readonly ToolDefinition[] = [codeRename, codeProfile];
 
 export { tools, codeRename, codeProfile };

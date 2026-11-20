@@ -28,6 +28,7 @@ interface CodeSymbol {
   exported: boolean;
 }
 
+/** Nazwy kanonicznych rodzajów symboli rozpoznawanych przez wyszukiwanie. */
 const KINDS: readonly string[] = ["class", "function", "method", "variable", "constant", "interface", "type", "enum", "module", "struct", "field"];
 
 const KIND_ALIASES: Readonly<Record<string, string>> = { member: "method", func: "function", def: "function", var: "variable", const: "constant", namespace: "module", package: "module", typedef: "type", trait: "interface", property: "field" };

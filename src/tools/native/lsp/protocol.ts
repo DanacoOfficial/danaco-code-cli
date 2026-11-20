@@ -46,6 +46,7 @@ interface LaunchHost {
   idleMs: number;
 }
 
+/** Funkcja uruchamiająca proces serwera języka dla podanych argumentów, katalogu i środowiska oraz zwracająca jego transport. */
 type Launcher = (argv: readonly string[], cwd: string, env: Record<string, string>, host: LaunchHost) => Transport;
 
 const HEADER_END = new Uint8Array([13, 10, 13, 10]);

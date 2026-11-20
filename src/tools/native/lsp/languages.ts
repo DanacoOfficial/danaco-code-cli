@@ -27,6 +27,7 @@ interface LanguageEntry {
   servers: readonly (readonly string[])[];
 }
 
+/** Wykaz obsługiwanych języków z rozszerzeniami plików i kandydatami poleceń serwera języka. */
 const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   python: { extensions: [".py", ".pyi"], servers: [["pyright-langserver", "--stdio"], ["pylsp"], ["jedi-language-server"]] },
   typescript: { extensions: [".ts", ".tsx", ".mts", ".cts"], servers: [["typescript-language-server", "--stdio"]] },
@@ -42,12 +43,14 @@ const LANGUAGES: Readonly<Record<string, LanguageEntry>> = {
   swift: { extensions: [".swift"], servers: [] },
 };
 
+/** Nazwy obsługiwanych języków. */
 const LANGUAGE_NAMES: readonly string[] = Object.keys(LANGUAGES);
 
 const LANGUAGE_IDS: Readonly<Record<string, string>> = { ".tsx": "typescriptreact", ".jsx": "javascriptreact", ".h": "c", ".hh": "cpp", ".hxx": "cpp" };
 
 const ROOT_MARKERS: readonly string[] = ["pyproject.toml", "setup.py", "package.json", "tsconfig.json", "go.mod", "Cargo.toml", "compile_commands.json", ".git"];
 
+/** Odwzorowanie rozszerzenia pliku na nazwę języka. */
 const EXTENSIONS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(LANGUAGES).flatMap(([name, entry]) => entry.extensions.map((extension) => [extension, name])),
 );

@@ -13,7 +13,9 @@
 import { ToolError } from "../../core/index.ts";
 import type { ToolContext } from "../../core/index.ts";
 
+/** Nazwa usługi języka (serwera języka) wyszukiwanej w kontekście narzędzia. */
 const LANGUAGE_SERVICE = "lsp";
+/** Nazwa usługi plików projektu wyszukiwanej w kontekście narzędzia. */
 const PROJECT_FILES_SERVICE = "files";
 
 /** Wiersze i kolumny od 1, kolumny w jednostkach UTF-16. */
