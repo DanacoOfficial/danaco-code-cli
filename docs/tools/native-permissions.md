@@ -1,7 +1,16 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
+<!--
+Dokument:         Uprawnienia, hooki i strażnice narzędzi natywnych w Danaco Code CLI
+Odpowiedzialność: Dokument opisuje połączenie narzędzi natywnych z sektorem uprawnień, hookami i strażnicą ścieżek oraz etapy oceny wywołania.
+Zależności:       Moduły src/tools/native, src/permissions oraz src/hooks.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Uprawnienia, hooki i strażnice narzędzi natywnych w Danaco Code CLI
 
-Dokument opisuje połączenie narzędzi natywnych (`/danaco-nexus/danaco-projects/danaco-code/src/tools/native`) z sektorem uprawnień (`src/permissions`), hookami (`src/hooks`) i strażnicą ścieżek. Ścieżki bez przedrostka odnoszą się do katalogu `/danaco-nexus/danaco-projects/danaco-code`. Zasady sektora uprawnień (tryby, reguły, zakres katalogów, klasyfikator) pozostają bez zmian; połączenie dostarcza bramce właściwie opisane żądania i odbiera jej decyzje.
+Dokument opisuje połączenie narzędzi natywnych (`src/tools/native`) z sektorem uprawnień (`src/permissions`), hookami (`src/hooks`) i strażnicą ścieżek. Ścieżki bez przedrostka odnoszą się do katalogu głównego repozytorium. Zasady sektora uprawnień (tryby, reguły, zakres katalogów, klasyfikator) pozostają bez zmian; połączenie dostarcza bramce właściwie opisane żądania i odbiera jej decyzje.
 
 ## 1. Etapy oceny wywołania
 
@@ -55,7 +64,7 @@ Wywołanie modelu przechodzi przez `native.submit` bez opcji, więc pola wejści
 ## 6. Podgląd decyzji i dziennik
 
 - Opcja `permissionPreview` (interfejs `permissions` narzędzia `SessionPolicy`): `previewFromGate` ocenia żądanie bramką bez pytania Operatora, bez hooka zgody i ze skutkiem polecenia. Kontekstem jest kontekst bramki z ostatniej prośby zadania w tle, a przed pierwszą prośbą kontekst zbudowany z konfiguracji (`gateContextFromConfig`).
-- Decyzja każdej prośby zadania w tle trafia do dziennika audytu narzędzi natywnych `$DANACO_SESSION/native/audit.jsonl` jako zdarzenie `permission` z polami `tool`, `effects`, `decision`, `reason`, `target` (do 200 znaków, po maskowaniu). Code CLI nie prowadzi drugiego dziennika decyzji.
+- Rozstrzygnięcie każdej prośby zadania w tle trafia do dziennika audytu narzędzi natywnych `$DANACO_SESSION/native/audit.jsonl` jako zdarzenie `permission` z polami `tool`, `effects`, `decision`, `reason`, `target` (do 200 znaków, po maskowaniu). Code CLI nie prowadzi drugiego dziennika decyzji.
 
 ## 7. Hooki
 
@@ -97,3 +106,9 @@ Reguła uprawnień zapisana pod nazwą `Jobs` obowiązuje narzędzie `Work` (wpi
 | `tests/permissions/native-names.test.ts` | tabela zmian nazw, fakty wywołania, rejestr próśb, lista ścieżek chronionych |
 | `tests/tools/permission-adapter.test.ts` | etapy oceny, odkładanie pytania, odmowy stałe, podgląd |
 | `tests/hooks/adapter.test.ts`, `tests/hooks/engine-hooks.test.ts` | wzorce hooków dla nazw natywnych, zdarzenia hooków dla narzędzi natywnych i wyniku z tła |
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
