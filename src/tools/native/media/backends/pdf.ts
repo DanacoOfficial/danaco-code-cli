@@ -8,6 +8,21 @@ import { ToolError } from "../../core/index.ts";
 import type { PdfCall, PdfReply } from "./pdf-worker.ts";
 import type { Bitmap, PdfBackend, PdfDocument } from "./types.ts";
 
+/** Położenie pliku wątku roboczego względem korzenia pakietu wykonywalnego, ustalonego przez polecenie budowy. */
+const COMPILED_WORKER = "src/tools/native/media/backends/pdf-worker.js";
+
+/**
+ * Wyznacza położenie pliku wątku roboczego odczytu PDF. Ze źródeł jest to plik obok modułu; w
+ * skompilowanym pliku wykonywalnym jest to wątek osadzony przez polecenie budowy w korzeniu
+ * wirtualnego systemu plików pakietu.
+ *
+ * @returns Adres albo ścieżka pliku wątku roboczego.
+ */
+function workerLocation(): URL | string {
+  const compiled = /\$bunfs|~BUN/.test(import.meta.url);
+  return compiled ? join(import.meta.dir, COMPILED_WORKER) : new URL("./pdf-worker.ts", import.meta.url);
+}
+
 interface Pending {
   resolve: (reply: PdfReply) => void;
   reject: (error: Error) => void;
@@ -36,6 +51,7 @@ class PdfiumPdf implements PdfBackend {
   async open(bytes: Uint8Array, source = ""): Promise<PdfDocument> {
     const whole = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer;
     const opened = await this.call({ action: "open", bytes }, whole ? [bytes.buffer as ArrayBuffer] : []).catch((error: unknown) => {
+      if (error instanceof ToolError) throw error;
       throw openFailure(source, error instanceof Error ? error.message : String(error));
     });
     const document = opened.document ?? 0;
@@ -69,7 +85,7 @@ class PdfiumPdf implements PdfBackend {
 
   private start(): Worker {
     if (this.thread !== null) return this.thread;
-    const thread = new Worker(join(import.meta.dir, "pdf-worker.ts"));
+    const thread = new Worker(workerLocation());
     thread.on("message", (reply: PdfReply) => this.settle(reply));
     thread.on("error", (error: unknown) => this.fail(thread, error instanceof Error ? error : new Error(String(error))));
     thread.on("exit", () => this.fail(thread, new Error("Wątek odczytu PDF zakończył pracę.")));
@@ -82,7 +98,7 @@ class PdfiumPdf implements PdfBackend {
   private settle(reply: PdfReply): void {
     const pending = this.pending.get(reply.id);
     this.pending.delete(reply.id);
-    if (reply.error !== undefined) pending?.reject(new Error(reply.error));
+    if (reply.error !== undefined) pending?.reject(reply.code !== undefined ? new ToolError(reply.code, reply.error, reply.hint ?? "") : new Error(reply.error));
     else pending?.resolve(reply);
   }
 
