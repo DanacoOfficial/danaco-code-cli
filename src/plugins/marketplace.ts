@@ -55,7 +55,9 @@ interface ResolvedEntry {
   marketplace: string;
 }
 
-// Nazwa pliku indeksu marketplace.
+/**
+ * Nazwa pliku katalogu marketplace.
+ */
 const MARKETPLACE_FILE = "marketplace.json";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

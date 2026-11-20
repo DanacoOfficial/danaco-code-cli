@@ -115,3 +115,9 @@ export type { TriggerHost, TriggerHostOptions };
  *  Danaco Code 1.1.0 — koniec pliku.
  * ============================================================================
  */
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

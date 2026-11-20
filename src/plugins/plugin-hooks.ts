@@ -17,11 +17,18 @@ import type { Result } from "../shared/index.ts";
 import type { HookRegistry } from "../hooks/registry.ts";
 import type { HookContext, HookDecision, HookHandler, HookTarget } from "../hooks/types.ts";
 
-// Zbiór zdolności hooków rozpoznawanych w pliku hooks pluginu.
+/**
+ * Zdolności, które może deklarować hook pluginu: opis narzędzia, wywołanie narzędzia i kontrola narzędzia.
+ */
 const PLUGIN_HOOK_CAPABILITIES = ["tool.describe", "tool.call", "tool.check"] as const;
-// Domyślny budżet czasu wykonania pojedynczego hooka pluginu wyrażony w milisekundach.
+/**
+ * Domyślny budżet czasu wykonania pojedynczego hooka pluginu, wyrażony w milisekundach.
+ */
 const DEFAULT_HOOK_BUDGET_MS = 5000;
 
+/**
+ * Zdolność hooka pluginu: jedna z wartości zbioru zdolności.
+ */
 type PluginHookCapability = (typeof PLUGIN_HOOK_CAPABILITIES)[number];
 
 /** Deklaratywny opis jednego hooka pluginu po sparsowaniu pliku hooks. */

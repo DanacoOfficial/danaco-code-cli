@@ -1,10 +1,18 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
-// (c) 2026 Danaco Official. All rights reserved.
-// Danaco Code
-// Version: 1.1.0
-//
-// Adapter łączy prośbę narzędzia o zgodę z bramką sektora uprawnień i oddaje hostowi decyzję z jej danymi.
-// Wywołanie narzędzia natywnego jest oceniane przed przyjęciem przez wykonawcę, a prośba zadania w tle w chwili skutku.
+/**
+ * Moduł: tools/permission-adapter — adapter uprawnień narzędzi.
+ *
+ * Odpowiedzialność: moduł łączy prośbę narzędzia o zgodę z bramą sektora uprawnień i przekazuje
+ * hostowi decyzję wraz z jej danymi. Wywołanie narzędzia natywnego jest oceniane przed przyjęciem
+ * przez wykonawcę, a prośba zadania w tle w chwili skutku.
+ *
+ * Zależności: moduł korzysta z bramy, kontekstu, zgód i wywołań natywnych sektora uprawnień, z
+ * narzędzi natywnych oraz z kontraktu narzędzia.
+ *
+ * Autor: Danaco Official — Danaco Agent.
+ * Wersja: 1.1.0.
+ * Licencja: oprogramowanie własnościowe Danaco; wszelkie prawa zastrzeżone.
+ */
 
 import { evaluate } from "../permissions/gate.ts";
 import { gateContextFromConfig } from "../permissions/context.ts";
@@ -20,11 +28,21 @@ import type { PermissionDecision as GateDecision, PermissionReasonType } from ".
 import type { PermissionSuggestion } from "../permissions/types.ts";
 import type { PermissionDecision, PermissionRequest, ToolDefinition } from "./tool.ts";
 
+/**
+ * Funkcja oceny żądania przez bramę uprawnień: przyjmuje żądanie i kontekst bramy, zwraca decyzję bramy.
+ */
 type Evaluate = (request: GateRequest, context: GateContext) => Promise<GateDecision>;
 
+/**
+ * Funkcja uprawnień narzędzia: przyjmuje prośbę o zgodę i zwraca decyzję wraz z danymi dla hosta.
+ */
 type PermissionFunction = (request: PermissionRequest) => Promise<GatedDecision>;
 
+<<<<<<< Updated upstream
 /** Rozstrzygnięcie dla narzędzia z danymi dla hosta; `firm` oznacza pytanie twarde. */
+=======
+/** Rozstrzygnięcie narzędzia z danymi dla hosta; `firm` oznacza pytanie twarde. */
+>>>>>>> Stashed changes
 interface GatedDecision extends PermissionDecision {
   reasonType?: PermissionReasonType;
   mode?: string;
@@ -36,6 +54,9 @@ interface GatedDecision extends PermissionDecision {
   deferred?: boolean;
 }
 
+/**
+ * Uzasadnienie decyzji odroczonej, gdy o zgodzie rozstrzyga prośba zadania w tle.
+ */
 const DEFERRED_REASON = "consent is settled by the request of the work in the background";
 const OPERATOR_TARGET_REASON = "operator control requires the operator role granted by Code CLI";
 const OUTSIDE_SCOPE_REASON = "the write lies outside the write roots of the operator";
@@ -124,6 +145,14 @@ async function nativeDecision(request: PermissionRequest, definition: NativeDefi
   return { behavior: "allow", reason: DEFERRED_REASON, reasonType: decision.reasonType ?? "default", deferred: true };
 }
 
+/**
+ * Tworzy funkcję uprawnień narzędzia opartą na bramie sektora uprawnień. Wywołania narzędzi natywnych
+ * są oceniane na podstawie ich definicji, pozostałe na podstawie odwzorowanego żądania.
+ *
+ * @param context Kontekst bramy uprawnień.
+ * @param evaluateFn Funkcja oceny żądania; domyślnie ocena bramy uprawnień.
+ * @returns Funkcja uprawnień zwracająca decyzję wraz z danymi dla hosta.
+ */
 function permissionFromGate(context: GateContext, evaluateFn: Evaluate = evaluate): PermissionFunction {
   return async (request) => {
     const admitted = takeAdmission(request.tool);
@@ -191,3 +220,9 @@ export {
   previewFromGate,
 };
 export type { Evaluate, GatedDecision, PermissionFunction };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

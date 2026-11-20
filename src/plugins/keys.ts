@@ -22,14 +22,23 @@ const PLUGINS = defineGroup("PLUGINS", {
   MARKETPLACES: { kind: "list", fallback: [] },
   CACHE_DIR: { kind: "string", fallback: "~/.danaco/plugins" },
 });
-// Nazwy tokenów podstawień ścieżek: token katalogu głównego pluginu wskazuje katalog instalacji
-// pluginu, a token katalogu projektu wskazuje katalog bieżącego projektu; oba są podstawiane podczas
-// konfiguracji serwerów MCP dostarczanych przez pluginy.
+/**
+ * Nazwa tokenu podstawienia wskazującego katalog instalacji pluginu; token jest podstawiany podczas
+ * konfiguracji serwerów MCP dostarczanych przez pluginy.
+ */
 const TOKEN_PLUGIN_ROOT = "DANACO_PLUGIN_ROOT";
+/**
+ * Nazwa tokenu podstawienia wskazującego katalog bieżącego projektu; token jest podstawiany podczas
+ * konfiguracji serwerów MCP dostarczanych przez pluginy.
+ */
 const TOKEN_PROJECT_DIR = "DANACO_PROJECT_DIR";
-// Komplet nazw tokenów podstawień ścieżek rozpoznawanych przy konfiguracji serwerów MCP pluginów.
+/**
+ * Komplet nazw tokenów podstawień ścieżek rozpoznawanych przy konfiguracji serwerów MCP pluginów.
+ */
 const PLUGIN_SUBSTITUTION_TOKENS = [TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR] as const;
-// Nazwy zmiennych należących do grupy PLUGINS, wyznaczone na podstawie definicji tej grupy.
+/**
+ * Nazwy zmiennych należących do grupy PLUGINS, wyznaczone na podstawie definicji tej grupy.
+ */
 const PLUGIN_MEMBER_KEYS = Object.keys(PLUGINS.members);
 export { PLUGINS, TOKEN_PLUGIN_ROOT, TOKEN_PROJECT_DIR, PLUGIN_SUBSTITUTION_TOKENS, PLUGIN_MEMBER_KEYS };
 
