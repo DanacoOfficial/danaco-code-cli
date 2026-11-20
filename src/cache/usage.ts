@@ -1,9 +1,11 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 //
-// Normalizacja obiektu usage z odpowiedzi (brakujące pola jako zero), podział zapisu cache
-// na koszyki 5m i 1h oraz scalanie klatek strumienia.
+// Jedyna normalizacja obiektu usage w Code CLI (brakujące i wadliwe pola jako zero), podział
+// zapisu cache na koszyki 5m i 1h oraz scalanie klatek strumienia. Z niej korzystają dziennik
+// sesji, księga bramy i akumulator strumienia sdk.
 
 import type { Usage } from "../sdk/types.ts";
 
@@ -35,16 +37,37 @@ function creationSplit(usage: Usage): { fiveMinute: number; oneHour: number } {
   return { fiveMinute, oneHour };
 }
 
+/** Licznikiem jest wyłącznie nieujemna liczba całkowita; każda inna wartość liczy się jako zero. */
+function count(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0;
+}
+
 function normalizeUsage(usage: Usage): NormalizedUsage {
   const split = creationSplit(usage);
   return {
-    inputTokens: usage.input_tokens ?? 0,
-    outputTokens: usage.output_tokens ?? 0,
-    cacheReadTokens: usage.cache_read_input_tokens ?? 0,
-    cacheCreationTokens: creationTotal(usage),
-    cacheCreation5m: split.fiveMinute,
-    cacheCreation1h: split.oneHour,
-    webSearchRequests: usage.server_tool_use?.web_search_requests ?? 0,
+    inputTokens: count(usage.input_tokens),
+    outputTokens: count(usage.output_tokens),
+    cacheReadTokens: count(usage.cache_read_input_tokens),
+    cacheCreationTokens: count(creationTotal(usage)),
+    cacheCreation5m: count(split.fiveMinute),
+    cacheCreation1h: count(split.oneHour),
+    webSearchRequests: count(usage.server_tool_use?.web_search_requests),
+  };
+}
+
+/**
+ * Kształt API po normalizacji, jak w pierwowzorze: liczniki bez null, suma zapisu cache z koszyków,
+ * gdy brak pola zbiorczego, i oba koszyki zapisu; pozostałe pola odpowiedzi zostają bez zmian.
+ */
+function settledUsage(usage: Usage): Usage {
+  const normalized = normalizeUsage(usage);
+  return {
+    ...usage,
+    input_tokens: normalized.inputTokens,
+    output_tokens: normalized.outputTokens,
+    cache_creation_input_tokens: normalized.cacheCreationTokens,
+    cache_read_input_tokens: normalized.cacheReadTokens,
+    cache_creation: { ephemeral_5m_input_tokens: normalized.cacheCreation5m, ephemeral_1h_input_tokens: normalized.cacheCreation1h },
   };
 }
 
@@ -75,5 +98,5 @@ function reportsCache(usage: Usage): boolean {
   return (usage.cache_read_input_tokens ?? 0) + creationTotal(usage) > 0;
 }
 
-export { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, reportsCache };
+export { creationSplit, creationTotal, mergeUsageFrame, normalizeUsage, reportsCache, settledUsage };
 export type { NormalizedUsage };

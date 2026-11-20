@@ -87,6 +87,8 @@ import { describeWithheld, loadSystemInstructions } from "./instructions.ts";
 import { openJournal } from "../core/journal.ts";
 import type { EnvelopedEvent } from "../core/event.ts";
 import type { JournalBackend } from "../core/keys.ts";
+import { createCacheSession } from "../cache/session-ledger.ts";
+import { settledUsage } from "../cache/usage.ts";
 import type { LoopEvents, LoopResult, ToolCall, ToolOutcome } from "./loop.ts";
 import { classifierModelPort } from "./classifier-port.ts";
 import type { ClassifierModelPort } from "../permissions/types.ts";
@@ -367,22 +369,26 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       messages: history,
       turns: turnRecords,
     });
-  // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
-  // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
-  const recordUsage = (message: Message, requestId: string): void => {
+  // Każda odpowiedź modelu, także na żądanie kompaktacji, zapisuje znormalizowane zużycie jako
+  // `usage.settled` (z niego księga kosztów odtwarza koszt) i wynik cache jako zdarzenia `cache.*`.
+  // Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
+  const record = (type: string, payload: unknown, requestId?: string): void => {
     const now = Date.now();
     const event: EnvelopedEvent = {
       seq: journal.lastSeq + 1,
       logicalTs: now,
       wallTs: now,
       sessionId: session.id,
-      type: "usage.settled",
-      requestId,
-      actor: "model",
-      payload: { requestId, model, modelCode: model, attempt: 1, usage: message.usage },
+      type,
+      ...(requestId !== undefined ? { requestId } : {}),
+      actor: type === "usage.settled" ? "model" : "system",
+      payload,
     };
     journal.append(event);
   };
+  const recordUsage = (message: Message, requestId: string): void =>
+    record("usage.settled", { requestId, model, modelCode: model, attempt: 1, usage: settledUsage(message.usage) }, requestId);
+  const cacheSession = createCacheSession({ keys: cacheKeys, sink: record, history: journal.replay() });
   const hooks = options.hooks ?? createEngineHooks({ env: options.env, cwd: options.cwd });
   hooks.attachTranscript(historyFile);
   hooks.bind(session);
@@ -465,12 +471,18 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         prompt: keys.compactPrompt,
       },
       classifier: () => createOutputClassifier({ env: options.env, cwd: options.cwd }),
+      recovery: cacheSession.recovery,
       // Dziennik żądań pisze obok widoków przekazanych przez warstwę prezentacji.
       events: {
         ...events,
-        message(message, requestId) {
-          events.message?.(message, requestId);
-          recordUsage(message, requestId);
+        request(sent) {
+          events.request?.(sent);
+          recordUsage(sent.message, sent.requestId);
+          cacheSession.settle(sent);
+        },
+        compaction(outcome) {
+          events.compaction?.(outcome);
+          cacheSession.compacted(outcome);
         },
       },
       deliveries: () => driver.step(),
