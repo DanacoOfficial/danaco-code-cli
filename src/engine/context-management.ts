@@ -32,6 +32,8 @@ const FIELD_REJECTION = "context_management: Extra inputs are not permitted";
 /** Narzędzia, których stare wyniki mikrokompakcja czyści (pierwowzór: `cOe`). */
 const COMPACTABLE_TOOLS = new Set(["Read", "Bash", "PowerShell", "SearchContent", "SearchFile", "SearchWeb", "Fetch", "Edit", "Write"]);
 const RESULTS_DIRECTORY = "tool-results";
+/** Źródła żądań pobocznych (streszczenie kompakcji, wyciąg pamięci) nie dostają edycji, jak w pierwowzorze. */
+const AUXILIARY_SOURCES = new Set(["compact", "extract_memories"]);
 
 /** Modele, które odrzuciły edycję, nie dostają jej do końca procesu (pierwowzór: `modelsThatRefusedTheEdit`). */
 const refusedModels = new Set<string>();
@@ -202,7 +204,7 @@ function createContextManagement(options: ContextManagementOptions): ContextMana
       for (const block of blocksOf(message.content)) {
         if (block.type !== "tool_result" || !clearedIds.has(block.tool_use_id) || typeof block.content !== "string") continue;
         try {
-          mkdirSync(directory, { recursive: true, mode: 0o700 });
+          if (refs.size === 0) mkdirSync(directory, { recursive: true, mode: 0o700 });
           const path = join(directory, block.tool_use_id.replace(/[^\w-]/g, "_") + ".txt");
           writeFileSync(path, block.content, { mode: 0o600 });
           refs.set(block.tool_use_id, persistedReference(path));
@@ -267,7 +269,7 @@ function createContextManagement(options: ContextManagementOptions): ContextMana
       onReturn(model, idle);
     },
     decorate(params, hint = {}) {
-      if (returned === undefined || (hint.querySource !== undefined && hint.querySource !== "main") || !editAvailable(params.model)) return params;
+      if (returned === undefined || AUXILIARY_SOURCES.has(hint.querySource ?? "") || !editAvailable(params.model)) return params;
       return withEdits(params, clearingEdits(params, history, options.env));
     },
     send(params, open) {
