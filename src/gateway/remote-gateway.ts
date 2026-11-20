@@ -122,7 +122,7 @@ function createRemoteGateway(options: EngineGatewayOptions & { credential: Danac
  */
 async function createGateway(options: EngineGatewayOptions): Promise<GatewayHandle> {
   if (gatewayConfigured(options.env)) {
-    const credential = resolveUserCredential(options.keys, { home: () => options.home ?? homedir(), env: options.env });
+    const credential = await resolveUserCredential(options.keys, { home: () => options.home ?? homedir(), env: options.env });
     if (credential !== null && gatewayMode(options.env, credential) === "remote") {
       return createRemoteGateway({ ...options, credential });
     }

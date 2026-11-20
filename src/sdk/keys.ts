@@ -67,11 +67,20 @@ const AUTH_PATHS = defineGroup("AUTH", {
 });
 
 /**
- * Grupa USER: poświadczenie użytkownika Danaco wobec bramy. Jest odrębne od poświadczeń dostawcy
- * (grupa AUTH) i służy wyłącznie do uwierzytelnienia Code CLI w bramie zdalnej.
+ * Grupa USER: dawna nazwa klucza dostępu konta Danaco (DANACO_USER_TOKEN), zachowana jako alias
+ * zmiennej DANACO_ACCESS_KEY. Poświadczenie jest odrębne od poświadczeń dostawcy (grupa AUTH).
  */
 const USER_AUTH = defineGroup("USER", {
   TOKEN: { kind: "optional" },
+});
+
+/**
+ * Grupa ACCESS: klucz dostępu konta Danaco, którym Code CLI uwierzytelnia się wobec bramy zdalnej.
+ * Zmienna DANACO_ACCESS_KEY przenosi klucz, a zmienna DANACO_ACCESS_KEY_FILE wskazuje plik z kluczem.
+ */
+const ACCESS_KEY = defineGroup("ACCESS", {
+  KEY: { kind: "optional" },
+  KEY_FILE: { kind: "optional" },
 });
 
 /** Grupa ACCOUNT: katalog konfiguracji konta, baza ścieżki magazynu poświadczeń. */
@@ -139,7 +148,11 @@ interface SectorKeys {
   apiUrl: string | undefined;
   token: string | undefined;
   tokenFd: string | undefined;
-  /** Token użytkownika Danaco wobec bramy zdalnej (DANACO_USER_TOKEN); odrębny od poświadczeń dostawcy. */
+  /** Klucz dostępu konta Danaco z DANACO_ACCESS_KEY; poświadczenie odrębne od poświadczeń dostawcy. */
+  accessKey: string | undefined;
+  /** Ścieżka pliku z kluczem dostępu konta Danaco (DANACO_ACCESS_KEY_FILE). */
+  accessKeyFile: string | undefined;
+  /** Dawna nazwa klucza dostępu (DANACO_USER_TOKEN), przyjmowana jako alias DANACO_ACCESS_KEY. */
   userToken: string | undefined;
   credentialsPath: string | undefined;
   accountConfigDir: string | undefined;
@@ -179,6 +192,7 @@ function readSectorKeys(env: EnvSource): SectorKeys {
   const auth = readGroup(AUTH_PATHS, env);
   const account = readGroup(ACCOUNT, env);
   const user = readGroup(USER_AUTH, env);
+  const access = readGroup(ACCESS_KEY, env);
   const oauth = readGroup(OAUTH, env);
   return {
     apiVersion: config.apiVersion,
@@ -222,6 +236,8 @@ function readSectorKeys(env: EnvSource): SectorKeys {
     apiUrl: auth.API_URL,
     token: auth.TOKEN,
     tokenFd: auth.TOKEN_FD,
+    accessKey: access.KEY?.trim() || undefined,
+    accessKeyFile: access.KEY_FILE?.trim() || undefined,
     userToken: user.TOKEN?.trim() || undefined,
     credentialsPath: auth.CREDENTIALS_PATH,
     accountConfigDir: account.CONFIG_DIR,
@@ -251,7 +267,7 @@ function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPr
 }
 
 export type { SectorKeys };
-export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, USER_AUTH, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };
+export { SDK_WIRE, REQUEST, GATEWAY_CLIENT, AUTH_PATHS, USER_AUTH, ACCESS_KEY, ACCOUNT, OAUTH, readSectorKeys, identityLiteralFor, upstreamModel };
 
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
