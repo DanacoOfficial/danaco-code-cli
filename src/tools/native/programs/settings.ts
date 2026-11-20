@@ -19,7 +19,8 @@ import type { EnvSource } from "../core/index.ts";
 const NEXUS_CATALOG = "/danaco-nexus/danaco-programs/catalog";
 /** Ścieżka serwera programów wspólna z MCP (`DANACO_EXCHANGE_DIR`); nazwa katalogu nie jest nazwą narzędzia ani parametru. */
 const DEFAULT_EXCHANGE = "/danaco-nexus/danaco-cache/system/programs-jobs";
-const DATA_DIRECTORY = join(import.meta.dir, "data");
+/** Ścieżka logiczna katalogu danych katalogu programów, odczytywanych loaderem zasobów. */
+const DATA_RESOURCES = "tools/native/programs/data";
 
 type CardGate = "block" | "warn" | "off";
 
@@ -36,6 +37,7 @@ interface ProgramsSettings {
   nexusCatalog: string;
   exchange: string;
   assignmentFile: string;
+  /** Plik podkategorii wskazany przez operatora; pusta wartość oznacza zasób dołączony do programu. */
   subcategoriesFile: string;
   lineChars: number;
   runParallel: number;
@@ -80,7 +82,7 @@ function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {
     nexusCatalog: env["DANACO_TOOLS_PROGRAMS_NEXUS_CATALOG"] || NEXUS_CATALOG,
     exchange: env["DANACO_EXCHANGE_DIR"] || DEFAULT_EXCHANGE,
     assignmentFile: env["DANACO_ASSIGNMENT"] ?? "",
-    subcategoriesFile: env["DANACO_TOOLS_PROGRAMS_SUBCATEGORIES_FILE"] || join(DATA_DIRECTORY, "subcategories.json"),
+    subcategoriesFile: env["DANACO_TOOLS_PROGRAMS_SUBCATEGORIES_FILE"] ?? "",
     lineChars: numberSetting(env, "LINE_CHARS", 90, 20),
     runParallel: numberSetting(env, "RUN_PARALLEL", 1, 1),
     cardGate: cardGate(env),
@@ -93,7 +95,7 @@ function readProgramsSettings(env: EnvSource, area: string): ProgramsSettings {
   };
 }
 
-export { NEXUS_CATALOG, DATA_DIRECTORY, readProgramsSettings };
+export { NEXUS_CATALOG, DATA_RESOURCES, readProgramsSettings };
 export type { ProgramsSettings, CardGate };
 
 // -----------------------------------------------------------------------------

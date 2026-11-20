@@ -1,11 +1,14 @@
 // Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0
 // Buduje kompletny artefakt Code CLI per platforma (bun --compile) — cała logika i narzędzia w środku.
+// Przed kompilacją generuje moduł kopii wbudowanych zasobów (prompty, skille, przewodniki, wykazy).
 // Duże komponenty (modele głosu, STT, OCR, translacji) nie leżą w pliku instalacyjnym; instalacja
 // obligatoryjnie dociąga wszystkie niezbędne komponenty (provisioning), aż każde narzędzie działa.
 
 import { execFileSync } from "node:child_process";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { OUTPUT_RELATIVE_PATH, generateModule } from "./embed-resources.ts";
 
 interface BuildTarget {
   bunTarget: string;
@@ -101,7 +104,25 @@ function commandFor(plan: BuildPlan, target: BuildTarget): string[] {
   ];
 }
 
+/** Generuje moduł kopii wbudowanych zasobów; plik jest nadpisywany tylko wtedy, gdy jego treść ulega zmianie. */
+function embedResources(): void {
+  const output = join(REPOSITORY, OUTPUT_RELATIVE_PATH);
+  const generated = generateModule(join(REPOSITORY, "src"));
+  let current: string | undefined;
+  try {
+    current = readFileSync(output, "utf8");
+  } catch {
+    current = undefined;
+  }
+  if (current !== generated.source) {
+    mkdirSync(dirname(output), { recursive: true });
+    writeFileSync(output, generated.source);
+  }
+  process.stdout.write(`embed-resources: ${generated.textCount + generated.binaryCount} zasobów wbudowanych\n`);
+}
+
 function runPlan(plan: BuildPlan): void {
+  if (!plan.dryRun) embedResources();
   for (const target of plan.targets) {
     const args = commandFor(plan, target);
     process.stdout.write(`bun ${args.join(" ")}\n`);

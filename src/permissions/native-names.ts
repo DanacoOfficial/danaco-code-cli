@@ -4,20 +4,18 @@
 // Odpowiedzialność: moduł utrzymuje tabele zmiany nazw narzędzi, programów, poleceń i parametrów
 //   odwzorowujące nazwy serwera MCP Danaco na nazwy natywne oraz przekształca wejście narzędzia do
 //   postaci natywnej, pomijając parametry i polecenia wycofane.
-// Zależności: moduł korzysta z funkcji readFileSync modułu node:fs oraz z funkcji join modułu
-//   node:path.
+// Zależności: moduł korzysta z loadera zasobów `readResource` sektora core.
 // Autor: Danaco Official — Danaco Agent.
 // Wersja: 1.1.0.
 // Licencja: oprogramowanie własnościowe Danaco Code.
 // -----------------------------------------------------------------------------
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readResource } from "../core/resources.ts";
 
 /** Przedrostek, którym serwer MCP Danaco poprzedza nazwy udostępnianych narzędzi. */
 const DANACO_SERVER_PREFIX = "mcp__Danaco__";
 /** Wykaz przeniesienia narzędzi natywnych: źródło nazw bez ładowania kodu narzędzi. */
-const IMPORT_RECORD = join(import.meta.dir, "..", "tools", "native", "IMPORT.json");
+const IMPORT_RECORD = "tools/native/IMPORT.json";
 
 let importedNames: ReadonlySet<string> | undefined;
 
@@ -31,7 +29,7 @@ let importedNames: ReadonlySet<string> | undefined;
  */
 function isNativeToolName(name: string): boolean {
   if (importedNames === undefined) {
-    const record = JSON.parse(readFileSync(IMPORT_RECORD, "utf8")) as { tools: { name: string }[] };
+    const record = JSON.parse(readResource(IMPORT_RECORD)) as { tools: { name: string }[] };
     importedNames = new Set(record.tools.map((tool) => tool.name));
   }
   return importedNames.has(name);

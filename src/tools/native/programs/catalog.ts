@@ -15,8 +15,10 @@
 
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { tryReadResource } from "../../../core/resources.ts";
 import { allows, loadAssignment } from "./assignment.ts";
 import type { Assignment } from "./assignment.ts";
+import { DATA_RESOURCES } from "./settings.ts";
 import type { ProgramsSettings } from "./settings.ts";
 import { fold, queryWords } from "./text.ts";
 
@@ -85,9 +87,17 @@ interface Hit {
 
 type JsonRecord = Record<string, unknown>;
 
+function parseJson(text: string | null): unknown {
+  try {
+    return text === null ? null : JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 function readJson(path: string): unknown {
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    return parseJson(readFileSync(path, "utf8"));
   } catch {
     return null;
   }
@@ -196,7 +206,8 @@ function allowedPools(pools: string[], groups: JsonRecord, assignmentFile: strin
 
 function loadSubcategories(file: string): Map<string, Subcategory[]> {
   const result = new Map<string, Subcategory[]>();
-  for (const [key, value] of Object.entries(record(readJson(file)) ?? {})) {
+  const document = file === "" ? parseJson(tryReadResource(`${DATA_RESOURCES}/subcategories.json`)) : readJson(file);
+  for (const [key, value] of Object.entries(record(document) ?? {})) {
     if (!Array.isArray(value)) continue;
     const items = value.map(record).filter((item): item is JsonRecord => item !== null);
     result.set(fold(key), items.map((item) => ({ key: text(item["key"]), tool: text(item["tool"]), description: text(item["description"]), programs: textList(item["programs"]) })));
@@ -483,7 +494,8 @@ function substitute(entry: Entry, words: string[]): string {
  */
 function catalogStamp(settings: ProgramsSettings): number {
   const registry = join(settings.catalog, "registry");
-  const paths = [registry, join(settings.catalog, "skills"), join(settings.catalog, "aliases.json"), join(settings.catalog, "categories.json"), join(settings.catalog, "vms.json"), settings.subcategoriesFile];
+  const paths = [registry, join(settings.catalog, "skills"), join(settings.catalog, "aliases.json"), join(settings.catalog, "categories.json"), join(settings.catalog, "vms.json")];
+  if (settings.subcategoriesFile !== "") paths.push(settings.subcategoriesFile);
   if (settings.assignmentFile !== "") paths.push(settings.assignmentFile);
   for (const name of listDirectory(registry)) if (name.endsWith(".json")) paths.push(join(registry, name));
   return paths.reduce((newest, path) => Math.max(newest, mtime(path)), 0);

@@ -3,7 +3,6 @@
 // Version: 1.1.0
 
 import { statSync } from "node:fs";
-import { join } from "node:path";
 import { defineGroup, readGroup } from "../../../config/index.ts";
 import type { EnvSource } from "../../../config/index.ts";
 import { parsePythonJson } from "../work-mode/python-value.ts";
@@ -16,7 +15,7 @@ import {
   hashKey,
   isDict,
   joinPaths,
-  loadJson,
+  loadJsonResource,
   pyEquals,
   pyGet,
   pyIter,
@@ -57,7 +56,7 @@ const STATE_OPERATION = "status";
 const LEGACY_OPERATIONS: Readonly<Record<string, string>> = { stan: "status", pobierz: "download" };
 
 /** Plik konfiguracji studia w katalogu modułu. */
-const STUDIO_CONFIGURATION_FILE = join(import.meta.dir, "required-studio.json");
+const STUDIO_CONFIGURATION_RESOURCE = "hooks/danaco/gate/required-studio.json";
 
 interface ClientResult {
   returncode: number;
@@ -134,7 +133,7 @@ function spawnClient(command: string[], timeoutS: number): ClientResult | null {
 
 /** Konfiguracja studia z pliku `required-studio.json` modułu. */
 function studioConfiguration(): Record<string, unknown> {
-  return loadJson(STUDIO_CONFIGURATION_FILE) as Record<string, unknown>;
+  return loadJsonResource(STUDIO_CONFIGURATION_RESOURCE) as Record<string, unknown>;
 }
 
 /**

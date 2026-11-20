@@ -8,7 +8,6 @@
 // `required_review.py`.
 
 import { closeSync, openSync, renameSync, writeSync } from "node:fs";
-import { join } from "node:path";
 import type { EnvSource } from "../../../config/index.ts";
 import { hostPath } from "../guards/host-slots.ts";
 import { answered, failed, passed } from "../hook-run.ts";
@@ -48,6 +47,7 @@ import {
   joinPaths,
   listDirectory,
   loadJson,
+  loadJsonResource,
   pyGet,
   pyIn,
   pyIndex,
@@ -119,7 +119,7 @@ const MOVE = new Set(["mv", "cp", "install", "ln", "rsync"]);
 const FULL_DURATION = /^[\p{Nd}.]+[smhd]?$/u;
 
 /** Plik konfiguracji przeglądu w katalogu modułu. */
-const REVIEW_CONFIGURATION_FILE = join(import.meta.dir, "required-review.json");
+const REVIEW_CONFIGURATION_RESOURCE = "hooks/danaco/gate/required-review.json";
 
 /** Zależności hooka przeglądu: zależności bram i katalog galerii wzorców. */
 interface ReviewDeps extends GateDeps {
@@ -133,7 +133,7 @@ function patternsDirectory(explicit: string | undefined, env: EnvSource = proces
 
 /** Konfiguracja przeglądu z pliku `required-review.json` modułu. */
 function reviewConfiguration(): Record<string, unknown> {
-  return loadJson(REVIEW_CONFIGURATION_FILE) as Record<string, unknown>;
+  return loadJsonResource(REVIEW_CONFIGURATION_RESOURCE) as Record<string, unknown>;
 }
 
 /** Słownik Pythona z kluczami dowolnego typu haszowalnego, w kolejności wstawiania. */
