@@ -4,11 +4,11 @@
 // Version: 1.1.0
 //
 // Pamięć automatyczna sesji: magazyn `memory-store` w jądrze sesji z dziennikiem sesji, katalogi
-// pamięci projektu i użytkownika, sekcja `# auto memory` z indeksem MEMORY.md w kontekście, polecenie
-// `/memory`, lint zapisu i wyciąg pamięci po turze w tle.
+// pamięci projektu i użytkownika, sekcja `# auto memory` segmentu T2 instrukcji, polecenie `/memory`
+// z przeładowaniem instrukcji po zmianie trybu, lint zapisu i wyciąg pamięci po turze w tle.
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import { EventBus, SessionKernel, VirtualClock, resolveCoreConfig } from "../core/index.ts";
@@ -16,7 +16,7 @@ import type { AppendOnlyJournal, EnvelopedEvent } from "../core/index.ts";
 import { systemClock } from "../shared/index.ts";
 import type { CommandEffect, MemoryAction } from "../commands/types.ts";
 import type { MessageParam } from "../sdk/types.ts";
-import { resolveMemoryConfig } from "./keys.ts";
+import { autoMemoryDirectory, resolveMemoryConfig } from "./keys.ts";
 import type { MemoryConfig } from "./keys.ts";
 import { createMemoryStore } from "./memory-store.ts";
 import type { MemoryCommand, MemoryEntry, MemoryMode, MemoryModeReason, MemoryScope, MemoryState, MemoryView } from "./memory-store.ts";
@@ -56,21 +56,6 @@ function resolveAutoMemoryConfig(env: EnvSource): AutoMemoryConfig {
     },
     writeLint: values.WRITE_LINT,
   };
-}
-
-/** Korzeń projektu: najbliższy katalog z `.git` od katalogu roboczego w górę, inaczej katalog roboczy. */
-function projectRootOf(cwd: string): string {
-  const start = resolve(cwd);
-  for (let dir = start; ; dir = dirname(dir)) {
-    if (existsSync(join(dir, ".git"))) return dir;
-    if (dirname(dir) === dir) return start;
-  }
-}
-
-/** `DANACO_MEMORY_DIR` albo katalog `projects/<klucz projektu>/memory` w katalogu `.danaco` katalogu domowego, jak w pierwowzorze. */
-function autoMemoryDirectory(config: MemoryConfig, home: string, cwd: string): string {
-  if (config.dir !== "") return resolve(config.dir);
-  return join(home, config.configDirName, "projects", projectRootOf(cwd).replace(/[^A-Za-z0-9]/g, "-"), "memory");
 }
 
 function userMemoryDirectory(config: MemoryConfig, home: string): string {
@@ -122,6 +107,8 @@ interface AutoMemoryOptions {
   journal: AppendOnlyJournal;
   model: ExtractionPort;
   notify(text: string): void;
+  /** Przeładowanie instrukcji po zmianie trybu z przyczyną pierwowzoru. */
+  reload(reason: MemoryModeReason): Promise<void>;
 }
 
 interface AutoMemory {
@@ -129,8 +116,8 @@ interface AutoMemory {
   readonly userDirectory: string;
   mode(): MemoryMode;
   view(): MemoryView;
-  /** Sekcja `# auto memory` z indeksami w trybie `on`; poza nim napis pusty. */
-  context(): string;
+  /** Sekcja `# auto memory` z indeksem pamięci użytkownika w trybie `on`; poza nim napis pusty. */
+  section(): string;
   run(action: MemoryAction): Promise<string>;
   afterTurn(history: readonly MessageParam[]): void;
   extracting(): boolean;
@@ -174,6 +161,7 @@ class AutoMemorySession implements AutoMemory {
   readonly #kernel: SessionKernel;
   readonly #sessionId: string;
   readonly #journal: AppendOnlyJournal;
+  readonly #reload: (reason: MemoryModeReason) => Promise<void>;
   readonly #extractor: MemoryExtractor;
   #directoryReady = false;
 
@@ -182,6 +170,7 @@ class AutoMemorySession implements AutoMemory {
     this.#kernel = kernel;
     this.#sessionId = options.sessionId;
     this.#journal = options.journal;
+    this.#reload = options.reload;
     this.directory = autoMemoryDirectory(config.memory, options.home, options.cwd);
     this.userDirectory = userMemoryDirectory(config.memory, options.home);
     const host = {
@@ -217,24 +206,24 @@ class AutoMemorySession implements AutoMemory {
     return this.#kernel.view<MemoryView>(STORE);
   }
 
-  context(): string {
+  /** Indeks katalogu projektu wczytują instrukcje jako plik AutoMem; sekcja niesie indeks katalogu użytkownika. */
+  section(): string {
     if (this.mode() !== "on") return "";
     if (!this.#directoryReady) {
       mkdirSync(this.directory, { recursive: true });
       this.#directoryReady = true;
     }
     const memory = this.#config.memory;
-    const parts = [autoMemorySection(this.directory, memory.indexFile, memory.indexMaxLines), indexBlock(memory.indexFile, memory.indexFile, readIndex(this.directory, memory))];
+    const section = autoMemorySection(this.directory, memory.indexFile, memory.indexMaxLines);
     const user = readIndex(this.userDirectory, memory);
-    if (user !== "") parts.push(indexBlock(`User ${memory.indexFile} (${this.userDirectory})`, memory.indexFile, user));
-    return parts.join("\n\n");
+    return user === "" ? section : `${section}\n\n${indexBlock(`User ${memory.indexFile} (${this.userDirectory})`, user)}`;
   }
 
   async run(action: MemoryAction): Promise<string> {
     if (action.kind === "show") return this.#describe();
     if (action.kind === "add") return this.#add(action);
     if (action.kind === "forget") return this.#forget(action.id);
-    return this.#setMode(action.mode);
+    return await this.#setMode(action.mode);
   }
 
   afterTurn(history: readonly MessageParam[]): void {
@@ -336,7 +325,7 @@ class AutoMemorySession implements AutoMemory {
     return this.#dispatch({ type: "memory.remove", payload: { id }, actor: "operator" }) ?? `Usunięto wpis pamięci ${id}.`;
   }
 
-  #setMode(target: ModeTarget): string {
+  async #setMode(target: ModeTarget): Promise<string> {
     const current = this.mode();
     const next = transition(current, target);
     if (typeof next === "string") return next;
@@ -344,6 +333,7 @@ class AutoMemorySession implements AutoMemory {
     if (failed !== undefined) return failed;
     const enabled = next.mode !== "off";
     if (this.#state().autoEnabled !== enabled && (next.mode === "off" || current === "off")) this.#dispatch({ type: "memory.setAuto", payload: { enabled }, actor: "operator" });
+    await this.#reload(next.reason);
     return `Pamięć automatyczna: ${next.mode} (${next.reason}).`;
   }
 }
@@ -362,5 +352,5 @@ async function openAutoMemory(options: AutoMemoryOptions): Promise<AutoMemory> {
   return session;
 }
 
-export { MEMORY_AUTO, autoMemoryDirectory, memoryActionOf, openAutoMemory, resolveAutoMemoryConfig, userMemoryDirectory };
+export { MEMORY_AUTO, memoryActionOf, openAutoMemory, resolveAutoMemoryConfig, userMemoryDirectory };
 export type { AutoMemory, AutoMemoryConfig, AutoMemoryOptions };

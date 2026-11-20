@@ -5,6 +5,7 @@
 //
 // Klucze sektora pamięci: grupa MEMORY i jej odczyt ze wstrzykiwanego środowiska.
 
+import { join, resolve } from "node:path";
 import { defineGroup, readGroup } from "../config/index.ts";
 import type { EnvSource } from "../config/index.ts";
 
@@ -103,5 +104,15 @@ function resolveMemoryConfig(env: EnvSource): MemoryConfig {
   };
 }
 
-export { MEMORY, resolveMemoryConfig };
+/**
+ * Katalog pamięci automatycznej: `DANACO_MEMORY_DIR` albo `<HOME>/<katalog konfiguracji>/projects/<klucz>/memory`,
+ * gdzie klucz to bezwzględna ścieżka korzenia projektu ze znakami spoza `[A-Za-z0-9]` zamienionymi na `-`.
+ */
+function autoMemoryDirectory(config: MemoryConfig, home: string, projectRoot: string): string {
+  if (config.dir.trim() !== "") return resolve(config.dir);
+  const key = resolve(projectRoot).replace(/[^A-Za-z0-9]/g, "-");
+  return join(home, config.configDirName, "projects", key, "memory");
+}
+
+export { MEMORY, autoMemoryDirectory, resolveMemoryConfig };
 export type { MemoryConfig };

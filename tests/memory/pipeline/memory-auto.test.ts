@@ -81,7 +81,8 @@ test("B1 auto: sekcja # auto memory z katalogiem, typami i frontmatter w trybie 
   expect(on).toContain(`You have a persistent, file-based memory system at \`${session.memoryDir}\``);
   for (const type of ["user", "feedback", "project", "reference"]) expect(on).toContain(`<name>${type}</name>`);
   expect(on).toContain("type: {{user, feedback, project, reference}}");
-  expect(on).toContain("## MEMORY.md\n\n- [tests](feedback_tests.md) — integration tests hit a real database");
+  expect(on).toContain(`# ${join(session.memoryDir, "MEMORY.md")}\n\n- [tests](feedback_tests.md) — integration tests hit a real database`);
+  expect(on.indexOf("# auto memory")).toBeLessThan(on.indexOf("- [tests](feedback_tests.md)"));
 
   expect(await session.engine.memory.run({ kind: "mode", mode: "pause" })).toContain("memory_paused");
   await session.engine.send("hello again", {}, signal());
@@ -236,12 +237,12 @@ test("B5 auto: lint odrzuca znak niewidoczny w ścieżce i znacznik w /memory ad
   expect(readdirSync(session.memoryDir).sort()).toEqual(["MEMORY.md", "project_tagged.md"]);
 });
 
-test("B6 auto: /memory w terminalu pokazuje wpisy, forget usuwa plik i wskaźnik, tryby zmieniają się z przyczynami pierwowzoru", async () => {
-  session = await start(() => undefined);
+test("B6 auto: /memory w terminalu pokazuje pliki i wpisy, forget usuwa plik i wskaźnik, tryby przeładowują instrukcje z przyczynami pierwowzoru", async () => {
+  session = await start(() => undefined, { project: { "DANACO.md": "Zasada projektu." } });
   await slashText(session, "/memory add --scope project --type feedback Uruchamiaj testy przed rewizją.");
   await slashText(session, "/memory add --scope session Sesja dotyczy pamięci.");
   const shown = await slashText(session, "/memory");
-  expect(shown).toContain("Brak wczytanych plików pamięci.");
+  expect(shown).toContain("- " + join(session.cwd, "DANACO.md"));
   expect(shown).toContain("Pamięć automatyczna: on; katalog projektu " + session.memoryDir);
   expect(shown).toContain("- project/feedback_uruchamiaj-testy-przed-rewizja.md [feedback] — Uruchamiaj testy przed rewizją.");
   expect(shown).toContain("- session/1 [project] — Sesja dotyczy pamięci.");
@@ -264,6 +265,9 @@ test("B6 auto: /memory w terminalu pokazuje wpisy, forget usuwa plik i wskaźnik
   ]);
   expect(payloads(session, "memory.entry.removed")).toEqual([{ id: "project/feedback_uruchamiaj-testy-przed-rewizja.md" }]);
   expect(payloads(session, "memory.auto.changed")).toEqual([{ enabled: false }, { enabled: true }]);
+  const reasons = ["session_start", "auto_memory_off", "auto_memory_back_on", "memory_paused", "memory_resumed", "memory_paused", "memory_resumed"];
+  expect(payloads(session, "memory.instructions_loaded").map((payload) => [payload["filePath"], payload["loadReason"]])).toEqual(reasons.map((reason) => [join(session!.cwd, "DANACO.md"), reason]));
+  expect(session.hookCalls.filter((call) => call.target === "InstructionsLoaded").map((call) => call.payload["load_reason"])).toEqual(reasons);
 });
 
 /** Tryb usługi na sesji zaślepki: wiersze wejścia klienta i wiersze wyjścia usługi. */
@@ -324,7 +328,22 @@ test("B7 auto: /init jest poleceniem promptowym, którego treść trafia do mode
   expect(lastUserText(session.gateway.requests.filter((request) => !isExtraction(request)).at(-1)!.body)).toBe(prompt);
 });
 
-test.todo("B7 auto: DANACO.md zapisany w turze /init wchodzi do promptu systemowego następnej tury z load_reason file_changed (wymaga przeładowania instrukcji A3)");
+test("B7 auto: DANACO.md zapisany narzędziem w turze /init wchodzi do promptu systemowego następnej tury z load_reason file_changed", async () => {
+  let cwd = "";
+  session = await startPipelineSession((request) =>
+    request.index === 1 ? writeCalls({ path: join(cwd, "DANACO.md"), content: "# DANACO.md\n\nBuduj poleceniem bun run build." }) : undefined,
+  );
+  cwd = session.cwd;
+  const outcome = await runSlash(host(session), "/init");
+  await session.engine.send(outcome?.kind === "prompt" ? outcome.text : "", {}, signal());
+  expect(readFileSync(join(cwd, "DANACO.md"), "utf8")).toContain("Buduj poleceniem bun run build.");
+  expect(systemText(session.gateway.requests[0]!.body)).not.toContain("Buduj poleceniem");
+  await session.engine.send("Jak zbudować projekt?", {}, signal());
+  const next = session.gateway.requests.filter((request) => !isExtraction(request)).at(-1)!;
+  expect(systemText(next.body)).toContain("Buduj poleceniem bun run build.");
+  await session.engine.memory.idle();
+  expect(payloads(session, "memory.instructions_loaded").map((payload) => [payload["filePath"], payload["loadReason"]])).toContainEqual([join(cwd, "DANACO.md"), "file_changed"]);
+});
 
 test("B8 auto: MEMORY.AUTO_ENABLED=false w danaco.settings.json projektu i zmienna wyłączają sekcję, indeks i wyciąg", async () => {
   const fromSettings = resolveSettings({}, (path) => (path === "/repo/.danaco/danaco.settings.json" ? JSON.stringify({ MEMORY: { AUTO_ENABLED: false } }) : undefined), "/repo", "/home/operator");
