@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie Work Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie Work, które obsługuje zadania w tle wszystkich narzędzi zarejestrowanych
+// w rdzeniu i wykonuje polecenia odczytu, sterowania oraz usuwania zadań; każde polecenie wraca od razu.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów common, control, inspect, output i purge programu
+// zadań w tle.
 
 import { defineCommandTool } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolDefinition } from "../../core/index.ts";
@@ -133,3 +140,9 @@ const work: ToolDefinition = defineCommandTool({
 });
 
 export { work };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

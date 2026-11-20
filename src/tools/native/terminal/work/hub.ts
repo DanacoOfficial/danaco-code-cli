@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: centrala subskrypcji wyjścia zadań w tle Code CLI.
+// Odpowiedzialność: moduł prowadzi rejestr subskrypcji wyjścia zadań w tle oraz doręcza pasujące wiersze wyjścia
+// jako zdarzenia, bez oczekiwania wywołującego.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułów output, records i settings programu zadań w tle oraz
+// z modułu node:fs.
 
 import { appendFileSync } from "node:fs";
 import { ToolError, cleanOutput, isFinished } from "../../core/index.ts";
@@ -22,6 +29,7 @@ interface HubHost {
   logPath(subscription: string): string;
 }
 
+/** Żądanie subskrypcji wyjścia: identyfikator subskrypcji, obserwowane zadanie oraz wzorzec wierszy. */
 interface SubscriptionRequest {
   id: string;
   workId: string | null;
@@ -35,6 +43,7 @@ interface SubscriptionRequest {
   notify?: (notice: NoticeRequest) => void;
 }
 
+/** Widok subskrypcji udostępniany wywołującemu: identyfikator, cel i wzorzec w postaci tekstowej. */
 interface SubscriptionView {
   id: string;
   target: string;
@@ -299,3 +308,9 @@ const BODY_CHARS_MIN = 60;
 
 export { MonitorHub };
 export type { HubHost, SubscriptionRequest, SubscriptionView };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

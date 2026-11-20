@@ -147,6 +147,7 @@ class MatchBuffer {
   }
 }
 
+/** Opcje zbieracza wyjścia procesu: najwyższa liczba znaków bufora widoku oraz pozostałe limity zbierania. */
 interface CollectorOptions {
   /** Najwyższa liczba znaków każdego bufora widoku. */
   budget: number;

@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: polecenia sterujące zadaniami w tle Code CLI.
+// Odpowiedzialność: moduł realizuje polecenia narzędzia Work, które zatrzymują, ponawiają, wstrzymują i wznawiają
+// zadania, wypisują sesje terminala oraz ustawiają limity, priorytety i liczniki czasu zadań.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów common, host i records programu zadań w tle.
 
 import { ToolError, isFinished } from "../../core/index.ts";
 import type { OperatorLimits, ToolContext, ToolResult, WorkRecord } from "../../core/index.ts";
@@ -53,6 +59,13 @@ function stopOne(record: WorkRecord, input: Input, context: ToolContext, host: W
   return record.id;
 }
 
+/**
+ * Zatrzymuje wskazane albo wszystkie aktywne zadania w tle, o ile wywołujący może nimi sterować.
+ *
+ * @param input Dane wejściowe wywołania.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z zestawieniem zatrzymanych zadań.
+ */
 async function stopCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const targets = stopTargets(input, context);
   if (targets.length === 0) return present(input, "brak zadań do zatrzymania", []);
@@ -79,6 +92,13 @@ async function rerunCommand(input: Input, context: ToolContext): Promise<ToolRes
   return present(input, receipt.text + " (ponowienie " + record.id + ", " + call.tool + ")", { id: receipt.id, source: record.id, tool: call.tool });
 }
 
+/**
+ * Wypisuje sesje terminala udostępnione przez program terminala.
+ *
+ * @param input Dane wejściowe wywołania.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z wykazem sesji terminala.
+ */
 async function sessionsCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   let sessions: TerminalSessions;
   try {
@@ -109,6 +129,13 @@ async function pauseCommand(input: Input, context: ToolContext): Promise<ToolRes
   return present(input, parts.join("; "), { paused: host?.paused ?? false, suspended: suspended.map((record) => record.id) });
 }
 
+/**
+ * Wznawia start zadań z kolejki oraz procesy wstrzymane wcześniej poleceniem wstrzymania. Wymaga roli Operatora.
+ *
+ * @param input Dane wejściowe wywołania.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z opisem wznowionych zadań.
+ */
 async function resumeCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   await requireOperator(context, input, "resume");
   const host = optionalHost(context);
@@ -161,6 +188,14 @@ async function limitsCommand(input: Input, context: ToolContext): Promise<ToolRe
   return present(input, lines.filter((line) => line !== "").join("\n"), data);
 }
 
+/**
+ * Zmienia priorytet wskazanego zadania w kolejce zadań w tle.
+ *
+ * @param input Dane wejściowe wywołania.
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Wynik z potwierdzeniem zmiany priorytetu.
+ * @throws ToolError z kodem `service_missing`, gdy host zadań nie jest podłączony.
+ */
 async function priorityCommand(input: Input, context: ToolContext): Promise<ToolResult> {
   const host = requireHost(context, "Zmiana priorytetu");
   const id = String(input["work_id"]);
@@ -195,3 +230,9 @@ async function timersCommand(input: Input, context: ToolContext): Promise<ToolRe
 }
 
 export { stopCommand, rerunCommand, sessionsCommand, pauseCommand, resumeCommand, limitsCommand, priorityCommand, timersCommand };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

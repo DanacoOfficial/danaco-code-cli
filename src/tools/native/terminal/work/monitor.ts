@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie Monitor Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie Monitor, które subskrybuje wyjście zadań w tle i doręcza pasujące
+// wiersze zdarzeniami, bez oczekiwania wywołującego.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów common, host, hub, output, records i settings
+// programu zadań w tle.
 
 import { ToolError, cleanOutput, defineCommandTool, isFinished } from "../../core/index.ts";
 import type { ToolContext, ToolDefinition, ToolResult, WorkRecord } from "../../core/index.ts";
@@ -141,3 +148,9 @@ const monitor: ToolDefinition = defineCommandTool({
 });
 
 export { monitor };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

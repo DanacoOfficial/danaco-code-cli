@@ -54,6 +54,7 @@ const ISOLATION_POLICIES: readonly IsolationPolicy[] = ["auto", "on", "off"];
 
 /** Domyślne doręczanie zdarzenia końcowego polecenia: zawsze, wyłącznie przy błędzie albo bez zdarzenia. */
 type NotifyMode = "exit" | "error" | "none";
+/** Dopuszczalne tryby powiadamiania o zakończeniu zadania: po zakończeniu, tylko po błędzie albo bez powiadomień. */
 const NOTIFY_MODES: readonly NotifyMode[] = ["exit", "error", "none"];
 
 /**

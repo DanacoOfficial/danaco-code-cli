@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: ustawienia narzędzi zadań w tle Code CLI.
+// Odpowiedzialność: moduł definiuje wartości domyślne ustawień narzędzi Work i Monitor oraz odczytuje te
+// ustawienia z konfiguracji produktu.
+// Zależności: moduł korzysta z rdzenia narzędzi.
 
 import type { EnvSource } from "../../core/index.ts";
 
@@ -31,6 +37,7 @@ interface WorkSettings {
 
 const PREFIX = "DANACO_TOOLS_TERMINAL_";
 
+/** Domyślne wartości ustawień narzędzi Work i Monitor. */
 const WORK_DEFAULTS: WorkSettings = {
   listFoldS: 600,
   listFinishedMax: 5,
@@ -64,6 +71,12 @@ function flag(env: EnvSource, name: string, fallback: boolean): boolean {
   return !["0", "false", "off", "nie"].includes(raw);
 }
 
+/**
+ * Odczytuje ustawienia narzędzi Work i Monitor ze środowiska, stosując wartości domyślne dla ustawień nieokreślonych lub niepoprawnych.
+ *
+ * @param env Mapa zmiennych środowiska.
+ * @returns Ustawienia narzędzi Work i Monitor.
+ */
 function readWorkSettings(env: EnvSource): WorkSettings {
   const base = WORK_DEFAULTS;
   return {
@@ -90,3 +103,9 @@ function readWorkSettings(env: EnvSource): WorkSettings {
 
 export { WORK_DEFAULTS, readWorkSettings };
 export type { WorkSettings };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
