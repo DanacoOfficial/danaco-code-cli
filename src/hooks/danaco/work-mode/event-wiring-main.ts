@@ -39,7 +39,7 @@ import type { ToolPorts } from "./event-tool-ports.ts";
 import { createLoopDeps, createPromptPort, createEventDeps } from "./event-wiring-prompt.ts";
 import type { LoopOptions, WiringHolder } from "./event-wiring-prompt.ts";
 import { createModuleDeps } from "./event-wiring-modules.ts";
-import { createRuntime, processAccount } from "./event-wiring-runtime.ts";
+import { createRuntime } from "./event-wiring-runtime.ts";
 import type { WiringOptions, WiringRuntime } from "./event-wiring-runtime.ts";
 import * as evidence from "./evidence.ts";
 import type { WatchAgents, WatchDeps, WatchIo } from "./event-watch.ts";
@@ -57,6 +57,7 @@ import * as resume from "./resume.ts";
 import * as rules from "./rules.ts";
 import { trustedContentFromEnv } from "./rules-parse.ts";
 import { SessionRole, DEVELOPER } from "./session-role.ts";
+import type { SessionMarkers } from "./session-role.ts";
 import * as subagentChannel from "./subagent-channel.ts";
 import * as supervisor from "./supervisor.ts";
 import * as supervisorConfig from "./supervisor-config.ts";
@@ -77,6 +78,8 @@ interface EventHandlerOptions extends WiringOptions, LoopOptions {
   readonly watchAgents?: () => WatchAgents | null;
   /** Wejście i wyjście procesu hooka. */
   readonly io?: WatchIo;
+  /** Znacznik zakresu sesji dla roli; bez niego odczyt znacznika bieżącego procesu z hosta. */
+  readonly sessionMarkers?: SessionMarkers;
 }
 
 /** Wynik złożenia: wejście hooka i zależności do sprawdzenia w testach. */
@@ -118,10 +121,10 @@ function createEventHandler(options: EventHandlerOptions): EventHandler {
     env: rt.env,
     configFile: join(rt.codeDirectory, "session-role.json"),
     peerPrefix: options.peerPrefix ?? "",
-    markers: { MODE_MARKER, decision: () => markerDecision(rt.markerContext), unlockedByMarker: (value) => unlockedByMarker(rt.markerContext, value as never) },
+    markers: options.sessionMarkers ?? { MODE_MARKER, decision: () => markerDecision(rt.markerContext), unlockedByMarker: (value) => unlockedByMarker(rt.markerContext, value as never) },
     password: { unlockedFlag: (session) => unlockedFlag(passwords, session), unlockedByParent: () => unlockedByParent(passwords) },
     transcript: { originByPromptId: (path, promptId) => originByPromptId(path, promptId) },
-    uidAccount: processAccount,
+    uidAccount: rt.account,
   });
   const channelDeps = { env: rt.env, route: rt.route };
   const control = new ControlBase({ messages: rt.messages, switchStateDirectory: rt.stateDirectory(), lock: rt.lock, ...(options.random ? { random: options.random } : {}), ...(rt.env["DANACO_SESSION_ID"] ? { defaultSession: rt.env["DANACO_SESSION_ID"] } : {}) });
