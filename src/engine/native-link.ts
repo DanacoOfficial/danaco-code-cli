@@ -32,6 +32,8 @@ interface NativeLink {
   /** Zdarzenie pracy Code CLI spoza rdzenia natywnego; droga jak dla zdarzeń sesji natywnej. */
   deliver(event: DeliveryEvent): void;
   background(): number;
+  /** Narzędzia natywne z definicją doręczoną w sesji. */
+  definitions(): string[];
   /** Doręcza definicje `redeliver` po kompakcji; zwraca narzędzia z definicją sprzed niej. */
   compacted(redeliver: readonly string[]): string[];
   turnEnded(turn: FinishedTurn): Promise<void>;
@@ -103,6 +105,9 @@ function createNativeLink(options: NativeLinkOptions): NativeLink {
       const host = reviewing + (options.hostWorks?.() ?? 0);
       if (native === undefined) return host;
       return host + native.executor.works().filter((work) => ACTIVE.has(work.state) && work.role !== "operator" && !native.assistants.owns(work.id)).length;
+    },
+    definitions() {
+      return attached?.session.native.executor.definitions() ?? [];
     },
     compacted(redeliver) {
       return attached?.session.native.executor.compacted(redeliver) ?? [];
