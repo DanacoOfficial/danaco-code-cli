@@ -59,6 +59,8 @@ interface RestoredSession {
   state: ResumeState;
   withdrawn: readonly PendingPermission[];
   title: string;
+  /** Ostatni zapisany tryb uprawnień to `plan`, a sesja nie jest rozwidleniem; host przywraca tryb bez flagi trybu. */
+  planMode: boolean;
 }
 
 interface ResumePlan {
@@ -172,12 +174,36 @@ function interruptedTurnMaxAge(value: string | undefined): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_AGE_MS;
 }
 
-function sessionResumedEntry(state: ResumeState): Record<string, unknown> {
-  return { type: "system", subtype: "session_resumed", isMeta: true, ...state };
+type ResumedEntry = { type: "system"; subtype: "session_resumed" } & ResumeState;
+
+function sessionResumedEntry(state: ResumeState): ResumedEntry {
+  return { type: "system", subtype: "session_resumed", ...state };
 }
 
 function permissionEntry(pending: PendingPermission, state: PermissionState): PermissionEntry {
   return { type: "permission-request", requestId: pending.requestId, toolUseId: pending.toolUseId, tool: pending.tool, state };
+}
+
+interface ResumeHost {
+  history: MessageParam[];
+  record(entry: ResumedEntry | PermissionEntry): void;
+}
+
+/**
+ * Wznowienie wczytanej rozmowy: wyniki zastępcze w historii, wycofanie zgód zakończonego procesu i wpis
+ * `session_resumed`. Zwraca stan dla hostów i treść tury kontynuacji.
+ */
+function resumeConversation(
+  input: ResumeInput & { title: string; permissionMode: string | undefined },
+  options: ResumeOptions,
+  host: ResumeHost,
+): { restored: RestoredSession; continuation: ContentBlockParam[] | undefined } {
+  const plan = planResume(input, options);
+  applyPlaceholders(host.history, plan.placeholders);
+  for (const pending of plan.withdrawn) host.record(permissionEntry(pending, "withdrawn"));
+  host.record(sessionResumedEntry(plan.state));
+  const planMode = input.permissionMode === "plan" && !input.forked;
+  return { restored: { state: plan.state, withdrawn: plan.withdrawn, title: input.title, planMode }, continuation: plan.continuation };
 }
 
 export {
@@ -190,6 +216,21 @@ export {
   interruptedTurnMaxAge,
   permissionEntry,
   planResume,
+  resumeConversation,
   sessionResumedEntry,
 };
-export type { Interruption, PendingPermission, PermissionEntry, PermissionState, RestoredSession, ResumeEntry, ResumeInput, ResumeOptions, ResumePlan, ResumeState, TailKind };
+export type {
+  Interruption,
+  PendingPermission,
+  PermissionEntry,
+  PermissionState,
+  RestoredSession,
+  ResumedEntry,
+  ResumeEntry,
+  ResumeHost,
+  ResumeInput,
+  ResumeOptions,
+  ResumePlan,
+  ResumeState,
+  TailKind,
+};

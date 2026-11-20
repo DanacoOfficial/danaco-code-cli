@@ -245,6 +245,38 @@ async function rewindFiles(options: RewinderOptions, messageId: string, dryRun: 
   return restoreFiles(options.call, target.turn, dryRun);
 }
 
+/** Wpis rozmowy łańcucha w kształcie transkryptu; wyszukanie celu korzysta wyłącznie z tych pól. */
+interface TargetEntry {
+  type: string;
+  uuid: string;
+  turn?: number;
+  origin?: string;
+  message?: { content?: unknown };
+}
+
+function hasToolResults(entry: TargetEntry): boolean {
+  const content = entry.message?.content;
+  return Array.isArray(content) && content.some((block) => dataOf(block)["type"] === "tool_result");
+}
+
+function precedingAssistant(entries: readonly TargetEntry[], entry: TargetEntry | undefined): string | null {
+  const index = entry === undefined ? -1 : entries.indexOf(entry);
+  return entries.slice(0, Math.max(0, index)).findLast((item) => item.type === "assistant")?.uuid ?? null;
+}
+
+/**
+ * Cel przewinięcia: identyfikator wiersza klienta usługi wskazuje turę `rowTurn`, identyfikator wpisu łańcucha
+ * wskazuje wiadomość Operatora albo wpis z wynikami narzędzi.
+ */
+function rewindTarget(entries: readonly TargetEntry[], turns: readonly { number: number; message: string }[], uuid: string, rowTurn: number | undefined): RewindTarget | undefined {
+  const entry = rowTurn === undefined ? entries.find((item) => item.uuid === uuid) : entries.find((item) => item.type === "user" && item.turn === rowTurn && item.origin === "operator");
+  if (rowTurn === undefined && entry !== undefined && entry.type === "user" && hasToolResults(entry)) return { kind: "tool_result" };
+  const turn = rowTurn ?? (entry?.type === "user" && entry.origin === "operator" ? entry.turn : undefined);
+  const record = turns.find((item) => item.number === turn);
+  if (turn === undefined || record === undefined) return undefined;
+  return { kind: "prompt", turn, text: record.message, precedingAssistantUuid: precedingAssistant(entries, entry) };
+}
+
 function createRewinder(options: RewinderOptions): Rewinder {
   return {
     list: () => listTurns(options),
@@ -255,7 +287,7 @@ function createRewinder(options: RewinderOptions): Rewinder {
   };
 }
 
-export { SNAPSHOT_MISSING, createRewinder, deadlineOf, hostApproved, isExpired, nativeCall, rewindRequestMaxAge };
+export { SNAPSHOT_MISSING, createRewinder, deadlineOf, hostApproved, isExpired, nativeCall, rewindRequestMaxAge, rewindTarget };
 export type {
   ConversationRewindRequest,
   ConversationRewindResponse,
@@ -266,5 +298,6 @@ export type {
   RewinderOptions,
   RewindRefusal,
   RewindTarget,
+  TargetEntry,
   TurnRewindOutcome,
 };
