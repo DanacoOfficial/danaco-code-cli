@@ -154,7 +154,7 @@ Komunikaty rzadziej spotykane; każdy kończy wywołanie bez uruchomienia agenta
 
 ## Narzędzia powiązane
 
-- `AgentSend` — kolejna tura tego samego agenta: decyzja, korekta, następny etap; agent zachowuje kontekst.
+- `AgentSend` — kolejna tura tego samego agenta: rozstrzygnięcie, korekta, następny etap; agent zachowuje kontekst.
 - `AgentResult` — ponowny odczyt raportu, jednej części, pełnego tekstu albo zestawienia zmian agenta.
 - `AgentStop` — zatrzymanie agenta, którego praca jest zbędna albo przekracza zadanie.
 - `AgentList` — numery, stany, koszty i zakresy zapisu wszystkich agentów sesji.

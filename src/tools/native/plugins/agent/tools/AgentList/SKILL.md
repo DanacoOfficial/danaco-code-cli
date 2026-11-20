@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`AgentList` zwraca wykaz agentów w tle uruchomionych w tej sesji, także przez `AgentWorkflow`, `AgentReview` i `TaskDispatch`. Każdy agent ma jeden wiersz `#N stan typ czas koszt cel`, z dopiskiem `zapis=katalogi` przy zakresie zapisu i ostatnim krokiem po znaku `|` u agenta pracującego. Ostatni wiersz podaje liczbę agentów, liczbę pracujących wobec limitu, sumę kosztu i, gdy Operator ustawił budżet sesji, kwotę pozostałą.
+`AgentList` zwraca wykaz agentów w tle uruchomionych w bieżącej sesji, także przez `AgentWorkflow`, `AgentReview` i `TaskDispatch`. Każdy agent ma jeden wiersz `#N stan typ czas koszt cel`, z dopiskiem `zapis=katalogi` przy zakresie zapisu i ostatnim krokiem po znaku `|` u agenta pracującego. Ostatni wiersz podaje liczbę agentów, liczbę pracujących wobec limitu, sumę kosztu i, gdy Operator ustawił budżet sesji, kwotę pozostałą.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -90,7 +90,7 @@ razem 6, pracuje 0 z 5, koszt 1.25$
 
 - `ERR invalid_argument: state: dozwolone: all, working, …` — wartość filtru spoza listy.
 - `ERR invalid_argument: wait_s: nieznane pole` — narzędzie nie czeka; zdarzenie po zakończeniu agentów rejestruje `AgentWait`.
-- Sesja bez agentów zwraca `Brak agentów w tej sesji.`; nie jest to błąd.
+- Sesja bez agentów zwraca komunikat zaczynający się od `Brak agentów`; nie jest to błąd.
 - Brak agenta w wykazie `all` nie oznacza jego usunięcia: agent bez zmian stoi w wierszu `bez zmian od poprzedniego wykazu`. Pełne wiersze daje filtr stanu, np. `finished`.
 - Wiersz sum liczy wszystkich agentów sesji, także przy filtrze: `razem 6` pod wykazem jednego stanu jest poprawne.
 - Wykaz nie zawiera podsumowania ani pytań agenta; podaje je `AgentResult`.

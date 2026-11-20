@@ -1,6 +1,6 @@
 ---
 name: agent-review
-description: "Niezależny przegląd zmiany przez panel agentów tylko do odczytu z jednym werdyktem: osobny recenzent dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji, łączenie i ważenie ustaleń, ocena 0–100, decyzja od APPROVE do REJECT. Używaj, gdy pada „przejrzyj tę zmianę”, „zrób przegląd przed rewizją”, „oceń pracę agenta”, „czy to można scalić”, „pokaż ustalenia przeglądu”."
+description: "Niezależny przegląd zmiany przez panel agentów tylko do odczytu z jednym werdyktem: osobny recenzent dla poprawności, bezpieczeństwa, pokrycia testami, nazewnictwa i dokumentacji, łączenie i ważenie ustaleń, ocena 0–100, werdykt od APPROVE do REJECT. Używaj, gdy pada „przejrzyj tę zmianę”, „zrób przegląd przed rewizją”, „oceń pracę agenta”, „czy to można scalić”, „pokaż ustalenia przeglądu”."
 license: "Plik LICENSE pluginu agent"
 metadata:
   tool: AgentReview
@@ -12,7 +12,7 @@ metadata:
 
 ## Do czego służy
 
-`AgentReview` zleca ocenę zmiany recenzentom, którzy jej nie pisali i nie widzą ocen pozostałych: każdy punkt listy kontrolnej dostaje osobnego agenta typu `weryfikator`. Ustalenia są sprawdzane względem schematu, łączone, ważone i sprowadzane do jednej decyzji. Wynik zaczyna się wierszem `review-N DECYZJA ocena X/100; ustalenia N (wagi); recenzenci k/n; koszt`, po nim stoją oceny punktów listy i ponumerowane ustalenia `[waga] punkty plik:wiersz tytuł — naprawa`. Narzędzie niczego nie zmienia w repozytorium.
+`AgentReview` zleca ocenę zmiany recenzentom, którzy jej nie pisali i nie widzą ocen pozostałych: każdy punkt listy kontrolnej dostaje osobnego agenta typu `weryfikator`. Ustalenia są sprawdzane względem schematu, łączone, ważone i sprowadzane do jednego werdyktu. Wynik zaczyna się wierszem `review-N <werdykt> ocena X/100; ustalenia N (wagi); recenzenci k/n; koszt`, po nim stoją oceny punktów listy i ponumerowane ustalenia `[waga] punkty plik:wiersz tytuł — naprawa`. Narzędzie niczego nie zmienia w repozytorium.
 
 ## Kiedy używać, a kiedy innego narzędzia
 
@@ -54,7 +54,7 @@ Polecenie wybiera parametr `action` (domyślnie `start`).
 | `budget_usd` | number ≥ 0 | nie | Budżet jednego recenzenta, nie większy niż udział w budżecie przeglądu Operatora. Domyślnie 0 (ten udział). |
 | `weights` | object | nie | Wagi punktów listy w ocenie łącznej, każda 0–10. Domyślnie `correctness` 3, `security` 3, `coverage` 2, `naming` 1, `documentation` 1. |
 | `block_on` | `critical`, `high`, `medium` | nie | Najniższa waga ustalenia wymuszająca `REQUEST_CHANGES`. Domyślnie `high`. |
-| `min_score` | integer 0–100 | nie | Ocena łączna, poniżej której decyzją jest `REQUEST_CHANGES`. Domyślnie 0 (bez progu). |
+| `min_score` | integer 0–100 | nie | Ocena łączna, poniżej której werdyktem jest `REQUEST_CHANGES`. Domyślnie 0 (bez progu). |
 | `reports` | array<object> | dla `combine` | Od 1 do 30 raportów `{ item, reviewer?, result }`; `result` w schemacie raportu recenzenta. |
 | `review_id` | string `review-N` | dla `show` | Identyfikator przeglądu z wyniku albo z `list`. |
 | `min_severity` | `critical`, `high`, `medium`, `low`, `info` | nie | Najniższa waga pokazywanych ustaleń. Domyślnie `info` (wszystkie). |
@@ -159,7 +159,7 @@ review-2 request_changes 91/100 ustaleń 1 — pliki: 1
 Komunikaty rzadziej spotykane; każdy kończy wywołanie bez uruchomienia recenzentów.
 
 - `ERR invalid_argument: Niepoprawna nazwa rewizji: -x.` — nazwa zaczyna się od myślnika albo zawiera znaki spoza nazw git.
-- `ERR agent_not_found: Brak agenta #9 w tej sesji.`
+- `ERR agent_not_found: Brak agenta #9 …`
 - `ERR review_not_found: Brak przeglądu review-9.` — identyfikatory podaje `list`.
 
 ## Narzędzia powiązane

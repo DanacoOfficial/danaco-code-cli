@@ -36,7 +36,7 @@ Narzędzie nie ma poleceń; wywołanie opisują parametry. Wymagane jest co najm
 | `number` | integer ≥ 1 | nie | Numer agenta z raportu tury albo z `AgentList`. Domyślnie brak. |
 | `numbers` | array<integer> | nie | Numery wielu agentów, od 1 do 50. Domyślnie brak. |
 | `work_id` | string `work-N` | nie | Identyfikator zadania z potwierdzenia `AgentStart` albo `AgentSend`; wskazuje agenta, zanim jego numer jest znany. Domyślnie brak. |
-| `all` | boolean | nie | Zatrzymuje wszystkich pracujących agentów tej sesji. Domyślnie `false`. |
+| `all` | boolean | nie | Zatrzymuje wszystkich pracujących agentów bieżącej sesji. Domyślnie `false`. |
 | `max_chars` | integer ≥ 0 | nie | Limit znaków wyniku w kontekście. Domyślnie 1000. |
 
 Wiersze wyniku dla agenta zatrzymanego w trakcie pracy:
@@ -116,7 +116,7 @@ Brak pracujących agentów.
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Brak wskazania agenta.` z podpowiedzią `Podaj number, numbers, work_id albo all.` — puste wywołanie.
-- `ERR not_found: Brak agenta #N w tej sesji. Numery podaje AgentList.` — numery podaje `AgentList`.
+- `ERR not_found: Brak agenta #N … Numery podaje AgentList.` — numery podaje `AgentList`.
 - `ERR not_found: Zadanie work-N nie prowadzi agenta tej sesji. Numery agentów podaje AgentList.` — `work_id` nie pochodzi z `AgentStart` ani `AgentSend`.
 - `ERR permission_denied: Brak zgody na wywołanie AgentStop.` — bramka uprawnień odrzuciła zatrzymanie.
 - Zatrzymanie agenta, którego pierwsza tura jeszcze nie wystartowała (trwa przygotowanie worktree), daje sam wiersz stanu bez wiersza `worktree:`, a zadanie `AgentStart` kończy się wierszem `błąd: Zadanie zostało zatrzymane przed uruchomieniem procesu.`

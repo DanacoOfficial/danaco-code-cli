@@ -134,7 +134,7 @@ wait-4 met (any): 2/2 zakończonych, po 0 ms, gotowy
 
 ## Zasady działania
 
-- Każde polecenie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Rejestracja kończy się od razu; rozstrzygnięcie bariery przychodzi później osobnym zdarzeniem `notice` z identyfikatorem wywołania rejestrującego. Narzędzie nie ma parametru oczekiwania.
+- Każde polecenie działa w tle: potwierdzenie `work-N` wraca natychmiast, a wynik przychodzi zdarzeniem `result`. Rejestracja kończy się od razu; rozstrzygnięcie bariery przychodzi następnie osobnym zdarzeniem `notice` z identyfikatorem wywołania rejestrującego. Narzędzie nie ma parametru oczekiwania.
 - Do kontekstu trafia najwyżej 1000 znaków wyniku (zmiana przez `max_chars`); pełny wynik leży w `$DANACO_SESSION/native/results/work-N.txt`, a stan bariery w `$DANACO_SESSION/native/agents/wait/wait-N.json`.
 - Bariera daje dokładnie jedno zdarzenie. Warunek spełniony już przy rejestracji jest zwracany w jej wyniku i nie daje drugiego zdarzenia.
 - Po zarejestrowaniu bariery należy zakończyć turę albo wykonywać inną pracę; zdarzenie nadejdzie samo.
@@ -150,7 +150,7 @@ wait-4 met (any): 2/2 zakończonych, po 0 ms, gotowy
 - `ERR invalid_argument: Parametr count (3) przekracza liczbę agentów (2).`
 - `ERR invalid_argument: barrier_id: wymagane` — `status` i `cancel` bez identyfikatora.
 - `ERR limit` — liczba czynnych barier osiągnęła limit Operatora; `cancel` zwalnia barierę.
-- Domyślny zbiór agentów obejmuje wyłącznie pracujących w chwili rejestracji; agent uruchomiony później do bariery nie należy.
+- Domyślny zbiór agentów obejmuje wyłącznie pracujących w chwili rejestracji; agent uruchomiony po rejestracji do bariery nie należy.
 - Agent zatrzymany albo zakończony błędem spełnia warunek tak samo jak udany. Gdy liczą się tylko wyniki udane, ustaw `success_only: true`.
 - Bariera `unreachable` oznacza, że wymaganej liczby udanych wyników już nie będzie; polecenie `status` zwraca ją jako błąd.
 - `cancel` bariery już rozstrzygniętej niczego nie zmienia i zwraca `wait-N stan: bariera już rozstrzygnięta`.

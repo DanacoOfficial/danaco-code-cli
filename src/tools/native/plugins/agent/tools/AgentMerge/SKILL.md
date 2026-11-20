@@ -179,7 +179,7 @@ Komunikaty rzadziej spotykane; każdy kończy wywołanie bez zmian w plikach.
 
 ## Narzędzia powiązane
 
-- `AgentReview` — ocena zmian agenta przed scaleniem; decyzja `REQUEST_CHANGES` albo `REJECT` oznacza poprawki przed `apply`.
+- `AgentReview` — ocena zmian agenta przed scaleniem; werdykt `REQUEST_CHANGES` albo `REJECT` oznacza poprawki przed `apply`.
 - `AgentStart` — uruchamia agenta z `worktree`, którego zmiany przenosi to narzędzie.
 - `AgentResult` — zestawienie zmian agenta bez planu scalenia.
 - `Undo` — cofnięcie operacji `op-N` wykonanego scalenia, w tym przywrócenie plików usuniętych z kosza sesji.
