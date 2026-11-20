@@ -57,7 +57,7 @@ import { addUsage, buildInit, buildResult, emptyUsage, startupFailureResult } fr
 import type { ModelLimits, TurnEnd, UsageTotals } from "./results.ts";
 import { createSessionState, takeDenials } from "./state.ts";
 import type { SessionState } from "./state.ts";
-import type { PermissionEntry, RestoredSession } from "../session/resume.ts";
+import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import type { Rewinder } from "../session/rewind.ts";
 import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
 import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
@@ -74,7 +74,7 @@ interface ServiceEngine {
   readonly model: string;
   readonly session: { id: string; dir: string };
   readonly toolNames: string[];
-  send(text: string, events: ServiceTurnEvents, signal: AbortSignal, options?: { follow?: boolean }): Promise<LoopResult>;
+  send(text: string, events: ServiceTurnEvents, signal: AbortSignal, options?: { follow?: boolean; uuid?: string }): Promise<LoopResult>;
   /** Tura ze zdarzeń doręczenia narzędzi w tle; `undefined`, gdy nic nie czeka na agenta. */
   resume?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   wake?: WakePort;
@@ -88,10 +88,10 @@ interface ServiceEngine {
   reloadPlugins?(): string;
   reloadSkills?(): string;
   /** Stan wznowienia: zgody do wycofania po wierszu init i tura kontynuacji przed nowym wejściem. */
-  restored?: RestoredSession;
+  readonly restored?: RestoredSession | undefined;
   continueInterrupted?(events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   rewind?: Rewinder;
-  record?(entry: PermissionEntry | { type: "custom-title"; customTitle: string; source: "user" | "branch" }): void;
+  record?(entry: SessionRecord): void;
 }
 
 /** Zaczepy podawane przez tryb usługi przy tworzeniu sesji: decyzja o uprawnieniach i kanał widoków. */
@@ -329,7 +329,8 @@ async function runService(options: ServiceOptions): Promise<number> {
       ) as ControlResult;
       if (!result.ok) options.logError(`[service] ${result.error}\n`);
     } else if (effect.kind === "toggle" && effect.feature === "plan") {
-      permissions.leavePlan();
+      const left = permissions.leavePlan();
+      engine.record?.({ type: "permission-mode", permissionMode: left });
       state.permissionMode = sessionMode();
     } else if (effect.kind === "addDir") {
       const added = permissions.addDirectory(effect.path);
@@ -455,7 +456,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   const engineTurn = async (turn: QueuedTurn, events: ServiceTurnEvents, signal: AbortSignal): Promise<LoopResult> => {
     if (turn.continuation === true) return (await engine.continueInterrupted?.(events, signal)) ?? NOTHING_RAN;
     if (turn.delivery === true) return (await engine.resume?.(events, signal)) ?? NOTHING_RAN;
-    return engine.send(turn.text, events, signal, { follow: false });
+    return engine.send(turn.text, events, signal, { follow: false, uuid: turn.uuid });
   };
 
   /** Tura czeka na swoją kolej; wybudzenie bez zdarzeń i polecenie lokalne nie zaczynają tury modelu. */
@@ -618,6 +619,9 @@ async function runService(options: ServiceOptions): Promise<number> {
   /** Wznowiona sesja: pytania o zgodę do wycofania po najbliższym wierszu init i tura kontynuacji przed nowym wejściem. */
   function restoreSession(): void {
     const restored = engine.restored;
+    if (restored?.planMode === true && options.permissionMode === "default") permissions.setMode("plan");
+    state.permissionMode = sessionMode();
+    engine.record?.({ type: "permission-mode", permissionMode: permissions.mode() });
     if (restored === undefined) return;
     withdrawn = restored.withdrawn.map((item) => item.requestId);
     if (restored.state.continued) schedule({ uuid: options.newUuid(), text: "", row: syntheticRow(), continuation: true });
@@ -667,7 +671,11 @@ async function runService(options: ServiceOptions): Promise<number> {
     setModel: (model) => engine.setModel?.(model),
     rewind: rewindConversation,
     rewindFiles: rewindFiles,
-    setPermissionMode: (mode) => permissions.setMode(mode),
+    setPermissionMode: (mode) => {
+      const changed = permissions.setMode(mode);
+      if (changed.ok) engine.record?.({ type: "permission-mode", permissionMode: changed.value });
+      return changed;
+    },
     setMcpOverride: (server, mode) => permissions.setMcpOverride(server, mode),
     contextUsage: () => ({
       totalTokens: lastContextTokens,

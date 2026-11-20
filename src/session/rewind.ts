@@ -9,6 +9,8 @@
 
 import type { RewindMode } from "../commands/types.ts";
 import type { ConversationControl } from "../engine/conversation.ts";
+import type { LoopSignals } from "../engine/signals.ts";
+import type { TurnDriver } from "../engine/turns.ts";
 import type { NativeSession } from "../tools/bridge/session.ts";
 import type { PermissionRequest } from "../tools/tool.ts";
 
@@ -287,7 +289,42 @@ function createRewinder(options: RewinderOptions): Rewinder {
   };
 }
 
-export { SNAPSHOT_MISSING, createRewinder, deadlineOf, hostApproved, isExpired, nativeCall, rewindRequestMaxAge, rewindTarget };
+interface SessionPortsOptions {
+  signals: Pick<LoopSignals, "on">;
+  driver: Pick<TurnDriver, "turns">;
+  conversation(): ConversationControl | undefined;
+  call: NativeCall;
+  /** Łańcuch wpisów rozmowy z transkryptu; pusty bez zapisu sesji. */
+  entries(): readonly TargetEntry[];
+  maxAgeMs: number;
+}
+
+/** Przewijanie sesji z turami wskazanymi wierszami klienta usługi i stanem tury w toku z sygnałów pętli. */
+function sessionPorts(options: SessionPortsOptions): { rewind: Rewinder; rowTurn(uuid: string): () => void } {
+  const rowTurns = new Map<string, number>();
+  let running = false;
+  options.signals.on("turn_start", () => void (running = true));
+  options.signals.on("turn_end", () => void (running = false));
+  const rowTurn = (uuid: string): (() => void) => {
+    const release = options.signals.on("turn_start", (signal) => {
+      if (signal.origin !== "operator") return;
+      rowTurns.set(uuid, signal.turn);
+      release();
+    });
+    return release;
+  };
+  const rewind = createRewinder({
+    call: options.call,
+    conversation: options.conversation,
+    resolve: (uuid) => rewindTarget(options.entries(), options.driver.turns(), uuid, rowTurns.get(uuid)),
+    running: () => running,
+    now: () => Date.now(),
+    maxAgeMs: options.maxAgeMs,
+  });
+  return { rewind, rowTurn };
+}
+
+export { SNAPSHOT_MISSING, createRewinder, deadlineOf, hostApproved, isExpired, nativeCall, rewindRequestMaxAge, rewindTarget, sessionPorts };
 export type {
   ConversationRewindRequest,
   ConversationRewindResponse,

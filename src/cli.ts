@@ -29,6 +29,12 @@ import { localServer } from "./launcher/profiles.ts";
 import { readLauncherConfig } from "./launcher/keys.ts";
 import { bootSession } from "./launcher/boot.ts";
 import { runSlash } from "./launcher/slash.ts";
+import type { SlashOutcome } from "./launcher/slash.ts";
+import { randomUUID } from "node:crypto";
+import { permissionEntry } from "./session/resume.ts";
+import type { PermissionEntry } from "./session/resume.ts";
+import { hostApproved } from "./session/rewind.ts";
+import { resumedText } from "./session/switch.ts";
 import { promptOrWake } from "./launcher/terminal-prompt.ts";
 import { operatorHost } from "./operator/host.ts";
 import type { SlashHost } from "./launcher/slash.ts";
@@ -154,20 +160,36 @@ function hookNotices(tty: boolean): (view: ViewModel) => void {
   };
 }
 
+/** Zapis pytań o zgodę w transkrypcie sesji i identyfikator wywołania narzędzia w toku. */
+interface PermissionLog {
+  record(entry: PermissionEntry): void;
+  toolUseId(): string;
+}
+
+/** Pytanie i odpowiedź trafiają do transkryptu: pytanie bez odpowiedzi wycofuje wznowienie sesji. */
+async function askOperator(request: PermissionRequest, reason: string | undefined, ask: (question: string) => Promise<string>, log: PermissionLog | undefined): Promise<boolean> {
+  const pending = { requestId: randomUUID(), toolUseId: log?.toolUseId() ?? "", tool: request.tool };
+  log?.record(permissionEntry(pending, "asked"));
+  const target = request.target ? ` on ${request.target}` : "";
+  const why = reason ? ` (${reason})` : "";
+  const answer = await ask(`Allow ${request.tool}${target}${why}? [y/N] `);
+  log?.record(permissionEntry(pending, "answered"));
+  return answer.trim().toLowerCase().startsWith("y");
+}
+
 /**
  * Kontrola uprawnień sesji terminala: decyzję wydaje sektor uprawnień razem z hookiem zgody, pytanie
- * rozstrzyga operator odpowiedzią tak/nie, a bez terminala (tryb wydruku) sektor odmawia sam.
+ * rozstrzyga operator odpowiedzią tak/nie, a bez terminala (tryb wydruku) sektor odmawia sam. Plan
+ * przywrócenia zlecony poleceniem `/rewind` ma zgodę udzieloną tym poleceniem.
  */
-function terminalPermission(runtime: PermissionRuntime, ask: ((question: string) => Promise<string>) | undefined): PermissionFn {
+function terminalPermission(runtime: PermissionRuntime, ask: ((question: string) => Promise<string>) | undefined, log?: PermissionLog): PermissionFn {
   const gate = permissionFromRuntime(runtime);
   return async (request: PermissionRequest): Promise<PermissionDecision> => {
+    if (hostApproved(request)) return { behavior: "allow", reason: "Approved by the operator command." };
     const decision = await gate(request);
     if (decision.behavior !== "ask") return decision;
     if (!ask) return { behavior: "deny", reason: "No operator is available to approve this call in print mode." };
-    const target = request.target ? ` on ${request.target}` : "";
-    const why = decision.reason ? ` (${decision.reason})` : "";
-    const answer = await ask(`Allow ${request.tool}${target}${why}? [y/N] `);
-    const approved = answer.trim().toLowerCase().startsWith("y");
+    const approved = await askOperator(request, decision.reason, ask, log);
     runtime.context.autoMode.recordOperatorDecision(approved);
     return approved
       ? { behavior: "allow", reason: "Approved by the operator." }
@@ -175,24 +197,48 @@ function terminalPermission(runtime: PermissionRuntime, ask: ((question: string)
   };
 }
 
-/** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia. */
+/** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia; przerwana tura wznowionej sesji przyjmuje wiadomość jako swój dalszy ciąg. */
 async function printMode(engine: Engine, text: string, tty: boolean): Promise<number> {
   const controller = new AbortController();
   process.once("SIGINT", () => controller.abort());
-  const result = await engine.send(text, terminalEvents((chunk) => process.stdout.write(chunk), tty), controller.signal);
+  const events = terminalEvents((chunk) => process.stdout.write(chunk), tty);
+  const continued = engine.restored?.state.continued === true ? await engine.continueInterrupted(events, controller.signal, text) : undefined;
+  const result = continued ?? (await engine.send(text, events, controller.signal));
   process.stdout.write("\n");
   process.stderr.write(summary(result) + "\n");
   return result.end === "completed" ? 0 : 1;
 }
 
+/** Otwiera wskazaną sesję w miejsce bieżącej i zwraca jej obiekt. */
+type SessionOpener = (sessionId: string) => Promise<Engine>;
+
+/**
+ * Po otwarciu sesji: tryb planu wznowionej sesji wraca bez flagi `--permission-mode`, tryb trafia do
+ * transkryptu, a wywołanie narzędzia w toku wskazuje pytania o zgodę.
+ */
+function attachSession(engine: Engine, runtime: PermissionRuntime, pinned: boolean, calls: { current: string }): void {
+  if (engine.restored?.planMode === true && !pinned) runtime.setMode("plan");
+  engine.record({ type: "permission-mode", permissionMode: runtime.mode() });
+  engine.signals.on("tool_call", (signal) => void (calls.current = signal.call.id));
+  engine.signals.on("tool_result", () => void (calls.current = ""));
+}
+
+function sessionLine(engine: Engine): void {
+  const color = palette(true);
+  process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
+}
+
 /**
  * Sesja interaktywna: kolejne wiadomości operatora do `/exit` albo końca wejścia. Tura kończy się raportem
  * agenta bez oczekiwania na zadania w tle; ich zdarzenia zaczynają turę same, także przy znaku zachęty.
+ * Przerwana tura wznowionej sesji biegnie dalej po banerze; `/resume` i `/branch` wymieniają sesję.
  */
-async function interactiveMode(engine: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>): Promise<number> {
+async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: (name: string) => Promise<string>, open: SessionOpener): Promise<number> {
   const color = palette(true);
+  let engine = start;
   process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
-  process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
+  sessionLine(engine);
+  if (engine.restored !== undefined) process.stdout.write(`${color.dim}${resumedText(engine.session.id, engine.restored.title)}${color.reset}\n`);
   process.stdout.write(`${color.dim}Type a message, /login <name> to add an account, /exit to quit.${color.reset}\n`);
   const events = terminalEvents((chunk) => process.stdout.write(chunk), true);
   /** Jedna tura z przerwaniem klawiszem; zwraca `false`, gdy tura nie powstała albo skończyła się błędem. */
@@ -211,6 +257,20 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
       reader.off("SIGINT", onInterrupt);
     }
   };
+  const continueInterrupted = async (): Promise<void> => {
+    if (engine.restored?.state.continued === true) await turn((signal) => engine.continueInterrupted(events, signal));
+  };
+  const switchTo = async (outcome: Extract<SlashOutcome, { kind: "switch" }>): Promise<void> => {
+    const next = await open(outcome.sessionId).catch((failure: unknown) => (failure instanceof Error ? failure : new Error(String(failure))));
+    if (next instanceof Error) return void process.stdout.write(`${color.red}${next.message}${color.reset}\n`);
+    engine = next;
+    host.engine = next;
+    if (outcome.title !== undefined) next.record({ type: "custom-title", customTitle: outcome.title, source: "branch" });
+    process.stdout.write(`${outcome.text}\n`);
+    sessionLine(next);
+    await continueInterrupted();
+  };
+  await continueInterrupted();
   let typed = "";
   // Po nieudanej turze ze zdarzeń wybudzenie czeka na wiersz Operatora, aby nie powtarzać jej bez końca.
   let wakes = true;
@@ -224,25 +284,31 @@ async function interactiveMode(engine: Engine, reader: Interface, host: SlashHos
       continue;
     }
     wakes = true;
-    const text = asked.text.trim();
-    if (text === "") continue;
-    if (text === "/exit" || text === "/quit") return 0;
-    if (text === "/login" || text.startsWith("/login ")) {
-      const note = await login(text.slice("/login".length).trim()).catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
-      process.stdout.write(`${note}\n`);
-      continue;
-    }
-    let message = text;
-    const slash = await runSlash(host, text).catch((failure: unknown) => ({
-      kind: "text" as const,
-      text: failure instanceof Error ? failure.message : String(failure),
-    }));
-    if (slash?.kind === "quit") return 0;
-    if (slash?.kind === "text") process.stdout.write(`${slash.text}\n`);
-    if (slash?.kind === "text" || slash?.kind === "none") continue;
-    if (slash?.kind === "prompt") message = slash.text;
-    await turn((signal) => engine.send(message, events, signal, { follow: false }));
+    const line = await terminalLine(asked.text.trim(), host, login);
+    if (line.kind === "quit") return 0;
+    if (line.kind === "switch") await switchTo(line);
+    if (line.kind === "prefill") typed = line.prefill;
+    if (line.kind === "message") await turn((signal) => engine.send(line.text, events, signal, { follow: false }));
   }
+}
+
+type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "prefill" }>;
+
+/** Wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
+async function terminalLine(text: string, host: SlashHost, login: (name: string) => Promise<string>): Promise<TerminalLine> {
+  if (text === "") return { kind: "skip" };
+  if (text === "/exit" || text === "/quit") return { kind: "quit" };
+  if (text === "/login" || text.startsWith("/login ")) {
+    const note = await login(text.slice("/login".length).trim()).catch((failure: unknown) => (failure instanceof Error ? failure.message : String(failure)));
+    process.stdout.write(`${note}\n`);
+    return { kind: "skip" };
+  }
+  const slash = await runSlash(host, text).catch((failure: unknown) => ({ kind: "text" as const, text: failure instanceof Error ? failure.message : String(failure) }));
+  if (slash === undefined) return { kind: "message", text };
+  if (slash.kind === "prompt") return { kind: "message", text: slash.text };
+  if (slash.kind === "quit" || slash.kind === "switch") return slash;
+  if (slash.kind === "text" || slash.kind === "prefill") process.stdout.write(`${slash.text}\n`);
+  return slash.kind === "prefill" ? slash : { kind: "skip" };
 }
 
 /** Odczytuje całe standardowe wejście jako tekst UTF-8 (treść wiadomości przekazana potokiem). */
@@ -389,8 +455,10 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       classifierPort: classifier.port,
     });
     for (const note of runtime.notes) process.stderr.write(`[permissions] ${note}\n`);
-    const permission = terminalPermission(runtime, ask);
+    const calls = { current: "" };
+    const permission = terminalPermission(runtime, ask, { record: (entry) => booted?.engine.record(entry), toolUseId: () => calls.current });
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind };
+    const pinned = parseCliArguments(argv).permissionMode !== undefined;
     booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
@@ -398,16 +466,31 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
     });
     const engine = booted.engine;
+    attachSession(engine, runtime, pinned, calls);
     if (reader) {
-      const operator = operatorHost({ env: effectiveEnv, cwd, session: engine.session, permission, emit: options.emit }, "terminal");
-      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator };
+      const terminalOperator = (session: Engine["session"]) => operatorHost({ env: effectiveEnv, cwd, session, permission, emit: options.emit }, "terminal");
+      const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then((answer) => answer.trim().toLowerCase().startsWith("y"));
+      const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm };
+      const open: SessionOpener = async (sessionId) => {
+        const previous = booted;
+        booted = await bootSession({
+          ...options,
+          ...(args.model === undefined ? {} : { model: args.model }),
+          resume: sessionId,
+          onSignal: () => void (booted?.shutdown() ?? Promise.resolve()).finally(() => process.exit(130)),
+        });
+        await previous?.shutdown("session switched");
+        attachSession(booted.engine, runtime, pinned, calls);
+        slashHost.operator = terminalOperator(booted.engine.session);
+        return booted.engine;
+      };
       const login = (name: string): Promise<string> =>
         runLogin({
           env: effectiveEnv,
           name: name === "" ? "default" : name,
           io: { write: (text) => process.stdout.write(text), prompt: (question) => reader.question(question) },
         }).then((outcome) => outcome.message);
-      return await interactiveMode(engine, reader, slashHost, login);
+      return await interactiveMode(engine, reader, slashHost, login, open);
     }
     const text = args.print ?? (await readPipedInput());
     if (text.trim() === "") {

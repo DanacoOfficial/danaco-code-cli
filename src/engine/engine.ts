@@ -20,7 +20,7 @@ import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
-import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
+import type { ContentBlockParam, Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
@@ -51,7 +51,10 @@ import type { HostOutcome, HostWorks } from "./host-work.ts";
 import { createNativeLink } from "./native-link.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
-import { createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { conversationFor, createConversation, registerConversation, releaseConversation } from "./conversation.ts";
+import { nativeCall, rewindRequestMaxAge, sessionPorts } from "../session/rewind.ts";
+import type { Rewinder } from "../session/rewind.ts";
+import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
 import { TurnDriver } from "./turns.ts";
@@ -135,8 +138,11 @@ interface Engine {
   skills: string[];
   // Załadowane pluginy w kształcie wiersza init protokołu usługi.
   plugins: InitPluginView[];
-  /** Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`. */
-  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions): Promise<LoopResult>;
+  /**
+   * Tura z wiadomości Operatora; po niej biegną tury ze zdarzeń zadań w tle, chyba że `follow` ma wartość `false`.
+   * `uuid` to identyfikator wiersza klienta usługi, którym żądanie `rewind_conversation` wskazuje turę.
+   */
+  send(text: string, events: LoopEvents, signal: AbortSignal, options?: SendOptions & { uuid?: string }): Promise<LoopResult>;
   /** Jedna tura ze zdarzeń doręczenia czekających na agenta; `undefined`, gdy nic nie czeka. */
   resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
   settle(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined>;
@@ -152,6 +158,12 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Stan wznowienia sesji; `undefined` dla sesji nowej. */
+  readonly restored: RestoredSession | undefined;
+  /** Kontynuacja tury przerwanej końcem poprzedniego procesu, raz; tekst Operatora dołącza do tej samej tury. */
+  continueInterrupted(events: LoopEvents, signal: AbortSignal, text?: string): Promise<LoopResult | undefined>;
+  rewind: Rewinder;
+  record(entry: SessionRecord): void;
 }
 
 // Sesje leżą domyślnie w katalogu domowym, a nie tymczasowym, bo wznowienie ma działać także po
@@ -532,6 +544,15 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
     }),
   );
+  const ports = sessionPorts({
+    signals,
+    driver,
+    conversation: () => conversationFor(session.id),
+    call: nativeCall(() => native.attach()),
+    entries: () => [],
+    maxAgeMs: rewindRequestMaxAge(options.env["DANACO_ENGINE_REWIND_REQUEST_MAX_AGE_MS"]),
+  });
+  let continuation: ContentBlockParam[] | undefined;
   return {
     get model() {
       return model;
@@ -568,8 +589,21 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     },
     async send(text, events, signal, sendOptions) {
       if (accounts.activeFor(group) === undefined) throw noAuth();
-      return driver.send(text, events, signal, sendOptions);
+      const release = sendOptions?.uuid === undefined ? undefined : ports.rowTurn(sendOptions.uuid);
+      try {
+        return await driver.send(text, events, signal, sendOptions);
+      } finally {
+        release?.();
+      }
     },
+    restored: undefined,
+    continueInterrupted(events, signal, text) {
+      const content = continuation;
+      continuation = undefined;
+      return content === undefined ? Promise.resolve(undefined) : driver.continueTurn(content, text, events, signal);
+    },
+    rewind: ports.rewind,
+    record: () => undefined,
     resume: (events, signal) => driver.resume(events, signal),
     settle: (events, signal) => driver.settle(events, signal),
     wake: driver.wake,

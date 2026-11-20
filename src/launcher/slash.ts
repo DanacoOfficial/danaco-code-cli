@@ -11,6 +11,7 @@ import type { Command, CommandContext, CommandEffect } from "../commands/index.t
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
+import type { SessionRecord } from "../session/resume.ts";
 import type { Rewinder } from "../session/rewind.ts";
 import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
 import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
@@ -32,7 +33,7 @@ type SlashOutcome =
 
 interface SlashEngine extends Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills"> {
   rewind?: Pick<Rewinder, "list" | "preview" | "turn">;
-  record?(entry: { type: "custom-title"; customTitle: string; source: "user" }): void;
+  record?(entry: SessionRecord): void;
 }
 
 interface SlashHost {
@@ -79,11 +80,15 @@ function snapshot(host: SlashHost): CommandContext {
 function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
   const permissions = host.permissions;
   if (permissions === undefined) return undefined;
+  const recorded = (mode: string): string => {
+    host.engine.record?.({ type: "permission-mode", permissionMode: mode });
+    return mode;
+  };
   if (effect.kind === "setPermissionMode") {
     const changed = permissions.setMode(effect.mode);
-    return { kind: "text", text: changed.ok ? `Permission mode set to ${changed.value}.` : `Permission mode not changed: ${changed.error.message}.` };
+    return { kind: "text", text: changed.ok ? `Permission mode set to ${recorded(changed.value)}.` : `Permission mode not changed: ${changed.error.message}.` };
   }
-  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${permissions.leavePlan()}.` };
+  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${recorded(permissions.leavePlan())}.` };
   if (effect.kind !== "addDir") return undefined;
   const added = permissions.addDirectory(effect.path);
   return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
