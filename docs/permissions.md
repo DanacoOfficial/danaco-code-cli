@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Uprawnienia (src/permissions)
+Odpowiedzialność: Dokument opisuje bramkę uprawnień: tryby, reguły, ocenę żądań, klasyfikator bezpieczeństwa, tryb auto oraz interfejsy i testy sektora uprawnień.
+Zależności:       Moduł src/permissions oraz rejestr zmiennych src/config.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Uprawnienia (src/permissions)
 
 Sektor rozstrzyga, czy wywołanie narzędzia przechodzi bez pytania, wymaga pytania operatora, czy
@@ -8,8 +16,8 @@ katalogi robocze, polityka) buduje `createPermissionRuntime(env, host)`. Przy w�
 się zamyka: błąd rozbioru polecenia, nieustalona ścieżka, usterka ustawień albo błąd klasyfikatora
 kończą się pytaniem albo odmową, nigdy zgodą. Odmowa z reguły ma pierwszeństwo przed każdą zgodą.
 
-Kod: `/danaco-nexus/danaco-projects/danaco-code/src/permissions`, testy:
-`/danaco-nexus/danaco-projects/danaco-code/tests/permissions`.
+Kod: `src/permissions`, testy:
+`tests/permissions`.
 
 ## Interfejs
 
@@ -18,7 +26,7 @@ Kod: `/danaco-nexus/danaco-projects/danaco-code/src/permissions`, testy:
   `leavePlan()`, `addDirectory(ścieżka)`, `setMcpOverride(serwer, tryb)`, `parseUpdates(dane)`,
   `applyUpdates(lista, pochodzenie)`, pola `context`, `settings`, `store`, `directories` oraz `notes`
   (komunikaty dla operatora).
-- `evaluate(request, context)` — decyzja `PermissionDecision { behavior, reason, ... }`, gdzie
+- `evaluate(request, context)` — rozstrzygnięcie `PermissionDecision { behavior, reason, ... }`, gdzie
   `behavior` to `allow`, `ask` albo `deny`, a `reason` ma rodzaj (`mode`, `rule`, `hook`,
   `safetyCheck`, `scope`, `policy`, `mcp`, `default`), szczegół i opcjonalnie tryb albo regułę.
 - `PermissionRequest { tool, input, command?, content?, sideEffects?, mcpServer? }` — żądanie.
@@ -162,7 +170,7 @@ Klucze poziomu głównego: `allowManagedPermissionRulesOnly`, `allowManagedMcpSe
 ## Klucze konfiguracji (grupa PERMISSION)
 
 Zmienne mają nazwy `DANACO_PERMISSION_<KLUCZ>`. Opisy i wartości domyślne wszystkich kluczy są w
-wykazie zmiennych `/danaco-nexus/danaco-projects/danaco-code/src/config/registry-data.ts`.
+wykazie zmiennych `src/config/registry-data.ts`.
 
 | obszar | klucze |
 |---|---|
@@ -212,7 +220,7 @@ do niego tylko aktualizacje zacieśniające. Podłogi trybu `plan` i usterki ust
 
 ## Polecenia powłoki
 
-- Rozbiór: `/danaco-nexus/danaco-projects/danaco-code/src/permissions/shell-lexer.ts` i
+- Rozbiór: `src/permissions/shell-lexer.ts` i
   `shell-parser.ts` w tym samym katalogu. Rozpoznają operatory, potoki, podstawienia, przekierowania,
   heredoc, przypisania i grupy. Rozbiór niepełny nigdy nie daje zgody automatycznej.
 - Walidacja trybu `acceptEdits` (`validateForAcceptEdits`): każde polecenie proste jest na liście
@@ -282,7 +290,7 @@ nie są miejscami docelowymi.
   dodaje kontrolę przed regułami zezwolenia w pozostałych trybach; kontrola sama nie zezwala.
 - Tryb `auto`: przed klasyfikatorem działają dwa skróty — narzędzie z `AUTO_SAFE_TOOLS` i żądanie,
   które przeszłoby w trybie `acceptEdits`. Po `AUTO_MAX_CONSECUTIVE_DENIALS` kolejnych albo
-  `AUTO_MAX_TOTAL_DENIALS` łącznych odmowach decyzja wraca do operatora. Reguły pytania i pytania
+  `AUTO_MAX_TOTAL_DENIALS` łącznych odmowach rozstrzygnięcie wraca do operatora. Reguły pytania i pytania
   twarde nie trafiają do klasyfikatora.
 - Treść polecenia klasyfikatora: wbudowana albo z pliku `CLASSIFIER_PROMPT_PATH`; sekcja `autoMode`
   ustawień dopisuje własne zasady operatora.
@@ -302,3 +310,9 @@ nie są miejscami docelowymi.
 - Tryb `bubble` nie ma jeszcze hosta: podagenci pracują jako osobne procesy z własnym stanem uprawnień.
 - Klasyfikator nie dostaje transkryptu rozmowy, tylko katalog roboczy i zasady z sekcji `autoMode`.
 - Sesja terminala pyta operatora odpowiedzią tak albo nie; sugestii uprawnień nie pokazuje.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
