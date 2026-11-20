@@ -93,6 +93,27 @@ test("finalizacja: Ed25519 podpisuje rzeczywistą rewizję, a weryfikator uznaje
   }
 });
 
+test("opcja sign: false wyłącza podpisywanie mimo skonfigurowanego klucza", async () => {
+  const { config, plan } = resolveCommitSigning({ DANACO_CRYPTO_SIGN_KEY_ID: "k1" }, { sign: false });
+  expect(plan).toMatchObject({ mode: "disabled", required: false, commitArgs: [] });
+  expect(plan.reason).toContain("sign=false");
+  const result = await finalizeCommitSigning({ plan, config, runner: async () => ({ exitCode: 0, stdout: "", stderr: "" }) });
+  expect(result.status).toBe("not_requested");
+});
+
+test("opcja sign: true bez skonfigurowanego klucza kończy się niepowodzeniem z powodem", async () => {
+  const { config, plan } = resolveCommitSigning({}, { sign: true });
+  expect(plan).toMatchObject({ mode: "disabled", required: true });
+  const result = await finalizeCommitSigning({ plan, config });
+  expect(result.status).toBe("failed");
+  expect(result.reason).toContain("DANACO_CRYPTO_SIGN_KEY_ID");
+});
+
+test("opcja sign: true z kluczem zachowuje plan podpisywania zgodny z konfiguracją", () => {
+  const { plan } = resolveCommitSigning({ DANACO_CRYPTO_SIGN_KEY_ID: "ABCD", DANACO_CRYPTO_SIGN_ALGORITHM: "openpgp" }, { sign: true });
+  expect(plan).toMatchObject({ mode: "native", required: true, commitArgs: ["--gpg-sign=ABCD"] });
+});
+
 // ----------------------------------------------------------------------------
 // (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
 // Koniec pliku: testy modułu commit-signing.
