@@ -6,11 +6,11 @@
 // Stan wczytanej rozmowy przy wznowieniu: klasa ogona łańcucha (przerwana wiadomość albo tura), wyniki
 // zastępcze wywołań bez wyniku, zgody czekające w zakończonym procesie i treść tury kontynuacji.
 
+import type { EnvSource } from "../config/index.ts";
 import type { ContentBlockParam, MessageParam, ToolResultBlockParam } from "../sdk/types.ts";
+import type { Interruption, LoadedTranscript, PendingPermission, PermissionRequestState as PermissionState } from "./types.ts";
 
-type Interruption = "none" | "interrupted_prompt" | "interrupted_turn";
 type TailKind = "reply" | "unresolved_call" | "tool_result" | "task_notification" | "compact_summary";
-type PermissionState = "asked" | "answered" | "withdrawn";
 
 /** Wpis rozmowy łańcucha w kształcie transkryptu; odczyt korzysta wyłącznie z tych pól. */
 interface ResumeEntry {
@@ -20,13 +20,6 @@ interface ResumeEntry {
   origin?: string;
   isCompactSummary?: boolean;
   message?: { content?: unknown };
-}
-
-/** Pytanie o zgodę zapisane wpisem `permission-request` o stanie `asked` bez odpowiedzi. */
-interface PendingPermission {
-  requestId: string;
-  toolUseId: string;
-  tool: string;
 }
 
 interface ResumeState {
@@ -77,8 +70,6 @@ const CALL_INTERRUPTED =
   "[Tool call interrupted: the session ended before this call's result was recorded, so its outcome is unknown. Check whether it took effect before relying on it or running it again.]";
 const NOT_IN_COPY =
   "[Tool call result not in this copy: this session was copied from another session before that session recorded this call's result. The call may have finished there, may still be running there, or may never have run. Check whether it took effect before relying on it or running it again.]";
-const DEFAULT_RESUME_PROMPT = "Continue from where you left off.";
-const DEFAULT_MAX_AGE_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 
 function blocksOf(entry: ResumeEntry): Record<string, unknown>[] {
@@ -166,14 +157,6 @@ function applyPlaceholders(history: MessageParam[], placeholders: readonly ToolR
   last.content = [...own, ...placeholders];
 }
 
-/** Limit wieku przerwanej tury: `0` bez limitu, liczba dodatnia w ms, wartość niepoprawna 3600000 ms. */
-function interruptedTurnMaxAge(value: string | undefined): number {
-  if (value === undefined || value.trim() === "") return 0;
-  const parsed = Number(value);
-  if (parsed === 0) return 0;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_AGE_MS;
-}
-
 type ResumedEntry = { type: "system"; subtype: "session_resumed" } & ResumeState;
 
 function sessionResumedEntry(state: ResumeState): ResumedEntry {
@@ -213,32 +196,28 @@ function resumeConversation(
   return { restored: { state: plan.state, withdrawn: plan.withdrawn, title: input.title, planMode }, continuation: plan.continuation };
 }
 
+/** Dane wznowienia z wczytanego transkryptu; `forked` dla sesji otwartej rozwidleniem. */
+function resumeInput(sessionId: string, loaded: LoadedTranscript, forked: boolean): ResumeInput & { title: string; permissionMode: string | undefined } {
+  return { sessionId, entries: loaded.entries, pending: loaded.pendingPermissions, lastActivity: loaded.lastActivity, forked, title: loaded.title, permissionMode: loaded.permissionMode };
+}
+
+/** Model sesji: flaga `--model`, zmienna `DANACO_ENGINE_MODEL` w środowisku albo ustawieniach, wpis `model` transkryptu, wartość domyślna. */
+function sessionModel(flag: string | undefined, env: EnvSource, restored: string | undefined, configured: string): string {
+  if (flag !== undefined) return flag;
+  const variable = env["DANACO_ENGINE_MODEL"];
+  return variable !== undefined && variable.trim() !== "" ? configured : (restored ?? configured);
+}
+
 export {
   APPROVAL_EXPIRED,
   CALL_INTERRUPTED,
-  DEFAULT_RESUME_PROMPT,
   NOT_IN_COPY,
   applyPlaceholders,
   classifyTail,
-  interruptedTurnMaxAge,
   permissionEntry,
   planResume,
   resumeConversation,
-  sessionResumedEntry,
+  resumeInput,
+  sessionModel,
 };
-export type {
-  Interruption,
-  PendingPermission,
-  PermissionEntry,
-  PermissionState,
-  RestoredSession,
-  ResumedEntry,
-  ResumeEntry,
-  ResumeHost,
-  ResumeInput,
-  ResumeOptions,
-  ResumePlan,
-  ResumeState,
-  SessionRecord,
-  TailKind,
-};
+export type { PermissionEntry, RestoredSession, ResumeEntry, ResumeState, SessionRecord };

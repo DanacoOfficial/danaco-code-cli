@@ -170,4 +170,4 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
 }
 
 export { runSlash, snapshot };
-export type { SlashEngine, SlashHost, SlashOutcome, SlashRegistry };
+export type { SlashHost, SlashOutcome, SlashRegistry };

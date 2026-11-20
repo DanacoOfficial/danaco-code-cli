@@ -10,6 +10,10 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { EnvSource } from "../config/index.ts";
+import { readEngineKeys } from "../engine/keys.ts";
+import { readSession, sessionPlace, sessionsOfDirectory, sessionsTitled } from "./locate.ts";
+import type { SessionPlace, SessionSummary } from "./locate.ts";
+import { openSessionStore } from "./store.ts";
 
 interface SessionListing {
   sessionId: string;
@@ -28,7 +32,7 @@ interface SessionDirectory {
 interface SessionSwitcher {
   directory(): SessionDirectory;
   /** Nowa sesja z kopią łańcucha sesji `source`; zwraca jej identyfikator. */
-  fork(source: string, transition: "fork" | "branch"): Promise<string>;
+  fork(source: string): Promise<string>;
   startTurn(sessionId: string, prompt: string): boolean;
 }
 
@@ -99,7 +103,7 @@ function resumeSwitch(switcher: SessionSwitcher, current: string, value: string 
 }
 
 async function forkSwitch(switcher: SessionSwitcher, current: string, prompt: string | undefined): Promise<SwitchOutcome> {
-  const forked = await switcher.fork(current, "fork");
+  const forked = await switcher.fork(current);
   if (prompt === undefined) return { text: forkedText(forked), error: false };
   const started = switcher.startTurn(forked, prompt);
   const note = started ? "The prompt runs in the forked session in the background." : "The prompt could not be started in the forked session.";
@@ -109,7 +113,7 @@ async function forkSwitch(switcher: SessionSwitcher, current: string, prompt: st
 async function branchSwitch(switcher: SessionSwitcher, current: string, requested: string | undefined): Promise<SwitchOutcome> {
   const directory = switcher.directory();
   const title = branchTitle(directory.find(current)[0]?.title, requested, directory.titles());
-  const branched = await switcher.fork(current, "branch");
+  const branched = await switcher.fork(current);
   return { text: branchedText(title, branched, current), error: false, open: { sessionId: branched, title } };
 }
 
@@ -124,5 +128,35 @@ function startForkTurn(sessionId: string, prompt: string, env: EnvSource, cwd: s
   return true;
 }
 
-export { RESUME_LIST_LIMIT, branchSwitch, branchTitle, branchedText, chooseResume, forkSwitch, forkedText, notFound, resumeSwitch, resumedText, startForkTurn };
-export type { ResumeChoice, SessionDirectory, SessionListing, SessionSwitcher, SwitchOutcome };
+function listing(summary: SessionSummary): SessionListing {
+  return { sessionId: summary.sessionId, title: summary.title, lastActivity: summary.lastActivity };
+}
+
+/** Sesje katalogu roboczego z katalogu `$ROOT`: identyfikator wskazuje jedną sesję, inna wartość tytuł z `/rename`. */
+function sessionDirectory(place: SessionPlace, cwd: string): SessionDirectory {
+  return {
+    recent: (limit) => sessionsOfDirectory(place, cwd).slice(0, limit).map(listing),
+    find(value) {
+      const named = readSession(place, value);
+      return named === undefined ? sessionsTitled(place, cwd, value).map(listing) : [listing(named)];
+    },
+    titles: () => new Set(sessionsOfDirectory(place, cwd).flatMap((session) => (session.customTitle === undefined ? [] : [session.customTitle]))),
+  };
+}
+
+/** Polecenia sesji na katalogu sesji Code CLI: rozwidlenie otwiera magazyn sesji z kopią łańcucha i od razu go zamyka. */
+function createSessionSwitcher(env: EnvSource, cwd: string): SessionSwitcher {
+  const keys = readEngineKeys(env);
+  return {
+    directory: () => sessionDirectory(sessionPlace(keys), cwd),
+    async fork(source) {
+      const store = await openSessionStore(keys, { kind: "resume", target: { sessionId: source }, fork: true, persist: true }, { env, cwd, model: keys.model });
+      await store.close();
+      return store.id;
+    },
+    startTurn: (sessionId, prompt) => startForkTurn(sessionId, prompt, env, cwd),
+  };
+}
+
+export { branchSwitch, branchTitle, chooseResume, createSessionSwitcher, forkSwitch, resumeSwitch, resumedText };
+export type { SessionDirectory, SessionListing, SessionSwitcher, SwitchOutcome };

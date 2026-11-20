@@ -16,7 +16,7 @@ import type { EngineGateway } from "../gateway/engine-gateway.ts";
 import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
-import type { ContentBlockParam, Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
+import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
 import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
@@ -48,8 +48,9 @@ import { createNativeLink } from "./native-link.ts";
 import { loopSignals, releaseLoopSignals } from "./signals.ts";
 import type { LoopSignals } from "./signals.ts";
 import { conversationFor, createConversation, registerConversation, releaseConversation } from "./conversation.ts";
-import { nativeCall, rewindRequestMaxAge, sessionPorts } from "../session/rewind.ts";
+import { nativeCall, readChain, sessionPorts, transcriptLedger } from "../session/rewind.ts";
 import type { Rewinder } from "../session/rewind.ts";
+import { resumeConversation, resumeInput, sessionModel } from "../session/resume.ts";
 import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import { connectOperator } from "./operator-link.ts";
 import { operatorSessions } from "../operator/session.ts";
@@ -354,7 +355,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     ),
   });
   const restored = store.restored;
-  let model = options.model ?? restored?.model ?? keys.model;
+  let model = sessionModel(options.model, options.env, restored?.model, keys.model);
   const history: MessageParam[] = restored ? [...restored.messages] : [];
   const turnRecords: TurnRecord[] = restored ? [...restored.turns] : [];
   if (restored?.model !== model) store.record({ type: "model", model });
@@ -362,6 +363,11 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   // Dziennik zdarzeń jądra sesji jest dopisywany; wznowienie wczytuje poprzednie zdarzenia, aby numer rósł dalej.
   const journal = store.journal;
   const persist = (): void => store.sync(history, turnRecords);
+  // Wznowienie: wyniki zastępcze, wycofanie zgód zakończonego procesu i treść tury kontynuacji.
+  const forked = options.launch?.kind === "resume" && options.launch.fork;
+  const resumeOptions = { now: Date.now(), maxAgeMs: keys.resumeInterruptedTurnMaxAgeMs, prompt: keys.resumePrompt };
+  const resumed = restored === undefined ? undefined : resumeConversation(resumeInput(store.id, restored, forked), resumeOptions, { history, record: (entry) => store.record(entry) });
+  if (resumed !== undefined) persist();
   // Każda odpowiedź modelu zapisuje zużycie tury jako zdarzenie `usage.settled`; z niego księga
   // kosztów odtwarza koszt. Zapis jest kolejkowany, dlatego `send` opróżnia dziennik na końcu.
   const recordUsage = (message: Message, requestId: string): void => {
@@ -526,7 +532,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     session.id,
     createConversation({
       driver,
-      ledger: { leaf: () => null, cut: persist, chain: () => undefined, restore: persist },
+      ledger: transcriptLedger(store, persist),
       dir: () => session.dir,
       inject: (text) => native.attach().native.executor.operatorMessage({ id: "rewind-" + String(++injected), text }),
     }),
@@ -536,10 +542,13 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     driver,
     conversation: () => conversationFor(session.id),
     call: nativeCall(() => native.attach()),
-    entries: () => [],
-    maxAgeMs: rewindRequestMaxAge(options.env["DANACO_ENGINE_REWIND_REQUEST_MAX_AGE_MS"]),
+    entries: () => {
+      persist();
+      return readChain(store)?.entries ?? [];
+    },
+    maxAgeMs: keys.rewindRequestMaxAgeMs,
   });
-  let continuation: ContentBlockParam[] | undefined;
+  let continuation = resumed?.continuation;
   return {
     get model() {
       return model;
@@ -584,14 +593,14 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
         release?.();
       }
     },
-    restored: undefined,
+    restored: resumed?.restored,
     continueInterrupted(events, signal, text) {
       const content = continuation;
       continuation = undefined;
       return content === undefined ? Promise.resolve(undefined) : driver.continueTurn(content, text, events, signal);
     },
     rewind: ports.rewind,
-    record: () => undefined,
+    record: (entry) => store.record(entry),
     resume: (events, signal) => driver.resume(events, signal),
     settle: (events, signal) => driver.settle(events, signal),
     wake: driver.wake,
