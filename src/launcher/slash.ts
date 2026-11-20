@@ -6,6 +6,7 @@
 // Host poleceń ukośnikowych sesji terminala: buduje migawkę stanu dla poleceń z rejestru sektora
 // `commands`, uruchamia je i realizuje efekty możliwe w terminalu.
 
+import { resolve } from "node:path";
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
@@ -24,7 +25,18 @@ type SlashOutcome =
   | { kind: "quit" };
 
 interface SlashHost {
-  engine: Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills">;
+  engine: Pick<
+    Engine,
+    | "model"
+    | "session"
+    | "toolNames"
+    | "skills"
+    | "programs"
+    | "setModel"
+    | "reloadPlugins"
+    | "reloadSkills"
+    | "instructions"
+  >;
   registry: SlashRegistry;
   version: string;
   cwd: string;
@@ -46,7 +58,7 @@ function snapshot(host: SlashHost): CommandContext {
     skills: host.engine.skills,
     slashCommands: host.registry.list().map((command) => command.name),
     mcpServers: host.engine.programs.servers.map((server) => ({ name: server.name, status: server.status })),
-    memoryFiles: [],
+    memoryFiles: host.engine.instructions.files().map((file) => file.path),
     hooks: [],
     models: [],
     costUsd: 0,
@@ -67,6 +79,7 @@ function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOut
   if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${permissions.leavePlan()}.` };
   if (effect.kind !== "addDir") return undefined;
   const added = permissions.addDirectory(effect.path);
+  if (added.ok) void host.engine.instructions.addDirectory(added.value.path);
   return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
 }
 
@@ -79,6 +92,10 @@ function applyEffect(host: SlashHost, effect: CommandEffect | undefined): SlashO
   const panel = workPanelAction(effect);
   if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
   if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
+  if (effect.kind === "setCwd") {
+    void host.engine.instructions.setCwd(effect.path);
+    return { kind: "text", text: `Instruction files follow ${resolve(host.engine.instructions.cwd(), effect.path)}.` };
+  }
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);
     return { kind: "text", text: `Model set to ${effect.model}.` };
