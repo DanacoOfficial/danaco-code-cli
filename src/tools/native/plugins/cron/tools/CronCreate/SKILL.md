@@ -83,7 +83,7 @@ Znaczenie wartości i zależności:
 
 - `create` wymaga dokładnie jednego z `schedule` i `at` oraz dokładnie jednego z `command` i `message`.
 - `schedule`: wyrażenie cron `minuta godzina dzień miesiąc dzień_tygodnia` (listy, zakresy, kroki, nazwy `jan`–`dec`, `sun`–`sat`) albo interwał `every 10m`, `co 10m`, `30s`, `2h`, `1d` (zapisywany jako `every …`). Najkrótszy interwał to 30 s (`DANACO_TOOLS_CRON_MIN_INTERVAL_S`), najdłuższy 366 dni.
-- `at`: czas względny (`10m`, `+30m`, `2h`, `1d`) albo data ISO 8601 w przyszłości (sama data `2026-12-01` oznacza północ czasu lokalnego); zadanie wykonuje się raz.
+- `at`: czas względny (`10m`, `+30m`, `2h`, `1d`) albo data ISO 8601 w przyszłości (sama data `RRRR-MM-DD` oznacza północ czasu lokalnego); zadanie wykonuje się raz.
 - `command` wymaga `confirm_command: true`: to jawna zgoda na wykonywanie polecenia w kolejnych terminach bez ponownego pytania (ponowne pytanie przed każdym uruchomieniem terminowym włącza Operator zmienną `DANACO_TOOLS_CRON_CONSENT_EACH_RUN=1`). Polecenie przechodzi strażnicę terminala przy tworzeniu i przed każdym uruchomieniem.
 - `intended`: identyfikatory wzorców z alarmu (np. `rm-recursive`, `redirect-overwrite`) uznane za zamierzone; są zapisywane w definicji zadania.
 - `deliver`: `always` (każde uruchomienie terminowe), `error` (tylko nieudane: `EXIT`, `TIMEOUT`, `STOP`, `odrzucone`), `change` (tylko gdy stan, kod wyjścia albo wyjście różni się od poprzedniego), `none` (żadne). Przypomnienie wycisza wyłącznie `none`; pozostaje wtedy wpis w `inbox.jsonl` sesji.
@@ -125,7 +125,7 @@ Wyrażenie cron z limitem uruchomień, wygaśnięciem i uruchomieniem od razu:
 
 ```text
 cron-3 active 30 8 * * mon-fri następne 08:30
-  polecenie: df -h / | tail -1 (max 5×, wygasa 2026-11-27 01:09:15, limit 60 s), uruchomienie ręczne zlecone
+  polecenie: df -h / | tail -1 (max 5×, wygasa RRRR-MM-DD 01:09:15, limit 60 s), uruchomienie ręczne zlecone
 ```
 
 Wynik uruchomienia ręcznego przychodzi osobnym zdarzeniem:
