@@ -19,6 +19,7 @@ import type { Message } from "../../src/sdk/types.ts";
 import { systemClock } from "../../src/shared/index.ts";
 import { ToolRegistry } from "../../src/tools/tool.ts";
 import { toDelivered } from "../../src/tools/bridge/contract.ts";
+import { closeSelection, selectionFor } from "../../src/tools/bindings/target.ts";
 import type { Delivered } from "../../src/tools/bridge/contract.ts";
 import { createCommandRegistry } from "../../src/commands/index.ts";
 
@@ -878,4 +879,30 @@ test("the keep_alive timer is stopped when a pending tool request rejects", asyn
   input.close();
   await expect(done).rejects.toThrow("response write failed");
   expect(counts).toEqual({ armed: 1, stopped: 1 });
+});
+
+test("set_target i get_targets przełączają i wykazują cel wykonania narzędzi sesji", async () => {
+  const dir = join(workspace.root, "target-session");
+  selectionFor({ env: { PATH: "/usr/bin" }, session: { dir, id: "target-session" } }).register("box", { host: "box.example", user: "agent" });
+  const { input, rows, done } = harness(replyOk, {
+    createEngine: async () => ({ model: "s1", session: { id: "target-session", dir }, toolNames: [], send: async () => ({ end: "completed", turns: 1, last: undefined }) as never }),
+  });
+  input.push(control("t1", { subtype: "get_targets" }));
+  input.push(control("t2", { subtype: "set_target", target: "box" }));
+  input.push(control("t3", { subtype: "set_target", target: "brak" }));
+  input.push(control("t4", { subtype: "set_target", target: "" }));
+  input.push(control("t5", { subtype: "get_targets" }));
+  input.close();
+  await done;
+  const responses = rows.filter((row) => row.type === "control_response").map((row) => row.response as Row);
+  const byId = (id: string): Row => responses.find((response) => response.request_id === id) as Row;
+  expect(byId("t1").subtype).toBe("success");
+  expect(((byId("t1").response as Row).current as Row).name).toBe("local");
+  expect(byId("t2").subtype).toBe("success");
+  expect((((byId("t2").response as Row).target) as Row).host).toBe("agent@box.example:22");
+  expect(byId("t3").subtype).toBe("error");
+  expect(String(byId("t3").error)).toContain("nie jest zarejestrowany");
+  expect(byId("t4").subtype).toBe("error");
+  expect(((byId("t5").response as Row).current as Row).name).toBe("box");
+  await closeSelection(dir);
 });
