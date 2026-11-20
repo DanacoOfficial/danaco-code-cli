@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -9,6 +10,7 @@ import { expect, test } from "bun:test";
 import {
   checkStreamOptions,
   parseCliArguments,
+  sessionFlagEnd,
   usesServiceFlags,
 } from "../../src/service/cli-args.ts";
 
@@ -83,10 +85,49 @@ test("the permission mode and turn limit are validated and converted", () => {
   expect(checked.ok && checked.settings.maxTurns).toBe(4);
 });
 
-test("the resume flag routes the call to the service loop and keeps the session id", () => {
+test("session flags are read into the options and do not route the call to the service loop", () => {
   const options = parseCliArguments(["-p", "--resume", "abc", "--output-format", "json"]);
   expect(options.resume).toBe("abc");
-  expect(usesServiceFlags(parseCliArguments(["-r", "abc"]))).toBe(true);
+  expect(usesServiceFlags(parseCliArguments(["-r", "abc"]))).toBe(false);
+  expect(usesServiceFlags(parseCliArguments(["--session-id", "11111111-2222-4333-8444-555555555555"]))).toBe(false);
+  const all = parseCliArguments([
+    "-c",
+    "--fork-session",
+    "--no-session-persistence",
+    "--resume-session-at",
+    "entry",
+    "--resume-drops-turn=turn",
+    "-p",
+    "hi",
+  ]);
+  expect(all.continue).toBe(true);
+  expect(all.forkSession).toBe(true);
+  expect(all.noSessionPersistence).toBe(true);
+  expect(all.resumeSessionAt).toBe("entry");
+  expect(all.resumeDropsTurn).toBe("turn");
+  expect(all.prompt).toBe("hi");
+  expect(parseCliArguments(["--continue"]).continue).toBe(true);
+});
+
+test("the resume flag takes an optional value like the original", () => {
+  expect(parseCliArguments(["--resume"]).resume).toBe(true);
+  expect(parseCliArguments(["-r", "-p", "x"]).resume).toBe(true);
+  expect(parseCliArguments(["--resume=my title"]).resume).toBe("my title");
+  expect(parseCliArguments(["--resume="]).resume).toBe(true);
+  const titled = parseCliArguments(["--resume", "my title", "-p", "question"]);
+  expect(titled.resume).toBe("my title");
+  expect(titled.prompt).toBe("question");
+});
+
+test("the terminal parser skips session flags together with their values", () => {
+  const argv = ["--resume", "abc", "--session-id", "id", "-c", "--resume-session-at=x", "--resume", "-p", "hello"];
+  expect(sessionFlagEnd(argv, 0)).toBe(1);
+  expect(sessionFlagEnd(argv, 2)).toBe(3);
+  expect(sessionFlagEnd(argv, 4)).toBe(4);
+  expect(sessionFlagEnd(argv, 5)).toBe(5);
+  expect(sessionFlagEnd(argv, 6)).toBe(6);
+  expect(sessionFlagEnd(argv, 7)).toBeUndefined();
+  expect(sessionFlagEnd(["--model", "m"], 0)).toBeUndefined();
 });
 
 test("shell flags are accepted without becoming the prompt", () => {
