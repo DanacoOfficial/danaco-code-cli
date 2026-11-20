@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -15,6 +16,7 @@ const config = resolveMemoryConfig({});
 
 test("memory files round-trip through frontmatter and reject unknown types or missing frontmatter", () => {
   const text = serializeMemoryFile({ name: "Role", description: "who the user is", type: "user" }, "The user is a data scientist.");
+  expect(text).toBe("---\nname: Role\ndescription: who the user is\nmetadata:\n  node_type: memory\n  type: user\n---\n\nThe user is a data scientist.\n");
   const parsed = parseMemoryFile("user_role.md", text);
   expect(parsed.ok && parsed.value.frontmatter).toEqual({ name: "Role", description: "who the user is", type: "user" });
   expect(parsed.ok && parsed.value.body.trim()).toBe("The user is a data scientist.");

@@ -103,7 +103,7 @@ test("B2 auto: /memory add zapisuje zakres project i user do katalogów pamięci
   const projectBefore = readdirSync(session.cwd);
   expect(await slashText(session, "/memory add --scope project Testy integracyjne uruchamiamy na prawdziwej bazie.")).toContain("Zapisano wpis pamięci project/project_testy-integracyjne-uruchamiamy-na-prawdz.md");
   const projectFile = join(session.memoryDir, "project_testy-integracyjne-uruchamiamy-na-prawdz.md");
-  expect(readFileSync(projectFile, "utf8")).toContain("type: project\n---\nTesty integracyjne uruchamiamy na prawdziwej bazie.");
+  expect(readFileSync(projectFile, "utf8")).toContain("metadata:\n  node_type: memory\n  type: project\n---\n\nTesty integracyjne uruchamiamy na prawdziwej bazie.");
   expect(readFileSync(join(session.memoryDir, "MEMORY.md"), "utf8")).toContain("(project_testy-integracyjne-uruchamiamy-na-prawdz.md) — Testy integracyjne");
 
   const userDir = join(session.home, ".danaco", "memory");
@@ -155,7 +155,7 @@ test("B3 auto: wyciąg po turze biegnie w tle z prefiksem tury i poleceniem zt, 
   expect(lastUserText(extraction!.body)).toContain("Analyze the most recent ~2 messages above");
   expect(lastUserText(followUp!.body)).toContain("File written: " + join(session.memoryDir, "feedback_tests.md"));
 
-  expect(readFileSync(join(session.memoryDir, "feedback_tests.md"), "utf8")).toContain("type: feedback\n---\nIntegration tests hit a real database.");
+  expect(readFileSync(join(session.memoryDir, "feedback_tests.md"), "utf8")).toContain("metadata:\n  node_type: memory\n  type: feedback\n---\n\nIntegration tests hit a real database.");
   expect(readFileSync(join(session.memoryDir, "MEMORY.md"), "utf8")).toBe("- [tests](feedback_tests.md) — tests note\n");
   const extracted = payloads(session, "memory.auto.extracted");
   expect(extracted).toHaveLength(1);
