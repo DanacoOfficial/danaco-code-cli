@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: porównywanie stanów plików punktów kontrolnych Code CLI.
+// Odpowiedzialność: moduł porównuje stan plików dwóch punktów albo punktu i stanu bieżącego oraz składa zestawienie
+// zmian z liczbą wierszy i, na żądanie, różnicami treści.
+// Zależności: moduł korzysta z modułu bezpieczeństwa, z modułów restore, scan i store programu punktów kontrolnych
+// oraz z modułu node:fs.
 
 import { readFileSync } from "node:fs";
 import { decodeText, diffStat, unifiedDiff } from "../../safety/index.ts";
@@ -16,6 +23,7 @@ interface Side {
   read(path: string, entry: Entry): Uint8Array | null;
 }
 
+/** Zmiana jednego pliku w porównaniu: ścieżka, rodzaj zmiany i pozostałe dane. */
 interface FileDiff {
   path: string;
   kind: StepKind;
@@ -24,6 +32,7 @@ interface FileDiff {
   removed: number | null;
 }
 
+/** Wynik porównania dwóch stanów: nazwy stron, liczby zmian, pliki i opcjonalne różnice treści. */
 interface Comparison {
   from: string;
   to: string;
@@ -34,8 +43,16 @@ interface Comparison {
 
 const TEXT_MAX_BYTES = 1_000_000;
 const STAT_FILES_MAX = 200;
+/** Litery oznaczające rodzaj zmiany pliku w zestawieniu: zmiana, dodanie, usunięcie i zmiana praw. */
 const LETTERS: Record<StepKind, string> = { modify: "M", create: "A", delete: "D", mode: "P" };
 
+/**
+ * Buduje stronę porównania ze stanu zapisanego w punkcie kontrolnym.
+ *
+ * @param store Magazyn punktów kontrolnych.
+ * @param point Punkt kontrolny.
+ * @returns Strona porównania.
+ */
 function pointSide(store: CheckpointStore, point: Point): Side {
   return {
     name: point.id,
@@ -50,6 +67,13 @@ function pointSide(store: CheckpointStore, point: Point): Side {
   };
 }
 
+/**
+ * Buduje stronę porównania ze stanu bieżącego wskazanych korzeni.
+ *
+ * @param store Magazyn punktów kontrolnych.
+ * @param roots Korzenie przestrzeni roboczej.
+ * @returns Strona porównania.
+ */
 function currentSide(store: CheckpointStore, roots: readonly string[]): Side {
   return {
     name: "stan bieżący",
@@ -87,6 +111,12 @@ function compareSides(from: Side, to: Side, filter: readonly string[], patch: bo
   return { from: from.name, to: to.name, counts: countSteps(steps), files, patch: (patches ?? []).join("") };
 }
 
+/**
+ * Składa opis liczb zmian według rodzaju: zmienione, utworzone, usunięte i zmienione prawa.
+ *
+ * @param counts Liczby kroków według rodzaju.
+ * @returns Opis w postaci tekstu.
+ */
 function countsText(counts: Record<StepKind, number>): string {
   return "zmienione " + String(counts.modify) + ", utworzone " + String(counts.create) + ", usunięte " + String(counts.delete) + (counts.mode > 0 ? ", prawa " + String(counts.mode) : "");
 }
@@ -96,6 +126,12 @@ function fileLine(file: FileDiff): string {
   return LETTERS[file.kind] + stat + " " + file.path;
 }
 
+/**
+ * Składa wynik porównania w postaci tekstu: nagłówek, wiersze plików i opcjonalne różnice treści.
+ *
+ * @param comparison Wynik porównania.
+ * @returns Tekst wyniku.
+ */
 function comparisonText(comparison: Comparison): string {
   const head = comparison.from + " → " + comparison.to + ": " + countsText(comparison.counts);
   return [head, ...comparison.files.map(fileLine), ...(comparison.patch === "" ? [] : [comparison.patch.trimEnd()])].join("\n");
@@ -103,3 +139,9 @@ function comparisonText(comparison: Comparison): string {
 
 export { LETTERS, pointSide, currentSide, compareSides, countsText, comparisonText };
 export type { Side, FileDiff, Comparison };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: profile narzędzi i ścieżki planowanych wywołań Code CLI.
+// Odpowiedzialność: moduł opisuje profile narzędzi potrzebne do przewidywania uprawnień, rozwiązuje ścieżki wskazane
+// w planowanych wywołaniach, wyznacza zakres zapisu i dialekt poleceń oraz kontroluje planowane polecenia.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów node:fs i node:path.
 
 import { realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
@@ -72,11 +78,25 @@ function resolveLoose(path: string): string {
   }
 }
 
+/**
+ * Rozwiązuje ścieżkę do postaci bezwzględnej i znormalizowanej, rozwijając katalog domowy.
+ *
+ * @param path Ścieżka bezwzględna albo względna.
+ * @param cwd Katalog, względem którego rozwiązywane są ścieżki względne.
+ * @param env Mapa zmiennych środowiska.
+ * @returns Ścieżka bezwzględna.
+ */
 function resolvePath(path: string, cwd: string, env: EnvSource): string {
   const expanded = expandHome(path.trim(), env);
   return resolveLoose(normalize(isAbsolute(expanded) ? expanded : join(cwd, expanded)));
 }
 
+/**
+ * Zamienia wartość na tablicę niepustych tekstów.
+ *
+ * @param value Tekst albo tablica.
+ * @returns Tablica niepustych tekstów; pusta dla wartości innych typów.
+ */
 function stringsOf(value: unknown): string[] {
   if (typeof value === "string") return value.trim() === "" ? [] : [value];
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "") : [];
@@ -133,6 +153,13 @@ function safeJson(text: string): unknown {
   }
 }
 
+/**
+ * Rozstrzyga, czy ścieżka leży w katalogu albo jest nim samym.
+ *
+ * @param path Ścieżka bezwzględna.
+ * @param root Katalog.
+ * @returns `true`, gdy ścieżka jest katalogiem lub leży w jego poddrzewie.
+ */
 function isWithin(path: string, root: string): boolean {
   const trimmed = root.replace(/\/+$/, "");
   return path === trimmed || path.startsWith(trimmed + "/");
@@ -140,3 +167,9 @@ function isWithin(path: string, root: string): boolean {
 
 export { builtinProfile, resolvePath, plannedPaths, readWriteScope, isWithin, commandDialect, inspectPlannedCommand, stringsOf };
 export type { ToolProfile, PlannedPath };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: księga kosztów sesji Code CLI.
+// Odpowiedzialność: moduł buduje zestawienia zużycia modeli i narzędzi, ocenia limity kosztów oraz wyznacza prognozę
+// wydatków sesji.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów common i usage programu sesji.
 
 import type { CallMetric, ToolContext } from "../../core/index.ts";
 import { parseMoment, textOf } from "./common.ts";
@@ -34,6 +40,7 @@ interface ToolRow {
   totalMs: number;
 }
 
+/** Raport kosztów: pochodzenie danych, przedział czasu, zestawienia zużycia oraz pozostałe dane. */
 interface CostReport {
   origin: "service" | "file" | "none";
   from: number | null;
@@ -52,8 +59,10 @@ interface CostReport {
   problems: string[];
 }
 
+/** Stan limitu kosztów: w normie, ostrzeżenie albo przekroczony. */
 type LimitState = "ok" | "warn" | "exceeded";
 
+/** Wiersz oceny limitu kosztów: zakres, klucz, wartość limitu, zużycie i stan. */
 interface LimitRow {
   scope: "session" | "model" | "agent" | "tool";
   key: string;
@@ -63,12 +72,14 @@ interface LimitRow {
   state: LimitState;
 }
 
+/** Prognoza wydatków sesji: koszt na godzinę i czas do wyczerpania budżetu. */
 interface Forecast {
   perHourUsd: number;
   /** Czas do wyczerpania budżetu sesji w ms albo `null`, gdy budżet nie jest ustawiony. */
   exhaustedInMs: number | null;
 }
 
+/** Filtr zestawienia kosztów: przedział czasu oraz pozostałe warunki wyboru. */
 interface CostFilter {
   since: number;
   until: number;
@@ -77,6 +88,7 @@ interface CostFilter {
   tool: string;
 }
 
+/** Księga kosztów: ustawienia, raport i pozostałe dane potrzebne do oceny limitów. */
 interface Ledger {
   settings: CostSettings;
   report: CostReport;
@@ -151,6 +163,13 @@ function contextModelOf(settings: CostSettings, models: UsageRow[]): string {
   return busiest?.key ?? "*";
 }
 
+/**
+ * Sumuje wartości liczbowe wyznaczone dla wierszy.
+ *
+ * @param rows Wiersze zestawienia.
+ * @param value Funkcja wyznaczająca wartość wiersza.
+ * @returns Suma wartości.
+ */
 function sum<T>(rows: readonly T[], value: (row: T) => number): number {
   return rows.reduce((total, row) => total + value(row), 0);
 }
@@ -249,3 +268,9 @@ function forecast(report: CostReport, limits: CostLimits, now: number): Forecast
 
 export { readFilter, buildReport, openLedger, evaluateLimits, forecast, sum };
 export type { UsageRow, ToolRow, CostReport, LimitRow, LimitState, Forecast, CostFilter, Ledger };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

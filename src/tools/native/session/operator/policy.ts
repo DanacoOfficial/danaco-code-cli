@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie SessionPolicy Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie, które przewiduje rozstrzygnięcia kolejnych warstw kontroli uprawnień
+// dla planowanego wywołania narzędzia, bez jego wykonywania i bez zapisu zgody.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów common i profile programu sesji,
+// z modułu access programu przestrzeni roboczej oraz z modułu node:crypto.
 
 import { createHash } from "node:crypto";
 import { ToolError, defineCommandTool, findWaitingCommand } from "../../core/index.ts";
@@ -12,7 +19,9 @@ import type { PlannedPath, ToolProfile } from "./profile.ts";
 import { createWorkspaceAccess } from "../workspace/access.ts";
 import type { WorkspaceAccess } from "../workspace/access.ts";
 
+/** Rozstrzygnięcie kontroli uprawnień: zezwolenie, pytanie albo odmowa. */
 type Verdict = "allow" | "ask" | "deny";
+/** Nazwa warstwy kontroli uprawnień: rejestr, oczekiwanie, strażnik, zakres, przestrzeń robocza, polecenie, haki albo uprawnienia. */
 type LayerName = "registry" | "waiting" | "guard" | "scope" | "workspace" | "command" | "hooks" | "permission";
 
 /** Ocena jednej warstwy; `unknown` oznacza brak danych do przewidzenia decyzji. */
@@ -22,6 +31,7 @@ interface LayerResult {
   detail: string;
 }
 
+/** Planowane wywołanie narzędzia: nazwa narzędzia, dane wejściowe i pozostałe dane. */
 interface PlannedCall {
   tool: string;
   input: Record<string, unknown>;
@@ -33,6 +43,7 @@ interface ToolCatalog {
   describe(name: string, input: Record<string, unknown>): { sideEffects: SideEffects; problems?: readonly string[] } | null;
 }
 
+/** Ustalenie reguły haka dla planowanego wywołania: reguła, rozstrzygnięcie i pozostałe dane. */
 interface HookFinding {
   rule: string;
   decision: "allow" | "ask" | "deny" | "context" | "warn";
@@ -46,11 +57,12 @@ interface HookPreview {
   preview(call: PlannedCall): readonly HookFinding[] | Promise<readonly HookFinding[]>;
 }
 
-/** Usługa `permissions`: decyzja bramki uprawnień bez pytania Operatora i bez zapisu zgody. */
+/** Usługa `permissions`: rozstrzygnięcie kontroli uprawnień bez pytania Operatora i bez zapisu zgody. */
 interface PermissionPreview {
   preview(request: PermissionRequest): PermissionDecision | Promise<PermissionDecision>;
 }
 
+/** Przewidywanie rozstrzygnięć dla planowanego wywołania: narzędzie, skutki uboczne, wyniki warstw i rozstrzygnięcie końcowe. */
 interface Prediction {
   tool: string;
   effects: SideEffects;
@@ -341,6 +353,9 @@ async function rules(input: Record<string, unknown>, context: ToolContext): Prom
   return render(input, lines, { writeScope: scope, sessionDir: context.session.dir, guard: context.guard.rules(), workspace: roots, services, commandPatterns: DESTRUCTIVE_COMMAND_PATTERNS.length });
 }
 
+/**
+ * Definicja narzędzia SessionPolicy, które przewiduje rozstrzygnięcia kolejnych warstw kontroli uprawnień dla planowanego wywołania narzędzia, bez jego wykonywania i bez zapisu zgody. Narzędzie jest tylko do odczytu; błędy argumentów są zgłaszane jako `ToolError`.
+ */
 const sessionPolicy = defineCommandTool({
   name: "SessionPolicy",
   title: "Podgląd polityki sesji",
@@ -381,3 +396,9 @@ const sessionPolicy = defineCommandTool({
 
 export { sessionPolicy, predict };
 export type { Verdict, LayerName, LayerResult, PlannedCall, ToolCatalog, HookFinding, HookPreview, PermissionPreview, Prediction };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

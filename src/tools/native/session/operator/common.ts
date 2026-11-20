@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wspólne elementy narzędzi Operatora programu sesji Code CLI.
+// Odpowiedzialność: moduł udostępnia obszar magazynu sesji, właściwości schematu parametrów, odczyt i analizę plików
+// sesji oraz funkcje formatujące liczby, kwoty i momenty.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu node:fs.
 
 import { existsSync, readFileSync } from "node:fs";
 import { ToolError } from "../../core/index.ts";
@@ -8,14 +14,17 @@ import type { EnvSource, JsonSchemaProperty, ToolContext, ToolResult } from "../
 
 /** Obszar programu w katalogu sesji: `$DANACO_SESSION/native/session`. */
 const AREA = "session";
+/** Przedrostek zmiennych środowiska konfigurujących programy sesji. */
 const ENV_PREFIX = "DANACO_TOOLS_SESSION_";
 
+/** Właściwość schematu: format wyniku, tekstowy albo JSON. */
 const FORMAT_PROPERTY: JsonSchemaProperty = {
   type: "string",
   enum: ["text", "json"],
   description: "Postać wyniku: text (zwięzłe wiersze) albo json (dane strukturalne). Domyślnie text.",
 };
 
+/** Właściwość schematu: początek przedziału czasu, od którego wynik jest zestawiany. */
 const SINCE_PROPERTY: JsonSchemaProperty = {
   type: "string",
   minLength: 1,
@@ -23,6 +32,7 @@ const SINCE_PROPERTY: JsonSchemaProperty = {
   description: "Początek okresu: czas ISO 8601 albo liczba minut wstecz z przyrostkiem m (np. 30m). Domyślnie początek sesji.",
 };
 
+/** Właściwość schematu: koniec przedziału czasu, do którego wynik jest zestawiany. */
 const UNTIL_PROPERTY: JsonSchemaProperty = {
   type: "string",
   minLength: 1,
@@ -49,14 +59,34 @@ function parseJsonLines(text: string): Record<string, unknown>[] {
   });
 }
 
+/**
+ * Rozstrzyga, czy wartość jest zwykłym obiektem, a więc ani tablicą, ani wartością `null`.
+ *
+ * @param value Sprawdzana wartość.
+ * @returns `true`, gdy wartość jest obiektem o dowolnych kluczach.
+ */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Zwraca wartość, jeżeli jest tekstem.
+ *
+ * @param value Dowolna wartość.
+ * @param fallback Wartość zastępcza.
+ * @returns Tekst albo wartość zastępcza.
+ */
 function textOf(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+/**
+ * Zwraca wartość, jeżeli jest liczbą skończoną.
+ *
+ * @param value Dowolna wartość.
+ * @param fallback Wartość zastępcza.
+ * @returns Liczba albo wartość zastępcza.
+ */
 function numberOf(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -109,6 +139,13 @@ function compact(value: number): string {
   return String(Math.round(value));
 }
 
+/**
+ * Zapisuje część całości jako udział procentowy z jednym miejscem po przecinku.
+ *
+ * @param part Część.
+ * @param whole Całość.
+ * @returns Udział w procentach; „0%” dla całości nieprzekraczającej zera.
+ */
 function percent(part: number, whole: number): string {
   return whole <= 0 ? "0%" : ((part / whole) * 100).toFixed(1) + "%";
 }
@@ -130,3 +167,9 @@ function optionalService<T>(context: ToolContext, name: string): T | null {
 }
 
 export { AREA, ENV_PREFIX, FORMAT_PROPERTY, SINCE_PROPERTY, UNTIL_PROPERTY, readSessionFile, parseJsonLines, isRecord, textOf, numberOf, parseMoment, settingNumber, settingObject, usd, compact, percent, render, optionalService };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

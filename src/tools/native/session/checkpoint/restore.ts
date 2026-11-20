@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: przywracanie plików z punktów kontrolnych Code CLI.
+// Odpowiedzialność: moduł planuje przywrócenie plików i katalogów do stanu wskazanego punktu, wykonuje plan krok po
+// kroku oraz wykrywa pliki, których nie można odtworzyć, i pliki zmienione poza narzędziami sesji.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów scan i store programu punktów
+// kontrolnych oraz z modułów node:fs i node:path.
 
 import { chmodSync, mkdirSync, readdirSync, rmdirSync, symlinkSync } from "node:fs";
 import { dirname, isAbsolute, resolve, sep } from "node:path";
@@ -11,6 +18,7 @@ import { entryStat, rootOf, sameEntry } from "./scan.ts";
 import type { Entry } from "./scan.ts";
 import type { CheckpointStore, Point } from "./store.ts";
 
+/** Rodzaj kroku przywracania: zmiana treści, utworzenie, usunięcie albo zmiana praw. */
 type StepKind = "modify" | "create" | "delete" | "mode";
 
 /** Jedna zmiana pliku prowadząca od stanu bieżącego do stanu docelowego. */
@@ -23,16 +31,19 @@ interface Step {
   from: Entry | null;
 }
 
+/** Plik, którego nie można odtworzyć, wraz z przyczyną. */
 interface Blocked {
   path: string;
   reason: string;
 }
 
+/** Plan przywrócenia: kroki do wykonania oraz pliki nieodtwarzalne. */
 interface RestorePlan {
   steps: Step[];
   blocked: Blocked[];
 }
 
+/** Wynik wykonania przywrócenia: identyfikatory operacji oraz liczby kroków według rodzaju. */
 interface RestoreOutcome {
   operations: string[];
   counts: Record<StepKind, number>;
@@ -71,6 +82,12 @@ function planRestore(target: ReadonlyMap<string, Entry>, current: ReadonlyMap<st
   return plan;
 }
 
+/**
+ * Zlicza kroki przywracania według rodzaju.
+ *
+ * @param steps Kroki przywracania.
+ * @returns Liczby kroków według rodzaju.
+ */
 function countSteps(steps: readonly Step[]): Record<StepKind, number> {
   const counts: Record<StepKind, number> = { modify: 0, create: 0, delete: 0, mode: 0 };
   for (const step of steps) counts[step.kind] += 1;
@@ -215,3 +232,9 @@ function restoreSteps(store: CheckpointStore, point: Point, filter: readonly str
 
 export { absolutePaths, planRestore, restoreSteps, countSteps, externalPaths, applyRestore, planDirectories, applyDirectories };
 export type { Step, StepKind, Blocked, RestorePlan, RestoreOutcome, DirectoryPlan };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

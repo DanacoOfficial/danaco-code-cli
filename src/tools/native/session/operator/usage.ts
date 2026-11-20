@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: zużycie i cennik modeli w programie sesji Code CLI.
+// Odpowiedzialność: moduł wczytuje i normalizuje zapisy zużycia modeli, odczytuje ustawienia kosztów, wyznacza ceny
+// modeli oraz koszt i oszczędność pamięci podręcznej.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu common programu sesji.
 
 import { METRICS_FILE, parseMetrics } from "../../core/index.ts";
 import type { CallMetric, EnvSource, ToolContext } from "../../core/index.ts";
@@ -8,8 +14,10 @@ import { AREA, isRecord, numberOf, optionalService, parseJsonLines, readSessionF
 
 /** Plik zużycia modeli w obszarze programu, używany, gdy usługa `usage` nie jest podłączona. */
 const USAGE_FILE = "usage.jsonl";
+/** Nazwa agenta głównego w zestawieniach zużycia. */
 const MAIN_AGENT = "main";
 const DEFAULT_PRICE_KEY = "*";
+/** Liczba tokenów, względem której podawane są ceny modeli. */
 const MILLION = 1_000_000;
 
 /** Zużycie jednego żądania do modelu; `costUsd` równe `null` oznacza koszt liczony z cennika. */
@@ -37,6 +45,7 @@ interface ModelPrice {
   cacheWrite: number;
 }
 
+/** Limity kosztów: limit sesji oraz limity według modeli, agentów i narzędzi. */
 interface CostLimits {
   session: number | null;
   model: Record<string, number>;
@@ -45,6 +54,7 @@ interface CostLimits {
   warnRatio: number;
 }
 
+/** Ustawienia kosztów: ceny modeli i limity. */
 interface CostSettings {
   prices: Record<string, ModelPrice>;
   limits: CostLimits;
@@ -53,6 +63,7 @@ interface CostSettings {
   problems: string[];
 }
 
+/** Wynik wczytania zużycia: zapisy oraz pochodzenie danych (usługa, plik albo brak). */
 interface UsageLoad {
   records: UsageRecord[];
   origin: "service" | "file" | "none";
@@ -168,3 +179,9 @@ function cacheSaving(record: UsageRecord, price: ModelPrice | null): number {
 
 export { USAGE_FILE, MAIN_AGENT, MILLION, normalizeUsage, loadUsage, loadMetrics, readCostSettings, findPrice, recordCost, cacheSaving };
 export type { UsageRecord, UsageSource, ModelPrice, CostLimits, CostSettings, UsageLoad };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

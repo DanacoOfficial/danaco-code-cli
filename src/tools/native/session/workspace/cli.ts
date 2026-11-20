@@ -1,12 +1,19 @@
 #!/usr/bin/env bun
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: polecenie wiersza poleceń narzędzia SessionWorkspace Code CLI.
+// Odpowiedzialność: moduł zamienia argumenty wiersza poleceń na wejście narzędzia przestrzeni roboczej, uruchamia
+// je i zwraca kod zakończenia.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu workspace programu przestrzeni roboczej.
 
 import { Executor, ToolRegistry, launchedByTool } from "../../core/index.ts";
 import type { DeliveryChannel, DeliveryEvent, EnvSource, ResultEvent } from "../../core/index.ts";
 import { sessionWorkspace } from "./workspace.ts";
 
+/** Treść pomocy polecenia: składnia oraz opis poleceń i opcji. */
 const USAGE = [
   "Użycie: bun native/session/workspace/cli.ts [--session KATALOG] <polecenie> [argumenty]",
   "",
@@ -41,6 +48,12 @@ const VALUE_OPTIONS: readonly string[] = ["--session", "--alias", "--mode", "--s
 const FLAG_OPTIONS: readonly string[] = ["--primary", "--help"];
 const PLAIN: readonly string[] = ["list", "status", "diff"];
 
+/**
+ * Rozbiera argumenty wiersza poleceń na opcje oraz polecenie z jego argumentami.
+ *
+ * @param argv Argumenty wiersza poleceń.
+ * @returns Wynik rozbioru.
+ */
 function parse(argv: readonly string[]): Parsed {
   const options = new Map<string, string>();
   const rest: string[] = [];
@@ -141,3 +154,9 @@ if (import.meta.main) process.exit(await main(process.argv.slice(2), processIo()
 
 export { USAGE, main, parse, inputOf };
 export type { CliIo };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

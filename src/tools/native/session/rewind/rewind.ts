@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie SessionRewind Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie, które cofa rozmowę do wskazanej tury wraz z przywróceniem plików
+// przestrzeni roboczej do punktu sprzed tej tury i zapisuje próbę cofnięcia w księdze.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułu conversation programu cofania
+// oraz z modułów actions, compare i store programu punktów kontrolnych.
 
 import { ToolError, defineCommandTool, isFinished } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult, WorkRecord } from "../../core/index.ts";
@@ -31,6 +38,7 @@ interface Outline {
   work: WorkRecord[];
 }
 
+/** Dane cofnięcia przekazywane do wykonania: rodzaj, tura i pozostałe dane. */
 interface RewindPayload {
   kind: RewindKind | "adopt";
   turn: number;
@@ -43,6 +51,7 @@ interface RewindPayload {
   external: number;
 }
 
+/** Nazwa narzędzia cofania rozmowy. */
 const TOOL = "SessionRewind";
 const RETIRED_SUFFIX = " (cofnięta)";
 const HINT_PREFIX = "Wskazówka Operatora do ponownego wykonania: ";
@@ -282,6 +291,9 @@ async function adopt(input: Input, context: ToolContext): Promise<ToolResult> {
   return planAdopt(input, context);
 }
 
+/**
+ * Definicja narzędzia SessionRewind, które cofa rozmowę do wskazanej tury wraz z przywróceniem plików przestrzeni roboczej do punktu sprzed tej tury oraz zapisuje próbę cofnięcia w księdze. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym jest zmiana plików i księgi prób.
+ */
 const sessionRewind = defineCommandTool({
   name: TOOL,
   description:
@@ -316,3 +328,9 @@ const sessionRewind = defineCommandTool({
 
 export { TOOL, sessionRewind };
 export type { RewindPayload };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

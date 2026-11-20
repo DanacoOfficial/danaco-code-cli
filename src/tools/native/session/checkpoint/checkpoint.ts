@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie SessionCheckpoint Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie, które zapisuje, wypisuje, porównuje i przywraca punkty kontrolne plików
+// przestrzeni roboczej, oraz łączy zapis punktów automatycznych z sygnałem tury rozmowy.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa oraz z modułów actions, compare, restore,
+// settings i store programu punktów kontrolnych.
 
 import { ToolError, defineCommandTool, hasOperatorRole, requireOperator } from "../../core/index.ts";
 import type { CallRole, DeliveryMode, JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
@@ -15,12 +22,14 @@ import type { CaptureOutcome, Point } from "./store.ts";
 
 type Input = Record<string, unknown>;
 
+/** Dane przywrócenia przekazywane do wykonania: punkt oraz ścieżki ograniczające zakres. */
 interface RestorePayload {
   point: string;
   paths: string[];
   external: number;
 }
 
+/** Nazwa narzędzia punktów kontrolnych. */
 const TOOL = "SessionCheckpoint";
 const LIST_DEFAULT = 20;
 
@@ -221,6 +230,9 @@ async function settings(input: Input, context: ToolContext): Promise<ToolResult>
   return { text: lines.join("\n"), data: { ...current, max_size_mb: current.maxBytes / MEBIBYTE, source, directory: store.directory } };
 }
 
+/**
+ * Definicja narzędzia SessionCheckpoint, które zapisuje, wypisuje, porównuje i przywraca punkty kontrolne plików przestrzeni roboczej. Przywrócenie przebiega w dwóch krokach: podglądu i wykonania. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym jest zapis punktów oraz, przy przywracaniu, zmiana plików.
+ */
 const sessionCheckpoint = defineCommandTool({
   name: TOOL,
   description:
@@ -300,6 +312,7 @@ interface TurnSignal {
   onTurnEnd(listener: (turn: { number: number }) => void): () => void;
 }
 
+/** Wąski interfejs zgłaszania wywołań narzędzia, potrzebny do zapisu punktu po zakończeniu tury rozmowy. */
 interface TurnSubmit {
   submit(name: string, input: unknown, options?: { role?: CallRole; delivery?: DeliveryMode }): unknown;
 }
@@ -315,3 +328,9 @@ function connectTurnSignal(signal: TurnSignal, executor: TurnSubmit): () => void
 
 export { TOOL, sessionCheckpoint, connectTurnSignal };
 export type { RestorePayload, TurnSignal, TurnSubmit };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

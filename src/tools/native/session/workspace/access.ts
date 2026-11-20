@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: dostęp do przestrzeni roboczej sesji Code CLI.
+// Odpowiedzialność: moduł udostępnia innym programom interfejs rozwiązywania adresów przestrzeni roboczej do ścieżek
+// bezwzględnych oraz nazwy zmiennych opisujących korzenie przestrzeni.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu state programu przestrzeni roboczej oraz z modułu node:path.
 
 import { join, resolve } from "node:path";
 import { ToolError, canonical, isUnder } from "../../core/index.ts";
@@ -8,6 +14,7 @@ import type { EnvSource, SessionAccess } from "../../core/index.ts";
 import { ALIAS_PATTERN, ENV_PREFIX, loadState } from "./state.ts";
 import type { WorkspaceRoot, WorkspaceState } from "./state.ts";
 
+/** Rodzaj operacji sprawdzanej względem przestrzeni roboczej: odczyt, zapis albo usunięcie. */
 type WorkspaceOp = "read" | "write" | "delete";
 
 /** Dane potrzebne interfejsowi przestrzeni roboczej; spełnia je `ToolContext`. */
@@ -86,6 +93,12 @@ function denyWrite(state: WorkspaceState, host: WorkspaceHost, resolved: Resolve
   return null;
 }
 
+/**
+ * Buduje nazwę zmiennej opisującej korzeń przestrzeni roboczej o podanym aliasie.
+ *
+ * @param alias Alias korzenia.
+ * @returns Nazwa zmiennej zapisana wielkimi literami.
+ */
 function variableName(alias: string): string {
   return "DANACO_WORKSPACE_" + alias.toUpperCase().replace(/-/g, "_");
 }
@@ -130,3 +143,9 @@ function createWorkspaceAccess(host: WorkspaceHost): WorkspaceAccess {
 
 export { createWorkspaceAccess, variableName };
 export type { WorkspaceAccess, WorkspaceHost, WorkspaceOp, ResolvedAddress };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

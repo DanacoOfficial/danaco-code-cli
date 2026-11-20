@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie SessionAudit Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie, które wczytuje dziennik audytu sesji i wykonuje kontrole łańcucha
+// skrótów, kotwicy oraz anomalii, a wynik zestawia w raport.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów chain i common programu sesji.
 
 import { AUDIT_FILE, ToolError, defineCommandTool, isoStamp, verifyAudit } from "../../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../../core/index.ts";
@@ -9,6 +15,7 @@ import { sessionRef } from "../common.ts";
 import { BREAK_LABEL, anchorProblem, extractDenials, findAnomalies, inspectChain } from "./chain.ts";
 import type { Anchor, Anomaly, AuditEntry, ChainReport, Denial } from "./chain.ts";
 
+/** Nazwa pliku kotwicy łańcucha skrótów dziennika audytu. */
 const ANCHOR_FILE = "audit-anchor.json";
 const CHAIN_FIELDS = new Set(["seq", "ts", "session", "prev", "hash", "event", "tool", "work"]);
 const SEVERITY_LABEL: Record<Anomaly["severity"], string> = { high: "wysoka", medium: "średnia", low: "niska" };
@@ -247,6 +254,9 @@ async function exportEntries(input: Record<string, unknown>, context: ToolContex
   return render(input, [sessionRef(context.session.dir, path), "wpisów " + view.selected.length + (view.ok ? "" : " | ALARM dziennik nie przeszedł kontroli integralności")], { path, records: view.selected.length, ok: view.ok });
 }
 
+/**
+ * Definicja narzędzia SessionAudit, które wczytuje dziennik audytu sesji i wykonuje kontrole łańcucha skrótów, kotwicy oraz anomalii. Narzędzie jest tylko do odczytu; błędy argumentów są zgłaszane jako `ToolError`.
+ */
 const sessionAudit = defineCommandTool({
   name: "SessionAudit",
   title: "Audyt sesji",
@@ -298,3 +308,9 @@ const sessionAudit = defineCommandTool({
 });
 
 export { ANCHOR_FILE, sessionAudit };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

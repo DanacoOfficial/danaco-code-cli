@@ -1,9 +1,16 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: kontrakt programu załączników z klientem okienkowym Code CLI.
+// Odpowiedzialność: moduł definiuje źródło strumieni, zdarzenia okna rozmowy i akcje załączników oraz rejestr
+// plików przesłanych przez klienta okienkowego.
+// Zależności: moduł korzysta z modułu common programu załączników.
 
 import { TOOL } from "./common.ts";
 
+/** Plik przesłany przez klienta okienkowego: nazwa, rozmiar i pozostałe dane. */
 interface AttachUpload {
   name: string;
   size?: number;
@@ -28,6 +35,7 @@ interface AttachWindow {
   publish(event: AttachEvent): void;
 }
 
+/** Akcja załącznika zgłoszona przez klienta: upuszczenie plików wskazanych ścieżkami albo wklejenie bajtów, z opcjonalną notatką. */
 type AttachAction =
   | { kind: "drop"; paths: string[]; note?: string }
   | { kind: "paste"; name: string; bytes: Uint8Array; note?: string }
@@ -74,3 +82,9 @@ const WINDOW_CALL = { tool: TOOL, options: { role: "operator" } } as const;
 
 export { UploadRegistry, actionInput, WINDOW_CALL };
 export type { AttachUpload, AttachSource, AttachEvent, AttachWindow, AttachAction };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

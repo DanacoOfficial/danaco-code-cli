@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: kontrola łańcucha skrótów dziennika audytu Code CLI.
+// Odpowiedzialność: moduł sprawdza ciągłość łańcucha skrótów wpisów dziennika audytu, weryfikuje kotwicę łańcucha,
+// wyodrębnia odmowy oraz wykrywa anomalie wpisów.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułu common programu sesji.
 
 import { AUDIT_GENESIS, auditDigest } from "../../core/index.ts";
 import { isRecord, numberOf, textOf } from "./common.ts";
@@ -23,14 +29,17 @@ interface AuditEntry {
   record: Record<string, unknown>;
 }
 
+/** Przyczyna przerwania łańcucha: wiersz nieczytelny, niezgodny skrót poprzednika albo zmieniona treść wpisu. */
 type BreakReason = "unreadable" | "previous" | "content";
 
+/** Przerwanie łańcucha skrótów: wiersz, numer wpisu i przyczyna. */
 interface ChainBreak {
   line: number;
   seq: number;
   reason: BreakReason;
 }
 
+/** Rodzaj anomalii dziennika audytu, na przykład przerwanie łańcucha albo niezgodność kotwicy. */
 type AnomalyKind =
   | "chain_break"
   | "anchor_mismatch"
@@ -45,6 +54,7 @@ type AnomalyKind =
   | "repeated_rejection"
   | "limits_changed";
 
+/** Anomalia dziennika audytu: rodzaj, waga i opis. */
 interface Anomaly {
   kind: AnomalyKind;
   severity: "high" | "medium" | "low";
@@ -52,6 +62,7 @@ interface Anomaly {
   detail: string;
 }
 
+/** Odmowa zapisana w dzienniku audytu: numer wpisu, czas i pozostałe dane odmowy. */
 interface Denial {
   seq: number;
   ts: string;
@@ -72,12 +83,14 @@ interface Anchor {
   at: string;
 }
 
+/** Wynik kontroli łańcucha skrótów: znacznik poprawności, wpisy i wykryte przerwania. */
 interface ChainReport {
   ok: boolean;
   entries: AuditEntry[];
   breaks: ChainBreak[];
 }
 
+/** Opcje wykrywania anomalii: identyfikator sesji, zadania wciąż aktywne i pozostałe parametry. */
 interface AnomalyOptions {
   sessionId: string;
   /** Zadania nadal działające albo oczekujące; brak ich wpisu końcowego nie jest anomalią. */
@@ -88,6 +101,7 @@ interface AnomalyOptions {
   repeatCount: number;
 }
 
+/** Etykiety przyczyn przerwania łańcucha skrótów. */
 const BREAK_LABEL: Record<BreakReason, string> = {
   unreadable: "wiersz nieczytelny",
   previous: "skrót poprzednika niezgodny (wpis usunięty, wstawiony albo przestawiony)",
@@ -237,3 +251,9 @@ function findAnomalies(chain: ChainReport, options: AnomalyOptions): Anomaly[] {
 
 export { GENESIS, BREAK_LABEL, inspectChain, anchorProblem, extractDenials, findAnomalies };
 export type { AuditEntry, ChainBreak, BreakReason, Anomaly, AnomalyKind, Denial, Anchor, ChainReport, AnomalyOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

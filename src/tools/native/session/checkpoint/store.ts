@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: magazyn punktów kontrolnych Code CLI.
+// Odpowiedzialność: moduł zapisuje stan początkowy korzeni przestrzeni roboczej oraz punkty będące różnicami względem
+// tego stanu, odczytuje je i wyznacza zmienione ścieżki.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów scan i settings programu punktów
+// kontrolnych oraz z modułów node:crypto, node:fs i node:path.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -29,8 +36,10 @@ interface Outside {
   empty: string[];
 }
 
+/** Rodzaj punktu kontrolnego: początkowy, automatyczny, ręczny, bezpieczeństwa albo próby. */
 type PointKind = "base" | "auto" | "manual" | "safety" | "attempt";
 
+/** Liczniki zmian punktu: pliki zmienione, utworzone, usunięte i pozostałe. */
 interface Counts {
   modified: number;
   created: number;
@@ -62,6 +71,7 @@ interface Point {
   empty?: string[];
 }
 
+/** Metadane zapisu punktu: rodzaj i etykieta. */
 interface CaptureMeta {
   kind: Exclude<PointKind, "base">;
   label: string;
@@ -74,6 +84,7 @@ interface CaptureMeta {
   protect?: readonly string[];
 }
 
+/** Wynik zapisu punktu: zapisany punkt oraz identyfikatory punktów usuniętych. */
 interface CaptureOutcome {
   point: Point;
   pruned: string[];
@@ -81,6 +92,7 @@ interface CaptureOutcome {
   usage: number;
 }
 
+/** Identyfikator stanu początkowego korzeni, względem którego zapisywane są punkty. */
 const BASE_ID = "cp-0";
 const POINT_PATTERN = /^cp-(\d+)$/;
 const AUTOMATIC: readonly PointKind[] = ["auto", "safety"];
@@ -355,3 +367,9 @@ class CheckpointStore {
 
 export { BASE_ID, CheckpointStore, changedPaths };
 export type { Baseline, Outside, PointKind, Counts, Point, CaptureMeta, CaptureOutcome };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

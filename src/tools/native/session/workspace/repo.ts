@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: stan repozytoriów korzeni przestrzeni roboczej Code CLI.
+// Odpowiedzialność: moduł rozpoznaje repozytoria korzeni, odczytuje ich stan i podsumowanie zmian oraz interpretuje
+// wyniki poleceń statusu i liczby zmienionych wierszy.
+// Zależności: moduł korzysta z rdzenia narzędzi.
 
 import type { ToolContext } from "../../core/index.ts";
 
@@ -17,6 +23,7 @@ interface RepoStatus {
   conflicted: number;
 }
 
+/** Zmiany jednego pliku: ścieżka oraz liczby wierszy dodanych i usuniętych. */
 interface FileDelta {
   path: string;
   added: number;
@@ -42,6 +49,13 @@ async function git(context: ToolContext, root: string, args: string[]): Promise<
   return outcome.exitCode === 0 ? outcome.stdout : null;
 }
 
+/**
+ * Rozstrzyga, czy katalog jest korzeniem repozytorium.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param root Katalog korzenia.
+ * @returns `true`, gdy polecenie git rozpoznaje repozytorium.
+ */
 async function isRepository(context: ToolContext, root: string): Promise<boolean> {
   return (await git(context, root, ["rev-parse", "--git-dir"])) !== null;
 }
@@ -79,6 +93,13 @@ function parseStatus(text: string): RepoStatus {
   return status;
 }
 
+/**
+ * Odczytuje stan repozytorium korzenia.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param root Katalog korzenia.
+ * @returns Stan repozytorium; stan pusty, gdy katalog nie jest repozytorium.
+ */
 async function repoStatus(context: ToolContext, root: string): Promise<RepoStatus> {
   const text = await git(context, root, ["status", "--porcelain=v2", "--branch", "--untracked-files=normal"]);
   return text === null ? emptyStatus(false) : parseStatus(text);
@@ -93,6 +114,13 @@ function parseNumstat(text: string): FileDelta[] {
   });
 }
 
+/**
+ * Odczytuje podsumowanie zmian korzenia względem ostatniej rewizji.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param root Katalog korzenia.
+ * @returns Podsumowanie zmian wraz z liczbą wierszy dodanych, usuniętych i plików nieśledzonych.
+ */
 async function repoDiff(context: ToolContext, root: string): Promise<RepoDiff> {
   if (!(await isRepository(context, root))) return { repository: false, files: [], added: 0, removed: 0, untracked: 0 };
   const tracked = (await git(context, root, ["diff", "--numstat", "HEAD"])) ?? (await git(context, root, ["diff", "--numstat", "--cached"])) ?? "";
@@ -104,3 +132,9 @@ async function repoDiff(context: ToolContext, root: string): Promise<RepoDiff> {
 
 export { isRepository, repoStatus, repoDiff, parseStatus, parseNumstat };
 export type { RepoStatus, RepoDiff, FileDelta };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

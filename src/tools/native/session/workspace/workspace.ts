@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: narzędzie SessionWorkspace Code CLI.
+// Odpowiedzialność: moduł definiuje narzędzie, które dodaje, ustawia, wypisuje i usuwa korzenie przestrzeni roboczej
+// sesji oraz przedstawia stan ich repozytoriów, wyszukiwanie i punkty kontrolne.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułów access, repo i state programu przestrzeni roboczej oraz
+// z modułów node:fs i node:path.
 
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, normalize } from "node:path";
@@ -23,6 +30,7 @@ interface WorkspaceCheckpoints {
   create(request: { alias: string; path: string; label: string; repository: boolean }): Promise<{ id: string }>;
 }
 
+/** Punkt kontrolny jednego korzenia przestrzeni roboczej: alias korzenia, ścieżka i pozostałe dane punktu. */
 interface CheckpointPoint {
   alias: string;
   path: string;
@@ -247,6 +255,9 @@ async function runCheckpoint(input: Record<string, unknown>, context: ToolContex
   return { text: lines.join("\n"), isError: failed.length > 0, data: { id: joint.id, label, points, record: joint.path } };
 }
 
+/**
+ * Definicja narzędzia SessionWorkspace, które obsługuje przestrzeń roboczą sesji: pracę na co najmniej dwóch repozytoriach pod aliasami, z trybem zapisu albo wyłącznie odczytu dla każdego korzenia. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym jest zmiana stanu trwałego przestrzeni roboczej.
+ */
 const sessionWorkspace: ToolDefinition = defineCommandTool({
   name: TOOL,
   description: "Przestrzeń robocza sesji: praca na dwóch lub więcej repozytoriach naraz pod aliasami, z trybem zapisu albo tylko odczytu na korzeń. Adres alias:ścieżka wskazuje plik w korzeniu. Skład i tryby zmienia Operator. Wynik jest doręczany samoczynnie.",
@@ -295,3 +306,9 @@ const sessionWorkspace: ToolDefinition = defineCommandTool({
 
 export { sessionWorkspace };
 export type { WorkspaceSearch, WorkspaceCheckpoints, CheckpointPoint };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
