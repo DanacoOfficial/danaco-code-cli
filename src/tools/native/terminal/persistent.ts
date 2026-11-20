@@ -158,6 +158,7 @@ interface PersistentCommand {
   onLine(stream: Stream, line: string): void;
 }
 
+/** Wynik uruchomienia polecenia w sesji trwałej: wynik uruchomienia procesu oraz metadane sesji albo ich brak. */
 interface PersistentResult {
   outcome: SpawnOutcome;
   meta: SessionMeta | null;

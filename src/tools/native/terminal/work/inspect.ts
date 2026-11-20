@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: polecenia odczytu zadań w tle Code CLI.
+// Odpowiedzialność: moduł realizuje polecenia narzędzia Work, które wypisują zadania, pokazują ich stan,
+// wyjście i wynik oraz ponownie doręczają zapisany wynik zadania bez jego uruchamiania.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułów common, output, records i settings programu zadań
+// w tle oraz z modułu node:fs.
 
 import { existsSync } from "node:fs";
 import { ToolError, hasOperatorRole, isFinished, operatorRequired } from "../../core/index.ts";
@@ -170,3 +177,9 @@ async function resultCommand(input: Input, context: ToolContext): Promise<ToolRe
 }
 
 export { listCommand, statusCommand, outputCommand, resultCommand };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

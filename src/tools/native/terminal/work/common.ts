@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: wspólne elementy narzędzi zadań w tle Code CLI.
+// Odpowiedzialność: moduł udostępnia wspólne właściwości schematu, odczyt ustawień, dostęp do hosta zadań,
+// kontrolę uprawnień i roli Operatora oraz budowę wierszy opisujących zadania, z których korzystają polecenia
+// narzędzia Work i narzędzie Monitor.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów host, records i settings programu zadań w tle.
 
 import { ToolError, hasOperatorRole, isFinished, operatorRequired } from "../../core/index.ts";
 import type { JsonSchemaProperty, KeepMode, ToolContext, ToolResult, WorkRecord } from "../../core/index.ts";
@@ -11,6 +18,7 @@ import type { OutputFile, StateCode, WorkFiles } from "./records.ts";
 import { readWorkSettings } from "./settings.ts";
 import type { WorkSettings } from "./settings.ts";
 
+/** Dane wejściowe wywołania polecenia narzędzia Work. */
 type Input = Record<string, unknown>;
 
 /** Wiersz danych o zadaniu: postać strukturalna wykazu i stanu. Notatka postępu zadania zakończonego powodzeniem jest pomijana. */
@@ -31,6 +39,7 @@ interface WorkRow {
 const LABEL_MAX = 48;
 const LABEL_FINISHED_MAX = 16;
 
+/** Wspólne właściwości schematu parametrów poleceń narzędzia Work: identyfikator zadania i lista identyfikatorów zadań. */
 const PROPERTIES = {
   work_id: { type: "string", pattern: WORK_ID, description: "Identyfikator zadania w formacie work-N. Domyślnie ostatnie zadanie w tle; stop, rerun, priority wymagają wartości." },
   work_ids: { type: "array", items: { type: "string", pattern: WORK_ID }, minItems: 1, maxItems: 50, description: "Wiele zadań w jednym wywołaniu (work-N). Domyślnie brak." },
@@ -42,10 +51,22 @@ const PROPERTIES = {
   cursor: { type: "string", maxLength: 40, description: "Wartość cursor= z poprzedniego wyniku: dalsza część wykazu albo nowe wyjście zadania. Domyślnie od początku." },
 } satisfies Record<string, JsonSchemaProperty>;
 
+/**
+ * Odczytuje ustawienia narzędzi zadań w tle ze środowiska wywołania.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Ustawienia narzędzi Work i Monitor.
+ */
 function settingsOf(context: ToolContext): WorkSettings {
   return readWorkSettings(context.env);
 }
 
+/**
+ * Zwraca host zadań podłączony do kontekstu wywołania.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @returns Host zadań albo `null`, gdy usługi nie podłączono.
+ */
 function optionalHost(context: ToolContext): WorkHost | null {
   try {
     return context.service<WorkHost>(WORK_SERVICE);
@@ -54,6 +75,14 @@ function optionalHost(context: ToolContext): WorkHost | null {
   }
 }
 
+/**
+ * Zwraca host zadań wymagany przez wskazaną funkcję.
+ *
+ * @param context Kontekst wywołania narzędzia.
+ * @param feature Nazwa funkcji wymagającej hosta, użyta w komunikacie błędu.
+ * @returns Host zadań.
+ * @throws ToolError z kodem `service_missing`, gdy usługi nie podłączono.
+ */
 function requireHost(context: ToolContext, feature: string): WorkHost {
   const host = optionalHost(context);
   if (host === null) throw new ToolError("service_missing", feature + " wymaga usługi " + WORK_SERVICE + ", której nie podłączono.");
@@ -98,6 +127,15 @@ function labelOf(record: WorkRecord, host: WorkHost | null): string {
   return label.length > limit ? label.slice(0, limit - 1) + "…" : label;
 }
 
+/**
+ * Buduje wiersz danych o zadaniu.
+ *
+ * @param record Rekord zadania.
+ * @param outputs Pliki wyjścia zadania.
+ * @param context Kontekst wywołania narzędzia.
+ * @param host Host zadań albo `null`, gdy usługi nie podłączono.
+ * @returns Wiersz danych o zadaniu.
+ */
 function workRow(record: WorkRecord, outputs: readonly OutputFile[], context: ToolContext, host: WorkHost | null): WorkRow {
   const now = context.clock.now();
   const suspended = host?.suspended.has(record.id) === true && !isFinished(record);
@@ -121,6 +159,15 @@ function exitPart(row: WorkRow): string {
   return row.exit_code === null || row.exit_code === 0 ? "" : "kod=" + row.exit_code;
 }
 
+/**
+ * Buduje wiersz danych o zadaniu na podstawie wspólnego odczytu plików zadań.
+ *
+ * @param record Rekord zadania.
+ * @param files Pliki zadań odczytane z katalogu sesji.
+ * @param context Kontekst wywołania narzędzia.
+ * @param host Host zadań albo `null`, gdy usługi nie podłączono.
+ * @returns Wiersz danych o zadaniu.
+ */
 function rowOf(record: WorkRecord, files: WorkFiles, context: ToolContext, host: WorkHost | null): WorkRow {
   return workRow(record, files.outputs.get(record.id) ?? [], context, host);
 }
@@ -154,6 +201,13 @@ function present(input: Input, text: string, data: unknown, keep?: KeepMode): To
   return result;
 }
 
+/**
+ * Wysyła sygnał do grup procesów wskazanych numerami.
+ *
+ * @param pids Numery procesów, których grupy otrzymują sygnał.
+ * @param signal Wysyłany sygnał.
+ * @returns Liczba grup procesów, do których sygnał został wysłany.
+ */
 function signalGroups(pids: readonly number[], signal: NodeJS.Signals): number {
   let sent = 0;
   for (const pid of pids) {
@@ -169,3 +223,9 @@ function signalGroups(pids: readonly number[], signal: NodeJS.Signals): number {
 
 export { PROPERTIES, settingsOf, optionalHost, requireHost, requirePermission, requireOperator, controllable, requireControllable, workRow, rowOf, workLine, present, signalGroups };
 export type { Input, WorkRow };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

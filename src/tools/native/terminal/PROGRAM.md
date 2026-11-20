@@ -83,7 +83,7 @@ Pozostałe parametry MCP (`command`, `cwd`, `timeout_s`, `timeout`, `restart`, `
 | trwały proces `bash` na sesję | sesję bash realizuje migawka stanu odtwarzana na początku polecenia: czas doręczenia wyniku `echo bench` to 2,07 ms wobec 5,40 ms w MCP (sekcja „Pomiar”). Trwały proces bash kończyłby się przy `exit`, `exec` i błędzie pod `set -e`, a start bash nie jest kosztem porównywalnym ze startem `pwsh`. Trwały proces `pwsh` jest wykonany (sekcja „Trwały proces sesji PowerShell” w `README.md`) |
 | limity zasobów, `stdin` i `nice` w trwałym procesie `pwsh` | limit pamięci i czasu CPU dotyczyłby całej sesji, a standardowe wejście procesu sesji jest zamknięte; takie polecenie wykonuje osobny proces ze stanem z migawki, który po zapisie stanu zastępuje proces trwały |
 | zatrzymanie i wstrzymanie procesu trwałej sesji sygnałem z `Work` (`signal`, `pause` z `work_id`) | rekord zadania nie ma PID procesu usługowego (prowadzi go rdzeń poza `WorkRecord.pids`); `Work stop` zatrzymuje polecenie przez anulowanie zadania, co kończy proces sesji (stan z ostatniej migawki) |
-| kontrola ścieżek składanych w trakcie wykonania polecenia | strażnica ścieżek ocenia tekst polecenia przed uruchomieniem; ścieżka złożona ze sklejonych napisów, z wyniku innego polecenia albo po zmianie katalogu wewnątrz polecenia wymaga rozbioru składni i ograniczeń procesu po stronie Operatora (ustalenie O1 przeglądu) |
+| kontrola ścieżek składanych w trakcie wykonania polecenia | strażnica ścieżek ocenia tekst polecenia przed uruchomieniem; ścieżka złożona ze sklejonych napisów, z wyniku innego polecenia albo po zmianie katalogu wewnątrz polecenia wymaga rozbioru składni i ograniczeń procesu po stronie Operatora |
 
 ## Pomiar
 

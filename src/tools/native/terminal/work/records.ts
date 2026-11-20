@@ -1,15 +1,24 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: rejestr plików zadań w tle Code CLI.
+// Odpowiedzialność: moduł odczytuje pliki zadań z katalogu sesji, wyznacza numery, kody stanu, wiek i czas
+// ostatniego wyjścia zadań oraz wybiera zadania widoczne dla wywołującego.
+// Zależności: moduł korzysta z rdzenia narzędzi oraz z modułów node:fs i node:path.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ToolError, WORK_DIRECTORY, isFinished } from "../../core/index.ts";
 import type { ToolContext, WorkRecord } from "../../core/index.ts";
 
+/** Nazwa strumienia wyjścia procesu zadania. */
 type StreamName = "stdout" | "stderr";
+/** Kod stanu zadania pokazywany w wykazach: działa, w kolejce, ukończone, błąd, zatrzymane, utracone albo bez wyjścia. */
 type StateCode = "RUN" | "QUEUE" | "DONE" | "FAIL" | "STOP" | "LOST" | "STALL";
 
+/** Plik wyjścia jednego procesu zadania: ścieżka, strumień i numer kolejny procesu. */
 interface OutputFile {
   path: string;
   stream: StreamName;
@@ -23,16 +32,30 @@ interface WorkFiles {
   outputs: Map<string, OutputFile[]>;
 }
 
+/** Nazwy narzędzi sterujących zadaniami; ich własne zadania nie podlegają sterowaniu zbiorczemu. */
 const CONTROL_TOOLS: ReadonlySet<string> = new Set(["Work", "Monitor"]);
+/** Wzorzec identyfikatora zadania w postaci work-N. */
 const WORK_ID = "^work-[0-9]+$";
 const STATE_FILE = /^(work-\d+)\.json$/;
 const OUTPUT_FILE = /^(work-\d+)\.(\d+)\.(stdout|stderr)$/;
 const CODES: Record<WorkRecord["state"], StateCode> = { queued: "QUEUE", running: "RUN", done: "DONE", error: "FAIL", stopped: "STOP", lost: "LOST" };
 
+/**
+ * Wydobywa numer porządkowy z identyfikatora zadania w postaci work-N.
+ *
+ * @param id Identyfikator zadania.
+ * @returns Numer zadania.
+ */
 function workNumber(id: string): number {
   return Number.parseInt(id.replace(/^work-/, ""), 10);
 }
 
+/**
+ * Odczytuje katalog zadań i grupuje jego pliki według stanów i wyjścia zadań.
+ *
+ * @param directory Katalog zadań w katalogu sesji.
+ * @returns Pliki zadań: istniejące stany i pliki wyjścia według zadania.
+ */
 function scanWorkFiles(directory: string): WorkFiles {
   const files: WorkFiles = { directory, states: new Set(), outputs: new Map() };
   let names: string[] = [];
@@ -74,6 +97,12 @@ function workFiles(context: ToolContext, id?: unknown): WorkFiles {
   return typeof id === "string" ? scanOneWork(directory, id) : scanWorkFiles(directory);
 }
 
+/**
+ * Zwraca rozmiar pliku.
+ *
+ * @param path Ścieżka pliku.
+ * @returns Rozmiar w bajtach albo zero, gdy pliku nie można odczytać.
+ */
 function fileSize(path: string): number {
   try {
     return statSync(path).size;
@@ -95,6 +124,15 @@ function lastOutputAt(outputs: readonly OutputFile[]): number | null {
   return latest;
 }
 
+/**
+ * Wyznacza kod stanu zadania, rozróżniając zadanie działające od zadania bez wyjścia przez zadany czas.
+ *
+ * @param record Rekord zadania.
+ * @param outputs Pliki wyjścia zadania.
+ * @param now Bieżący czas w milisekundach.
+ * @param stallS Czas bez wyjścia w sekundach, po którym działające zadanie otrzymuje kod STALL.
+ * @returns Kod stanu zadania.
+ */
 function stateCode(record: WorkRecord, outputs: readonly OutputFile[], now: number, stallS: number): StateCode {
   if (record.state !== "running") return CODES[record.state];
   const written = lastOutputAt(outputs);
@@ -107,6 +145,12 @@ function ageMs(record: WorkRecord, now: number): number {
   return Math.max(0, (isFinished(record) ? (record.endedAt ?? now) : now) - start);
 }
 
+/**
+ * Zapisuje czas trwania w skróconej postaci, na przykład „4.5s” albo „12s”.
+ *
+ * @param ms Czas trwania w milisekundach.
+ * @returns Skrócony zapis czasu trwania.
+ */
 function shortDuration(ms: number): string {
   if (ms < 10_000) return (ms / 1000).toFixed(1).replace(/\.0$/, "") + "s";
   const seconds = Math.round(ms / 1000);
@@ -137,6 +181,12 @@ function visibleWorks(context: ToolContext, files: WorkFiles): WorkRecord[] {
   return restored.length === 0 ? known : [...known, ...restored].sort((left, right) => workNumber(left.id) - workNumber(right.id));
 }
 
+/**
+ * Rozstrzyga, czy zadanie należy do narzędzia sterującego zadaniami.
+ *
+ * @param record Rekord zadania.
+ * @returns `true`, gdy zadanie utworzyło narzędzie Work albo Monitor.
+ */
 function isControl(record: WorkRecord): boolean {
   return CONTROL_TOOLS.has(record.tool);
 }
@@ -155,3 +205,9 @@ function selectWork(context: ToolContext, files: WorkFiles, id: unknown): WorkRe
 
 export { CONTROL_TOOLS, WORK_ID, workNumber, scanWorkFiles, scanOneWork, workFiles, fileSize, lastOutputAt, stateCode, ageMs, shortDuration, visibleWorks, isControl, selectWork };
 export type { StreamName, StateCode, OutputFile, WorkFiles };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

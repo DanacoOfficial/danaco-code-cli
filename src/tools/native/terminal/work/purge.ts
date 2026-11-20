@@ -1,6 +1,14 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: usuwanie zakończonych zadań w tle Code CLI.
+// Odpowiedzialność: moduł realizuje polecenie narzędzia Work usuwające zakończone zadania w dwóch krokach:
+// podglądu z identyfikatorem planu oraz wykonania planu, które przenosi pliki zadań do kosza sesji jedną
+// operacją możliwą do cofnięcia.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu bezpieczeństwa, z modułów common, host i records
+// programu zadań w tle oraz z modułów node:fs i node:path.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -97,3 +105,9 @@ async function purgeCommand(input: Input, context: ToolContext): Promise<ToolRes
 }
 
 export { purgeCommand };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

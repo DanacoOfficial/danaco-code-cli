@@ -221,6 +221,7 @@ function hintOf(effect: string): string {
 /** Skutki odrzucane przy polityce `reject`; pozostałe, także nieznane tej wersji, wstrzymuje alarm do potwierdzenia w `intended`. */
 const REJECTED_EFFECTS: ReadonlySet<string> = new Set(["edit", "delete"]);
 
+/** Żądanie kontroli polecenia: treść polecenia, dialekt powłoki i pozostałe dane kontekstu kontroli. */
 interface GuardRequest {
   command: string;
   dialect: CommandDialect;
@@ -242,6 +243,7 @@ interface GuardRequest {
   carried?: Carried;
 }
 
+/** Rozstrzygnięcie kontroli polecenia: treść alarmu wstrzymującego polecenie albo brak alarmu oraz dane pomocnicze. */
 interface GuardVerdict {
   /** Treść alarmu wstrzymującego polecenie albo `null`, gdy polecenie wolno uruchomić. */
   alarm: string | null;

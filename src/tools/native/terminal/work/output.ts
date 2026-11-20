@@ -1,6 +1,12 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: odczyt i kształtowanie wyjścia zadań w tle Code CLI.
+// Odpowiedzialność: moduł odczytuje zakresy strumieni wyjścia zadań, zarządza kursorami strumieni, filtruje wiersze
+// według wzorca, wyznacza ogon, wiersze błędów i postęp oraz składa wynik w wybranym trybie.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułu records programu zadań w tle oraz z modułu node:fs.
 
 import { closeSync, openSync, readSync } from "node:fs";
 import { ToolError, cleanOutput } from "../../core/index.ts";
@@ -8,7 +14,9 @@ import type { KeepMode } from "../../core/index.ts";
 import { fileSize } from "./records.ts";
 import type { OutputFile, StreamName } from "./records.ts";
 
+/** Dopuszczalne tryby kształtowania wyjścia zadania. */
 const OUTPUT_MODES = ["auto", "head_tail", "head", "tail", "stderr", "errors", "summary", "none"] as const;
+/** Tryb kształtowania wyjścia zadania. */
 type OutputMode = (typeof OUTPUT_MODES)[number];
 
 /** Przesunięcia bajtowe w strumieniach zadania; strumień to pliki kolejnych procesów złożone w jeden ciąg. */
@@ -17,12 +25,14 @@ interface StreamCursor {
   stderr: number;
 }
 
+/** Wynik odczytu strumienia: odczytany tekst, następne przesunięcie bajtowe oraz liczba pominiętych danych. */
 interface StreamRead {
   text: string;
   next: number;
   skipped: number;
 }
 
+/** Opcje kształtowania wyjścia: tryb, filtr wierszy, liczba wierszy kontekstu i pozostałe limity. */
 interface ShapeOptions {
   mode: OutputMode;
   filter: RegExp | null;
@@ -32,6 +42,7 @@ interface ShapeOptions {
   filterMax: number;
 }
 
+/** Wynik kształtowania wyjścia: tekst, sposób zachowania wyniku, liczba wierszy błędów i pozostałe dane. */
 interface ShapedOutput {
   text: string;
   keep: KeepMode;
@@ -42,6 +53,15 @@ const ERROR_LINE = /\b(error|errors|failed|failure|fatal|exception|traceback|pan
 const NEWLINE = 0x0a;
 const KEEP_BY_MODE: Partial<Record<OutputMode, KeepMode>> = { head: "head", tail: "tail", summary: "tail", stderr: "tail", errors: "tail" };
 
+/**
+ * Kompiluje wzorzec podany przez wywołującego do wyrażenia regularnego.
+ *
+ * @param source Wzorzec w postaci tekstu; wartość inna niż niepusty tekst oznacza brak wzorca.
+ * @param parameter Nazwa parametru użyta w komunikacie błędu.
+ * @param flags Flagi wyrażenia regularnego.
+ * @returns Wyrażenie regularne albo `null`, gdy wzorca nie podano.
+ * @throws ToolError z kodem `invalid_argument`, gdy wzorzec jest niepoprawny.
+ */
 function compilePattern(source: unknown, parameter: string, flags = ""): RegExp | null {
   if (typeof source !== "string" || source === "") return null;
   try {
@@ -51,6 +71,13 @@ function compilePattern(source: unknown, parameter: string, flags = ""): RegExp 
   }
 }
 
+/**
+ * Odczytuje kursor strumieni zadania z wartości parametru.
+ *
+ * @param value Wartość w postaci „stdout.stderr” z wiersza cursor poprzedniego wyniku albo brak wartości.
+ * @returns Przesunięcia bajtowe obu strumieni; zerowe, gdy wartości nie podano.
+ * @throws ToolError z kodem `invalid_argument`, gdy wartość ma niepoprawną postać.
+ */
 function parseCursor(value: unknown): StreamCursor {
   if (value === undefined || value === null || value === "") return { stdout: 0, stderr: 0 };
   const match = /^(\d+)\.(\d+)$/.exec(String(value));
@@ -58,6 +85,12 @@ function parseCursor(value: unknown): StreamCursor {
   return { stdout: Number(match[1]), stderr: Number(match[2]) };
 }
 
+/**
+ * Zapisuje kursor strumieni zadania w postaci „stdout.stderr”.
+ *
+ * @param cursor Przesunięcia bajtowe obu strumieni.
+ * @returns Kursor w postaci tekstowej.
+ */
 function formatCursor(cursor: StreamCursor): string {
   return cursor.stdout + "." + cursor.stderr;
 }
@@ -127,6 +160,12 @@ function tailText(all: readonly OutputFile[], bytes: number): string {
   return parts.join("\n");
 }
 
+/**
+ * Wybiera z tekstu wiersze wyglądające na komunikaty o błędach.
+ *
+ * @param text Tekst wyjścia zadania.
+ * @returns Tablica wierszy zawierających komunikaty o błędach; pusta dla pustego tekstu.
+ */
 function errorLines(text: string): string[] {
   return text === "" ? [] : text.split("\n").filter((line) => ERROR_LINE.test(line));
 }
@@ -189,3 +228,9 @@ function progressPercent(text: string, pattern: RegExp | null): number | null {
 
 export { OUTPUT_MODES, compilePattern, parseCursor, formatCursor, readRange, readStream, tailText, errorLines, filterLines, shapeOutput, progressPercent, withoutSessionMeta };
 export type { OutputMode, StreamCursor, StreamRead, ShapeOptions, ShapedOutput };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.

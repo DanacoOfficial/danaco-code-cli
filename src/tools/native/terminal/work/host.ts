@@ -1,6 +1,13 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
+//
+// Moduł: host zadań w tle Code CLI.
+// Odpowiedzialność: moduł tworzy usługę hosta zadań podłączaną przez integratora, definiuje porty wykonawcy i sesji
+// terminala oraz zapisuje wejścia wywołań umożliwiające ich ponowienie.
+// Zależności: moduł korzysta z rdzenia narzędzi, z modułów hub, records i settings programu zadań w tle oraz
+// z modułów node:fs i node:path.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -15,10 +22,13 @@ import type { WorkSettings } from "./settings.ts";
 const WORK_SERVICE = "work";
 /** Nazwa usługi programu terminala udostępniającej wykaz sesji terminala. */
 const TERMINAL_SERVICE = "terminal";
+/** Nazwa obszaru magazynu sesji, w którym program zapisuje dane terminala i zadań w tle. */
 const PROGRAM_AREA = "terminal";
+/** Nazwa podkatalogu zapisanych wejść wywołań zadań w tle. */
 const INPUTS = "inputs";
 const MONITOR = "monitor";
 
+/** Zapisane wywołanie zadania: nazwa narzędzia oraz dane wejściowe umożliwiające jego ponowienie. */
 interface RecordedCall {
   tool: string;
   input: Record<string, unknown>;
@@ -40,6 +50,7 @@ interface WorkHost {
   readonly monitors: MonitorHub;
 }
 
+/** Opis sesji terminala: nazwa, numer procesu, katalog roboczy i pozostałe dane sesji. */
 interface TerminalSession {
   name: string;
   pid: number | null;
@@ -53,8 +64,10 @@ interface TerminalSessions {
   sessions(): TerminalSession[];
 }
 
+/** Zawężony interfejs wykonawcy zadań wymagany przez host zadań; metoda zapominania zadania jest opcjonalna. */
 type ExecutorPort = Pick<Executor, "submit" | "configure" | "prioritize" | "works" | "work" | "settings" | "session"> & Partial<Pick<Executor, "forget">>;
 
+/** Opcje utworzenia hosta zadań: wykonawca, kanał doręczeń, środowisko i pozostałe zależności. */
 interface WorkHostOptions {
   executor: ExecutorPort;
   channel: DeliveryChannel;
@@ -62,6 +75,12 @@ interface WorkHostOptions {
   clock?: Clock;
 }
 
+/**
+ * Wyznacza ścieżkę względną pliku z zapisanym wejściem wywołania zadania.
+ *
+ * @param id Identyfikator zadania w postaci work-N.
+ * @returns Ścieżka względna w obszarze magazynu sesji.
+ */
 function inputFile(id: string): string {
   return PROGRAM_AREA + "/" + INPUTS + "/" + id + ".json";
 }
@@ -176,3 +195,9 @@ function monitorHub(options: WorkHostOptions, settings: WorkSettings): MonitorHu
 
 export { WORK_SERVICE, TERMINAL_SERVICE, PROGRAM_AREA, INPUTS, createWorkHost, inputFile };
 export type { RecordedCall, WorkHost, TerminalSession, TerminalSessions, ExecutorPort, WorkHostOptions };
+
+// (c) 2026 Danaco Official. Wszelkie prawa zastrzeżone.
+// Oprogramowanie własnościowe produktu Danaco Code udostępniane na warunkach licencji własnościowej;
+// redystrybucja oraz modyfikacja bez pisemnej zgody podmiotu uprawnionego są zabronione.
+// Wsparcie: support@danaco-group.pl.
+// Koniec pliku.
