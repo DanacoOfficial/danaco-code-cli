@@ -56,7 +56,7 @@ function complexityFindings(source: SourceFile, maximum: number): { findings: Fi
   for (const item of measured) {
     highest = Math.max(highest, item.complexity);
     if (item.complexity > maximum)
-      findings.push({ severity: "error", check: "complexity", tool: "danaco", file: source.file, line: item.line, column: 1, rule: "complexity", message: item.name + ": złożoność cyklomatyczna " + String(item.complexity) + " > " + String(maximum) });
+      findings.push({ severity: "error", check: "complexity", tool: "builtin", file: source.file, line: item.line, column: 1, rule: "complexity", message: item.name + ": złożoność cyklomatyczna " + String(item.complexity) + " > " + String(maximum) });
   }
   return { findings, highest, functions: measured.length };
 }
@@ -150,7 +150,7 @@ function summarizeRuns(sources: readonly SourceFile[], files: readonly CodeLine[
       duplicated.add(String(run.partnerFile) + ":" + String(run.partnerFirst + offset));
     }
     const origin = (sources[run.partnerFile]?.file ?? "") + ":" + String(lineOf(run.partnerFile, run.partnerFirst)) + "-" + String(lineOf(run.partnerFile, run.partnerLast + size - 1));
-    findings.push({ severity: "warning", check: "duplication", tool: "danaco", file: sources[run.file]?.file ?? "", line: lineOf(run.file, run.first), column: 1, rule: "duplication", message: "powtórzony blok " + String(length) + " wierszy kodu; pierwowzór " + origin });
+    findings.push({ severity: "warning", check: "duplication", tool: "builtin", file: sources[run.file]?.file ?? "", line: lineOf(run.file, run.first), column: 1, rule: "duplication", message: "powtórzony blok " + String(length) + " wierszy kodu; pierwowzór " + origin });
   }
   const lines = files.reduce((sum, own) => sum + own.length, 0);
   return { findings, lines, duplicated: duplicated.size, percent: lines === 0 ? 0 : Math.round((duplicated.size / lines) * 1000) / 10 };

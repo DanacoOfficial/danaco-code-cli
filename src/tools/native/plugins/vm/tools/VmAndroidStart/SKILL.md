@@ -92,7 +92,7 @@ ERR invalid_argument: Pole ttl_min może wynosić najwyżej 240 (limit Operatora
 - `EXIT 1 …` z komunikatem klienta — start odrzucony przez usługę maszyn; sesja nie powstała.
 - Dopisek `sesja już działała — bez ponownego startu z wzorca` oznacza, że maszyna nie została odtworzona: pliki i stan z wcześniejszej pracy zostają. Bez nowego `ttl_min` obowiązuje dotychczasowy limit bezczynności, co wiersz gotowości oznacza dopiskiem `(limit z poprzedniego startu)`.
 - `target_dir` jest sprawdzany dopiero przy samoczynnym zatrzymaniu; gdy pobranie się nie uda (także przez konflikt z istniejącym plikiem o innej treści), maszyna działa dalej i zajmuje gniazdo.
-- Błąd wysyłki `upload_dir` oznacza wynik jako błąd, choć sesja już działa; ponów samą wysyłkę przez `VmAndroidUpload`.
+- Błąd wysyłki `upload_dir` oznacza wynik jako błąd, choć sesja już działa (wynik ma wiersz `gotowa`); ponów samą wysyłkę przez `VmAndroidUpload`. Brak katalogu jest błędem przed startem.
 
 ## Narzędzia powiązane
 

@@ -45,7 +45,7 @@ Akcje puli `design-studio` (pole `action`):
 | Akcja | Pola | Działanie |
 |---|---|---|
 | `move` | `x`, `y` | ruch wskaźnika |
-| `click` | `x`, `y`, `button` | kliknięcie: z `x` i `y` w podanym punkcie, bez nich w miejscu ostatniego `move` albo `click` tej serii; `button` 1 lewy (domyślnie), 3 prawy |
+| `click` | `x`, `y`, `button` | kliknięcie: z `x` i `y` w podanym punkcie, bez nich w miejscu ostatniego `move` albo `click` tej serii, sama `x` albo sama `y` jest błędem; `button` 1 lewy (domyślnie), 3 prawy |
 | `type` | `text` | wpisanie tekstu do 500 znaków, bez znaków sterujących |
 | `paste` | `text` | wklejenie tekstu, także wielowierszowego; najwyżej raz w serii |
 | `key` | `key` | klawisz, na przykład `enter`, `tab`, `esc`, `f5`; nazwa jest zamieniana na małe litery |
@@ -114,7 +114,8 @@ ERR waiting_command: Akcja pause może trwać najwyżej 1 s. Wynik kolejnego wyw
 - `ERR invalid_argument: actions[0].action: dozwolone: move, click, type, paste, key, pause, key_combo` — akcje dotyku (`tap`, `swipe`, `drag`, `scroll`) nie istnieją w tej puli; przeciągania myszą nie ma.
 - `ERR invalid_argument: Akcja type przyjmuje do 500 znaków bez znaków sterujących.` — dłuższy albo wielowierszowy tekst wyślij akcją `paste`.
 - `ERR invalid_argument: Seria akcji może zawierać jedną akcję paste.` — kolejny tekst wklej następnym wywołaniem.
-- `ERR invalid_argument: Akcja pause wymaga pola seconds większego od 0.` — schemat przyjmuje 0, ale pauza zerowa jest odrzucana; pomiń akcję albo podaj na przykład 0.5.
+- Pauza `seconds: 0` jest odrzucana przez schemat (`seconds: więcej niż 0`); pomiń akcję albo podaj na przykład 0.5.
+- `ERR invalid_argument: Akcja click wymaga obu pól x i y albo żadnego z nich.` — kliknięcie z samą `x` albo samą `y`; podaj obie współrzędne.
 - `ERR waiting_command: Akcja pause może trwać najwyżej 1 s.` — pauza służy do odstępu między akcjami, nie do czekania na wynik; na efekt długiej operacji reaguj kolejnym wywołaniem.
 - `0/N akcji potwierdzonych` z `EXIT 1 …` — klient odrzucił serię (brak sesji albo ekranu); sprawdź `VmDesignStudioStatus` i stan ekranu zrzutem.
 - Interfejs potrzebuje czasu na reakcję: zrzut z `screenshot_after` może pokazać stan sprzed zakończenia animacji; w razie wątpliwości wykonaj kolejny zrzut osobnym wywołaniem.

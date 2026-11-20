@@ -92,9 +92,9 @@ ERR invalid_argument: project: wymagane
 - `ERR session_limit: Limit Operatora: najwyżej 4 sesji maszyn naraz; działają: ….` — zatrzymaj zbędną sesję.
 - `EXIT 1 …` z komunikatem klienta — start odrzucony przez usługę maszyn; sesja nie powstała.
 - Dopisek `sesja już działała — bez ponownego startu z wzorca` oznacza, że pliki i stan z wcześniejszej pracy zostają; zmianę profilu wykonuje `VmDesignStudioProfile`.
-- Stan narzędzi (`ttl_min`, `get_on_stop`, znaczniki wysyłek i pobrań, ostatni zrzut) jest prowadzony na parę pula–`vm_session`, bez profilu: drugi sandbox innego rodzaju z tym samym `vm_session` zastępuje ten stan (pierwszy traci samoczynne zatrzymanie), a Stop jednego usuwa stan obu. Drugiemu sandboxowi nadaj inny `vm_session`, na przykład z dopiskiem `-3d`.
+- Stan narzędzi (`ttl_min`, `get_on_stop`, znaczniki przesyłów, ostatni zrzut) jest osobny dla każdego profilu sandboxa; przy kilku sandboxach wskaż właściwy polem `profile`.
 - `target_dir` jest sprawdzany dopiero przy samoczynnym zatrzymaniu; gdy pobranie się nie uda (także przez konflikt z istniejącym plikiem o innej treści), maszyna działa dalej i zajmuje gniazdo.
-- Błąd wysyłki `upload_dir` oznacza wynik jako błąd, choć sesja już działa; ponów samą wysyłkę przez `VmDesignStudioUpload`.
+- Błąd wysyłki `upload_dir` oznacza wynik jako błąd, choć sesja już działa (wynik ma wiersz `gotowa`); ponów samą wysyłkę przez `VmDesignStudioUpload`. Brak katalogu jest błędem przed startem.
 
 ## Narzędzia powiązane
 

@@ -45,7 +45,7 @@ Rodzaje akcji (pole `action`):
 | Akcja | Pola | Działanie |
 |---|---|---|
 | `move` | `x`, `y` (wymagane, liczby całkowite od 0) | przesuwa wskaźnik |
-| `click` | `x`, `y` (opcjonalne), `button` (`1` lewy, `3` prawy; domyślnie `1`) | klika; bez `x` i `y` w miejscu ostatniej akcji `move` albo `click` tej samej serii; sama `x` albo sama `y` działa jak brak obu |
+| `click` | `x`, `y` (opcjonalne), `button` (`1` lewy, `3` prawy; domyślnie `1`) | klika; bez `x` i `y` w miejscu ostatniej akcji `move` albo `click` tej samej serii; sama `x` albo sama `y` jest błędem |
 | `type` | `text` (wymagane) | pisze tekst do 500 znaków bez znaków sterujących, w tym bez końca wiersza |
 | `paste` | `text` (wymagane, do 5000 znaków) | wkleja tekst, także wielowierszowy; najwyżej jedna akcja `paste` w serii |
 | `key` | `key` (wymagane), np. `enter`, `tab`, `esc`, `f5` | naciska klawisz; nazwa jest zamieniana na małe litery |
@@ -106,7 +106,8 @@ ERR invalid_argument: Akcja click: x=5000 poza ekranem 1280x800.
 - `ERR invalid_argument: actions[0].action: dozwolone: move, click, type, paste, key, pause, key_combo` — akcje `scroll`, `drag` i `tap` nie istnieją w tej puli; przewijaj akcją `key`.
 - `0/N akcji potwierdzonych` i `EXIT 1 …` — błąd klienta maszyn, np. brak sesji; przed ponowieniem wykonaj zrzut, bo część akcji mogła zadziałać.
 - Bez wcześniejszego zrzutu w tej sesji maszyny współrzędne nie są sprawdzane; zrzut z `region` albo `scale` zachowuje jako granicę rozdzielczość pełnego ekranu.
-- `ERR invalid_argument: Akcja pause wymaga pola seconds większego od 0.` — schemat przyjmuje 0, kod odrzuca.
+- Pauza `seconds: 0` jest odrzucana przez schemat (`seconds: więcej niż 0`); pomiń akcję albo podaj na przykład 0.5.
+- `ERR invalid_argument: Akcja click wymaga obu pól x i y albo żadnego z nich.` — kliknięcie z samą `x` albo samą `y`; podaj obie współrzędne.
 
 ## Narzędzia powiązane
 

@@ -1,7 +1,7 @@
 {
   "name": "VmLinuxStop",
   "plugin": "vm",
-  "short": "Kończy sesję maszyny Linux w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych z maszyny, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i wszystkie jej dane znikają bezpowrotnie, dlatego wyniki pobierz wcześniej narzędziem VmLinuxGet albo w tym samym wywołaniu.",
+  "short": "Kończy sesję maszyny Linux w dwóch krokach: pierwsze wywołanie zwraca plan z wykazem plików niepobranych, drugie zatrzymuje maszynę i opcjonalnie pobiera przedtem wskazane pliki. Użyj po zakończeniu pracy, aby zwolnić gniazdo; maszyna i jej dane znikają, więc wyniki pobierz wcześniej narzędziem VmLinuxGet albo w tym samym wywołaniu.",
   "program": {
     "key": "vm",
     "directory": "vm"

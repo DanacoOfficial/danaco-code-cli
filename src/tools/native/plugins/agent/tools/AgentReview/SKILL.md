@@ -147,7 +147,7 @@ review-2 request_changes 91/100 ustaleń 1 — pliki: 1
 - `ERR invalid_argument: Parametry revision, staged wykluczają się.` — podaj jeden cel przeglądu.
 - `ERR nothing_to_review: Brak zmian do przeglądu: zmiany drzewa roboczego względem HEAD.` — drzewo jest czyste; wskaż `revision`, `files` albo `number`.
 - `ERR no_worktree: Agent #2 nie ma własnego worktree.` — użyj przeglądu drzewa roboczego bez `number`.
-- `ERR nothing_to_review: Brak zmian do przeglądu: rewizja HEAD.` — także dla pierwszej rewizji repozytorium (bez rodzica), której `revision` nie obejmuje; przejrzyj jej pliki przez `files`. `ERR not_found: Brak pliku: …` — plik z `files` nie istnieje.
+- `ERR nothing_to_review: Brak zmian do przeglądu: rewizja HEAD.` — rewizja nie zmienia plików poza chronionymi. Pierwsza rewizja repozytorium (bez rodzica) jest przeglądana względem pustego drzewa, więc jej pliki są materiałem przeglądu. `ERR not_found: Brak pliku: …` — plik z `files` nie istnieje.
 - `ERR panel_too_large: Panel liczy 15 recenzentów, limit Operatora 10.` — zmniejsz `panel_size` albo `checklist`.
 - `ERR too_large` — materiał ponad limit; zawęź przegląd przez `files` albo `revision`.
 - Ustalenia dwóch punktów listy w tym samym wierszu pliku są łączone w jedno, także gdy opisują różne problemy; pełne raporty recenzentów są w `report.json`.

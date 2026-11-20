@@ -1,7 +1,7 @@
 {
   "name": "CodeAnalyze",
   "plugin": "code",
-  "short": "Analizuje projekt jego własnym linterem, kontrolą typów i narzędziem formatującym oraz wbudowanymi kontrolami złożoności i duplikacji, po czym zwraca werdykt i ustalenia posortowane według wagi; potrafi też sformatować pliki z podglądem i możliwością cofnięcia. Użyj do oceny jakości kodu całego projektu; błędy pojedynczego pliku szybciej pokaże Lsp, a testy uruchamia TestRun.",
+  "short": "Analizuje projekt jego linterem, kontrolą typów i formatowaniem oraz wbudowanymi kontrolami złożoności i duplikacji; zwraca werdykt i ustalenia według wagi, a pliki formatuje z podglądem i cofaniem. Użyj do oceny jakości całego projektu; błędy jednego pliku szybciej pokaże Lsp, a testy uruchamia TestRun.",
   "program": {
     "key": "verify",
     "directory": "verify"

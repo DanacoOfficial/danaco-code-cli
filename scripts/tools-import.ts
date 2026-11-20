@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const DEFAULT_SOURCE = "/danaco-nexus/danaco-projects/danaco-code-mcp-worktrees/integration/native";
+const DEFAULT_SOURCE = "/danaco-nexus/danaco-projects/danaco-code-mcp/native";
 const SOURCE_VARIABLE = "DANACO_TOOLS_IMPORT_SOURCE";
 const REPOSITORY = resolve(import.meta.dir, "..");
 const IMPORT_FILE = "IMPORT.json";

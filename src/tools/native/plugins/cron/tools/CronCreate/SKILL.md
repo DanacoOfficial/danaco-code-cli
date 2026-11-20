@@ -171,7 +171,7 @@ Zadanie NIE zostało utworzone: polecenie wykonywane cyklicznie zmienia albo usu
 
 - `ERR confirmation_required: Polecenie wykonywane cyklicznie wymaga confirm_command=true.` — dodaj `confirm_command: true`.
 - `ERR command_rejected` — strażnica terminala odrzuciła polecenie (np. ścieżka chroniona); zadanie nie powstaje.
-- `ERR invalid_argument: fields: nieznane pola …` przy `create` zwraca błąd, choć zadanie zostało już zapisane: sprawdź `CronList` przed ponowieniem.
+- `ERR invalid_argument: fields: nieznane pola …` przy `create` — nazwa pola spoza wykazu; zadanie nie zostało zapisane, więc popraw `fields` i ponów wywołanie.
 - `ERR invalid_argument: Wymagane jest dokładnie jedno z pól schedule i at.` — także gdy podano oba; to samo dla `command` i `message`.
 - `ERR invalid_schedule: Najkrótszy interwał to 30 s.`; `Wartość 61 poza zakresem 0–59.`; `Parametr at wskazuje chwilę, która już minęła.`; opis słowny (`co godzinę`) nie jest harmonogramem: użyj `0 * * * *` albo `every 1h`.
 - `ERR waiting_command` — `sleep` w poleceniu; odstęp wyznacza harmonogram, nie polecenie.

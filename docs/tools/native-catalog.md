@@ -1,7 +1,7 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 # Wykaz startowy narzędzi natywnych i definicje na żądanie w Danaco Code CLI
 
-Dokument opisuje, jak Danaco Code CLI w repozytorium `/danaco-nexus/danaco-projects/danaco-code` podaje modelowi narzędzia natywne: wykaz startowy z opisami krótkimi, definicje wysyłane w polu `tools` żądania, doręczenie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi w mechanizmie pluginów i skilli Code CLI. Liczby pochodzą z uruchomienia 19.11.2026 w worktree `/danaco-nexus/danaco-projects/danaco-code-worktrees/catalog` (Bun 1.4.2) na kopii źródła o rewizji `62f25e0a2791decb92ecacb8fb040edbe7833eb5`.
+Dokument opisuje, jak Danaco Code CLI w repozytorium `/danaco-nexus/danaco-projects/danaco-code` podaje modelowi narzędzia natywne: wykaz startowy z opisami krótkimi, definicje wysyłane w polu `tools` żądania, doręczenie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi w mechanizmie pluginów i skilli Code CLI. Liczby pochodzą z uruchomienia 20.11.2026 (Bun 1.4.2) na kopii źródła o rewizji `39f02236a1064919a3a2c1de2150fcab446d3529`.
 
 ## 1. Podział odpowiedzialności
 
@@ -33,7 +33,7 @@ Odrzucone warianty:
 | odroczone ładowanie po stronie interfejsu modelu (`defer_loading` z wyszukiwaniem narzędzi) | wymaga rundy wyszukiwania przed pierwszym wywołaniem i nie doręcza skilla |
 | opisy krótkie w polu `tools` bez wykazu w konfiguracji systemowej (stan etapu podstawy) | brak podziału na pluginy, brak oznaczenia poleceń Operatora i reguł wywołania; rozmiar podany w punkcie 6 |
 
-Koszt wybranego rozwiązania: 14 296 znaków deklaracji w polu `tools` na 126 narzędzi (średnio 113 znaków na narzędzie) obok wykazu 47 114 znaków; pierwsze użycie narzędzia dokłada do rozmowy jedno zdarzenie `definition` (schemat w całości, część zasadnicza skilla do 3000 znaków, całość do 24 000 znaków). Model nie zna parametrów przed pierwszym wywołaniem: pierwsze wywołanie z błędnymi argumentami kosztuje jedną rundę, której można uniknąć wywołaniem `{"definition": true}`.
+Koszt wybranego rozwiązania: 14 296 znaków deklaracji w polu `tools` na 126 narzędzi (średnio 113 znaków na narzędzie) obok wykazu 46 726 znaków; pierwsze użycie narzędzia dokłada do rozmowy jedno zdarzenie `definition` (schemat w całości, część zasadnicza skilla do 3000 znaków, całość do 24 000 znaków). Model nie zna parametrów przed pierwszym wywołaniem: pierwsze wywołanie z błędnymi argumentami kosztuje jedną rundę, której można uniknąć wywołaniem `{"definition": true}`.
 
 ## 3. Wykaz startowy
 
@@ -93,17 +93,17 @@ Pomiar `measureStart(env, registry.wire())` na 126 narzędziach oferowanych mode
 
 | Wielkość | Znaki |
 |---|---|
-| wykaz startowy w konfiguracji systemowej (`catalogChars`) | 47 114 |
+| wykaz startowy w konfiguracji systemowej (`catalogChars`) | 46 726 |
 | deklaracje narzędzi natywnych w polu `tools` (`wireChars`) | 14 296 |
-| razem na starcie sesji (`startChars`) | 61 410 |
-| pełne definicje w zapisie pola `tools`: nazwa, opis z kodu, schemat (`fullWireChars`) | 335 869 |
-| skille bez nagłówka YAML (`skillChars`) | 1 039 516 |
-| pełne definicje razem (`fullChars`) | 1 375 385 |
-| stosunek `startChars / fullChars` | 4,46% |
-| stosunek `startChars / fullWireChars` | 18,28% |
-| wariant odrzucony: opisy krótkie w polu `tools` ze schematem otwartym (`shortWireChars`) | 58 557 |
+| razem na starcie sesji (`startChars`) | 61 022 |
+| pełne definicje w zapisie pola `tools`: nazwa, opis z kodu, schemat (`fullWireChars`) | 336 546 |
+| skille bez nagłówka YAML (`skillChars`) | 1 096 947 |
+| pełne definicje razem (`fullChars`) | 1 433 493 |
+| stosunek `startChars / fullChars` | 4,26% |
+| stosunek `startChars / fullWireChars` | 18,13% |
+| wariant odrzucony: opisy krótkie w polu `tools` ze schematem otwartym (`shortWireChars`) | 58 169 |
 
-Rejestr `createBuiltinRegistry` ma 135 narzędzi: 126 natywnych i 9 pozostających narzędzi Code CLI. Pierwsze żądanie sesji z ustawieniami domyślnymi (próba na zastępczym serwerze modelu, 20 listopada 2026) ma w polu `tools` 149 definicji: 126 natywnych z odesłaniem i schematem `{"type":"object"}` oraz 23 narzędzia Code CLI dokładane przy starcie (prymitywy przebudowy, skille, pluginy, MCP), razem 29 315 znaków JSON. Wykaz z odesłaniami jest o 2853 znaki większy od wariantu z opisami w polu `tools`; pominięcie pola `description` w deklaracjach zmniejszyłoby go o około 7200 znaków.
+Rejestr `createBuiltinRegistry` ma 148 narzędzi: 126 natywnych i 22 narzędzia Code CLI. Pierwsze żądanie sesji z ustawieniami domyślnymi (`bun src/cli.ts -p` na zastępczym serwerze modelu, 20 listopada 2026) ma w polu `tools` 162 definicje: 126 natywnych z odesłaniem i schematem `{"type":"object"}` oraz 36 narzędzi Code CLI (22 z rejestru i 14 dokładanych przy starcie: skille, pluginy, łączniki, MCP), razem 42 491 znaków JSON. Wykaz z odesłaniami jest o 2853 znaki większy od wariantu z opisami w polu `tools`; pominięcie pola `description` w deklaracjach zmniejszyłoby go o około 7200 znaków.
 
 ## 7. Pluginy i skille w mechanizmie Code CLI
 

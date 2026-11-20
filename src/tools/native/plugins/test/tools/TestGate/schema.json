@@ -41,6 +41,12 @@
         "maxItems": 200,
         "description": "Pliki, katalogi albo pakiety testów. Domyślnie cały projekt."
       },
+      "command": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "description": "Własny wiersz poleceń testów (framework custom, wymagany przy nim); wyjście TAP albo wiersze (pass)/(fail) dają liczniki. Domyślnie brak."
+      },
       "coverage_file": {
         "type": "string",
         "minLength": 1,
@@ -125,6 +131,7 @@
           "path",
           "framework",
           "targets",
+          "command",
           "coverage_file",
           "baseline_file",
           "critical",

@@ -35,7 +35,7 @@ Narzędzie nie ma poleceń.
 | `replace` | boolean | nie | Kopia lustrzana: zastępuje zawartość katalogu pracy maszyny i wysyła wszystkie wybrane pliki, także niezmienione. Domyślnie `false`. |
 | `include` | array<string> | nie | Wzorce glob plików do wysłania względem `source_dir`, do 100 pozycji; `*.apk` obejmuje tylko pliki najwyższego poziomu, `**/*.apk` także zagnieżdżone. Domyślnie wszystkie pliki. |
 | `exclude` | array<string> | nie | Wzorce glob plików pomijanych, do 100 pozycji. Domyślnie brak. |
-| `gitignore` | boolean | nie | Pomija pliki pasujące do `.gitignore` z katalogu `source_dir` (reguły negacji są ignorowane) oraz katalog `.git`; bez pliku `.gitignore` w `source_dir` nic nie jest pomijane, także `.git`. Domyślnie `false`. |
+| `gitignore` | boolean | nie | Pomija pliki pasujące do `.gitignore` z katalogu `source_dir` (reguły negacji są ignorowane) oraz katalog `.git`; katalog `.git` jest pomijany także bez pliku `.gitignore`. Domyślnie `false`. |
 | `max_chars` | integer | nie | Limit znaków wyniku w kontekście, od 0; pełny wynik zawsze w pliku sesji. Domyślnie 1000. |
 
 ## Przykłady
@@ -83,14 +83,13 @@ ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem
 ## Pułapki i typowe błędy
 
 - `ERR invalid_argument: Katalog do wysłania nie istnieje albo nie jest katalogiem: ….` — `source_dir` musi być katalogiem; pojedynczy plik wskaż przez katalog nadrzędny i `include`.
-- `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy wszystkie pliki katalogu przed filtrami; wskaż węższy `source_dir` (bez `node_modules`, katalogów budowy).
+- `ERR too_many_files: Katalog … ma ponad 20000 plików.` — limit liczy pliki wybrane po `include`, `exclude` i `gitignore`; zawęź wybór tymi polami albo wskaż węższy `source_dir`.
 - `ERR protected_path: Ścieżka chroniona: dostęp odrzucony przez politykę.` — `source_dir` leży w obszarze chronionym.
 - `bez zmian: 0 z N plików do wysłania` — nic nie wysłano, bo treść jest ta sama co przy poprzedniej wysyłce w tej sesji maszyny; gdy plik w maszynie został usunięty albo zmieniony, wymuś wysyłkę przez `replace: true`.
 - `EXIT 1 …` z komunikatem klienta — wysyłka odrzucona (brak sesji, przekroczony limit rozmiaru); znaczniki wysłanych plików nie są zapisywane.
 - Dopisek `chronione pominięte N` oznacza niewysłane pliki chronione (na przykład `.env`).
 - Wybór i porównanie obejmują pliki zwykłe; gdy wysyłane są wszystkie, klient dostaje `source_dir` w całości, inaczej kopię wybranych plików.
 - Znacznik wysyłki zależy od ścieżki względnej, nie od `source_dir`.
-- `gitignore: true` bez pliku `.gitignore` wysyła także `.git`; dodaj `exclude: [".git/**"]`.
 - Po wysyłce `build/` plik `build/app.apk` instaluje się jako `app.apk`.
 
 ## Narzędzia powiązane

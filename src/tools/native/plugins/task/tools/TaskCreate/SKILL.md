@@ -70,7 +70,7 @@ Znaczenie wartości i zależności:
 - `write_scope` i `budget` (`tokens`, `minutes`, `cost`) są danymi dla `TaskDispatch`: zadanie bez zakresu zapisu nie trafi do agenta wykonującego zmiany.
 - `template`: `change` (zmiana, testy, przegląd), `bugfix` (odtworzenie błędu, poprawka, test regresji) albo szablon zapisany w sesji; `subject` daje przedrostek `<subject>: `, a pozostałe pola wywołania są wartościami domyślnymi każdego zadania szablonu (pole zapisane w szablonie ma pierwszeństwo, `ref` wywołania jest pomijany). Szablon sesji o nazwie `change` albo `bugfix` zastępuje wbudowany.
 - `save_template` wymaga wsadu `tasks`; zapisuje go w `$DANACO_SESSION/native/tasks/templates/<nazwa>.json` i tworzy zadania.
-- `dedupe: true` zwraca istniejące otwarte zadanie o tym samym temacie (porównanie bez wielkości liter i skrajnych odstępów, także między pozycjami wsadu) zamiast kopii: `#1 pending (istniejące)`, we wsadzie `istniejące: #1`. Status w tym wierszu to status z wywołania (domyślnie `pending`), nie bieżący status zadania; bieżący podaje `TaskGet`.
+- `dedupe: true` zwraca istniejące otwarte zadanie o tym samym temacie (porównanie bez wielkości liter i skrajnych odstępów, także między pozycjami wsadu) zamiast kopii: `#1 pending (istniejące)`, we wsadzie `istniejące: #1`. Status w tym wierszu to bieżący status istniejącego zadania, np. `#1 in_progress (istniejące)`.
 - `verbosity: "verbose"` dopisuje do wyniku wsadu mapę `ref=#numer`; `quiet` zostawia sam pierwszy wiersz.
 - `format: "json"` zwraca obiekt `{ids, created, rev}`; `markdown` daje ten sam tekst co `text`.
 - Limity: 500 zadań na liście (zmienna Operatora `DANACO_TOOLS_TASKS_MAX`), 20 tagów na zadanie, `metadata` do 8192 znaków po serializacji.

@@ -60,7 +60,7 @@ Ponawia wyłącznie nieudane testy wskazanego przebiegu i zapisuje nowy przebieg
 
 | Parametr | Typ | Wymagany | Opis i wartość domyślna |
 |---|---|---|---|
-| `run_id` | string `run-N` | nie | Przebieg źródłowy. Domyślnie ostatni przebieg z awariami dla katalogu `path`, także gdy późniejszy przebieg już przeszedł. Przebieg bez awarii daje wynik `run-N: brak nieudanych testów do ponowienia`. |
+| `run_id` | string `run-N` | nie | Przebieg źródłowy. Domyślnie najnowszy przebieg z awariami dla katalogu `path`, którego nie ponowiono później; przebieg ponowiony zastępuje jego ponowienie. Przebieg bez awarii daje wynik `run-N: brak nieudanych testów do ponowienia`. |
 | `path` | string | nie | Katalog projektu, w którym szukany jest ostatni przebieg z awariami, gdy brak `run_id`. Domyślnie katalog roboczy. |
 | `timeout_s` | integer 1–86400 | nie | Jak w `run`. |
 
@@ -188,7 +188,7 @@ Inne poprawne wywołania:
 - `ERR waiting_command` — `command` zawiera oczekiwanie (`sleep`, `wait`); usuń je, wynik przyjdzie sam.
 - `ERR destructive_command` — `command` zmienia albo usuwa pliki; sprzątanie wykonaj osobno.
 - `ERR not_found: Brak rekordu przebiegu: run-99.` albo `Brak przebiegu z awariami dla <katalog>.` — identyfikator spoza sesji albo `failed` bez wcześniejszej awarii w tym katalogu.
-- `failed` bez `run_id` ponawia ostatni przebieg z awariami nawet po udanym ponowieniu; po poprawce wskaż `run_id` albo uruchom `run`.
+- `failed` bez `run_id` pomija przebieg, którego ponowienie już przeszło; gdy wszystkie awarie naprawiono ponowieniem, wynik to `ERR not_found: Brak przebiegu z awariami …`.
 - `ERROR` zamiast `FAIL` oznacza, że proces nie dał rozpoznanych przypadków (błąd składni, brak zależności, limit czasu); przyczynę pokazuje koniec wyjścia w wyniku.
 
 ## Dalsze komunikaty i uwagi

@@ -1,7 +1,7 @@
 {
   "name": "Lsp",
   "plugin": "lsp",
-  "short": "Odpowiada na pytania o znaczenie kodu przez serwer języka: definicja i odwołania symbolu, sygnatura, symbole pliku, błędy kompilatora we wskazanych plikach, implementacje, hierarchia wywołań i podgląd zmiany nazwy. Użyj, gdy symbol jest już znany, oraz po edycji do sprawdzenia błędów pliku; symbol po fragmencie nazwy znajdzie SearchCode, a tekst w plikach SearchContent.",
+  "short": "Odpowiada na pytania o znaczenie kodu przez serwer języka: definicja, odwołania, sygnatura, symbole pliku, błędy kompilatora, implementacje, hierarchia wywołań i podgląd zmiany nazwy. Użyj, gdy symbol jest znany, i po edycji do sprawdzenia błędów; symbol po fragmencie nazwy znajdzie SearchCode, a tekst SearchContent.",
   "program": {
     "key": "lsp",
     "directory": "lsp"

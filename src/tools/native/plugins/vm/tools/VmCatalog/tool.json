@@ -1,7 +1,7 @@
 {
   "name": "VmCatalog",
   "plugin": "vm",
-  "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i opcjonalnie bieżącą zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę albo porównać zajętość kilku pul jednym wywołaniem; stan jednej puli z własną sesją pokazują narzędzia Status, a operacje na maszynie wykonują narzędzia Vm z nazwą puli.",
+  "short": "Zwraca wykaz pul maszyn wirtualnych z systemem, liczbą gniazd i opcjonalnie zajętością, a dla wskazanej puli jej zasoby, limity i skill maszyny. Użyj na początku pracy, aby wybrać maszynę albo porównać zajętość pul jednym wywołaniem; stan puli z własną sesją pokazują narzędzia Status, a operacje na maszynie narzędzia Vm z nazwą puli.",
   "program": {
     "key": "vm",
     "directory": "vm"

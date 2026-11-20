@@ -43,10 +43,14 @@ async function run(input: Record<string, unknown>, context: ToolContext): Promis
   return result(record, input);
 }
 
+/** Najnowszy przebieg z awariami, których nie ponowiono później; przebieg ponowiony zastępuje jego ponowienie. */
 function lastFailed(context: ToolContext, dir: string): RunRecord {
-  const found = projectHistory(context, dir).find((item) => item.counts.failed > 0);
-  if (found === undefined) throw new ToolError("not_found", "Brak przebiegu z awariami dla " + dir + ".");
-  return found;
+  const superseded = new Set<string>();
+  for (const item of projectHistory(context, dir)) {
+    if (item.rerunOf !== null) superseded.add(item.rerunOf);
+    if (!superseded.has(item.id) && item.counts.failed > 0) return item;
+  }
+  throw new ToolError("not_found", "Brak przebiegu z awariami dla " + dir + ".");
 }
 
 async function failed(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {

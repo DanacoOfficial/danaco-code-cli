@@ -91,7 +91,7 @@ ERR plan_used: Plan plan-1 został już wykonany. Wykonaj podgląd ponownie.
 - `ERR plan_mismatch: Plan plan-N dotyczy sesji android/<sesja>.` — `vm_session` różni się od sesji z podglądu.
 - `ERR plan_not_found: Brak planu plan-N. Wykonaj podgląd, aby otrzymać identyfikator planu.` — identyfikator spoza tej sesji Code CLI.
 - Podgląd nie sprawdza, czy sesja istnieje: plan powstaje także dla nazwy `vm_session` bez działającej maszyny; nazwę sesji sprawdź wcześniej przez `VmAndroidStatus`.
-- `EXIT 1 …` z komunikatem klienta — maszyna nie została zatrzymana, a plan jest zużyty; sprawdź `VmAndroidStatus`.
+- `EXIT 1 …` z komunikatem klienta — maszyna nie została zatrzymana, a plan pozostaje ważny; sprawdź `VmAndroidStatus` i ponów z tym samym `plan_id`.
 - Ścieżki `get_paths` są ścieżkami urządzenia, jak w `VmAndroidGet`.
 - `ERR invalid_argument: Pole idle_stop dotyczy wyłącznie sesji uruchomionej z ttl_min.` — do zwykłego zatrzymania nie podawaj `idle_stop`.
 

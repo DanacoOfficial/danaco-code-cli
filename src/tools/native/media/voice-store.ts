@@ -21,6 +21,8 @@ interface VoiceSession {
   updatedAt: string;
   turns: number;
   voice: string;
+  /** Kod błędu sesji zakończonej stanem `failed`. */
+  error?: string;
 }
 
 interface VoiceStateFile {
@@ -31,7 +33,7 @@ interface VoiceStateFile {
 const STATE_FILE = "voice/state.json";
 const EVENTS_FILE = "voice/events.jsonl";
 const KEPT_SESSIONS = 50;
-const ENDED: readonly VoiceState[] = ["finished", "stopped"];
+const ENDED: readonly VoiceState[] = ["finished", "stopped", "failed"];
 
 function loadVoiceState(context: ToolContext): VoiceStateFile {
   const stored = readAreaText(context, STATE_FILE);
@@ -79,6 +81,13 @@ class VoiceLink {
     state.sessions = state.sessions.map((session) => (session.id === this.session.id ? this.session : session));
     saveVoiceState(this.context, state);
     this.emit({ type: "state", session: this.session.id, state: this.session.state });
+  }
+
+  /** Kończy sesję błędem: stan `failed` z kodem błędu, a przy przerwaniu wywołania stan `stopped`. */
+  fail(code: string): void {
+    if (this.context.signal.aborted) return this.state("stopped");
+    this.session.error = code;
+    this.state("failed");
   }
 
   turn(): void {

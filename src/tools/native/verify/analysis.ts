@@ -157,7 +157,7 @@ function builtinChecks(request: AnalysisRequest, policy: VerifyPolicy, sources: 
     const report = duplicationReport(request.includeTests ? sources : sources.filter((source) => !TEST_FILE.test(source.file)), policy.duplicationMinLines);
     findings.push(...report.findings);
     if (report.percent > policy.duplicationMaxPercent)
-      findings.push({ severity: "error", check: "duplication", tool: "danaco", file: "", line: 0, column: 1, rule: "duplication-total", message: "duplikacja " + report.percent.toFixed(1) + "% > " + String(policy.duplicationMaxPercent) + "%" });
+      findings.push({ severity: "error", check: "duplication", tool: "builtin", file: "", line: 0, column: 1, rule: "duplication-total", message: "duplikacja " + report.percent.toFixed(1) + "% > " + String(policy.duplicationMaxPercent) + "%" });
     summary.push("duplikacja " + report.percent.toFixed(1) + "% (próg " + String(policy.duplicationMaxPercent) + ")");
   }
 }

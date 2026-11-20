@@ -158,7 +158,7 @@ To samo wywołanie bez roli Operatora jest odrzucane od razu, bez zadania w tle:
 ERR operator_required: Polecenie listen wymaga roli Operatora.
 ```
 
-Stan po kilku sesjach (`voice-3` to odrzucone wywołanie `speak` z nieznanym głosem `ania`, zapisane jako `stopped`):
+Stan po kilku sesjach (`voice-3` to wywołanie `speak` z nieznanym głosem `ania`, zakończone błędem i zapisane jako `failed` z kodem błędu):
 
 ```json
 { "action": "status" }
@@ -173,7 +173,7 @@ speech: dostępny (sherpa-onnx-node)
 voice: dostępny (sherpa-onnx-node)
 voice-5 listen finished, tury: 1, zadanie: work-10
 voice-4 listen finished, tury: 1, zadanie: work-7
-voice-3 speak stopped, tury: 0, głos: ania, zadanie: work-5
+voice-3 speak failed (invalid_argument), tury: 0, głos: ania, zadanie: work-5
 voice-2 speak finished, tury: 0, głos: darkman, zadanie: work-4
 voice-1 speak finished, tury: 0, głos: gosia, zadanie: work-3
 ```

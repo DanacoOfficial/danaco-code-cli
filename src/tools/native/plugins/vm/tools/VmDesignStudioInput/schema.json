@@ -82,9 +82,9 @@
             },
             "seconds": {
               "type": "number",
-              "minimum": 0,
+              "exclusiveMinimum": 0,
               "maximum": 60,
-              "description": "Czas akcji pause w sekundach; wartość ponad limit Operatora (zmienna DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S, domyślnie 1) jest odrzucana kodem waiting_command. Domyślnie 1."
+              "description": "Czas akcji pause w sekundach, większy od 0; wartość ponad limit Operatora (zmienna DANACO_TOOLS_VM_INPUT_PAUSE_MAX_S, domyślnie 1) jest odrzucana kodem waiting_command. Domyślnie 1."
             }
           },
           "required": [

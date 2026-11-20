@@ -1,7 +1,7 @@
 {
   "name": "TestRun",
   "plugin": "test",
-  "short": "Uruchamia testy projektu z samoczynnym wykryciem frameworka i zwraca wynik strukturalny: werdykt, liczniki, treść awarii oraz regresje i naprawy względem poprzedniego przebiegu sesji. Użyj po zmianie kodu zamiast uruchamiania testów w terminalu, także do ponowienia samych nieudanych testów; werdykt pokrycia i progów jakości wydaje TestGate.",
+  "short": "Uruchamia testy projektu z samoczynnym wykryciem frameworka i zwraca wynik strukturalny: werdykt, liczniki, treść awarii oraz regresje i naprawy względem wcześniejszych przebiegów sesji. Użyj po zmianie kodu zamiast testów w terminalu, także do ponowienia samych nieudanych; werdykt pokrycia i progów jakości wydaje TestGate.",
   "program": {
     "key": "verify",
     "directory": "verify"
