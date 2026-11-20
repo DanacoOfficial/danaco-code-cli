@@ -3,7 +3,8 @@
 # Sektor cache (`src/cache`) — mapa modułów i użycie
 
 Jedyne ulepszenie potoku API: inteligentny podział cache promptu. Drut pozostaje bajtowo zgodny
-z pierwowzorem (`cache_control: {type: "ephemeral", ttl?, scope?}`, najwyżej cztery znaczniki);
+z pierwowzorem (`cache_control: {type: "ephemeral", ttl?, scope?}`, pole `ttl` wyłącznie przy 1h,
+najwyżej cztery znaczniki, definicje narzędzi bez znacznika);
 zmienia się wyłącznie położenie i TTL znaczników oraz obserwowalność. Inwentarz zachowań
 pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
 
@@ -11,10 +12,12 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
 
 1. `planner.planRequest(input, keys)` — jedno wejście dla sdk: wybór TTL systemu
    (`ttl-policy.resolveTtl`) i wiadomości (`resolveMessagesTtl`), podział promptu systemowego
-   na bloki z zasięgiem (`system-blocks`), znacznik na ostatniej definicji narzędzia
-   (`tool-markers`), przepisanie wpisów `api_system` (`midconv`), wybór indeksów znaczników
-   w transkrypcie (`placement.selectMarkerIndices`), nałożenie znaczników na treść użytkownika
-   i asystenta, audyt ogona (`tail-audit`) i lista bet wymaganych przez TTL.
+   na bloki z zasięgiem (`system-blocks`; marker granicy zachowuje zasięg global także przy
+   narzędziach MCP), wybór indeksów znaczników w transkrypcie (`placement.selectMarkerIndices`;
+   przypięcie punktu rozwidlenia wyłącznie przy `DANACO_CACHE_FORK_PIN`), nałożenie znaczników na
+   treść użytkownika, asystenta i wiadomości roli `system` (wpisy `api_system`) oraz lista bet
+   wymaganych przez TTL. Definicje narzędzi przechodzą bez znacznika, jak w żądaniu głównym
+   pierwowzoru.
 2. Nowy allocator (ponad pierwowzór): `allocator.createAllocator(keys, estimator, forecast)`
    klasyfikuje bloki do segmentów T0/T1/T2 (`segments`), liczy hash prefiksu (`prefix`),
    dobiera najwyżej k znaczników programowaniem dynamicznym (`breakpoints`) i TTL z modelu
@@ -27,11 +30,13 @@ pierwowzoru i tabela pokrycia: `pierwowzor-przypadki.md`.
    atrybucję chybienia z `miss-diagnosis.diagnoseMiss` (odcisk żądania `fingerprint`,
    porównanie `compareFingerprints`, zerwanie `cacheBroke`), a `coverage.assessCoverage`
    wykrywa endpoint zdejmujący znaczniki. Błędy 400/413 klasyfikuje `wire-errors`,
-   a `MarkerDegradation` prowadzi jedno ponowienie bez znacznika końca, degradację ogona
-   `api_system` i odmowę bety `prompt-caching-scope-2026-01-05` (ponowienie bez `scope` i bez
-   bety do końca rozmowy, akcja `retry:beta-rejected:prompt_caching_scope`). Stan degradacji i
+   a `MarkerDegradation` prowadzi degradację ogona `api_system` (demote i próg 1024) i odmowę
+   bety `prompt-caching-scope-2026-01-05` (ponowienie bez `scope` i bez bety do końca rozmowy,
+   akcja `retry:beta-rejected:prompt_caching_scope`). Odmowa 400 z `cache_control` bez znacznika
+   `api_system` przechodzi w wątku głównym jako błąd tury, jak w pierwowzorze. Stan degradacji i
    tory księgi `session-ledger` odtwarza przy wznowieniu z dziennika (`cache.degraded`,
-   `cache.settled`, `cache.compact`).
+   `cache.settled`, `cache.compact`), a odcisk ostatniego żądania toru z pliku
+   `cache-baseline.json` katalogu sesji (`baseline`).
 4. Widok Operatora: `request-snapshot` zapisuje migawkę każdego wysłanego żądania (bloki z hashem
    i liczbą tokenów, znaczniki) w pliku `cache-request.json` katalogu sesji, `status` odtwarza
    stan z dziennika (`usage.settled`, `cache.*`), a `inspection` składa panel
@@ -72,12 +77,12 @@ Polityka sektora: `READ_MULTIPLIER=0.1`, `WRITE_5M_MULTIPLIER=1.25`, `WRITE_1H_M
 `LEDGER_LANE_ENTRIES=200`, `LEDGER_HIT_RATIO=0.95`, `LEDGER_MISS_MIN_TOKENS=2000`,
 `COVERAGE_MIN_INPUT_TOKENS=20000`, `COVERAGE_MIN_CACHE_RATIO=0.1`, `COVERAGE_FIRE_AFTER=3`,
 `API_SYSTEM_MIN_INPUT_TOKENS=1024`, `HASH_LONG_TEXT_CHARS=65536`, `HASH_SAMPLE_CHARS=4096`,
-`DISABLED_MODEL_FAMILIES=`, `SIMULATE_PROXY=false`, `PLANNER=prototype|allocator`. Każda wartość jest edytowalna na żywo
+`DISABLED_MODEL_FAMILIES=`, `SIMULATE_PROXY=false`, `FORK_PIN=false`, `PLANNER=prototype|allocator`. Każda wartość jest edytowalna na żywo
 przez rejestr konfiguracji; w logice sektora nie ma stałych.
 
 ## Testy
 
-`bun test tests/cache` — 173 testy w 37 plikach; opisy testów jednostkowych pełnymi zdaniami po
-angielsku, testów potoku (`tests/cache/pipeline`) po polsku. Test całościowy potoku
-(`tests/cache/pipeline/integration.test.ts`) prowadzi rozmowę z narzędziem, wznowieniem z punktem
-rozwidlenia, kompakcją i odmową 400 na zaślepce bramy z emulatorem cache (`CacheEmulator`).
+`bun test tests/cache`; opisy testów jednostkowych pełnymi zdaniami po angielsku, testów potoku
+(`tests/cache/pipeline`) po polsku. Test całościowy potoku (`tests/cache/pipeline/integration.test.ts`)
+prowadzi rozmowę z narzędziem, wznowieniem, kompakcją i odmową 400 bety zasięgu na zaślepce bramy
+z emulatorem cache (`CacheEmulator`). Odbiór potoku: `pipeline-acceptance.md`.

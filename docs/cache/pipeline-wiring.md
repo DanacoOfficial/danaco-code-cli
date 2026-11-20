@@ -409,3 +409,19 @@ Allocator zostaje i jest wpięty jako planista alternatywny wybierany zmienną `
   odtwarzany po wznowieniu (pierwowzór: `TFo` i `Lc(Ft, Q1e)`, `chunk-579w43z0.js:127237–127256`).
 - Księga cache wznowionej sesji odtwarza tory z `cache.settled`; próg kompaktacji liczy zajętość kontekstu z
   `usage` po normalizacji (zapis z koszyków TTL, gdy brak pola zbiorczego).
+
+## 8. Zmiany po kontroli integracji
+
+Ustalenia z sekcji 2 zastąpione po kontroli (odbiór: `pipeline-acceptance.md`):
+
+- §2.7: definicje narzędzi nie niosą znacznika — `tz` (`chunk-579w43z0.js:75957`) ustawia `cache_control` tylko z
+  opcji, której żadne wywołanie nie przekazuje; moduł `tool-markers` usunięty.
+- §2.8: `retry:prompt-end-mark` dotyczy wyłącznie żądań pobocznych z `isMarkWanted` (`PBn` `:117812–117818`, `Fh`
+  `:126270–126277`), a stan `Ng` żyje w jednym wywołaniu modelu; w wątku głównym 400 z `cache_control` bez znacznika
+  api_system przechodzi jako błąd tury, kryteria (a) i (b) nie obowiązują.
+- §2.1 i §2.3: pole `ttl` trafia na drut wyłącznie przy 1h (`vP`, `Iv` `:125077–125078`).
+- §2.5 kryterium (c): przypięcie punktu rozwidlenia wyłącznie przy `DANACO_CACHE_FORK_PIN` (flaga `tengu_basalt_spur`,
+  domyślnie wyłączona; `forkCachePin` `:130386`).
+- §2.6: wariant bez zasięgu global przy narzędziach MCP wyłącznie bez markera granicy (`TOs`, `chunk-heawfek5.js:162`).
+- §2.10: wznowiona sesja porównuje pierwsze żądanie z odciskiem z pliku `cache-baseline.json` katalogu sesji.
+- §3.1: źródło `sdk` w trybie usługi przez `EngineOptions.querySource`.
