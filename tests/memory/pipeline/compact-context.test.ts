@@ -9,7 +9,7 @@
 // z zaślepki, zdarzenia z dziennika sesji.
 
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createBuiltinRegistry } from "../../../src/commands/index.ts";
@@ -19,6 +19,7 @@ import { runSlash } from "../../../src/launcher/slash.ts";
 import type { SlashHost } from "../../../src/launcher/slash.ts";
 import type { MessageParam } from "../../../src/sdk/types.ts";
 import { readServiceConfig } from "../../../src/service/keys.ts";
+import { loadCostMeter } from "../../../src/service/pricing.ts";
 import { runService } from "../../../src/service/runner.ts";
 import { systemClock } from "../../../src/shared/index.ts";
 import { betasOf, clearingRefused, contextManagementOf, contextManagementRejected, messagesOf, recordingHooks, replyWithUsage, startGatewayStub, startPipelineSession } from "./gateway-stub.ts";
@@ -134,6 +135,61 @@ function userRow(text: string): Row {
 function localOutputs(rows: Row[]): string[] {
   return rows.filter((row) => row["subtype"] === "local_command_output").map((row) => String(row["content"]));
 }
+
+test("D1 context: okna i limity wyjścia rodzin modeli Code CLI bez katalogu modeli zgodne z tabelą pierwowzoru", async () => {
+  const expected: [string, number, number][] = [
+    ["danaco-haiku-4-5", 200000, 64000],
+    ["claude-sonnet-4-5", 200000, 32000],
+    ["claude-opus-4-8", 1000000, 128000],
+    ["claude-fable-5-2", 1000000, 128000],
+    ["stub-unknown-model", 200000, 32000],
+  ];
+  const meter = await loadCostMeter({});
+  for (const [model, window, output] of expected) {
+    session = await startPipelineSession(() => undefined, { env: { DANACO_ENGINE_MODEL: model } });
+    const report = session.engine.context();
+    expect([report.contextWindow, report.thresholds.effective]).toEqual([window, window - Math.min(output, 20000)]);
+    expect(meter.limits(model)).toEqual({ contextWindow: window, maxOutputTokens: output });
+    await session.close();
+    session = undefined;
+  }
+});
+
+/** Pliki źródłowe Code CLI wczytujące katalog modeli z pliku poza `loadModelCatalog`. */
+function catalogReaders(): string[] {
+  const root = join(import.meta.dir, "..", "..", "..", "src");
+  return readdirSync(root, { recursive: true })
+    .map((entry) => String(entry))
+    .filter((path) => path.endsWith(".ts") && path !== join("core", "model-catalog.ts"))
+    .filter((path) => readFileSync(join(root, path), "utf8").includes("ModelCatalog.load("));
+}
+
+test("D2 context: jedno źródło okna modelu loadModelCatalog dla instrukcji, kompakcji i usługi", async () => {
+  expect(catalogReaders()).toEqual([]);
+  const dir = mkdtempSync(join(tmpdir(), "danaco-catalog-"));
+  const path = join(dir, "models.json");
+  const record = {
+    id: "stub-catalog-model",
+    family: "stub",
+    contextWindow: { window: 300000 },
+    maxOutput: { default: 16000, upper: 32000 },
+    caps: { thinking: false, interleavedThinking: false, context1m: false, structuredOutputs: false, effort: false, cache1h: false },
+    pricing: { inputPerM: 1, outputPerM: 1, cacheWrite5mPerM: 1, cacheReadPerM: 1, webSearchPerRequest: 0 },
+    status: "active",
+  };
+  writeFileSync(path, JSON.stringify([record]));
+  const env = { DANACO_ENGINE_MODEL: "stub-catalog-model", DANACO_MODEL_CATALOG_PATH: path };
+  try {
+    session = await startPipelineSession(() => undefined, { env, project: { "DANACO.md": "x".repeat(50000) } });
+    await session.engine.send("pierwsza", {}, signal());
+    const report = session.engine.context();
+    expect([report.contextWindow, report.thresholds.effective, report.thresholds.compactAt]).toEqual([300000, 284000, 271000]);
+    expect(journalOf(session.journal(), "memory.instructions_limit").map((payload) => payload["limitChars"])).toEqual([45000]);
+    expect((await loadCostMeter(env)).limits("stub-catalog-model")).toEqual({ contextWindow: 300000, maxOutputTokens: 16000 });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 const CONTEXT_WARN = ["Kontekst: 150000 z 200000 tokenów (75%).", "Autokompakcja: okno 200000 tokenów (źródło auto), próg 167000 tokenów.", "Poziom: warn.", "83% context used"].join("\n");
 
