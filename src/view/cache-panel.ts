@@ -145,6 +145,7 @@ function cellText(cell: TableCell): string {
   return typeof cell === "object" ? cell.text : String(cell);
 }
 
+/** Sekcja panelu pamięci podręcznej: stan, znaczniki, unieważnienia albo symulacja. */
 type CacheSection = "status" | "markers" | "invalidation" | "simulation";
 
 const SECTIONS: readonly CacheSection[] = ["status", "markers", "invalidation", "simulation"];

@@ -20,12 +20,14 @@ import { NATIVE_VIEW_SOURCE, duration } from "./native-view.ts";
 import type { Card, KeyValueEntry, PanelNode, Severity, ViewAction, ViewModel } from "./view-model.ts";
 import type { OperatorLimits, StopOutcome, WorkRecord } from "../tools/native/core/index.ts";
 
+/** Identyfikator panelu zadań w tle. */
 const WORK_PANEL_ID = "native-works";
 
 const WORK_ID = /^work-\d+$/;
 
 const TOOL_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
+/** Tekst pomocy poleceń panelu zadań w tle. */
 const USAGE = "Użycie: /tasks | /tasks stop work-N [powód] | /tasks parallel [Narzędzie] N | /tasks priority work-N|Narzędzie P | /tasks queue N";
 
 /** Limity rdzenia pokazywane i zmieniane w panelu. */
@@ -45,6 +47,10 @@ interface WorkPanelControl {
   prioritize(id: string, priority: number): boolean;
 }
 
+/**
+ * Działanie wywoływane w panelu zadań: pokazanie listy, zatrzymanie zadania, zmiana
+ * równoległości albo priorytetu.
+ */
 type WorkPanelAction =
   | { kind: "show" }
   | { kind: "stop"; id: string; reason: string }
@@ -52,8 +58,10 @@ type WorkPanelAction =
   | { kind: "priority"; target: string; value: number }
   | { kind: "queue"; value: number };
 
+/** Wynik analizy polecenia panelu: rozpoznane działanie albo komunikat błędu. */
 type ParsedAction = { ok: true; action: WorkPanelAction } | { ok: false; error: string };
 
+/** Wynik wykonania działania panelu: powodzenie, tekst odpowiedzi oraz model widoku. */
 interface WorkPanelOutcome {
   ok: boolean;
   text: string;

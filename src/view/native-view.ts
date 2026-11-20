@@ -17,6 +17,7 @@ import { diff, keyValue, progress, table, viewModel } from "./builders.ts";
 import type { DiffHunk, DiffNode, KeyValueEntry, PanelNode, Severity, TableCell, ViewAction, ViewModel, ViewNode } from "./view-model.ts";
 import type { AssistantEvent, DefinitionEvent, DeliveryEvent, EscalationEvent, NoticeEvent, OperatorEvent, Receipt, ResultEvent, StatusEvent, TimerEvent } from "../tools/native/core/index.ts";
 
+/** Nazwa źródła widoków narzędzi natywnych. */
 const NATIVE_VIEW_SOURCE = "native";
 
 const WORK_TOOL = "Work";
