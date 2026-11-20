@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CloudTransport, GATEWAY_URL_NOT_CONFIGURED } from "../../src/transport/cloud.ts";
 import { TransportError } from "../../src/transport/transport.ts";
+import { ApiError, AuthenticationError, PermissionDeniedError } from "../../src/sdk/errors.ts";
 import { GATEWAY_TOKEN, startGateway } from "./cloud-gateway.ts";
 import type { GatewayHandle } from "./cloud-gateway.ts";
 import type { CloudTargetDescriptor } from "../../src/config/targets.ts";
@@ -48,6 +49,16 @@ async function failure(promise: Promise<unknown>): Promise<TransportError> {
     throw error;
   }
   throw new Error("oczekiwano błędu transportu");
+}
+
+async function rejection(promise: Promise<unknown>): Promise<Error> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof Error) return error;
+    throw error;
+  }
+  throw new Error("oczekiwano błędu");
 }
 
 beforeAll(() => {
@@ -207,11 +218,54 @@ test("cloud: operacje plikowe środowiska wykonują się przez exec", async () =
   }
 });
 
-test("cloud: nieprawidłowy token kończy się błędem uwierzytelnienia", async () => {
-  const transport = open(gateway, envFor(gateway, "token-niewlasciwy"));
-  const error = await failure(transport.spawn({ argv: ["true"] }));
-  expect(error.code).toBe("ERR_TRANSPORT_CLOUD_AUTH");
-  expect(error.message).not.toContain("token-niewlasciwy");
+test("cloud: nieznany albo unieważniony klucz (401) kończy się błędem AuthenticationError", async () => {
+  const transport = open(gateway, envFor(gateway, "klucz-niewlasciwy"));
+  const error = await rejection(transport.spawn({ argv: ["true"] }));
+  expect(error).toBeInstanceOf(AuthenticationError);
+  expect((error as AuthenticationError).status).toBe(401);
+  expect(error.message).not.toContain("klucz-niewlasciwy");
+});
+
+test("cloud: wyczerpany limit konta (402) niesie powód podany przez bramę z zamaskowanym kluczem", async () => {
+  const handle = startGateway({ accountRefusal: { status: 402, message: "limit konta wyczerpany, doładuj konto" } });
+  try {
+    const error = await rejection(open(handle).spawn({ argv: ["true"] }));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).not.toBeInstanceOf(AuthenticationError);
+    expect(error).not.toBeInstanceOf(PermissionDeniedError);
+    expect((error as ApiError).status).toBe(402);
+    expect(error.message).toContain("limit konta wyczerpany, doładuj konto");
+    expect(error.message).toContain("[MASKED: token]");
+    expect(error.message).not.toContain(GATEWAY_TOKEN);
+    expect(handle.requests).toHaveLength(1);
+  } finally {
+    await handle.stop();
+  }
+});
+
+test("cloud: zablokowane konto (403) kończy się błędem PermissionDeniedError bez ponowienia", async () => {
+  const handle = startGateway({ accountRefusal: { status: 403, message: "konto zablokowane" } });
+  try {
+    const transport = open(handle);
+    const error = await rejection(transport.putFile("/x", new Uint8Array([1])));
+    expect(error).toBeInstanceOf(PermissionDeniedError);
+    expect((error as PermissionDeniedError).status).toBe(403);
+    expect(error.message).toContain("konto zablokowane");
+    expect(error.message).not.toContain(GATEWAY_TOKEN);
+    expect(handle.requests).toHaveLength(1);
+  } finally {
+    await handle.stop();
+  }
+});
+
+test("cloud: odmowa bez treści zachowuje status w komunikacie", async () => {
+  const handle = startGateway({ accountRefusal: { status: 401, message: "" } });
+  try {
+    const error = await rejection(open(handle).getFile("/x"));
+    expect(error).toBeInstanceOf(AuthenticationError);
+  } finally {
+    await handle.stop();
+  }
 });
 
 test("cloud: brak klucza dostępu konta kończy się jawnym błędem bez kontaktu z bramą", async () => {
