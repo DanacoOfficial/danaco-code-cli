@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6,6 +7,8 @@
 // Code CLI wysyła żądania bezpośrednio do dostawcy, bez osobnego procesu bramy.
 
 import type { FetchFunction } from "../sdk/middleware.ts";
+import type { Usage } from "../sdk/types.ts";
+import { mergeUsageFrame } from "../cache/usage.ts";
 import type { AccountLimitsState } from "./account-limits.ts";
 import type { AccountRegistry } from "./accounts.ts";
 import { providerRejection, rejectionReason } from "./exclusion.ts";
@@ -66,8 +69,8 @@ function errorResponse(status: number, type: string, message: string, retryAfter
 
 /**
  * Zużycie odczytuje się z pola `usage` odpowiedzi JSON albo ze zdarzeń `message_start` i
- * `message_delta` strumienia. Odczyt kończy się po 1 MiB, bo zużycie jest na początku i na końcu
- * strumienia, a dalsze buforowanie tylko zajmowałoby pamięć.
+ * `message_delta` strumienia; klatki scala `mergeUsageFrame` (maksimum liczników wejścia i cache).
+ * Odczyt kończy się po 1 MiB, bo zużycie jest na początku i na końcu strumienia.
  */
 class UsageScanner {
   readonly #streaming: boolean;
@@ -98,7 +101,7 @@ class UsageScanner {
       return;
     }
     if (data.type === "message_start" && data.message?.usage) this.#usage = { ...data.message.usage };
-    if (data.type === "message_delta" && data.usage) this.#usage = { ...(this.#usage ?? {}), ...data.usage };
+    if (data.type === "message_delta" && data.usage) this.#usage = { ...mergeUsageFrame((this.#usage ?? {}) as unknown as Usage, data.usage as Partial<Usage>) };
   }
 
   result(): Record<string, unknown> | undefined {

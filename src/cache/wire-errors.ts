@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -48,6 +49,13 @@ type EndMarkState = "idle" | "retrying" | "spent";
 
 type DegradationAction = "retry:prompt-end-mark" | "retry:api-system-cache-demote" | undefined;
 
+/** Zapis stanu maszyny w dzienniku sesji; wznowienie odtwarza z niego stan. */
+interface DegradationState {
+  endMark: EndMarkState;
+  apiSystemDemoted: boolean;
+  apiSystemUnsupported: boolean;
+}
+
 /** Drugi taki błąd wyczerpuje maszynę, a odmowa proxy zdejmuje znacznik z ogona na stałe. */
 class MarkerDegradation {
   #endMark: EndMarkState = "idle";
@@ -94,7 +102,18 @@ class MarkerDegradation {
   canMarkApiSystem(): boolean {
     return !this.#apiSystemDemoted && !this.#apiSystemUnsupported;
   }
+
+  state(): DegradationState {
+    return { endMark: this.#endMark, apiSystemDemoted: this.#apiSystemDemoted, apiSystemUnsupported: this.#apiSystemUnsupported };
+  }
+
+  /** Ponowienie przerwane końcem procesu liczy się jak wyczerpane. */
+  restore(state: DegradationState): void {
+    this.#endMark = state.endMark === "idle" ? "idle" : "spent";
+    this.#apiSystemDemoted = state.apiSystemDemoted;
+    this.#apiSystemUnsupported = state.apiSystemUnsupported;
+  }
 }
 
 export { MarkerDegradation, classifyWireError, isCacheControlFieldError, isMidConversationSystemError, isPromptTooLong };
-export type { DegradationAction, EndMarkState, WireErrorKind };
+export type { DegradationAction, DegradationState, EndMarkState, WireErrorKind };
