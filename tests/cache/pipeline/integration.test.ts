@@ -27,7 +27,10 @@ const COMPACT_PROMPT = "Streść dotychczasową rozmowę.";
 const INSTRUCTIONS = "Zasady projektu: odpowiadaj krótko.";
 const REFUSED = "odmowa 400";
 const REJECTION = "Unexpected value(s) `" + SCOPE_BETA + "` for the `anthropic-beta` header. Please consult our documentation.";
-const ENV = { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "", DANACO_CONTEXT_AUTO_COMPACT_PCT: "6.1", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
+const ENV = { DANACO_AUTH_TOKEN: "test-token", DANACO_AUTH_API_KEY: "", DANACO_ENGINE_COMPACT_PROMPT: COMPACT_PROMPT };
+// Sesja wznowiona ma próg autokompakcji 50 000 tokenów (62,5% okna efektywnego 80 000 z okna 100 000 ze
+// zmiennej): długa druga wiadomość daje kompakcję przed pierwszym żądaniem po wznowieniu.
+const COMPACTING = { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "62.5" };
 
 /** Odpowiedź zaślepki: indeks żądania i usage z emulatora; odmowa 400 nie ma usage. */
 interface Answer {
@@ -64,7 +67,7 @@ function conversation(emulator: CacheEmulator, answers: Answer[], dir: () => str
     const usage = emulator.usage(request);
     answers.push({ index: request.index, usage });
     const tool = text.startsWith("narzędzie");
-    const reply = text === COMPACT_PROMPT ? "streszczenie rozmowy" : "odpowiedź " + String(request.index);
+    const reply = text.includes(COMPACT_PROMPT) ? "<summary>streszczenie rozmowy</summary>" : "odpowiedź " + String(request.index);
     const blocks: StubBlock[] = tool ? [{ type: "tool_use", id: "toolu_1", name: "Read", input: { file_path: join(dir(), "DANACO.md") } }] : [{ type: "text", text: reply }];
     return { kind: "stream", blocks, ...(tool ? { stop: "tool_use" } : {}), startUsage: usage, deltaUsage: { output_tokens: 5, cache_read_input_tokens: 0 } };
   };
@@ -136,22 +139,25 @@ test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 
   });
   const signal = new AbortController().signal;
   expect((await session.engine.send("narzędzie: przeczytaj DANACO.md", {}, signal)).end).toBe("completed");
-  expect((await session.engine.send("druga wiadomość", {}, signal)).end).toBe("completed");
+  expect((await session.engine.send("druga wiadomość " + "t".repeat(240000), {}, signal)).end).toBe("completed");
   await session.engine.close("restart");
-  resumed = await resumePipelineSession(session);
-  expect((await resumed.send("trzecia " + "t".repeat(240000), {}, signal)).end).toBe("completed");
+  resumed = await resumePipelineSession(session, COMPACTING);
+  expect((await resumed.send("trzecia", {}, signal)).end).toBe("completed");
   expect((await resumed.send("czwarta " + "c".repeat(10000), {}, signal)).end).toBe("completed");
   expect((await resumed.send(REFUSED, {}, signal)).end).toBe("completed");
 
   const requests = session.gateway.requests;
   const find = (text: string): RecordedRequest[] => requests.filter((request) => lastText(request).startsWith(text));
+  const [second] = find("druga");
+  const [compaction] = requests.filter((request) => lastText(request).includes(COMPACT_PROMPT));
   const [third] = find("trzecia");
-  const [compaction] = find(COMPACT_PROMPT);
   const [fourth] = find("czwarta");
   const [refused, retried] = find(REFUSED);
-  const before = requests.filter((request) => request.index < third!.index);
+  const before = requests.filter((request) => request.index < compaction!.index);
   expect(requests.at(-1)).toBe(retried!);
   expect(requests.map((request) => request.index)).toEqual(answers.map((answer) => answer.index));
+  expect(before.at(-1)).toBe(second!);
+  expect(third!.index).toBe(compaction!.index + 1);
 
   // Narzędzie: wynik wywołania i doręczenie z pracy w tle wchodzą do rozmowy przed drugą wiadomością.
   expect(before.some((request) => JSON.stringify(request.body["messages"]).includes('"tool_use_id":"toolu_1"'))).toBe(true);
@@ -169,16 +175,17 @@ test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 
   // rozwidlenia przy domyślnych flagach pierwowzoru) i cofnięty znacznik kompaktacji.
   for (const request of [...before, third!, fourth!, refused!, retried!]) expect(markersAt(request, "messages")).toEqual([lengthOf(request, "messages") - 1]);
   expect(markersAt(compaction!, "messages")).toEqual([lengthOf(compaction!, "messages") - 2]);
-  expect(lengthOf(third!, "tools")).toBeGreaterThan(0);
+  expect(lengthOf(second!, "tools")).toBeGreaterThan(0);
 
-  // Kompakcja: prefiks wspólny z turą (system, narzędzia, wiadomości) czyta cache tury.
-  expect(stripped(compaction!.body["system"])).toBe(stripped(third!.body["system"]));
-  expect(stripped(compaction!.body["tools"])).toBe(stripped(third!.body["tools"]));
-  expect(stripped((compaction!.body["messages"] as unknown[]).slice(0, lengthOf(third!, "messages")))).toBe(stripped(third!.body["messages"]));
+  // Kompakcja po wznowieniu, przed żądaniem trzeciej wiadomości: prefiks wspólny z ostatnią turą
+  // (system, narzędzia, wiadomości) czyta jej cache.
+  expect(stripped(compaction!.body["system"])).toBe(stripped(second!.body["system"]));
+  expect(stripped(compaction!.body["tools"])).toBe(stripped(second!.body["tools"]));
+  expect(stripped((compaction!.body["messages"] as unknown[]).slice(0, lengthOf(second!, "messages")))).toBe(stripped(second!.body["messages"]));
   const usageOf = (request: RecordedRequest): StubUsage => answers.find((answer) => answer.index === request.index)!.usage!;
-  const thirdUsage = usageOf(third!);
+  const secondUsage = usageOf(second!);
   const compactionUsage = usageOf(compaction!);
-  expect(compactionUsage.cache_read_input_tokens).toBe(thirdUsage.cache_read_input_tokens! + written(thirdUsage));
+  expect(compactionUsage.cache_read_input_tokens).toBe(secondUsage.cache_read_input_tokens! + written(secondUsage));
   expect(compactionUsage.cache_read_input_tokens! / (compactionUsage.input_tokens + compactionUsage.cache_read_input_tokens! + written(compactionUsage))).toBeGreaterThan(0.95);
   expect(payloads("cache.compact")).toEqual([{ mode: "shared" }]);
 
@@ -198,16 +205,16 @@ test("potok cache: rozmowa z narzędziem, wznowieniem, kompakcją i odmową 400 
     expect(settled[position]!["usage"]).toMatchObject({ inputTokens: stub.input_tokens, outputTokens: 5, cacheReadTokens: stub.cache_read_input_tokens, cacheCreationTokens: written(stub) });
   });
 
-  // Księga: zimny start, trafienia, ciągłość po wznowieniu, oczekiwany spadek po kompaktacji.
+  // Księga: zimny start, trafienia, ciągłość po wznowieniu w torze kompakcji, oczekiwany spadek po niej.
   const lanes = settled.map((payload, position) => [answered[position]!.index, payload["lane"], payload["outcome"]]);
   const main = settled.filter((payload) => payload["lane"] === "main");
   const outcomeOf = (request: RecordedRequest): unknown => lanes.find(([index]) => index === request.index)?.[2];
   expect(outcomeOf(requests[0]!)).toBe("cold");
   for (const request of before.slice(1)) expect(outcomeOf(request)).toBe("hit");
-  expect(outcomeOf(third!)).toBe("hit");
-  expect((settled[answered.findIndex((answer) => answer.index === third!.index)]!["summary"] as Row)["requests"]).toBe(before.length + 1);
+  expect((settled[answered.findIndex((answer) => answer.index === second!.index)]!["summary"] as Row)["requests"]).toBe(before.length);
   expect(lanes.find(([index]) => index === compaction!.index)?.[1]).toBe("compact");
-  expect(outcomeOf(fourth!)).toBe("expected");
+  expect(outcomeOf(third!)).toBe("expected");
+  expect(outcomeOf(fourth!)).toBe("hit");
   expect(settled.find((payload) => payload["lane"] === "compact")!["tail"]).toMatchObject({ reason: "fork_tail_skip_cache_write" });
   expect(settled.at(-1)).toMatchObject({ lane: "main", outcome: "hit" });
   expect(settled.map((payload) => (payload["tail"] as Row)["reason"])).not.toContain("no_message_markers");

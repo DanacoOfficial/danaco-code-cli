@@ -3,12 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Wyznaczanie okna automatycznej kompaktacji, progów kompaktacji i przygotowania oraz poziomu
-// zajętości kontekstu na podstawie konfiguracji i danych modelu.
+// Wyznaczanie okna automatycznej kompaktacji oraz progów kompaktacji i przygotowania na podstawie
+// konfiguracji i danych modelu; poziom zajętości wyznacza `context-window.ts`.
 
 import { memberName } from "../config/index.ts";
 import type { CoreConfig } from "./keys.ts";
-import type { AutoCompactor, AutoCompactorFactory } from "../engine/pipeline-ports.ts";
 
 /** Notacja naukowa, np. `2e5`; wynik niecałkowity jest odrzucany jako NaN. */
 const SCIENTIFIC_NOTATION = /^[+-]?(\d+(\.\d*)?|\.\d+)[eE][+-]?\d+$/;
@@ -292,46 +291,10 @@ function effectiveAutoCompactWindow(model: ModelWindowInfo, setting: WindowSetti
   return resolveAutoCompactWindow(model, config.autoCompactEnabled ? setting : undefined, config).window - reserve;
 }
 
-function effectiveModelWindow(model: Pick<ModelWindowInfo, "contextWindow" | "maxOutputTokens">, config: CoreConfig): number {
-  return model.contextWindow - Math.min(model.maxOutputTokens, config.outputReserveTokens);
-}
-
 /** Pole `pctLeft` (procent miejsca do progu) występuje tylko dla poziomów innych niż `ok`. */
 type ContextLevelReport =
   | { readonly level: "ok" }
   | { readonly level: "warn" | "compact" | "blocked"; readonly pctLeft: number };
-
-function contextLevel(usedTokens: number, effective: number, options: ThresholdOptions, config: CoreConfig, modelEffective: number = effective, threshold?: number): ContextLevelReport {
-  const compactAt = threshold ?? compactThreshold(effective, options, config);
-  const limit = options.enabled ? compactAt : effective;
-  const warnAt = limit - config.warnGapTokens;
-  const override = options.testBlockingOverride;
-  const blockedAt = override !== undefined && !Number.isNaN(override) && override > 0 ? override : modelEffective - config.blockedGapTokens;
-  const pctLeft = Math.max(0, Math.round(((limit - usedTokens) / limit) * 100));
-  if (usedTokens >= blockedAt) return { level: "blocked", pctLeft };
-  if (options.enabled && usedTokens >= compactAt) return { level: "compact", pctLeft };
-  if (usedTokens >= warnAt) return { level: "warn", pctLeft };
-  return { level: "ok" };
-}
-
-interface AgentWindowOverride {
-  readonly effectiveWindow: number;
-  readonly enabled: boolean;
-  readonly threshold: number;
-}
-
-function modelContextLevel(usedTokens: number, model: ModelWindowInfo, setting: WindowSetting, config: CoreConfig, agent?: AgentWindowOverride): ContextLevelReport {
-  const modelEffective = effectiveModelWindow(model, config);
-  if (agent !== undefined) {
-    const options: ThresholdOptions = { enabled: agent.enabled, precomputeBufferFraction: config.precomputeBufferFraction, testPctOverride: undefined, testBlockingOverride: undefined };
-    return contextLevel(usedTokens, agent.effectiveWindow, options, config, modelEffective, agent.threshold);
-  }
-  return contextLevel(usedTokens, effectiveAutoCompactWindow(model, setting, config), thresholdOptions(config), config, modelEffective);
-}
-
-function autoCompactThreshold(model: ModelWindowInfo, setting: WindowSetting, config: CoreConfig): number {
-  return compactThreshold(effectiveAutoCompactWindow(model, setting, config), thresholdOptions(config), config);
-}
 
 interface PrecomputeOptions {
   readonly lane?: string;
@@ -356,59 +319,6 @@ function shouldPrecompute(usedTokens: number, model: ModelWindowInfo, setting: W
   return usedTokens + (options.pendingTokens ?? 0) >= threshold;
 }
 
-/**
- * Wejście buildera okna modelu. Pola wymagane przez `ModelWindowInfo`, których integrator nie zna
- * wprost, są uzupełniane wartościami domyślnymi.
- */
-interface WindowInfoInput {
-  readonly contextWindow: number;
-  readonly maxOutputTokens: number;
-  readonly settingsKey?: string;
-  readonly recognized?: boolean;
-  readonly apiContextWindowWithoutOptIn?: number;
-  readonly longContextWindowWithoutOptIn?: number;
-  readonly optIn1mHonored?: boolean;
-}
-
-/**
- * Builder `ModelWindowInfo` dla integratora. Domyślne okno API bez opcji 1M to okno standardowe, gdy
- * model udostępnia okno długie, w przeciwnym razie całe okno kontekstu.
- */
-function windowInfoFor(input: WindowInfoInput, config: CoreConfig): ModelWindowInfo {
-  const apiWithoutOptIn =
-    input.apiContextWindowWithoutOptIn ?? (input.contextWindow >= config.longWindowTokens ? config.standardWindowTokens : input.contextWindow);
-  return {
-    contextWindow: input.contextWindow,
-    maxOutputTokens: input.maxOutputTokens,
-    settingsKey: input.settingsKey ?? "",
-    apiContextWindowWithoutOptIn: apiWithoutOptIn,
-    longContextWindowWithoutOptIn: input.longContextWindowWithoutOptIn ?? 0,
-    recognized: input.recognized ?? true,
-    optIn1mHonored: input.optIn1mHonored ?? false,
-  };
-}
-
-/**
- * Port autokompaktacji dla potoku sesji: próg zależny od okna modelu (okno minus bufor, z override
- * procentowym i wyłączeniem), poziom zajętości, próg diagnostyczny i ładunek zdarzenia `context.compacted`.
- */
-const createAutoCompactor: AutoCompactorFactory = ({ window, setting, config }) => ({
-  shouldCompact(usedTokens: number): boolean {
-    if (!config.autoCompactEnabled) return false;
-    const { level } = modelContextLevel(usedTokens, window, setting, config);
-    return level === "compact" || level === "blocked";
-  },
-  level(usedTokens: number): ContextLevelReport {
-    return modelContextLevel(usedTokens, window, setting, config);
-  },
-  threshold(): number {
-    return autoCompactThreshold(window, setting, config);
-  },
-  compacted(preTokens: number, postTokens: number, messagesSummarized: number, summaryId: string) {
-    return { trigger: "auto" as const, preTokens, postTokens, messagesSummarized, summaryId };
-  },
-});
-
 export {
   parseLooseInteger,
   parseWindowSize,
@@ -423,13 +333,7 @@ export {
   compactThreshold,
   precomputeThreshold,
   effectiveAutoCompactWindow,
-  effectiveModelWindow,
-  contextLevel,
-  modelContextLevel,
-  autoCompactThreshold,
   shouldPrecompute,
-  windowInfoFor,
-  createAutoCompactor,
 };
 export type {
   WindowSizeParse,
@@ -444,7 +348,5 @@ export type {
   PrecomputeTable,
   PrecomputeFraction,
   ContextLevelReport,
-  AgentWindowOverride,
   PrecomputeOptions,
-  WindowInfoInput,
 };

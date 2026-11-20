@@ -3,21 +3,31 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Kompaktacja rozmowy: granica kompaktacji, klasyfikacja wiadomości, wyłącznik zapętlenia, czyszczenie
-// starych wyników narzędzi (mikrokompaktacja) oraz decyzja o kompaktacji na podstawie progów.
+// Kompaktacja rozmowy: granica kompaktacji, wyłącznik zapętlenia, czyszczenie starych wyników narzędzi
+// (mikrokompaktacja), zajętość kontekstu, grupy rund i odcinanie najstarszych rund po `prompt is too long`.
 
 import type { CoreConfig } from "./keys.ts";
 import type { EventInput } from "./event.ts";
-import { levelFor } from "./context-window.ts";
-import type { LevelReport, Thresholds } from "./context-window.ts";
 
 type CompactTrigger = "auto" | "manual" | "sdk" | "hint";
+
+/** Pozycje w historii po kompakcji: wiadomość streszczenia oraz pierwsza i ostatnia wiadomość zachowana. */
+interface PreservedSegment {
+  readonly anchorIndex: number;
+  readonly headIndex: number;
+  readonly tailIndex: number;
+}
 
 interface CompactMetadata {
   readonly trigger: CompactTrigger;
   readonly preTokens: number;
   readonly userContext: string | undefined;
   readonly messagesSummarized: number;
+  readonly postTokens?: number;
+  readonly durationMs?: number;
+  readonly preservedSegment?: PreservedSegment;
+  readonly precomputed?: boolean;
+  readonly preCompactDiscoveredTools?: readonly string[];
 }
 
 interface CompactBoundary {
@@ -36,6 +46,21 @@ interface CompactBoundaryOptions {
   readonly logicalParentUuid?: string;
   readonly userContext?: string;
   readonly messagesSummarized: number;
+  readonly postTokens?: number;
+  readonly durationMs?: number;
+  readonly preservedSegment?: PreservedSegment;
+  readonly precomputed?: boolean;
+  readonly preCompactDiscoveredTools?: readonly string[];
+}
+
+function measuredMetadata(options: CompactBoundaryOptions): Partial<CompactMetadata> {
+  return {
+    ...(options.postTokens !== undefined && { postTokens: options.postTokens }),
+    ...(options.durationMs !== undefined && { durationMs: options.durationMs }),
+    ...(options.preservedSegment !== undefined && { preservedSegment: options.preservedSegment }),
+    ...(options.precomputed === true && { precomputed: true }),
+    ...(options.preCompactDiscoveredTools !== undefined && options.preCompactDiscoveredTools.length > 0 && { preCompactDiscoveredTools: options.preCompactDiscoveredTools }),
+  };
 }
 
 /** Identyfikator i czas przychodzą z zewnątrz, więc funkcja jest czysta i odtwarzalna. */
@@ -48,13 +73,9 @@ function compactBoundary(trigger: CompactTrigger, preTokens: number, options: Co
     level: "info",
     uuid,
     timestamp,
-    compactMetadata: { trigger, preTokens, userContext: options.userContext, messagesSummarized: options.messagesSummarized },
+    compactMetadata: { trigger, preTokens, userContext: options.userContext, messagesSummarized: options.messagesSummarized, ...measuredMetadata(options) },
     ...(options.logicalParentUuid !== undefined && { logicalParentUuid: options.logicalParentUuid }),
   };
-}
-
-function isCompactBoundary(message: ConversationMessage | undefined): boolean {
-  return message?.type === "system" && message.subtype === "compact_boundary";
 }
 
 type ContentBlock =
@@ -71,31 +92,9 @@ interface ConversationMessage {
   readonly message?: { readonly content: string | readonly ContentBlock[]; readonly id?: string };
 }
 
-type MessageClass = "block" | "result" | "delivery" | "boundary";
-
 function blocksOf(message: ConversationMessage): readonly ContentBlock[] {
   const content = message.message?.content;
   return Array.isArray(content) ? content : [];
-}
-
-function toolResultIds(message: ConversationMessage): readonly string[] {
-  return blocksOf(message).flatMap((block) => (block.type === "tool_result" ? [block.tool_use_id] : []));
-}
-
-/**
- * Asystent należy do bieżącego bloku, gdy identyfikator odpowiedzi jest równy `currentBatchId`.
- */
-function classifyMessage(message: ConversationMessage, currentBatchId: string | undefined, isDelivery: (message: ConversationMessage) => boolean = () => true): MessageClass {
-  switch (message.type) {
-    case "assistant":
-      return message.message?.id !== undefined && message.message.id === currentBatchId ? "block" : "boundary";
-    case "user":
-      return toolResultIds(message).length > 0 ? "result" : isDelivery(message) ? "delivery" : "boundary";
-    case "system":
-      return message.subtype === "compact_boundary" || message.subtype === "local_command" ? "boundary" : "delivery";
-    default:
-      return "delivery";
-  }
 }
 
 interface ThrashState {
@@ -161,10 +160,6 @@ interface MicrocompactPlan {
   readonly clearedIds: ReadonlySet<string>;
   readonly keptIds: ReadonlySet<string>;
   readonly tokensSaved: number;
-}
-
-interface MicrocompactResult extends MicrocompactPlan {
-  readonly messages: readonly ConversationMessage[];
 }
 
 function textOf(content: string | readonly ContentBlock[]): string {
@@ -257,43 +252,130 @@ function applyMicrocompact(messages: readonly ConversationMessage[], clearedIds:
   });
 }
 
-function microcompact(messages: readonly ConversationMessage[], options: MicrocompactOptions, persistedRefs?: ReadonlyMap<string, string>): MicrocompactResult | null {
-  const plan = planMicrocompact(messages, options);
-  if (plan === null) return null;
-  return { ...plan, messages: applyMicrocompact(messages, plan.clearedIds, persistedRefs, options.preservedMarkers) };
+/** Wiadomość rozmowy w postaci żądania API: rola i treść jako napis albo bloki. */
+interface MessageLike {
+  readonly role: string;
+  readonly content: string | readonly unknown[];
 }
 
-interface CompactionDecisionOptions {
-  readonly pendingTokens?: number;
-  readonly forceWindowAtLeast?: number;
+interface UsageLike {
+  readonly input_tokens: number;
+  readonly output_tokens: number;
+  readonly cache_read_input_tokens?: number | null;
+  readonly cache_creation_input_tokens?: number | null;
 }
 
-interface CompactionPlan {
-  readonly decision: "none" | "warn" | "compact" | "block";
-  readonly pctLeft: number | undefined;
-  readonly reason: string;
+/** Zajętość z ostatniej odpowiedzi modelu i pozycja tej odpowiedzi w historii. */
+interface UsageAnchor {
+  readonly tokens: number;
+  readonly index: number;
 }
 
-function levelWithPending(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions): LevelReport {
-  return levelFor(usedTokens + (options.pendingTokens ?? 0), thresholds);
+const CHARS_PER_TOKEN = 4;
+
+/** Zajętość kontekstu odpowiedzi: wejście, zapis i odczyt cache oraz wyjście. */
+function usageTokens(usage: UsageLike): number {
+  return usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + usage.output_tokens;
 }
 
-function shouldCompact(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions = {}): boolean {
-  if (!thresholds.enabled) return false;
-  if (options.forceWindowAtLeast !== undefined && thresholds.window < options.forceWindowAtLeast) return false;
-  const level = levelWithPending(usedTokens, thresholds, options).level;
-  return level === "compact" || level === "blocked";
+function charTokens(value: unknown): number {
+  return typeof value === "string" ? Math.ceil(value.length / CHARS_PER_TOKEN) : 0;
 }
 
-function compactionPlan(usedTokens: number, thresholds: Thresholds, options: CompactionDecisionOptions = {}): CompactionPlan {
-  const report = levelWithPending(usedTokens, thresholds, options);
-  if (report.level === "blocked") return { decision: "block", pctLeft: report.pctLeft, reason: "used tokens reached the blocking threshold" };
-  if (report.level === "compact") {
-    if (shouldCompact(usedTokens, thresholds, options)) return { decision: "compact", pctLeft: report.pctLeft, reason: "used tokens reached the compaction threshold" };
-    return { decision: "warn", pctLeft: report.pctLeft, reason: "compaction threshold reached but autocompact is disabled or the window is below the minimum" };
+function contentTokens(content: unknown): number {
+  if (typeof content === "string") return charTokens(content);
+  return Array.isArray(content) ? content.reduce((sum: number, block: unknown) => sum + blockEstimate(block), 0) : 0;
+}
+
+function blockEstimate(block: unknown): number {
+  if (typeof block !== "object" || block === null) return 0;
+  const record = block as Record<string, unknown>;
+  switch (record["type"]) {
+    case "text":
+      return charTokens(record["text"]);
+    case "thinking":
+      return charTokens(record["thinking"]);
+    case "redacted_thinking":
+      return charTokens(record["data"]);
+    case "tool_use":
+      return charTokens(String(record["name"] ?? "") + JSON.stringify(record["input"] ?? {}));
+    case "tool_result":
+      return contentTokens(record["content"]);
+    case "image":
+    case "document":
+      return DEFAULT_IMAGE_TOKENS;
+    default:
+      return charTokens(JSON.stringify(record));
   }
-  if (report.level === "warn") return { decision: "warn", pctLeft: report.pctLeft, reason: "used tokens reached the warning threshold" };
-  return { decision: "none", pctLeft: undefined, reason: "context has room" };
+}
+
+/** Szacunek tokenów wiadomości: cztery znaki na token, obraz i dokument stałą liczbą tokenów. */
+function messageTokens(message: MessageLike): number {
+  return contentTokens(message.content);
+}
+
+/**
+ * Zajętość przed żądaniem jak w pierwowzorze: zużycie ostatniej odpowiedzi i szacunek wiadomości
+ * dołożonych po niej; bez punktu odniesienia szacunek całej historii.
+ */
+function liveTokens(history: readonly MessageLike[], anchor: UsageAnchor | undefined): number {
+  const usable = anchor !== undefined && anchor.index < history.length ? anchor : undefined;
+  let total = usable?.tokens ?? 0;
+  for (let index = usable === undefined ? 0 : usable.index + 1; index < history.length; index++) total += messageTokens(history[index]!);
+  return total;
+}
+
+/** Grupy rund API: odpowiedź asystenta otwiera grupę, a następne wiadomości użytkownika do niej należą. */
+function roundGroups<T extends MessageLike>(messages: readonly T[]): T[][] {
+  const groups: T[][] = [];
+  let current: T[] = [];
+  for (const message of messages) {
+    if (message.role === "assistant" && current.length > 0) {
+      groups.push(current);
+      current = [];
+    }
+    current.push(message);
+  }
+  if (current.length > 0) groups.push(current);
+  return groups;
+}
+
+const PROMPT_TOO_LONG = /prompt is too long[^0-9]*(\d+)\s*tokens?\s*>\s*(\d+)/i;
+
+/** Nadwyżka tokenów z treści błędu `prompt is too long: N tokens > M`; brak liczb daje `undefined`. */
+function promptTooLongGap(text: string): number | undefined {
+  const match = PROMPT_TOO_LONG.exec(text);
+  if (match === null) return undefined;
+  const gap = Number(match[1]) - Number(match[2]);
+  return gap > 0 ? gap : undefined;
+}
+
+function groupsCovering(groups: readonly (readonly MessageLike[])[], gap: number): number {
+  let total = 0;
+  let count = 0;
+  for (const group of groups) {
+    total += group.reduce((sum, message) => sum + messageTokens(message), 0);
+    count += 1;
+    if (total >= gap) break;
+  }
+  return count;
+}
+
+/**
+ * Odcina najstarsze grupy rund do sumy szacunku co najmniej `gap`, a bez luki 20 % grup; zostaje
+ * co najmniej jedna grupa. Gdy pierwsza zostaje odpowiedź asystenta, na początek trafia `marker`.
+ * Wynik `null` oznacza, że odcięcie jest niemożliwe.
+ */
+function dropOldestRounds<T extends MessageLike>(messages: readonly T[], gap: number | undefined, marker: T): T[] | null {
+  const first = messages[0];
+  const body = first !== undefined && first.role === marker.role && first.content === marker.content ? messages.slice(1) : messages;
+  const groups = roundGroups(body);
+  if (groups.length < 2) return null;
+  const wanted = gap === undefined ? Math.max(1, Math.floor(groups.length * 0.2)) : groupsCovering(groups, gap);
+  const count = Math.min(wanted, groups.length - 1);
+  if (count < 1) return null;
+  const kept = groups.slice(count).flat();
+  return kept[0]?.role === "assistant" ? [marker, ...kept] : kept;
 }
 
 interface ContextCompactedPayload {
@@ -310,157 +392,8 @@ function contextCompactedEvent(sessionId: string, payload: ContextCompactedPaylo
   return { sessionId, type: "context.compacted", payload, actor: "system", ...(correlationId !== undefined && { correlationId }) };
 }
 
-// --- Streszczenie: zachowanie ostatnich tur i przywrócenie ostatnio czytanych plików ---
-
-/** Nota doklejana do streszczenia, gdy po nim zachowano ostatnie tury dosłownie (parytet 2.1.323). */
-const RECENT_VERBATIM_NOTE =
-  "The messages after this summary are the most recent messages from before compaction, kept verbatim. " +
-  "The summary was written without seeing them, so something it says has not happened yet may already have happened in them.";
-
-/** Nota o pominiętej, zbyt dużej głowie rozmowy. */
-const HEAD_TRUNCATED_NOTE =
-  "Note: part of the earlier conversation was too large to include and is NOT covered by this summary. " +
-  "If the task turns out to depend on something from that part, say so plainly rather than guessing at it.";
-
-const DEFAULT_SUMMARY_LEAD = "Summary of the earlier conversation:";
-const DEFAULT_CONTINUATION = "Continue the work from where it stopped.";
-
-/** Domyślne limity przywracania plików, zgodne z referencją (oct/rct/n3r). */
-const RESTORE_MAX_FILES = 5;
-const RESTORE_PER_FILE_TOKENS = 5000;
-const RESTORE_TOTAL_TOKENS = 50000;
-
-const DEFAULT_RESTORE_HEADER =
-  "These files were read earlier in the conversation and are restored here with their current contents:";
-
-interface SummaryTextOptions {
-  readonly lead?: string;
-  readonly continuation?: string;
-  readonly keptRecentTurns?: boolean;
-  readonly headTruncated?: boolean;
-  readonly transcriptPath?: string;
-}
-
-/**
- * Składa treść wiadomości `user` ze streszczeniem. Gdy po streszczeniu zachowano ostatnie tury,
- * dokleja notę `RECENT_VERBATIM_NOTE` zamiast instrukcji wznowienia.
- */
-function compactionSummaryText(summary: string, options: SummaryTextOptions = {}): string {
-  const lead = options.lead ?? DEFAULT_SUMMARY_LEAD;
-  let text = `${lead}\n\n${summary}`;
-  if (options.headTruncated === true) text += `\n\n${HEAD_TRUNCATED_NOTE}`;
-  if (options.transcriptPath !== undefined && options.transcriptPath !== "")
-    text += `\n\nThe full transcript of the earlier conversation is at: ${options.transcriptPath}`;
-  text += options.keptRecentTurns === true ? `\n\n${RECENT_VERBATIM_NOTE}` : `\n\n${options.continuation ?? DEFAULT_CONTINUATION}`;
-  return text;
-}
-
-/** Minimalny kształt wiadomości historii potrzebny do wyznaczenia granic tur operatora. */
-interface TurnMessage {
-  readonly role: "user" | "assistant";
-  readonly content: string | readonly { readonly type: string }[];
-}
-
-/** Początek tury operatora: wiadomość `user`, która nie jest wyłącznie wynikiem narzędzia. */
-function isUserTurnStart(message: TurnMessage): boolean {
-  if (message.role !== "user") return false;
-  if (typeof message.content === "string") return true;
-  return !message.content.some((block) => block.type === "tool_result");
-}
-
-/**
- * Indeks początku ostatnich `keepTurns` tur operatora: wiadomości przed nim podlegają streszczeniu,
- * od niego są zachowane dosłownie. `keepTurns<=0` nie zachowuje nic; mniej tur niż żądano zachowuje całość.
- */
-function recentTurnStart(messages: readonly TurnMessage[], keepTurns: number): number {
-  if (keepTurns <= 0) return messages.length;
-  let seen = 0;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (!isUserTurnStart(messages[i]!)) continue;
-    seen++;
-    if (seen === keepTurns) return i;
-  }
-  return 0;
-}
-
-/** Plik czytany w rozmowie, kandydat do przywrócenia po kompaktacji. */
-interface ReadFileEntry {
-  readonly path: string;
-  readonly content: string;
-  readonly readAt: number;
-  readonly restorable?: boolean;
-}
-
-/** Plik wybrany do przywrócenia, z treścią przyciętą do limitu na plik. */
-interface RestoredFile {
-  readonly path: string;
-  readonly content: string;
-  readonly tokens: number;
-  readonly truncated: boolean;
-}
-
-interface RestoreFilesOptions {
-  readonly maxFiles?: number;
-  readonly perFileTokens?: number;
-  readonly totalTokens?: number;
-  readonly estimateTokens?: (text: string) => number;
-}
-
-/** Przycięcie treści do najwyżej `maxTokens` wg podanego estymatora. */
-function truncateToTokens(text: string, maxTokens: number, estimate: (text: string) => number): string {
-  if (maxTokens <= 0) return "";
-  if (estimate(text) <= maxTokens) return text;
-  let out = text.slice(0, Math.max(1, Math.floor((maxTokens / Math.max(1, estimate(text))) * text.length)));
-  while (out.length > 0 && estimate(out) > maxTokens) out = out.slice(0, Math.floor(out.length * 0.9));
-  return out;
-}
-
-/**
- * Wybiera ostatnio czytane pliki do przywrócenia: od najnowszego odczytu, z limitem liczby plików,
- * przycięciem treści na plik i łącznym budżetem tokenów (parytet c3r: oct/rct/n3r).
- */
-function selectRestoredFiles(entries: readonly ReadFileEntry[], options: RestoreFilesOptions = {}): readonly RestoredFile[] {
-  const maxFiles = options.maxFiles ?? RESTORE_MAX_FILES;
-  const perFileTokens = options.perFileTokens ?? RESTORE_PER_FILE_TOKENS;
-  const totalTokens = options.totalTokens ?? RESTORE_TOTAL_TOKENS;
-  const estimate = options.estimateTokens ?? ((text: string): number => estimateTokensByChars(text));
-  const ordered = entries
-    .filter((entry) => entry.restorable !== false)
-    .slice()
-    .sort((a, b) => b.readAt - a.readAt)
-    .slice(0, Math.max(0, maxFiles));
-  const result: RestoredFile[] = [];
-  let used = 0;
-  for (const entry of ordered) {
-    const content = truncateToTokens(entry.content, perFileTokens, estimate);
-    const tokens = estimate(content);
-    if (tokens === 0) continue;
-    if (used + tokens > totalTokens) continue;
-    used += tokens;
-    result.push({ path: entry.path, content, tokens, truncated: content.length < entry.content.length });
-  }
-  return result;
-}
-
-interface RestoredFilesTextOptions {
-  readonly header?: string;
-}
-
-/** Składa treść wiadomości `user` z przywróconymi plikami; pusta lista daje pusty napis. */
-function restoredFilesText(files: readonly RestoredFile[], options: RestoredFilesTextOptions = {}): string {
-  if (files.length === 0) return "";
-  const header = options.header ?? DEFAULT_RESTORE_HEADER;
-  const body = files
-    .map((file) => `<file path="${file.path}"${file.truncated ? ' truncated="true"' : ""}>\n${file.content}\n</file>`)
-    .join("\n\n");
-  return `${header}\n\n${body}`;
-}
-
 export {
   compactBoundary,
-  isCompactBoundary,
-  classifyMessage,
-  toolResultIds,
   toolUseIds,
   thrashStep,
   afterCompaction,
@@ -473,44 +406,30 @@ export {
   estimateTokensByChars,
   planMicrocompact,
   applyMicrocompact,
-  microcompact,
-  shouldCompact,
-  compactionPlan,
   contextCompactedEvent,
-  RECENT_VERBATIM_NOTE,
-  HEAD_TRUNCATED_NOTE,
-  RESTORE_MAX_FILES,
-  RESTORE_PER_FILE_TOKENS,
-  RESTORE_TOTAL_TOKENS,
-  compactionSummaryText,
-  isUserTurnStart,
-  recentTurnStart,
-  truncateToTokens,
-  selectRestoredFiles,
-  restoredFilesText,
+  usageTokens,
+  messageTokens,
+  liveTokens,
+  roundGroups,
+  promptTooLongGap,
+  dropOldestRounds,
 };
 export type {
+  PreservedSegment,
+  MessageLike,
+  UsageLike,
+  UsageAnchor,
   CompactTrigger,
   CompactMetadata,
   CompactBoundary,
   CompactBoundaryOptions,
   ContentBlock,
   ConversationMessage,
-  MessageClass,
   ThrashState,
   ThrashStep,
   TokenEstimator,
   MicrocompactOptions,
   MicrocompactPlan,
-  MicrocompactResult,
-  CompactionDecisionOptions,
-  CompactionPlan,
   ContextCompactedPayload,
   ContextCompactedEvent,
-  SummaryTextOptions,
-  TurnMessage,
-  ReadFileEntry,
-  RestoredFile,
-  RestoreFilesOptions,
-  RestoredFilesTextOptions,
 };

@@ -74,8 +74,13 @@ function toolReply(id: string, name: string, input: Row): Reply {
   return { blocks: [{ type: "tool_use", id, name, input }], stop: "tool_use" };
 }
 
-/** Domyślny scenariusz: każda odpowiedź podaje numer żądania. */
-const numbered: Script = (_body, index) => textReply("reply " + String(index));
+/** Żądanie streszczenia kompakcji kończy się poleceniem odpowiedzi samym tekstem. */
+function isSummaryRequest(body: Row): boolean {
+  return JSON.stringify((body["messages"] as unknown[] | undefined)?.at(-1) ?? "").includes("CRITICAL: Respond with TEXT ONLY");
+}
+
+/** Domyślny scenariusz: każda odpowiedź podaje numer żądania, a streszczenie kompakcji ma blok `<summary>`. */
+const numbered: Script = (body, index) => textReply(isSummaryRequest(body) ? `<summary>summary ${String(index)}</summary>` : "reply " + String(index));
 
 function blockEvents(block: Block, index: number): Row[] {
   if (block.type === "text") {
@@ -126,7 +131,10 @@ function startGateway(script: Script = numbered): Gateway {
   return { url: "http://127.0.0.1:" + String(server.port), bodies, stop: () => server.stop(true) };
 }
 
-/** Katalogi tymczasowe i środowisko bez hooków Danaco, z kontem testowym wskazującym zaślepkę bramy. */
+/**
+ * Katalogi tymczasowe i środowisko bez hooków Danaco, z kontem testowym wskazującym zaślepkę bramy; wyciąg
+ * pamięci po turze jest wyłączony, bo dokłada żądania liczone przez testy sesji.
+ */
 function openSandbox(script: Script = numbered): SessionSandbox {
   const root = mkdtempSync(join(tmpdir(), "danaco-session-"));
   const home = join(root, "home");
@@ -142,6 +150,7 @@ function openSandbox(script: Script = numbered): SessionSandbox {
     DANACO_AUTH_API_KEY: "test-key",
     DANACO_AUTH_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: sessionsRoot,
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };
   const close = (): void => {
     gateway.stop();

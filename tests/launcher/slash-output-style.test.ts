@@ -7,6 +7,9 @@ import { expect, test } from "bun:test";
 import { createBuiltinRegistry } from "../../src/commands/index.ts";
 import { runSlash, snapshot } from "../../src/launcher/slash.ts";
 import type { SlashHost } from "../../src/launcher/slash.ts";
+import { contextReport, modelWindowInfo, resolveCoreConfig } from "../../src/core/index.ts";
+
+const REPORT = { ...contextReport({ usedTokens: 0, model: modelWindowInfo(200000, 64000, "danaco-main", {}), setting: undefined, compactEnabled: true }, resolveCoreConfig({})), model: "danaco-main", compactEnabled: true };
 
 function host(calls: string[]): SlashHost {
   return {
@@ -26,6 +29,8 @@ function host(calls: string[]): SlashHost {
         calls.push(style);
         return `Output style set to ${style}.`;
       },
+      context: () => REPORT,
+      instructions: { files: () => [] },
     } as unknown as SlashHost["engine"],
     registry: createBuiltinRegistry(),
     version: "1.1.0",

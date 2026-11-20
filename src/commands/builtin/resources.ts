@@ -3,10 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Polecenia zasobów: hooki, serwery MCP, pliki pamięci i umiejętności. Przy danych skonfigurowanych
-// przez integratora pokazują pozycje zarządzane, a w ich braku listę wczytaną w bieżącej sesji.
+// Polecenia zasobów: hooki, serwery MCP, pliki instrukcji i wpisy pamięci oraz umiejętności. Przy
+// danych skonfigurowanych przez integratora pokazują pozycje zarządzane, a w ich braku listę wczytaną
+// w bieżącej sesji; działania na pamięci `/memory` zleca hostowi efektem.
 
-import type { Command, McpServerInfo } from "../types.ts";
+import type { Command, CommandContext, McpServerInfo, MemoryAction } from "../types.ts";
 
 function listOrEmpty(items: string[], empty: string): string {
   return items.length === 0 ? empty : items.map((item) => "- " + item).join("\n");
@@ -67,17 +68,56 @@ const mcp: Command = {
   },
 };
 
+const MEMORY_HINT = "[edit | add [--scope project|user|session] [--type user|feedback|project|reference] <tekst> | forget <id> | on | off | pause | resume]";
+const MEMORY_MODES: readonly string[] = ["on", "off", "pause", "resume"];
+const MEMORY_OPTION = /^--(scope|type)\s+(\S+)\s*/;
+
+/** Opcje `--scope` i `--type` stoją przed treścią wpisu; zakres domyślny to projekt. */
+function parseMemoryAdd(args: string): MemoryAction | string {
+  let rest = args;
+  let scope = "project";
+  let type: string | undefined;
+  for (let option = MEMORY_OPTION.exec(rest); option !== null; option = MEMORY_OPTION.exec(rest)) {
+    if (option[1] === "scope") scope = option[2] ?? "";
+    else type = option[2];
+    rest = rest.slice(option[0].length);
+  }
+  if (scope !== "project" && scope !== "user" && scope !== "session") return "Zakres wpisu musi być jednym z: project, user, session.";
+  if (rest.trim() === "") return "Podaj treść wpisu pamięci.";
+  return { kind: "add", scope, text: rest.trim(), ...(type !== undefined && { type }) };
+}
+
+function parseMemoryAction(args: string): MemoryAction | string {
+  const trimmed = args.trim();
+  const head = trimmed.split(/\s+/)[0] ?? "";
+  const rest = trimmed.slice(head.length).trim();
+  if (head === "" || head === "show") return { kind: "show" };
+  if (head === "add") return parseMemoryAdd(rest);
+  if (head === "forget") return rest === "" ? "Podaj identyfikator wpisu pamięci." : { kind: "forget", id: rest };
+  if (MEMORY_MODES.includes(head) && rest === "") return { kind: "mode", mode: head as "on" | "off" | "pause" | "resume" };
+  return "Użycie: /memory " + MEMORY_HINT;
+}
+
+/** Pliki zarządzane przez integratora z zakresem, a bez nich pliki instrukcji wczytane w sesji. */
+function memoryFilesText(ctx: CommandContext): string {
+  const managed = ctx.memoryFilesManaged ?? [];
+  if (managed.length === 0) return listOrEmpty(ctx.memoryFiles, "Brak wczytanych plików pamięci.");
+  return managed.map((file) => "- " + file.path + " (" + file.scope + ")").join("\n");
+}
+
+/** Pliki instrukcji pochodzą z migawki sesji, a wpisy i tryb pamięci podaje host z magazynu pamięci. */
 const memory: Command = {
   name: "memory",
   aliases: [],
-  description: "Pokazuje pliki pamięci projektu i otwiera je do edycji.",
-  argumentHint: "[edit]",
+  description: "Pokazuje pliki instrukcji i wpisy pamięci, otwiera pliki do edycji, dodaje i usuwa wpisy oraz włącza, wyłącza i wstrzymuje pamięć automatyczną.",
+  argumentHint: MEMORY_HINT,
   kind: "local",
   run: (args, ctx) => {
-    if (args === "edit") return { text: "Otwieranie plików pamięci do edycji.", effect: { kind: "editMemory", scope: "project" } };
-    const managed = ctx.memoryFilesManaged ?? [];
-    if (managed.length === 0) return { text: listOrEmpty(ctx.memoryFiles, "Brak plików pamięci.") };
-    return { text: managed.map((file) => "- " + file.path + " (" + file.scope + ")").join("\n") };
+    if (args.trim() === "edit") return { text: "Otwieranie plików pamięci do edycji.", effect: { kind: "editMemory", scope: "project" } };
+    const action = parseMemoryAction(args);
+    if (typeof action === "string") return { text: action };
+    const files = action.kind === "show" ? memoryFilesText(ctx) : "";
+    return { text: files, effect: { kind: "memory", action } };
   },
 };
 

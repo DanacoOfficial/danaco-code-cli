@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -6,7 +7,8 @@
 // zużycia jednej odpowiedzi w USD oraz okno kontekstu i limit odpowiedzi podawane w wierszach
 // wyniku i w odpowiedzi na zapytanie o kontekst.
 
-import { ModelCatalog, catalogDefaults, resolveCoreConfig, resolveCost } from "../core/index.ts";
+import { loadModelCatalog, resolveCost } from "../core/index.ts";
+import type { ModelCatalog } from "../core/index.ts";
 import type { PricingResolver } from "../core/index.ts";
 import type { EnvSource } from "../config/index.ts";
 import type { Usage } from "../sdk/types.ts";
@@ -55,14 +57,7 @@ function createCostMeter(catalog: ModelCatalog): CostMeter {
 }
 
 async function loadCostMeter(env: EnvSource): Promise<CostMeter> {
-  const config = resolveCoreConfig(env);
-  const defaults = catalogDefaults(config);
-  const path = config.modelCatalogPath;
-  if (path) {
-    const loaded = await ModelCatalog.load(path, defaults);
-    if (loaded.ok) return createCostMeter(loaded.value);
-  }
-  return createCostMeter(new ModelCatalog([], defaults));
+  return createCostMeter((await loadModelCatalog(env)).catalog);
 }
 
 export { createCostMeter, loadCostMeter };

@@ -7,6 +7,8 @@
 // raportem zdarzenia zadań w tle zaczynają kolejną. Model nie ma drogi oczekiwania na koniec zadania.
 
 import type { ContentBlockParam, MessageParam } from "../sdk/types.ts";
+import type { CompactionOutcome, KeptRange } from "./compact-run.ts";
+import type { CompactRequest } from "./compactor.ts";
 import type { DeliveryBatch, DeliveryInbox } from "./deliveries.ts";
 import { replyText } from "./loop.ts";
 import type { LoopEvents, LoopResult } from "./loop.ts";
@@ -46,7 +48,9 @@ interface TurnHost {
   saved(): Promise<void>;
   /** Liczba niezakończonych zadań agenta w tle. */
   background(): number;
-  compacted?(): void;
+  compacted?(outcome?: CompactionOutcome): void;
+  /** Kompakcja na żądanie; `index` to pozycja początku tury dla kompakcji częściowej. */
+  compact?(request: CompactRequest, index: number | undefined, signal: AbortSignal): Promise<CompactionOutcome>;
   turns?: TurnRecord[];
   pollMs?: number;
   graceMs?: number;
@@ -85,6 +89,15 @@ const NOTHING: LoopResult = { end: "completed", turns: 0, last: undefined };
 
 function blocks(content: string | ContentBlockParam[]): ContentBlockParam[] {
   return typeof content === "string" ? [{ type: "text", text: content }] : content;
+}
+
+/** Tury zaczynające się w zachowanej części historii dostają nową pozycję, pozostałe `null`. */
+function reindex(records: TurnRecord[], range: KeptRange | undefined): void {
+  for (const record of records) {
+    const index = record.index;
+    const kept = index !== null && range !== undefined && index >= range.from && index < range.to;
+    record.index = kept ? index - range.from + range.at : null;
+  }
 }
 
 class TurnDriver {
@@ -160,6 +173,26 @@ class TurnDriver {
     if (batch === undefined) return [];
     this.#announce(batch);
     return [batch.text];
+  }
+
+  /**
+   * Kompakcja na żądanie Operatora w kolejce tur, po turze w toku. Kompakcja częściowa wymaga tury
+   * obecnej w historii. Zapis sesji następuje także po błędzie, aby dziennik miał zdarzenie niepowodzenia.
+   */
+  compact(request: CompactRequest, events: LoopEvents, signal: AbortSignal): Promise<CompactionOutcome> {
+    return this.#exclusive(signal, async (linked) => {
+      const run = this.#host.compact;
+      if (run === undefined) throw new Error("Compaction is not available in this session.");
+      const index = request.turn === undefined ? undefined : this.#turns.find((record) => record.number === request.turn)?.index;
+      if (request.turn !== undefined && (index === null || index === undefined)) throw new Error(`Turn ${request.turn} is not in the conversation history.`);
+      try {
+        const outcome = await run(request, index ?? undefined, linked);
+        this.#observed(events).compacted?.(outcome);
+        return outcome;
+      } finally {
+        await this.#host.saved();
+      }
+    });
   }
 
   /** Przerywa turę w toku oraz tury czekające na swoją kolej i czeka na ich zakończenie. */
@@ -326,10 +359,10 @@ class TurnDriver {
         const text = replyText(message);
         if (text !== "") host.signals.emit({ type: "agent_text", turn: turn(), at: host.now(), text, final: message.stop_reason !== "tool_use" });
       },
-      compacted: (before) => {
-        events.compacted?.(before);
-        for (const record of this.#turns) record.index = null;
-        host.compacted?.();
+      compacted: (outcome) => {
+        events.compacted?.(outcome);
+        reindex(this.#turns, outcome.keptRange);
+        host.compacted?.(outcome);
       },
     };
   }

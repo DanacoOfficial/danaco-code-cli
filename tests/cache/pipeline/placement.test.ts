@@ -69,6 +69,7 @@ async function openSession(setup: SessionSetup = {}): Promise<Session> {
     DANACO_AUTH_API_KEY: "test-key",
     DANACO_AUTH_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: sessions,
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
     ...setup.env,
   };
   const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(), ...(resume === undefined ? {} : { launch: { kind: "resume", target: { sessionId: resume }, fork: false, persist: true } }) });
@@ -263,11 +264,13 @@ test("B placement: żądanie kompaktacji przechodzi przez plan cache bez markera
   const script: Script = (request) =>
     request.index === 1
       ? { kind: "stream", blocks: [{ type: "text", text: "odpowiedź" }], startUsage: { input_tokens: 5000, output_tokens: 1 } }
-      : { kind: "stream", blocks: [{ type: "text", text: "streszczenie" }] };
-  const session = await openSession({ script, env: { DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.1" } });
+      : { kind: "stream", blocks: [{ type: "text", text: request.index === 2 ? "<summary>streszczenie</summary>" : "dalej" }] };
+  // Okno ze zmiennej i próg 80 tokenów: kompakcja przed drugim żądaniem tury.
+  const session = await openSession({ script, env: { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.1" } });
   await session.send("wiadomość");
+  await session.send("druga");
   const requests = session.gateway.requests;
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(3);
   for (const request of requests) {
     expect(JSON.stringify(request.body)).not.toContain(BOUNDARY);
     expect(markersAt(request, "system")).toHaveLength(2);

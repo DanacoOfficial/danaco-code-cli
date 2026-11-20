@@ -104,12 +104,23 @@ interface TurnDurationFields {
   messageCount: number;
 }
 
+interface CompactMetadata {
+  trigger: "auto" | "manual";
+  preTokens: number;
+  messagesSummarized: number;
+}
+
 interface CompactBoundaryFields {
   subtype: "compact_boundary";
   content: string;
   level: "info";
   logicalParentUuid?: string;
-  compactMetadata: { trigger: "auto" | "manual"; preTokens: number; messagesSummarized: number };
+  compactMetadata: CompactMetadata;
+}
+
+interface CompactedConversation {
+  boundary: { compactMetadata: Omit<CompactMetadata, "trigger"> & { trigger: string } };
+  summary: MessageParam | undefined;
 }
 
 interface SessionResumedFields {
@@ -212,7 +223,7 @@ interface SessionStore {
   readonly journal: AppendOnlyJournal;
   record(entry: RecordedEntry): void;
   sync(history: MessageParam[], turns: readonly TurnRecord[]): void;
-  compacted(preTokens: number): void;
+  compacted(outcome: CompactedConversation): void;
   cut(leafUuid: string, reason: CutReason): void;
   /** Liść przechodzi na gałąź `leafUuid` spoza bieżącego łańcucha; `messages` to jej wiadomości w historii rozmowy. */
   restore(leafUuid: string, messages: readonly MessageParam[]): void;
@@ -225,6 +236,8 @@ export type {
   AssistantEntry,
   BlobRewrite,
   CompactBoundaryFields,
+  CompactedConversation,
+  CompactMetadata,
   ConversationEntry,
   CutReason,
   EntryBase,

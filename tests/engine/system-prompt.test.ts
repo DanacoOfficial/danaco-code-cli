@@ -8,7 +8,7 @@
 
 import { expect, test } from "bun:test";
 import { parseSystemPrompt } from "../../src/cache/system-blocks.ts";
-import { readEngineKeys, styledSystemBase, systemPrompt, withheldNotice } from "../../src/engine/index.ts";
+import { readEngineKeys, styledSystemBase, systemPrompt } from "../../src/engine/index.ts";
 import { mergeInstructions } from "../../src/memory/index.ts";
 import type { InstructionFile, InstructionType } from "../../src/memory/index.ts";
 import type { OutputStyle } from "../../src/output-styles/styles.ts";
@@ -58,9 +58,4 @@ test("the styled base becomes the stable part ahead of the boundary marker", () 
   const stable = styledSystemBase(keys, style({ name: "Keep", keepCodingInstructions: true }));
   const parsed = parseSystemPrompt(systemPrompt({ ...keys, systemPrompt: stable }, "/work", "", MARKER), MARKER);
   expect(parsed.parts).toEqual([stable, MARKER, DYNAMIC]);
-});
-
-test("withheldNotice lists the skipped files and stays empty when none were skipped", () => {
-  expect(withheldNotice([])).toBe("");
-  expect(withheldNotice(["/a/DANACO.md: read failed"])).toBe("Some instruction files were not loaded:\n- /a/DANACO.md: read failed");
 });

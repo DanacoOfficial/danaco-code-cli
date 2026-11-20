@@ -1684,6 +1684,436 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     range: [1, 90],
   },
   {
+    name: "DANACO_CONTEXT_AUTO_COMPACT_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Włącza kompakcję automatyczną rozmowy. Przed każdym żądaniem tury Code CLI porównuje zajętość kontekstu z progiem kompakcji i po jego osiągnięciu zastępuje wcześniejszą część rozmowy streszczeniem. Wartość fałszywa wyłącza kompakcję automatyczną; zajętość na poziomie blokady kończy wtedy turę bez żądania komunikatem „Prompt is too long”. Odpowiednik ustawienia autoCompactEnabled i zmiennej DISABLE_AUTO_COMPACT pierwowzoru.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_AUTO_COMPACT_PCT",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Procent okna efektywnego (okna kompakcji pomniejszonego o rezerwę wyjścia), przy którym zaczyna się kompakcja automatyczna, w zakresie od 1 do 100. Próg jest mniejszą z dwóch wartości: tym procentem okna efektywnego i progiem domyślnym, czyli oknem efektywnym pomniejszonym o DANACO_CONTEXT_COMPACT_HEADROOM_TOKENS. Zmienna nie ma wartości domyślnej; wartość pusta albo spoza zakresu nie zmienia progu. Odpowiednik CLAUDE_AUTOCOMPACT_PCT_OVERRIDE pierwowzoru.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_AUTO_COMPACT_WINDOW",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie kompakcja zachowuje dosłownie ostatnią rundę rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli. Odpowiednik CLAUDE_CODE_AUTO_COMPACT_WINDOW pierwowzoru.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna jest pomijana.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_BARE_THOUSANDS_MAX",
+    kind: "number",
+    fallback: 1000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Górna granica przedziału, w którym liczba bez przyrostka w ustawieniu okna kompakcji oznacza tysiące tokenów.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_BARE_THOUSANDS_MIN",
+    kind: "number",
+    fallback: 100,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Dolna granica przedziału, w którym liczba bez przyrostka w ustawieniu okna kompakcji oznacza tysiące tokenów.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_BLOCKED_GAP_TOKENS",
+    kind: "number",
+    fallback: 3000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Zapas w tokenach między poziomem blokady a oknem efektywnym modelu, czyli oknem modelu pomniejszonym o rezerwę wyjścia. Zajętość równa albo większa od okna efektywnego modelu pomniejszonego o tę wartość daje poziom blokady.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_BLOCKING_LIMIT_OVERRIDE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Zajętość kontekstu w tokenach, od której obowiązuje poziom blokady, zamiast wartości wyznaczonej z okna modelu. Przy wyłączonej kompakcji automatycznej albo ustawionym oknie kompakcji poziom blokady kończy turę bez żądania z powodem blocking_limit. Zmienna nie ma wartości domyślnej. Odpowiednik CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE pierwowzoru.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna albo niedodatnia jest pomijana.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Włącza kompakcję rozmowy w każdej postaci: automatycznej, ręcznej poleceniem /compact i metodą compact sesji oraz kompakcji po odpowiedzi „prompt is too long”. Wartość fałszywa wyłącza je wszystkie, a żądanie kompakcji ręcznej kończy się komunikatem o wyłączeniu. Odpowiednik zmiennej DISABLE_COMPACT pierwowzoru.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_FAILURE_LIMIT",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Liczba kolejnych nieudanych kompakcji automatycznych, po której kompakcja automatyczna jest wyłączana do końca sesji z komunikatem dla Operatora. Udana kompakcja zeruje licznik, a odmowa hooka PreCompact nie jest liczona.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+    range: [1, 100],
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_HEADROOM_TOKENS",
+    kind: "number",
+    fallback: 13000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Zapas w tokenach między progiem kompakcji automatycznej a oknem efektywnym. Próg kompakcji wynosi okno efektywne pomniejszone o tę wartość.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_PTL_RETRIES",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba ponowień żądania streszczenia po odpowiedzi „prompt is too long”. Przed każdym ponowieniem Code CLI odcina najstarsze rundy rozmowy w liczbie pokrywającej nadwyżkę tokenów podaną w treści błędu. Po wyczerpaniu ponowień kompakcja kończy się komunikatem „Conversation too long”.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+    range: [0, 10],
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_RESTORE_FILES",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba ostatnio czytanych plików, których bieżąca treść wraca do rozmowy po kompakcji. Pliki widoczne w zachowanych wiadomościach oraz pliki instrukcji i pamięci są pomijane. Wartość zero wyłącza przywracanie.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+    range: [0, 50],
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_RESTORE_FILE_TOKENS",
+    kind: "number",
+    fallback: 5000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba tokenów treści jednego pliku przywracanego po kompakcji; dłuższa treść jest obcinana ze znacznikiem obcięcia.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_COMPACT_RESTORE_TOTAL_TOKENS",
+    kind: "number",
+    fallback: 50000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Największa łączna liczba tokenów treści plików przywracanych po kompakcji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_DISABLED_1M_WINDOW_TOKENS",
+    kind: "number",
+    fallback: 200000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Okno kompakcji w tokenach stosowane, gdy DANACO_CONTEXT_DISABLE_1M_CONTEXT wyłącza okno 1M, a model deklaruje okno większe.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_DISABLE_1M_CONTEXT",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Wyłącza okno kontekstu 1M przy wyznaczaniu okna kompakcji; obowiązuje wtedy okno DANACO_CONTEXT_DISABLED_1M_WINDOW_TOKENS.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Wyłącza oznaczanie okna modelu nierozpoznanego jako źródła unknown-model przy wyznaczaniu okna kompakcji; okno takiego modelu ma wtedy źródło auto.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_LONG_WINDOW_TOKENS",
+    kind: "number",
+    fallback: 1000000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Rozmiar okna w tokenach uznawanego za długi kontekst przy wyznaczaniu okna kompakcji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_MICROCOMPACT_IMAGE_TOKENS",
+    kind: "number",
+    fallback: 2000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Liczba tokenów przypisywana każdemu obrazowi w wyniku narzędzia przy szacowaniu oszczędności mikrokompakcji. Tekst jest liczony jako cztery znaki na token.",
+    effect:
+      "Zmiana obowiązuje od następnego powrotu po bezczynności w sesji Code CLI.",
+    execution: "brak",
+    range: [0, 100000],
+  },
+  {
+    name: "DANACO_CONTEXT_MICROCOMPACT_KEEP_RECENT",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnich wywołań narzędzi, których wyniki mikrokompakcja zostawia bez zmian. Mikrokompakcja działa przy powrocie po bezczynności dłuższej niż DANACO_CONTEXT_TOOL_CLEARING_IDLE_SECONDS, gdy edycja serwera clear_tool_uses_20250919 jest niedostępna: tryb off, odmowa modelu albo odrzucenie pola context_management. Starsze wyniki narzędzi Read, Bash, PowerShell, SearchContent, SearchFile, SearchWeb, Fetch, Edit i Write są zastępowane odnośnikiem do pliku w podkatalogu tool-results katalogu sesji albo tekstem [Old tool result content cleared]. Wartość mniejsza od 1 działa jak 1.",
+    effect:
+      "Zmiana obowiązuje od następnego powrotu po bezczynności w sesji Code CLI.",
+    execution: "brak",
+    range: [0, 1000],
+  },
+  {
+    name: "DANACO_CONTEXT_MICROCOMPACT_MIN_SAVED_TOKENS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Najmniejsza szacowana oszczędność w tokenach, przy której mikrokompakcja czyści stare wyniki narzędzi. Przy mniejszej oszczędności historia rozmowy zostaje bez zmian, a dziennik sesji nie dostaje zdarzenia context.microcompact.",
+    effect:
+      "Zmiana obowiązuje od następnego powrotu po bezczynności w sesji Code CLI.",
+    execution: "brak",
+    range: [0, 10000000],
+  },
+  {
+    name: "DANACO_CONTEXT_OUTPUT_RESERVE_TOKENS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Rezerwa na odpowiedź modelu w tokenach. Okno efektywne to okno kompakcji pomniejszone o mniejszą z dwóch wartości: tę rezerwę i limit wyjścia modelu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_PRECOMPUTE_ARM_TOKENS",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Zajętość kontekstu w tokenach, od której Code CLI przygotowuje w tle streszczenie do następnej kompakcji, gdy jest mniejsza od progu wyznaczonego przez DANACO_CONTEXT_PRECOMPUTE_BUFFER_FRACTION. Zmienna nie ma wartości domyślnej.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna jest pomijana.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_PRECOMPUTE_BUFFER_FRACTION",
+    kind: "number",
+    fallback: 0.2,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Udział okna efektywnego wyznaczający próg przygotowania streszczenia w tle: okno efektywne pomniejszone o ten udział, nie więcej niż próg kompakcji. Po osiągnięciu tego progu Code CLI liczy w tle streszczenie dotychczasowej rozmowy, a po osiągnięciu progu kompakcji używa go bez drugiego żądania streszczenia.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość spoza przedziału od 0 do 1 jest traktowana jak 0.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_STANDARD_WINDOW_TOKENS",
+    kind: "number",
+    fallback: 200000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Standardowe okno kontekstu w tokenach. Przy oknie kompakcji ustawionym zmienną streszczenie w tle jest przygotowywane tylko dla okna co najmniej tej wielkości.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_THRASH_TRIPS",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Liczba szybkich ponownych zapełnień kontekstu z rzędu, po której Code CLI kończy turę bez kolejnej kompakcji, z powodem rapid_refill_breaker i komunikatem o zapętleniu kompakcji automatycznej.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_THRASH_TURNS",
+    kind: "number",
+    fallback: 3,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Liczba rund rozmowy po kompakcji, w których ponowne osiągnięcie progu kompakcji jest liczone jako szybkie ponowne zapełnienie.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_TOOL_CLEARING",
+    kind: "string",
+    fallback: "on",
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Tryb czyszczenia starych wyników narzędzi po powrocie z bezczynności. Wartość on dokłada do żądań tury pole context_management z edycją clear_tool_uses_20250919 i betę context-management-2025-06-27; odmowa modelu albo odrzucenie pola przez API wyłącza edycję, ponawia żądanie bez niej i uruchamia mikrokompakcję. Wartość shadow zapisuje plan edycji w dzienniku sesji jako zdarzenie context.tool_clearing bez wysyłania pola. Wartość off nie wysyła pola i czyści wyniki mikrokompakcją po stronie Code CLI.",
+    effect:
+      "Zmiana obowiązuje od następnego powrotu po bezczynności w sesji Code CLI. Wartość nierozpoznana działa jak on.",
+    execution: "brak",
+    allowed: ["on", "shadow", "off"],
+  },
+  {
+    name: "DANACO_CONTEXT_TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Wartość clear_at_least edycji clear_tool_uses_20250919: najmniejsza liczba tokenów wejścia, którą serwer musi zwolnić, aby wyczyścić wyniki narzędzi.",
+    effect:
+      "Zmiana obowiązuje od następnego żądania tury po powrocie z bezczynności.",
+    execution: "brak",
+    range: [0, 10000000],
+  },
+  {
+    name: "DANACO_CONTEXT_TOOL_CLEARING_IDLE_SECONDS",
+    kind: "number",
+    fallback: 3900,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Odstęp w sekundach od ostatniej odpowiedzi modelu, po którym żądanie tury jest powrotem z bezczynności. Wartość domyślna przekracza godzinny czas życia cache promptu, więc czyszczenie wyników nie unieważnia ważnego prefiksu.",
+    effect:
+      "Zmiana obowiązuje od następnego żądania tury.",
+    execution: "brak",
+    range: [1, 604800],
+  },
+  {
+    name: "DANACO_CONTEXT_TOOL_CLEARING_KEEP",
+    kind: "number",
+    fallback: 12,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Liczba ostatnich wywołań narzędzi zachowywanych przez edycję clear_tool_uses_20250919 (pole keep). Próg wyzwolenia edycji (pole trigger) wynosi tę wartość powiększoną o 15.",
+    effect:
+      "Zmiana obowiązuje od następnego żądania tury po powrocie z bezczynności.",
+    execution: "brak",
+    range: [0, 1000],
+  },
+  {
+    name: "DANACO_CONTEXT_WARN_GAP_TOKENS",
+    kind: "number",
+    fallback: 20000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Zapas w tokenach między poziomem ostrzeżenia a progiem kompakcji, a przy wyłączonej kompakcji automatycznej między poziomem ostrzeżenia a oknem efektywnym.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_WINDOW_ENV_PREVIEW_CHARS",
+    kind: "number",
+    fallback: 32,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba znaków wartości DANACO_CONTEXT_AUTO_COMPACT_WINDOW przytaczana w komunikacie o wartości nieczytelnej albo spoza zakresu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_WINDOW_MAX_TOKENS",
+    kind: "number",
+    fallback: 1000000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Górna granica okna kompakcji ustawianego zmienną DANACO_CONTEXT_AUTO_COMPACT_WINDOW.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CONTEXT_WINDOW_MIN_TOKENS",
+    kind: "number",
+    fallback: 100000,
+    tab: "Code CLI / Kontekst",
+    program: "danaco-code-cli",
+    description:
+      "Dolna granica okna kompakcji ustawianego zmienną DANACO_CONTEXT_AUTO_COMPACT_WINDOW.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_DOWNLOAD_TIMEOUT_SECONDS",
     kind: "number",
     fallback: 120,
@@ -1693,18 +2123,6 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Limit czasu pobierania pliku Code CLI z serwera wydań.",
     effect:
       "Zmiana obowiązuje od następnego pobrania. Zbyt mała wartość przerywa pobieranie przy wolnym połączeniu.",
-    execution: "brak",
-  },
-  {
-    name: "DANACO_ENGINE_AUTO_COMPACT_TOKENS",
-    kind: "number",
-    fallback: 750000,
-    tab: "Code CLI / Silnik",
-    program: "danaco-code-cli",
-    description:
-      "Próg zajętości kontekstu w tokenach, po którego osiągnięciu silnik automatycznie kompaktuje historię rozmowy. Zajętość jest sumą tokenów wejścia, tokenów z pamięci podręcznej i tokenów wyjścia ostatniej odpowiedzi modelu. Kompaktacja zastępuje historię jednym streszczeniem utworzonym przez model. Wartość zero albo ujemna wyłącza kompaktację automatyczną.",
-    effect:
-      "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną albo pusta jest zastępowana wartością domyślną.",
     execution: "brak",
   },
   {
@@ -1722,11 +2140,11 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_ENGINE_COMPACT_PROMPT",
     kind: "string",
-    fallback: "Summarize the conversation so far for continuing the work in a fresh context. Keep the operator's goals and instructions, decisions made, files read or changed with their paths, commands run and their results, open problems and the exact next step. Write it as plain prose and lists, without inventing anything.",
+    fallback: "",
     tab: "Code CLI / Silnik",
     program: "danaco-code-cli",
     description:
-      "Treść polecenia, które silnik dołącza jako ostatnią wiadomość operatora do żądania kompaktacji historii. Odpowiedź modelu staje się jedyną wiadomością nowej historii rozmowy. Pusta wartość oznacza użycie wartości domyślnej.",
+      "Treść główna promptu streszczenia kompakcji, zastępująca treść pierwowzoru (dziewięć sekcji, blok <analysis> i blok <summary>). Code CLI otacza ją zakazem wywołań narzędzi, dopisuje brakujące noty o zachowaniu ograniczeń bezpieczeństwa i o rolach wiadomości oraz instrukcje dodatkowe z żądania kompakcji i hooków PreCompact. Odpowiedź musi zawierać blok <summary>. Wartość pusta oznacza treść pierwowzoru.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1979,7 +2397,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach i DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO. Raport limitów wskazuje pliki, które ten limit przekraczają.",
+      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach, DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO i liczby znaków na token (4 dla rodzin claude-3, opus-4-0 do opus-4-6, sonnet-4-0 do sonnet-4-6 i haiku-4-5, także z przedrostkiem danaco-, oraz 3 dla pozostałych modeli). Raport limitów wskazuje pliki, które ten limit przekraczają.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -1991,9 +2409,21 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Udział okna kontekstu modelu, wyrażony jako ułamek, służący do wyznaczenia limitu treści pojedynczego pliku instrukcji. Iloczyn rozmiaru okna w tokenach i tej wartości jest porównywany z DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS, a obowiązuje większa z tych dwóch liczb.",
+      "Udział okna kontekstu modelu, wyrażony jako ułamek, służący do wyznaczenia limitu treści pojedynczego pliku instrukcji. Iloczyn rozmiaru okna w tokenach, tej wartości i liczby znaków na token (4 albo 3, zależnie od rodziny modelu) jest porównywany z DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS, a obowiązuje większa z tych dwóch liczb; przy oknie 200000 i 4 znakach na token limit wynosi 40000 znaków, przy oknie 1000000 — 200000 znaków.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_DIR",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Katalog pamięci automatycznej z plikiem indeksu MEMORY.md i plikami wpisów. Wartość pusta oznacza katalog domyślny <katalog domowy>/.danaco/projects/<klucz projektu>/memory, w którym klucz projektu to bezwzględna ścieżka kanonicznego korzenia repozytorium git katalogu, w którym sesja startuje (dla dodatkowego drzewa roboczego git — korzenia repozytorium głównego, poza repozytorium — samego katalogu), ze znakami spoza liter i cyfr zastąpionymi znakiem minus. Pliki z tego katalogu nie wracają do rozmowy jako ostatnio czytane pliki po kompakcji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
   },
   {
@@ -2019,6 +2449,56 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_EXTRACT_DRAIN_MS",
+    kind: "number",
+    fallback: 60000,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Najdłuższy czas w milisekundach, przez który zamknięcie sesji Code CLI czeka na wyciąg pamięci automatycznej w toku, także na przebieg końcowy po koalescencji. Po tym czasie wyciąg jest przerywany, a wpisy zapisane do tej chwili zostają w katalogu pamięci. Wartość 0 przerywa wyciąg od razu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość ujemna jest traktowana jak 0, a wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_EXTRACT_ENABLED",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Włącza wyciąg pamięci automatycznej po turze wątku głównego: żądanie w tle z prefiksem tury i poleceniem wyciągu zapisuje wpisy w katalogu pamięci. Wyciąg działa wyłącznie w trybie pamięci on i nie wstrzymuje kolejnej tury.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nierozpoznana jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_EXTRACT_EVERY_TURNS",
+    kind: "number",
+    fallback: 1,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Co ile tur wątku głównego uruchamiany jest wyciąg pamięci automatycznej. Tura, w której agent sam zapisał do katalogu pamięci, nie uruchamia wyciągu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+    range: [1, 1000],
+  },
+  {
+    name: "DANACO_MEMORY_EXTRACT_MAX_TURNS",
+    kind: "number",
+    fallback: 5,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba tur modelu w jednym wyciągu pamięci automatycznej.",
+    effect:
+      "Zmiana obowiązuje od następnego wyciągu.",
+    execution: "brak",
+    range: [1, 100],
   },
   {
     name: "DANACO_MEMORY_EXTRA_INSTRUCTION_FILES",
@@ -2165,6 +2645,32 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_MEMORY_PATH_MAX_BYTES",
+    kind: "number",
+    fallback: 1024,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa długość ścieżki wpisu pamięci automatycznej w bajtach UTF-8. Dłuższa ścieżka jest odrzucana przy zapisie wpisu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+    range: [1, 65536],
+  },
+  {
+    name: "DANACO_MEMORY_PATH_MAX_SEGMENTS",
+    kind: "number",
+    fallback: 20,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Największa liczba segmentów ścieżki wpisu pamięci automatycznej. Ścieżka z większą liczbą segmentów jest odrzucana przy zapisie wpisu.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+    range: [1, 1000],
+  },
+  {
     name: "DANACO_MEMORY_RULES_DIR_NAME",
     kind: "string",
     fallback: "rules",
@@ -2198,6 +2704,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "Największa liczba plików wstrzymanych podczas ładowania instrukcji, które są wykazywane w wyniku ładowania. Kolejne wstrzymane pliki ponad ten limit nie są wykazywane.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MEMORY_WRITE_LINT",
+    kind: "boolean",
+    fallback: true,
+    tab: "Code CLI / Pamięć",
+    program: "danaco-code-cli",
+    description:
+      "Włącza kontrolę zapisu do pamięci automatycznej: ścieżka ze znakami sterującymi albo formatującymi jest odrzucana, a treść ze znakami niewidocznymi albo znacznikami uprzęży jest odrzucana przy zapisie interaktywnym i oczyszczana przy wyciągu w tle. Każda decyzja trafia do dziennika sesji jako zdarzenie memory.write_lint.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI. Wartość nierozpoznana jest zastępowana wartością domyślną.",
     execution: "brak",
   },
   {
@@ -2247,6 +2765,57 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     effect:
       "Katalog modeli jest składany ze środowiska przy każdym wywołaniu, więc zmiana obowiązuje od następnego wywołania funkcji katalogu. W obecnym kodzie żaden moduł poza definicją katalogu nie wywołuje tych funkcji.",
     execution: "brak",
+  },
+  {
+    name: "DANACO_MODEL_CATALOG_PATH",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Modele",
+    program: "danaco-code-cli",
+    description:
+      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno i limit wyjścia z tabeli modeli pierwowzoru, a pozostałe modele wartości DANACO_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_MODEL_OUTPUT_UPPER_TOKENS. Nazwy z przedrostkiem danaco- odpowiadają rodzinom z przedrostkiem claude-.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_MODEL_OUTPUT_DEFAULT_TOKENS",
+    kind: "number",
+    fallback: 32000,
+    tab: "Code CLI / Modele",
+    program: "danaco-code-cli",
+    description:
+      "Domyślny limit tokenów wyjścia modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin. Mniejsza z wartości tego limitu i 20000 tokenów pomniejsza okno kontekstu do okna efektywnego autokompakcji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+    range: [1, 10000000],
+  },
+  {
+    name: "DANACO_MODEL_OUTPUT_UPPER_TOKENS",
+    kind: "number",
+    fallback: 128000,
+    tab: "Code CLI / Modele",
+    program: "danaco-code-cli",
+    description:
+      "Górny limit tokenów wyjścia modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+    range: [1, 10000000],
+  },
+  {
+    name: "DANACO_MODEL_UNKNOWN_WINDOW_TOKENS",
+    kind: "number",
+    fallback: 200000,
+    tab: "Code CLI / Modele",
+    program: "danaco-code-cli",
+    description:
+      "Okno kontekstu w tokenach modelu bez rekordu w katalogu i bez wpisu w tabeli rodzin. Okno wyznacza próg autokompakcji, poziomy zajętości polecenia /context i limit treści plików instrukcji.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+    range: [1000, 100000000],
   },
   {
     name: "DANACO_NEXUS_DOCTOR_TIMEOUT_SECONDS",

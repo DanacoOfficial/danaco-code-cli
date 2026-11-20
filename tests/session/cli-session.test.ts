@@ -149,23 +149,26 @@ describe("transcript", () => {
     expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: second question"]);
   }, 60_000);
 
-  test("an automatic compaction appends a compact_boundary row with a null parent and a summary row chained to it", async () => {
-    // Próg autokompaktacji 1 tokenu: 0,0002% okna 980 000 modelu domyślnego.
-    await runCli(sandbox, ["-p", "first question"], { env: { DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.0002" } });
+  test("an automatic compaction appends a compact_boundary row with a null parent, the summary chained to it and the kept round group, and a resume reads from the boundary", async () => {
+    // Okno ze zmiennej (źródło env) i próg 8 tokenów: kompakcja przed żądaniem drugiej tury zachowuje ostatnią grupę rund.
+    const compacting = { DANACO_CONTEXT_AUTO_COMPACT_WINDOW: "100000", DANACO_CONTEXT_AUTO_COMPACT_PCT: "0.01" };
+    await runCli(sandbox, ["-p", "first question"], { env: compacting });
     const id = sessionIds(sandbox)[0] ?? "";
+    const second = await runCli(sandbox, ["--resume", id, "-p", "second question"], { env: compacting });
     const rows = conversationRows(readJsonl(transcriptFile(sandbox, id)));
-    const reply = rows.find((row) => row["type"] === "assistant");
-    const boundary = rows.find((row) => row["subtype"] === "compact_boundary");
+    const at = rows.findIndex((row) => row["subtype"] === "compact_boundary");
+    const boundary = rows[at];
     const summary = rows.find((row) => row["isCompactSummary"] === true);
-    const run = await runCli(sandbox, ["--resume", id, "-p", "second question"]);
+    const third = await runCli(sandbox, ["--resume", id, "-p", "third question"]);
     const resumed = messageTexts(sandbox.gateway.bodies.at(-1) ?? {});
 
-    expect(boundary).toMatchObject({ parentUuid: null, logicalParentUuid: reply?.["uuid"], compactMetadata: { trigger: "auto", messagesSummarized: 2 } });
+    expect(second.code).toBe(0);
+    expect(boundary).toMatchObject({ parentUuid: null, compactMetadata: { trigger: "auto", messagesSummarized: 1 } });
+    expect(rows.slice(0, at).map((row) => row["uuid"])).toContain(boundary?.["logicalParentUuid"]);
     expect(summary?.["parentUuid"]).toBe(boundary?.["uuid"] as string);
-    expect(run.code).toBe(0);
-    expect(resumed).toHaveLength(2);
-    expect(resumed[0]).toStartWith("user: Summary of the earlier conversation:");
-    expect(resumed[1]).toBe("user: second question");
+    expect(third.code).toBe(0);
+    expect(resumed[0]).toStartWith("user: This session is being continued from a previous conversation");
+    expect(resumed.slice(1)).toEqual(["assistant: reply 1", "user: second question", "assistant: reply 3", "user: third question"]);
   }, 60_000);
 
   test("a session title from /rename or from a hook is appended as a custom-title row and read back on resume", async () => {

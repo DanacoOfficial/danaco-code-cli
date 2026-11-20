@@ -332,8 +332,8 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
     journal: opened.journal,
     record: (entry) => void (entry.type === "system" ? chain.append(entry, "system") : chain.metadata(entry)),
     sync: (history, turns) => recorder.sync(history, turns),
-    compacted(preTokens) {
-      recorder.compacted(preTokens);
+    compacted(outcome) {
+      recorder.compacted(outcome);
       compactFile(opened);
     },
     cut: (leafUuid, reason) => recorder.cut(leafUuid, reason),
@@ -354,11 +354,6 @@ function storeOf(opened: Opened, options: SessionStoreOptions): SessionStore {
         toolEnd(call, outcome) {
           recorder.toolFinished(call, outcome);
           events.toolEnd?.(call, outcome);
-        },
-        compacted(before) {
-          recorder.compacted(before);
-          compactFile(opened);
-          events.compacted?.(before);
         },
       });
     },

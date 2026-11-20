@@ -21,10 +21,10 @@ const clear: Command = {
 const compact: Command = {
   name: "compact",
   aliases: [],
-  description: "Streszcza bieżącą rozmowę i skraca kontekst.",
-  argumentHint: "",
+  description: "Streszcza bieżącą rozmowę i skraca kontekst; tekst po poleceniu wskazuje, na czym skupić streszczenie.",
+  argumentHint: "[instrukcje streszczenia]",
   kind: "local",
-  run: () => ({ text: "Kontekst zostanie streszczony.", effect: { kind: "compact" } }),
+  run: (args) => ({ text: "", effect: { kind: "compact", instructions: args.trim() } }),
 };
 
 const model: Command = {

@@ -146,7 +146,7 @@ function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents
     toolStart: (call: ToolCall) => write(`\n${color.dim}● ${call.name}(${describeInput(call.input)})${color.reset}\n`),
     toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
       write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
-    compacted: (before: number) => write(`\n${color.dim}[context compacted at ${before} tokens]${color.reset}\n`),
+    compacted: (outcome) => write(`\n${color.dim}[context compacted (${outcome.trigger}): ${outcome.preTokens} → ${outcome.postTokens} tokens]${color.reset}\n`),
     stopped: (reason: string) => process.stderr.write(`\n${color.dim}[output stopped: ${reason}]${color.reset}\n`),
   };
 }
@@ -160,13 +160,13 @@ function summary(result: LoopResult): string {
 
 /**
  * Zwraca odbiorcę widoków sesji, który wypisuje przyciemniony tekst komunikatów hooków (banery
- * dla Danaco Official) na wyjście błędów, bo standardowe wyjście niesie odpowiedź modelu;
- * pozostałe widoki, np. postęp narzędzi, są pomijane.
+ * dla Danaco Official) i pamięci (zapisane wpisy, instrukcje ponad limitem) na wyjście błędów, bo
+ * standardowe wyjście niesie odpowiedź modelu; pozostałe widoki, np. postęp narzędzi, są pomijane.
  */
 function hookNotices(tty: boolean): (view: ViewModel) => void {
   const color = palette(tty);
   return (view) => {
-    if (view.meta?.source !== "hooks" || view.root.kind !== "markdown") return;
+    if ((view.meta?.source !== "hooks" && view.meta?.source !== "memory") || view.root.kind !== "markdown") return;
     process.stderr.write(`${color.dim}${view.root.props.text}${color.reset}\n`);
   };
 }
@@ -206,6 +206,12 @@ function terminalPermission(runtime: PermissionRuntime, ask: ((question: string)
       ? { behavior: "allow", reason: "Approved by the operator." }
       : { behavior: "deny", reason: "Declined by the operator." };
   };
+}
+
+/** Kompakcja na żądanie Operatora jako tura terminala z przerwaniem klawiszem; wiersz granicy wypisuje zdarzenie `compacted`. */
+function compactRun(engine: Engine, instructions: string, events: LoopEvents): (signal: AbortSignal) => Promise<undefined> {
+  const request = instructions === "" ? {} : { instructions };
+  return async (signal) => void (await engine.compact(request, events, signal));
 }
 
 /** Wysyła jedną wiadomość, wypisuje odpowiedź i zwraca kod wyjścia; przerwana tura wznowionej sesji przyjmuje wiadomość jako swój dalszy ciąg. */
@@ -259,6 +265,9 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     try {
       const result = await run(controller.signal);
       if (result !== undefined) process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
+      // Wskaźnik pierwowzoru do autokompakcji pojawia się od poziomu ostrzeżenia.
+      const indicator = engine.context().indicator;
+      if (indicator !== undefined) process.stdout.write(`${color.dim}${indicator}${color.reset}\n`);
       return result !== undefined;
     } catch (failure) {
       process.stdout.write(`\n${color.red}${failure instanceof Error ? failure.message : String(failure)}${color.reset}\n`);
@@ -299,11 +308,15 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     if (line.kind === "switch") await switchTo({ kind: "resume", target: { sessionId: line.sessionId }, fork: false, persist: true }, line.text, line.title);
     if (line.kind === "clear") await switchTo(engine.clearLaunch(), line.text);
     if (line.kind === "prefill") typed = line.prefill;
+    if (line.kind === "compact") {
+      process.stdout.write(`${color.dim}Compacting the conversation…${color.reset}\n`);
+      await turn(compactRun(engine, line.instructions, events));
+    }
     if (line.kind === "message") await turn((signal) => engine.send(line.text, events, signal, { follow: false }));
   }
 }
 
-type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "clear" | "prefill" }>;
+type TerminalLine = { kind: "quit" } | { kind: "skip" } | { kind: "message"; text: string } | Extract<SlashOutcome, { kind: "switch" | "clear" | "prefill" | "compact" }>;
 
 /** Wiersz Operatora: polecenie terminala, polecenie ukośnikowe z wynikiem na ekranie albo wiadomość dla modelu. */
 async function terminalLine(text: string, host: SlashHost, login: (name: string) => Promise<string>): Promise<TerminalLine> {
@@ -317,7 +330,7 @@ async function terminalLine(text: string, host: SlashHost, login: (name: string)
   const slash = await runSlash(host, text).catch((failure: unknown) => ({ kind: "text" as const, text: failure instanceof Error ? failure.message : String(failure) }));
   if (slash === undefined) return { kind: "message", text };
   if (slash.kind === "prompt") return { kind: "message", text: slash.text };
-  if (slash.kind === "quit" || slash.kind === "switch" || slash.kind === "clear") return slash;
+  if (slash.kind === "quit" || slash.kind === "switch" || slash.kind === "clear" || slash.kind === "compact") return slash;
   if (slash.kind === "text" || slash.kind === "prefill") process.stdout.write(`${slash.text}\n`);
   return slash.kind === "prefill" ? slash : { kind: "skip" };
 }

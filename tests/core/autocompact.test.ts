@@ -7,15 +7,10 @@
 
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
+import { contextReport } from "../../src/core/context-window.ts";
 import {
-  autoCompactThreshold,
-  createAutoCompactor,
-  windowInfoFor,
   compactThreshold,
-  contextLevel,
   effectiveAutoCompactWindow,
-  effectiveModelWindow,
-  modelContextLevel,
   parseLooseInteger,
   parseWindowSize,
   precomputeFraction,
@@ -109,17 +104,18 @@ test("thresholds use the headroom, the percentage override, the precompute buffe
   const m = model();
   expect(effectiveAutoCompactWindow(m, 200000, config)).toBe(180000);
   expect(effectiveAutoCompactWindow(m, 200000, resolveCoreConfig({ DANACO_CONTEXT_AUTO_COMPACT_ENABLED: "off" }))).toBe(980000);
-  expect(effectiveModelWindow(m, config)).toBe(980000);
-  expect(autoCompactThreshold(m, 200000, config)).toBe(167000);
-  expect(modelContextLevel(178000, m, 200000, config).level).toBe("compact");
-  expect(modelContextLevel(978000, m, 200000, config).level).toBe("blocked");
+  const report = (usedTokens: number) => contextReport({ usedTokens, model: m, setting: 200000, compactEnabled: true }, config);
+  expect(report(0).thresholds.compactAt).toBe(167000);
+  expect(report(0).thresholds.blockedAt).toBe(977000);
+  expect(report(178000).level.level).toBe("compact");
+  expect(report(978000).level.level).toBe("blocked");
 });
 
 test("the level report omits the remaining percentage when the context is fine", () => {
-  expect(contextLevel(1000, 180000, thresholdOptions(config), config)).toEqual({ level: "ok" });
-  expect(contextLevel(150000, 180000, thresholdOptions(config), config)).toEqual({ level: "warn", pctLeft: 10 });
-  const agent = { effectiveWindow: 100000, enabled: true, threshold: 60000 };
-  expect(modelContextLevel(60000, model(), undefined, config, agent).level).toBe("compact");
+  const standard = model({ contextWindow: 200000, apiContextWindowWithoutOptIn: 200000 });
+  const level = (usedTokens: number) => contextReport({ usedTokens, model: standard, setting: undefined, compactEnabled: true }, config).level;
+  expect(level(1000)).toEqual({ level: "ok" });
+  expect(level(150000)).toEqual({ level: "warn", pctLeft: 10 });
 });
 
 test("the precompute buffer table selects exact rows, the default row or falls back to the scalar", () => {
@@ -141,54 +137,4 @@ test("the precompute decision uses the arm cap on the main lane, pending tokens 
   expect(shouldPrecompute(140000, m, 150000, config)).toBe(false);
   expect(shouldPrecompute(784000, m, undefined, config)).toBe(true);
   expect(shouldPrecompute(783999, m, undefined, config, { pendingTokens: 1000 })).toBe(false);
-});
-
-test("windowInfoFor fills required fields with defaults and derives the api window without the 1M opt-in", () => {
-  const long = windowInfoFor({ contextWindow: 1000000, maxOutputTokens: 32000 }, config);
-  expect(long.apiContextWindowWithoutOptIn).toBe(200000);
-  expect(long.settingsKey).toBe("");
-  expect(long.recognized).toBe(true);
-  expect(long.optIn1mHonored).toBe(false);
-  expect(long.longContextWindowWithoutOptIn).toBe(0);
-  const standard = windowInfoFor({ contextWindow: 200000, maxOutputTokens: 8192 }, config);
-  expect(standard.apiContextWindowWithoutOptIn).toBe(200000);
-  const overridden = windowInfoFor({ contextWindow: 1000000, maxOutputTokens: 32000, recognized: false, settingsKey: "sonnet", apiContextWindowWithoutOptIn: 400000 }, config);
-  expect(overridden.apiContextWindowWithoutOptIn).toBe(400000);
-  expect(overridden.recognized).toBe(false);
-  expect(overridden.settingsKey).toBe("sonnet");
-});
-
-test("createAutoCompactor derives the threshold from the model window rather than a constant", () => {
-  const compactor = createAutoCompactor({ model: "opus", window: model(), setting: undefined, config });
-  expect(compactor.threshold()).toBe(autoCompactThreshold(model(), undefined, config));
-  expect(compactor.threshold()).toBe(967000);
-  expect(compactor.shouldCompact(966999)).toBe(false);
-  expect(compactor.shouldCompact(967000)).toBe(true);
-});
-
-test("createAutoCompactor honors the percentage override and the disable flag", () => {
-  const pct = resolveCoreConfig({ DANACO_CONTEXT_AUTO_COMPACT_PCT: "50" });
-  const halved = createAutoCompactor({ model: "opus", window: model(), setting: undefined, config: pct });
-  expect(halved.threshold()).toBe(490000);
-  expect(halved.shouldCompact(490000)).toBe(true);
-  expect(halved.shouldCompact(489999)).toBe(false);
-  const off = resolveCoreConfig({ DANACO_CONTEXT_AUTO_COMPACT_ENABLED: "off" });
-  const disabled = createAutoCompactor({ model: "opus", window: model(), setting: undefined, config: off });
-  expect(disabled.shouldCompact(999999)).toBe(false);
-});
-
-test("createAutoCompactor reports the context level and the compaction payload", () => {
-  const compactor = createAutoCompactor({ model: "opus", window: model(), setting: undefined, config });
-  expect(compactor.level(0)).toEqual({ level: "ok" });
-  expect(compactor.level(967000).level).toBe("compact");
-  expect(compactor.level(999999).level).toBe("blocked");
-  const built = windowInfoFor({ contextWindow: 1000000, maxOutputTokens: 32000 }, config);
-  expect(createAutoCompactor({ model: "opus", window: built, setting: undefined, config }).threshold()).toBe(967000);
-  expect(compactor.compacted(900000, 120000, 42, "summary-1")).toEqual({
-    trigger: "auto",
-    preTokens: 900000,
-    postTokens: 120000,
-    messagesSummarized: 42,
-    summaryId: "summary-1",
-  });
 });

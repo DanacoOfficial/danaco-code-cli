@@ -101,6 +101,7 @@ test("a session runs a built-in tool in the background, is woken by its result a
     DANACO_AUTH_API_KEY: "test-key",
     DANACO_AUTH_API_URL: "http://127.0.0.1:" + String(server?.port),
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
+    DANACO_MEMORY_EXTRACT_ENABLED: "false",
   };
   const reviewed: string[] = [];
   const engine = await createEngine({ env, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks(reviewed) });

@@ -7,6 +7,8 @@
 // `commands`, uruchamia je i realizuje efekty możliwe w terminalu, w tym polecenia sesji: wznowienie,
 // rozwidlenie, gałąź, przewinięcie i tytuł.
 
+import { resolve } from "node:path";
+import { contextSnapshot } from "../commands/index.ts";
 import type { Command, CommandContext, CommandEffect } from "../commands/index.ts";
 import type { Engine } from "../engine/index.ts";
 import type { OperatorHost } from "../operator/host.ts";
@@ -16,6 +18,7 @@ import type { Rewinder } from "../session/rewind.ts";
 import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
 import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
 import { sessionWorkPanel, workPanelAction } from "../tools/bridge/work-panel.ts";
+import { memoryActionOf } from "../memory/auto-memory.ts";
 
 interface SlashRegistry {
   list(): Command[];
@@ -30,10 +33,27 @@ type SlashOutcome =
   | { kind: "quit" }
   | { kind: "switch"; sessionId: string; text: string; title?: string }
   | { kind: "clear"; text: string }
-  | { kind: "prefill"; text: string; prefill: string };
+  | { kind: "prefill"; text: string; prefill: string }
+  | { kind: "compact"; instructions: string };
 
 interface SlashEngine
-  extends Pick<Engine, "model" | "session" | "toolNames" | "skills" | "programs" | "setModel" | "reloadPlugins" | "reloadSkills" | "setOutputStyle">,
+  extends Pick<
+      Engine,
+      | "model"
+      | "session"
+      | "toolNames"
+      | "skills"
+      | "programs"
+      | "setModel"
+      | "context"
+      | "setAutoCompact"
+      | "compact"
+      | "reloadPlugins"
+      | "reloadSkills"
+      | "setOutputStyle"
+      | "instructions"
+      | "memory"
+    >,
     Partial<Pick<Engine, "cache">> {
   rewind?: Pick<Rewinder, "list" | "preview" | "turn">;
   record?(entry: SessionRecord): void;
@@ -64,6 +84,7 @@ function snapshot(host: SlashHost): CommandContext {
     const toolCount = tools.filter((tool) => tool.startsWith("mcp__" + server.name + "__")).length;
     return { name: server.name, status: server.status, ...(toolCount > 0 ? { toolCount } : {}) };
   });
+  const report = host.engine.context();
   return {
     model: host.engine.model,
     permissionMode: host.permissions?.mode() ?? host.permissionMode ?? "default",
@@ -75,15 +96,16 @@ function snapshot(host: SlashHost): CommandContext {
     skills: host.engine.skills,
     slashCommands: host.registry.list().map((command) => command.name),
     mcpServers: host.engine.programs.servers.map((server) => ({ name: server.name, status: server.status })),
-    memoryFiles: [],
+    memoryFiles: host.engine.instructions.files().map((file) => file.path),
     hooks: [],
     mcpServersConfigured,
     skillsManaged: host.engine.skills.map((name) => ({ name })),
     models: [],
     costUsd: 0,
     turns: 0,
-    contextTokens: 0,
-    contextLimit: 0,
+    contextTokens: report.usedTokens,
+    contextLimit: report.contextWindow,
+    context: contextSnapshot(report),
     cache: host.engine.cache?.(),
   };
 }
@@ -103,6 +125,7 @@ function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOut
   if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${recorded(permissions.leavePlan())}.` };
   if (effect.kind !== "addDir") return undefined;
   const added = permissions.addDirectory(effect.path);
+  if (added.ok) void host.engine.instructions.addDirectory(added.value.path);
   return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
 }
 
@@ -143,17 +166,27 @@ function isSessionEffect(effect: CommandEffect): effect is SessionEffect {
   return effect.kind === "resume" || effect.kind === "fork" || effect.kind === "branch" || effect.kind === "rewind" || effect.kind === "rename";
 }
 
+/** Efekty kontekstu: okno autokompakcji sesji i kompakcja na żądanie, którą host terminala wykonuje jak turę. */
+function applyContextEffect(host: SlashHost, effect: CommandEffect): SlashOutcome | undefined {
+  if (effect.kind === "setAutoCompact") return { kind: "text", text: host.engine.setAutoCompact(effect.tokens) };
+  return effect.kind === "compact" ? { kind: "compact", instructions: effect.instructions } : undefined;
+}
+
 /** Efekt możliwy w terminalu zmienia stan hosta; pozostałe zwracają komunikat o braku obsługi. */
 async function applyEffect(host: SlashHost, effect: CommandEffect | undefined): Promise<SlashOutcome | undefined> {
   if (!effect || effect.kind === "none") return undefined;
   if (isSessionEffect(effect)) return applySessionEffect(host, effect);
-  const permitted = applyPermissionEffect(host, effect);
+  const permitted = applyPermissionEffect(host, effect) ?? applyContextEffect(host, effect);
   if (permitted !== undefined) return permitted;
   if (effect.kind === "quit") return { kind: "quit" };
   if (effect.kind === "clear") return { kind: "clear", text: "" };
   const panel = workPanelAction(effect);
   if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
   if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
+  if (effect.kind === "setCwd") {
+    void host.engine.instructions.setCwd(effect.path);
+    return { kind: "text", text: `Instruction files follow ${resolve(host.engine.instructions.cwd(), effect.path)}.` };
+  }
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);
     return { kind: "text", text: `Model set to ${effect.model}.` };
@@ -169,6 +202,12 @@ async function applyEffect(host: SlashHost, effect: CommandEffect | undefined): 
   return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
 }
 
+/** Działania `/memory` i `/pause-memory` wykonuje magazyn pamięci sesji. */
+async function applyMemoryEffect(host: SlashHost, effect: CommandEffect | undefined): Promise<SlashOutcome | undefined> {
+  const action = memoryActionOf(effect);
+  return action === undefined ? undefined : { kind: "text", text: await host.engine.memory.run(action) };
+}
+
 /** Zwraca `undefined`, gdy wiersz nie jest znanym poleceniem i trafia do modelu jako zwykła wiadomość. */
 async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | undefined> {
   if (!line.trimStart().startsWith("/")) return undefined;
@@ -176,8 +215,8 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
   if (!parsed) return undefined;
   const result = await parsed.command.run(parsed.args, snapshot(host));
   if (parsed.command.kind === "prompt") return { kind: "prompt", text: result.text };
-  const effect = await applyEffect(host, result.effect);
-  if (effect?.kind === "quit" || effect?.kind === "prompt") return effect;
+  const effect = (await applyMemoryEffect(host, result.effect)) ?? (await applyEffect(host, result.effect));
+  if (effect?.kind === "quit" || effect?.kind === "prompt" || effect?.kind === "compact") return effect;
   const shown = effect?.kind === "text" || effect?.kind === "switch" || effect?.kind === "clear" || effect?.kind === "prefill" ? effect.text : "";
   const text = [result.text, shown].filter((part) => part !== "").join("\n");
   if (effect?.kind === "switch" || effect?.kind === "clear" || effect?.kind === "prefill") return { ...effect, text };

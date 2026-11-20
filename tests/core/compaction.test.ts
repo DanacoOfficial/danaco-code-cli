@@ -3,12 +3,11 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy kompaktacji: granica kompaktacji, klasyfikacja wiadomości, wyłącznik zapętlenia,
-// mikrokompaktacja wyników narzędzi i decyzja o kompaktacji.
+// Testy kompaktacji: granica kompaktacji, wyłącznik zapętlenia, mikrokompaktacja wyników narzędzi,
+// zajętość kontekstu i odcinanie najstarszych rund.
 
 import { expect, test } from "bun:test";
 import { resolveCoreConfig } from "../../src/core/keys.ts";
-import { thresholdsFor } from "../../src/core/context-window.ts";
 import {
   CLEARED_PLACEHOLDER,
   PERSISTED_PREFIX,
@@ -16,28 +15,21 @@ import {
   preservedLines,
   afterCompaction,
   applyMicrocompact,
-  classifyMessage,
   compactBoundary,
-  compactionPlan,
   contextCompactedEvent,
-  isCompactBoundary,
-  microcompact,
   nextTurn,
   planMicrocompact,
-  shouldCompact,
   thrashMessage,
   thrashStep,
   toolUseIds,
-  RECENT_VERBATIM_NOTE,
-  HEAD_TRUNCATED_NOTE,
-  compactionSummaryText,
-  isUserTurnStart,
-  recentTurnStart,
-  truncateToTokens,
-  selectRestoredFiles,
-  restoredFilesText,
+  dropOldestRounds,
+  liveTokens,
+  messageTokens,
+  promptTooLongGap,
+  roundGroups,
+  usageTokens,
 } from "../../src/core/compaction.ts";
-import type { ConversationMessage, ThrashState, ReadFileEntry, TurnMessage } from "../../src/core/compaction.ts";
+import type { ConversationMessage, MessageLike, ThrashState } from "../../src/core/compaction.ts";
 
 const config = resolveCoreConfig({});
 
@@ -59,22 +51,6 @@ test("the compaction boundary record carries metadata and includes the logical p
   const withParent = compactBoundary("manual", 10, { messagesSummarized: 1, logicalParentUuid: "p-1", userContext: "keep the plan" }, "uuid-2", "t");
   expect(withParent.logicalParentUuid).toBe("p-1");
   expect(withParent.compactMetadata.userContext).toBe("keep the plan");
-  expect(isCompactBoundary(withParent)).toBe(true);
-  expect(isCompactBoundary({ type: "system", subtype: "local_command" })).toBe(false);
-  expect(isCompactBoundary(undefined)).toBe(false);
-});
-
-test("messages are classified as block, result, delivery or boundary according to their role", () => {
-  expect(classifyMessage(assistant("batch-1", ["t1"]), "batch-1")).toBe("block");
-  expect(classifyMessage(assistant("batch-1", ["t1"]), "batch-2")).toBe("boundary");
-  expect(classifyMessage(assistant("batch-1", []), undefined)).toBe("boundary");
-  expect(classifyMessage(result("t1", "out"), undefined)).toBe("result");
-  expect(classifyMessage({ type: "user", message: { content: "hello" } }, undefined)).toBe("delivery");
-  expect(classifyMessage({ type: "user", message: { content: "hello" } }, undefined, () => false)).toBe("boundary");
-  expect(classifyMessage({ type: "system", subtype: "compact_boundary" }, undefined)).toBe("boundary");
-  expect(classifyMessage({ type: "system", subtype: "local_command" }, undefined)).toBe("boundary");
-  expect(classifyMessage({ type: "system", subtype: "api_error" }, undefined)).toBe("delivery");
-  expect(classifyMessage({ type: "progress" }, undefined)).toBe("delivery");
 });
 
 test("thrash detection trips exactly when rapid refills reach the configured count", () => {
@@ -126,7 +102,6 @@ test("microcompaction returns null for an empty history, no older candidates, cl
   expect(planMicrocompact(cleared, { keepRecent: 1, minSavedTokens: 1 })).toBeNull();
   const small = [assistant("a1", ["t1", "t2"]), result("t1", "tiny"), result("t2", "fresh")];
   expect(planMicrocompact(small, { keepRecent: 1, minSavedTokens: 100 })).toBeNull();
-  expect(microcompact(small, { keepRecent: 1, minSavedTokens: 100 })).toBeNull();
 });
 
 test("media results are cleared and counted at the image token rate unless they also carry preserved markers", () => {
@@ -162,25 +137,9 @@ test("a custom token estimator drives the saving computed by the plan", () => {
   const messages = [assistant("a1", ["t1", "t2"]), result("t1", "a"), result("t2", "b")];
   const plan = planMicrocompact(messages, { keepRecent: 1, minSavedTokens: 10, estimateTokens: () => 25 });
   expect(plan!.tokensSaved).toBe(25);
-  const withResult = microcompact(messages, { keepRecent: 1, minSavedTokens: 10, estimateTokens: () => 25 });
-  expect(withResult!.messages.length).toBe(3);
-  expect([...withResult!.clearedIds]).toEqual(["t1"]);
-});
-
-test("the compaction decision follows the window thresholds and respects the disabled and minimum-window guards", () => {
-  const thresholds = thresholdsFor(200000, 32000, config);
-  expect(compactionPlan(1000, thresholds).decision).toBe("none");
-  expect(compactionPlan(thresholds.warnAt, thresholds).decision).toBe("warn");
-  expect(compactionPlan(thresholds.compactAt, thresholds).decision).toBe("compact");
-  expect(compactionPlan(thresholds.blockedAt, thresholds).decision).toBe("block");
-  expect(shouldCompact(thresholds.compactAt - 10, thresholds)).toBe(false);
-  expect(shouldCompact(thresholds.compactAt - 10, thresholds, { pendingTokens: 10 })).toBe(true);
-  expect(shouldCompact(thresholds.compactAt, thresholds, { forceWindowAtLeast: 1000000 })).toBe(false);
-  expect(compactionPlan(thresholds.compactAt, thresholds, { forceWindowAtLeast: 1000000 }).decision).toBe("warn");
-  const disabled = thresholdsFor(200000, 32000, resolveCoreConfig({ DANACO_CONTEXT_AUTO_COMPACT_ENABLED: "off" }));
-  expect(shouldCompact(disabled.compactAt + 1, disabled)).toBe(false);
-  expect(compactionPlan(disabled.blockedAt, disabled).decision).toBe("block");
-  expect(compactionPlan(disabled.effective - config.warnGapTokens, disabled).decision).toBe("warn");
+  const cleared = applyMicrocompact(messages, plan!.clearedIds);
+  expect(cleared.length).toBe(3);
+  expect([...plan!.clearedIds]).toEqual(["t1"]);
 });
 
 test("the context.compacted event is built for the session with a system actor and optional correlation", () => {
@@ -194,62 +153,29 @@ test("the context.compacted event is built for the session with a system actor a
   expect(contextCompactedEvent("session-1", payload, "corr-9").correlationId).toBe("corr-9");
 });
 
-test("the summary text appends a continuation note by default and a verbatim note when recent turns are kept", () => {
-  const plain = compactionSummaryText("did X then Y");
-  expect(plain.startsWith("Summary of the earlier conversation:\n\ndid X then Y")).toBe(true);
-  expect(plain.endsWith("Continue the work from where it stopped.")).toBe(true);
-  const kept = compactionSummaryText("did X then Y", { keptRecentTurns: true });
-  expect(kept.endsWith(RECENT_VERBATIM_NOTE)).toBe(true);
-  expect(kept.includes("Continue the work from where it stopped.")).toBe(false);
-  const truncated = compactionSummaryText("s", { headTruncated: true, transcriptPath: "/t/history.json" });
-  expect(truncated.includes(HEAD_TRUNCATED_NOTE)).toBe(true);
-  expect(truncated.includes("/t/history.json")).toBe(true);
+function said(role: "user" | "assistant", text: string): MessageLike {
+  return { role, content: text };
+}
+
+test("the live context is the usage of the last reply plus an estimate of the messages added after it", () => {
+  const history = [said("user", "a".repeat(40)), said("assistant", "b".repeat(8)), { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "c".repeat(9) }, { type: "image", source: {} }] }];
+  expect(usageTokens({ input_tokens: 100, output_tokens: 7, cache_read_input_tokens: 20, cache_creation_input_tokens: null })).toBe(127);
+  expect(messageTokens(history[2]!)).toBe(3 + 2000);
+  expect(liveTokens(history, { tokens: 5000, index: 1 })).toBe(5000 + 2003);
+  expect(liveTokens(history, undefined)).toBe(10 + 2 + 2003);
+  expect(liveTokens(history, { tokens: 5000, index: 7 })).toBe(10 + 2 + 2003);
+  expect(compactBoundary("auto", 900, { messagesSummarized: 3, postTokens: 120, durationMs: 15 }, "u", "t").compactMetadata).toEqual({ trigger: "auto", preTokens: 900, userContext: undefined, messagesSummarized: 3, postTokens: 120, durationMs: 15 });
 });
 
-test("turn-start detection skips tool-result continuations and recentTurnStart splits off the last turns", () => {
-  const history: TurnMessage[] = [
-    { role: "user", content: "task one" },
-    { role: "assistant", content: [{ type: "tool_use" }] },
-    { role: "user", content: [{ type: "tool_result" }] },
-    { role: "assistant", content: "done one" },
-    { role: "user", content: "task two" },
-    { role: "assistant", content: "done two" },
-  ];
-  expect(isUserTurnStart(history[0]!)).toBe(true);
-  expect(isUserTurnStart(history[2]!)).toBe(false);
-  expect(isUserTurnStart(history[3]!)).toBe(false);
-  expect(recentTurnStart(history, 1)).toBe(4);
-  expect(recentTurnStart(history, 2)).toBe(0);
-  expect(recentTurnStart(history, 5)).toBe(0);
-  expect(recentTurnStart(history, 0)).toBe(history.length);
-});
-
-test("truncateToTokens trims content to the per-file token budget", () => {
-  const estimate = (text: string): number => Math.ceil(text.length / 4);
-  expect(truncateToTokens("abcd", 10, estimate)).toBe("abcd");
-  expect(truncateToTokens("a".repeat(400), 10, estimate).length).toBeLessThanOrEqual(40);
-  expect(truncateToTokens("abcd", 0, estimate)).toBe("");
-});
-
-test("selectRestoredFiles orders by recency and respects the file count and token budgets", () => {
-  const entries: ReadFileEntry[] = [
-    { path: "/a.ts", content: "a".repeat(100), readAt: 10 },
-    { path: "/b.ts", content: "b".repeat(100), readAt: 30 },
-    { path: "/c.ts", content: "c".repeat(100), readAt: 20 },
-    { path: "/img.png", content: "x".repeat(100), readAt: 40, restorable: false },
-  ];
-  const picked = selectRestoredFiles(entries, { maxFiles: 2, estimateTokens: (t) => t.length });
-  expect(picked.map((f) => f.path)).toEqual(["/b.ts", "/c.ts"]);
-  const truncated = selectRestoredFiles(entries, { perFileTokens: 10, estimateTokens: (t) => t.length });
-  expect(truncated[0]!.truncated).toBe(true);
-  expect(truncated[0]!.content.length).toBeLessThanOrEqual(10);
-  const budgeted = selectRestoredFiles(entries, { totalTokens: 100, estimateTokens: (t) => t.length });
-  expect(budgeted.length).toBe(1);
-});
-
-test("restoredFilesText wraps each file and flags truncation; an empty list yields an empty string", () => {
-  expect(restoredFilesText([])).toBe("");
-  const text = restoredFilesText([{ path: "/a.ts", content: "body", tokens: 1, truncated: true }]);
-  expect(text.includes('<file path="/a.ts" truncated="true">')).toBe(true);
-  expect(text.includes("body")).toBe(true);
+test("an assistant reply opens a round group and the oldest groups are dropped to cover the prompt-too-long gap", () => {
+  const history = [said("user", "u".repeat(40)), said("assistant", "a1"), said("user", "v".repeat(40)), said("assistant", "a2"), said("user", "w".repeat(40))];
+  const marker = said("user", "[earlier conversation truncated for compaction retry]");
+  expect(roundGroups(history).map((group) => group.length)).toEqual([1, 2, 2]);
+  expect(promptTooLongGap("400 prompt is too long: 210000 tokens > 200000 maximum")).toBe(10000);
+  expect(promptTooLongGap("prompt is too long")).toBeUndefined();
+  expect(dropOldestRounds(history, 5, marker)).toEqual([marker, ...history.slice(1)]);
+  expect(dropOldestRounds([marker, ...history.slice(1)], 5, marker)).toEqual([marker, ...history.slice(3)]);
+  expect(dropOldestRounds(history, 1_000_000, marker)).toEqual([marker, ...history.slice(3)]);
+  expect(dropOldestRounds(history, undefined, marker)).toEqual([marker, ...history.slice(1)]);
+  expect(dropOldestRounds(history.slice(0, 1), 5, marker)).toBeNull();
 });

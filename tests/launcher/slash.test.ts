@@ -10,12 +10,15 @@ import { createBuiltinRegistry, createCommandRegistry } from "../../src/commands
 import type { Command, CommandResult } from "../../src/commands/index.ts";
 import { runSlash, snapshot } from "../../src/launcher/slash.ts";
 import type { SlashHost } from "../../src/launcher/slash.ts";
+import { contextReport, modelWindowInfo, resolveCoreConfig } from "../../src/core/index.ts";
+
+const REPORT = { ...contextReport({ usedTokens: 50000, model: modelWindowInfo(200000, 64000, "danaco-main", {}), setting: undefined, compactEnabled: true }, resolveCoreConfig({})), model: "danaco-main", compactEnabled: true };
 
 function command(name: string, result: CommandResult, kind: Command["kind"] = "local"): Command {
   return { name, aliases: [], description: name, argumentHint: "", kind, run: () => result };
 }
 
-function host(models: string[] = []): SlashHost {
+function host(models: string[] = [], directories: string[] = []): SlashHost {
   const registry = createCommandRegistry([
     command("hello", { text: "hi" }),
     command("leave", { text: "", effect: { kind: "quit" } }),
@@ -27,6 +30,7 @@ function host(models: string[] = []): SlashHost {
     command("refresh-plugins", { text: "", effect: { kind: "reload", target: "plugins" } }),
     command("refresh-skills", { text: "", effect: { kind: "reload", target: "skills" } }),
     command("refresh-unknown", { text: "", effect: { kind: "reload", target: "other" } }),
+    command("window", { text: "", effect: { kind: "setAutoCompact", tokens: 150000 } }),
   ]);
   return {
     engine: {
@@ -47,6 +51,18 @@ function host(models: string[] = []): SlashHost {
       setModel: (next: string) => models.push(next),
       reloadPlugins: () => "Reloaded 2 plugin(s); 0 failed.",
       reloadSkills: () => "Reloaded 3 skill(s).",
+      context: () => REPORT,
+      setAutoCompact: (tokens: number) => "Auto-compact window set to " + String(tokens) + " tokens.",
+      instructions: {
+        files: () => [],
+        cwd: () => "/work",
+        setCwd: async (path: string) => {
+          directories.push(`cwd:${path}`);
+        },
+        addDirectory: async (path: string) => {
+          directories.push(path);
+        },
+      },
     } as unknown as SlashHost["engine"],
     registry,
     version: "1.1.0",
@@ -115,7 +131,8 @@ test("permission effects change the mode with an availability check, leave plan 
       return { ok: true, value: { path, given: path, source: "session", asGiven: false } };
     },
   };
-  const base = host();
+  const directories: string[] = [];
+  const base = host([], directories);
   const registry = createCommandRegistry([
     command("plan", { text: "", effect: { kind: "setPermissionMode", mode: "plan" } }),
     command("auto", { text: "", effect: { kind: "setPermissionMode", mode: "auto" } }),
@@ -133,6 +150,7 @@ test("permission effects change the mode with an availability check, leave plan 
   expect(await runSlash(session, "/lost")).toEqual({ kind: "text", text: "Working directory not added: directory does not exist." });
   expect((await runSlash(session, "/fast"))?.kind).toBe("text");
   expect(calls).toEqual(["mode:plan", "mode:auto", "leave", "dir:/data", "dir:/missing"]);
+  expect(directories).toEqual(["/data"]);
   const bare: SlashHost = { ...base, registry };
   expect(await runSlash(bare, "/plan")).toEqual({ kind: "text", text: 'The effect "setPermissionMode" is not supported in the terminal session.' });
   expect(snapshot({ ...bare, permissionMode: "dontAsk" }).permissionMode).toBe("dontAsk");
@@ -251,4 +269,11 @@ test("/rename appends the title of the session", async () => {
   const { host: session, titles } = sessionHost();
   expect(await runSlash(session, "/rename build fixes")).toEqual({ kind: "text", text: "Zmieniono nazwę sesji na build fixes." });
   expect(titles).toEqual([{ type: "custom-title", customTitle: "build fixes", source: "user" }]);
+});
+
+test("the snapshot carries the context report of the session and the auto-compact effect reaches the session", async () => {
+  const context = snapshot(host());
+  expect([context.contextTokens, context.contextLimit]).toEqual([50000, 200000]);
+  expect(context.context).toEqual({ autoCompactWindow: 200000, source: "auto", threshold: 167000, autoCompactEnabled: true, level: "ok", indicator: undefined, notice: undefined });
+  expect(await runSlash(host(), "/window")).toEqual({ kind: "text", text: "Auto-compact window set to 150000 tokens." });
 });

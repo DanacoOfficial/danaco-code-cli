@@ -210,7 +210,7 @@ test("a compaction appends a boundary without a parent and the summary chained t
   talk.events.message?.(message, "request-1");
   talk.history.push({ role: "assistant", content: message.content.map(toParam) });
   talk.history.splice(0, talk.history.length, { role: "user", content: "Summary of the earlier conversation:\n\none" });
-  talk.events.compacted?.(1234);
+  store.compacted({ boundary: { compactMetadata: { trigger: "auto", preTokens: 1234, messagesSummarized: 2 } }, summary: talk.history[0] });
   talk.end();
   await store.close();
   const entries = conversation(store.transcriptPath);

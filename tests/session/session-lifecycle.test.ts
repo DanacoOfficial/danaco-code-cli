@@ -24,7 +24,10 @@ const WRITE_PROMPT = /^user: write (.+)$/;
 const U = (n: number): string => "bbbbbbbb-0000-4000-8000-00000000000" + String(n);
 
 let sandbox: SessionSandbox;
-/** Wstrzymanie odpowiedzi na wynik narzędzia; `held` rozstrzyga się po nadejściu wstrzymanego żądania. */
+/**
+ * Wstrzymanie odpowiedzi na wynik narzędzia, także gdy doręczenie wyniku pracy w tle zdążyło dołączyć do
+ * tej samej wiadomości; `held` rozstrzyga się po nadejściu wstrzymanego żądania.
+ */
 let hold = false;
 let arrived: () => void = () => undefined;
 
@@ -40,7 +43,7 @@ function scripted(body: Row, index: number): Reply | Promise<Reply> {
     writeFileSync(join(sandbox.cwd, NOTES), "changed in service\n");
     return toolReply("call-" + String(index), "MissingTool", { value: index });
   }
-  if (last === "user: tool_result" && hold) {
+  if (last.startsWith("user: tool_result") && hold) {
     arrived();
     return new Promise(() => undefined);
   }
