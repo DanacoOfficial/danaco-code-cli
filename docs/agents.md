@@ -1,5 +1,12 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Agenci (src/agents, src/tools/agents)
+Odpowiedzialność: Dokument opisuje podsystem subagentów oraz agentów pracujących w tle, w tym narzędzia sterujące ich cyklem życia.
+Zależności:       Moduły src/agents oraz src/tools/agents.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
 
 # Agenci (src/agents, src/tools/agents)
 
@@ -62,3 +69,9 @@ Moduły `src/agents/roles.ts` (`RoleLibrary`) oraz `coordinator.ts` są zaimplem
 ## Rozbudowa ponad parytet
 
 Pojedyncze wywołanie `Agent` wybiera tryb synchroniczny albo tło, fork, izolację oraz schemat wyjścia, co ogranicza liczbę rund; pole `output_schema` daje wynik czytelny maszynowo, a czasowniki demona działają wsadowo na liście `targets`.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->

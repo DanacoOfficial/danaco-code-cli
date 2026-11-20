@@ -1,5 +1,13 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Umiejętności (src/skills)
+Odpowiedzialność: Dokument opisuje wczytywanie umiejętności z katalogów zawierających plik SKILL.md oraz narzędzie Skill.
+Zależności:       Moduł src/skills.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
+
 # Umiejętności (src/skills)
 
 Umiejętność to plik `SKILL.md` złożony z nagłówka frontmatter oraz treści instrukcji. Narzędzie `Skill` podstawia wartość `$ARGUMENTS` oraz token katalogu umiejętności i udostępnia treść modelowi. Umiejętność pochodząca z katalogu stanowi treść zewnętrzną, dlatego jej pole `allowed-tools` przechodzi przez bramkę uprawnień i jej nie omija.
@@ -66,3 +74,9 @@ Moduł `catalog-tools.ts` udostępnia:
 - Umiejętność pochodząca z katalogu nie nadaje zaufania; pole `allowed-tools` przechodzi przez bramkę uprawnień.
 - Pole `disable-model-invocation` odbiera modelowi możliwość wywołania umiejętności.
 - Odkrywanie oraz nadpisania rozstrzygają widoczność umiejętności w sesji.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->

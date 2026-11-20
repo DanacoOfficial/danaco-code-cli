@@ -1,5 +1,12 @@
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
-<!-- (c) 2026 Danaco Official. All rights reserved. Danaco Code 1.1.0 -->
+<!--
+Dokument:         Orkiestracja (src/tools/workflow, src/workflow)
+Odpowiedzialność: Dokument opisuje orkiestrację przebiegów: drzewo węzłów, pętle, warunki stopu, pule slotów i budżety.
+Zależności:       Moduły src/tools/workflow oraz src/workflow.
+Autor:            Danaco Official — Danaco Agent
+Wersja:           1.1.0
+Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
+-->
 
 # Orkiestracja (src/tools/workflow, src/workflow)
 
@@ -42,3 +49,9 @@ Narzędzie `ScheduleWakeup` (`src/tools/schedule/`) przyjmuje `ScheduleRequest` 
 ## Rozbudowa ponad parytet
 
 Pula slotów oraz budżet całości kontrolują koszt i obciążenie, dziennik zapewnia wznowienie po przerwaniu, a skrypty wbudowane (`fanout`, `pipeline`, `critique`) udostępniają rozgałęzienie, potok oraz panel krytyki pojedynczym wywołaniem narzędzia, bez konieczności ładowania skryptów z dysku.
+
+<!--
+(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
+Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
+Danaco Code 1.1.0 — koniec pliku.
+-->
