@@ -81,7 +81,7 @@ figma-mcp [karta] — Pobiera przez MCP z pliku Figma klienta opis wybranej ramk
 mmdc [karta] — Renderuje diagramy Mermaid (przepływ, sekwencja, klasy, ER, stany, Gantt, mindmap) z…
 penpot-mcp [karta] — Prowadzi projektowanie interfejsów w Penpocie przez MCP: koncepcja ekranu przed…
 plantuml [karta] — Renderuje diagramy zapisane
-[pominięto 59 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-17.txt]
+[pominięto 59 zn.; pełny wynik: <katalog sesji>/native/results/work-17.txt]
 ```
 
 Programy kategorii pasujące do słów „kod qr”, od najtrafniejszego (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -100,7 +100,7 @@ style-dictionary [graphics][karta] — Style Dictionary 5.5.5: tokeny projektowe
 apca-kontrast [graphics][karta] — Kontrast tekstu i tła według APCA (Lc, projekt WCAG 3) z klasyfikacją i minimalnym…
 fantasticon [graphics][karta] — Font ikon (WOFF2, WOFF, TTF, EOT, SVG) z katalogu SVG wraz z CSS klas .icon-nazwa…
 penpot-mcp [graphics][karta] — Serwer MCP Penpot 2.17: agent czyta i z
-[pominięto 1649 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-18.txt]
+[pominięto 1649 zn.; pełny wynik: <katalog sesji>/native/results/work-18.txt]
 ```
 
 ## Zasady działania

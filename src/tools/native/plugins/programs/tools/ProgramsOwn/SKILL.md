@@ -51,7 +51,7 @@ Wszystkie programy kategorii (kategoria nie ma podkategorii) z limitem znaków o
 ```text
 api-pl [karta] — Pobiera odpis z KRS przez publiczne API Ministerstwa Sprawiedliwości bez klucza…
 biala-lista-vat [karta] — Sprawdza w wykazie podatników VAT Ministerstwa Finansów status VAT
-[pominięto 1564 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-24.txt]
+[pominięto 1564 zn.; pełny wynik: <katalog sesji>/native/results/work-24.txt]
 ```
 
 Limit znaków równy 0: do kontekstu trafia sam wiersz ze ścieżką pliku pełnego wyniku:
@@ -61,7 +61,7 @@ Limit znaków równy 0: do kontekstu trafia sam wiersz ze ścieżką pliku pełn
 ```
 
 ```text
-[pominięto 339 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-26.txt]
+[pominięto 339 zn.; pełny wynik: <katalog sesji>/native/results/work-26.txt]
 ```
 
 ## Zasady działania

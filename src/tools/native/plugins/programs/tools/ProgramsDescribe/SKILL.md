@@ -59,7 +59,7 @@ Karta programu ze skillem; w limicie mieści się karta skrócona, spis sekcji i
 ```
 
 ```text
-gifski [video] /danaco-nexus/danaco-programs/bin/gifski etag=8f3da949
+gifski [video] <korzeń programów>/bin/gifski etag=8f3da949
 Wywołanie (przykład): ffmpeg -i film.mp4 -vf "fps=15,scale=640:-2:flags=lanczos" -f yuv4mpegpipe - | gifski -q --fps 15 -Q 85 -o animacja.gif -
 Pułapki:
 - Nie czyta MP4 — tylko PNG albo Y4M, wideo podawaj potokiem z ffmpeg.
@@ -68,10 +68,10 @@ Pułapki:
 - GIF ma tylko przezroczystość 0/1 — półprzezroczystość bez --matte daje twarde krawędzie.
 - gifsicle -O3 na wyniku gifski powiększa plik.
 - Zajmuje wiele rdzeni bez opcji ograniczenia — nice -n 10.
-Skill /danaco-nexus/danaco-programs/catalog/skills/gifski/SKILL.md (6372 zn.) sekcje: Na tym serwerze | Opcje | Przepisy | Pułapki | Pliki paczki
+Skill <korzeń programów>/catalog/skills/gifski/SKILL.md (6372 zn.) sekcje: Na tym serwerze | Opcje | Przepisy | Pułapki | Pliki paczki
 
 Do czego: gifski 1.34.0 (grafika/gifski/program/gifski) koduje GIF z PNG albo Y4M (plik lub stdin z ffmpeg -f yuv4mpegpipe): osobna paleta i dithering dla każdej klatki, kodowanie tylko zmienionych fragmentów, -Q, --motion-quality, --lossy-quality, --
-[pominięto 7527 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-PGPWOb/native/results/work-1.txt]
+[pominięto 7527 zn.; pełny wynik: <katalog sesji>/native/results/work-1.txt]
 ```
 
 Jedna sekcja skilla:
@@ -102,7 +102,7 @@ Karty skrócone dwóch programów bez treści skilla, z podniesionym limitem zna
 ```
 
 ```text
-gron [data] dev (0.7.1) /danaco-nexus/danaco-programs/bin/gron etag=b520fd4e
+gron [data] dev (0.7.1) <korzeń programów>/bin/gron etag=b520fd4e
 Wywołanie (przykład): gron dane.json | grep cena | gron --ungron
 Pułapki:
 - Wybrany element tablicy po gron -u ma przed sobą null w miejscu pominiętych indeksów — pojedynczy element bierz z jq.
@@ -110,7 +110,7 @@ Pułapki:
 - Plik z BOM albo komentarzami (JSONC) kończy się kodem 3 — usuń BOM sed '1s/^\xEF\xBB\xBF//'.
 - gron --version wypisuje „dev”; wydanie to 0.7.1.
 
-yq [data] /danaco-nexus/danaco-programs/bin/yq etag=6cd55fda
+yq [data] <korzeń programów>/bin/yq etag=6cd55fda
 Wywołanie (przykład): yq -i '.services.web.image = "nginx:1.29-alpine"' docker-compose.yml
 Pułapki:
 - To nie pythonowe yq: yq -y i yq r plik a.b nie działają.
@@ -122,7 +122,7 @@ Pułapki:
 # gron
 Do czego: gron 0.7.1 zamienia dokument JSON na listę przypisań w składni JavaScriptu, po jednym liściu na wiersz z pełną ścieżką (json.klient.adres.miasto = "Łódź";), i odwrotnie (-u). Liczby przechodzą bez zaokrągleń, klucze są sortowane.
 Kiedy używać: nieznana odpowiedź API albo eksport — gdzie jest pole lub wartość; wycięcie fragmentu dokumentu razem ze ścieżkami (grep, potem gron -u); lista pól bez indeksów; diff dwóch wersji JSON; przegląd JSON L
-[pominięto 1646 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-7WV9dH/native/results/work-7.txt]
+[pominięto 1646 zn.; pełny wynik: <katalog sesji>/native/results/work-7.txt]
 ```
 
 Etag zgodny z poprzednim odczytem:

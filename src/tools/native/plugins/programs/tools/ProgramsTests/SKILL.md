@@ -56,7 +56,7 @@ Podkategorie kategorii z liczbą programów z limitem znaków obniżonym do 230 
 ```text
 tests-jednostkowe-pokrycie (15) — Testy jednostkowe i integracyjne oraz pomiar pokrycia kodu. Skupia pytest, Jest, Vitest…
 tests-mutacje-fuzzing (16) — Sprawdzanie, czy testy łapią błędy, i szukanie awarii losowymi danymi. Gromadz
-[pominięto 356 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-9.txt]
+[pominięto 356 zn.; pełny wynik: <katalog sesji>/native/results/work-9.txt]
 ```
 
 Programy podkategorii `tests-przegladarka-aplikacje`:
@@ -93,7 +93,7 @@ gcovr [tests][karta] — gcovr 7.2: raporty pokrycia C/C++ z danych gcov — tab
 llvm-cov [tests][karta] — llvm-cov (LLVM 21.1.8): raporty pokrycia source-based dla programów C/C++ kompilowanych…
 infection [tests][karta] — Infection 0.35.5: testy mutacyjne PHP (PHPUnit, Pest) — mutanty kodu, MSI, Mutation Code…
 jazzer [tests][karta] — Jazzer 0.30.0: fuzzing JVM (Java, Kotlin) sterowany pokryciem — cel fuzzerT
-[pominięto 2233 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-8.txt]
+[pominięto 2233 zn.; pełny wynik: <katalog sesji>/native/results/work-8.txt]
 ```
 
 ## Zasady działania

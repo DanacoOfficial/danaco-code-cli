@@ -98,7 +98,7 @@ pdftotext [documents][karta] — Poppler 26.01 pdftotext: szybki tekst z PDF z w
 pypdfium2 [documents][karta] — pypdfium2 5.13 (PDFium z Chrome): render stron PDF do PNG/JPG, tekst, obrazy…
 ps2pdf [documents][karta] — ps2pdf (Ghostscript) — zamienia PostScript (.ps, .eps) na PDF; jakość i rozmiar przez…
 mutool [documents][karta] — MuPDF mutool 1.27: szybka rasteryzacja stron PDF, EPUB i XPS do 
-[pominięto 2439 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-12.txt]
+[pominięto 2439 zn.; pełny wynik: <katalog sesji>/native/results/work-12.txt]
 ```
 
 ## Zasady działania

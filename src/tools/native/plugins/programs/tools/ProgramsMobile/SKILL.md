@@ -56,7 +56,7 @@ apktool [karta] — Rozpakowuje gotowy APK do czytelnego manifestu, zasobów XML
 bubblewrap [karta] — Pakuje PWA jako aplikację Android w Trusted Web Activity i buduje podpisany APK oraz…
 bundletool [karta] — Pracuje z pakietami Android App Bundle (bundletool 1.18.3): waliduje AAB, pokazuje…
 capacitor [karta] — Prowadzi istniejącą aplikację web (Vite, React, Vu
-[pominięto 1440 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-22.txt]
+[pominięto 1440 zn.; pełny wynik: <katalog sesji>/native/results/work-22.txt]
 ```
 
 Programy kategorii pasujące do słów „emulator”, od najtrafniejszego:

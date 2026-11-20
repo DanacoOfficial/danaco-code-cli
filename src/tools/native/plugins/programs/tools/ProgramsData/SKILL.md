@@ -63,7 +63,7 @@ data-postgresql-kopie (12) — Kopie zapasowe, odtwarzanie i replikacja PostgreS
 data-postgresql-diagnostyka (15) — Konserwacja, diagnostyka i pomiary wydajności PostgreSQL 18. Skupia VACUUM…
 data-bazy-wyszukiwarki (13) — Pozostałe bazy i wyszukiwarki. Gromadzi SQLite, MariaDB i MySQL, wspólny klient usql…
 data-analiza-raporty (14) — Analiza danych, notatniki i raporty. Obejmuje Pythona z pandas i Polars, jęz
-[pominięto 208 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-BJRzRp/native/results/work-10.txt]
+[pominięto 208 zn.; pełny wynik: <katalog sesji>/native/results/work-10.txt]
 ```
 
 Programy podkategorii `data-json-csv` (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -83,7 +83,7 @@ jq [karta] — Filtruje, przekształca i agreguje JSON własnym językiem zapyta
 mlr [karta] — Przetwarza dane rekordowe CSV, TSV, JSON i JSON Lines jak tabelę: filtruje, dodaje pola…
 petl [karta] — Przekształca tabele CSV i JSON jednym wyrażeniem Pythona z funkcjami petl: wczytanie z…
 qsv [karta] — Wykonuje szybkie operacje na dużych plikach CSV i TSV: statyst
-[pominięto 217 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-10.txt]
+[pominięto 217 zn.; pełny wynik: <katalog sesji>/native/results/work-10.txt]
 ```
 
 Programy kategorii pasujące do słów „csv do json”, od najtrafniejszego (wynik ucięty do 1000 znaków, reszta w pliku pełnego wyniku):
@@ -102,7 +102,7 @@ csvwvalidate [data][karta] — csvwvalidate (csvw 4.1.0, środowisko dzwiek/glos
 jq [data][karta] — jq 1.8.1: filtruje, przekształca i agreguje JSON — select, map, group_by, reduce…
 mlr [data][karta] — Miller 6.16.0: przetwarza rekordy CSV, TSV, JSON i JSON Lines — filter, put (DSL)…
 ogr2ogr [data][karta] — GDAL/OGR 3.12.2: konw
-[pominięto 2428 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-27.txt]
+[pominięto 2428 zn.; pełny wynik: <katalog sesji>/native/results/work-27.txt]
 ```
 
 ## Zasady działania

@@ -67,7 +67,7 @@ tests (65) — Testowanie aplikacji i stron.
 web (65) — Tworzenie stron i aplikacji WWW.
 diagnostics (56) — Diagnoza stanu i wydajności serwerów.
 images (56) — Obróbka, poprawa i optymalizacja zdjęć
-[pominięto 379 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-38.txt]
+[pominięto 379 zn.; pełny wynik: <katalog sesji>/native/results/work-38.txt]
 ```
 
 Podkategorie kategorii `video`:

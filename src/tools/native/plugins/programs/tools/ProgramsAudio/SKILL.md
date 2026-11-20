@@ -59,7 +59,7 @@ audio-synteza-mowy (13) — Zamiana tekstu na mowę, także po polsku. Zawiera l
 audio-rozpoznawanie-mowy (6) — Rozpoznawanie mowy i praca z nagraniami głosu. Skupia transkrypcję Parakeet, WhisperX i…
 audio-obrobka-kodeki (14) — Edycja, naprawa i konwersja nagrań. Gromadzi Audacity i SoX, normalizację głośności…
 audio-analiza (7) — Analiza i porządkowanie nagrań. Obejmuje wykry
-[pominięto 157 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-5.txt]
+[pominięto 157 zn.; pełny wynik: <katalog sesji>/native/results/work-5.txt]
 ```
 
 Programy podkategorii `audio-analiza`:
@@ -94,7 +94,7 @@ python-lektor-lekkie [audio][karta] — Szybkie lektory ONNX na CPU bez sieci i 
 python-lektor-f5 [audio][karta] — F5-TTS (F5TTS_v1_Base) dostrojony na polskim: męski głos „Marek” i klon stylu z próbki z…
 lektor-omnivoice [audio][karta] — OmniVoice (k2-fsa, ponad 600 języków z polskim) przez audio.cpp na CPU: tekst na WAV 24…
 piper 
-[pominięto 2624 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-yy8Hqb/native/results/work-4.txt]
+[pominięto 2624 zn.; pełny wynik: <katalog sesji>/native/results/work-4.txt]
 ```
 
 ## Zasady działania

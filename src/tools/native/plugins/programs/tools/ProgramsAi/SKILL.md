@@ -92,7 +92,7 @@ comfyui-mcp [ai][karta] — Serwer MCP (stdio, 41 narzędzi) sterujący ComfyUI 
 skill-creator [ai][karta] — Metoda Anthropic budowy skilli Claude ze skryptami: walidacja frontmattera…
 mcp [ai][karta] — Pakiet Python MCP 1.29 (FastMCP): pisanie, uruchamianie (mcp run) i testowanie klientem…
 pllum [ai][karta] — Lok
-[pominięto 83 zn.; pełny wynik: /danaco-nexus/danaco-cache/accounts/danaco-official/tmp/danaco-native-rBpVfB/native/results/work-4.txt]
+[pominięto 83 zn.; pełny wynik: <katalog sesji>/native/results/work-4.txt]
 ```
 
 ## Zasady działania
