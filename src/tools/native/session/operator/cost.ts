@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -53,11 +54,12 @@ function tokensOf(row: UsageRow): number {
   return row.inputTokens + row.outputTokens + row.cacheReadTokens + row.cacheWriteTokens;
 }
 
-function headLine(report: CostReport, session: LimitRow | undefined): string {
+/** Pierwszy wiersz zestawienia; budżet dotyczy zawsze całej sesji, więc przy filtrze jest oznaczony jako budżet sesji. */
+function headLine(report: CostReport, session: LimitRow | undefined, narrowed = false): string {
   if (report.origin === "none") return "koszt modeli: brak danych zużycia (usługa usage niepodłączona, brak pliku " + AREA + "/" + USAGE_FILE + " w katalogu sesji)";
   const cost = "koszt " + usd(report.totalUsd) + " (" + report.requests + " żądań)";
   if (session === undefined) return cost + " | budżet nieustawiony";
-  return cost + " | budżet " + usd(session.limitUsd) + ", pozostało " + usd(session.remainingUsd) + " (" + percent(Math.max(0, session.remainingUsd), session.limitUsd) + "), stan " + STATE_LABEL[session.state];
+  return cost + " | budżet " + (narrowed ? "całej sesji " : "") + usd(session.limitUsd) + ", pozostało " + usd(session.remainingUsd) + " (" + percent(Math.max(0, session.remainingUsd), session.limitUsd) + "), stan " + STATE_LABEL[session.state];
 }
 
 function tokenLine(report: CostReport): string {
@@ -119,7 +121,7 @@ async function summary(input: Record<string, unknown>, context: ToolContext): Pr
   const outlook = forecast(whole.report, whole.settings.limits, context.clock.now());
   const alerts = limits.filter((row) => row.scope !== "session" && row.state !== "ok");
   const lines = [
-    headLine(view.report, view === whole ? limits.find((row) => row.scope === "session") : undefined),
+    headLine(view.report, limits.find((row) => row.scope === "session"), view !== whole),
     tokenLine(view.report),
     topLine("modele", view.report.models),
     topLine("agenci", view.report.agents),
@@ -132,7 +134,7 @@ async function summary(input: Record<string, unknown>, context: ToolContext): Pr
   const brief = {
     costUsd: report.totalUsd,
     requests: report.requests,
-    budget: (view === whole ? limits.find((row) => row.scope === "session") : undefined) ?? null,
+    budget: limits.find((row) => row.scope === "session") ?? null,
     cacheSavedUsd: report.cacheSavedUsd,
     toolsUsd: report.toolsUsd,
     truncationSavedUsd: report.truncationSavedUsd,

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -159,7 +160,8 @@ function assignIds(state: StoreState, specs: CreateSpec[], dedupe: boolean): Cre
       state.next += 1;
       fresh.push([spec.subject, id]);
     }
-    items.push({ id, status: spec.status ?? "pending", existing: known !== undefined, ...(spec.ref === undefined ? {} : { ref: spec.ref }) });
+    const status = known === undefined ? (spec.status ?? "pending") : (state.tasks[known]?.status ?? items.find((item) => item.id === known)?.status ?? "pending");
+    items.push({ id, status, existing: known !== undefined, ...(spec.ref === undefined ? {} : { ref: spec.ref }) });
   }
   return items;
 }

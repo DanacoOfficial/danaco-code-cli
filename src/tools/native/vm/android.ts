@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -158,16 +159,16 @@ function elementLine(element: Record<string, Json>): string {
 
 /** Elementy interfejsu urządzenia: klikalne i z tekstem, zawężone wyrażeniem `find`; pełne drzewo w pliku sesji. */
 async function toolUi(call: Call): Promise<ToolResult> {
-  const result = await runClient(call, [CLIENT_OPERATIONS.ui], call.settings.numbers.SHORT_TIMEOUT_S);
-  if (result.code !== 0) return failure(result);
-  const elements = elementsOf(parseJson(result.stdout));
-  const all = elements === undefined ? mergedOutput(result).split("\n") : elements.map(elementLine).filter((line) => line !== "");
   let wanted: RegExp;
   try {
     wanted = new RegExp(textOf(call.input, "find"), "i");
   } catch {
     throw invalid("Pole find nie jest poprawnym wyrażeniem regularnym.");
   }
+  const result = await runClient(call, [CLIENT_OPERATIONS.ui], call.settings.numbers.SHORT_TIMEOUT_S);
+  if (result.code !== 0) return failure(result);
+  const elements = elementsOf(parseJson(result.stdout));
+  const all = elements === undefined ? mergedOutput(result).split("\n") : elements.map(elementLine).filter((line) => line !== "");
   const shown = all.filter((line) => wanted.test(line));
   const tree = call.context.session.write(AREA + "/ui/" + call.context.call.id + ".txt", result.stdout);
   const total = elements === undefined ? all.length : elements.length;

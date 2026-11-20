@@ -99,6 +99,19 @@ function updateCallMachine<T>(call: Call, change: (machine: MachineRecord) => T)
   return updateMachine(call.context, call.pool, call.vmSession, change, profileOf(call));
 }
 
+/** Przenosi wpis sandboxa studia pod klucz nowego profilu; zwraca poprzedni profil albo `undefined`, gdy wpisu nie ma. */
+function moveSandbox(context: ToolContext, vmSession: string, profile: string, next: string): string | undefined {
+  return updateState(context, (state) => {
+    const key = resolveKey(state, "design-studio", vmSession, profile);
+    const machine = state.machines[key];
+    if (machine === undefined) return undefined;
+    const previous = machine.profile;
+    delete state.machines[key];
+    state.machines[machineKey("design-studio", vmSession, next)] = { ...machine, profile: next };
+    return previous;
+  });
+}
+
 function findMachine(context: ToolContext, pool: string, vmSession: string, profile = ""): MachineRecord | undefined {
   const state = loadState(context);
   return state.machines[resolveKey(state, pool, vmSession, profile)];
@@ -110,5 +123,5 @@ function forgetMachine(context: ToolContext, pool: string, vmSession: string, pr
   });
 }
 
-export { AREA, STATE_FILE, emptyState, machineKey, resolveKey, loadState, updateState, updateMachine, updateCallMachine, findMachine, forgetMachine, newMachine };
+export { AREA, STATE_FILE, emptyState, machineKey, resolveKey, loadState, updateState, updateMachine, updateCallMachine, moveSandbox, findMachine, forgetMachine, newMachine };
 export type { VmState, MachineRecord, ScreenRecord };

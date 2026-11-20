@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -20,7 +21,7 @@ interface RowOptions {
 
 const DAY_MS = 86_400_000;
 const BAR_WIDTH = 10;
-const TIMELINE_TITLES = ["po terminie", "dziś", "ten tydzień", "później", "bez terminu"] as const;
+const TIMELINE_TITLES = ["po terminie", "dziś", "ten tydzień", "później", "bez terminu", "zamknięte"] as const;
 const BOARD_TITLES: Record<Status, string> = { in_progress: "W toku", pending: "Otwarte", blocked: "Zablokowane", completed: "Zrobione", cancelled: "Anulowane" };
 
 /** Czas w zapisie ISO 8601 UTC z dokładnością do minuty. */
@@ -113,7 +114,9 @@ function treeSections(items: TaskRecord[], tasks: TaskMap, bar: boolean): Sectio
   return [{ title: null, rows: treeOrder(items).map(([depth, task]) => row(task, tasks, { bar, indent: "  ".repeat(depth) })) }];
 }
 
+/** Grupa widoku timeline; zadanie zamknięte trafia do grupy zamkniętych, bo termin dotyczy wyłącznie zadań otwartych. */
 function timelineIndex(task: TaskRecord, now: number): number {
+  if (isResolved(task.status)) return 5;
   const due = dueEpoch(task.due);
   if (due === null) return 4;
   if (due < now) return 0;

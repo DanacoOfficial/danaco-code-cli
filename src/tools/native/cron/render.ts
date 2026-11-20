@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -115,17 +116,23 @@ function verbosityOf(input: Record<string, unknown>): Verbosity {
   return value === "quiet" || value === "verbose" ? value : "normal";
 }
 
-/** Składa wynik z wierszy tekstowych i danych strukturalnych według parametrów `format` i `fields`. */
-function present(input: Record<string, unknown>, rows: Record<string, unknown>[], lines: string[], lead = ""): ToolResult {
+/** Sprawdza pole `fields` wobec kluczy wierszy; nieznana nazwa pola jest błędem. Zwraca wybrane pola albo `null`. */
+function checkFields(input: Record<string, unknown>, rows: Record<string, unknown>[]): string[] | null {
   const fields = Array.isArray(input["fields"]) ? (input["fields"] as string[]) : null;
   const known = new Set(rows.flatMap((row) => Object.keys(row)));
   const unknown = rows.length === 0 ? [] : (fields ?? []).filter((field) => !known.has(field));
   if (unknown.length > 0) throw new ToolError("invalid_argument", "fields: nieznane pola " + unknown.join(", ") + ".", "Dostępne pola: " + [...known].join(", ") + ".");
+  return fields;
+}
+
+/** Składa wynik z wierszy tekstowych i danych strukturalnych według parametrów `format` i `fields`. */
+function present(input: Record<string, unknown>, rows: Record<string, unknown>[], lines: string[], lead = ""): ToolResult {
+  const fields = checkFields(input, rows);
   const data = fields === null ? rows : rows.map((row) => pick(row, fields));
   if (input["format"] === "json") return { text: JSON.stringify(data), data };
   const body = fields === null ? lines : data.map((row) => Object.entries(row).map(([key, value]) => key + "=" + String(value)).join(" "));
   return { text: [lead, ...body].filter((line) => line !== "").join("\n"), data };
 }
 
-export { SHARED, taskData, taskLine, detailLine, historyLine, runWord, present, verbosityOf, localIso, scheduleLabel };
+export { SHARED, taskData, taskLine, detailLine, historyLine, runWord, checkFields, present, verbosityOf, localIso, scheduleLabel };
 export type { Verbosity };

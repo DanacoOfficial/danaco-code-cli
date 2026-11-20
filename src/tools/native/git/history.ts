@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,7 +9,7 @@ import type { ToolContext, ToolResult } from "../core/index.ts";
 import { COMMON, PATHS, REPO, finish, flag, integer, isQuiet, isVerbose, list, signed, text } from "./common.ts";
 import type { Input } from "./common.ts";
 import { newSide, saveDiff, singlePath, symbolRange } from "./diff.ts";
-import { buildPatch, fileData, renderFiles, splitPatch } from "./patch.ts";
+import { applyRaw, buildPatch, fileData, rawLines, renderFiles, splitPatch } from "./patch.ts";
 import type { PatchFile } from "./patch.ts";
 import { DIFF_FLAGS, Git } from "./runner.ts";
 
@@ -43,6 +44,7 @@ const SIGNATURE = /^(signed-off-by|co-authored-by):/i;
 const FILE_LINES_DEFAULT = 200;
 const UNKNOWN_REVISION = /bad revision|unknown revision|bad object|ambiguous argument|expected commit type/;
 
+/** Pliki z wierszy `--numstat`; wiersze `--raw` w tym samym wyniku nadają im stan A, D, M albo R. */
 function numstatLines(body: string): PatchFile[] {
   const files: PatchFile[] = [];
   for (const line of body.split("\n")) {
@@ -51,7 +53,7 @@ function numstatLines(body: string): PatchFile[] {
     const binary = match[1] === "-";
     files.push({ path: match[3] ?? "", from: "", status: "M", binary, header: [], hunks: [], added: binary ? 0 : Number(match[1]), removed: binary ? 0 : Number(match[2]) });
   }
-  return files;
+  return applyRaw(files, rawLines(body));
 }
 
 function parseLog(output: string): LogEntry[] {
@@ -202,7 +204,7 @@ function showFailure(rev: string, stderr: string): ToolError {
 
 async function showRevision(git: Git, root: string, rev: string, paths: string[], input: Input, suffix: string): Promise<{ body: string; data: Record<string, unknown> }> {
   const statOnly = flag(input, "stat");
-  const shape = statOnly ? ["--numstat"] : ["-U" + String(integer(input, "context", 3))];
+  const shape = statOnly ? ["--raw", "--numstat"] : ["-U" + String(integer(input, "context", 3))];
   const done = await git.exec(root, ["show", ...DIFF_FLAGS, "-M", "--format=" + SHOW_FORMAT, ...shape, "--end-of-options", git.revision(rev) + "^{commit}", "--", ...git.specs(paths)]);
   if (done.code !== 0) throw showFailure(rev, done.stderr);
   const output = done.stdout;

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -313,11 +314,67 @@ function renderFiles(files: PatchFile[], options: RenderOptions = {}): string {
   return lines.join("\n");
 }
 
-/** Czyta wynik `--numstat -z` jako pliki bez fragmentów. */
+/** Stan pliku z wiersza `--raw`: litera stanu i ścieżki. */
+interface RawEntry {
+  status: FileStatus;
+  from: string;
+  path: string;
+}
+
+/** Litera stanu `--raw` jako stan pliku; kopia jest plikiem nowym, a zmiana typu zmianą. */
+function rawStatus(code: string): FileStatus {
+  const letter = code.charAt(0);
+  if (letter === "C") return "A";
+  return letter === "A" || letter === "D" || letter === "R" ? letter : "M";
+}
+
+/** Nadaje plikom stan z wierszy `--raw`, które git podaje w tej samej kolejności co `--numstat`; przy innej liczbie wierszy stan pozostaje. */
+function applyRaw(files: PatchFile[], raw: readonly RawEntry[]): PatchFile[] {
+  if (raw.length !== files.length) return files;
+  for (const [index, file] of files.entries()) {
+    const entry = raw[index];
+    if (entry === undefined) continue;
+    file.status = entry.status;
+    if (entry.status === "R") {
+      file.from = entry.from;
+      file.path = entry.path;
+    }
+  }
+  return files;
+}
+
+/** Wiersze `--raw` wyniku bez `-z`: metadane, tabulator i ścieżka albo dwie ścieżki przy zmianie nazwy. */
+function rawLines(body: string): RawEntry[] {
+  const entries: RawEntry[] = [];
+  for (const line of body.split("\n")) {
+    const match = /^:\d+ \d+ \w+ \w+ ([A-Z])\d*\t([^\t]+)(?:\t([^\t]+))?$/.exec(line);
+    if (match === null) continue;
+    const status = rawStatus(match[1] ?? "");
+    entries.push({ status, from: match[3] === undefined ? "" : (match[2] ?? ""), path: match[3] ?? match[2] ?? "" });
+  }
+  return entries;
+}
+
+/** Wiersz `--raw` wyniku `-z`: metadane, a w kolejnych rekordach ścieżka albo dwie ścieżki przy zmianie nazwy i kopii. */
+function rawRecord(records: readonly string[], index: number): { entry: RawEntry; used: number } {
+  const code = (records[index] ?? "").split(" ").at(-1) ?? "";
+  const status = rawStatus(code);
+  if (code.startsWith("R") || code.startsWith("C")) return { entry: { status, from: records[index + 1] ?? "", path: records[index + 2] ?? "" }, used: 2 };
+  return { entry: { status, from: "", path: records[index + 1] ?? "" }, used: 1 };
+}
+
+/** Czyta wynik `--numstat -z` jako pliki bez fragmentów; z wierszami `--raw` w tym samym wyniku pliki dostają stan A, D, M albo R. */
 function parseNumstat(output: string): PatchFile[] {
   const files: PatchFile[] = [];
+  const raw: RawEntry[] = [];
   const records = output.split("\0");
   for (let index = 0; index < records.length; index += 1) {
+    if (/^:\d/.test(records[index] ?? "")) {
+      const { entry, used } = rawRecord(records, index);
+      raw.push(entry);
+      index += used;
+      continue;
+    }
     const match = /^(-|\d+)\t(-|\d+)\t(.*)$/s.exec(records[index] ?? "");
     if (match === null) continue;
     const binary = match[1] === "-";
@@ -330,12 +387,12 @@ function parseNumstat(output: string): PatchFile[] {
     }
     files.push(file);
   }
-  return files;
+  return applyRaw(files, raw);
 }
 
 function fileData(file: PatchFile): Record<string, unknown> {
   return { path: file.path, from: file.from, status: file.status, binary: file.binary, added: file.added, removed: file.removed, hunks: file.hunks.length };
 }
 
-export { splitPatch, partialHunk, addedLines, noiseKind, fileLabel, hunkHash, hunkId, buildPatch, markMoved, hunksInRange, totals, renderFiles, parseNumstat, fileData };
+export { splitPatch, partialHunk, addedLines, noiseKind, fileLabel, hunkHash, hunkId, buildPatch, markMoved, hunksInRange, totals, renderFiles, parseNumstat, rawLines, applyRaw, fileData };
 export type { Hunk, PatchFile, FileStatus, AddedLine, RenderOptions };

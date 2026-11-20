@@ -1,14 +1,17 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
 
 import type { ToolResult } from "../core/index.ts";
-import { clientValue, flagOf, invalid, numberOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
+import { clientValue, flagOf, invalid, numberOf, profileOf, runClient, serverPath, studioProfile, textOf } from "./call.ts";
 import type { Call } from "./call.ts";
 import { CLIENT_FLAGS, CLIENT_OPERATIONS, STUDIO_PROFILES } from "./names.ts";
 import { clientOutcome, compact, failure, isRecord, parseJson } from "./output.ts";
 import type { Json } from "./output.ts";
+import { idleName } from "./idle.ts";
 import { describeImage, sessionImagePath } from "./screen.ts";
+import { moveSandbox } from "./state.ts";
 
 /** Opcje renderu pliku `.blend`, HyperFrames i `.kdenlive` jako pary flaga–wartość. */
 function renderOptions(call: Call): string[] {
@@ -90,6 +93,17 @@ async function toolPreview(call: Call): Promise<ToolResult> {
   return { text: links.length === 0 ? compact(response) : links.map(([key, value]) => key + ": " + String(value)).join("\n"), data: { response } };
 }
 
+/**
+ * Stan sandboxa po zmianie profilu: wpis przechodzi pod klucz nowego profilu, a zadanie zegara starego profilu jest usuwane.
+ * Wejście wywołania wskazuje odtąd nowy profil, więc koniec operacji ustawia zegar bezczynności nowego klucza.
+ */
+function followProfile(call: Call, next: string): void {
+  const previous = moveSandbox(call.context, call.vmSession, profileOf(call), next);
+  if (previous === undefined) return;
+  call.context.deferred.cancel(idleName(call.pool, call.vmSession, previous));
+  call.input["profile"] = next;
+}
+
 /** Zmienia narzędzie główne sandboxa i potwierdza gotowość sesji stanem puli. */
 async function toolProfile(call: Call): Promise<ToolResult> {
   const next = textOf(call.input, "new_profile");
@@ -97,6 +111,7 @@ async function toolProfile(call: Call): Promise<ToolResult> {
   if (value === undefined) throw invalid("Pole new_profile przyjmuje: " + Object.keys(STUDIO_PROFILES).join(", ") + ".");
   const result = await runClient(call, [CLIENT_OPERATIONS.changeProfile, value, ...studioProfile(call)], call.settings.numbers.RUN_TIMEOUT_S);
   if (result.code !== 0) return failure(result);
+  followProfile(call, next);
   const status = await runClient({ ...call, input: { profile: next } }, [CLIENT_OPERATIONS.status, CLIENT_FLAGS.profile, value], call.settings.numbers.STATUS_TIMEOUT_S);
   const state = status.code === 0 ? parseJson(status.stdout) : undefined;
   const sessions = isRecord(state) && Array.isArray(state["sesje"]) ? state["sesje"].filter(isRecord) : [];

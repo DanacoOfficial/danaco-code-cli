@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -5,7 +6,7 @@
 import { statSync } from "node:fs";
 import { ToolError, defineCommandTool, errorText } from "../core/index.ts";
 import type { JsonSchemaProperty, ToolContext, ToolResult } from "../core/index.ts";
-import { SHARED, present, taskData, taskLine, verbosityOf } from "./render.ts";
+import { SHARED, checkFields, present, taskData, taskLine, verbosityOf } from "./render.ts";
 import { checkCommand, runTask, tickTask } from "./run.ts";
 import { formatMoment, parseMoment, parseSchedule } from "./schedule.ts";
 import { schedulerFor } from "./scheduler.ts";
@@ -114,6 +115,8 @@ async function createTask(input: Record<string, unknown>, context: ToolContext):
   const alarm = command === null ? "" : commandAlarmText(context, command, intended);
   if (alarm !== "") return { text: alarm, isError: true, data: { created: false, alarm: true } };
   const draft = buildDefinition(input, context, scheduler, now);
+  const preview: TaskDefinition = { id: "cron-0", ...draft, intended };
+  checkFields(input, [taskData(preview, { ...emptyRuntime(), next_run: scheduler.first(preview, now) }, now)]);
   requireCapacity(scheduler);
   if (command !== null) await requireConsent(input, command, context);
   const definition: TaskDefinition = { id: scheduler.store.nextId(), ...draft, intended };

@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -8,7 +9,7 @@ import { invalid, listOf, profileOf, runClient, studioProfile, textOf } from "./
 import type { Call } from "./call.ts";
 import { CLIENT_OPERATIONS, toolName } from "./names.ts";
 import { shortHash } from "./output.ts";
-import { findMachine, forgetMachine, loadState, updateCallMachine } from "./state.ts";
+import { findMachine, forgetMachine, loadState, machineKey, updateCallMachine } from "./state.ts";
 import type { MachineRecord } from "./state.ts";
 import { fetchPaths } from "./transfer.ts";
 
@@ -16,13 +17,18 @@ const MINUTE_MS = 60_000;
 /** Przedrostek nazwy zadania odroczonego rdzenia, które zatrzymuje sesję po bezczynności. */
 const IDLE_PREFIX = "vm-ttl-";
 
-/** Nazwa zadania odroczonego sesji maszyny; skrót zastępuje znaki niedozwolone w nazwie zadania. */
-function idleName(pool: string, vmSession: string): string {
-  return IDLE_PREFIX + pool + "-" + shortHash(vmSession, 12);
+/** Nazwa zadania odroczonego sesji maszyny (w puli studia także profilu); skrót zastępuje znaki niedozwolone w nazwie zadania. */
+function idleName(pool: string, vmSession: string, profile = ""): string {
+  const sandbox = pool === "design-studio" && profile !== "" ? "/" + profile : "";
+  return IDLE_PREFIX + pool + "-" + shortHash(vmSession + sandbox, 12);
+}
+
+function machineIdleName(machine: MachineRecord): string {
+  return idleName(machine.pool, machine.vmSession, machine.profile);
 }
 
 function labelOf(machine: MachineRecord): string {
-  return machine.pool + "/" + machine.vmSession;
+  return machineKey(machine.pool, machine.vmSession, machine.profile);
 }
 
 /** Operacje w toku nie starsze niż najdłuższa operacja; starsze wpisy pochodzą z przerwanych wywołań. */
@@ -51,7 +57,7 @@ function idleInput(machine: MachineRecord): Record<string, unknown> {
  */
 function armIdle(call: Call, delayMs?: number): string {
   const machine = findMachine(call.context, call.pool, call.vmSession, profileOf(call));
-  const name = idleName(call.pool, call.vmSession);
+  const name = idleName(call.pool, call.vmSession, machine?.profile ?? profileOf(call));
   if (machine === undefined || machine.ttlMin === null) {
     call.context.deferred.cancel(name);
     return "";
@@ -105,8 +111,8 @@ async function stopExpired(call: Call, machine: MachineRecord): Promise<IdleOutc
   const result = await runClient(other, [CLIENT_OPERATIONS.stop, ...studioProfile(other)], call.settings.numbers.STOP_TIMEOUT_S);
   const stopped = result.code === 0;
   if (stopped) {
-    forgetMachine(call.context, machine.pool, machine.vmSession);
-    call.context.deferred.cancel(idleName(machine.pool, machine.vmSession));
+    forgetMachine(call.context, machine.pool, machine.vmSession, machine.profile);
+    call.context.deferred.cancel(machineIdleName(machine));
   }
   call.context.audit({ event: "vm_idle_stop", pool: machine.pool, vm_session: machine.vmSession, ok: stopped });
   return { text: (stopped ? "samoczynnie zatrzymano " : "nie udało się zatrzymać ") + labelOf(machine) + " (bezczynność ponad " + String(machine.ttlMin) + " min)" + fetched, stopped };
@@ -136,12 +142,9 @@ async function idleStop(call: Call): Promise<ToolResult> {
  * (limit zadań rdzenia albo stan sprzed wprowadzenia zegara); zwraca wiersze informacji do wyniku.
  */
 async function sweepIdle(call: Call): Promise<string[]> {
+  const own = idleName(call.pool, call.vmSession, findMachine(call.context, call.pool, call.vmSession, profileOf(call))?.profile ?? profileOf(call));
   const expired = Object.values(loadState(call.context).machines).filter(
-    (machine) =>
-      machine.ttlMin !== null &&
-      !(machine.pool === call.pool && machine.vmSession === call.vmSession) &&
-      idleLeftMs(call, machine) < 0 &&
-      call.context.deferred.get(idleName(machine.pool, machine.vmSession)) === undefined,
+    (machine) => machine.ttlMin !== null && machineIdleName(machine) !== own && idleLeftMs(call, machine) < 0 && call.context.deferred.get(machineIdleName(machine)) === undefined,
   );
   const notes: string[] = [];
   for (const machine of expired) notes.push((await stopExpired(call, machine)).text);

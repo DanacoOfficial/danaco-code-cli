@@ -112,7 +112,7 @@ async function runDiff(input: Input, context: ToolContext): Promise<ToolResult> 
   const symbol = text(input, "symbol");
   const wordDiff = flag(input, "word_diff");
   let collected: Collected;
-  if (statOnly && symbol === "") collected = await collectNumstat(git, root, ["diff", ...diffFlags(input), "--numstat", "-z", ...tail]);
+  if (statOnly && symbol === "") collected = await collectNumstat(git, root, ["diff", ...diffFlags(input), "--raw", "--numstat", "-z", ...tail]);
   else {
     const shape = ["-U" + String(integer(input, "context", 3)), ...(flag(input, "function_context") ? ["-W"] : []), ...(wordDiff ? ["--word-diff=plain"] : [])];
     collected = await collectPatch(git, root, ["diff", ...diffFlags(input), ...shape, ...tail]);
