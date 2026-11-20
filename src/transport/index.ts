@@ -55,6 +55,7 @@ function transportFor(descriptor: TargetDescriptor, deps: TransportDeps = {}): E
       target: descriptor,
       ...(deps.host !== undefined ? { host: deps.host } : {}),
       ...(deps.sshProgram !== undefined ? { sshProgram: deps.sshProgram } : {}),
+      ...(deps.env !== undefined ? { env: deps.env } : {}),
     });
   return new CloudTransport({
     target: descriptor,

@@ -28,6 +28,8 @@ import type {
   TransportFs,
 } from "./transport.ts";
 import type { SshTargetDescriptor } from "../config/targets.ts";
+import type { EnvSource } from "../config/env.ts";
+import { inheritAccessKey, isSecretEnvName } from "../auth/access-key-inherit.ts";
 
 /**
  * Cytuje wartość do bezpiecznego użycia w powłoce zgodnej z POSIX, otaczając ją apostrofami i
@@ -51,6 +53,8 @@ interface SshTransportOptions {
   target: SshTargetDescriptor;
   host?: ExecutionTransport;
   sshProgram?: string;
+  /** Źródło zmiennych środowiskowych, z którego wynika klucz dostępu przekazywany instancji zdalnej; domyślnie `process.env`. */
+  env?: EnvSource;
 }
 
 /**
@@ -150,6 +154,7 @@ class SshTransport implements ExecutionTransport {
   readonly fs: TransportFs;
   readonly #host: ExecutionTransport;
   readonly #sshProgram: string;
+  readonly #env: EnvSource;
 
   /**
    * Tworzy transport SSH dla zadanego celu.
@@ -161,6 +166,7 @@ class SshTransport implements ExecutionTransport {
     this.descriptor = options.target;
     this.#host = options.host ?? new LocalTransport();
     this.#sshProgram = options.sshProgram ?? "ssh";
+    this.#env = options.env ?? process.env;
     this.fs = createPosixFs((command, runOptions) => this.#runShell(command, runOptions));
   }
 
@@ -237,9 +243,30 @@ class SshTransport implements ExecutionTransport {
   spawn(request: SpawnRequest): Promise<SpawnOutcome> {
     if (request.argv[0] === undefined)
       throw new TransportError("ERR_TRANSPORT_EMPTY_ARGV", "żądanie uruchomienia procesu nie zawiera programu");
-    const remote = this.#buildCommand(request.argv, request.cwd, request.env);
+    return this.#spawnWithSecrets(request);
+  }
+
+  /**
+   * Uruchamia proces zdalny, przekazując klucz dostępu konta Danaco i inne sekrety środowiska przez
+   * standardowe wejście powłoki zdalnej, a nie w wierszu poleceń klienta SSH: wiersz polecenia jest
+   * widoczny na liście procesów obu hostów i w dziennikach serwera SSH. Powłoka zdalna odczytuje
+   * sekrety z początku standardowego wejścia, eksportuje je i dopiero wtedy uruchamia program, który
+   * dostaje resztę wejścia.
+   */
+  async #spawnWithSecrets(request: SpawnRequest): Promise<SpawnOutcome> {
+    const inherited = await inheritAccessKey(request.env, this.#env);
+    const plain: Record<string, string | undefined> = {};
+    const secrets: Array<[string, string]> = [];
+    for (const [name, value] of Object.entries(inherited ?? {})) {
+      if (value === undefined) continue;
+      if (isSecretEnvName(name)) secrets.push([name, value]);
+      else plain[name] = value;
+    }
+    const prefix = secrets.map(([name]) => "IFS= read -r " + name + " && export " + name + "; ").join("");
+    const remote = prefix + this.#buildCommand(request.argv, request.cwd, inherited === undefined ? undefined : plain);
+    const stdin = secrets.length === 0 ? request.stdin : secrets.map(([, value]) => value + "\n").join("") + (request.stdin ?? "");
     return this.#runShell(remote, {
-      ...(request.stdin !== undefined ? { stdin: request.stdin } : {}),
+      ...(stdin !== undefined ? { stdin } : {}),
       ...(request.timeoutMs !== undefined ? { timeoutMs: request.timeoutMs } : {}),
       ...(request.signal !== undefined ? { signal: request.signal } : {}),
       ...(request.onLine !== undefined ? { onLine: request.onLine } : {}),
