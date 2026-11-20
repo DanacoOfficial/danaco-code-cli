@@ -678,7 +678,7 @@ test("a delivery event that arrived during a turn starts the next turn right aft
 
 test("a delivery event is written as a tool_delivery row also when no turn is running", async () => {
   const { engine } = wakingEngine([], []);
-  let deliver: (delivered: Delivered) => void = () => {};
+  let deliver: (delivered: Delivered, inContext: boolean) => void = () => {};
   let detached = false;
   engine.onDelivery = (listener) => {
     deliver = listener;
@@ -686,12 +686,28 @@ test("a delivery event is written as a tool_delivery row also when no turn is ru
   };
   const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
   await new Promise((resolve) => setTimeout(resolve, 5));
-  deliver(toDelivered({ type: "result", id: "work-7", tool: "Bash", command: null, at: 5, text: "body", state: "done", isError: false, chars: 4, omitted: 0, resultPath: "/session/native/results/work-7.txt", durationMs: 3 }));
+  deliver(toDelivered({ type: "result", id: "work-7", tool: "Bash", command: null, at: 5, text: "body", state: "done", isError: false, chars: 4, omitted: 0, resultPath: "/session/native/results/work-7.txt", durationMs: 3 }), true);
   input.close();
   expect(await done).toBe(0);
   const row = rows.find((candidate) => candidate.subtype === "tool_delivery") as Row;
   expect(row).toMatchObject({ type: "system", work_id: "work-7", tool: "Bash", event: "result", state: "done", is_error: false, in_context: true, session_id: "session-1" });
   expect(detached).toBe(true);
+});
+
+test("an escalation for the Operator is written as a tool_delivery row outside the agent context", async () => {
+  const { engine } = wakingEngine([], []);
+  let deliver: (delivered: Delivered, inContext: boolean) => void = () => {};
+  engine.onDelivery = (listener) => {
+    deliver = listener;
+    return () => {};
+  };
+  const { input, rows, done } = harness(replyOk, { createEngine: async () => engine });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  deliver(toDelivered({ type: "escalation", id: "escalation-1", tool: "SubverAssist", command: null, at: 5, text: "naruszenie pieczęci", role: "operator", topic: "integrity", chars: 19 }), false);
+  input.close();
+  expect(await done).toBe(0);
+  const row = rows.find((candidate) => candidate.subtype === "tool_delivery") as Row;
+  expect(row).toMatchObject({ work_id: "escalation-1", event: "escalation", view_kind: "escalation", in_context: false });
 });
 
 test("a local slash command answers without a model turn and applies its effect", async () => {
