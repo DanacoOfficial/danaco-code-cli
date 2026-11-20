@@ -7,7 +7,11 @@
 // żądaniem sterującym `can_use_tool` z sugestiami. Odpowiedź klienta stosuje aktualizacje uprawnień,
 // a odmowy są zapisywane do wyniku tury.
 
+import { randomUUID } from "node:crypto";
 import type { PermissionRuntime } from "../permissions/context.ts";
+import { permissionEntry } from "../session/resume.ts";
+import type { PermissionEntry } from "../session/resume.ts";
+import { hostApproved } from "../session/rewind.ts";
 import { formatWireUpdate } from "../permissions/updates.ts";
 import { permissionFromRuntime } from "../tools/permission-adapter.ts";
 import type { GatedDecision } from "../tools/permission-adapter.ts";
@@ -44,6 +48,9 @@ interface GateDeps {
   signal: () => AbortSignal | undefined;
   sector: SectorPort;
   logError?: (text: string) => void;
+  /** Wpis transkryptu sesji; pytanie o zgodę zapisuje stany `asked`, `answered` i `withdrawn`. */
+  record?: (entry: PermissionEntry) => void;
+  nextId?: () => string;
 }
 
 /** Aktualizacje klienta przechodzą rozbiór i walidację sektora; zwracany jest opis błędu albo nic. */
@@ -84,10 +91,24 @@ function askBody(request: PermissionRequest, decision: GatedDecision, toolUseId:
   };
 }
 
-async function askClient(deps: GateDeps, request: PermissionRequest, decision: GatedDecision, toolUseId: string): Promise<PermissionDecision> {
+/** Pytanie i odpowiedź trafiają do transkryptu: pytanie bez odpowiedzi wycofuje wznowienie sesji. */
+async function askedClient(deps: GateDeps, request: PermissionRequest, decision: GatedDecision, toolUseId: string): Promise<PermissionResult> {
   const signal = deps.signal();
-  const options = { parse: parsePermissionResult, ...(signal ? { signal } : {}) };
-  const answer = await deps.requests.send(askBody(request, decision, toolUseId), options);
+  const requestId = deps.nextId?.() ?? randomUUID();
+  const pending = { requestId, toolUseId, tool: request.tool };
+  deps.record?.(permissionEntry(pending, "asked"));
+  try {
+    const answer = await deps.requests.send(askBody(request, decision, toolUseId), { parse: parsePermissionResult, requestId, ...(signal ? { signal } : {}) });
+    deps.record?.(permissionEntry(pending, "answered"));
+    return answer;
+  } catch (failure) {
+    deps.record?.(permissionEntry(pending, "withdrawn"));
+    throw failure;
+  }
+}
+
+async function askClient(deps: GateDeps, request: PermissionRequest, decision: GatedDecision, toolUseId: string): Promise<PermissionDecision> {
+  const answer = await askedClient(deps, request, decision, toolUseId);
   deps.sector.recordOperatorDecision(answer.behavior === "allow");
   if (answer.behavior !== "allow") {
     recordDenial(deps.state, request, toolUseId);
@@ -100,6 +121,7 @@ async function askClient(deps: GateDeps, request: PermissionRequest, decision: G
 
 function createPermissionGate(deps: GateDeps) {
   return async (request: PermissionRequest): Promise<PermissionDecision> => {
+    if (hostApproved(request)) return { behavior: "allow" };
     const toolUseId = deps.currentToolUseId();
     try {
       const decision = await deps.sector.evaluate(request);

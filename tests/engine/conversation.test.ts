@@ -3,14 +3,16 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy sterowania rozmową: tury, zatrzymanie tury w toku, odcięcie i przywrócenie końca rozmowy, kompakcja.
+// Testy sterowania rozmową: tury, zatrzymanie tury w toku, odcięcie i przywrócenie końca rozmowy przez
+// liście łańcucha transkryptu, gałęzie sesji zapisanych w `history.json`, kompakcja i kontynuacja tury.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeliveryInbox, LoopSignals, TurnDriver, conversationFor, createConversation, loopSignals, registerConversation, releaseConversation, releaseLoopSignals } from "../../src/engine/index.ts";
-import type { ConversationControl, LoopEvents, LoopResult } from "../../src/engine/index.ts";
+import type { ConversationControl, LoopEvents, LoopResult, TurnRecord } from "../../src/engine/index.ts";
+import type { ConversationLedger } from "../../src/engine/conversation.ts";
 import type { MessageParam } from "../../src/sdk/types.ts";
 import { loopBinding } from "../../src/tools/bindings/loop.ts";
 import { say, until } from "./helpers.ts";
@@ -18,7 +20,7 @@ import { say, until } from "./helpers.ts";
 let dir = "";
 let history: MessageParam[] = [];
 let injected: string[] = [];
-let saves = 0;
+let restoredLeaves: string[] = [];
 let compactions = 0;
 let behavior: (events: LoopEvents, signal: AbortSignal) => Promise<LoopResult>;
 let driver: TurnDriver;
@@ -32,11 +34,25 @@ async function reply(): Promise<LoopResult> {
   return { end: "completed", turns: 1, last: answer };
 }
 
+/** Rejestr liści zastępujący transkrypt: każde odcięcie zachowuje pełną rozmowę sprzed odcięcia pod nowym liściem. */
+function memoryLedger(): ConversationLedger {
+  const leaves = new Map<string, { messages: MessageParam[]; turns: TurnRecord[] }>();
+  return {
+    cut(cut) {
+      const leaf = "leaf-" + String(leaves.size + 1);
+      leaves.set(leaf, structuredClone({ messages: [...history, ...cut.messages], turns: [...driver.turns(), ...cut.turns] }));
+      return leaf;
+    },
+    chain: (leaf) => (leaves.has(leaf) ? structuredClone(leaves.get(leaf)) : undefined),
+    restore: (leaf) => void restoredLeaves.push(leaf),
+  };
+}
+
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "danaco-conversation-"));
   history = [];
   injected = [];
-  saves = 0;
+  restoredLeaves = [];
   compactions = 0;
   behavior = reply;
   driver = new TurnDriver({
@@ -53,7 +69,7 @@ beforeEach(() => {
     compacted: () => void compactions++,
     graceMs: 1,
   });
-  conversation = createConversation({ driver, dir: () => dir, inject: (message) => void injected.push(message), saved: () => void saves++, now: () => 1000 });
+  conversation = createConversation({ driver, ledger: memoryLedger(), dir: () => dir, inject: (message) => void injected.push(message) });
 });
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -69,32 +85,69 @@ test("the conversation lists the turns of the Operator with their messages and t
   expect(turns.every((turn) => turn.endedAt !== null && turn.endedAt >= turn.startedAt)).toBe(true);
 });
 
-test("truncating removes the turn and the later ones and keeps the removed part in the session directory", async () => {
+test("truncating removes the turn and the later ones and returns the leaf of the chain before the cut without a branches directory", async () => {
   await threeTurns();
   const cut = await conversation.truncate(2);
-  expect(cut.removed).toBe(2);
-  expect(cut.branch).toStartWith(join(dir, "branches") + "/");
-  expect(existsSync(cut.branch ?? "")).toBe(true);
+  expect(cut).toEqual({ branch: "leaf-1", removed: 2 });
+  expect(existsSync(join(dir, "branches"))).toBe(false);
   expect(history).toHaveLength(2);
   expect(conversation.turns().map((turn) => turn.number)).toEqual([1]);
-  expect(saves).toBe(1);
   expect(await conversation.truncate(7)).toEqual({ branch: null, removed: 0 });
 });
 
-test("restoring a kept part replaces the end of the conversation and keeps the replaced part", async () => {
+test("restoring a leaf brings back its chain, records the restored leaf and keeps the replaced part as a leaf", async () => {
   await threeTurns();
   const before = structuredClone(history);
   const cut = await conversation.truncate(2);
   await driver.send("another two", {}, signal());
   const restored = await conversation.restore(cut.branch ?? "");
-  expect(restored.restored).toBe(true);
+  expect(restored).toEqual({ restored: true, branch: "leaf-2" });
   expect(history).toEqual(before);
+  expect(restoredLeaves).toEqual(["leaf-1"]);
   expect(conversation.turns().map((turn) => [turn.number, turn.message])).toEqual([[1, "one"], [2, "two"], [3, "three"]]);
   const again = await conversation.restore(restored.branch ?? "");
   expect(again.restored).toBe(true);
   expect(conversation.turns().map((turn) => turn.message)).toEqual(["one", "another two"]);
+  expect(await conversation.restore("leaf-unknown")).toEqual({ restored: false, branch: null });
+});
+
+test("a branch file of a session saved in history.json is grafted back as new messages of the chain", async () => {
+  await threeTurns();
+  const legacy = join(dir, "branches", "branch-1-1.json");
+  mkdirSync(join(dir, "branches"));
+  const kept = { index: 2, messages: [{ role: "user", content: "old two" }, { role: "assistant", content: "old answer" }], turns: [{ number: 2, message: "old two", startedAt: 1, endedAt: 2, index: 2 }] };
+  writeFileSync(legacy, JSON.stringify(kept));
+  const restored = await conversation.restore(legacy);
+  expect(restored).toEqual({ restored: true, branch: "leaf-1" });
+  expect(history.slice(2)).toEqual(kept.messages as MessageParam[]);
+  expect(conversation.turns().map((turn) => turn.message)).toEqual(["one", "old two"]);
   expect(await conversation.restore(join(dir, "elsewhere.json"))).toEqual({ restored: false, branch: null });
 });
+
+test("continuing an interrupted turn keeps its number and appends the continuation to the last user message", async () => {
+  history.push({ role: "user", content: "run it" }, { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Read", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "lost" }] });
+  const records: TurnRecord[] = [{ number: 1, message: "run it", startedAt: 1, endedAt: null, index: 0 }];
+  const resumed = new TurnDriver({ ...driverHost(), turns: records });
+  await resumed.continueTurn([{ type: "text", text: "Continue from where you left off." }], undefined, {}, signal());
+  expect(history[2]).toEqual({ role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "lost" }, { type: "text", text: "Continue from where you left off." }] });
+  expect(records.map((record) => [record.number, record.endedAt !== null])).toEqual([[1, true]]);
+});
+
+function driverHost(): ConstructorParameters<typeof TurnDriver>[0] {
+  return {
+    history,
+    inbox: new DeliveryInbox(),
+    signals: new LoopSignals(),
+    now: () => Date.now(),
+    loop: (events, abort) => behavior(events, abort),
+    prompt: async (text) => ({ blocked: false, content: text }),
+    blocked: () => {},
+    finished: async () => {},
+    saved: async () => {},
+    background: () => 0,
+    graceMs: 1,
+  };
+}
 
 test("stopping interrupts the turn in progress and returns after it has ended", async () => {
   let ended = false;

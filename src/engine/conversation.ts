@@ -3,11 +3,14 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Sterowanie rozmową dla narzędzia SessionRewind: tury, zatrzymanie, odcięcie i przywrócenie końca rozmowy.
+// Sterowanie rozmową dla narzędzia SessionRewind i przewijania sesji: tury, zatrzymanie, odcięcie i
+// przywrócenie końca rozmowy. Odcięta część zostaje w transkrypcie poza łańcuchem; gałąź wskazuje
+// identyfikator liścia łańcucha sprzed odcięcia.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConversationCut, TurnDriver } from "./turns.ts";
+import type { MessageParam } from "../sdk/types.ts";
+import type { ConversationCut, TurnDriver, TurnRecord } from "./turns.ts";
 
 interface ConversationTurn {
   number: number;
@@ -25,58 +28,66 @@ interface ConversationControl {
   restore(branch: string): Promise<{ restored: boolean; branch: string | null }>;
 }
 
-interface ConversationOptions {
-  driver: TurnDriver;
-  /** Katalog sesji; odcięte części rozmowy leżą w jego podkatalogu `branches`. */
-  dir(): string;
-  /** Przekazuje wiadomość Operatora, która zaczyna nową turę. */
-  inject(message: string): void;
-  saved(): void;
-  now(): number;
+/** `cut` zwraca liść łańcucha sprzed odcięcia albo `null` bez zapisu rozmowy. */
+interface ConversationLedger {
+  cut(cut: ConversationCut): string | null;
+  chain(leaf: string): { messages: MessageParam[]; turns: TurnRecord[] } | undefined;
+  restore(leaf: string): void;
 }
 
-const BRANCHES_DIRECTORY = "branches";
+interface ConversationOptions {
+  driver: TurnDriver;
+  ledger: ConversationLedger;
+  /** Katalog sesji; gałęzie sesji zapisanych w `history.json` leżą w jego podkatalogu `branches`. */
+  dir(): string;
+  inject(message: string): void;
+}
+
+const LEGACY_BRANCHES = "branches";
 const controls = new Map<string, ConversationControl>();
 
+/** Odcięta część rozmowy sesji sprzed transkryptu JSONL, wskazana w rejestrze prób SessionRewind. */
+function legacyBranch(dir: string, branch: string): ConversationCut | undefined {
+  if (!branch.startsWith(join(dir, LEGACY_BRANCHES) + "/")) return undefined;
+  try {
+    const cut = JSON.parse(readFileSync(branch, "utf8")) as Partial<ConversationCut>;
+    return typeof cut.index === "number" && Array.isArray(cut.messages) && Array.isArray(cut.turns) ? (cut as ConversationCut) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function restoreLegacy(options: ConversationOptions, kept: ConversationCut): { restored: boolean; branch: string | null } {
+  if (kept.index > options.driver.length) return { restored: false, branch: null };
+  const replaced = options.ledger.cut(options.driver.cut(kept.index));
+  options.driver.graft(kept);
+  return { restored: true, branch: replaced };
+}
+
+function restoreLeaf(options: ConversationOptions, leaf: string): { restored: boolean; branch: string | null } {
+  const chain = options.ledger.chain(leaf);
+  if (chain === undefined) return { restored: false, branch: null };
+  const replaced = options.ledger.cut(options.driver.cut(0));
+  options.driver.graft({ index: 0, messages: chain.messages, turns: chain.turns });
+  options.ledger.restore(leaf);
+  return { restored: true, branch: replaced };
+}
+
 function createConversation(options: ConversationOptions): ConversationControl {
-  let counter = 0;
-  const keep = (cut: ConversationCut): string | null => {
-    if (cut.messages.length === 0) return null;
-    const directory = join(options.dir(), BRANCHES_DIRECTORY);
-    mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const path = join(directory, "branch-" + String(options.now()) + "-" + String(++counter) + ".json");
-    writeFileSync(path, JSON.stringify(cut), { mode: 0o600 });
-    return path;
-  };
-  const read = (branch: string): ConversationCut | undefined => {
-    if (!branch.startsWith(join(options.dir(), BRANCHES_DIRECTORY) + "/")) return undefined;
-    try {
-      const cut = JSON.parse(readFileSync(branch, "utf8")) as Partial<ConversationCut>;
-      return typeof cut.index === "number" && Array.isArray(cut.messages) && Array.isArray(cut.turns) ? (cut as ConversationCut) : undefined;
-    } catch {
-      return undefined;
-    }
-  };
   return {
     turns: () => options.driver.turns().map(({ number, message, startedAt, endedAt }) => ({ number, message, startedAt, endedAt })),
     stop: (reason) => options.driver.interrupt(reason),
     async truncate(turn) {
       const cut = options.driver.truncate(turn);
       if (cut === undefined) return { branch: null, removed: 0 };
-      const branch = keep(cut);
-      options.saved();
-      return { branch, removed: cut.turns.length };
+      return { branch: options.ledger.cut(cut), removed: cut.turns.length };
     },
     async inject(message) {
       options.inject(message);
     },
     async restore(branch) {
-      const kept = read(branch);
-      if (kept === undefined || kept.index > options.driver.length) return { restored: false, branch: null };
-      const replaced = keep(options.driver.cut(kept.index));
-      options.driver.graft(kept);
-      options.saved();
-      return { restored: true, branch: replaced };
+      const legacy = legacyBranch(options.dir(), branch);
+      return legacy === undefined ? restoreLeaf(options, branch) : restoreLegacy(options, legacy);
     },
   };
 }
@@ -94,4 +105,4 @@ function releaseConversation(sessionId: string): void {
 }
 
 export { conversationFor, createConversation, registerConversation, releaseConversation };
-export type { ConversationControl, ConversationOptions, ConversationTurn };
+export type { ConversationControl, ConversationLedger, ConversationOptions, ConversationTurn };

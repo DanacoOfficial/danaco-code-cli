@@ -3,10 +3,10 @@
 // Danaco Code
 // Version: 1.1.0
 //
-// Testy hosta poleceń ukośnikowych sprawdzają rozpoznanie poleceń i realizację efektów.
+// Testy hosta poleceń ukośnikowych sprawdzają rozpoznanie poleceń i realizację efektów, także poleceń sesji.
 
 import { expect, test } from "bun:test";
-import { createCommandRegistry } from "../../src/commands/index.ts";
+import { createBuiltinRegistry, createCommandRegistry } from "../../src/commands/index.ts";
 import type { Command, CommandResult } from "../../src/commands/index.ts";
 import { runSlash, snapshot } from "../../src/launcher/slash.ts";
 import type { SlashHost } from "../../src/launcher/slash.ts";
@@ -152,4 +152,99 @@ test("the snapshot lists the commands, tools and every MCP server of the session
     { name: "broken", status: "failed" },
   ]);
   expect(context.sessionId).toBe("s-1");
+});
+
+function sessionHost(confirmed: boolean[] = []): { host: SlashHost; forks: string[]; started: [string, string][]; titles: unknown[]; rewinds: [number, string][] } {
+  const forks: string[] = [];
+  const started: [string, string][] = [];
+  const titles: unknown[] = [];
+  const rewinds: [number, string][] = [];
+  const sessions = [
+    { sessionId: "s-1", title: "plan", lastActivity: 2 },
+    { sessionId: "s-0", title: "older", lastActivity: 1 },
+  ];
+  const base = host();
+  const engine: SlashHost["engine"] = {
+    ...base.engine,
+    rewind: {
+      list: async () => "Turns:\n  1. first",
+      preview: async (turn) => (turn === 9 ? { ok: false, text: "Tura 9 nie istnieje.", data: {} } : { ok: true, text: "preview of turn " + String(turn), data: { point: "cp-0" } }),
+      turn: async (turn, mode) => {
+        rewinds.push([turn, mode]);
+        return mode === "code" ? { ok: true, text: "files restored" } : { ok: true, text: "rewound", prefill: "second question" };
+      },
+    },
+    record: (entry) => void titles.push(entry),
+  };
+  const answers = [...confirmed];
+  return {
+    forks,
+    started,
+    titles,
+    rewinds,
+    host: {
+      ...base,
+      engine,
+      registry: createBuiltinRegistry(),
+      confirm: async () => answers.shift() ?? false,
+      sessions: {
+        directory: () => ({
+          recent: (limit) => sessions.slice(0, limit),
+          find: (value) => sessions.filter((session) => session.sessionId === value || session.title === value),
+          titles: () => new Set(["plan (Branch)"]),
+        }),
+        fork: async (source, transition) => {
+          forks.push(source + ":" + transition);
+          return "s-" + String(forks.length + 1);
+        },
+        startTurn: (sessionId, prompt) => {
+          started.push([sessionId, prompt]);
+          return true;
+        },
+      },
+    },
+  };
+}
+
+test("/resume lists the sessions, switches to a named one and reports an unknown identifier", async () => {
+  const { host: session } = sessionHost();
+  const listed = await runSlash(session, "/resume");
+  expect(listed?.kind).toBe("text");
+  if (listed?.kind === "text") expect(listed.text).toContain("s-0  older");
+  expect(await runSlash(session, "/resume older")).toEqual({ kind: "switch", sessionId: "s-0", text: "Resumed session s-0 (older)." });
+  expect(await runSlash(session, "/continue s-0")).toMatchObject({ kind: "switch", sessionId: "s-0" });
+  expect(await runSlash(session, "/resume nowhere")).toEqual({ kind: "text", text: "No conversation found with session ID: nowhere" });
+  const { sessions: _sessions, ...bare } = session;
+  expect(await runSlash(bare, "/resume s-0")).toEqual({ kind: "text", text: "Session commands are not available in this session." });
+});
+
+test("/fork copies the conversation and stays, /branch copies it under a free title and switches", async () => {
+  const { host: session, forks, started } = sessionHost();
+  expect(await runSlash(session, "/fork")).toEqual({ kind: "text", text: "Forked conversation into session s-2. Resume it with: /resume s-2" });
+  const prompted = await runSlash(session, "/fork write the tests");
+  expect(prompted?.kind === "text" ? prompted.text : "").toContain("runs in the forked session in the background");
+  expect(started).toEqual([["s-3", "write the tests"]]);
+  expect(await runSlash(session, "/branch")).toEqual({
+    kind: "switch",
+    sessionId: "s-4",
+    title: "plan (Branch 2)",
+    text: 'Branched conversation "plan (Branch 2)". You are now in the new branch (session s-4). Use /resume s-1 to return to the original, or run danaco-code -r s-1 in a new terminal.',
+  });
+  expect(forks).toEqual(["s-1:fork", "s-1:fork", "s-1:branch"]);
+});
+
+test("/rewind lists the turns, asks before rewinding and fills the input line with the message of the cut turn", async () => {
+  const { host: session, rewinds } = sessionHost([false, true, true]);
+  expect(await runSlash(session, "/rewind")).toEqual({ kind: "text", text: "Turns:\n  1. first" });
+  expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "text", text: "Rewind cancelled." });
+  expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "prefill", text: "rewound", prefill: "second question" });
+  expect(await runSlash(session, "/undo 2 code")).toEqual({ kind: "text", text: "files restored" });
+  expect(await runSlash(session, "/rewind 9")).toEqual({ kind: "text", text: "Rewind not possible: Tura 9 nie istnieje." });
+  expect(rewinds).toEqual([[2, "both"], [2, "code"]]);
+});
+
+test("/rename appends the title of the session", async () => {
+  const { host: session, titles } = sessionHost();
+  expect(await runSlash(session, "/rename build fixes")).toEqual({ kind: "text", text: "Zmieniono nazwę sesji na build fixes." });
+  expect(titles).toEqual([{ type: "custom-title", customTitle: "build fixes", source: "user" }]);
 });
