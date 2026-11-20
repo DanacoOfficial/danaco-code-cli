@@ -146,6 +146,13 @@ async function createTask(input: Record<string, unknown>, context: ToolContext):
 
 const TASK_ID: JsonSchemaProperty = { type: "string", pattern: ID_PATTERN, description: "Identyfikator zadania (cron-N). Domyślnie brak (wymagany)." };
 
+/**
+ * Definicja narzędzia CronCreate, które tworzy zadanie harmonogramu sesji (cykliczne albo
+ * jednorazowe), uruchamia je ręcznie na żądanie oraz obsługuje termin zgłaszany przez zegar.
+ * Parametry wejściowe opisuje schemat narzędzia; wynikiem jest opis utworzonego zadania w formacie
+ * tekstowym lub strukturalnym. Błędy argumentów są zgłaszane jako `ToolError`, a efektem ubocznym
+ * jest zapis definicji zadania w magazynie harmonogramu oraz wpis w dzienniku audytu.
+ */
 const cronCreate = defineCommandTool({
   name: TOOL,
   description:
