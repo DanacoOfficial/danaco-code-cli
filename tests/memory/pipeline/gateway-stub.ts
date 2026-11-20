@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { createEngine } from "../../../src/engine/index.ts";
 import type { EngineHooks } from "../../../src/hooks/engine-hooks.ts";
 import type { DispatchResult, HookTarget } from "../../../src/hooks/types.ts";
+import type { ViewModel } from "../../../src/view/index.ts";
 
 type Row = Record<string, unknown>;
 
@@ -76,6 +77,7 @@ interface PipelineOptions {
   project?: Record<string, string>;
   home?: Record<string, string>;
   hooks?: HookScript;
+  emit?(view: ViewModel): void;
 }
 
 interface PipelineSession {
@@ -281,7 +283,7 @@ async function startPipelineSession(script: Script, options: PipelineOptions = {
     ...options.env,
   };
   const hookCalls: HookCall[] = [];
-  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls, options.hooks) });
+  const engine = await createEngine({ env, cwd, permission: async () => ({ behavior: "allow" }), hooks: recordingHooks(hookCalls, options.hooks), ...(options.emit && { emit: options.emit }) });
   const close = async (): Promise<void> => {
     await engine.close("memory pipeline test finished");
     gateway.stop();
