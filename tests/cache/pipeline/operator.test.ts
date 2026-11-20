@@ -10,13 +10,12 @@ import { afterEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createBuiltinRegistry } from "../../../src/commands/index.ts";
-import { createEngine } from "../../../src/engine/index.ts";
 import type { Engine } from "../../../src/engine/index.ts";
 import { runSlash } from "../../../src/launcher/slash.ts";
 import { runService } from "../../../src/service/runner.ts";
 import { readServiceConfig } from "../../../src/service/keys.ts";
 import { systemClock } from "../../../src/shared/index.ts";
-import { cacheMarkers, quietHooks, startPipelineSession } from "./gateway-stub.ts";
+import { CacheEmulator, cacheMarkers, resumePipelineSession, startPipelineSession } from "./gateway-stub.ts";
 import type { PipelineSession, RecordedRequest, Script, StreamReply } from "./gateway-stub.ts";
 
 type Row = Record<string, unknown>;
@@ -45,50 +44,6 @@ function cachedReply(request: RecordedRequest): StreamReply {
   };
 }
 
-/**
- * Cache po stronie zaślepki liczony jak w API: znacznik zapisuje prefiks do swojej pozycji, a odczyt
- * to najdłuższy zapisany prefiks w oknie 20 bloków przed znacznikiem. Token to cztery znaki.
- */
-class CacheEmulator {
-  readonly reads: number[] = [];
-  readonly #written = new Set<string>();
-
-  reply(request: RecordedRequest, text: string): StreamReply {
-    const items = CacheEmulator.items(request.body);
-    const keys: string[] = [];
-    const tokens: number[] = [];
-    let key = "";
-    let chars = 0;
-    for (const item of items) {
-      key = String(Bun.hash(key + "\u0000" + item.text));
-      chars += item.text.length;
-      keys.push(key);
-      tokens.push(Math.ceil(chars / 4));
-    }
-    const marks = items.flatMap((item, index) => (item.marked ? [index] : []));
-    let read = 0;
-    for (const mark of marks)
-      for (let index = mark; index >= Math.max(0, mark - 20); index--) if (this.#written.has(keys[index]!)) read = Math.max(read, tokens[index]!);
-    const end = marks.length === 0 ? 0 : tokens[marks.at(-1)!]!;
-    for (const mark of marks) this.#written.add(keys[mark]!);
-    this.reads.push(read);
-    return {
-      kind: "stream",
-      blocks: [{ type: "text", text }],
-      startUsage: { input_tokens: Math.max(0, (tokens.at(-1) ?? 0) - end), output_tokens: 1, cache_read_input_tokens: read, cache_creation_input_tokens: Math.max(0, end - read) },
-    };
-  }
-
-  static items(body: Row): { text: string; marked: boolean }[] {
-    const strip = (value: unknown): string => JSON.stringify(value, (key, item: unknown) => (key === "cache_control" ? undefined : item));
-    const blocks = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : typeof value === "string" ? [{ type: "text", text: value }] : []);
-    const items = [...blocks(body["tools"]), ...blocks(body["system"]), ...blocks(body["messages"]).flatMap((message) => blocks(message["content"]))];
-    const marked = items.map((item) => ({ text: strip(item), marked: item["cache_control"] !== undefined }));
-    if (body["cache_control"] !== undefined && marked.length > 0) marked[marked.length - 1]!.marked = true;
-    return marked;
-  }
-}
-
 /** Dziesięć tur rozmowy z długimi wiadomościami; zwraca zaślepkę cache i żądania sesji. */
 async function tenTurns(env: Record<string, string>): Promise<{ emulator: CacheEmulator; session: PipelineSession }> {
   const emulator = new CacheEmulator();
@@ -99,19 +54,7 @@ async function tenTurns(env: Record<string, string>): Promise<{ emulator: CacheE
 
 /** Druga sesja Code CLI wznawia pierwszą w tym samym katalogu i z tą samą zaślepką bramy. */
 async function resumeSession(base: PipelineSession): Promise<Engine> {
-  const engine = await createEngine({
-    env: {
-      PATH: process.env["PATH"] ?? "/usr/bin:/bin",
-      HOME: base.dir,
-      DANACO_AUTH_API_KEY: "test-key",
-      DANACO_AUTH_API_URL: base.gateway.url,
-      DANACO_ENGINE_SESSIONS_ROOT: join(base.dir, "sessions"),
-    },
-    cwd: base.dir,
-    resume: base.engine.session.id,
-    permission: async () => ({ behavior: "allow" }),
-    hooks: quietHooks(),
-  });
+  const engine = await resumePipelineSession(base);
   resumed.push(engine);
   return engine;
 }
@@ -147,7 +90,8 @@ test("D operator: polecenie /cache po dwóch turach i wznowieniu ze zmianą DANA
   expect(lineValue(text, "Żądania")).toBe("2");
   expect(lineValue(text, "Odczyt")).toBe("3000");
   expect(lineValue(text, "Zapis")).toBe("3120 (1h: 0)");
-  expect(lineValue(text, "Wynik ostatniego żądania")).toBe("cold");
+  expect(lineValue(text, "Wynik ostatniego żądania")).toBe("hit");
+  expect(text.split("\n")[0]).toStartWith("Prompt cache (main): 2 requests · ");
   expect(lineValue(text, "TTL")).toMatch(/^5m, wygasa za /);
   const last = session.gateway.requests[1]!;
   const markers = cacheMarkers(last.body);
@@ -202,6 +146,7 @@ test("D operator: wiersz statusu cache w protokole usługi po każdej turze zawi
   expect(content.split("\n")[0]).toBe(String(last["status_line"]));
   expect(lineValue(content, "Odczyt")).toBe(String(totals["readTokens"]));
   expect(lineValue(content, "Żądania")).toBe(String(totals["requests"]));
+  expect((panel?.["view"] as { root: Row } | undefined)?.root["id"]).toBe("prompt-cache");
   expect((last["view"] as { root: Row }).root["id"]).toBe("prompt-cache");
   const order = rows.map((row) => String(row["type"]) + "/" + String(row["subtype"] ?? ""));
   expect(order.indexOf("system/cache_status")).toBeLessThan(order.indexOf("result/success"));

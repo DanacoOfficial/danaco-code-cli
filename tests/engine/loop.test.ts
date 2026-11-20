@@ -209,7 +209,7 @@ test("the compaction request shares the turn prefix and asks the cache plan to s
   ]);
 });
 
-test("a recovery step gives exactly one retry with its request and passes the api_system consent to the plan", async () => {
+test("a recovery step gives exactly one retry with its request and passes the api_system consent and scope refusal to the plan", async () => {
   const seen: MessageCreateParams[] = [];
   const hints: PrepareRequest[] = [];
   const retried: string[] = [];
@@ -217,6 +217,7 @@ test("a recovery step gives exactly one retry with its request and passes the ap
   const reply = scripted([message([{ type: "text", text: "done" }], "end_turn")], seen);
   const recovery: RequestRecovery = {
     canMarkApiSystem: () => false,
+    scopeRefused: () => true,
     adjust: (params) => params,
     recover: (_error, params) => (calls === 1 ? { ...params, betas: ["retry"] } : undefined),
     retried: (requestId) => retried.push(requestId),
@@ -236,7 +237,7 @@ test("a recovery step gives exactly one retry with its request and passes the ap
   const result = await runLoop(opts);
   expect(result.end).toBe("completed");
   expect(seen.map((params) => params.betas)).toEqual([["retry"]]);
-  expect(hints).toEqual([{ canMarkApiSystem: false }]);
+  expect(hints).toEqual([{ canMarkApiSystem: false, scopeRefused: true }]);
   expect(retried).toEqual(["request-1"]);
   let attempts = 0;
   const failing = options([], [], {

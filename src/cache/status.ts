@@ -110,7 +110,7 @@ const HANDLERS: Readonly<Record<string, Handler>> = {
     acc.compact = { mode: textOf(payload["mode"]) ?? "shared", reason: textOf(payload["reason"]) };
   },
   "cache.degraded": (acc, payload) => {
-    acc.degraded = { action: textOf(payload["action"]) ?? "", state: textOf(payload["state"]) ?? "" };
+    acc.degraded = { action: textOf(payload["action"]) ?? "", state: textOf(payload["state"]) ?? textOf(rowOf(payload["state"])?.["endMark"]) ?? "" };
   },
   "cache.coverage": (acc, payload) => {
     acc.coverage = textOf(payload["verdict"]) ?? textOf(rowOf(payload["verdict"])?.["kind"]);

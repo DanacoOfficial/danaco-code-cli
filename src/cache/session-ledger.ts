@@ -92,6 +92,29 @@ function sampleTtl(usage: Usage, markers: readonly WireMarker[]): Ttl {
   return markers.at(-1)?.ttl === "1h" ? "1h" : "5m";
 }
 
+const OUTCOMES: ReadonlySet<unknown> = new Set(["cold", "uncached", "hit", "miss", "expected"]);
+
+/** Wpis księgi zapisany w `cache.settled` jako ostatnie żądanie podsumowania toru. */
+function settledRecord(payload: unknown): { lane: string; record: LedgerRecord } | undefined {
+  const row = payload as { lane?: unknown; summary?: { lastRequest?: unknown } } | null;
+  const record = row?.summary?.lastRequest as Record<string, unknown> | null | undefined;
+  if (typeof record !== "object" || record === null || !OUTCOMES.has(record["outcome"]) || (record["ttl"] !== "5m" && record["ttl"] !== "1h")) return undefined;
+  const counts = [record["at"], record["inputTokens"], record["cacheReadTokens"], record["cacheCreationTokens"]];
+  if (!counts.every((count) => typeof count === "number" && Number.isFinite(count))) return undefined;
+  return { lane: typeof row?.lane === "string" ? row.lane : MAIN_LANE, record: record as unknown as LedgerRecord };
+}
+
+/** Wznowiona sesja odtwarza tory księgi z `cache.settled` i okno oczekiwanego spadku z `cache.compact`. */
+function replayLedger(ledger: PromptCacheLedger, history: readonly { type: string; payload: unknown }[], now: number): void {
+  for (const event of history) {
+    if (event.type === "cache.compact") ledger.expectDrop(MAIN_LANE, now);
+    const settled = event.type === "cache.settled" ? settledRecord(event.payload) : undefined;
+    if (settled === undefined) continue;
+    ledger.restore(settled.lane, settled.record);
+    if (settled.lane !== MAIN_LANE && settled.record.cacheReadTokens > 0) ledger.touch(MAIN_LANE, settled.record.at);
+  }
+}
+
 function lastDegradation(history: readonly { type: string; payload: unknown }[]): DegradedEvent | undefined {
   const event = history.findLast((entry) => entry.type === "cache.degraded");
   return event === undefined ? undefined : (event.payload as DegradedEvent);
@@ -115,6 +138,7 @@ class CacheSession {
     this.#planner = options.planner ?? PROTOTYPE_PLANNER;
     this.#hasher = createHasher(options.keys.hash);
     this.ledger = createPromptCacheLedger(options.keys);
+    replayLedger(this.ledger, options.history ?? [], this.#now());
     const restored = lastDegradation(options.history ?? []);
     this.recovery = new CacheRecovery(options.keys, (event) => this.#sink("cache.degraded", event, event.requestId ?? undefined), restored?.state);
   }

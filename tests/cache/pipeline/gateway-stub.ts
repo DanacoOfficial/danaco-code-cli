@@ -6,6 +6,7 @@
 // Zaślepka bramy dla testów potoku cache: lokalny serwer HTTP rejestruje każde żądanie sesji
 // (nagłówki, `system`, `messages`, `tools`, znaczniki `cache_control`) i odpowiada według scenariusza
 // strumieniem SSE z polem `usage` albo błędem HTTP, na przykład 400 dotyczącym `cache_control`.
+// Emulator cache liczy `usage` z oznaczonych prefiksów żądań, jak API.
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -165,6 +166,60 @@ function betasOf(request: RecordedRequest): string[] {
   return header === "" ? [] : header.split(",").map((beta) => beta.trim());
 }
 
+interface CacheItem {
+  text: string;
+  marked: boolean;
+  ttl: string | undefined;
+}
+
+/**
+ * Cache po stronie zaślepki liczony jak w API: znacznik zapisuje prefiks do swojej pozycji, a odczyt
+ * to najdłuższy zapisany prefiks w oknie 20 bloków przed znacznikiem. Token to cztery znaki. Zapis
+ * trafia do koszyka TTL ostatniego znacznika, bez pola zbiorczego `cache_creation_input_tokens`.
+ */
+class CacheEmulator {
+  readonly reads: number[] = [];
+  readonly #written = new Set<string>();
+
+  usage(request: RecordedRequest): StubUsage {
+    const items = CacheEmulator.items(request.body);
+    const keys: string[] = [];
+    const tokens: number[] = [];
+    let key = "";
+    let chars = 0;
+    for (const item of items) {
+      key = String(Bun.hash(key + "\u0000" + item.text));
+      chars += item.text.length;
+      keys.push(key);
+      tokens.push(Math.ceil(chars / 4));
+    }
+    const marks = items.flatMap((item, index) => (item.marked ? [index] : []));
+    let read = 0;
+    for (const mark of marks)
+      for (let index = mark; index >= Math.max(0, mark - 20); index--) if (this.#written.has(keys[index]!)) read = Math.max(read, tokens[index]!);
+    const last = marks.at(-1);
+    const end = last === undefined ? 0 : tokens[last]!;
+    for (const mark of marks) this.#written.add(keys[mark]!);
+    this.reads.push(read);
+    const bucket = last !== undefined && items[last]!.ttl === "1h" ? "ephemeral_1h_input_tokens" : "ephemeral_5m_input_tokens";
+    return { input_tokens: Math.max(0, (tokens.at(-1) ?? 0) - end), output_tokens: 1, cache_read_input_tokens: read, cache_creation: { [bucket]: Math.max(0, end - read) } };
+  }
+
+  reply(request: RecordedRequest, text: string): StreamReply {
+    return { kind: "stream", blocks: [{ type: "text", text }], startUsage: this.usage(request) };
+  }
+
+  static items(body: Row): CacheItem[] {
+    const strip = (value: unknown): string => JSON.stringify(value, (key, item: unknown) => (key === "cache_control" ? undefined : item));
+    const blocks = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : typeof value === "string" ? [{ type: "text", text: value }] : []);
+    const items = [...blocks(body["tools"]), ...blocks(body["system"]), ...blocks(body["messages"]).flatMap((message) => blocks(message["content"]))];
+    const marked = items.map((item): CacheItem => ({ text: strip(item), marked: item["cache_control"] !== undefined, ttl: (item["cache_control"] as Row | undefined)?.["ttl"] as string | undefined }));
+    const request = body["cache_control"] as Row | undefined;
+    if (request !== undefined && marked.length > 0) marked[marked.length - 1] = { ...marked[marked.length - 1]!, marked: true, ttl: request["ttl"] as string | undefined };
+    return marked;
+  }
+}
+
 /** Hooki bez działań, aby test potoku nie zależał od hooków Danaco. */
 function quietHooks(): EngineHooks {
   const hooks = {
@@ -183,15 +238,20 @@ function quietHooks(): EngineHooks {
 
 interface PipelineSession {
   dir: string;
+  env: Record<string, string>;
   gateway: GatewayStub;
   engine: Awaited<ReturnType<typeof createEngine>>;
   journal(): Row[];
   close(): Promise<void>;
 }
 
-/** Sesja Code CLI złożona przez `createEngine` z kontem API wskazującym zaślepkę bramy. */
-async function startPipelineSession(script: Script, env: Record<string, string> = {}): Promise<PipelineSession> {
+/**
+ * Sesja Code CLI złożona przez `createEngine` z kontem API wskazującym zaślepkę bramy; katalog kont leży
+ * w katalogu sesji, a `prepare` przygotowuje ten katalog (na przykład `DANACO.md`) przed startem sesji.
+ */
+async function startPipelineSession(script: Script, env: Record<string, string> = {}, prepare?: (dir: string) => void): Promise<PipelineSession> {
   const dir = mkdtempSync(join(tmpdir(), "danaco-cache-pipeline-"));
+  prepare?.(dir);
   const gateway = startGatewayStub(script);
   const base = {
     PATH: process.env["PATH"] ?? "/usr/bin:/bin",
@@ -199,8 +259,10 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
     DANACO_AUTH_API_KEY: "test-key",
     DANACO_AUTH_API_URL: gateway.url,
     DANACO_ENGINE_SESSIONS_ROOT: join(dir, "sessions"),
+    DANACO_AUTH_ACCOUNTS_DIR: join(dir, "accounts"),
   };
-  const engine = await createEngine({ env: { ...base, ...env }, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+  const merged = { ...base, ...env };
+  const engine = await createEngine({ env: merged, cwd: dir, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
   const journal = (): Row[] =>
     readFileSync(join(engine.session.dir, "events.jsonl"), "utf8")
       .trim()
@@ -212,8 +274,13 @@ async function startPipelineSession(script: Script, env: Record<string, string> 
     gateway.stop();
     rmSync(dir, { recursive: true, force: true });
   };
-  return { dir, gateway, engine, journal, close };
+  return { dir, env: merged, gateway, engine, journal, close };
 }
 
-export { DEFAULT_USAGE, betasOf, cacheMarkers, quietHooks, startGatewayStub, startPipelineSession };
+/** Druga sesja Code CLI wznawia sesję potoku w tym samym katalogu, z jej środowiskiem i zaślepką bramy. */
+function resumePipelineSession(session: PipelineSession): Promise<Awaited<ReturnType<typeof createEngine>>> {
+  return createEngine({ env: session.env, cwd: session.dir, resume: session.engine.session.id, permission: async () => ({ behavior: "allow" }), hooks: quietHooks() });
+}
+
+export { CacheEmulator, DEFAULT_USAGE, betasOf, cacheMarkers, quietHooks, resumePipelineSession, startGatewayStub, startPipelineSession };
 export type { CacheMarker, ErrorReply, GatewayStub, PipelineSession, RecordedRequest, Script, StreamReply, StubBlock, StubReply, StubUsage };

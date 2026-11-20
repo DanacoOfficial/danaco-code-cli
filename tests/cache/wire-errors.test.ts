@@ -5,7 +5,7 @@
 // Testy klasyfikacji błędów 400 i 413 oraz degradacji znaczników.
 
 import { expect, test } from "bun:test";
-import { MarkerDegradation, classifyWireError, isCacheControlFieldError } from "../../src/cache/wire-errors.ts";
+import { MarkerDegradation, classifyWireError, isBetaRefusal, isCacheControlFieldError } from "../../src/cache/wire-errors.ts";
 
 test("wire-errors: a 400 naming an unknown cache_control field is classified while ttl, system block and tool_result messages are not", () => {
   expect(isCacheControlFieldError("messages.0.content.0.cache_control: Extra inputs are not permitted")).toBe(true);
@@ -46,4 +46,15 @@ test("wire-errors: a proxy rejecting the api_system tail marker demotes it perma
   expect(fresh.canMarkApiSystem()).toBe(false);
   fresh.onRetrySucceeded();
   expect(fresh.endMarkState).toBe("idle");
+});
+
+test("wire-errors: beta refusal is recognised from the rejected anthropic-beta values or the beta_header tag", () => {
+  const scope = "prompt-caching-scope-2026-01-05";
+  expect(isBetaRefusal(400, "Unexpected value(s) `" + scope + "`, `other-beta` for the `anthropic-beta` header.", scope)).toBe(true);
+  expect(isBetaRefusal(400, "invalid request (beta_header:" + scope + ")", scope)).toBe(true);
+  expect(isBetaRefusal(400, "Unexpected value(s) `other-beta` for the `anthropic-beta` header; " + scope + " is fine", scope)).toBe(false);
+  expect(isBetaRefusal(429, "Unexpected value(s) `" + scope + "` for the `anthropic-beta` header.", scope)).toBe(false);
+  const degradation = new MarkerDegradation();
+  degradation.refuseScope();
+  expect(degradation.state()).toEqual({ endMark: "idle", apiSystemDemoted: false, apiSystemUnsupported: false, scopeRefused: true });
 });

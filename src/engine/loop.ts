@@ -19,6 +19,7 @@ import type {
   ToolDefinition,
   ToolResultBlockParam,
 } from "../sdk/types.ts";
+import { normalizeUsage } from "../cache/usage.ts";
 
 interface ToolOutcome {
   content: string;
@@ -39,6 +40,7 @@ interface PrepareRequest {
   querySource?: string;
   skipCacheWrite?: boolean;
   canMarkApiSystem?: boolean;
+  scopeRefused?: boolean;
 }
 
 interface SentRequest {
@@ -57,6 +59,7 @@ interface CompactionOutcome {
 /** Degradacja znaczników cache po odmowie 400: najwyżej jedno ponowienie, stan zapamiętany w sesji. */
 interface RequestRecovery {
   canMarkApiSystem(): boolean;
+  scopeRefused(): boolean;
   adjust(params: MessageCreateParams): MessageCreateParams;
   recover(error: unknown, params: MessageCreateParams, reprepare: () => MessageCreateParams): MessageCreateParams | undefined;
   retried(requestId: string): void;
@@ -143,12 +146,10 @@ function toolResult(call: ToolCall, outcome: ToolOutcome): ToolResultBlockParam 
   return block;
 }
 
-/** Zajętość kontekstu to tokeny wejścia (także z cache) i tokeny wyjścia. */
+/** Zajętość kontekstu to tokeny wejścia (także z cache) i tokeny wyjścia z usage po normalizacji. */
 function contextTokens(message: Message): number {
-  const usage = message.usage;
-  return (
-    usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + usage.output_tokens
-  );
+  const usage = normalizeUsage(message.usage);
+  return usage.inputTokens + usage.cacheReadTokens + usage.cacheCreationTokens + usage.outputTokens;
 }
 
 function replyText(message: Message): string {
@@ -166,7 +167,7 @@ type SharedSummary = { summary: string } | { reason: "no_text_response" | "error
 /** Plan cache, a po nim zdjęcie znaczników wyłączonych przez degradację w sesji. */
 function prepared(options: LoopOptions, base: MessageCreateParams, request: PrepareRequest): MessageCreateParams {
   const recovery = options.recovery;
-  const hints = recovery === undefined ? request : { ...request, canMarkApiSystem: recovery.canMarkApiSystem() };
+  const hints = recovery === undefined ? request : { ...request, canMarkApiSystem: recovery.canMarkApiSystem(), scopeRefused: recovery.scopeRefused() };
   const params = options.prepare ? options.prepare(base, hints) : base;
   return recovery === undefined ? params : recovery.adjust(params);
 }

@@ -357,11 +357,12 @@ async function runService(options: ServiceOptions): Promise<number> {
       return false;
     }
     const panel = runPanelEffect(outcome.effect, turn.row);
+    const view = panel?.view ?? outcome.view;
     writer.write({
       type: "system",
       subtype: "local_command_output",
       content: runOperatorEffect(outcome.effect, turn.row) ?? panel?.text ?? outcome.text,
-      ...(panel?.view === undefined ? {} : { view: panel.view }),
+      ...(view === undefined ? {} : { view }),
       uuid: options.newUuid(),
       session_id: sessionId,
     });

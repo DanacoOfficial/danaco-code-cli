@@ -30,8 +30,8 @@ interface CacheRequestOptions extends TtlSourceOptions {
   selectMarkers?: RequestHookOptions["selectMarkers"];
 }
 
-/** Wskazówka wywołującego, na przykład źródło `compact` i pominięcie zapisu przy kompaktacji. */
-type PrepareHint = Pick<RequestHookOptions, "querySource" | "skipCacheWrite">;
+/** Wskazówka pętli: źródło `compact`, pominięcie zapisu przy kompaktacji i stan degradacji sesji. */
+type PrepareHint = Pick<RequestHookOptions, "querySource" | "skipCacheWrite" | "canMarkApiSystem" | "scopeRefused">;
 
 interface CacheRequestContext {
   prepare(params: MessageCreateParams, hint?: PrepareHint): MessageCreateParams;

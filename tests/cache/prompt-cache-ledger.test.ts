@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -107,4 +108,17 @@ test("prompt-cache-ledger: the status line describes the lane for the operator i
   expect(cold).toContain("model changed");
   expect(cold).toContain("cold - idle");
   expect(cold).toContain("re-caches ~10100 tokens");
+});
+
+test("prompt-cache-ledger: restored records keep their outcome and counters and the next request is judged against them", () => {
+  const original = createPromptCacheLedger(keys);
+  original.record(MAIN_LANE, sample(0, 100, 0, 10000));
+  original.attribute(MAIN_LANE, { causes: ["tools_changed"], toolsRemoved: 1 });
+  const records = [original.summary(MAIN_LANE, 0).lastRequest!, original.record(MAIN_LANE, sample(1000, 100, 0, 10000))];
+  const restored = createPromptCacheLedger(keys);
+  for (const record of records) restored.restore(MAIN_LANE, record);
+  const summary = restored.summary(MAIN_LANE, 2000);
+  expect(summary).toMatchObject({ requests: 2, coldStarts: 1, misses: 1, missRecacheTokens: 10000, lastMissAt: 1000, missCauses: { tools_changed: 1 } });
+  expect(summary.lastMissAttribution?.toolsRemoved).toBe(1);
+  expect(restored.record(MAIN_LANE, sample(2000, 100, 10000, 100)).outcome).toBe("hit");
 });
