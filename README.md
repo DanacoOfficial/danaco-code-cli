@@ -90,6 +90,19 @@ Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Wszyst
     docs/       dokumentacja sektorów
     package.json · tsconfig.json · bunfig.toml · LICENSE
 
+## Dokumentacja użytkownika
+
+| Dokument | Zakres |
+|---|---|
+| `docs/installation.md` | instalacja, plik wykonywalny per system i komponenty |
+| `docs/access-key.md` | uwierzytelnianie kluczem dostępu konta Danaco, kody 401, 402 i 403 |
+| `docs/self-update.md` | samoaktualizacja i kanał wydań |
+| `docs/execution-targets.md` | cele wykonania: lokalny, SSH z kaskadą i chmura Danaco |
+| `docs/virtual-machines.md` | maszyny wirtualne lokalne i migawki |
+| `docs/mcp-serve.md` | serwer MCP (`danaco-code mcp serve`) |
+| `docs/telemetry.md` | telemetria i jej wyłączenie |
+| `docs/session-portability.md` | przenośność sesji między hostami i systemami |
+
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
