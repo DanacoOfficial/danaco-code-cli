@@ -50,6 +50,7 @@ interface AnalysisRecord {
   notes: string[];
 }
 
+/** Żądanie analizy kodu: katalog projektu, zestaw kontroli, zakres ścieżek, ograniczenie do zmian, uwzględnienie testów, próg złożoności i poziom wagi powodujący niepowodzenie. */
 interface AnalysisRequest {
   dir: string;
   checks: Set<CheckKind>;
@@ -60,6 +61,7 @@ interface AnalysisRequest {
   failOn: "error" | "warning";
 }
 
+/** Zakres analizy: odcisk stanu projektu, analizowane pliki, znacznik ograniczenia zakresu oraz uwagi o sposobie jego ustalenia. */
 interface Scope {
   fingerprint: Fingerprint;
   /** Pliki objęte analizą, względem katalogu projektu. */
@@ -209,6 +211,7 @@ async function analyze(context: ToolContext, request: AnalysisRequest): Promise<
   return { dir: request.dir, verdict: failed ? "FAIL" : "PASS", counts, findings: ordered.slice(0, FINDINGS_STORED_MAX), summary, files: scope.files.length, scoped: scope.scoped, failOn: request.failOn, fingerprint: scope.fingerprint, notes };
 }
 
+/** Filtr ustaleń analizy: najniższa waga, rodzaj kontroli, plik oraz przesunięcie i limit stronicowania. */
 interface FindingFilter {
   severity: Severity;
   check: CheckKind | null;

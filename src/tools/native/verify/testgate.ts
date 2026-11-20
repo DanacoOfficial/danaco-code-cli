@@ -37,6 +37,7 @@ const ANALYSES = "analyses";
 const CHECKS = ["tests", "coverage", "critical", "regression", "vulnerabilities", "analysis"] as const;
 
 type CheckName = (typeof CHECKS)[number];
+/** Werdykt bramki jakości testów: zaliczona, niezaliczona albo niepełna. */
 type Verdict = "PASS" | "FAIL" | "INCOMPLETE";
 
 interface Thresholds {

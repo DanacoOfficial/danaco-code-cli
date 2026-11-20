@@ -38,12 +38,14 @@ interface Fingerprint {
   manifest: string | null;
 }
 
+/** Spis plików zakresu: katalog główny, ścieżki zakresu oraz skróty treści plików. */
 interface Manifest {
   root: string;
   scope: string[];
   files: Record<string, string>;
 }
 
+/** Różnica odcisków stanu projektu: znacznik, czy różnica jest znana, oraz lista zmienionych plików. */
 interface FingerprintDelta {
   known: boolean;
   changed: string[];

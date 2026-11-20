@@ -26,9 +26,12 @@ const SEVERITY_ORDER = ["error", "warning", "info"] as const;
 const BRACE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".go", ".rs", ".java", ".c", ".h", ".cpp", ".cs", ".php"]);
 const PYTHON_EXTENSIONS = new Set([".py", ".pyi"]);
 
+/** Rodzaj kontroli jakości kodu: lint, typy, format, złożoność albo duplikacja. */
 type CheckKind = (typeof CHECK_KINDS)[number];
+/** Waga ustalenia analizy: błąd, ostrzeżenie albo informacja. */
 type Severity = (typeof SEVERITY_ORDER)[number];
 
+/** Pojedyncze ustalenie analizy: waga, rodzaj kontroli, program, położenie w pliku, reguła i komunikat. */
 interface Finding {
   severity: Severity;
   check: CheckKind;
@@ -40,11 +43,13 @@ interface Finding {
   message: string;
 }
 
+/** Plik źródłowy poddawany pomiarom: nazwa oraz treść. */
 interface SourceFile {
   file: string;
   text: string;
 }
 
+/** Raport duplikacji kodu: ustalenia, liczba wierszy, liczba wierszy zduplikowanych i udział procentowy. */
 interface DuplicationReport {
   findings: Finding[];
   lines: number;

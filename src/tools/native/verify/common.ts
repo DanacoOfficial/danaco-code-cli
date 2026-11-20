@@ -27,6 +27,7 @@ const POOL = "verify";
 const PREFIX = "DANACO_TOOLS_VERIFY_";
 const SEVERITIES = ["info", "low", "moderate", "high", "critical"] as const;
 
+/** Poziom wagi podatności zależności, od informacyjnego do krytycznego. */
 type VulnerabilityLevel = (typeof SEVERITIES)[number];
 
 /** Progi polityki Operatora; agent może je wyłącznie zaostrzyć parametrem wywołania. */
