@@ -27,9 +27,9 @@ Kod narzędzi powstaje w katalogu `/danaco-nexus/danaco-projects/danaco-code-mcp
 | `sub-assist` | 3 | `SubpromAssist`, `SubcorAssist`, `SubverAssist` |
 | `media` | 2 | `MediaRead`, `MediaVoice` |
 
-Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te 130 narzędzi oraz 9 narzędzi Code CLI: `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`. Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/bridge/contract.ts` (funkcja `adaptNativeTool`).
+Rejestr Code CLI (`src/tools/registry.ts`, funkcja `createBuiltinRegistry`) zawiera te narzędzia bez 4 narzędzi wyłącznie Operatora (`SessionRewind`, `SubcorAssist`, `SubpromAssist`, `SubverAssist`; 126 oferowanych modelowi) oraz 9 narzędzi Code CLI: `Agent`, `AgentControl`, `SubagentHandback`, `SendMessage`, `TeamCreate`, `TeamTeardown`, `TeamStatus`, `Workflow`, `ScheduleWakeup`. Narzędzia natywne wchodzą do rejestru przez adapter `src/tools/bridge/contract.ts` (funkcja `adaptNativeTool`).
 
-Dawne porty narzędzi (`src/tools/files`, `shell`, `git`, `lsp`, `web`, `cron`, `session`, `vm`, `core`) są usunięte razem z ich dokumentami. W katalogach `src/tools/agents` i `src/tools/tasks` pozostają pliki dawnych portów, z których korzystają moduły `Agent`, `AgentControl` i `TaskStop`; ich narzędzia (`AgentStart`, `AgentResult`, `AgentSend`, `AgentStop`, `AgentList`, `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate` dawnej rodziny) nie są rejestrowane — te nazwy należą do narzędzi natywnych.
+Dawne porty narzędzi (`src/tools/files`, `shell`, `git`, `lsp`, `web`, `cron`, `session`, `vm`, `core`, `tasks`) są usunięte razem z ich dokumentami. W katalogu `src/tools/agents` pozostają pliki dawnego portu agentów, z których korzystają prymitywy `Agent`, `AgentControl` i zespół (magazyn, proces agenta, odczyt wyniku); ich dawne definicje narzędzi (`AgentStart`, `AgentResult`, `AgentSend`, `AgentStop`, `AgentList`) nie są rejestrowane — te nazwy należą do narzędzi natywnych.
 
 ## 2. Model pracy: każde wywołanie w tle
 

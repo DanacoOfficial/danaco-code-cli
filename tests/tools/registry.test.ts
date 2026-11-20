@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NativeSessions } from "../../src/tools/bridge/session.ts";
-import { NATIVE_WITHHELD, OPERATOR_WINDOWS, REMAINING_WITHHELD } from "../../src/tools/bridge/tools.ts";
+import { NATIVE_WITHHELD, OPERATOR_WINDOWS } from "../../src/tools/bridge/tools.ts";
 import { extraAgentsTools } from "../../src/tools/agents/index.ts";
 import { createBuiltinRegistry, createToolContext, remainingToolDefinitions, runBuiltinTool } from "../../src/tools/registry.ts";
 import type { ToolRegistry } from "../../src/tools/tool.ts";
@@ -73,13 +73,12 @@ test("the registry holds every imported native tool except the withheld ones and
   expect(remainingToolDefinitions(env()).map((tool) => tool.name).sort()).toEqual(REMAINING);
 });
 
-test("no name repeats and the withheld tools are named in the overlap table only", () => {
+test("no name repeats and the aliases of the removed ports are not registered", () => {
   const names = registry.names();
   expect(new Set(names).size).toBe(names.length);
   expect(Object.keys(NATIVE_WITHHELD).filter((name) => !importedTools().includes(name))).toEqual([]);
-  expect(Object.keys(REMAINING_WITHHELD).sort()).toEqual(["ListAgents", "TaskStop"]);
-  for (const name of Object.keys(REMAINING_WITHHELD)) expect(names).not.toContain(name);
-  expect(extraAgentsTools(env()).map((tool) => tool.name)).toContain("ListAgents");
+  for (const name of ["ListAgents", "TaskStop"]) expect(names).not.toContain(name);
+  expect(extraAgentsTools(env()).map((tool) => tool.name)).not.toContain("ListAgents");
 });
 
 test("a native tool enters the start listing with its short description and an open schema", () => {
