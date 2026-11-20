@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -13,6 +14,8 @@ type LaunchMode = "session" | "nested" | "fork" | "neighbor";
 type IsolationMode = "process" | "thread" | "inherit";
 
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
+type AgentCacheTtl = "5m" | "1h";
 
 type AgentState =
   | "created"
@@ -44,6 +47,7 @@ interface AgentSpec {
   modelCode: string;
   modelInheritCap?: string;
   effort?: Effort;
+  cacheTtl?: AgentCacheTtl;
   thinking?: number;
   launchMode: LaunchMode;
   isolation: IsolationMode;
@@ -75,6 +79,7 @@ export type {
   LaunchMode,
   IsolationMode,
   Effort,
+  AgentCacheTtl,
   AgentState,
   Budget,
   Spent,

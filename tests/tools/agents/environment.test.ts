@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { ToolResult } from "../../../src/tools/tool.ts";
 import type { AgentRecord } from "../../../src/tools/agents/index.ts";
 import { readRunnerEnvironment, runnerEnvironment } from "../../../src/tools/agents/runner.ts";
-import { expandHome, normalizeScope, runStart } from "../../../src/tools/agents/start.ts";
+import { expandHome, normalizeScope, runStart, withAgentTtl } from "../../../src/tools/agents/start.ts";
 import { runStop } from "../../../src/tools/agents/stop.ts";
 import { systemAccount } from "../../../src/tools/agents/store.ts";
 import { TASK, applyEnv, makeContext, makeTestEnv, sessionStore, waitUntil } from "./helpers.ts";
@@ -53,6 +53,12 @@ test("expandHome and normalizeScope resolve the tilde with HOME from the injecte
 test("runnerEnvironment passes only the allow-list, the TOOLS_AGENTS group and the account, never other variables", () => {
   const out = runnerEnvironment({ PATH: "/bin", TMPDIR: "/t", USER: "alice", API_TOKEN: "secret", DANACO_CODE_CLI_TOOLS_AGENTS: "1", DANACO_TOOLS_AGENTS_FOLLOW: "1", DANACO_TOOLS_OTHER_X: "1" });
   expect(out).toEqual({ PATH: "/bin", TMPDIR: "/t", USER: "alice", DANACO_CODE_CLI_TOOLS_AGENTS: "1", DANACO_TOOLS_AGENTS_FOLLOW: "1", DANACO_SUBAGENT: "1" });
+});
+
+test("runnerEnvironment passes the prompt cache variables except the query source, and the agent ttl replaces the inherited one", () => {
+  const parent = { USER: "alice", DANACO_CACHE_TTL_SUBAGENT: "1h", DANACO_CACHE_SUBAGENT_EVICT: "1", DANACO_CACHE_QUERY_SOURCE: "sdk", DANACO_CACHE_AGENT_TTL: "5m" };
+  expect(runnerEnvironment(withAgentTtl(parent, "1h"))).toEqual({ USER: "alice", DANACO_CACHE_TTL_SUBAGENT: "1h", DANACO_CACHE_SUBAGENT_EVICT: "1", DANACO_CACHE_AGENT_TTL: "1h", DANACO_SUBAGENT: "1" });
+  expect(runnerEnvironment(withAgentTtl(parent, undefined))["DANACO_CACHE_AGENT_TTL"]).toBeUndefined();
 });
 
 test("AgentStart stores the background process environment built from the context environment in the agent directory", async () => {

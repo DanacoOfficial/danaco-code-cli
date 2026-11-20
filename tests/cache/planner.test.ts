@@ -26,16 +26,16 @@ const input: PlanRequestInput = {
   estimate: (text) => text.length,
 };
 
-test("planner: a subscriber request gets one hour system markers, five minute message markers and the one hour beta", () => {
+test("planner: a subscriber request gets one hour system and message markers and the one hour beta", () => {
   const plan = planRequest(input, keys);
   expect(plan.systemTtl).toEqual({ ttl: "1h", reason: "subscriber" });
-  expect(plan.messagesTtl).toBe("5m");
+  expect(plan.messagesTtl).toBe("1h");
   expect(plan.requiredBetas).toEqual([ONE_HOUR_BETA]);
   expect(plan.system.map((b) => b.cache_control?.ttl)).toEqual([undefined, "1h", "1h"]);
   expect(plan.tools[0]?.cache_control?.ttl).toBe("1h");
   const last = plan.messages[2]!.content as Array<{ cache_control?: unknown }>;
   expect(last.length).toBe(1);
-  expect(last[0]?.cache_control).toEqual({ type: "ephemeral", ttl: "5m" });
+  expect(last[0]?.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
   expect(plan.tail.messagesAfterMarker).toBe(0);
 });
 

@@ -21,7 +21,7 @@ import type { AccountRegistry } from "../gateway/accounts.ts";
 import { AgentRegistry } from "../agents/registry.ts";
 import type { Client } from "../sdk/client.ts";
 import type { Message, MessageParam, ToolDefinition as WireToolDefinition } from "../sdk/types.ts";
-import { applyRequestPlan, resolveCacheKeys } from "../cache/index.ts";
+import { createCacheRequestContext, resolveCacheKeys } from "../cache/index.ts";
 import type { CacheKeys } from "../cache/index.ts";
 import { createBuiltinRegistry, createToolContext, runBuiltinTool } from "../tools/registry.ts";
 import { configureWorkflow } from "../tools/workflow/workflow-tool.ts";
@@ -334,6 +334,15 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
   for (const tool of registryTools(programsRuntime)) if (!WAITING_TOOLS.includes(tool.name)) registry.register(tool);
   const cacheKeys: CacheKeys = resolveCacheKeys(options.env);
+  const cacheRequest = createCacheRequestContext({
+    env: options.env,
+    cwd: options.cwd,
+    keys: cacheKeys,
+    accounts: gateway,
+    group,
+    resumed: options.resume !== undefined,
+    journal: () => ({ journal, sessionId: session.id }),
+  });
   const loadedInstructions = await loadSystemInstructions(options.env, options.cwd);
   const instructions = loadedInstructions.text;
   const withheldNotice = describeWithheld(loadedInstructions);
@@ -460,9 +469,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(keys.systemPrompt, toolCatalog) }, options.cwd, instructions, cacheKeys.boundaryMarker),
       tools: catalogWire(wireTools(registry), toolCatalog),
       history,
-      send: (params, abort) => client.messages.stream(params, { signal: abort }),
+      send: (params, abort) => cacheRequest.send(params, (next) => client.messages.stream(next, { signal: abort })),
       execute,
-      prepare: (params) => applyRequestPlan(params, cacheKeys).params,
+      prepare: cacheRequest.prepare,
       compaction: {
         thresholdTokens: keys.autoCompactTokens,
         maxTokens: keys.compactMaxTokens,

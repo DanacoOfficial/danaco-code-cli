@@ -12,6 +12,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { newId, sleep } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
+import { AGENT_TTL_VARIABLE } from "../../cache/keys.ts";
 import { ToolError } from "../tool.ts";
 import type { ToolContext, ToolResult } from "../tool.ts";
 import { agentDescription, MAIN_AGENT } from "./describe.ts";
@@ -94,6 +95,13 @@ interface StartParameters {
   budgetUsd: number;
   writeScope: string[];
   worktree: boolean;
+  cacheTtl?: string;
+}
+
+/** TTL cache z definicji agenta zastępuje wartość odziedziczoną po procesie wywołującym. */
+function withAgentTtl(env: EnvSource, cacheTtl: string | undefined): EnvSource {
+  const { [AGENT_TTL_VARIABLE]: _inherited, ...rest } = env;
+  return cacheTtl === undefined ? rest : { ...rest, [AGENT_TTL_VARIABLE]: cacheTtl };
 }
 
 /** Waliduje pola wejścia `AgentStart` i uzupełnia wartości domyślne z ustawień. */
@@ -156,7 +164,7 @@ function launch(runtime: AgentsRuntime, parameters: StartParameters, nowMs: numb
   store.save(record);
   try {
     store.appendMessage(number, MAIN_AGENT, parameters.task, nowMs);
-    const pid = launchRunner(store.agentDir(number), env);
+    const pid = launchRunner(store.agentDir(number), withAgentTtl(env, parameters.cacheTtl));
     const current = store.peek(number) ?? record;
     store.save({ ...current, runnerPid: current.runnerPid ?? pid });
   } catch (failure) {
@@ -212,5 +220,5 @@ async function runStart(input: Record<string, unknown>, context: ToolContext): P
   return { view: agentView(record, settings, nowMs), data: { agent: record, links: startLinks(store, record.number) }, text };
 }
 
-export { EFFORTS, NOTIFY_VALUES, ROLES, expandHome, launch, normalizeScope, overlap, readParameters, runStart, scopeCollision };
+export { EFFORTS, NOTIFY_VALUES, ROLES, expandHome, launch, normalizeScope, overlap, readParameters, runStart, scopeCollision, withAgentTtl };
 export type { StartParameters };
