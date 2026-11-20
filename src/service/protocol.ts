@@ -1,3 +1,4 @@
+// Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
 // (c) 2026 Danaco Official. All rights reserved.
 // Danaco Code
 // Version: 1.1.0
@@ -399,9 +400,15 @@ interface RewindConversationRequest {
   subtype: "rewind_conversation";
   target_message_uuid: string;
   last_seen_user_message_uuid?: string;
-  expires_at?: number;
+  expires_at?: number | string;
   allow_summarized_target?: boolean;
   allow_assistant_target?: boolean;
+}
+
+interface RewindFilesRequest {
+  subtype: "rewind_files";
+  user_message_id: string;
+  dry_run?: boolean;
 }
 
 interface RunToolRequest {
@@ -432,7 +439,6 @@ interface QueryRequest {
     | "mcp_toggle"
     | "mcp_reconnect"
     | "apply_flag_settings"
-    | "rewind_files"
     | "set_cwd"
     | "reload_plugins";
   [key: string]: unknown;
@@ -452,6 +458,7 @@ type ControlRequestBody =
   | McpCallRequest
   | SetMcpPermissionModeOverrideRequest
   | RewindConversationRequest
+  | RewindFilesRequest
   | RunToolRequest
   | QueryRequest;
 
@@ -571,6 +578,7 @@ export type {
   McpCallRequest,
   SetMcpPermissionModeOverrideRequest,
   RewindConversationRequest,
+  RewindFilesRequest,
   RunToolRequest,
   RunToolResult,
   QueryRequest,

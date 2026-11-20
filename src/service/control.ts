@@ -38,7 +38,9 @@ interface ControlContext {
   sessionCost(): Record<string, unknown>;
   settings(): Record<string, unknown>;
   mcpStatus(): Record<string, unknown>[];
-  rewind?(request: { target: string; allowSummarized: boolean; allowAssistant: boolean }): boolean;
+  /** Odpowiedź `rewind_conversation` w kształcie pierwowzoru, także przy odmowie (`rewound: false`). */
+  rewind?(request: { target: string; expiresAt?: unknown }): Promise<Record<string, unknown>>;
+  rewindFiles?(request: { messageId: string; dryRun: boolean }): Promise<{ canRewind: boolean; filesChanged: string[]; error?: string }>;
   mcpReadResource?(server: string, uri: string): Promise<Record<string, unknown>>;
   mcpCall?(
     tool: string,
@@ -195,24 +197,29 @@ function setMcpOverride(
   return accept();
 }
 
-// Cofnięcie samej rozmowy jest delegowane do sesji; bez tej zdolności żądanie jest nieobsługiwane.
+// Cofnięcie rozmowy jest delegowane do sesji; odmowa sesji (np. wygasłe żądanie) jest odpowiedzią pozytywną z `rewound: false`.
 function rewindConversation(
   body: Extract<ControlRequestBody, { subtype: "rewind_conversation" }>,
   context: ControlContext,
-): ControlResult {
+): ControlResult | Promise<ControlResult> {
   if (typeof body.target_message_uuid !== "string") {
     return refuse("rewind_conversation: target_message_uuid must be a string");
   }
-  if (!context.rewind) {
-    const error = "Unsupported control request subtype: rewind_conversation";
-    return refuse(error, "unsupported_request");
-  }
-  const done = context.rewind({
-    target: body.target_message_uuid,
-    allowSummarized: body.allow_summarized_target === true,
-    allowAssistant: body.allow_assistant_target === true,
-  });
-  return done ? accept() : refuse("rewind_conversation: the target message was not found");
+  if (!context.rewind) return unsupported("rewind_conversation");
+  return context.rewind({ target: body.target_message_uuid, expiresAt: body.expires_at }).then(accept);
+}
+
+// Pliki sprzed tury wiadomości: podgląd (`dry_run`) zawsze odpowiada wynikiem, wykonanie bez przywrócenia jest błędem.
+function rewindFiles(
+  body: Extract<ControlRequestBody, { subtype: "rewind_files" }>,
+  context: ControlContext,
+): ControlResult | Promise<ControlResult> {
+  if (typeof body.user_message_id !== "string") return refuse("rewind_files: user_message_id must be a string");
+  if (!context.rewindFiles) return unsupported("rewind_files");
+  const dryRun = body.dry_run === true;
+  return context.rewindFiles({ messageId: body.user_message_id, dryRun }).then((result) =>
+    result.canRewind || dryRun ? accept({ ...result }) : refuse(result.error ?? "Unexpected error"),
+  );
 }
 
 // Odczyt zasobu MCP i wywołanie narzędzia MCP są delegowane do klienta MCP; bez niego żądanie jest nieobsługiwane.
@@ -286,6 +293,8 @@ function handleControlRequest(
       return setMcpOverride(body, context);
     case "rewind_conversation":
       return rewindConversation(body, context);
+    case "rewind_files":
+      return rewindFiles(body, context);
     case "mcp_read_resource":
       return mcpReadResource(body, context);
     case "mcp_call":

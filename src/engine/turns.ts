@@ -77,6 +77,8 @@ interface TurnStart {
   content: string | ContentBlockParam[];
   operator: string[];
   batch?: DeliveryBatch;
+  /** Kontynuacja tury przerwanej: treść dołącza do ostatniej wiadomości `user`, a numer tury zostaje. */
+  continued?: boolean;
 }
 
 const NOTHING: LoopResult = { end: "completed", turns: 0, last: undefined };
@@ -128,6 +130,22 @@ class TurnDriver {
   /** Jedna tura ze zdarzeń czekających w skrzynce; brak zdarzeń daje `undefined`. */
   resume(events: LoopEvents, signal: AbortSignal): Promise<LoopResult | undefined> {
     return this.#exclusive(signal, (linked) => this.#deliveryTurn(events, linked));
+  }
+
+  /**
+   * Dalszy ciąg tury przerwanej końcem procesu: treść dołącza do ostatniej wiadomości `user` bez hooka
+   * wiadomości, a tura zachowuje numer. Tekst Operatora przechodzi przez hook jak wpisana wiadomość.
+   */
+  continueTurn(content: ContentBlockParam[], text: string | undefined, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
+    return this.#exclusive(signal, async (linked) => {
+      const prompt = text === undefined ? undefined : await this.#host.prompt(text, linked);
+      if (prompt?.blocked === true) {
+        this.#host.blocked(prompt.reason);
+        return NOTHING;
+      }
+      const added = prompt === undefined ? content : [...content, ...blocks(prompt.content)];
+      return this.#run({ origin: "delivery", text: text ?? "", content: added, operator: text === undefined ? [] : [text], continued: true }, events, linked);
+    });
   }
 
   /** Tury ze zdarzeń aż do chwili, w której nic nie działa w tle i skrzynka jest pusta. */
@@ -214,10 +232,11 @@ class TurnDriver {
   async #run(start: TurnStart, events: LoopEvents, signal: AbortSignal): Promise<LoopResult> {
     const host = this.#host;
     const record = this.#open(start);
-    host.history.push({ role: "user", content: start.content });
+    if (start.continued === true) this.#extend(blocks(start.content));
+    else host.history.push({ role: "user", content: start.content });
     host.signals.emit({ type: "turn_start", turn: record.number, at: host.now(), origin: start.origin, text: start.text });
-    if (start.batch === undefined) host.signals.emit({ type: "operator_message", turn: record.number, at: host.now(), text: start.text });
-    else this.#announce(start.batch);
+    if (start.batch !== undefined) this.#announce(start.batch);
+    else if (start.operator.length > 0) host.signals.emit({ type: "operator_message", turn: record.number, at: host.now(), text: start.text });
     let result: LoopResult = { end: "aborted", turns: 0, last: undefined };
     try {
       result = await host.loop(this.#observed(events), signal);
@@ -245,6 +264,15 @@ class TurnDriver {
     };
     this.#turns.push(record);
     return record;
+  }
+
+  #extend(content: ContentBlockParam[]): void {
+    const last = this.#host.history.at(-1);
+    if (last === undefined || last.role !== "user") {
+      this.#host.history.push({ role: "user", content });
+      return;
+    }
+    if (content.length > 0) last.content = [...blocks(last.content), ...content];
   }
 
   #close(origin: TurnOrigin, record: TurnRecord, result: LoopResult): FinishedTurn {
