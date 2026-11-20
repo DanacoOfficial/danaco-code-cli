@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { sleep, systemClock } from "../../shared/index.ts";
 import type { Clock } from "../../shared/index.ts";
 import type { EnvSource } from "../../config/index.ts";
+import { inheritedCacheVariables } from "../../cache/keys.ts";
 import { agentsVariableNames, readAgentsSettings } from "./config.ts";
 import type { AgentsSettings } from "./config.ts";
 import { AgentStore, FILES, isoNow, processAlive, readJson, systemAccount, truncate, writeJson } from "./store.ts";
@@ -24,9 +25,9 @@ const INHERITED_ENV = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR"];
 /** Ścieżka modułu startowego procesu w tle (ten moduł uruchomiony jako program). */
 const RUNNER_MAIN = fileURLToPath(import.meta.url);
 
-/** Środowisko procesu w tle: lista dozwolona, zmienne grupy, konto i znacznik podagenta. */
+/** Środowisko procesu w tle: lista dozwolona, zmienne grup agentów i cache, konto i znacznik podagenta. */
 function runnerEnvironment(env: EnvSource): Record<string, string> {
-  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames()]);
+  const allowed = new Set([...INHERITED_ENV, ...agentsVariableNames(), ...inheritedCacheVariables()]);
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) if (value !== undefined && allowed.has(key)) out[key] = value;
   out["USER"] = systemAccount(env);

@@ -73,6 +73,13 @@ function effortField(value: Field): Effort | undefined {
   return text !== undefined && EFFORTS.includes(text as Effort) ? (text as Effort) : undefined;
 }
 
+/** Poziom wysiłku i TTL cache (`cacheTtl` jak we frontmatter pierwowzoru); inne wartości są pomijane. */
+function modelTuning(fields: Readonly<Record<string, Field>>): Pick<AgentDefinition, "effort" | "cacheTtl"> {
+  const effort = effortField(fields["effort"]);
+  const cacheTtl = stringField(fields["cacheTtl"] ?? fields["cache-ttl"]);
+  return { ...(effort !== undefined ? { effort } : {}), ...(cacheTtl === "5m" || cacheTtl === "1h" ? { cacheTtl } : {}) };
+}
+
 function permissionField(value: Field, file: string, warnings: LoadWarning[]): DefinitionPermissionMode | undefined {
   const text = stringField(value);
   if (text === undefined) return undefined;
@@ -96,7 +103,6 @@ function definitionFrom(path: string, source: AgentSource, fileName: string, tex
   const tools = listField(fields["tools"]);
   const disallowed = listField(fields["disallowedTools"] ?? fields["disallowed-tools"]);
   const model = stringField(fields["model"]);
-  const effort = effortField(fields["effort"]);
   const permissionMode = permissionField(fields["permissionMode"] ?? fields["permission-mode"], path, warnings);
   const hooks = listField(fields["hooks"]);
   const memory = memoryField(fields["memory"]);
@@ -110,7 +116,7 @@ function definitionFrom(path: string, source: AgentSource, fileName: string, tex
     ...(tools !== undefined ? { tools } : {}),
     ...(disallowed !== undefined ? { disallowedTools: disallowed } : {}),
     ...(model !== undefined ? { model } : {}),
-    ...(effort !== undefined ? { effort } : {}),
+    ...modelTuning(fields),
     ...(permissionMode !== undefined ? { permissionMode } : {}),
     ...(hooks !== undefined ? { hooks } : {}),
     ...(memory !== undefined ? { memory } : {}),
